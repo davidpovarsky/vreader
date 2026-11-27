@@ -49,12 +49,12 @@ struct BookRowView: View {
                         size: LibraryCardTokens.rowTitleFontSize
                     ))
                     .fontWeight(.semibold)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .foregroundStyle(LibraryCardTokens.ink)
 
                 if let author = book.author {
                     Text(author)
-                        .font(.system(size: LibraryCardTokens.rowAuthorFontSize))
+                        .font(ReadrDesign.sans(LibraryCardTokens.rowAuthorFontSize, relativeTo: .caption))
                         .foregroundStyle(LibraryCardTokens.subText)
                         .lineLimit(1)
                 }
@@ -67,7 +67,7 @@ struct BookRowView: View {
             // Trailing reading-progress ring (feature #60 WI-8).
             progressRing
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 10)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint(accessibilityHint)

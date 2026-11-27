@@ -37,7 +37,7 @@ struct LibrarySearchBar: View {
                 .foregroundStyle(LibraryCardTokens.subText)
 
             TextField("Search title, author, content…", text: $query)
-                .font(.system(size: LibraryCardTokens.searchFieldFontSize))
+                .font(ReadrDesign.sans(LibraryCardTokens.searchFieldFontSize))
                 .foregroundStyle(LibraryCardTokens.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -50,6 +50,7 @@ struct LibrarySearchBar: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 15))
+                        .frame(width: 44, height: 44)
                         .foregroundStyle(LibraryCardTokens.subText)
                 }
                 .buttonStyle(.plain)
@@ -58,13 +59,15 @@ struct LibrarySearchBar: View {
             }
         }
         .padding(.horizontal, LibraryCardTokens.searchFieldHorizontalPadding)
-        .padding(.vertical, LibraryCardTokens.searchFieldVerticalPadding)
+        .frame(minHeight: 44)
+        .padding(.vertical, 2)
         .background(
             RoundedRectangle(
                 cornerRadius: LibraryCardTokens.searchFieldCornerRadius
             )
             .fill(LibraryCardTokens.searchFieldBackground)
         )
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrDesign.line))
         .padding(.horizontal, LibraryCardTokens.shellEdgePadding)
     }
 }

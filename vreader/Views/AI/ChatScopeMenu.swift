@@ -30,7 +30,7 @@ struct ChatScopeMenu: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            Divider().overlay(Color(theme.ruleColor))
+            Divider().overlay(ReadrPalette(theme: theme).line)
             VStack(spacing: 0) {
                 // WI-3 ships the three synchronous scopes only. The on-demand
                 // Whole-book row lands in WI-5 together with its retrieval +
@@ -42,17 +42,17 @@ struct ChatScopeMenu: View {
                 }
             }
             .padding(.vertical, 4)
-            Divider().overlay(Color(theme.ruleColor))
+            Divider().overlay(ReadrPalette(theme: theme).line)
             footer
         }
         .frame(width: 286)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(theme.paperColor))
+                .fill(ReadrPalette(theme: theme).elevated)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color(theme.ruleColor), lineWidth: 0.5)
+                .stroke(ReadrPalette(theme: theme).line, lineWidth: 0.5)
         )
         .shadow(color: .black.opacity(theme.isDark ? 0.5 : 0.18), radius: 18, y: 8)
         .accessibilityIdentifier("chatScopeMenu")
@@ -61,11 +61,11 @@ struct ChatScopeMenu: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Chat context")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(theme.inkColor))
+                .font(ReadrDesign.serif(17, weight: .semibold, relativeTo: .headline))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text("How much of the book the assistant reads")
-                .font(.system(size: 11.5))
-                .foregroundStyle(Color(theme.subColor))
+                .font(ReadrDesign.sans(11.5))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
@@ -81,27 +81,27 @@ struct ChatScopeMenu: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 7) {
                         Text(scope.displayName)
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Color(theme.inkColor))
+                            .font(ReadrDesign.sans(14, weight: .semibold))
+                            .foregroundStyle(ReadrPalette(theme: theme).ink)
                         if scope.isOnDemand {
                             Text("ON-DEMAND")
-                                .font(.system(size: 9.5, weight: .bold))
+                                .font(ReadrDesign.sans(9.5, weight: .bold))
                                 .tracking(0.4)
-                                .foregroundStyle(Color(theme.accentColor))
+                                .foregroundStyle(ReadrPalette(theme: theme).iris)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(Capsule().fill(Color(onDemandTagFill)))
                         }
                     }
                     Text(scope.menuDescription)
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color(theme.subColor))
+                        .font(ReadrDesign.sans(12))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 6)
                 Text(scope.tokenEstimate)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(11))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .fixedSize(horizontal: true, vertical: false)
             }
             .padding(.horizontal, 14)
@@ -118,15 +118,15 @@ struct ChatScopeMenu: View {
     private func radio(_ isSelected: Bool) -> some View {
         ZStack {
             Circle()
-                .fill(isSelected ? Color(theme.accentColor) : .clear)
+                .fill(isSelected ? ReadrPalette(theme: theme).iris : .clear)
                 .overlay(
                     Circle().stroke(
-                        isSelected ? .clear : Color(theme.ruleColor), lineWidth: 1.5
+                        isSelected ? .clear : ReadrPalette(theme: theme).line, lineWidth: 1.5
                     )
                 )
             if isSelected {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(ReadrDesign.sans(9, weight: .bold))
                     .foregroundStyle(.white)
             }
         }
@@ -137,11 +137,11 @@ struct ChatScopeMenu: View {
     private var footer: some View {
         HStack(alignment: .top, spacing: 7) {
             Image(systemName: "info.circle")
-                .font(.system(size: 12))
-                .foregroundStyle(Color(theme.subColor))
+                .font(ReadrDesign.sans(12))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             Text(ChatContextScope.menuFooter(forSelected: selected))
-                .font(.system(size: 11.5))
-                .foregroundStyle(Color(theme.subColor))
+                .font(ReadrDesign.sans(11.5))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -151,14 +151,14 @@ struct ChatScopeMenu: View {
 
     private var selectedRowFill: UIColor {
         theme.isDark
-            ? UIColor(red: 214/255, green: 136/255, blue: 90/255, alpha: 0.12)
-            : UIColor(red: 140/255, green: 47/255, blue: 47/255, alpha: 0.05)
+            ? UIColor(ReadrPalette(theme: theme).iris).withAlphaComponent(0.12)
+            : UIColor(ReadrPalette(theme: theme).iris).withAlphaComponent(0.05)
     }
 
     private var onDemandTagFill: UIColor {
         theme.isDark
-            ? UIColor(red: 214/255, green: 136/255, blue: 90/255, alpha: 0.16)
-            : UIColor(red: 140/255, green: 47/255, blue: 47/255, alpha: 0.08)
+            ? UIColor(ReadrPalette(theme: theme).iris).withAlphaComponent(0.16)
+            : UIColor(ReadrPalette(theme: theme).iris).withAlphaComponent(0.08)
     }
 }
 #endif

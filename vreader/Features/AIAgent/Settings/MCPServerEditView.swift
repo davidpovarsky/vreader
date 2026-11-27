@@ -37,6 +37,7 @@ struct MCPServerEditView: View {
                         .textInputAutocapitalization(.never)
                         .accessibilityIdentifier("mcpEndpointInput")
                 }
+                .listRowBackground(ReadrDesign.elevated)
 
                 Section("Authentication") {
                     Picker("Auth Type", selection: $authType) {
@@ -50,6 +51,7 @@ struct MCPServerEditView: View {
                             .accessibilityIdentifier("mcpTokenInput")
                     }
                 }
+                .listRowBackground(ReadrDesign.elevated)
 
                 Section {
                     Button {
@@ -70,9 +72,10 @@ struct MCPServerEditView: View {
                     if let testStatus {
                         Text(testStatus)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ReadrDesign.muted)
                     }
                 }
+                .listRowBackground(ReadrDesign.elevated)
 
                 if let errorMessage {
                     Section {
@@ -80,8 +83,11 @@ struct MCPServerEditView: View {
                             .font(.caption)
                             .foregroundStyle(.red)
                     }
+                    .listRowBackground(ReadrDesign.elevated)
                 }
             }
+            .modifier(ReadrFormStyle())
+            .tint(ReadrDesign.iris)
             .navigationTitle(profileToEdit == nil ? "Add MCP Server" : "Edit MCP Server")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

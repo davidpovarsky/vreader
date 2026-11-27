@@ -59,11 +59,11 @@ struct SearchBar: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
 
             TextField(placeholder, text: $viewModel.query)
-                .font(.system(size: 15))
-                .foregroundStyle(Color(theme.inkColor))
+                .font(ReadrDesign.sans(14, relativeTo: .callout))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
@@ -83,7 +83,9 @@ struct SearchBar: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 15))
-                        .foregroundStyle(Color(theme.subColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
@@ -94,19 +96,21 @@ struct SearchBar: View {
         // 44 pt `minHeight` tappable frame (HIG touch-target minimum).
         // Vertical padding is therefore omitted — adding it would stack
         // on top of the 44 pt and oversize the drawn field surface.
-        .padding(.horizontal, 14)
+        .padding(.leading, 10)
+        .padding(.trailing, 4)
         .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(fieldFillColor))
+            RoundedRectangle(cornerRadius: 8)
+                .fill(ReadrPalette(theme: theme).elevated)
         )
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
         .onAppear { fieldFocused = true }
     }
 
     /// The accent-colored "Cancel" button — dismisses the sheet.
     private var cancelButton: some View {
         Button("Cancel", action: onCancel)
-            .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(Color(theme.accentColor))
+            .font(ReadrDesign.sans(14, weight: .medium, relativeTo: .callout))
+            .foregroundStyle(ReadrPalette(theme: theme).ink)
             // Bug #224: a bare text-label `Button` is not auto-expanded
             // to 44 pt — its hit region collapses to the ~17 pt glyph
             // box. A >=44 pt tappable frame plus a rectangular content

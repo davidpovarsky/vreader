@@ -36,6 +36,7 @@ extension AIProviderListView {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
         .accessibilityIdentifier("aiProvidersList")
     }
 
@@ -55,19 +56,19 @@ extension AIProviderListView {
                     Image(systemName: viewModel.activeID == profile.id
                           ? "largecircle.fill.circle"
                           : "circle")
-                        .foregroundStyle(viewModel.activeID == profile.id ? .blue : .secondary)
+                        .foregroundStyle(viewModel.activeID == profile.id ? ReadrDesign.iris : ReadrDesign.muted)
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(profile.name)
-                            .font(.body)
-                            .foregroundStyle(.primary)
+                            .font(ReadrDesign.serif(17, weight: .semibold, relativeTo: .headline))
+                            .foregroundStyle(ReadrDesign.ink)
                         Text(profile.kind.displayName)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ReadrDesign.muted)
                         Text(profile.baseURL.absoluteString)
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(ReadrDesign.faint)
                             .lineLimit(1)
                     }
 
@@ -94,7 +95,7 @@ extension AIProviderListView {
             } label: {
                 Image(systemName: "pencil")
                     .font(.body)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(ReadrDesign.iris)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -103,6 +104,8 @@ extension AIProviderListView {
             .accessibilityLabel("Edit \(profile.name)")
             .accessibilityHint("Opens the editor for this provider.")
         }
+        .listRowBackground(ReadrDesign.elevated)
+        .listRowSeparatorTint(ReadrDesign.line)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 Task { await viewModel.deleteProfile(profile.id) }
@@ -119,7 +122,7 @@ extension AIProviderListView {
             } label: {
                 Label("Edit", systemImage: "pencil")
             }
-            .tint(.blue)
+            .tint(ReadrDesign.iris)
             .accessibilityIdentifier("editProviderProfile_\(profile.id.uuidString)")
         }
     }

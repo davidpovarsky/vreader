@@ -20,12 +20,12 @@ struct ChatToolActivityCluster: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "wrench.and.screwdriver")
-                            .font(.system(size: 11))
-                            .foregroundStyle(Color(theme.accentColor))
+                            .font(ReadrDesign.sans(11))
+                            .foregroundStyle(ReadrPalette(theme: theme).iris)
 
                         Text("Used \(traces.count) tool\(traces.count == 1 ? "" : "s")")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Color(theme.inkColor).opacity(0.8))
+                            .font(ReadrDesign.sans(12, weight: .medium))
+                            .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(0.8))
 
                         if traces.contains(where: { $0.state == .running || $0.state == .awaitingConfirmation }) {
                             ProgressView()
@@ -36,12 +36,12 @@ struct ChatToolActivityCluster: View {
                         Spacer()
 
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(.secondary)
+                            .font(ReadrDesign.sans(10, weight: .semibold))
+                            .foregroundStyle(ReadrPalette(theme: theme).muted)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color(theme.sheetCardSurfaceColor))
+                    .background(ReadrPalette(theme: theme).elevated)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)

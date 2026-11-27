@@ -36,6 +36,7 @@ import SwiftUI
 /// bilingual state is passed in, and every tap is funnelled through a
 /// posted notification + the `onClose` callback.
 struct ReaderMorePopover: View {
+    @Environment(\.layoutDirection) private var layoutDirection
     /// Visual-identity-v2 theme tokens for the active book.
     let theme: ReaderThemeV2
     /// Whether read-aloud is currently speaking — drives the Read
@@ -87,7 +88,7 @@ struct ReaderMorePopover: View {
     let onClose: () -> Void
 
     /// Design popover width (`vreader-more.jsx`: `width: 268`).
-    private let popoverWidth: CGFloat = 268
+    private let popoverWidth: CGFloat = 300
     /// Edge length of the design's rotated-square notch
     /// (`vreader-more.jsx`: `width: 12, height: 12`).
     private let notchSize: CGFloat = 12
@@ -123,6 +124,7 @@ struct ReaderMorePopover: View {
     }
 
     var body: some View {
+        GeometryReader { geometry in
         ZStack(alignment: .topTrailing) {
             // Dim backdrop — near-transparent fill, taps anywhere
             // outside the card close the popover. Matches the design's
@@ -133,11 +135,17 @@ struct ReaderMorePopover: View {
                 .onTapGesture(perform: onClose)
                 .accessibilityIdentifier("readerMorePopoverBackdrop")
 
-            popoverCard
+            ViewThatFits(in: .vertical) {
+                popoverCard.fixedSize(horizontal: false, vertical: true)
+                ScrollView { popoverCard }
+            }
+                .frame(width: min(popoverWidth, max(0, geometry.size.width - 28)))
+                .frame(maxHeight: max(44, geometry.size.height - topInset - 14), alignment: .top)
                 .padding(.top, topInset)
                 .padding(.trailing, 14)
         }
         .accessibilityIdentifier("readerMorePopover")
+        }
     }
 
     // MARK: - Popover card
@@ -191,14 +199,13 @@ struct ReaderMorePopover: View {
             }
         }
         .padding(.vertical, 6)
-        .frame(width: popoverWidth)
         .background(
             RoundedRectangle(cornerRadius: 16)
                 .fill(popoverBackground)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(Color(theme.ruleColor), lineWidth: 0.5)
+                .stroke(ReadrPalette(theme: theme).line, lineWidth: 1)
         )
         // Notch behind the card: a rotated square whose top half pokes
         // above the card edge as the pointer; the card's own surface +
@@ -206,7 +213,7 @@ struct ReaderMorePopover: View {
         // edges are the two pointing up — matching the design's
         // two-sided hairline (`box-shadow: -1px -1px`).
         .background(alignment: .topTrailing) { notch }
-        .shadow(color: .black.opacity(0.28), radius: 18, x: 0, y: 12)
+        .shadow(color: .black.opacity(0.14), radius: 14, x: 0, y: 6)
     }
 
     /// The rotated-square notch that points up toward the `⋯` trigger.
@@ -216,7 +223,7 @@ struct ReaderMorePopover: View {
         Rectangle()
             .fill(popoverBackground)
             .overlay(
-                Rectangle().stroke(Color(theme.ruleColor), lineWidth: 0.5)
+                Rectangle().stroke(ReadrPalette(theme: theme).line, lineWidth: 1)
             )
             .frame(width: notchSize, height: notchSize)
             .rotationEffect(.degrees(45))
@@ -224,13 +231,13 @@ struct ReaderMorePopover: View {
             // center; the rotated square is `notchSize` wide, so its
             // leading offset is 24 − notchSize/2 from the trailing
             // inset. `top: -6` lifts it half-out of the card.
-            .offset(x: -(24 - notchSize / 2), y: -6)
+            .offset(x: (layoutDirection == .rightToLeft ? 1 : -1) * (24 - notchSize / 2), y: -6)
             .allowsHitTesting(false)
     }
 
     private var divider: some View {
-        Color(theme.ruleColor)
-            .frame(height: 0.5)
+        ReadrPalette(theme: theme).line
+            .frame(height: 1)
             .padding(.horizontal, 14)
             .padding(.vertical, 4)
     }
@@ -245,14 +252,7 @@ struct ReaderMorePopover: View {
     /// so the popover stays legible over an arbitrary background
     /// image without depending on a backdrop blur.
     private var popoverBackground: Color {
-        if theme.usesBackgroundImage {
-            // Photo theme — design-specified translucent surface.
-            return Color(red: 20 / 255, green: 16 / 255, blue: 12 / 255)
-                .opacity(0.92)
-        }
-        return theme.isDark
-            ? Color(red: 0x2a / 255, green: 0x27 / 255, blue: 0x24 / 255)
-            : Color(red: 0xfc / 255, green: 0xf8 / 255, blue: 0xf0 / 255)
+        ReadrPalette(theme: theme).elevated
     }
 }
 #endif

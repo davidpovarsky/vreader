@@ -24,6 +24,7 @@ import SwiftUI
 /// each paginated format container with that format's own `progress`
 /// binding + `onSeek` closure.
 struct ReaderBottomChrome: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     /// Visual-identity-v2 theme tokens for the active book.
     let theme: ReaderThemeV2
     /// Reading progress, 0...1. Two-way so the scrubber thumb tracks
@@ -63,11 +64,11 @@ struct ReaderBottomChrome: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
 
-            VStack(spacing: 14) {
+            VStack(spacing: 6) {
                 scrubberSection
                 toolbar
             }
-            .padding(.top, 14)
+            .padding(.top, 6)
             // Design baseline is 28pt (`vreader-reader.jsx` paddingBottom).
             // On home-indicator devices the real inset (~34) is larger and
             // wins; on zero-inset layouts we keep the 28pt design baseline
@@ -75,7 +76,7 @@ struct ReaderBottomChrome: View {
             .padding(.bottom, max(ReaderSafeAreaResolver.windowSafeAreaBottom, 28))
             .background(chromeBackground)
             .overlay(alignment: .top) {
-                Color(theme.ruleColor).frame(height: 0.5)
+                palette.line.frame(height: 1)
             }
         }
     }
@@ -87,7 +88,7 @@ struct ReaderBottomChrome: View {
     private var chromeBackground: Color {
         theme.usesBackgroundImage
             ? Color.black.opacity(0.55)
-            : Color(theme.chromeColor)
+            : palette.canvas
     }
 
     // MARK: - Scrubber + labels
@@ -127,9 +128,9 @@ struct ReaderBottomChrome: View {
                 .layoutPriority(1)
                 .accessibilityIdentifier("readerMetricsReadout")
             }
-            .font(.system(size: 11))
+            .font(ReadrDesign.sans(11, relativeTo: .caption))
             .monospacedDigit()
-            .foregroundStyle(Color(theme.subColor))
+            .foregroundStyle(palette.muted)
             .onAppear { resolvePersistedReadout() }
             // Gate-4 r1 Medium: the chrome instance can be reused for a
             // different book (host swap under the same container) — re-resolve
@@ -177,22 +178,30 @@ struct ReaderBottomChrome: View {
         // Per the design, a non-accent button draws its icon in `ink`
         // but its label in the dimmer `sub` token; the accent button
         // (AI) draws both in `accent`.
-        let iconColor = button.isAccent ? Color(theme.accentColor) : Color(theme.inkColor)
-        let labelColor = button.isAccent ? Color(theme.accentColor) : Color(theme.subColor)
+        let iconColor = button.isAccent ? palette.iris : palette.ink
+        let labelColor = button.isAccent ? palette.iris : palette.muted
         return Button {
             NotificationCenter.default.post(name: Self.notification(for: button), object: nil)
         } label: {
             VStack(spacing: 3) {
-                Image(systemName: Self.symbol(for: button))
-                    .font(.system(size: 22, weight: .regular))
-                    .foregroundStyle(iconColor)
+                Group {
+                    if button == .ai {
+                        Text(ReadrDesign.aiGlyph)
+                    } else {
+                        Image(systemName: Self.symbol(for: button))
+                    }
+                }
+                .font(.system(size: 20, weight: .regular))
+                .foregroundStyle(iconColor)
                 Text(Self.label(for: button))
-                    .font(.system(size: 10, weight: .medium))
+                    .font(ReadrDesign.sans(10, weight: .medium, relativeTo: .caption2))
                     .foregroundStyle(labelColor)
             }
             .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityIdentifier(button.accessibilityIdentifier)
     }
 

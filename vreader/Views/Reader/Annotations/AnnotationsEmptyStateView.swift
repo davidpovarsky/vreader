@@ -87,14 +87,14 @@ struct AnnotationsEmptyStateView: View {
                 .accessibilityHidden(true)
 
             Text(title)
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 18)))
+                .font(ReadrDesign.serif(18))
                 .fontWeight(.semibold)
-                .foregroundStyle(Color(theme.inkColor))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .multilineTextAlignment(.center)
 
             Text(body_)
-                .font(.system(size: 13))
-                .foregroundStyle(Color(theme.subColor))
+                .font(ReadrDesign.sans(13, relativeTo: .callout))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
                 .frame(maxWidth: 280)
@@ -109,11 +109,12 @@ struct AnnotationsEmptyStateView: View {
                         Text(ctaLabel)
                             .font(.system(size: 12.5, weight: .semibold))
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(ReadrPalette(theme: theme).paper)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
+                    .frame(minHeight: 44)
                     .background(
-                        Capsule().fill(Color(theme.accentColor))
+                        Capsule().fill(ReadrPalette(theme: theme).ink)
                     )
                 }
                 .buttonStyle(.plain)

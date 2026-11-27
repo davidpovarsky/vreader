@@ -44,6 +44,7 @@ struct LibraryView: View {
     // menu) can read them. This mirrors `ReaderContainerView`'s split
     // with `ReaderContainerView+Sheets.swift`.
     @Environment(\.modelContext) var modelContext
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @State var viewModel: LibraryViewModel
     @State var bookToDelete: LibraryBookItem?
     @State var bookForInfo: LibraryBookItem?
@@ -215,6 +216,29 @@ struct LibraryView: View {
     /// nothing to search or filter — but the empty-state CTA replaces
     /// the grid / list body.
     private var libraryContent: some View {
+        GeometryReader { geometry in
+            HStack(spacing: 0) {
+                if geometry.size.width >= 900 && !dynamicTypeSize.isAccessibilitySize {
+                    ReadrLibrarySidebar(
+                        source: $homeSourceSelection, filter: $activeFilter,
+                        catalogs: savedOPDSCatalogs, collections: collectionRecords,
+                        bookCount: viewModel.books.count,
+                        isAIAvailable: isAIChatAvailable,
+                        onSettings: { isShowingSettings = true },
+                        onCollections: { openCollections() },
+                        onCatalogs: { isShowingOPDSCatalogs = true },
+                        onAI: { isShowingAIChat = true }
+                    )
+                    ReadrDesign.line.frame(width: 0.5)
+                }
+                libraryMainContent
+                    .frame(maxWidth: 1180)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private var libraryMainContent: some View {
         VStack(spacing: 0) {
             navBar
             titleBlock
@@ -367,7 +391,7 @@ struct LibraryView: View {
             .accessibilityAddTraits(.isHeader)
 
             Text(subtitle)
-                .font(.system(size: LibraryCardTokens.subtitleFontSize))
+                .font(ReadrDesign.sans(LibraryCardTokens.subtitleFontSize, relativeTo: .caption))
                 .foregroundStyle(LibraryCardTokens.subText)
                 .padding(.bottom, 16)
                 .accessibilityIdentifier("librarySubtitle")

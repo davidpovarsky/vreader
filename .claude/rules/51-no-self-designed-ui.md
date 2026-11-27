@@ -2,6 +2,17 @@
 
 Binding rule for every agent (Claude, Codex, others). Applies to every feature, bug fix, refactor, and verification slice that introduces a new visible UI element.
 
+## Explicit Readr reference approval — 2026-11-27
+
+For `chatgpt/readr-interface`, the user's current instruction approves Readr's
+actual design and adaptation to all existing VReader surfaces. The pinned
+source and comprehensive component catalog in `docs/readr-ui/` are the design
+handoff for this branch. No additional claude.ai/design round trip or
+`needs-design` issue is required for this approved scope. Preserve all
+VReader actions and capabilities, including those without a Readr equivalent.
+Other work remains governed by this rule. Build, test and security rules
+remain in force.
+
 ## Hard rule
 
 **Do not invent UI/UX.** If a feature, bug fix, or slice needs a UI element on a surface that is NOT depicted in a committed design bundle under `dev-docs/designs/...`, stop that slice and file a `needs-design` GitHub issue. The user manually carries it through `claude.ai/design`, re-handoffs a fresh bundle, and only then does the slice resume.

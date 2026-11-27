@@ -29,16 +29,17 @@ struct AIPermissionSettingsSection: View {
             // Deletion/removal: Strictly always ask
             HStack {
                 Text("Delete notes & bookmarks")
-                    .foregroundStyle(Color(theme.inkColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Spacer()
                 Text("Always ask")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
             }
             .accessibilityIdentifier("deletePermissionRow")
         } header: {
-            Text("Permissions & Spoilers")
+            SettingsSectionHeader(theme: theme, title: "Permissions & Spoilers")
         }
+        .listRowBackground(ReadrPalette(theme: theme).elevated)
     }
 
     private func permissionRow(title: String, category: AIToolPermissionCategory) -> some View {

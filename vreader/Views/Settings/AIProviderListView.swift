@@ -124,6 +124,7 @@ struct AIProviderListView: View {
                 profileList
             }
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle("AI Providers")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -181,15 +182,15 @@ struct AIProviderListView: View {
     private var defaultEmptyState: some View {
         VStack(spacing: 16) {
             Image(systemName: "globe")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+                .font(ReadrDesign.sans(48))
+                .foregroundStyle(ReadrDesign.muted)
 
             Text("No AI Providers")
-                .font(.headline)
+                .font(ReadrDesign.serif(22, weight: .semibold, relativeTo: .title2))
 
             Text("Add an AI provider to use the assistant. You can save multiple providers and switch between them.")
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
 
@@ -198,7 +199,7 @@ struct AIProviderListView: View {
             } label: {
                 Label("Add Provider", systemImage: "plus.circle.fill")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(ReadrPrimaryButtonStyle())
             .accessibilityIdentifier("emptyAddProviderButton")
         }
         .accessibilityIdentifier("aiProvidersEmptyState")

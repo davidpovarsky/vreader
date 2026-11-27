@@ -39,6 +39,12 @@ struct LibraryContinueCard: View {
             ) {
                 cover
                 titleAndMeta
+                Text("Continue")
+                    .font(ReadrDesign.sans(12, weight: .semibold, relativeTo: .callout))
+                    .foregroundStyle(ReadrDesign.paper)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 36)
+                    .background(ReadrDesign.ink, in: Capsule())
             }
             .frame(width: LibraryCardTokens.continueCardCoverWidth)
         }
@@ -117,7 +123,7 @@ struct LibraryContinueCard: View {
                     Text(lastRead).lineLimit(1)
                 }
             }
-            .font(.system(size: LibraryCardTokens.continueCardMetaFontSize))
+            .font(ReadrDesign.sans(LibraryCardTokens.continueCardMetaFontSize, relativeTo: .caption))
             .foregroundStyle(LibraryCardTokens.subText)
         }
     }

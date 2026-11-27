@@ -73,8 +73,6 @@ struct BookCoverArtView: View {
                     }
                 }
             }
-            .overlay { spineShadow }
-            .overlay { pageEdge }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
             .overlay(
                 // Bug #107: a subtle hairline keeps light-edged covers
@@ -82,7 +80,7 @@ struct BookCoverArtView: View {
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .stroke(LibraryCardTokens.coverBorder, lineWidth: 0.5)
             )
-            .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+            .shadow(color: .black.opacity(0.16), radius: 10, y: 6)
     }
 
     // MARK: - Generative cover fallback (feature #60 WI-10)

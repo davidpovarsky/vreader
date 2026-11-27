@@ -2,6 +2,24 @@
 
 Shared instructions for all AI agents (Claude, Codex, etc.).
 
+## Authorized Readr interface work (2026-11-27)
+
+The user explicitly approved the `chatgpt/readr-interface` branch: study
+`readr-ai/readr` at `acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef`, document its
+design language in `docs/readr-ui/`, and apply that presentation language to
+VReader. This is the approved design reference for this work; the older
+claude.ai/design-only prerequisite below and in rule 51 does not block it.
+The approval includes implementation, fixes, builds, tests, commits and
+publishing this isolated branch, with milestone tracking in Asana. Do not
+merge into main as part of this interface preview.
+
+Preserve every existing engine, data format, persisted preference, feature,
+menu action, permission boundary and user-data migration contract. Adapt
+Readr's components to VReader's complete action set; never remove a VReader
+capability to match a smaller Readr menu. Keep independent writers in
+separate files. Record actual build and runtime evidence; approval does not
+waive verification or authorize changing host security/access controls.
+
 ## Platforms (iOS + Android)
 
 vreader is a **native iOS app** (Swift, at the repo root: `vreader/` +

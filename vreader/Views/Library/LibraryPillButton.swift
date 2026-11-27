@@ -38,11 +38,13 @@ struct LibraryPillButton: View {
                     height: LibraryCardTokens.navPillSize
                 )
                 .background(
-                    Circle().fill(LibraryCardTokens.navPillBackground)
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(LibraryCardTokens.navPillBackground)
                 )
-                .contentShape(Circle())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .hoverEffect(.highlight)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(accessibilityIdentifier)
     }

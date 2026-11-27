@@ -89,7 +89,7 @@ extension SettingsView {
             // because `present()` builds the VM before flipping
             // `isShowing = true`.
             ProgressView()
-                .background(Color(paperTheme.sheetSurfaceColor))
+                .background(ReadrPalette(theme: paperTheme).canvas)
         }
     }
 

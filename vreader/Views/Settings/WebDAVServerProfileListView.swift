@@ -89,6 +89,7 @@ struct WebDAVServerProfileListView: View {
                 profileList
             }
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle("WebDAV Servers")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -227,15 +228,15 @@ struct WebDAVServerProfileListView: View {
     private var emptyState: some View {
         VStack(spacing: 16) {
             Image(systemName: "externaldrive.connected.to.line.below")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+                .font(ReadrDesign.sans(48))
+                .foregroundStyle(ReadrDesign.muted)
 
             Text("No WebDAV Servers")
                 .font(.headline)
 
             Text("Add a WebDAV server to back up and restore your library. You can save multiple servers and switch between them.")
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
 
@@ -275,21 +276,21 @@ struct WebDAVServerProfileListView: View {
                     Image(systemName: viewModel.activeID == profile.id
                           ? "largecircle.fill.circle"
                           : "circle")
-                        .foregroundStyle(viewModel.activeID == profile.id ? .blue : .secondary)
+                        .foregroundStyle(viewModel.activeID == profile.id ? ReadrDesign.ink : ReadrDesign.muted)
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(profile.displayName)
                             .font(.body)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(ReadrDesign.ink)
                         if !profile.username.isEmpty {
                             Text(profile.username)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(ReadrDesign.muted)
                         }
                         Text(profile.serverURL)
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(ReadrDesign.faint)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
@@ -312,7 +313,7 @@ struct WebDAVServerProfileListView: View {
             } label: {
                 Image(systemName: "pencil")
                     .font(.body)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(ReadrDesign.ink)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -344,7 +345,7 @@ struct WebDAVServerProfileListView: View {
             } label: {
                 Label("Edit", systemImage: "pencil")
             }
-            .tint(.blue)
+            .tint(ReadrDesign.ink)
             .accessibilityIdentifier("editWebDAVProfile_\(profile.id.uuidString)")
         }
     }

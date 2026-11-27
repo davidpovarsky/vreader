@@ -40,15 +40,17 @@ struct SearchResultRow: View {
         HStack(alignment: .top, spacing: 10) {
             Text(snippetText)
                 .lineLimit(3)
+                .lineSpacing(4)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .padding(.top, 3)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText)
@@ -64,9 +66,9 @@ struct SearchResultRow: View {
         var attributed = HighlightedSnippet.highlight(
             snippet: result.snippet,
             query: query,
-            baseFont: Font(ReaderTypography.body(for: .sourceSerif4, size: 13.5))
+            baseFont: ReadrDesign.serif(13.5)
         )
-        attributed.foregroundColor = Color(theme.inkColor)
+        attributed.foregroundColor = ReadrPalette(theme: theme).ink
         return attributed
     }
 

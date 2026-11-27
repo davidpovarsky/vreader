@@ -10,15 +10,15 @@ struct ChatToolCallRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: trace.iconName)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color(theme.accentColor))
+                .font(ReadrDesign.sans(13, weight: .medium))
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
                 .frame(width: 18)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(trace.displayName)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(Color(theme.inkColor))
+                        .font(ReadrDesign.sans(12.5, weight: .semibold))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                     if let server = trace.mcpServerName {
                         ChatMCPServerBadge(serverName: server)
                     }
@@ -26,7 +26,7 @@ struct ChatToolCallRow: View {
                 if !trace.argumentSummary.isEmpty {
                     Text(trace.argumentSummary)
                         .font(.caption2)
-                        .foregroundStyle(Color(theme.inkColor).opacity(0.65))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(0.65))
                         .lineLimit(1)
                 }
             }
@@ -37,7 +37,7 @@ struct ChatToolCallRow: View {
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 8)
-        .background(Color(theme.sheetCardSurfaceColor).opacity(0.6))
+        .background(ReadrPalette(theme: theme).elevated.opacity(0.6))
         .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
@@ -47,7 +47,7 @@ struct ChatToolCallRow: View {
         case .queued:
             Image(systemName: "clock")
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         case .running:
             ProgressView()
                 .controlSize(.mini)
@@ -66,7 +66,7 @@ struct ChatToolCallRow: View {
         case .cancelled:
             Image(systemName: "slash.circle")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
     }
 }

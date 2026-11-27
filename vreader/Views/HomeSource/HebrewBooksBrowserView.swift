@@ -106,11 +106,10 @@ struct HebrewBooksBrowserView: View {
                     sourceHeader
 
                     LazyVGrid(
-                        columns: Array(
-                            repeating: GridItem(.flexible(), spacing: 14),
-                            count: 3
-                        ),
-                        spacing: 22
+                        columns: [GridItem(.adaptive(minimum: 140, maximum: 220),
+                                           spacing: 24, alignment: .top)],
+                        alignment: .leading,
+                        spacing: 30
                     ) {
                         ForEach(books) { book in
                             gridButton(book)

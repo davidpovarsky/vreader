@@ -6,7 +6,7 @@
 // From the `SessionBar` artboard: a 0.5pt bottom rule, a serif semibold title
 // pill (truncates tail-first under width pressure — the "New" pill holds a higher
 // layout priority so it never gets pushed off), an accent-green compose plus.
-// Mirrors ChatContextBar's theming idiom (Color(theme.ruleColor) etc.).
+// Mirrors ChatContextBar's theming idiom (ReadrPalette(theme: theme).line etc.).
 //
 // @coordinates-with: AIChatView.swift, AIChatViewModel.swift, ReaderThemeV2.swift,
 //   ChatContextBar.swift,
@@ -48,7 +48,7 @@ struct ChatSessionBar: View {
         .padding(.trailing, 14)
         .overlay(alignment: .bottom) {
             Rectangle()
-                .fill(Color(theme.ruleColor))
+                .fill(ReadrPalette(theme: theme).line)
                 .frame(height: 0.5)
         }
         .accessibilityIdentifier("chatSessionBar")
@@ -62,13 +62,13 @@ struct ChatSessionBar: View {
             HStack(spacing: 7) {
                 glyphCircle
                 Text(title)
-                    .font(.system(size: 14.5, weight: .semibold, design: .serif))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.serif(14.5, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(12, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .rotationEffect(.degrees(isOpen ? 180 : 0))
                     .animation(.easeInOut(duration: 0.15), value: isOpen)
             }
@@ -76,6 +76,7 @@ struct ChatSessionBar: View {
             .padding(.trailing, 8)
             .padding(.vertical, 4)
             .background(Capsule().fill(Color(titlePillFill)))
+            .frame(minHeight: ReadrDesign.minimumTarget)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(Self.titleIdentifier)
@@ -86,8 +87,8 @@ struct ChatSessionBar: View {
     @ViewBuilder
     private var glyphCircle: some View {
         Image(systemName: "bubble.left")
-            .font(.system(size: 12, weight: .regular))
-            .foregroundStyle(Color(theme.subColor))
+            .font(ReadrDesign.sans(12, weight: .regular))
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
             .frame(width: 22, height: 22)
             .background(
                 RoundedRectangle(cornerRadius: 11)
@@ -116,11 +117,11 @@ struct ChatSessionBar: View {
         Button(action: onNew) {
             HStack(spacing: 5) {
                 Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(Self.accentGreen))
+                    .font(ReadrDesign.sans(14, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                 Text("New")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(12.5, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
             }
             .fixedSize(horizontal: true, vertical: false)
             .padding(.leading, 9)
@@ -128,8 +129,9 @@ struct ChatSessionBar: View {
             .padding(.vertical, 6)
             .background(Capsule().fill(Color.clear))
             .overlay(
-                Capsule().stroke(Color(theme.ruleColor), lineWidth: 0.5)
+                Capsule().stroke(ReadrPalette(theme: theme).line, lineWidth: 1)
             )
+            .frame(minHeight: ReadrDesign.minimumTarget)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(Self.newIdentifier)

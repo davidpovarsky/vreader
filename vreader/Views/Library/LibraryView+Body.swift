@@ -31,11 +31,12 @@ extension LibraryView {
     /// `repeat(3, 1fr)` with the design's `22px 14px` gaps.
     var gridBody: some View {
         LazyVGrid(
-            columns: Array(
-                repeating: GridItem(.flexible(), spacing: 14),
-                count: 3
-            ),
-            spacing: 22
+            columns: [GridItem(.adaptive(
+                minimum: dynamicTypeSize.isAccessibilitySize ? 220 : 140,
+                maximum: dynamicTypeSize.isAccessibilitySize ? 320 : 220
+            ), spacing: 24, alignment: .top)],
+            alignment: .leading,
+            spacing: 30
         ) {
             ForEach(displayedBooks) { book in
                 Button {
@@ -92,8 +93,10 @@ extension LibraryView {
                 }
             }
             .listRowBackground(LibraryCardTokens.listCardBackground)
+            .listRowSeparatorTint(ReadrDesign.line)
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
+        .contentMargins(.horizontal, 20, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
     }
@@ -151,7 +154,7 @@ extension LibraryView {
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 
-            Text("Import books to start reading. Supports EPUB, PDF, TXT, and Markdown formats.")
+            Text("Import books to start reading. Supports EPUB, PDF, TXT, Markdown, AZW3, and MOBI formats.")
                 .font(.body)
                 .foregroundStyle(LibraryCardTokens.subText)
                 .multilineTextAlignment(.center)
@@ -160,11 +163,11 @@ extension LibraryView {
             Button {
                 isShowingImporter = true
             } label: {
-                Label("Import Books", systemImage: "plus.circle.fill")
+                Label("Import Books", systemImage: "plus")
                     .font(.headline)
                     .frame(minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(ReadrPrimaryButtonStyle())
             .tint(LibraryCardTokens.accent)
             .accessibilityIdentifier("importBooksButton")
         }

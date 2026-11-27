@@ -152,7 +152,7 @@ struct HighlightsSheet: View {
         } label: {
             Image(systemName: "square.and.arrow.up")
                 .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(Color(theme.accentColor))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -184,7 +184,7 @@ struct HighlightsSheet: View {
         } label: {
             HStack(spacing: 6) {
                 Text(filter.rawValue)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(ReadrDesign.sans(12, weight: .medium, relativeTo: .caption))
                 Text("\(filterCounts[filter] ?? 0)")
                     .font(.system(size: 10.5))
                     .opacity(0.7)
@@ -199,28 +199,26 @@ struct HighlightsSheet: View {
                     )
             }
             .foregroundStyle(chipForeground(isActive: isActive))
-            .padding(.horizontal, 13)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 44)
             .background(
-                Capsule().fill(chipBackground(isActive: isActive))
+                RoundedRectangle(cornerRadius: 8).fill(chipBackground(isActive: isActive))
             )
+            .overlay(alignment: .bottom) {
+                if isActive { ReadrPalette(theme: theme).ink.frame(height: 2) }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("highlightsSheetFilter\(filter.rawValue)")
     }
 
     private func chipForeground(isActive: Bool) -> Color {
-        if isActive {
-            return theme.isDark
-                ? Color(red: 0x1a / 255, green: 0x18 / 255, blue: 0x15 / 255)
-                : Color(red: 0xfc / 255, green: 0xf8 / 255, blue: 0xf0 / 255)
-        }
-        return Color(theme.inkColor)
+        isActive ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted
     }
 
     private func chipBackground(isActive: Bool) -> Color {
-        if isActive { return Color(theme.inkColor) }
-        return Color.primary.opacity(theme.isDark ? 0.06 : 0.04)
+        isActive ? ReadrPalette(theme: theme).elevated : .clear
     }
 
     // MARK: - Card stream body
@@ -229,12 +227,13 @@ struct HighlightsSheet: View {
     private var streamBody: some View {
         let stream = currentStream
         if !stream.isEmpty {
-            LazyVStack(spacing: 0) {
+            LazyVStack(spacing: 12) {
                 ForEach(stream) { item in
                     card(for: item)
                 }
             }
             .padding(.horizontal, 18)
+            .padding(.top, 12)
             .padding(.bottom, 24)
         } else if didLoad {
             AnnotationsEmptyStateView(

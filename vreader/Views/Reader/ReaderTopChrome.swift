@@ -28,6 +28,8 @@ import SwiftUI
 /// Re-skinned top reader chrome (Feature #60 WI-6b). Composed once,
 /// format-agnostic, in `ReaderContainerView`'s chrome overlay.
 struct ReaderTopChrome: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     /// Visual-identity-v2 theme tokens for the active book.
     let theme: ReaderThemeV2
     /// Book title shown in the centered italic label.
@@ -110,10 +112,10 @@ struct ReaderTopChrome: View {
                 trailingButtons
             }
             .padding(.horizontal, 14)
-            .padding(.bottom, 12)
+            .padding(.bottom, 4)
             .background(chromeBackground)
             .overlay(alignment: .bottom) {
-                Color(theme.ruleColor).frame(height: 0.5)
+                palette.line.frame(height: 1)
             }
 
             Spacer(minLength: 0)
@@ -152,7 +154,7 @@ struct ReaderTopChrome: View {
     private var chromeBackground: Color {
         theme.usesBackgroundImage
             ? Color.black.opacity(0.55)
-            : Color(theme.chromeColor)
+            : palette.canvas
     }
 
     // MARK: - Back button
@@ -160,16 +162,18 @@ struct ReaderTopChrome: View {
     private var backButton: some View {
         Button(action: onBack) {
             HStack(spacing: 4) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .semibold))
-                Text("Library")
-                    .font(.system(size: 15, weight: .medium))
+                Image(systemName: "chevron.backward")
+                    .font(.system(size: 17, weight: .medium))
+                if horizontalSizeClass == .regular {
+                    Text("Library")
+                        .font(ReadrDesign.sans(14, relativeTo: .callout))
+                }
             }
-            .foregroundStyle(Color(theme.accentColor))
-            .padding(.vertical, 6)
-            .padding(.trailing, 8)
+            .foregroundStyle(palette.ink)
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Back to library")
         .accessibilityIdentifier(ReaderTopChromeSlot.back.accessibilityIdentifier)
     }
@@ -181,16 +185,15 @@ struct ReaderTopChrome: View {
     /// — so it consumes a slice of the title block's flexible width
     /// rather than reserving a fixed lane.
     private var titleWithPill: some View {
-        HStack(spacing: 0) {
+        VStack(spacing: 2) {
             Text(title)
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 14)))
-                .fontWeight(.semibold)
-                .italic()
-                .foregroundStyle(Color(theme.inkColor))
+                .font(ReadrDesign.serif(14.5, relativeTo: .headline))
+                .foregroundStyle(palette.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .padding(.horizontal, 8)
                 .accessibilityIdentifier(ReaderTopChromeSlot.title.accessibilityIdentifier)
+            HStack(spacing: 6) {
             if Self.shouldShowBilingualPill(
                 bilingualActive: bilingualActive,
                 bilingualLanguage: bilingualLanguage
@@ -218,6 +221,7 @@ struct ReaderTopChrome: View {
                     action: onCatalogSave
                 )
             }
+            }
         }
     }
 
@@ -228,7 +232,7 @@ struct ReaderTopChrome: View {
             iconButton(
                 systemName: "magnifyingglass",
                 size: 18,
-                tint: Color(theme.inkColor),
+                tint: palette.ink,
                 label: "Search in book",
                 slot: .search,
                 action: onSearch
@@ -236,7 +240,7 @@ struct ReaderTopChrome: View {
             iconButton(
                 systemName: bookmarked ? "bookmark.fill" : "bookmark",
                 size: 18,
-                tint: bookmarked ? Color(theme.accentColor) : Color(theme.inkColor),
+                tint: palette.ink,
                 label: bookmarked ? "Remove bookmark" : "Add bookmark",
                 slot: .bookmark,
                 action: onBookmark
@@ -244,7 +248,7 @@ struct ReaderTopChrome: View {
             iconButton(
                 systemName: "ellipsis",
                 size: 20,
-                tint: Color(theme.inkColor),
+                tint: palette.ink,
                 label: "More",
                 slot: .more,
                 action: onMore,
@@ -269,7 +273,7 @@ struct ReaderTopChrome: View {
             Image(systemName: systemName)
                 .font(.system(size: size, weight: .regular))
                 .foregroundStyle(tint)
-                .frame(width: 36, height: 36)
+                .frame(width: 44, height: 44)
                 .background {
                     if activeBackground {
                         Circle().fill(
@@ -281,6 +285,7 @@ struct ReaderTopChrome: View {
                 }
                 .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityIdentifier(slot.accessibilityIdentifier)
     }

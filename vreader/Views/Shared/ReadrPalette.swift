@@ -1,0 +1,52 @@
+// Appearance adapter only: keeps VReader's five persisted themes and engines.
+import SwiftUI
+
+struct ReadrPalette {
+    let theme: ReaderThemeV2
+
+    private var dark: Bool { theme.isDark }
+
+    var canvas: Color {
+        switch theme {
+        case .paper: return ReadrDesign.color(0xEFEBE1)
+        case .sepia: return ReadrDesign.color(0xE4D8BD)
+        case .dark: return ReadrDesign.color(0x131109)
+        case .oled: return .black
+        case .photo: return Color(theme.backgroundColor)
+        }
+    }
+
+    var paper: Color {
+        switch theme {
+        case .paper: return ReadrDesign.color(0xFAF7F0)
+        case .sepia: return ReadrDesign.color(0xF3E9D0)
+        case .dark: return ReadrDesign.color(0x1E1B14)
+        case .oled: return ReadrDesign.color(0x080808)
+        case .photo: return ReadrDesign.color(0x211D17)
+        }
+    }
+
+    var elevated: Color {
+        switch theme {
+        case .paper: return .white
+        case .sepia: return ReadrDesign.color(0xFAF2DD)
+        case .dark: return ReadrDesign.color(0x282419)
+        case .oled: return ReadrDesign.color(0x161616)
+        case .photo: return ReadrDesign.color(0x2D2720)
+        }
+    }
+
+    var ink: Color {
+        switch theme {
+        case .paper: return ReadrDesign.color(0x26221C)
+        case .sepia: return ReadrDesign.color(0x3B3020)
+        case .dark: return ReadrDesign.color(0xE7E0D1)
+        case .oled, .photo: return Color(theme.inkColor)
+        }
+    }
+
+    var muted: Color { ink.opacity(dark ? 0.75 : 0.72) }
+    var faint: Color { muted }
+    var line: Color { ink.opacity(dark ? 0.15 : 0.14) }
+    var iris: Color { ReadrDesign.color(dark ? 0x938EE9 : 0x5B57C7) }
+}

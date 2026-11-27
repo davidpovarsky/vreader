@@ -48,9 +48,11 @@ struct TOCFilterField: View {
                         query = ""
                         isFocused = false
                     }
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Color(theme.accentColor))
+                    .font(ReadrDesign.sans(14, weight: .medium, relativeTo: .callout))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .buttonStyle(.plain)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                     .accessibilityIdentifier("tocFilterCancel")
                     .transition(.opacity.combined(with: .move(edge: .trailing)))
                 }
@@ -63,7 +65,7 @@ struct TOCFilterField: View {
             ) {
                 Text(countText)
                     .font(.system(size: 11.5))
-                    .foregroundStyle(Color(theme.subColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .padding(.top, 7)
                     .padding(.horizontal, 4)
                     .accessibilityIdentifier("tocFilterCount")
@@ -79,16 +81,17 @@ struct TOCFilterField: View {
         HStack(spacing: 9) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Color(isFocused ? theme.accentColor : theme.subColor))
+                .foregroundStyle(isFocused ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted)
 
             TextField("", text: $query, prompt: placeholder)
-                .font(.system(size: 15))
-                .foregroundStyle(Color(theme.inkColor))
-                .tint(Color(theme.accentColor))
+                .font(ReadrDesign.sans(14, relativeTo: .callout))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
+                .tint(ReadrPalette(theme: theme).ink)
                 .focused($isFocused)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
+                .frame(minHeight: 44)
                 .accessibilityIdentifier("tocFilterField")
                 .accessibilityLabel("Filter chapters")
 
@@ -98,7 +101,9 @@ struct TOCFilterField: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 16))
-                        .foregroundStyle(Color(theme.subColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("tocFilterClear")
@@ -106,18 +111,18 @@ struct TOCFilterField: View {
             }
         }
         .padding(.horizontal, 11)
-        .frame(height: 38)
+        .frame(minHeight: 44)
         .background(
-            RoundedRectangle(cornerRadius: 11)
-                .fill(Color.primary.opacity(theme.isDark ? 0.07 : 0.045))
+            RoundedRectangle(cornerRadius: 8)
+                .fill(ReadrPalette(theme: theme).elevated)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 11)
-                .strokeBorder(Color(theme.accentColor), lineWidth: isFocused ? 2 : 0)
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(isFocused ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).line, lineWidth: 1)
         )
     }
 
     private var placeholder: Text {
-        Text("Filter chapters").foregroundColor(Color(theme.subColor))
+        Text("Filter chapters").foregroundColor(ReadrPalette(theme: theme).muted)
     }
 }

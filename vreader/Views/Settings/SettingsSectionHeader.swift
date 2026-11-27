@@ -31,10 +31,12 @@ struct SettingsSectionHeader: View {
     /// `secondaryLabel` (which resolves faint in Dark Mode over the pinned cream
     /// sheet). Exposed as a static so the contrast/regression test can assert the
     /// header resolves a theme token, not a system default.
-    static func color(for theme: ReaderThemeV2) -> UIColor { theme.subColor }
+    static func color(for theme: ReaderThemeV2) -> UIColor { UIColor(ReadrPalette(theme: theme).muted) }
 
     var body: some View {
         Text(title)
+            .font(ReadrDesign.sans(11, weight: .semibold, relativeTo: .caption))
+            .textCase(.uppercase)
             .foregroundStyle(Color(Self.color(for: theme)))
     }
 }

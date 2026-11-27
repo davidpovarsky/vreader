@@ -93,12 +93,12 @@ struct WebDAVSettingsView: View {
                 } label: {
                     HStack {
                         Image(systemName: "externaldrive.connected.to.line.below")
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(ReadrDesign.ink)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Servers")
                             Text("Manage saved WebDAV servers and switch the active one")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(ReadrDesign.muted)
                         }
                     }
                 }
@@ -112,6 +112,7 @@ struct WebDAVSettingsView: View {
                     Text("Add a WebDAV server above to enable backup.")
                 }
             }
+            .listRowBackground(ReadrDesign.elevated)
 
             // Feature #47 WI-6: Wi-Fi-only toggle for lazy book downloads.
             // Single source of truth — Wi-Fi-only also gates the
@@ -127,17 +128,19 @@ struct WebDAVSettingsView: View {
                             Text("Wi-Fi only for book downloads")
                             Text("When off, lazy book-blob downloads may use cellular data.")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(ReadrDesign.muted)
                         }
                     }
                     .accessibilityIdentifier("webdavWiFiOnlyToggle")
                 } header: {
                     Text("Network policy")
                 }
+                .listRowBackground(ReadrDesign.elevated)
             }
 
             backupSection
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle("WebDAV Backup")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -195,7 +198,7 @@ struct WebDAVSettingsView: View {
                     VStack(spacing: 12) {
                         ProgressView()
                         Text("Loading backup details…")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ReadrDesign.muted)
                     }
                     .padding()
                 }
@@ -231,13 +234,14 @@ struct WebDAVSettingsView: View {
             } footer: {
                 Text("Backs up annotations, reading positions, settings, collections, web sources, per-book overrides, and replacement rules. Book files themselves are not uploaded — you'll need to re-import them on a new device, then restore.")
             }
+            .listRowBackground(ReadrDesign.elevated)
 
             Section {
                 if backupVM?.isLoading == true {
                     HStack { Spacer(); ProgressView(); Spacer() }
                 } else if backupVM?.backups.isEmpty == true {
                     Text("No backups yet")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                 } else if let backups = backupVM?.backups {
                     ForEach(backups, id: \.id) { backup in
                         backupRow(backup)
@@ -256,6 +260,7 @@ struct WebDAVSettingsView: View {
             } header: {
                 Text("Available Backups")
             }
+            .listRowBackground(ReadrDesign.elevated)
 
             if let message = backupVM?.errorMessage {
                 Section {
@@ -264,6 +269,7 @@ struct WebDAVSettingsView: View {
                         .foregroundStyle(.red)
                         .accessibilityIdentifier("webdavBackupErrorText")
                 }
+                .listRowBackground(ReadrDesign.elevated)
             }
         }
     }
@@ -278,11 +284,11 @@ struct WebDAVSettingsView: View {
                 Spacer()
                 Text(byteCountFormatter.string(fromByteCount: backup.totalSizeBytes))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
             }
             Text("\(backup.deviceName) · v\(backup.appVersion) · \(backup.bookCount) books")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
             HStack(spacing: 12) {
                 Button {
                     restoreCandidate = backup

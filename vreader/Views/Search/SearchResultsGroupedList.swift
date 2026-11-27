@@ -68,8 +68,8 @@ struct SearchResultsGroupedList<Footer: View>: View {
     /// with format-neutral copy (plan risk §1).
     private var countLine: some View {
         Text(countText)
-            .font(.system(size: 12))
-            .foregroundStyle(Color(theme.subColor))
+            .font(ReadrDesign.sans(12, relativeTo: .caption))
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
             .padding(.horizontal, 4)
     }
 
@@ -95,9 +95,10 @@ struct SearchResultsGroupedList<Footer: View>: View {
     private func groupHeader(_ group: SearchResultGroup) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(group.displayTitle)
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 13)))
-                .fontWeight(.semibold)
-                .foregroundStyle(Color(theme.inkColor))
+                .font(ReadrDesign.sans(11, weight: .semibold, relativeTo: .caption))
+                .textCase(.uppercase)
+                .tracking(1.2)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
 
@@ -105,7 +106,7 @@ struct SearchResultsGroupedList<Footer: View>: View {
 
             Text(groupMatchText(group))
                 .font(.system(size: 11))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
         .padding(.horizontal, 4)
         .padding(.bottom, 8)
@@ -122,7 +123,7 @@ struct SearchResultsGroupedList<Footer: View>: View {
             ForEach(Array(group.results.enumerated()), id: \.element.id) { index, result in
                 if index > 0 {
                     Rectangle()
-                        .fill(Color(theme.ruleColor))
+                        .fill(ReadrPalette(theme: theme).line)
                         .frame(height: 0.5)
                 }
                 Button {
@@ -134,10 +135,8 @@ struct SearchResultsGroupedList<Footer: View>: View {
                 .accessibilityIdentifier("searchResult_\(result.id)")
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(cardFillColor))
-        )
+        .background(ReadrPalette(theme: theme).elevated, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
     }
 
     // MARK: - Tokens

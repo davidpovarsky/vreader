@@ -45,6 +45,7 @@ extension AIProviderEditSheet {
                 resetTestResult()  // Feature #80: kind changed → stale test invalid.
             }
         }
+        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - Name
@@ -55,6 +56,7 @@ extension AIProviderEditSheet {
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("editProviderName")
         }
+        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - Endpoint + Sampling
@@ -65,7 +67,7 @@ extension AIProviderEditSheet {
     var defaultTag: some View {
         Text("Default")
             .font(.caption2.weight(.medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(ReadrDesign.muted)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(Capsule().fill(Color.secondary.opacity(0.15)))
@@ -76,7 +78,7 @@ extension AIProviderEditSheet {
         Section {
             HStack {
                 Text("Base URL")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                 Spacer()
                 // Feature #79: "Default" tag shown only in add-mode while the
                 // field is empty (the kind default applies at Save).
@@ -111,7 +113,7 @@ extension AIProviderEditSheet {
 
             HStack {
                 Text("Model")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                 Spacer()
                 if isAddMode && model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     defaultTag.accessibilityIdentifier("editProviderModelDefaultTag")
@@ -134,12 +136,13 @@ extension AIProviderEditSheet {
             Text(kind.endpointPathHint)
                 .accessibilityIdentifier("editProviderBaseURLHint")
         }
+        .listRowBackground(ReadrDesign.elevated)
 
         Section("Sampling") {
             VStack(alignment: .leading) {
                 HStack {
                     Text("Temperature")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                     Spacer()
                     Text(String(format: "%.1f", temperature))
                         .monospacedDigit()
@@ -156,6 +159,7 @@ extension AIProviderEditSheet {
             .accessibilityIdentifier("editProviderMaxTokens")
             .onChange(of: maxTokens) { _, _ in resetTestResult() }  // Feature #80
         }
+        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - API key
@@ -202,10 +206,11 @@ extension AIProviderEditSheet {
                 // note points at the Connection section instead of "save first".
                 Text("Saved to the keychain when you tap Save — but you can test it below first.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                     .accessibilityIdentifier("editProviderSaveKeyNote")
             }
         }
+        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - Test Connection
@@ -234,7 +239,7 @@ extension AIProviderEditSheet {
                 // No key yet → the button is disabled; tell the user what unlocks it.
                 Text("Enter an API key above to test — no need to save first.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                     .accessibilityIdentifier("editProviderTestConnectionNote")
             }
 
@@ -245,5 +250,6 @@ extension AIProviderEditSheet {
                     .accessibilityIdentifier("editProviderTestResult")
             }
         }
+        .listRowBackground(ReadrDesign.elevated)
     }
 }

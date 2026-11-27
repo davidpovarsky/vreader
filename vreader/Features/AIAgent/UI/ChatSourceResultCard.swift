@@ -28,8 +28,8 @@ struct ChatSourceResultCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Text(headerTitle)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(11, weight: .semibold, relativeTo: .caption))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
 
                 Spacer()
 
@@ -38,18 +38,19 @@ struct ChatSourceResultCard: View {
 
             if !provenance.snippet.isEmpty {
                 Text(provenance.snippet)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color(theme.inkColor).opacity(0.8))
+                    .font(ReadrDesign.serif(14, relativeTo: .callout))
+                    .lineSpacing(4)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
             }
         }
-        .padding(10)
-        .background(Color(theme.sheetCardSurfaceColor))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .padding(14)
+        .background(ReadrPalette(theme: theme).paper)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color(theme.inkColor).opacity(0.08), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(ReadrPalette(theme: theme).line, lineWidth: 1)
         )
     }
 
@@ -63,16 +64,16 @@ struct ChatSourceResultCard: View {
     @ViewBuilder
     private var badgeView: some View {
         if provenance.isOCRDerived {
-            ChatOCRSourceBadge()
+                ChatOCRSourceBadge(theme: theme)
         } else if let server = provenance.mcpServerName {
-            ChatMCPServerBadge(serverName: server)
+                ChatMCPServerBadge(serverName: server, theme: theme)
         } else {
             Text(provenance.retrievalMethod.defaultBadgeLabel)
-                .font(.system(size: 9.5, weight: .medium))
+                .font(ReadrDesign.sans(9.5, weight: .medium))
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
-                .background(Color.secondary.opacity(0.12))
-                .foregroundStyle(Color.secondary)
+                .background(ReadrPalette(theme: theme).iris.opacity(0.10))
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
                 .clipShape(Capsule())
         }
     }
@@ -87,23 +88,23 @@ struct ChatToolResultCard: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: iconName)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Color(theme.accentColor))
+                .font(ReadrDesign.sans(14, weight: .medium))
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(13, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 if let detail, !detail.isEmpty {
                     Text(detail)
                         .font(.caption2)
-                        .foregroundStyle(Color(theme.inkColor).opacity(0.75))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(0.75))
                 }
             }
             Spacer()
         }
         .padding(10)
-        .background(Color(theme.sheetCardSurfaceColor))
+        .background(ReadrPalette(theme: theme).elevated)
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 }

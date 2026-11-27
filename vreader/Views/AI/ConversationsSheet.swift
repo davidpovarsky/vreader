@@ -39,7 +39,7 @@ struct ConversationsSheet: View {
                 sessionList
             }
         }
-        .background(Color(theme.backgroundColor).ignoresSafeArea())
+        .background(ReadrPalette(theme: theme).canvas.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .accessibilityIdentifier("conversationsSheet")
@@ -58,13 +58,13 @@ struct ConversationsSheet: View {
     private var header: some View {
         HStack {
             Text("Conversations")
-                .font(.system(size: 17, weight: .semibold, design: .serif))
-                .foregroundStyle(Color(theme.inkColor))
+                .font(ReadrDesign.serif(17, weight: .semibold))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
             Spacer()
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(14, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(Color(iconButtonFill)))
             }
@@ -77,7 +77,7 @@ struct ConversationsSheet: View {
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) {
             Rectangle()
-                .fill(Color(theme.ruleColor))
+                .fill(ReadrPalette(theme: theme).line)
                 .frame(height: 0.5)
         }
     }
@@ -92,19 +92,19 @@ struct ConversationsSheet: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(ReadrDesign.sans(16, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 30, height: 30)
                     .background(
                         Circle().fill(
                             LinearGradient(
-                                colors: [Color(theme.accentColor), Color(theme.accentColor).opacity(0.67)],
+                                colors: [ReadrPalette(theme: theme).iris, ReadrPalette(theme: theme).iris.opacity(0.67)],
                                 startPoint: .topLeading, endPoint: .bottomTrailing)
                         )
                     )
                 Text("New conversation")
-                    .font(.system(size: 14.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(14.5, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Spacer(minLength: 0)
             }
             .padding(14)

@@ -5,6 +5,7 @@
 import SwiftUI
 
 struct ChatActionConfirmationCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let request: AIActionConfirmationRequest
     let theme: ReaderThemeV2
     let onResolve: (AIActionConfirmationResponse) -> Void
@@ -13,11 +14,11 @@ struct ChatActionConfirmationCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: iconName)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color(theme.accentColor))
+                    .font(ReadrDesign.sans(16, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).iris)
                 Text(titleText)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(14, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Spacer()
                 if request.isDestructive {
                     Text("Requires Confirmation")
@@ -31,8 +32,8 @@ struct ChatActionConfirmationCard: View {
             }
 
             Text(request.actionDescription)
-                .font(.system(size: 13))
-                .foregroundStyle(Color(theme.inkColor).opacity(0.85))
+                .font(ReadrDesign.sans(13))
+                .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(0.85))
 
             if let server = request.externalServerName {
                 HStack(spacing: 4) {
@@ -41,7 +42,7 @@ struct ChatActionConfirmationCard: View {
                     Text("Server: \(server)")
                         .font(.caption2)
                 }
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
 
             if request.requestedReadAhead {
@@ -56,16 +57,17 @@ struct ChatActionConfirmationCard: View {
 
             Divider()
 
-            HStack(spacing: 8) {
+            confirmationLayout {
                 Button(role: .cancel) {
                     onResolve(.deny)
                 } label: {
                     Text("Deny")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(ReadrDesign.sans(13, weight: .medium))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
-                        .background(Color.secondary.opacity(0.12))
-                        .foregroundStyle(Color(theme.inkColor))
+                        .frame(minHeight: ReadrDesign.minimumTarget)
+                        .background(ReadrPalette(theme: theme).line)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
                 .accessibilityIdentifier("confirmDenyButton")
@@ -74,10 +76,11 @@ struct ChatActionConfirmationCard: View {
                     onResolve(.allowOnce)
                 } label: {
                     Text("Allow Once")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(ReadrDesign.sans(13, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
-                        .background(Color(theme.accentColor))
+                        .frame(minHeight: ReadrDesign.minimumTarget)
+                        .background(ReadrPalette(theme: theme).iris)
                         .foregroundStyle(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
@@ -89,11 +92,12 @@ struct ChatActionConfirmationCard: View {
                         onResolve(.alwaysAllow)
                     } label: {
                         Text("Always Allow")
-                            .font(.system(size: 12))
+                            .font(ReadrDesign.sans(12))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
-                            .background(Color(theme.accentColor).opacity(0.15))
-                            .foregroundStyle(Color(theme.accentColor))
+                            .frame(minHeight: ReadrDesign.minimumTarget)
+                            .background(ReadrPalette(theme: theme).iris.opacity(0.15))
+                            .foregroundStyle(ReadrPalette(theme: theme).iris)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                     }
                     .accessibilityIdentifier("confirmAlwaysAllowButton")
@@ -103,15 +107,21 @@ struct ChatActionConfirmationCard: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(theme.sheetCardSurfaceColor))
+                .fill(ReadrPalette(theme: theme).elevated)
                 .shadow(color: Color.black.opacity(0.06), radius: 4, x: 0, y: 2)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(Color(theme.inkColor).opacity(0.1), lineWidth: 1)
+                .stroke(ReadrPalette(theme: theme).ink.opacity(0.1), lineWidth: 1)
         )
         .padding(.horizontal, 16)
         .accessibilityIdentifier("actionConfirmationCard")
+    }
+
+    private var confirmationLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
     }
 
     private var iconName: String {

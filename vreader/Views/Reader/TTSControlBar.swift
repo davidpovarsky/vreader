@@ -18,9 +18,12 @@ struct TTSControlBar: View {
 
     @Bindable var ttsService: TTSService
     let settingsStore: ReaderSettingsStore?
+    private var palette: ReadrPalette {
+        ReadrPalette(theme: settingsStore?.theme ?? .default)
+    }
 
     var body: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 8) {
             // Play/Pause button
             Button {
                 switch ttsService.state {
@@ -33,8 +36,12 @@ struct TTSControlBar: View {
                 }
             } label: {
                 Image(systemName: ttsService.state == .speaking ? "pause.fill" : "play.fill")
-                    .font(.title3)
+                    .font(.system(size: 16))
+                    .foregroundStyle(palette.paper)
+                    .frame(width: 44, height: 44)
+                    .background(palette.ink, in: Circle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel(ttsService.state == .speaking ? "Pause" : "Resume")
             .accessibilityIdentifier("ttsPlayPauseButton")
 
@@ -43,8 +50,12 @@ struct TTSControlBar: View {
                 ttsService.stop()
             } label: {
                 Image(systemName: "stop.fill")
-                    .font(.title3)
+                    .font(.system(size: 14))
+                    .foregroundStyle(palette.ink)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Stop reading")
             .accessibilityIdentifier("ttsStopButton")
 
@@ -52,19 +63,27 @@ struct TTSControlBar: View {
 
             // Speed label
             Text(Self.speedLabel(for: ttsService.rate))
-                .font(.caption)
+                .font(ReadrDesign.sans(12, relativeTo: .caption))
                 .monospacedDigit()
+                .lineLimit(1)
                 .foregroundColor(secondaryColor)
                 .accessibilityIdentifier("ttsSpeedLabel")
 
             // Speed slider
             Slider(value: $ttsService.rate, in: 0.0...1.0, step: 0.05)
-                .frame(width: 100)
+                .frame(minWidth: 64, maxWidth: 100)
+                .tint(palette.ink)
                 .accessibilityLabel("Speech speed")
                 .accessibilityIdentifier("ttsSpeedSlider")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+        .frame(maxWidth: 620)
+        .background(palette.elevated, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.line, lineWidth: 1))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
         .background(backgroundColor)
         .accessibilityIdentifier("ttsControlBar")
     }
@@ -74,12 +93,11 @@ struct TTSControlBar: View {
     // Feature #60 WI-11: `theme` is `ReaderThemeV2`; `subColor` is the
     // V2 token for secondary text. Fallback uses `ReaderThemeV2.default`.
     private var secondaryColor: Color {
-        Color(settingsStore?.theme.subColor ?? ReaderThemeV2.default.subColor)
+        palette.muted
     }
 
     private var backgroundColor: Color {
-        Color(settingsStore?.theme.backgroundColor ?? ReaderThemeV2.default.backgroundColor)
-            .opacity(0.95)
+        palette.canvas
     }
 
     // MARK: - Speed Label

@@ -55,6 +55,7 @@ struct HTTPTTSSettingsView: View {
                     .autocapitalization(.none)
                     .accessibilityIdentifier("httpTTSVoice")
             }
+            .listRowBackground(ReadrDesign.elevated)
 
             if providerType == .azure {
                 Section("Azure Settings") {
@@ -62,6 +63,7 @@ struct HTTPTTSSettingsView: View {
                         .autocapitalization(.none)
                         .accessibilityIdentifier("httpTTSAzureRegion")
                 }
+                .listRowBackground(ReadrDesign.elevated)
             }
 
             if providerType == .custom {
@@ -78,6 +80,7 @@ struct HTTPTTSSettingsView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
+                .listRowBackground(ReadrDesign.elevated)
             }
 
             Section {
@@ -95,7 +98,9 @@ struct HTTPTTSSettingsView: View {
                     .font(.caption)
                 }
             }
+            .listRowBackground(ReadrDesign.elevated)
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle("HTTP TTS Settings")
         .onAppear { loadConfig() }
     }

@@ -60,8 +60,8 @@ struct ContinueReadingRail: View {
 
             Spacer(minLength: 0)
 
-            // Design `See all` is a non-interactive label (no onClick).
-            Text("See all")
+            // The original label had no action. Show an honest item count.
+            Text(books.count.formatted())
                 .font(.system(
                     size: LibraryCardTokens.subtitleFontSize,
                     weight: .medium
@@ -89,6 +89,7 @@ struct ContinueReadingRail: View {
                 }
             }
             .padding(.horizontal, LibraryCardTokens.shellContentPadding)
+            .padding(.bottom, 12)
         }
     }
 }

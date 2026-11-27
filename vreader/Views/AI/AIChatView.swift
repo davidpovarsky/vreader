@@ -133,6 +133,8 @@ struct AIChatView: View {
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }
+        .background(ReadrPalette(theme: theme).canvas)
+        .tint(ReadrPalette(theme: theme).iris)
         .animation(.spring(response: 0.28, dampingFraction: 0.85), value: openMenu)
         .toolbar {
             // Feature #88 WI-4: the toolbar "new conversation" button is now
@@ -308,7 +310,7 @@ struct AIChatView: View {
                 .frame(height: 60)
 
             Image(systemName: "bubble.left.and.bubble.right")
-                .font(.system(size: 40))
+                .font(ReadrDesign.sans(40))
                 .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
                 .accessibilityHidden(true)
 

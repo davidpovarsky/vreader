@@ -98,44 +98,40 @@ struct SheetReSkinSnapshotTests {
 
     @Test("Sheet chrome surface is dark for dark-family themes")
     func sheetSurfaceDarkForDarkThemes() {
-        // Design `Sheet`: `t.isDark ? '#222020' : '#fcf8f0'`.
-        for theme in [ReaderThemeV2.dark, .oled, .photo] {
-            assertColor(theme.sheetSurfaceColor, rgb: (0x22, 0x20, 0x20))
-        }
+        // Readr paper surfaces; VReader's OLED and Photo remain distinct.
+        assertColor(ReaderThemeV2.dark.sheetSurfaceColor, rgb: (0x1e, 0x1b, 0x14))
+        assertColor(ReaderThemeV2.oled.sheetSurfaceColor, rgb: (0x08, 0x08, 0x08))
+        assertColor(ReaderThemeV2.photo.sheetSurfaceColor, rgb: (0x21, 0x1d, 0x17))
     }
 
     @Test("Sheet chrome surface is light for light-family themes")
     func sheetSurfaceLightForLightThemes() {
-        for theme in [ReaderThemeV2.paper, .sepia] {
-            assertColor(theme.sheetSurfaceColor, rgb: (0xfc, 0xf8, 0xf0))
-        }
+        assertColor(ReaderThemeV2.paper.sheetSurfaceColor, rgb: (0xfa, 0xf7, 0xf0))
+        assertColor(ReaderThemeV2.sepia.sheetSurfaceColor, rgb: (0xf3, 0xe9, 0xd0))
     }
 
     // MARK: - Grouped-section card surface (Bug #297 / GH #1328)
 
-    @Test("Sheet card surface is opaque white for light-family themes")
+    @Test("Sheet card surfaces are opaque Readr elevations for light themes")
     func sheetCardSurfaceLightForLightThemes() {
-        // Design `SettingsSheet` group card (`vreader-panels.jsx`):
-        // `t.isDark ? 'rgba(255,255,255,0.04)' : '#fff'`. The grouped
-        // Sections must carry this as their `.listRowBackground` so the
-        // App Settings rows don't fall through to the appearance-aware
-        // system `secondarySystemGroupedBackground` (charcoal in Dark Mode)
-        // while the sheet is pinned to the light `.paper` theme.
+        assertColor(ReaderThemeV2.paper.sheetCardSurfaceColor, rgb: (0xff, 0xff, 0xff))
+        assertColor(ReaderThemeV2.sepia.sheetCardSurfaceColor, rgb: (0xfa, 0xf2, 0xdd))
         for theme in [ReaderThemeV2.paper, .sepia] {
-            assertColor(theme.sheetCardSurfaceColor, rgb: (0xff, 0xff, 0xff))
             var a: CGFloat = 0
             theme.sheetCardSurfaceColor.getRed(nil, green: nil, blue: nil, alpha: &a)
             #expect(a == 1.0, "light-family card is opaque")
         }
     }
 
-    @Test("Sheet card surface is faint white-over-dark for dark-family themes")
+    @Test("Sheet card surfaces are opaque Readr elevations for dark themes")
     func sheetCardSurfaceDarkForDarkThemes() {
+        assertColor(ReaderThemeV2.dark.sheetCardSurfaceColor, rgb: (0x28, 0x24, 0x19))
+        assertColor(ReaderThemeV2.oled.sheetCardSurfaceColor, rgb: (0x16, 0x16, 0x16))
+        assertColor(ReaderThemeV2.photo.sheetCardSurfaceColor, rgb: (0x2d, 0x27, 0x20))
         for theme in [ReaderThemeV2.dark, .oled, .photo] {
-            assertColor(theme.sheetCardSurfaceColor, rgb: (0xff, 0xff, 0xff))
             var a: CGFloat = 0
             theme.sheetCardSurfaceColor.getRed(nil, green: nil, blue: nil, alpha: &a)
-            #expect((a * 100).rounded() == 4, "dark-family card is white @ 4%")
+            #expect(a == 1.0, "dark-family card is opaque")
         }
     }
 

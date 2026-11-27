@@ -65,7 +65,7 @@ struct BookCardView: View {
             // Author
             if let author = book.author {
                 Text(author)
-                    .font(.system(size: LibraryCardTokens.cardAuthorFontSize))
+                    .font(ReadrDesign.sans(LibraryCardTokens.cardAuthorFontSize, relativeTo: .caption))
                     .foregroundStyle(LibraryCardTokens.subText)
                     .lineLimit(1)
             }

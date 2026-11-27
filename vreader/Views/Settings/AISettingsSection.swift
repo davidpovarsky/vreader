@@ -53,7 +53,8 @@ struct AISettingsSection: View {
     /// The sheet theme — Settings is always `.paper`. Held as a
     /// constant so the rows carry the same theme `SettingsView` uses;
     /// matches the WI-4 precedent of `SettingsView.paperTheme`.
-    private let theme: ReaderThemeV2 = .paper
+    @Environment(\.colorScheme) private var colorScheme
+    private var theme: ReaderThemeV2 { colorScheme == .dark ? .dark : .paper }
 
     var body: some View {
         Section {
@@ -104,7 +105,7 @@ struct AISettingsSection: View {
         } header: {
             SettingsSectionHeader(theme: theme, title: "AI")
         }
-        .listRowBackground(Color(theme.sheetCardSurfaceColor))
+        .listRowBackground(ReadrPalette(theme: theme).elevated)
     }
 
     // MARK: - Restyled provider row (feature #67 WI-5)

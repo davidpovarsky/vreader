@@ -90,21 +90,23 @@ struct SettingsProfileCard: View {
             glyphTile
             VStack(alignment: .leading, spacing: 2) {
                 Text(Self.headerText)
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 16)))
-                    .fontWeight(.semibold)
-                    .italic()
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.serif(20, weight: .semibold, relativeTo: .title3))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text(sublineText)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(12))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             Spacer(minLength: 8)
             statsButton
         }
-        .padding(14)
+        .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(SettingsProfileCardColors.cardBackground(isDark: theme.isDark))
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(ReadrPalette(theme: theme).elevated)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1)
         )
     }
 
@@ -113,7 +115,7 @@ struct SettingsProfileCard: View {
     /// The 48pt rounded tile holding the three-book-spine library glyph.
     private var glyphTile: some View {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(SettingsProfileCardColors.glyphTileFill(isDark: theme.isDark))
+            .fill(ReadrPalette(theme: theme).paper)
             .frame(width: 48, height: 48)
             .overlay { ThreeBookSpineGlyph(theme: theme) }
     }
@@ -122,12 +124,17 @@ struct SettingsProfileCard: View {
     private var statsButton: some View {
         Button(action: onOpenStats) {
             Text("Stats")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Color(theme.inkColor))
+                .font(ReadrDesign.sans(12, weight: .semibold))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
+                .frame(minHeight: ReadrDesign.minimumTarget)
                 .background(
-                    Capsule().fill(SettingsProfileCardColors.statsPillFill(isDark: theme.isDark))
+                    RoundedRectangle(cornerRadius: 8).fill(ReadrPalette(theme: theme).paper)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
@@ -190,8 +197,8 @@ private struct ThreeBookSpineGlyph: View {
         //   x7.6  y0.6 6×22.4 fill dimmed-ink
         //   x14.6 y5  6×18  fill warm-brown
         HStack(alignment: .center, spacing: 1) {
-            spine(height: 20, color: Color(theme.accentColor))
-            spine(height: 22.4, color: Color(theme.inkColor).opacity(theme.isDark ? 0.7 : 0.5))
+            spine(height: 20, color: ReadrPalette(theme: theme).muted)
+            spine(height: 22.4, color: ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.7 : 0.5))
             spine(height: 18, color: warmBrown)
         }
         .frame(width: 22, height: 26)

@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Serial simulator ownership: tests finish before screenshot export or another
+# lane starts. Only fresh simulators created by this script are shut down/deleted.
+set -euo pipefail
+
+OUTPUT="$PWD/build/readr-ui"
+DERIVED="$PWD/build/ReadrUIDerivedData"
+mkdir -p "$OUTPUT"
+git rev-parse HEAD > "$OUTPUT/commit.txt"
+xcodebuild -version > "$OUTPUT/toolchain.txt"
+xcrun simctl list runtimes -j > "$OUTPUT/runtimes.json"
+xcrun simctl list devicetypes -j > "$OUTPUT/device-types.json"
+CREATED_SIMS=()
+cleanup() {
+  for udid in "${CREATED_SIMS[@]}"; do
+    xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+    xcrun simctl delete "$udid" >/dev/null 2>&1 || true
+  done
+}
+trap cleanup EXIT
+
+RUNTIME_ID="$(python3 - "$OUTPUT/runtimes.json" <<'PY'
+import json, sys
+runtimes = json.load(open(sys.argv[1]))['runtimes']
+matches = [r for r in runtimes if r.get('isAvailable') and r.get('name', '').startswith('iOS 27')]
+if not matches:
+    raise SystemExit('No iOS 27 simulator runtime; verification cannot be skipped.')
+print(sorted(matches, key=lambda r: tuple(map(int, r['version'].split('.'))))[-1]['identifier'])
+PY
+)"
+
+UNIT_SUITES=(
+  LibraryContainerModelTests LibraryContainerCompositionTests
+  ReaderChromeButtonContractTests ReaderBottomChromeTests ReaderMoreMenuRowTests
+  ReaderMoreMenuBilingualTests ReaderMoreMenuTranslationSettingsTests
+  ReaderMorePopoverTTSGateTests SearchViewReskinTests SearchResultsGroupedListTests
+  ReaderSettingsStoreTests PerBookSettingsTests
+  SettingsViewStatsHandoffTests AISettingsViewModelTests
+  TXTTextExtractorTests MDTextExtractorTests PDFReaderViewModelLocatorTests
+  ReadiumEPUBNavigationMappingTests ReaderAICoordinatorChatContextTests
+  AIReadingBoundaryPolicyTests AINavigationToolsTests
+  AIAnnotationMutationToolsTests SemanticRobustnessTests
+  MCPOAuthHostIsolationTests AIExactSessionConfirmationIsolationTests
+)
+UNIT_TARGETS=()
+BUILD_TARGETS=(-only-testing:vreaderUITests/ReadrInterfaceSmokeTests)
+for suite in "${UNIT_SUITES[@]}"; do
+  UNIT_TARGETS+=("vreaderTests/$suite")
+  BUILD_TARGETS+=("-only-testing:vreaderTests/$suite")
+done
+
+export TEST_DERIVED_DATA_PATH="$DERIVED"
+export TEST_CLONED_SOURCE_PACKAGES_DIR_PATH="$PWD/build/SourcePackages"
+export TEST_CONFIGURATION=Debug TEST_ENABLE_TESTABILITY=YES TEST_ONLY_ACTIVE_ARCH=YES
+export TEST_XCODEBUILD_ACTION=test-without-building TEST_COLLECT_DIAGNOSTICS=never
+
+for FAMILY in iphone ipad; do
+  LANE="$OUTPUT/$FAMILY"
+  mkdir -p "$LANE"
+  TYPE_ID="$(python3 - "$OUTPUT/device-types.json" "$FAMILY" <<'PY'
+import json, sys
+types = json.load(open(sys.argv[1]))['devicetypes']
+family = sys.argv[2]
+prefix = 'iPhone' if family == 'iphone' else 'iPad'
+matches = [d for d in types if d['name'].startswith(prefix)]
+preferred = ([d for d in matches if d['name'] == 'iPhone 17 Pro'] if family == 'iphone'
+             else [d for d in matches if 'Air' in d['name'] and '11' in d['name'] and 'M3' in d['name']])
+if not matches:
+    raise SystemExit(f'No {prefix} simulator device type available')
+print((preferred or matches)[-1]['identifier'])
+PY
+)"
+  UDID="$(xcrun simctl create "ReadrUI-${GITHUB_RUN_ID:-local}-$FAMILY" "$TYPE_ID" "$RUNTIME_ID")"
+  CREATED_SIMS+=("$UDID")
+  printf 'udid=%s\ntype=%s\nruntime=%s\n' "$UDID" "$TYPE_ID" "$RUNTIME_ID" > "$LANE/device.txt"
+  xcrun simctl boot "$UDID"
+  xcrun simctl bootstatus "$UDID" -b
+  xcrun simctl status_bar "$UDID" override --time '9:41' --batteryState charged --batteryLevel 100
+  export TEST_UDID="$UDID"
+
+  if [ "$FAMILY" = iphone ]; then
+    xcodebuild build-for-testing \
+      -project vreader.xcodeproj -scheme vreader -configuration Debug \
+      -destination "platform=iOS Simulator,id=$UDID" \
+      -derivedDataPath "$DERIVED" \
+      -clonedSourcePackagesDirPath "$PWD/build/SourcePackages" \
+      -skipPackagePluginValidation -skipMacroValidation \
+      -parallel-testing-enabled NO \
+      "${BUILD_TARGETS[@]}" \
+      ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES \
+      CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+      CODE_SIGN_IDENTITY='' DEVELOPMENT_TEAM='' \
+      2>&1 | tee "$OUTPUT/simulator-build.log"
+    TIMEOUT_SECS=900 TEST_LOG_PATH="$LANE/unit-tests.log" \
+      TEST_RESULT_BUNDLE_PATH="$LANE/UnitTests.xcresult" \
+      bash scripts/run-tests.sh "${UNIT_TARGETS[@]}"
+  fi
+
+  UI_RESULT="$LANE/InterfaceTests.xcresult"
+  set +e
+  TIMEOUT_SECS=1200 TEST_LOG_PATH="$LANE/interface-tests.log" \
+    TEST_RESULT_BUNDLE_PATH="$UI_RESULT" \
+    bash scripts/run-tests.sh vreaderUITests/ReadrInterfaceSmokeTests
+  RESULT=$?
+  set -e
+  if [ -d "$UI_RESULT" ]; then
+    xcrun xcresulttool export attachments --path "$UI_RESULT" --output-path "$LANE/screenshots" || true
+    xcrun xcresulttool get test-results summary --path "$UI_RESULT" > "$LANE/test-summary.json" || true
+  fi
+  if [ "$RESULT" -ne 0 ]; then exit "$RESULT"; fi
+  # An empty selection is not a pass: require the named XCTest suite's success.
+  if ! grep -Eq "Test Suite 'ReadrInterfaceSmokeTests' passed" "$LANE/interface-tests.log"; then
+    echo 'Interface suite did not execute successfully; refusing a zero-test green.' >&2
+    exit 1
+  fi
+  xcrun simctl shutdown "$UDID"
+done
+
+echo 'READR-UI RESULT: SUCCEEDED (iPhone + iPad, real app tests and screenshot attachments)'

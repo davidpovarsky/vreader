@@ -21,6 +21,7 @@
 //   vreader/Models/ReaderThemeV2.swift
 
 import Testing
+import SwiftUI
 import Foundation
 #if canImport(UIKit)
 import UIKit
@@ -114,9 +115,9 @@ struct ReaderSettingsPanelContrastTests {
     @Test func paletteResolvesThemeTokensNotSystemDefaults() {
         for theme in Self.lightThemes {
             let palette = ReaderSettingsPanel.ChromeLabelPalette(theme: theme)
-            #expect(palette.primary == theme.inkColor,
+            #expect(palette.primary == UIColor(ReadrPalette(theme: theme).ink),
                     "\(theme) primary chrome must be the theme ink token")
-            #expect(palette.secondary == theme.subColor,
+            #expect(palette.secondary == UIColor(ReadrPalette(theme: theme).muted),
                     "\(theme) secondary chrome must be the theme sub token")
             #expect(palette.primary != UIColor.label,
                     "\(theme) primary chrome must not be the system label color")
@@ -145,11 +146,11 @@ struct ReaderSettingsPanelContrastTests {
     /// and is theme-independent (the design renders danger rows the same
     /// across themes).
     @Test func destructiveColorMatchesDesignDangerToken() {
-        let expected = UIColor(red: 0xcc / 255, green: 0x44 / 255, blue: 0x44 / 255, alpha: 1)
         for theme in ReaderThemeV2.allCases {
+            let expected = ReadrDesign.uiColor(theme.isDark ? 0xE88F8F : 0xB23D37)
             let palette = ReaderSettingsPanel.ChromeLabelPalette(theme: theme)
             #expect(palette.destructive == expected,
-                    "\(theme) destructive colour must be the design's #c44 danger token")
+                    "\(theme) destructive colour must be the Readr-surface contrast-adapted danger token")
         }
     }
 
@@ -173,8 +174,8 @@ struct ReaderSettingsPanelContrastTests {
     @Test func darkFamilyPaletteStillResolvesTokens() {
         for theme in [ReaderThemeV2.dark, .oled, .photo] {
             let palette = ReaderSettingsPanel.ChromeLabelPalette(theme: theme)
-            #expect(palette.primary == theme.inkColor)
-            #expect(palette.secondary == theme.subColor)
+            #expect(palette.primary == UIColor(ReadrPalette(theme: theme).ink))
+            #expect(palette.secondary == UIColor(ReadrPalette(theme: theme).muted))
         }
     }
 

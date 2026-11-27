@@ -85,10 +85,9 @@ struct StandaloneNoteCard<MetaTrailing: View, BodyOverride: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 14)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Color(theme.ruleColor)).frame(height: 0.5)
-        }
+        .padding(14)
+        .background(ReadrPalette(theme: theme).elevated, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
         .accessibilityElement(children: .contain)
     }
 
@@ -97,21 +96,21 @@ struct StandaloneNoteCard<MetaTrailing: View, BodyOverride: View>: View {
         HStack(spacing: 8) {
             // Standalone pictogram — a small filled note glyph in an
             // accent-tinted rounded square (no colour swatch).
-            Image(systemName: "note.text")
-                .font(.system(size: 8, weight: .semibold))
-                .foregroundStyle(Color(theme.accentColor))
+            Text(ReadrDesign.noteGlyph)
+                .font(ReadrDesign.sans(14, relativeTo: .caption))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .frame(width: 12, height: 12)
                 .background(
                     RoundedRectangle(cornerRadius: 3)
-                        .fill(Color(theme.accentColor).opacity(0.13))
+                        .fill(ReadrPalette(theme: theme).ink.opacity(0.13))
                 )
             Text(metaLabel)
                 .font(.system(size: 11))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             Text("Standalone")
                 .font(.system(size: 9.5, weight: .semibold))
                 .tracking(0.6)
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
                 .background(
@@ -120,7 +119,7 @@ struct StandaloneNoteCard<MetaTrailing: View, BodyOverride: View>: View {
             Spacer(minLength: 0)
             Text(AnnotationCardDateFormatter.medium.string(from: note.createdAt))
                 .font(.system(size: 11))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             metaTrailing()
         }
         .contentShape(Rectangle())
@@ -130,8 +129,8 @@ struct StandaloneNoteCard<MetaTrailing: View, BodyOverride: View>: View {
     @ViewBuilder
     private var body_: some View {
         Text(note.content)
-            .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 14.5)))
-            .foregroundStyle(Color(theme.inkColor))
+            .font(ReadrDesign.sans(13, relativeTo: .body))
+            .foregroundStyle(ReadrPalette(theme: theme).ink)
             .lineSpacing(4)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 12)
@@ -139,7 +138,7 @@ struct StandaloneNoteCard<MetaTrailing: View, BodyOverride: View>: View {
                 // Dashed accent rule — distinguishes a standalone note
                 // from a highlight's solid colour rule. A top-to-bottom
                 // dashed line, 2pt wide.
-                DashedVerticalRule(color: Color(theme.accentColor).opacity(0.53))
+                DashedVerticalRule(color: ReadrPalette(theme: theme).ink.opacity(0.53))
                     .frame(width: 2)
             }
     }

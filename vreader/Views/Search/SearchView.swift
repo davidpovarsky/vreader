@@ -60,7 +60,7 @@ struct SearchView: View {
             )
             searchContent
         }
-        .background(Color(theme.sheetSurfaceColor).ignoresSafeArea())
+        .background(ReadrPalette(theme: theme).paper.ignoresSafeArea())
         .alert("Search Error", isPresented: .init(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.clearError() } }
@@ -189,10 +189,11 @@ struct SearchView: View {
                 Spacer()
                 Text("Load more results")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color(theme.accentColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Spacer()
             }
             .padding(.vertical, 8)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -205,7 +206,7 @@ struct SearchView: View {
             ProgressView()
             Text("Searching...")
                 .font(.subheadline)
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

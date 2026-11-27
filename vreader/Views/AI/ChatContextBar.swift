@@ -39,17 +39,23 @@ struct ChatContextBar: View {
     static let accentGreen = UIColor(red: 0x3a / 255, green: 0x6a / 255, blue: 0x5a / 255, alpha: 1)
 
     var body: some View {
-        HStack(spacing: 0) {
-            scopeChip
-            Spacer(minLength: 8)
-            sourcesChip
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                scopeChip
+                Spacer(minLength: 8)
+                sourcesChip
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                scopeChip
+                sourcesChip
+            }
         }
         .padding(.horizontal, 14)
         .padding(.top, 9)
         .padding(.bottom, 2)
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(Color(theme.ruleColor))
+                .fill(ReadrPalette(theme: theme).line)
                 .frame(height: 0.5)
         }
         .accessibilityIdentifier("chatContextBar")
@@ -61,23 +67,23 @@ struct ChatContextBar: View {
         Button(action: onSourcesTap) {
             HStack(spacing: 6) {
                 Image(systemName: "note.text")
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundStyle(Color(on ? Self.accentGreen : theme.subColor))
+                    .font(ReadrDesign.sans(12, weight: .regular))
+                    .foregroundStyle(on ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).muted)
                 Text("Sources")
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(Color(on ? theme.inkColor : theme.subColor))
+                    .font(ReadrDesign.sans(12.5, weight: .medium))
+                    .foregroundStyle(on ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted)
                 if on {
                     Text("\(sourcesCount)")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(ReadrDesign.sans(11, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(minWidth: 16)
                         .padding(.horizontal, 3)
                         .frame(height: 16)
-                        .background(Capsule().fill(Color(Self.accentGreen)))
+                        .background(Capsule().fill(ReadrPalette(theme: theme).iris))
                 } else {
                     Text("Off")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color(theme.subColor))
+                        .font(ReadrDesign.sans(12))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
             }
             .lineLimit(1)
@@ -87,10 +93,11 @@ struct ChatContextBar: View {
             .background(Capsule().fill(Color(sourcesChipFill(on: on))))
             .overlay(
                 Capsule().stroke(
-                    Color(isSourcesMenuOpen ? theme.accentColor : (on ? .clear : theme.ruleColor)),
-                    lineWidth: 0.5
+                    isSourcesMenuOpen ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).line,
+                    lineWidth: 1
                 )
             )
+            .frame(minHeight: ReadrDesign.minimumTarget)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(Self.sourcesChipIdentifier)
@@ -100,27 +107,25 @@ struct ChatContextBar: View {
     /// Soft green wash when any source is on; transparent when all off.
     private func sourcesChipFill(on: Bool) -> UIColor {
         guard on else { return .clear }
-        return theme.isDark
-            ? Self.accentGreen.withAlphaComponent(0.22)
-            : Self.accentGreen.withAlphaComponent(0.12)
+        return UIColor(ReadrPalette(theme: theme).iris).withAlphaComponent(0.10)
     }
 
     @ViewBuilder
     private var scopeChip: some View {
         Button(action: onScopeTap) {
             HStack(spacing: 6) {
-                Image(systemName: "sparkle")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color(theme.accentColor))
+                Text(ReadrDesign.aiGlyph)
+                    .font(ReadrDesign.sans(12, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).iris)
                 Text("Context")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(12, weight: .medium))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                 Text(scope.displayName)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(12.5, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Image(systemName: isScopeMenuOpen ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(10, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
@@ -132,10 +137,11 @@ struct ChatContextBar: View {
             )
             .overlay(
                 Capsule().stroke(
-                    Color(isScopeMenuOpen ? theme.accentColor : theme.ruleColor),
-                    lineWidth: 0.5
+                    isScopeMenuOpen ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).line,
+                    lineWidth: 1
                 )
             )
+            .frame(minHeight: ReadrDesign.minimumTarget)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(Self.scopeChipIdentifier)
@@ -145,9 +151,7 @@ struct ChatContextBar: View {
     /// Transparent at rest; a faint accent wash while the menu is open.
     private var chipFill: UIColor {
         guard isScopeMenuOpen else { return .clear }
-        return theme.isDark
-            ? UIColor(red: 214/255, green: 136/255, blue: 90/255, alpha: 0.14)
-            : UIColor(red: 140/255, green: 47/255, blue: 47/255, alpha: 0.07)
+        return UIColor(ReadrPalette(theme: theme).iris).withAlphaComponent(0.10)
     }
 }
 #endif

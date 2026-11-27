@@ -146,9 +146,10 @@ struct TOCSheet: View {
         }
         .padding(3)
         .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Color.primary.opacity(theme.isDark ? 0.06 : 0.05))
+            RoundedRectangle(cornerRadius: 8)
+                .fill(ReadrPalette(theme: theme).canvas)
         )
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
     }
 
     @ViewBuilder
@@ -159,30 +160,21 @@ struct TOCSheet: View {
         } label: {
             HStack(spacing: 6) {
                 Text(tab.rawValue)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(13, weight: .medium, relativeTo: .callout))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text("\(badgeCount(tab))")
                     .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(Color(theme.subColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
                     .background(
                         Capsule().fill(Color.primary.opacity(theme.isDark ? 0.06 : 0.05))
                     )
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(isSelected
-                          ? (theme.isDark
-                             ? Color(red: 0x3a / 255, green: 0x35 / 255, blue: 0x30 / 255)
-                             : Color.white)
-                          : Color.clear)
-                    .shadow(
-                        color: .black.opacity(isSelected ? 0.08 : 0),
-                        radius: 1, y: 1
-                    )
+                    .fill(isSelected ? ReadrPalette(theme: theme).elevated : Color.clear)
             )
         }
         .buttonStyle(.plain)

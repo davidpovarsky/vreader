@@ -75,10 +75,10 @@ struct TOCContentsRow: View {
 
         static func make(theme: ReaderThemeV2, isCurrent: Bool) -> Style {
             Style(
-                titleColor: isCurrent ? theme.accentColor : theme.inkColor,
+                titleColor: UIColor(ReadrPalette(theme: theme).ink),
                 titleWeight: isCurrent ? .semibold : .regular,
                 background: isCurrent
-                    ? Color(theme.accentColor).opacity(theme.isDark ? 0.12 : 0.06)
+                    ? ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.12 : 0.06)
                     : Color.clear
             )
         }
@@ -89,13 +89,12 @@ struct TOCContentsRow: View {
         Button(action: onTap) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text("\(chapterOrdinal)")
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 12)))
-                    .fontWeight(.medium)
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(11, relativeTo: .caption))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .frame(width: 24, alignment: .trailing)
 
                 titleText(style: style)
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 16)))
+                    .font(ReadrDesign.serif(14.5))
                     .fontWeight(style.titleWeight)
                     .foregroundStyle(Color(style.titleColor))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -103,11 +102,12 @@ struct TOCContentsRow: View {
                 if let page {
                     Text("p. \(page)")
                         .font(.system(size: 12))
-                        .foregroundStyle(Color(theme.subColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
+            .frame(minHeight: 44)
             .background(
                 RoundedRectangle(cornerRadius: 10).fill(style.background)
             )
@@ -126,7 +126,7 @@ struct TOCContentsRow: View {
         if matchRanges.isEmpty {
             Text(title)
         } else {
-            Text(Self.highlightedTitle(title, matchRanges: matchRanges, accent: theme.accentColor))
+            Text(Self.highlightedTitle(title, matchRanges: matchRanges, accent: UIColor(ReadrPalette(theme: theme).ink)))
         }
     }
 
@@ -204,29 +204,29 @@ struct TOCBookmarkRow: View {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "bookmark.fill")
                         .font(.system(size: 16))
-                        .foregroundStyle(Color(theme.accentColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(preview)
-                            .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 14)))
+                            .font(ReadrDesign.serif(14))
                             .italic()
-                            .foregroundStyle(Color(theme.inkColor))
+                            .foregroundStyle(ReadrPalette(theme: theme).ink)
                             .lineLimit(1)
                         Text(subtitle)
                             .font(.system(size: 11))
-                            .foregroundStyle(Color(theme.subColor))
+                            .foregroundStyle(ReadrPalette(theme: theme).muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color(theme.subColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
                 .padding(.vertical, 14)
 
                 if showsSeparator {
                     Rectangle()
-                        .fill(Color(theme.ruleColor))
+                        .fill(ReadrPalette(theme: theme).line)
                         .frame(height: 0.5)
                 }
             }
@@ -252,29 +252,29 @@ struct PinnedCurrentRow: View {
                     Text("READING")
                         .font(.system(size: 9.5, weight: .bold))
                         .tracking(0.6)
-                        .foregroundStyle(Color(theme.accentColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                     Text(title)
                         .font(.system(size: 14.5, weight: .semibold, design: .serif))
-                        .foregroundStyle(Color(theme.accentColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let page {
                         Text("p.\(page)")
                             .font(.system(size: 11.5))
-                            .foregroundStyle(Color(theme.accentColor).opacity(0.8))
+                            .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(0.8))
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .background(
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(Color(theme.accentColor).opacity(theme.isDark ? 0.12 : 0.06))
+                        .fill(ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.12 : 0.06))
                 )
                 .padding(.horizontal, 8)
                 .padding(.top, 8)
                 Rectangle()
-                    .fill(Color(theme.ruleColor))
+                    .fill(ReadrPalette(theme: theme).line)
                     .frame(height: 0.5)
                     .padding(.top, 8)
             }

@@ -56,10 +56,8 @@ struct LibraryFilterChips: View {
             activeFilter = filter
         } label: {
             Text(label)
-                .font(.system(
-                    size: LibraryCardTokens.filterChipFontSize,
-                    weight: .medium
-                ))
+                .font(ReadrDesign.sans(LibraryCardTokens.filterChipFontSize,
+                                      weight: isSelected ? .semibold : .regular))
                 .lineLimit(1)
                 .foregroundStyle(
                     isSelected
@@ -69,13 +67,15 @@ struct LibraryFilterChips: View {
                 .padding(.horizontal, LibraryCardTokens.filterChipHorizontalPadding)
                 .padding(.vertical, LibraryCardTokens.filterChipVerticalPadding)
                 .background(
-                    Capsule().fill(
+                    RoundedRectangle(cornerRadius: 8).fill(
                         isSelected
                             ? LibraryCardTokens.filterChipSelectedBackground
                             : LibraryCardTokens.filterChipBackground
                     )
                 )
         }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
         .buttonStyle(.plain)
         .accessibilityIdentifier("libraryFilterChip_\(label)")
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

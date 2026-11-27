@@ -69,24 +69,26 @@ struct AIChatMessageRow: View {
 
     // MARK: - Forms
 
-    /// The accent user bubble — design `ChatBubble` `role === 'user'`.
-    /// Right-aligned, accent fill, white sans body, an asymmetric
-    /// top-right corner (`borderTopRightRadius: 6` against the 18pt
-    /// other corners).
+    /// Readr's sent-question treatment: a quiet iris wash, ink text,
+    /// and a symmetric corner that also reads correctly in RTL.
     @ViewBuilder
     private var userBubble: some View {
         HStack(spacing: 0) {
-            Spacer(minLength: 48)
+            Spacer(minLength: 40)
             Text(message.content)
-                .font(.system(size: 14))
-                .lineSpacing(2)
-                .foregroundStyle(.white)
+                .font(.callout)
+                .lineSpacing(4)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .textSelection(.enabled)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
                 .background(
-                    UserBubbleShape()
-                        .fill(Color(theme.accentColor))
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(ReadrPalette(theme: theme).iris.opacity(0.12))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(ReadrPalette(theme: theme).iris.opacity(0.22), lineWidth: 1)
                 )
         }
         .padding(.horizontal, 18)
@@ -106,9 +108,9 @@ struct AIChatMessageRow: View {
                 // parsing left `**bold**` / `-` lists showing verbatim — the pure
                 // `ChatMarkdownRenderer` turns it into a formatted AttributedString.
                 Text(ChatMarkdownRenderer.attributedString(from: message.content))
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 14.5)))
-                    .lineSpacing(4)
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(.callout)
+                    .lineSpacing(6)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .textSelection(.enabled)
                     .padding(.vertical, 4)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -140,89 +142,19 @@ struct AIChatMessageRow: View {
                         .padding(.bottom, 4)
                 }
             }
-            Spacer(minLength: 32)
         }
         .padding(.horizontal, 18)
         .accessibilityIdentifier("chatBubble-\(message.role.rawValue)")
     }
 
-    /// The 24pt accent-gradient circle with a white sparkle — design
-    /// `ChatBubble`'s assistant avatar.
+    /// One reserved AI mark, without a competing avatar tile or gradient.
     private var sparkleAvatar: some View {
-        Circle()
-            .fill(
-                LinearGradient(
-                    colors: [
-                        Color(theme.accentColor),
-                        Color(theme.accentColor).opacity(0.67),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .frame(width: 24, height: 24)
-            .overlay(
-                Image(systemName: "sparkles")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
-            )
+        Text(ReadrDesign.aiGlyph)
+            .font(ReadrDesign.sans(16))
+            .foregroundStyle(ReadrPalette(theme: theme).iris)
+            .frame(width: 20, height: 24)
             .padding(.top, 2)
             .accessibilityHidden(true)
-    }
-}
-
-// MARK: - User bubble shape
-
-/// The user bubble's asymmetric rounded rectangle — design `ChatBubble`
-/// `borderRadius: 18, borderTopRightRadius: 6`. SwiftUI exposes no
-/// per-corner radius on `RoundedRectangle`, so the path is built
-/// explicitly: 18pt on three corners, 6pt on the top-right.
-private struct UserBubbleShape: Shape {
-    private let largeRadius: CGFloat = 18
-    private let smallRadius: CGFloat = 6
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let r = largeRadius
-        let tr = smallRadius
-        // Clamp radii so a very short bubble (empty content) can't
-        // produce an inverted arc.
-        let maxR = min(rect.width, rect.height) / 2
-        let big = min(r, maxR)
-        let small = min(tr, maxR)
-
-        // Start after the top-left corner, walk clockwise.
-        path.move(to: CGPoint(x: rect.minX + big, y: rect.minY))
-        // Top edge → top-right (small radius).
-        path.addLine(to: CGPoint(x: rect.maxX - small, y: rect.minY))
-        path.addArc(
-            center: CGPoint(x: rect.maxX - small, y: rect.minY + small),
-            radius: small, startAngle: .degrees(-90), endAngle: .degrees(0),
-            clockwise: false
-        )
-        // Right edge → bottom-right (large radius).
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - big))
-        path.addArc(
-            center: CGPoint(x: rect.maxX - big, y: rect.maxY - big),
-            radius: big, startAngle: .degrees(0), endAngle: .degrees(90),
-            clockwise: false
-        )
-        // Bottom edge → bottom-left (large radius).
-        path.addLine(to: CGPoint(x: rect.minX + big, y: rect.maxY))
-        path.addArc(
-            center: CGPoint(x: rect.minX + big, y: rect.maxY - big),
-            radius: big, startAngle: .degrees(90), endAngle: .degrees(180),
-            clockwise: false
-        )
-        // Left edge → top-left (large radius).
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + big))
-        path.addArc(
-            center: CGPoint(x: rect.minX + big, y: rect.minY + big),
-            radius: big, startAngle: .degrees(180), endAngle: .degrees(270),
-            clockwise: false
-        )
-        path.closeSubpath()
-        return path
     }
 }
 #endif

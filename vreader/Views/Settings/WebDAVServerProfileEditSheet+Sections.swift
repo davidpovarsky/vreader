@@ -17,6 +17,7 @@ extension WebDAVServerProfileEditSheet {
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("webdavProfileEditName")
         }
+        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - Endpoint (server URL + username)
@@ -26,7 +27,7 @@ extension WebDAVServerProfileEditSheet {
         Section {
             HStack {
                 Text("Server URL")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                 Spacer()
                 TextField("https://dav.example.com/", text: $serverURL)
                     .multilineTextAlignment(.trailing)
@@ -58,7 +59,7 @@ extension WebDAVServerProfileEditSheet {
 
             HStack {
                 Text("Username")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                 Spacer()
                 TextField("alice", text: $username)
                     .multilineTextAlignment(.trailing)
@@ -76,6 +77,7 @@ extension WebDAVServerProfileEditSheet {
             Text("HTTPS is recommended. HTTP is accepted for Tailscale and local-network WebDAV servers.")
                 .accessibilityIdentifier("webdavProfileEditEndpointHint")
         }
+        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - Password
@@ -121,10 +123,11 @@ extension WebDAVServerProfileEditSheet {
             } else {
                 Text("The password is stored only after the profile is saved. Enter the password above, then tap Add at the top of this sheet.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                     .accessibilityIdentifier("webdavProfileEditSavePasswordNote")
             }
         }
+        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - Test Connection
@@ -159,9 +162,10 @@ extension WebDAVServerProfileEditSheet {
             } else {
                 Text("Save the profile first, then return here to test the connection.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                     .accessibilityIdentifier("webdavProfileEditTestConnectionNote")
             }
         }
+        .listRowBackground(ReadrDesign.elevated)
     }
 }

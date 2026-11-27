@@ -42,13 +42,13 @@ struct SearchNoResultsView: View {
         VStack(spacing: 8) {
             glyphDisc
             Text("No matches for \u{201C}\(query)\u{201D}")
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 16)))
+                .font(ReadrDesign.serif(16))
                 .fontWeight(.medium)
-                .foregroundStyle(Color(theme.inkColor))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .padding(.top, 4)
             Text("Try a different spelling or a partial word.")
                 .font(.system(size: 12))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 240)
         }
@@ -62,7 +62,7 @@ struct SearchNoResultsView: View {
     private var glyphDisc: some View {
         Image(systemName: "magnifyingglass")
             .font(.system(size: 18, weight: .medium))
-            .foregroundStyle(Color(theme.subColor))
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
             .frame(width: 40, height: 40)
             .background(Circle().fill(Color(discFillColor)))
     }
@@ -88,7 +88,7 @@ struct SearchPromptView: View {
             sectionLabel("Search this book")
             Text(explanation)
                 .font(.system(size: 12.5))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -109,7 +109,7 @@ struct SearchPromptView: View {
         Text(text.uppercased())
             .font(.system(size: 12, weight: .semibold))
             .tracking(0.8)
-            .foregroundStyle(Color(theme.subColor))
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
     }
 
     /// FTS5-capability copy — trimmed to claims the production query

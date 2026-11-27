@@ -21,7 +21,7 @@ struct AISemanticModelSettingsSection: View {
                 Spacer()
                 Text("multilingual-e5-small")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
             }
 
             HStack {
@@ -41,7 +41,7 @@ struct AISemanticModelSettingsSection: View {
                     Spacer()
                     Text(ByteCountFormatter.string(fromByteCount: viewModel.modelDiskUsage, countStyle: .file))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                 }
             }
 
@@ -73,7 +73,7 @@ struct AISemanticModelSettingsSection: View {
                     Spacer()
                     Text(viewModel.libraryIndexStatusText)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                 }
 
                 if viewModel.isLibraryIndexing {
@@ -99,19 +99,20 @@ struct AISemanticModelSettingsSection: View {
                 }
             }
         } header: {
-            Text("Semantic Search & Embeddings")
+            SettingsSectionHeader(theme: theme, title: "Semantic Search & Embeddings")
         } footer: {
             Text("Semantic search finds concepts and meaning even when exact words differ. Runs entirely on-device.")
         }
+        .listRowBackground(ReadrPalette(theme: theme).elevated)
     }
 
     @ViewBuilder
     private var statusLabel: some View {
         switch viewModel.modelState {
         case .notInstalled:
-            Text("Not Installed").font(.caption).foregroundStyle(.secondary)
+            Text("Not Installed").font(.caption).foregroundStyle(ReadrDesign.muted)
         case .downloading(let p):
-            Text("Downloading (\(Int(p * 100))%)").font(.caption).foregroundStyle(.blue)
+            Text("Downloading (\(Int(p * 100))%)").font(.caption).foregroundStyle(ReadrDesign.iris)
         case .installed:
             Text("Installed").font(.caption).foregroundStyle(.green)
         case .loading:

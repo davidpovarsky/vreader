@@ -106,11 +106,12 @@ struct WebDAVServerProfileEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                nameSection
-                endpointSection
-                passwordSection
-                testConnectionSection
+                nameSection.listRowBackground(ReadrDesign.elevated)
+                endpointSection.listRowBackground(ReadrDesign.elevated)
+                passwordSection.listRowBackground(ReadrDesign.elevated)
+                testConnectionSection.listRowBackground(ReadrDesign.elevated)
             }
+            .modifier(ReadrFormStyle())
             .navigationTitle(existing == nil ? "Add WebDAV Server" : "Edit WebDAV Server")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

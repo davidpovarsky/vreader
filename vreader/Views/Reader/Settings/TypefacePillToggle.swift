@@ -103,7 +103,7 @@ struct TypefacePillToggle: View {
         }
         .padding(3)
         .background(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: 8)
                 .fill(trackFill)
         )
         .accessibilityRepresentation {
@@ -126,12 +126,12 @@ struct TypefacePillToggle: View {
             Text(option.label)
                 .font(option.previewFont)
                 .fontWeight(selected ? .semibold : .medium)
-                .foregroundStyle(Color(theme.inkColor))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .frame(minHeight: 44)
                 .background(
-                    RoundedRectangle(cornerRadius: 10)
+                    RoundedRectangle(cornerRadius: 6)
                         .fill(selected ? selectedFill : Color.clear)
                         .shadow(
                             color: selected ? .black.opacity(0.08) : .clear,
@@ -145,16 +145,12 @@ struct TypefacePillToggle: View {
     /// The track's subtle fill — the design's
     /// `t.isDark ? rgba(255,255,255,0.06) : rgba(0,0,0,0.05)`.
     private var trackFill: Color {
-        theme.isDark
-            ? Color.white.opacity(0.06)
-            : Color.black.opacity(0.05)
+        ReadrPalette(theme: theme).canvas
     }
 
     /// The selected pill's raised fill — the design's
     /// `t.isDark ? '#3a3530' : '#fff'`.
     private var selectedFill: Color {
-        theme.isDark
-            ? Color(red: 0x3a / 255, green: 0x35 / 255, blue: 0x30 / 255)
-            : Color.white
+        ReadrPalette(theme: theme).elevated
     }
 }

@@ -41,6 +41,7 @@ import SwiftUI
 /// design title bar and a scrollable body. Wraps the content of the
 /// 5 feature-#60 re-skinned sheets.
 struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     /// Visual-identity-v2 theme tokens for the sheet surface + ink.
     let theme: ReaderThemeV2
     /// Centred title — when nil, the title bar is omitted entirely
@@ -85,7 +86,8 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Color(theme.sheetSurfaceColor).ignoresSafeArea())
+        .background(palette.paper.ignoresSafeArea())
+        .tint(palette.ink)
     }
 
     // MARK: - Title bar
@@ -98,20 +100,20 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
             leading
                 .frame(width: 50, alignment: .leading)
             Text(title)
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 17)))
-                .fontWeight(.semibold)
-                .foregroundStyle(Color(theme.inkColor))
+                .font(ReadrDesign.serif(17, weight: .medium, relativeTo: .headline))
+                .foregroundStyle(palette.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity)
+                .accessibilityAddTraits(.isHeader)
             trailingSlot
                 .frame(width: 50, alignment: .trailing)
         }
+        .frame(minHeight: 44)
         .padding(.horizontal, 18)
-        .padding(.top, 14)
-        .padding(.bottom, 12)
+        .padding(.vertical, 8)
         .overlay(alignment: .bottom) {
-            Color(theme.ruleColor).frame(height: 0.5)
+            palette.line.frame(height: 1)
         }
     }
 
@@ -133,18 +135,13 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
     /// `Sheet`).
     private func closeButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: "xmark")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(theme.subColor))
-                .frame(width: 28, height: 28)
-                .background(
-                    Circle().fill(
-                        theme.isDark
-                            ? Color.white.opacity(0.08)
-                            : Color.black.opacity(0.06)
-                    )
-                )
+            Text("Done")
+                .font(ReadrDesign.sans(14, weight: .medium, relativeTo: .callout))
+                .foregroundStyle(palette.ink)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Close")
         .accessibilityIdentifier("sheetCloseButton")
     }
@@ -160,9 +157,7 @@ extension ReaderThemeV2 {
     /// `chromeColor` because a sheet floats above everything and the
     /// design gives it its own elevation tint.
     var sheetSurfaceColor: UIColor {
-        isDark
-            ? UIColor(red: 0x22 / 255, green: 0x20 / 255, blue: 0x20 / 255, alpha: 1)
-            : UIColor(red: 0xfc / 255, green: 0xf8 / 255, blue: 0xf0 / 255, alpha: 1)
+        UIColor(ReadrPalette(theme: self).paper)
     }
 
     /// Grouped-section card fill — the surface the design's `SettingsSheet`
@@ -175,8 +170,6 @@ extension ReaderThemeV2 {
     /// renders the near-black `.paper` row labels nearly invisible
     /// (Bug #297 / GH #1328). Set as each Section's `.listRowBackground`.
     var sheetCardSurfaceColor: UIColor {
-        isDark
-            ? UIColor(white: 1, alpha: 0.04)
-            : UIColor(red: 1, green: 1, blue: 1, alpha: 1)
+        UIColor(ReadrPalette(theme: self).elevated)
     }
 }

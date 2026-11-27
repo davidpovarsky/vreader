@@ -26,22 +26,22 @@ struct ChatSourcesMenu: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            Divider().overlay(Color(theme.ruleColor))
+            Divider().overlay(ReadrPalette(theme: theme).line)
             VStack(spacing: 0) {
                 row(.notes, label: "Notes", icon: "note.text", count: counts.notes, isOn: selection.notes)
                 row(.highlights, label: "Highlights", icon: "highlighter", count: counts.highlights, isOn: selection.highlights)
                 row(.bookmarks, label: "Bookmarks", icon: "bookmark", count: counts.bookmarks, isOn: selection.bookmarks)
             }
             .padding(.vertical, 4)
-            Divider().overlay(Color(theme.ruleColor))
+            Divider().overlay(ReadrPalette(theme: theme).line)
             footer
         }
         .frame(width: 280)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(theme.paperColor))
+            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(ReadrPalette(theme: theme).elevated)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color(theme.ruleColor), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(ReadrPalette(theme: theme).line, lineWidth: 0.5)
         )
         .shadow(color: .black.opacity(theme.isDark ? 0.5 : 0.18), radius: 18, y: 8)
         .accessibilityIdentifier("chatSourcesMenu")
@@ -50,11 +50,11 @@ struct ChatSourcesMenu: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text("Your annotations")
-                .font(.system(size: 15, weight: .semibold, design: .serif))
-                .foregroundStyle(Color(theme.inkColor))
+                .font(ReadrDesign.serif(15, weight: .semibold))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text("Add what you’ve marked to the context")
-                .font(.system(size: 11.5))
-                .foregroundStyle(Color(theme.subColor))
+                .font(ReadrDesign.sans(11.5))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
@@ -69,11 +69,11 @@ struct ChatSourcesMenu: View {
                 iconTile(icon, on: isOn)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(label)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Color(theme.inkColor))
+                        .font(ReadrDesign.sans(14, weight: .medium))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                     Text("\(count) in this book")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Color(theme.subColor))
+                        .font(ReadrDesign.sans(11.5))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
                 Spacer(minLength: 8)
                 switchView(isOn)
@@ -90,7 +90,7 @@ struct ChatSourcesMenu: View {
     @ViewBuilder
     private func iconTile(_ icon: String, on: Bool) -> some View {
         Image(systemName: icon)
-            .font(.system(size: 14))
+            .font(ReadrDesign.sans(14))
             .foregroundStyle(Color(on ? ChatContextBar.accentGreen : theme.subColor))
             .frame(width: 28, height: 28)
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(tileFill(on: on))))
@@ -110,11 +110,11 @@ struct ChatSourcesMenu: View {
     private var footer: some View {
         HStack(alignment: .top, spacing: 7) {
             Image(systemName: "info.circle")
-                .font(.system(size: 12))
-                .foregroundStyle(Color(theme.subColor))
+                .font(ReadrDesign.sans(12))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             Text("Included alongside the book text so answers can cite what you marked.")
-                .font(.system(size: 11.5))
-                .foregroundStyle(Color(theme.subColor))
+                .font(ReadrDesign.sans(11.5))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

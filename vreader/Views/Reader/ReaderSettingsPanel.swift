@@ -93,12 +93,10 @@ struct ReaderSettingsPanel: View {
         let destructive: UIColor
 
         init(theme: ReaderThemeV2) {
-            self.primary = theme.inkColor
-            self.secondary = theme.subColor
-            // Design's danger colour `#c44` == `#cc4444`.
-            self.destructive = UIColor(
-                red: 0xcc / 255, green: 0x44 / 255, blue: 0x44 / 255, alpha: 1
-            )
+            self.primary = UIColor(ReadrPalette(theme: theme).ink)
+            self.secondary = UIColor(ReadrPalette(theme: theme).muted)
+            // The stronger light ink clears AA on Readr's sepia paper too.
+            self.destructive = ReadrDesign.uiColor(theme.isDark ? 0xE88F8F : 0xB23D37)
         }
     }
 
@@ -144,7 +142,7 @@ struct ReaderSettingsPanel: View {
             // sites. `.tint` carries the theme accent onto the control
             // glyphs (Toggle knobs, selected segmented-Picker fill).
             .foregroundStyle(primaryLabelColor)
-            .tint(Color(sheetTheme.accentColor))
+            .tint(ReadrPalette(theme: sheetTheme).ink)
             // OFF toggle tracks (and the segmented troughs below) use the
             // `controlTrack` token (Bug #298 / GH #1329): the accent `.tint`
             // only colors the ON / selected state, so the OFF surface fell
@@ -271,7 +269,11 @@ struct ReaderSettingsPanel: View {
     /// colour is applied explicitly here.
     @ViewBuilder
     private func sectionHeader(_ title: String) -> some View {
-        Text(title).foregroundStyle(secondaryLabelColor)
+        Text(title)
+            .font(ReadrDesign.sans(11, weight: .medium, relativeTo: .caption))
+            .textCase(.uppercase)
+            .tracking(1.5)
+            .foregroundStyle(secondaryLabelColor)
     }
 
     /// A Section footer caption tinted with the theme's `sub` token

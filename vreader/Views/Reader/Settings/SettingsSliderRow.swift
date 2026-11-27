@@ -169,7 +169,7 @@ struct SettingsSliderRow: View {
             .padding(.vertical, 12)
             .frame(width: rowWidth, height: geo.size.height)
             .background(
-                RoundedRectangle(cornerRadius: 14)
+                RoundedRectangle(cornerRadius: 8)
                     .fill(containerFill)
             )
             // The drag gesture spans the WHOLE row — `contentShape` makes
@@ -213,10 +213,10 @@ struct SettingsSliderRow: View {
         return ZStack(alignment: .leading) {
             Capsule()
                 .fill(trackColor)
-                .frame(height: 4)
+                .frame(height: 2)
             Capsule()
-                .fill(Color(theme.accentColor))
-                .frame(width: max(0, trackWidth * fraction), height: 4)
+                .fill(ReadrPalette(theme: theme).ink)
+                .frame(width: max(0, trackWidth * fraction), height: 2)
             Circle()
                 .fill(Color.white)
                 .frame(width: 22, height: 22)
@@ -236,20 +236,18 @@ struct SettingsSliderRow: View {
         case let .text(string, size):
             Text(string)
                 .font(.system(size: size, design: .serif))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         case let .symbol(name):
             Image(systemName: name)
                 .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
     }
 
     /// The container's subtle fill — the design's
     /// `t.isDark ? rgba(255,255,255,0.05) : rgba(0,0,0,0.04)`.
     private var containerFill: Color {
-        theme.isDark
-            ? Color.white.opacity(0.05)
-            : Color.black.opacity(0.04)
+        ReadrPalette(theme: theme).elevated
     }
 
     /// The unfilled track color — the per-theme `sliderTrack` token (Bug #285 /
@@ -257,6 +255,6 @@ struct SettingsSliderRow: View {
     /// pure-black smudge over the cream panel (~1.25:1); `sliderTrack` is each
     /// theme's `ink` at the design-specified weight (light family @22% → ~1.6:1).
     private var trackColor: Color {
-        Color(theme.sliderTrack)
+        ReadrPalette(theme: theme).line
     }
 }

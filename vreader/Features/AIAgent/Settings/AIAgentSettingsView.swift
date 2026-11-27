@@ -5,11 +5,12 @@ import SwiftUI
 
 struct AIAgentSettingsView: View {
     @State private var viewModel = AIAgentSettingsViewModel()
-    private let theme: ReaderThemeV2 = .paper
+    @Environment(\.colorScheme) private var colorScheme
+    private var theme: ReaderThemeV2 { colorScheme == .dark ? .dark : .paper }
 
     var body: some View {
         Form {
-            Section("Tools & Capabilities") {
+            Section {
                 Toggle("Use AI Agentic Tools", isOn: Binding(
                     get: { viewModel.isAgenticToolsEnabled },
                     set: { viewModel.setAgenticToolsEnabled($0) }
@@ -30,11 +31,14 @@ struct AIAgentSettingsView: View {
                         Spacer()
                         Text("\(viewModel.mcpProfiles.count)")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ReadrDesign.muted)
                     }
                 }
                 .accessibilityIdentifier("mcpServersNavLink")
+            } header: {
+                SettingsSectionHeader(theme: theme, title: "Tools & Capabilities")
             }
+            .listRowBackground(ReadrPalette(theme: theme).elevated)
 
             AIPermissionSettingsSection(viewModel: viewModel, theme: theme)
 
@@ -42,6 +46,8 @@ struct AIAgentSettingsView: View {
 
             AIFoundationModelsSettingsSection(viewModel: viewModel, theme: theme)
         }
+        .modifier(ReadrFormStyle())
+        .tint(ReadrDesign.iris)
         .navigationTitle("AI Assistant Settings")
         .task {
             await viewModel.load()

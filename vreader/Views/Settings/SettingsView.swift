@@ -75,7 +75,8 @@ struct SettingsView: View {
     /// The design theme for this sheet — the Library is not
     /// theme-switchable, so it uses the `.paper` light palette per the
     /// design `SettingsSheet` default.
-    private let theme: ReaderThemeV2 = .paper
+    @Environment(\.colorScheme) private var colorScheme
+    private var theme: ReaderThemeV2 { colorScheme == .dark ? .dark : .paper }
 
     /// The sheet's `.paper` theme — exposed to the
     /// `+StatsSheet.swift` extension so it can render the dashboard
@@ -138,8 +139,8 @@ struct SettingsView: View {
             title: ReaderSheetKind.appSettings.designTitle,
             trailing: {
                 Button("Done") { dismiss() }
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Color(theme.accentColor))
+                    .font(ReadrDesign.sans(15, weight: .medium))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .accessibilityIdentifier("settingsDoneButton")
             }
         ) {
@@ -183,7 +184,9 @@ struct SettingsView: View {
                 supportSection
             }
             .scrollContentBackground(.hidden)
-            .background(Color(theme.sheetSurfaceColor))
+            .background(ReadrPalette(theme: theme).canvas)
+            .tint(ReadrPalette(theme: theme).ink)
+            .listRowSeparatorTint(ReadrPalette(theme: theme).line)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
         }
@@ -247,7 +250,7 @@ struct SettingsView: View {
         } header: {
             SettingsSectionHeader(theme: theme, title: "Cloud & Sync")
         }
-        .listRowBackground(Color(theme.sheetCardSurfaceColor))
+        .listRowBackground(ReadrPalette(theme: theme).elevated)
     }
 
     // MARK: - AI (design `SettingsSheet` group 2)
@@ -290,7 +293,7 @@ struct SettingsView: View {
         } header: {
             SettingsSectionHeader(theme: theme, title: "Reading")
         }
-        .listRowBackground(Color(theme.sheetCardSurfaceColor))
+        .listRowBackground(ReadrPalette(theme: theme).elevated)
     }
 
     // MARK: - Support (design `DiagSupportGroup`, #1597 — feature #96 WI-2)
@@ -342,7 +345,7 @@ struct SettingsView: View {
         } header: {
             SettingsSectionHeader(theme: theme, title: "Support")
         }
-        .listRowBackground(Color(theme.sheetCardSurfaceColor))
+        .listRowBackground(ReadrPalette(theme: theme).elevated)
     }
 
     // MARK: - Private

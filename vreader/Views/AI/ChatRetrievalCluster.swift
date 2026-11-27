@@ -41,7 +41,7 @@ struct ChatRetrievalCluster: View {
         .padding(.top, 9)
         .padding(.bottom, 2)
         .overlay(alignment: .top) {
-            Rectangle().fill(Color(theme.ruleColor)).frame(height: 0.5)
+            Rectangle().fill(ReadrPalette(theme: theme).line).frame(height: 0.5)
         }
         .accessibilityIdentifier(Self.identifier)
     }
@@ -53,8 +53,8 @@ struct ChatRetrievalCluster: View {
             wholeBookChip(accentBorder: true, fill: scopeOpenWash, leading: sparkle)
             Spacer(minLength: 8)
             Text("Reads on your next question")
-                .font(.system(size: 11.5))
-                .foregroundStyle(Color(theme.subColor))
+                .font(ReadrDesign.sans(11.5))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
     }
 
@@ -65,25 +65,27 @@ struct ChatRetrievalCluster: View {
             HStack(spacing: 9) {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(Color(theme.accentColor))
+                    .tint(ReadrPalette(theme: theme).iris)
                 Text("Reading the whole book…")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(12.5, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text("\(Int((progressFraction * 100).rounded()))%")
                     .font(.system(size: 12).monospacedDigit())
-                    .foregroundStyle(Color(theme.subColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                 Spacer(minLength: 4)
                 if !unitProgressLabel.isEmpty {
                     Text(unitProgressLabel)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Color(theme.subColor))
+                        .font(ReadrDesign.sans(11.5))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
                 Button(action: onCancel) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Color(theme.subColor))
+                        .font(ReadrDesign.sans(10, weight: .semibold))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .frame(width: 22, height: 22)
                         .background(Circle().fill(Color(neutralWash)))
+                        .frame(width: ReadrDesign.minimumTarget, height: ReadrDesign.minimumTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("chatRetrievalCancel")
@@ -93,11 +95,11 @@ struct ChatRetrievalCluster: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color(neutralWash))
-                    Capsule().fill(Color(theme.accentColor))
+                    Capsule().fill(ReadrPalette(theme: theme).iris)
                         .frame(width: max(0, min(1, progressFraction)) * geo.size.width)
                 }
             }
-            .frame(height: 3)
+            .frame(height: 2)
         }
     }
 
@@ -109,9 +111,9 @@ struct ChatRetrievalCluster: View {
             Spacer(minLength: 8)
             HStack(spacing: 5) {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(ReadrDesign.sans(10, weight: .bold))
                 Text(caption)
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .font(ReadrDesign.sans(11.5, weight: .semibold))
             }
             .foregroundStyle(Color(ChatContextBar.accentGreen))
         }
@@ -125,20 +127,20 @@ struct ChatRetrievalCluster: View {
             HStack(spacing: 6) {
                 leading
                 Text("Context")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(12, weight: .medium))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                 Text("Whole book")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(12.5, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(10, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             .padding(.leading, 11)
             .padding(.trailing, 10)
             .padding(.vertical, 6)
             .background(Capsule().fill(Color(fill)))
-            .overlay(Capsule().stroke(Color(accentBorder ? theme.accentColor : .clear), lineWidth: 0.5))
+            .overlay(Capsule().stroke((accentBorder ? ReadrPalette(theme: theme).iris : Color.clear), lineWidth: 0.5))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(ChatContextBar.scopeChipIdentifier)
@@ -146,18 +148,18 @@ struct ChatRetrievalCluster: View {
     }
 
     private var sparkle: some View {
-        Image(systemName: "sparkle").font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Color(theme.accentColor))
+        Image(systemName: "sparkle").font(ReadrDesign.sans(12, weight: .semibold))
+            .foregroundStyle(ReadrPalette(theme: theme).iris)
     }
     private var greenCheck: some View {
-        Image(systemName: "checkmark").font(.system(size: 11, weight: .bold))
+        Image(systemName: "checkmark").font(ReadrDesign.sans(11, weight: .bold))
             .foregroundStyle(Color(ChatContextBar.accentGreen))
     }
 
     private var scopeOpenWash: UIColor {
         theme.isDark
-            ? UIColor(red: 214/255, green: 136/255, blue: 90/255, alpha: 0.14)
-            : UIColor(red: 140/255, green: 47/255, blue: 47/255, alpha: 0.07)
+            ? UIColor(ReadrPalette(theme: theme).iris).withAlphaComponent(0.14)
+            : UIColor(ReadrPalette(theme: theme).iris).withAlphaComponent(0.07)
     }
     private var greenWash: UIColor {
         ChatContextBar.accentGreen.withAlphaComponent(theme.isDark ? 0.22 : 0.12)

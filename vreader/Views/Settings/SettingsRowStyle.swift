@@ -132,7 +132,7 @@ struct SettingsIconRow<Trailing: View>: View {
     /// composition test (the `ReaderSettingsPanel` `*ForTesting`
     /// precedent).
     var resolvedTitleColorForTesting: Color {
-        isDestructive ? SettingsRowColors.destructiveTitle : Color(theme.inkColor)
+        isDestructive ? SettingsRowColors.destructiveTitle : ReadrPalette(theme: theme).ink
     }
 
     var body: some View {
@@ -140,28 +140,28 @@ struct SettingsIconRow<Trailing: View>: View {
             iconTile
             VStack(alignment: .leading, spacing: SettingsRowMetrics.titleToDetailSpacing) {
                 Text(title)
-                    .font(.system(size: SettingsRowMetrics.titleFontSize))
+                    .font(ReadrDesign.sans(SettingsRowMetrics.titleFontSize))
                     .foregroundStyle(resolvedTitleColorForTesting)
                 if let detail {
                     Text(detail)
-                        .font(.system(size: SettingsRowMetrics.detailFontSize))
-                        .foregroundStyle(Color(theme.subColor))
+                        .font(ReadrDesign.sans(SettingsRowMetrics.detailFontSize))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
             }
             Spacer(minLength: 8)
             trailing
             if let trailingValue {
                 Text(trailingValue)
-                    .font(.system(size: SettingsRowMetrics.trailingValueFontSize))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(SettingsRowMetrics.trailingValueFontSize))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     // Design `Row`: `marginRight: 4` between the value
                     // and the chevron.
                     .padding(.trailing, showsChevron ? SettingsRowMetrics.trailingValueGap : 0)
             }
             if showsChevron {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: SettingsRowMetrics.chevronSize, weight: .semibold))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(SettingsRowMetrics.chevronSize, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
         }
         // Design `Row` `padding: '12px 14px'` — the 12pt vertical is the
@@ -173,12 +173,12 @@ struct SettingsIconRow<Trailing: View>: View {
     /// The 30pt rounded-square brand-colored icon tile.
     private var iconTile: some View {
         RoundedRectangle(cornerRadius: SettingsRowMetrics.iconTileCornerRadius, style: .continuous)
-            .fill(iconBackground)
+            .fill(ReadrPalette(theme: theme).paper)
             .frame(width: SettingsRowMetrics.iconTileSize, height: SettingsRowMetrics.iconTileSize)
             .overlay {
                 icon
-                    .font(.system(size: SettingsRowMetrics.iconGlyphSize, weight: .regular))
-                    .foregroundStyle(.white)
+                    .font(ReadrDesign.sans(SettingsRowMetrics.iconGlyphSize, weight: .regular))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
     }
 }

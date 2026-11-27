@@ -1,0 +1,67 @@
+name: Readr interface validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - chatgpt/readr-interface
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readr-interface-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: iPhone and iPad interface and regressions
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the iOS 27 toolchain
+        run: bash scripts/readr-ui-toolchain.sh
+      - name: Apply established compiler compatibility patches
+        run: |
+          mkdir -p build/readr-ui
+          python3 scripts/ci-preview-compile-patches.py
+          git diff -- vreader > build/readr-ui/compiler-compatibility.patch
+      - name: Generate the complete app and test project
+        run: xcodegen generate --spec project.yml
+      - name: Run isolated iPhone and iPad verification
+        run: bash scripts/readr-ui-validate.sh
+      - name: Upload test results, screenshots, and build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: readr-interface-verification
+          path: build/readr-ui
+          if-no-files-found: error
+          retention-days: 30
+
+  ipa:
+    name: Build complete unsigned iOS 27 app
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the iOS 27 toolchain
+        run: bash scripts/readr-ui-toolchain.sh
+      - name: Apply established compiler compatibility patches
+        run: |
+          mkdir -p build/readr-ipa
+          python3 scripts/ci-preview-compile-patches.py
+          git diff -- vreader > build/readr-ipa/compiler-compatibility.patch
+      - name: Generate the complete app project
+        run: xcodegen generate --spec project.yml
+      - name: Compile and package the unsigned app
+        run: bash scripts/readr-ui-ipa.sh
+      - name: Upload the installable IPA and compiler log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vreader-readr-interface-ios27-unsigned
+          path: build/readr-ipa
+          if-no-files-found: error
+          retention-days: 30

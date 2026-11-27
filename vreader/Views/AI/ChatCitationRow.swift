@@ -11,18 +11,19 @@
 import SwiftUI
 
 struct ChatCitationRow: View {
+    @Environment(\.layoutDirection) private var layoutDirection
     let citations: [ChatCitation]
     let theme: ReaderThemeV2
 
     static let identifier = "chatCitationRow"
 
     var body: some View {
-        FlowRow(spacing: 6) {
+        FlowRow(spacing: 6, layoutDirection: layoutDirection) {
             Text("Drew on")
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(ReadrDesign.sans(10.5, weight: .semibold))
                 .tracking(0.4)
                 .textCase(.uppercase)
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             ForEach(citations) { citation in
                 chip(citation)
             }
@@ -41,20 +42,20 @@ struct ChatCitationRow: View {
         let ahead = citation.aheadOfReader
         HStack(spacing: 4) {
             if citation.sourceKind == .note {
-                Image(systemName: "note.text").font(.system(size: 10))
+                Image(systemName: "note.text").font(ReadrDesign.sans(10))
             }
             if ahead {
-                Image(systemName: "info.circle").font(.system(size: 10, weight: .semibold))
+                Image(systemName: "info.circle").font(ReadrDesign.sans(10, weight: .semibold))
             }
             Text(ahead ? "\(citation.label) · ahead" : citation.label)
-                .font(.system(size: 11, weight: .medium))
+                .font(ReadrDesign.sans(11, weight: .medium))
         }
-        .foregroundStyle(Color(ahead ? amberInk : theme.subColor))
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(Color(ahead ? amberWash : neutralWash)))
+        .foregroundStyle(ahead ? Color(amberInk) : ReadrPalette(theme: theme).iris)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(ahead ? Color(amberWash) : ReadrPalette(theme: theme).iris.opacity(0.10)))
         .overlay(
-            Capsule().stroke(Color(ahead ? amberBorder : .clear), lineWidth: 0.5)
+            Capsule().stroke(ahead ? Color(amberBorder) : ReadrPalette(theme: theme).iris.opacity(0.25), lineWidth: 1)
         )
     }
 
@@ -77,12 +78,13 @@ struct ChatCitationRow: View {
 /// short "Drew on" rows; avoids a heavier layout dependency.
 private struct FlowRow: Layout {
     var spacing: CGFloat = 6
+    var layoutDirection: LayoutDirection = .leftToRight
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
         var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(ProposedViewSize(width: maxWidth.isFinite ? maxWidth : nil, height: nil))
             if x + size.width > maxWidth, x > 0 {
                 x = 0; y += rowHeight + spacing; rowHeight = 0
             }
@@ -93,13 +95,16 @@ private struct FlowRow: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
+        var x: CGFloat = 0, y = bounds.minY, rowHeight: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
-            if x + size.width > bounds.maxX, x > bounds.minX {
-                x = bounds.minX; y += rowHeight + spacing; rowHeight = 0
+            let size = view.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+            if x + size.width > bounds.width, x > 0 {
+                x = 0; y += rowHeight + spacing; rowHeight = 0
             }
-            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            let originX = layoutDirection == .rightToLeft
+                ? bounds.maxX - x - size.width
+                : bounds.minX + x
+            view.place(at: CGPoint(x: originX, y: y), proposal: ProposedViewSize(size))
             x += size.width + spacing
             rowHeight = max(rowHeight, size.height)
         }

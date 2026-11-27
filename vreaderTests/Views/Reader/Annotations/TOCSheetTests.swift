@@ -421,19 +421,19 @@ struct TOCSheetTests {
         #expect(schedule.last! <= 500)
     }
 
-    // MARK: - Current-chapter row styling decision (Bug #248 — accent + bold)
+    // MARK: - Current-chapter visibility (Readr ink + bold + neutral tint)
 
-    @Test("Current-chapter row styles accent + bold; others ink + regular (Bug #248)")
+    @Test("Current chapter keeps bold and tint; all navigation uses Readr ink")
     func currentChapterRowStyling() {
         let theme = ReaderThemeV2.paper
-        // The current row: accent foreground, semibold weight, tinted background.
+        // Readr reserves iris for AI; current location stays bold and tinted.
         let current = TOCContentsRow.styleForTesting(theme: theme, isCurrent: true)
-        #expect(current.foregroundUIColor == theme.accentColor)
+        #expect(current.foregroundUIColor == UIColor(ReadrPalette(theme: theme).ink))
         #expect(current.isBold)
         #expect(current.hasBackgroundTint)
         // A non-current row: ink foreground, regular weight, clear background.
         let other = TOCContentsRow.styleForTesting(theme: theme, isCurrent: false)
-        #expect(other.foregroundUIColor == theme.inkColor)
+        #expect(other.foregroundUIColor == UIColor(ReadrPalette(theme: theme).ink))
         #expect(other.isBold == false)
         #expect(other.hasBackgroundTint == false)
     }
@@ -442,7 +442,7 @@ struct TOCSheetTests {
     func currentChapterRowStylingEveryTheme() {
         for theme in ReaderThemeV2.allCases {
             let current = TOCContentsRow.styleForTesting(theme: theme, isCurrent: true)
-            #expect(current.foregroundUIColor == theme.accentColor)
+            #expect(current.foregroundUIColor == UIColor(ReadrPalette(theme: theme).ink))
             #expect(current.isBold)
             #expect(current.hasBackgroundTint)
         }

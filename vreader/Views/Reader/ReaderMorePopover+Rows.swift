@@ -21,7 +21,7 @@ extension ReaderMorePopover {
     var bilingualClusterGroup: some View {
         VStack(spacing: 0) {
             rowButton(.bilingual)
-            Color(theme.ruleColor)
+            ReadrPalette(theme: theme).line
                 .frame(height: 0.5)
                 .padding(.leading, 54)
                 .padding(.trailing, 14)
@@ -29,7 +29,7 @@ extension ReaderMorePopover {
         }
         .background(
             RoundedRectangle(cornerRadius: 12).fill(
-                Color(theme.accentColor).opacity(theme.isDark ? 0.08 : 0.05)
+                ReadrPalette(theme: theme).iris.opacity(theme.isDark ? 0.08 : 0.05)
             )
         )
         .padding(.horizontal, 8)
@@ -71,14 +71,16 @@ extension ReaderMorePopover {
                 iconChip(for: row, active: active, muted: muted)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.label)
-                        .font(.system(size: 14.5, weight: .medium))
-                        .foregroundStyle(Color(theme.inkColor).opacity(muted ? 0.4 : 1.0))
-                        .lineLimit(1)
+                        .font(ReadrDesign.sans(14, weight: .medium, relativeTo: .callout))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(muted ? 0.65 : 1.0))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                     if let sub {
                         Text(sub)
-                            .font(.system(size: 11))
-                            .foregroundStyle(Color(theme.subColor))
-                            .lineLimit(1)
+                            .font(ReadrDesign.sans(11, relativeTo: .caption))
+                            .foregroundStyle(ReadrPalette(theme: theme).muted)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                     }
                 }
                 Spacer(minLength: 0)
@@ -109,7 +111,9 @@ extension ReaderMorePopover {
         active: Bool,
         muted: Bool
     ) -> some View {
-        let accent = Color(theme.accentColor)
+        let palette = ReadrPalette(theme: theme)
+        let accent = row == .bilingual || row == .translationSettings
+            ? palette.iris : palette.ink
         let chipFill: Color = active
             ? accent.opacity(theme.isDark ? 0.20 : 0.10)
             : (theme.isDark
@@ -121,9 +125,9 @@ extension ReaderMorePopover {
             .overlay(
                 Image(systemName: row.systemImage)
                     .font(.system(size: 15, weight: .regular))
-                    .foregroundStyle(active ? accent : Color(theme.inkColor))
+                    .foregroundStyle(active ? accent : palette.ink)
             )
-            .opacity(muted ? 0.4 : 1.0)
+            .opacity(muted ? 0.65 : 1.0)
     }
 
     /// Trailing accessory — driven by `ReaderMoreMenuRow.trailingControl`:
@@ -143,9 +147,9 @@ extension ReaderMorePopover {
         case .toggle(let on):
             ReaderMoreToggle(isOn: on, theme: theme)
         case .chevron:
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Color(theme.subColor))
+            Image(systemName: "chevron.forward")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         case .none:
             EmptyView()
         }

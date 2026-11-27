@@ -36,7 +36,7 @@ struct DiagnosticsLogView: View {
 
     var body: some View {
         content
-            .background(Color(theme.sheetSurfaceColor).ignoresSafeArea())
+            .background(ReadrPalette(theme: theme).canvas.ignoresSafeArea())
             .navigationTitle("Diagnostics")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { trailingToolbar }
@@ -61,7 +61,7 @@ struct DiagnosticsLogView: View {
                !viewModel.allEntries.isEmpty, let exportURL {
                 ShareLink(item: exportURL) {
                     Image(systemName: "square.and.arrow.up")
-                        .foregroundStyle(Color(theme.accentColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).iris)
                 }
                 .accessibilityIdentifier("diagnosticsShareButton")
             }
@@ -103,11 +103,12 @@ struct DiagnosticsLogView: View {
                                 onTap: { toggle(item.id) },
                                 onCopy: { copy(item.entry) }
                             )
-                            Divider().overlay(Color(theme.ruleColor))
+                            Divider().overlay(ReadrPalette(theme: theme).line)
                         }
                     } header: {
                         dayHeader(section.header)
                     }
+                    .listRowBackground(ReadrDesign.elevated)
                 }
             }
         }
@@ -115,49 +116,49 @@ struct DiagnosticsLogView: View {
 
     private func dayHeader(_ text: String) -> some View {
         Text(text.uppercased())
-            .font(.system(size: 10.5, weight: .semibold))
+            .font(ReadrDesign.sans(10.5, weight: .semibold))
             .tracking(0.6)
-            .foregroundStyle(Color(theme.subColor))
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 18)
             .padding(.top, 10)
             .padding(.bottom, 4)
-            .background(Color(theme.sheetSurfaceColor))
+            .background(ReadrPalette(theme: theme).canvas)
     }
 
     private var footer: some View {
         HStack {
             Text(viewModel.footerScope)
                 .font(.system(size: 10.5, design: .monospaced))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             Spacer()
             HStack(spacing: 5) {
                 Circle()
                     .fill(Color(diagnosticsHex: 0x4a9a6a))
                     .frame(width: 6, height: 6)
                 Text("Capturing")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(ReadrDesign.sans(10.5, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
         .overlay(alignment: .top) {
-            Rectangle().fill(Color(theme.ruleColor)).frame(height: 0.5)
+            Rectangle().fill(ReadrPalette(theme: theme).line).frame(height: 0.5)
         }
     }
 
     private var loadingState: some View {
         VStack(spacing: 14) {
             ProgressView()
-                .tint(Color(theme.accentColor))
+                .tint(ReadrPalette(theme: theme).iris)
             VStack(spacing: 4) {
                 Text("Reading log store…")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(14, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text("OSLogStore · com.vreader.app")
                     .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundStyle(Color(theme.subColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -210,34 +211,34 @@ struct DiagnosticsEmptyState: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 14)
                     .fill(filtered
-                        ? Color(theme.inkColor).opacity(theme.isDark ? 0.06 : 0.05)
+                        ? ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.06 : 0.05)
                         : Color(diagnosticsHex: 0x5b6770))
                     .frame(width: 54, height: 54)
                 Image(systemName: filtered ? "line.3.horizontal.decrease" : "waveform.path.ecg")
-                    .font(.system(size: 22, weight: .regular))
-                    .foregroundStyle(filtered ? Color(theme.subColor) : .white)
+                    .font(ReadrDesign.sans(22, weight: .regular))
+                    .foregroundStyle(filtered ? ReadrPalette(theme: theme).muted : .white)
             }
             .padding(.bottom, 16)
 
             Text(filtered ? "No matching entries" : "No log entries yet")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color(theme.inkColor))
+                .font(ReadrDesign.sans(15, weight: .semibold))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text(filtered
                 ? "Nothing matches the active filters in this session."
                 : "VReader records errors and key events as you read. Entries appear here automatically — nothing to turn on.")
-                .font(.system(size: 12.5))
-                .foregroundStyle(Color(theme.subColor))
+                .font(ReadrDesign.sans(12.5))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)
 
             if filtered {
                 Button(action: onClearFilters) {
                     Text("Clear filters")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(Color(theme.accentColor))
+                        .font(ReadrDesign.sans(12.5, weight: .semibold))
+                        .foregroundStyle(ReadrPalette(theme: theme).iris)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
-                        .background(Capsule().fill(Color(theme.accentColor).opacity(0.1)))
+                        .background(Capsule().fill(ReadrPalette(theme: theme).iris.opacity(0.1)))
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 14)

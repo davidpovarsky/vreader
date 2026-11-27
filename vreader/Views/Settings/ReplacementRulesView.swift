@@ -48,12 +48,13 @@ struct ReplacementRulesView: View {
                 Label {
                     Text(Self.nativeModeBannerText)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                 } icon: {
                     Image(systemName: "info.circle")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                 }
             }
+            .listRowBackground(ReadrDesign.elevated)
 
             if rules.isEmpty {
                 ContentUnavailableView(
@@ -70,6 +71,7 @@ struct ReplacementRulesView: View {
                 .onMove(perform: moveRules)
             }
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle("Replacement Rules")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -138,7 +140,7 @@ private struct ReplacementRuleRow: View {
                     }
                     Text("\"\(rule.pattern)\" → \"\(rule.replacement)\"")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                         .lineLimit(1)
                 }
             }
@@ -148,7 +150,7 @@ private struct ReplacementRuleRow: View {
             if rule.isGlobal {
                 Text("Global")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(ReadrDesign.faint)
             }
         }
         .padding(.vertical, 2)
@@ -188,17 +190,21 @@ private struct ReplacementRuleEditSheet: View {
                         .font(.system(.body, design: .monospaced))
                     Toggle("Regular Expression", isOn: $isRegex)
                 }
+                .listRowBackground(ReadrDesign.elevated)
 
                 Section("Replacement") {
                     TextField("Replace with", text: $replacement)
                         .font(.system(.body, design: .monospaced))
                 }
+                .listRowBackground(ReadrDesign.elevated)
 
                 Section("Options") {
                     TextField("Label (optional)", text: $label)
                     Toggle("Enabled", isOn: $enabled)
                 }
+                .listRowBackground(ReadrDesign.elevated)
             }
+            .modifier(ReadrFormStyle())
             .navigationTitle(rule == nil ? "Add Rule" : "Edit Rule")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

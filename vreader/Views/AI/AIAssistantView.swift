@@ -21,7 +21,7 @@ struct AIAssistantView: View {
             switch viewModel.state {
             case .idle:
                 Text("Select an action to get AI assistance.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                     .accessibilityLabel("AI assistant ready. Select an action to get AI assistance.")
 
             case .loading:
@@ -48,7 +48,7 @@ struct AIAssistantView: View {
                     Image(systemName: "exclamationmark.triangle")
                         .foregroundStyle(.red)
                     Text(message)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                         .multilineTextAlignment(.center)
                 }
                 .accessibilityElement(children: .combine)
@@ -62,14 +62,18 @@ struct AIAssistantView: View {
             case .featureDisabled:
                 VStack(spacing: 8) {
                     Image(systemName: "wand.and.stars.inverse")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                     Text("AI features are currently disabled.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("AI features are currently disabled.")
             }
         }
         .padding()
+        .font(.callout)
+        .foregroundStyle(ReadrDesign.ink)
+        .tint(ReadrDesign.iris)
+        .background(ReadrDesign.canvas)
     }
 }

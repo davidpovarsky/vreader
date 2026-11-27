@@ -228,12 +228,13 @@ struct AIProviderEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                kindSection
-                nameSection
-                providerSection
-                apiKeySection
-                testConnectionSection
+                kindSection.listRowBackground(ReadrDesign.elevated)
+                nameSection.listRowBackground(ReadrDesign.elevated)
+                providerSection.listRowBackground(ReadrDesign.elevated)
+                apiKeySection.listRowBackground(ReadrDesign.elevated)
+                testConnectionSection.listRowBackground(ReadrDesign.elevated)
             }
+            .modifier(ReadrFormStyle())
             .navigationTitle(existing == nil ? "Add Provider" : "Edit Provider")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

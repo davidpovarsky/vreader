@@ -93,6 +93,7 @@ struct HomeSourceTitleMenu: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(LibraryCardTokens.subText)
             }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

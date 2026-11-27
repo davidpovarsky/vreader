@@ -19,27 +19,29 @@ struct AIConsentView: View {
         VStack(spacing: 16) {
             Image(systemName: "lock.shield")
                 .font(.largeTitle)
-                .foregroundStyle(.blue)
+                .foregroundStyle(ReadrDesign.iris)
 
             Text("AI Assistant")
-                .font(.headline)
+                .font(ReadrDesign.serif(22, weight: .semibold, relativeTo: .title2))
 
             Text("To use AI features, text from your current reading position will be sent to an external AI provider. No data is sent without your explicit consent.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
                 .multilineTextAlignment(.center)
 
             Button("I Agree — Enable AI") {
                 onConsent()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(ReadrPrimaryButtonStyle())
             .accessibilityIdentifier("aiConsentButton")
 
             Text("You can revoke consent at any time in Settings.")
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(ReadrDesign.muted)
         }
         .padding()
+        .foregroundStyle(ReadrDesign.ink)
+        .background(ReadrDesign.canvas)
         .accessibilityIdentifier("aiConsentView")
         .accessibilityElement(children: .contain)
         .accessibilityLabel("AI consent required. Text from your reading position will be sent to an external AI provider. Double tap the agree button to enable AI features.")

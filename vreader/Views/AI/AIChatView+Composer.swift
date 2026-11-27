@@ -32,15 +32,15 @@ extension AIChatView {
                 // token. Identical font + the shared padding keep it aligned.
                 if inputText.isEmpty {
                     Text(inputPlaceholder)
-                        .font(.system(size: 14))
+                        .font(ReadrDesign.sans(14))
                         .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
                 TextField("", text: $inputText, axis: .vertical)
                     .lineLimit(1...5)
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(14))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .textFieldStyle(.plain)
                     .focused($isInputFocused)
                     .onSubmit { sendCurrentMessage() }
@@ -56,8 +56,13 @@ extension AIChatView {
                     // carry the label explicitly.
                     .accessibilityLabel(inputPlaceholder)
             }
-            .padding(.leading, 14)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 10)
+            .background(Color(pillFillColor), in: RoundedRectangle(cornerRadius: 9))
+            .overlay(
+                RoundedRectangle(cornerRadius: 9)
+                    .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1)
+            )
 
             let sendState = composerSendState
             Button {
@@ -68,17 +73,18 @@ extension AIChatView {
                 }
             } label: {
                 sendDisc(for: sendState)
+                    .frame(width: ReadrDesign.minimumTarget, height: ReadrDesign.minimumTarget)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(sendState == .disabled)
             .accessibilityIdentifier("chatSendButton")
             .accessibilityLabel(sendState == .stop ? "Stop" : "Send")
         }
-        .padding(6)
-        .background(Capsule().fill(Color(pillFillColor)))
         .padding(.horizontal, 14)
         .padding(.top, 8)
         .padding(.bottom, 16)
+        .background(ReadrPalette(theme: theme).canvas)
     }
 
     // MARK: - Composer helpers
@@ -116,7 +122,7 @@ extension AIChatView {
             switch state {
             case .stop:
                 Image(systemName: "square.fill")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(ReadrDesign.sans(11, weight: .bold))
                     .foregroundStyle(.white)
                 // The sweeping ring overlay signals an in-flight request.
                 ProgressView()
@@ -125,11 +131,11 @@ extension AIChatView {
                     .scaleEffect(0.7)
             case .send:
                 Image(systemName: "arrow.up")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(ReadrDesign.sans(15, weight: .semibold))
                     .foregroundStyle(.white)
             case .disabled:
                 Image(systemName: "arrow.up")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(ReadrDesign.sans(15, weight: .semibold))
                     .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
             }
         }
@@ -145,7 +151,7 @@ extension AIChatView {
                 ? UIColor.white.withAlphaComponent(0.12)
                 : UIColor.black.withAlphaComponent(0.10)
         case .send, .stop:
-            return theme.accentColor
+            return UIColor(ReadrPalette(theme: theme).iris)
         }
     }
 
@@ -154,14 +160,12 @@ extension AIChatView {
     /// which resolves to ~1.07:1 over the cream AI sheet in Dark Mode. `static`
     /// so a contrast test can pin it without rendering the view.
     static func secondaryContentColor(for theme: ReaderThemeV2) -> UIColor {
-        theme.subColor
+        UIColor(ReadrPalette(theme: theme).muted)
     }
 
     /// The pill's neutral wash — design `ChatView` input container.
     var pillFillColor: UIColor {
-        theme.isDark
-            ? UIColor.white.withAlphaComponent(0.06)
-            : UIColor.black.withAlphaComponent(0.04)
+        UIColor(ReadrPalette(theme: theme).paper)
     }
 
     func sendCurrentMessage() {

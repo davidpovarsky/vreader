@@ -13,7 +13,7 @@ struct MCPServerConnectionStatusRow: View {
                 .frame(width: 8, height: 8)
             Text(status.displayLabel)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
             Spacer()
         }
     }

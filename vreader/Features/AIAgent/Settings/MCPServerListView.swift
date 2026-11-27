@@ -14,16 +14,16 @@ struct MCPServerListView: View {
                 if viewModel.mcpProfiles.isEmpty {
                     Text("No MCP servers configured.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                 } else {
                     ForEach(viewModel.mcpProfiles) { profile in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(profile.name)
-                                    .font(.system(size: 15, weight: .medium))
+                                    .font(ReadrDesign.sans(15, weight: .medium))
                                 Text(profile.endpointURL.absoluteString)
                                     .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(ReadrDesign.muted)
                             }
 
                             Spacer()
@@ -52,7 +52,10 @@ struct MCPServerListView: View {
             } footer: {
                 Text("MCP servers provide external tools to the assistant over secure HTTP/SSE connections.")
             }
+            .listRowBackground(ReadrDesign.elevated)
         }
+        .modifier(ReadrFormStyle())
+        .tint(ReadrDesign.iris)
         .navigationTitle("MCP Servers")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

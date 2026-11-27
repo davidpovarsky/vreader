@@ -51,7 +51,7 @@ struct DiagnosticsLogRow: View {
     }()
 
     private var levelColor: Color {
-        entry.level.viewerTint.color(isDark: theme.isDark, neutral: Color(theme.subColor))
+        entry.level.viewerTint.color(isDark: theme.isDark, neutral: ReadrPalette(theme: theme).muted)
     }
 
     var body: some View {
@@ -59,7 +59,7 @@ struct DiagnosticsLogRow: View {
             metaLine
             Text(entry.message)
                 .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(Color(theme.inkColor))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .lineLimit(isExpanded ? nil : 3)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -68,15 +68,15 @@ struct DiagnosticsLogRow: View {
                 Button(action: onCopy) {
                     HStack(spacing: 5) {
                         Image(systemName: "doc.on.doc")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(ReadrDesign.sans(11, weight: .semibold))
                         Text("Copy entry")
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(ReadrDesign.sans(11.5, weight: .semibold))
                     }
-                    .foregroundStyle(Color(theme.accentColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).iris)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .overlay(
-                        Capsule().stroke(Color(theme.ruleColor), lineWidth: 0.5)
+                        Capsule().stroke(ReadrPalette(theme: theme).line, lineWidth: 0.5)
                     )
                 }
                 .buttonStyle(.plain)
@@ -89,7 +89,7 @@ struct DiagnosticsLogRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             isExpanded
-                ? Color(theme.inkColor).opacity(theme.isDark ? 0.03 : 0.025)
+                ? ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.03 : 0.025)
                 : Color.clear
         )
         .contentShape(Rectangle())
@@ -100,20 +100,20 @@ struct DiagnosticsLogRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(Self.timeFormatter.string(from: entry.date))
                 .font(.system(size: 10.5, design: .monospaced))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             Text(entry.level.exportTag)
-                .font(.system(size: 10, weight: .bold))
+                .font(ReadrDesign.sans(10, weight: .bold))
                 .tracking(0.8)
                 .foregroundStyle(levelColor)
             if !entry.category.isEmpty {
                 Text(entry.category)
                     .font(.system(size: 9.5, design: .monospaced))
-                    .foregroundStyle(Color(theme.subColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1.5)
                     .background(
                         RoundedRectangle(cornerRadius: 4)
-                            .fill(Color(theme.inkColor).opacity(theme.isDark ? 0.07 : 0.05))
+                            .fill(ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.07 : 0.05))
                     )
             }
             Spacer(minLength: 0)

@@ -103,12 +103,12 @@ struct SettingsToggleRow: View {
             iconTile
             VStack(alignment: .leading, spacing: SettingsToggleRowMetrics.titleToDetailSpacing) {
                 Text(title)
-                    .font(.system(size: SettingsRowMetrics.titleFontSize))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .font(ReadrDesign.sans(SettingsRowMetrics.titleFontSize))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 if let detail {
                     Text(detail)
-                        .font(.system(size: SettingsRowMetrics.detailFontSize))
-                        .foregroundStyle(Color(theme.subColor))
+                        .font(ReadrDesign.sans(SettingsRowMetrics.detailFontSize))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .lineSpacing(SettingsToggleRowMetrics.detailLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -135,12 +135,12 @@ struct SettingsToggleRow: View {
     /// vocabulary to `SettingsIconRow`'s tile.
     private var iconTile: some View {
         RoundedRectangle(cornerRadius: SettingsRowMetrics.iconTileCornerRadius, style: .continuous)
-            .fill(iconBackground)
+            .fill(ReadrPalette(theme: theme).paper)
             .frame(width: SettingsRowMetrics.iconTileSize, height: SettingsRowMetrics.iconTileSize)
             .overlay {
                 icon
-                    .font(.system(size: SettingsRowMetrics.iconGlyphSize, weight: .regular))
-                    .foregroundStyle(.white)
+                    .font(ReadrDesign.sans(SettingsRowMetrics.iconGlyphSize, weight: .regular))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
     }
 }

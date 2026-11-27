@@ -22,10 +22,10 @@ struct DiagnosticsChip: View {
     var activeTint: Color?
     let action: () -> Void
 
-    private var activeFill: Color { activeTint ?? Color(theme.inkColor) }
+    private var activeFill: Color { activeTint ?? ReadrPalette(theme: theme).ink }
 
     private var foreground: Color {
-        guard isActive else { return Color(theme.subColor) }
+        guard isActive else { return ReadrPalette(theme: theme).muted }
         if activeTint != nil { return .white }
         // Inverted-ink pill: foreground is the sheet surface.
         return Color(theme.isDark ? UIColor(white: 0.1, alpha: 1) : theme.sheetSurfaceColor)
@@ -35,10 +35,10 @@ struct DiagnosticsChip: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Text(label)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(ReadrDesign.sans(12.5, weight: .semibold))
                 if let count {
                     Text("\(count)")
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(ReadrDesign.sans(12.5, weight: .medium))
                         .opacity(0.55)
                 }
             }
@@ -50,7 +50,7 @@ struct DiagnosticsChip: View {
             )
             .overlay(
                 Capsule().stroke(
-                    isActive ? Color.clear : Color(theme.ruleColor),
+                    isActive ? Color.clear : ReadrPalette(theme: theme).line,
                     lineWidth: 0.5
                 )
             )
@@ -66,7 +66,7 @@ struct DiagnosticsFilterBar: View {
     let theme: ReaderThemeV2
 
     private var errorTint: Color {
-        DiagnosticsLevelTint.error.color(isDark: theme.isDark, neutral: Color(theme.subColor))
+        DiagnosticsLevelTint.error.color(isDark: theme.isDark, neutral: ReadrPalette(theme: theme).muted)
     }
 
     var body: some View {
@@ -112,7 +112,7 @@ struct DiagnosticsFilterBar: View {
         .padding(.bottom, 10)
         .overlay(alignment: .bottom) {
             Rectangle()
-                .fill(Color(theme.ruleColor))
+                .fill(ReadrPalette(theme: theme).line)
                 .frame(height: 0.5)
         }
     }

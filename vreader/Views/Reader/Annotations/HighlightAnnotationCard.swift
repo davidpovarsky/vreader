@@ -140,10 +140,9 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 14)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Color(theme.ruleColor)).frame(height: 0.5)
-        }
+        .padding(14)
+        .background(ReadrPalette(theme: theme).elevated, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
         .accessibilityElement(children: .contain)
     }
 
@@ -155,11 +154,11 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
                 .frame(width: 10, height: 10)
             Text(metaLabel)
                 .font(.system(size: 11))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             Spacer(minLength: 0)
             Text(AnnotationCardDateFormatter.medium.string(from: highlight.createdAt))
                 .font(.system(size: 11))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             metaTrailing()
         }
         .contentShape(Rectangle())
@@ -169,28 +168,27 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
     @ViewBuilder
     private var passage: some View {
         Text("\u{201C}\(highlight.selectedText)\u{201D}")
-            .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 14.5)))
-            .italic()
-            .foregroundStyle(Color(theme.inkColor))
-            .lineSpacing(3)
+            .font(ReadrDesign.serif(14.5))
+            .foregroundStyle(ReadrPalette(theme: theme).ink)
+            .lineSpacing(6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 12)
             .overlay(alignment: .leading) {
-                Rectangle().fill(swatch).frame(width: 2)
+                Rectangle().fill(swatch).frame(width: 3)
             }
     }
 
     @ViewBuilder
     private func noteBlock(_ note: String) -> some View {
         HStack(alignment: .top, spacing: 6) {
-            Image(systemName: "note.text")
-                .font(.system(size: 11))
-                .foregroundStyle(Color(theme.subColor))
+            Text(ReadrDesign.noteGlyph)
+                .font(ReadrDesign.sans(11, relativeTo: .caption))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .padding(.top, 2)
             Text(note)
-                .font(.system(size: 13))
-                .foregroundStyle(Color(theme.subColor))
-                .lineSpacing(2)
+                .font(ReadrDesign.sans(12.5, relativeTo: .callout))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
+                .lineSpacing(4)
         }
         .padding(.leading, 14)
     }

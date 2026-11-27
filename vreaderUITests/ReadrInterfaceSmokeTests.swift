@@ -6,12 +6,14 @@ import XCTest
 final class ReadrInterfaceSmokeTests: XCTestCase {
     private var app: XCUIApplication!
 
-    override func setUpWithError() throws {
+    @MainActor
+    override func setUp() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
     }
 
-    override func tearDownWithError() throws {
+    @MainActor
+    override func tearDown() async throws {
         if let app, app.state == .runningForeground {
             readrCapture(app, "end-" + name)
             app.terminate()

@@ -106,8 +106,8 @@ struct ReadingDashboardView: View {
             title: Self.sheetTitle,
             trailing: {
                 Button("Done") { onDismiss() }
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Color(theme.accentColor))
+                    .readrSans(15, weight: .medium)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .accessibilityIdentifier("readingDashboardDoneButton")
             }
         ) {
@@ -162,7 +162,7 @@ struct ReadingDashboardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Rectangle()
-                    .fill(Color(theme.ruleColor))
+                    .fill(ReadrPalette(theme: theme).line)
                     .frame(height: 0.5)
 
                 StatsPerBookTable(
@@ -175,7 +175,7 @@ struct ReadingDashboardView: View {
                 )
             }
         }
-        .background(Color(theme.paperColor))
+        .background(ReadrPalette(theme: theme).paper)
     }
 
     @ViewBuilder
@@ -183,18 +183,18 @@ struct ReadingDashboardView: View {
         let durationText = heroDurationTextForTesting
         VStack(alignment: .leading, spacing: 4) {
             Text("Reading time, \(activeSublabel)")
-                .font(.system(size: 11, weight: .semibold))
+                .readrSans(11, weight: .semibold)
                 .tracking(0.8)
                 .textCase(.uppercase)
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             Text(durationText)
-                .font(.system(size: 40, weight: .semibold, design: .serif))
-                .foregroundStyle(Color(theme.inkColor))
+                .readrSerif(40, weight: .semibold)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .accessibilityIdentifier("readingDashboardHeroTotal")
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(12)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .accessibilityIdentifier("readingDashboardError")
             }
         }

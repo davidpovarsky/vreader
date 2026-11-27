@@ -62,12 +62,12 @@ struct ChatSessionBar: View {
             HStack(spacing: 7) {
                 glyphCircle
                 Text(title)
-                    .font(ReadrDesign.serif(14.5, weight: .semibold))
+                    .readrSerif(14.5, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Image(systemName: "chevron.down")
-                    .font(ReadrDesign.sans(12, weight: .semibold))
+                    .readrSans(12, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .rotationEffect(.degrees(isOpen ? 180 : 0))
                     .animation(.easeInOut(duration: 0.15), value: isOpen)
@@ -87,7 +87,7 @@ struct ChatSessionBar: View {
     @ViewBuilder
     private var glyphCircle: some View {
         Image(systemName: "bubble.left")
-            .font(ReadrDesign.sans(12, weight: .regular))
+            .readrSans(12, weight: .regular)
             .foregroundStyle(ReadrPalette(theme: theme).muted)
             .frame(width: 22, height: 22)
             .background(
@@ -117,10 +117,10 @@ struct ChatSessionBar: View {
         Button(action: onNew) {
             HStack(spacing: 5) {
                 Image(systemName: "plus")
-                    .font(ReadrDesign.sans(14, weight: .semibold))
+                    .readrSans(14, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                 Text("New")
-                    .font(ReadrDesign.sans(12.5, weight: .semibold))
+                    .readrSans(12.5, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
             }
             .fixedSize(horizontal: true, vertical: false)

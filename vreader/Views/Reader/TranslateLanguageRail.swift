@@ -100,6 +100,8 @@ struct TranslateLanguageRail: View {
                 .background(
                     Capsule().fill(Color(pillFillColor(isSelected: isSelected)))
                 )
+                .frame(minHeight: ReadrDesign.minimumTarget)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(isStop ? "translateStopPill" : "translateLanguagePill-\(language)")
@@ -116,21 +118,21 @@ struct TranslateLanguageRail: View {
                 ZStack {
                     ProgressView()
                         .progressViewStyle(.circular)
-                        .tint(.white)
+                        .tint(ReadrPalette(theme: theme).onIris)
                         .scaleEffect(0.7)
                     Image(systemName: "square.fill")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(.white)
+                        .readrSans(8, weight: .bold)
+                        .foregroundStyle(ReadrPalette(theme: theme).onIris)
                 }
                 .frame(width: 14, height: 14)
                 Text("Stop")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color.white)
+                    .readrSans(12, weight: .medium)
+                    .foregroundStyle(ReadrPalette(theme: theme).onIris)
             }
         } else {
             Text(language)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(isSelected ? Color.white : Color(theme.inkColor))
+                .readrSans(12, weight: .medium)
+                .foregroundStyle(isSelected ? ReadrPalette(theme: theme).onIris : ReadrPalette(theme: theme).ink)
                 .lineLimit(1)
         }
     }
@@ -142,7 +144,7 @@ struct TranslateLanguageRail: View {
     /// `rgba(0,0,0,0.05)` light) for every other pill.
     private func pillFillColor(isSelected: Bool) -> UIColor {
         if isSelected {
-            return theme.accentColor
+            return UIColor(ReadrPalette(theme: theme).iris)
         }
         return theme.isDark
             ? UIColor.white.withAlphaComponent(0.06)

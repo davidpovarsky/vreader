@@ -19,6 +19,8 @@ import SwiftUI
 /// The Chat context bar: a left scope chip + a right sources chip (Feature #86
 /// WI-3 + WI-4).
 struct ChatContextBar: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let scope: ChatContextScope
     let theme: ReaderThemeV2
     /// Whether the scope menu is currently open (drives the chip's accent wash).
@@ -39,15 +41,18 @@ struct ChatContextBar: View {
     static let accentGreen = UIColor(red: 0x3a / 255, green: 0x6a / 255, blue: 0x5a / 255, alpha: 1)
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                scopeChip
-                Spacer(minLength: 8)
-                sourcesChip
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                scopeChip
-                sourcesChip
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                stackedChips
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        scopeChip
+                        Spacer(minLength: 8)
+                        sourcesChip
+                    }
+                    stackedChips
+                }
             }
         }
         .padding(.horizontal, 14)
@@ -61,33 +66,41 @@ struct ChatContextBar: View {
         .accessibilityIdentifier("chatContextBar")
     }
 
+    private var stackedChips: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            scopeChip
+            sourcesChip
+        }
+    }
+
     @ViewBuilder
     private var sourcesChip: some View {
         let on = sourcesCount > 0
         Button(action: onSourcesTap) {
             HStack(spacing: 6) {
                 Image(systemName: "note.text")
-                    .font(ReadrDesign.sans(12, weight: .regular))
+                    .readrSans(12, weight: .regular)
                     .foregroundStyle(on ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).muted)
                 Text("Sources")
-                    .font(ReadrDesign.sans(12.5, weight: .medium))
+                    .readrSans(12.5, weight: .medium)
                     .foregroundStyle(on ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted)
                 if on {
                     Text("\(sourcesCount)")
-                        .font(ReadrDesign.sans(11, weight: .bold))
-                        .foregroundStyle(.white)
+                        .readrSans(11, weight: .bold)
+                        .foregroundStyle(ReadrPalette(theme: theme).onIris)
                         .frame(minWidth: 16)
                         .padding(.horizontal, 3)
-                        .frame(height: 16)
+                        .frame(minHeight: 16)
                         .background(Capsule().fill(ReadrPalette(theme: theme).iris))
                 } else {
                     Text("Off")
-                        .font(ReadrDesign.sans(12))
+                        .readrSans(12)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
             }
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize,
+                       vertical: dynamicTypeSize.isAccessibilitySize)
             .padding(.horizontal, 11)
             .padding(.vertical, 6)
             .background(Capsule().fill(Color(sourcesChipFill(on: on))))
@@ -115,20 +128,21 @@ struct ChatContextBar: View {
         Button(action: onScopeTap) {
             HStack(spacing: 6) {
                 Text(ReadrDesign.aiGlyph)
-                    .font(ReadrDesign.sans(12, weight: .semibold))
+                    .readrSans(12, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).iris)
                 Text("Context")
-                    .font(ReadrDesign.sans(12, weight: .medium))
+                    .readrSans(12, weight: .medium)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                 Text(scope.displayName)
-                    .font(ReadrDesign.sans(12.5, weight: .semibold))
+                    .readrSans(12.5, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Image(systemName: isScopeMenuOpen ? "chevron.up" : "chevron.down")
-                    .font(ReadrDesign.sans(10, weight: .semibold))
+                    .readrSans(10, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize,
+                       vertical: dynamicTypeSize.isAccessibilitySize)
             .padding(.leading, 11)
             .padding(.trailing, 10)
             .padding(.vertical, 6)

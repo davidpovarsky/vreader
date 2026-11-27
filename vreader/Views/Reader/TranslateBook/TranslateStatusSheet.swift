@@ -40,7 +40,7 @@ struct TranslateStatusSheet: View {
         ReaderSheetChrome(theme: theme, title: "Translating to \(targetLanguageLabel)") {
             VStack(spacing: 0) {
                 hero
-                Divider().overlay(Color(theme.ruleColor)).padding(.top, 18)
+                Divider().overlay(ReadrPalette(theme: theme).line).padding(.top, 18)
                 chaptersList
                 Spacer(minLength: 0)
                 bottomBar
@@ -54,28 +54,28 @@ struct TranslateStatusSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(progress.completed)")
-                    .font(.system(size: 36, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSerif(36, weight: .semibold, relativeTo: .largeTitle)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text("/ \(progress.total)")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(18, weight: .medium)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                 Spacer(minLength: 0)
                 Text(phaseLabel)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(11, weight: .medium)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .kerning(0.3)
             }
             progressBar
             HStack {
                 Spacer(minLength: 0)
                 Text(providerLabel)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(11)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
         }
         .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
                 .fill(theme.isDark ? Color.white.opacity(0.04) : Color.black.opacity(0.03))
         )
         .padding(.horizontal, 18)
@@ -88,11 +88,11 @@ struct TranslateStatusSheet: View {
                 Capsule()
                     .fill(theme.isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.06))
                 Capsule()
-                    .fill(Color(theme.accentColor))
+                    .fill(ReadrPalette(theme: theme).iris)
                     .frame(width: proxy.size.width * CGFloat(progress.fraction))
             }
         }
-        .frame(height: 5)
+        .frame(height: 2)
     }
 
     private var phaseLabel: String {
@@ -133,18 +133,18 @@ struct TranslateStatusSheet: View {
 
     private var bottomBar: some View {
         VStack(spacing: 0) {
-            Divider().overlay(Color(theme.ruleColor))
+            Divider().overlay(ReadrPalette(theme: theme).line)
             Button(action: onCancelAll) {
                 Text("Cancel translation")
-                    .font(.system(size: 14.5, weight: .semibold))
-                    .foregroundStyle(Color(red: 0xc4 / 255, green: 0x44 / 255, blue: 0x44 / 255))
+                    .readrSans(14.5, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).danger)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 13)
                     .background(
-                        RoundedRectangle(cornerRadius: 14)
+                        RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
                             .fill(theme.isDark
-                                  ? Color(red: 0xc4 / 255, green: 0x44 / 255, blue: 0x44 / 255).opacity(0.12)
-                                  : Color(red: 0xc4 / 255, green: 0x44 / 255, blue: 0x44 / 255).opacity(0.06))
+                                  ? ReadrPalette(theme: theme).danger.opacity(0.12)
+                                  : ReadrPalette(theme: theme).danger.opacity(0.06))
                     )
             }
             .buttonStyle(.plain)
@@ -152,9 +152,7 @@ struct TranslateStatusSheet: View {
             .padding(.vertical, 12)
             .accessibilityIdentifier("translateStatusSheetCancel")
         }
-        .background(theme.isDark
-                    ? Color(red: 0x22 / 255, green: 0x20 / 255, blue: 0x20 / 255)
-                    : Color(red: 0xfc / 255, green: 0xf8 / 255, blue: 0xf0 / 255))
+        .background(ReadrPalette(theme: theme).canvas)
     }
 }
 
@@ -172,8 +170,8 @@ struct ChapterStatusRow: View {
         HStack(spacing: 12) {
             iconChip
             Text("Ch. \(chapterNumber)")
-                .font(.system(size: 13.5, weight: state == .running ? .semibold : .medium))
-                .foregroundStyle(state == .queued ? Color(theme.subColor) : Color(theme.inkColor))
+                .readrSans(13.5, weight: state == .running ? .semibold : .medium)
+                .foregroundStyle(state == .queued ? ReadrPalette(theme: theme).muted : ReadrPalette(theme: theme).ink)
                 .lineLimit(1)
             Spacer(minLength: 0)
             stateLabel
@@ -183,7 +181,7 @@ struct ChapterStatusRow: View {
         .overlay(alignment: .bottom) {
             if !last {
                 Rectangle()
-                    .fill(Color(theme.ruleColor))
+                    .fill(ReadrPalette(theme: theme).line)
                     .frame(height: 0.5)
             }
         }
@@ -201,29 +199,29 @@ struct ChapterStatusRow: View {
         switch state {
         case .done:
             Image(systemName: "checkmark")
-                .font(.system(size: 11, weight: .bold))
+                .readrSans(11, weight: .bold)
                 .foregroundStyle(.white)
         case .running:
             ProgressView()
                 .progressViewStyle(.circular)
                 .controlSize(.mini)
-                .tint(Color(theme.accentColor))
+                .tint(ReadrPalette(theme: theme).iris)
         case .failed:
             Image(systemName: "xmark")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(Color(red: 0xc4 / 255, green: 0x44 / 255, blue: 0x44 / 255))
+                .readrSans(9, weight: .bold)
+                .foregroundStyle(ReadrPalette(theme: theme).danger)
         case .queued:
             Text("\(chapterNumber)")
-                .font(.system(size: 10, weight: .medium).monospaced())
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(10, weight: .medium).monospaced()
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
     }
 
     private var chipFill: Color {
         switch state {
         case .done: return Color(red: 0x3a / 255, green: 0x6a / 255, blue: 0x5a / 255)
-        case .running: return Color(theme.accentColor).opacity(0.15)
-        case .failed: return Color(red: 0xc4 / 255, green: 0x44 / 255, blue: 0x44 / 255).opacity(0.14)
+        case .running: return ReadrPalette(theme: theme).iris.opacity(0.15)
+        case .failed: return ReadrPalette(theme: theme).danger.opacity(0.14)
         case .queued: return theme.isDark
             ? Color.white.opacity(0.06)
             : Color.black.opacity(0.05)
@@ -232,7 +230,7 @@ struct ChapterStatusRow: View {
 
     private var stateLabel: some View {
         Text(label)
-            .font(.system(size: 10.5, weight: .semibold))
+            .readrSans(10.5, weight: .semibold)
             .foregroundStyle(labelColor)
             .kerning(0.4)
     }
@@ -249,9 +247,9 @@ struct ChapterStatusRow: View {
     private var labelColor: Color {
         switch state {
         case .done: return Color(red: 0x3a / 255, green: 0x6a / 255, blue: 0x5a / 255)
-        case .running: return Color(theme.accentColor)
-        case .failed: return Color(red: 0xc4 / 255, green: 0x44 / 255, blue: 0x44 / 255)
-        case .queued: return Color(theme.subColor)
+        case .running: return ReadrPalette(theme: theme).iris
+        case .failed: return ReadrPalette(theme: theme).danger
+        case .queued: return ReadrPalette(theme: theme).muted
         }
     }
 }

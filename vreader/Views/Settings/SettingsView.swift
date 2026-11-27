@@ -138,10 +138,16 @@ struct SettingsView: View {
             theme: theme,
             title: ReaderSheetKind.appSettings.designTitle,
             trailing: {
-                Button("Done") { dismiss() }
-                    .font(ReadrDesign.sans(15, weight: .medium))
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                    .accessibilityIdentifier("settingsDoneButton")
+                Button { dismiss() } label: {
+                    Text("Done")
+                        .readrSans(15, weight: .medium)
+                        .lineLimit(1)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("settingsDoneButton")
             }
         ) {
             settingsStack

@@ -14,10 +14,10 @@ struct ChatActionConfirmationCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: iconName)
-                    .font(ReadrDesign.sans(16, weight: .semibold))
+                    .readrSans(16, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).iris)
                 Text(titleText)
-                    .font(ReadrDesign.sans(14, weight: .semibold))
+                    .readrSans(14, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Spacer()
                 if request.isDestructive {
@@ -32,7 +32,7 @@ struct ChatActionConfirmationCard: View {
             }
 
             Text(request.actionDescription)
-                .font(ReadrDesign.sans(13))
+                .readrSans(13)
                 .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(0.85))
 
             if let server = request.externalServerName {
@@ -62,7 +62,7 @@ struct ChatActionConfirmationCard: View {
                     onResolve(.deny)
                 } label: {
                     Text("Deny")
-                        .font(ReadrDesign.sans(13, weight: .medium))
+                        .readrSans(13, weight: .medium)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                         .frame(minHeight: ReadrDesign.minimumTarget)
@@ -76,12 +76,12 @@ struct ChatActionConfirmationCard: View {
                     onResolve(.allowOnce)
                 } label: {
                     Text("Allow Once")
-                        .font(ReadrDesign.sans(13, weight: .semibold))
+                        .readrSans(13, weight: .semibold)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                         .frame(minHeight: ReadrDesign.minimumTarget)
                         .background(ReadrPalette(theme: theme).iris)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(ReadrPalette(theme: theme).onIris)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
                 .accessibilityIdentifier("confirmAllowOnceButton")
@@ -92,7 +92,7 @@ struct ChatActionConfirmationCard: View {
                         onResolve(.alwaysAllow)
                     } label: {
                         Text("Always Allow")
-                            .font(ReadrDesign.sans(12))
+                            .readrSans(12)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
                             .frame(minHeight: ReadrDesign.minimumTarget)

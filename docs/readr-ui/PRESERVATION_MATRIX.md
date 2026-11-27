@@ -102,7 +102,7 @@ New styling should be scoped to presentation tokens/components. It must not rewr
 | WebDAV | Every profile field, secure credential, add/edit/delete, connection test, backup, restore/selective restore, progress/cancel/retry | WebDAV views and unchanged view models |
 | Book sources | Add/import/edit/delete source, search, chapter list, source reader and update path | `Views/BookSource/` |
 | Replacement rules | CRUD, enable/order/scope and error states | `ReplacementRulesView` |
-| HTTP TTS | Existing endpoint/auth/template/provider options and test flow | `HTTTSSettingsView` (`HTTPTTSSettingsView.swift`) |
+| HTTP TTS | Existing endpoint/auth/template/provider options and test flow | `HTTPTTSSettingsView.swift` |
 | Diagnostics | Level filters, search, copy entry, export/redaction and clear controls | `DiagnosticsLogView` and associated views |
 
 ## AI feature parity
@@ -146,6 +146,55 @@ New styling should be scoped to presentation tokens/components. It must not rewr
 - Existing verification suites for Readium rendering, Contents/Notes, bilingual/AI, TTS, collections, export, OPDS and WebDAV as their prerequisites permit.
 
 Tests that pin the old decorative color or font may need their expected **visual** values updated to the documented Readr reference. Action assertions, persistence assertions, capability checks and source-coordinate assertions must not be relaxed.
+
+### Recorded source evidence — 2026-11-27, 01:38 UTC
+
+The checks below compare against the exact baseline `64bff5b4251c303b7718cbd4f025bf949a64070a`. They establish source preservation. They do **not** establish that the redesigned application has compiled or run.
+
+| Checkpoint | Scope | Result |
+| --- | --- | --- |
+| Initial published snapshot `cd6fad74d53b5de627e937c007b8d2370335d275` | 86 changed production Swift files | No protected engine/model/service/host/router/presenter files changed; no removed literal accessibility identifiers; all seven routing-contract files below are byte-identical |
+| Final static pass after the remaining reader surfaces, Dynamic Type conversion and final header/badge corrections | Working tree based on `cd6fad74d53b5de627e937c007b8d2370335d275`; 154 changed production Swift files, including the new `ReadrTypographyStyle.swift` | All app changes remain in presentation paths (`Views/`, AI `UI/` and AI `Settings/`); no protected engine/model/service/host/router/presenter changes; no Android or shared-contract changes |
+| Accessibility inventory | Existing modifier arguments, custom component identifier arguments and identifier constants in changed app sources | All 404 pre-existing expression occurrences retained; 409 after additions. The narrower literal-ID inventory retains all 351 existing entries, with 356 after additions |
+| Bindings | Existing `$property` and `$property.member` binding expressions in changed app sources | No removed binding-expression occurrences |
+| Reader behavior seams | 42 individually extracted behavior blocks compared byte for byte | All 42 match baseline; details below |
+| Callback and event review | Changed lines involving callbacks, tasks, notifications, disabled gates, sheet/alert presentation, state and persistence | Existing behavior retained. Responsive library/reader controls forward the existing callbacks; new sidebar actions use the existing state/bindings |
+| Typography context review | New `readrSerif` / `readrSans` view modifiers and retained Font-valued contexts | TOC filter prompt remains `Text`; attributed search snippets use a scaled system-serif `Font`; concatenated bilingual text retains `Text`-returning font modifiers; metadata retains monospaced values |
+| Whitespace | `git diff --check` | Passed |
+
+The working-tree checkpoint is identified explicitly because it was audited before the final commit. The validation report and final commit identify the published revision; source checks must be repeated if later changes touch a protected boundary.
+
+The final recheck after the header/badge corrections repeated all identifier, binding, protected-file, seven-contract and 42-block comparisons with the same passing results. SHA-256 of the 154 audited changed app files is `33363baf5f12f1d7e4216e72b39bdc9a35c83b3de2a998c0ad6b70066a935e3c` (sorted repository paths, each UTF-8 path + NUL + file bytes + NUL).
+
+**Byte-identical routing-contract files:** `ReaderMoreMenuRow.swift`, `ReaderChromeButton.swift`, `ReaderNotifications.swift`, `SelectionPopoverActionRow.swift`, `ReaderMorePopoverParts.swift`, `AnnotationsSheetRoute.swift`, and `SearchViewActions.swift`.
+
+The 42 exact reader-block comparisons cover:
+
+| Area | Unchanged blocks |
+| --- | --- |
+| Book details | Metadata, action and reading-time row builders; action-row, metadata-row and reading-time-row models |
+| Display settings | All-theme list and theme labels; Chinese-conversion format gate; per-book load/save/delete/synchronization; live preview text and selected reading-font resolution |
+| Display controls | Slider progress, quantization, value conversion, track width and coordinate mapping; typeface selection predicates/writes; UIKit segmented-control creation, update, segment reconciliation, coordinator and selection callback; toggle action |
+| Reader chrome | Persisted reading-metrics resolution/write; bottom toolbar notification/symbol/label maps; bilingual-pill visibility and language resolution |
+| More menu | Bilingual state gate, resolved capability-gated rows, unavailable-state predicate, book-key/title notification payload and post-before-close order |
+| Progress and TTS | Scrubber drag/clamp/snap/seek callback; TTS rate-to-label conversion |
+| Highlights | Stored highlight color resolver, including legacy/unknown fallback |
+
+The reader header also keeps the host's existing menu-anchor contract: a single 44 pt row plus 4 pt bottom padding fits beneath the unchanged `safeAreaTop + 56` anchor. Compact bilingual/catalog actions retain their existing callbacks and accessibility identities in 44 pt icon targets; regular width retains the full pills. This is a layout calculation, not a substitute for the simulator checks below.
+
+The reader's appearance-specific test updates are limited to the deliberately changed sheet surfaces, neutral TOC ink and contrast-safe Display labels. Existing action, composition, persistence and contrast-threshold assertions were not weakened. The light destructive color is strengthened to `#B23D37` so it remains legible on the warmer sepia sheet; dark themes use `#E88F8F`. Stored reading themes, font options and preview behavior remain unchanged.
+
+### Runtime status — blocked, not passed
+
+At this checkpoint there is **no new Xcode compilation, executed unit/UI test result, simulator screenshot or IPA for the redesign**. The prepared validation harness selects 38 existing unit suites and eight UI smoke methods for each iPhone/iPad lane; syntax/YAML/whitespace checks of that harness are source checks only.
+
+The observed execution blockers are:
+
+- The repository's [unsigned build workflow page](https://github.com/davidpovarsky/vreader/actions/workflows/build-unsigned-ipa.yml) reports that Actions workflows are disabled on the fork because of its Actions usage. The available browser session is signed out, with no authenticated run/re-enable action. Snapshot `cd6fad74d53b5de627e937c007b8d2370335d275` has zero Actions runs and zero check runs; there is no redesign run URL to cite.
+- The available execution paths did not expose a usable connection to the user's new Mac. A bounded, read-only SSH check to a historical Mac address timed out; that address was not confirmed as the new server. No local Xcode/Swift compiler is available. This does not establish that the new Mac itself is unavailable.
+- Historical successful run `38175657232` belongs to baseline `64bff5b4251c303b7718cbd4f025bf949a64070a` and is not evidence for the redesign.
+
+Compilation, regression execution and the complete visual/runtime matrix below remain required before calling the new interface fully verified. Credentialed external services and eligible Apple AI hardware additionally retain their existing environment prerequisites.
 
 ### Runtime matrix
 

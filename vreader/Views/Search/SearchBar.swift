@@ -62,7 +62,7 @@ struct SearchBar: View {
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
 
             TextField(placeholder, text: $viewModel.query)
-                .font(ReadrDesign.sans(14, relativeTo: .callout))
+                .readrSans(14, relativeTo: .callout)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -109,7 +109,7 @@ struct SearchBar: View {
     /// The accent-colored "Cancel" button — dismisses the sheet.
     private var cancelButton: some View {
         Button("Cancel", action: onCancel)
-            .font(ReadrDesign.sans(14, weight: .medium, relativeTo: .callout))
+            .readrSans(14, weight: .medium, relativeTo: .callout)
             .foregroundStyle(ReadrPalette(theme: theme).ink)
             // Bug #224: a bare text-label `Button` is not auto-expanded
             // to 44 pt — its hit region collapses to the ~17 pt glyph

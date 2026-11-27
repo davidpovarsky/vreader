@@ -51,7 +51,19 @@ The faint token is for subdued metadata, not essential instructions or interacti
 
 ### Deliberate VReader accessibility adaptations
 
-The implemented VReader presentation tokens strengthen the reference's small secondary text: dynamic `ReadrDesign.muted` uses `#71695D` in light and `#ADA493` in dark; its `faint` uses `#7E7669` / `#9C9483`. Reader-theme-bound `ReadrPalette` uses ink at 72% (light) / 75% (dark) for secondary text rather than the very faint reference value. Source defaults in the tables above are preserved as research; these stronger production values are intentional. Fonts scale with Dynamic Type, touch controls keep a 44 pt target, and source chips wrap from semantic leading in RTL.
+The implemented VReader presentation tokens strengthen the reference's small secondary text: dynamic `ReadrDesign.muted` uses `#71695D` in light and `#ADA493` in dark; its `faint` uses `#71695D` / `#9C9483`. Reader-theme-bound `ReadrPalette` uses ink at 73% (light) / 75% (dark) for secondary text rather than the very faint reference value. Source defaults in the tables above are preserved as research; these stronger production values are intentional. Fonts scale with Dynamic Type, touch controls keep a 44 pt target, and source chips wrap from semantic leading in RTL.
+
+#### Contrast and layout adjustments required by the adaptation
+
+- Night iris (`#938EE9`) with white text measures **2.88:1**. Filled AI controls therefore use the dark canvas as `onIris` in the dark family, while light iris retains white text: approximately 6.55:1 in Night, 5.27:1 in Photo and 5.78:1 in the light family. This applies to send/stop, selected language/scope, source-count and confirmation controls.
+- The Sepia canvas is darker than VReader's previous sheet. Light-family secondary ink at 72% measured **4.42:1** on `#E4D8BD`; the adapter uses **73%** so the existing 4.5:1 AA gate remains meaningful. No contrast assertion is relaxed.
+- Destructive presentation text uses `#B23D37` in light themes and `#E88F8F` in dark themes. The light value measures approximately 4.81:1 on Sepia paper. Native destructive roles and confirmation behavior are retained.
+- A 44 pt hit area may surround a smaller visible control. VReader's reader top chrome stays a single 44 pt row plus its existing bottom spacing; compact-width Catalog Save and Bilingual actions use labeled accessible glyphs, and regular width retains the full language pill. Their original callbacks and identifiers remain intact.
+- Language grids use adaptive columns and a single column at accessibility text sizes. Summary scopes and model chips wrap, including right-to-left placement. Language/mode controls and confirmation action groups can stack. The summary language popover measures its control anchor instead of assuming a fixed vertical offset, and its language grid scrolls within the available sheet height.
+- The AI sheet retains VReader's provider picker below its Readr-style heading so long provider names do not displace Done. Source summaries, translated content, all three Summary/Translate/Chat tabs, all provider profiles, language choices, granularity choices, re-translation styles, model choices, term options, and cancel/stop/retry actions remain available.
+- Generic Diagnostics actions use neutral ink. Iris is reserved for AI-related surfaces; green, red and orange status cues retain their meaning and text labels.
+
+These are presentation adaptations to VReader's wider capabilities. No Readr reading engine, data model, AI provider configuration, consent policy, or translation pipeline is imported.
 
 ### Marker palette
 
@@ -81,6 +93,10 @@ The reference picks one flat field deterministically by title hash. VReader shou
 ## 4. Typography catalog
 
 Source: `Theme.swift`, library views, `SheetHeader.swift`, reader popovers, Ask and annotation views. Values below are measured source defaults, not a reason to disable Dynamic Type. Prefer semantic/scaled equivalents on iPhone and iPad.
+
+**VReader implementation:** `ReadrTypographyStyle` backs `.readrSerif` and `.readrSans` with `@ScaledMetric` and SwiftUI system font designs (`.serif` and `.default`). Sizes follow the local SwiftUI Dynamic Type environment without relying on private UIKit font names. APIs that must preserve a `Text` or `Font` value use an explicit locally scaled size; script-aware CJK fonts and language fallback remain available. Attributed emphasis inherits the scaled paragraph size. This appearance layer does not change VReader's document-font preferences or text-rendering engines.
+
+Decorative marks and icons inside fixed visual slots keep their optical size: the AI star, compact bilingual badge, composer send/stop symbols and Settings icon tiles. Their surrounding controls retain full touch targets and accessibility names; the adjacent readable labels scale. Chat context and source chips stack and wrap at accessibility sizes, and source-count badges grow vertically with their text instead of clamping it to 16 pt.
 
 | Role | Reference treatment |
 | --- | --- |

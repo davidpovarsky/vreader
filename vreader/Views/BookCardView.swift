@@ -55,9 +55,7 @@ struct BookCardView: View {
 
             // Title — Source Serif 4, 2-line clamp
             Text(book.title)
-                .font(LibraryCardTokens.serifTitleFont(
-                    size: LibraryCardTokens.cardTitleFontSize
-                ))
+                .readrLibraryTitle(LibraryCardTokens.cardTitleFontSize)
                 .fontWeight(.semibold)
                 .lineLimit(2)
                 .foregroundStyle(LibraryCardTokens.ink)
@@ -65,7 +63,7 @@ struct BookCardView: View {
             // Author
             if let author = book.author {
                 Text(author)
-                    .font(ReadrDesign.sans(LibraryCardTokens.cardAuthorFontSize, relativeTo: .caption))
+                    .readrSans(LibraryCardTokens.cardAuthorFontSize, relativeTo: .caption)
                     .foregroundStyle(LibraryCardTokens.subText)
                     .lineLimit(1)
             }

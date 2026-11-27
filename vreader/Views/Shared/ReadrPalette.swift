@@ -45,8 +45,10 @@ struct ReadrPalette {
         }
     }
 
-    var muted: Color { ink.opacity(dark ? 0.75 : 0.72) }
+    var muted: Color { ink.opacity(dark ? 0.75 : 0.73) }
     var faint: Color { muted }
     var line: Color { ink.opacity(dark ? 0.15 : 0.14) }
     var iris: Color { ReadrDesign.color(dark ? 0x938EE9 : 0x5B57C7) }
+    var onIris: Color { dark ? canvas : .white }
+    var danger: Color { ReadrDesign.color(dark ? 0xE88F8F : 0xB23D37) }
 }

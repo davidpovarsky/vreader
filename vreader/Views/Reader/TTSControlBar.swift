@@ -63,7 +63,7 @@ struct TTSControlBar: View {
 
             // Speed label
             Text(Self.speedLabel(for: ttsService.rate))
-                .font(ReadrDesign.sans(12, relativeTo: .caption))
+                .readrSans(12, relativeTo: .caption)
                 .monospacedDigit()
                 .lineLimit(1)
                 .foregroundColor(secondaryColor)

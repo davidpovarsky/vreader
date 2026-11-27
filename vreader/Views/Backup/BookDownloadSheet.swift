@@ -28,6 +28,9 @@ struct BookDownloadSheet: View {
             footerSection
         }
         .padding(24)
+        .presentationBackground(ReadrDesign.paper)
+        .foregroundStyle(ReadrDesign.ink)
+        .tint(ReadrDesign.ink)
         .presentationDetents([.medium])
         .onChange(of: outcome) { _, newOutcome in
             // Auto-dismiss on success after a short delay so the user
@@ -48,12 +51,12 @@ struct BookDownloadSheet: View {
                 .font(.system(size: 36))
                 .foregroundStyle(outcomeTint)
             Text(book.title)
-                .font(.headline)
+                .readrSerif(20, weight: .semibold, relativeTo: .headline)
                 .multilineTextAlignment(.center)
             if let author = book.author {
                 Text(author)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
             }
         }
     }
@@ -71,18 +74,18 @@ struct BookDownloadSheet: View {
                 } currentValueLabel: {
                     Text("\(formatBytes(progress.bytesWritten)) / \(formatBytes(total))")
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                 }
             } else {
                 ProgressView()
                 Text("Downloading… (\(formatBytes(progress.bytesWritten)))")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
             }
         } else if case .completed = outcome {
             Text("Downloaded")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
         } else if case .failed(_, let reason) = outcome {
             VStack(spacing: 4) {
                 Text("Download failed")
@@ -90,7 +93,7 @@ struct BookDownloadSheet: View {
                     .foregroundStyle(.red)
                 Text(reason)
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
             }

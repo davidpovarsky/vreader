@@ -27,17 +27,21 @@ struct BookSourceReaderView: View {
             } else if let error = errorMessage {
                 VStack {
                     Text(error)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                     Button("Retry") { loadContent() }
                 }
             } else if let text = content {
                 ScrollView {
                     Text(text)
-                        .padding()
+                        .readrSerif(18)
+                        .lineSpacing(5)
+                        .padding(24)
+                        .frame(maxWidth: 720)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle(chapterName)
         .task { loadContent() }
     }

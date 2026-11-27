@@ -60,6 +60,7 @@ struct OPDSBrowserView: View {
                 feedContent(feed)
             }
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle(feed?.title ?? catalogName)
         .navigationBarTitleDisplayMode(.inline)
         // Bug #170 / GH #529 — `.onAppear` instead of `.task`. In the nested
@@ -97,12 +98,14 @@ struct OPDSBrowserView: View {
                     acquisitionRow(entry: entry, feed: feed)
                 }
             }
+            .listRowBackground(ReadrDesign.paper)
 
             if feed.nextPageURL != nil {
                 loadMoreRow(feed: feed)
             }
         }
         .listStyle(.plain)
+        .modifier(ReadrFormStyle())
         .accessibilityIdentifier("opdsFeedList")
     }
 
@@ -122,7 +125,7 @@ struct OPDSBrowserView: View {
                         if let summary = entry.summary {
                             Text(summary)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(ReadrDesign.muted)
                                 .lineLimit(2)
                         }
                     }
@@ -131,7 +134,7 @@ struct OPDSBrowserView: View {
                 .accessibilityIdentifier("opdsNavEntry_\(entry.id)")
             } else {
                 Text(entry.title)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
             }
         }
     }
@@ -166,7 +169,7 @@ struct OPDSBrowserView: View {
                     if let author = entry.author {
                         Text(author)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ReadrDesign.muted)
                     }
                     if !entry.acquisitionLinks.isEmpty {
                         HStack(spacing: 4) {
@@ -217,14 +220,14 @@ struct OPDSBrowserView: View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
 
             Text("Failed to Load Catalog")
                 .font(.headline)
 
             Text(message)
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
 

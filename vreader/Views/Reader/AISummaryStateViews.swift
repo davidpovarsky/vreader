@@ -45,10 +45,10 @@ struct AISummarySkeleton: View {
                 ProgressView()
                     .progressViewStyle(.circular)
                     .scaleEffect(0.7)
-                    .tint(Color(theme.accentColor))
+                    .tint(ReadrPalette(theme: theme).iris)
                 Text("Summarizing & translating\u{2026}")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(12.5)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             .padding(.bottom, 12)
             bar(width: 1.0, muted: false)
@@ -63,7 +63,7 @@ struct AISummarySkeleton: View {
                 .overlay(alignment: .top) {
                     Rectangle()
                         .strokeBorder(
-                            Color(theme.ruleColor),
+                            ReadrPalette(theme: theme).line,
                             style: StrokeStyle(lineWidth: 0.5, dash: [3, 2])
                         )
                         .frame(height: 0.5)
@@ -113,6 +113,8 @@ struct AISummarySkeleton: View {
 /// "Retry translation" / "Keep original".
 struct AISummaryErrorCard: View {
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let theme: ReaderThemeV2
     /// The target language whose name is named in the heading.
     let targetLanguage: BilingualLanguage
@@ -126,13 +128,13 @@ struct AISummaryErrorCard: View {
             alertCircle
             VStack(alignment: .leading, spacing: 0) {
                 Text("Couldn\u{2019}t translate to \(targetLanguage.key)")
-                    .font(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSans(13.5, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("The summary was generated, but the translation step failed. "
                     + "Show the original summary, or try the translation again.")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(12.5)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
@@ -148,11 +150,11 @@ struct AISummaryErrorCard: View {
     private var alertCircle: some View {
         ZStack {
             Circle()
-                .fill(Color(red: 0xc0 / 255, green: 0x44 / 255, blue: 0x3a / 255)
+                .fill(ReadrPalette(theme: theme).danger
                     .opacity(0.12))
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(red: 0xc0 / 255, green: 0x44 / 255, blue: 0x3a / 255))
+                .readrSans(13, weight: .semibold)
+                .foregroundStyle(ReadrPalette(theme: theme).danger)
         }
         .frame(width: 26, height: 26)
         .accessibilityHidden(true)
@@ -161,31 +163,39 @@ struct AISummaryErrorCard: View {
     /// The two pill buttons — "Retry translation" (accent fill) + "Keep original"
     /// (0.5pt rule border). Wrap so the longer copy survives narrow widths.
     private var buttons: some View {
-        HStack(spacing: 8) {
+        actionsLayout {
             Button(action: onRetryTranslation) {
                 Text("Retry translation")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .readrSans(12.5, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).onIris)
                     .padding(.horizontal, 13)
                     .padding(.vertical, 7)
-                    .background(Capsule().fill(Color(theme.accentColor)))
+                    .frame(minHeight: ReadrDesign.minimumTarget)
+                    .background(Capsule().fill(ReadrPalette(theme: theme).iris))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("aiSummaryRetryTranslationButton")
             Button(action: onKeepOriginal) {
                 Text("Keep original")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSans(12.5, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .padding(.horizontal, 13)
                     .padding(.vertical, 7)
+                    .frame(minHeight: ReadrDesign.minimumTarget)
                     .background(
-                        Capsule().strokeBorder(Color(theme.ruleColor), lineWidth: 0.5)
+                        Capsule().strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 0.5)
                     )
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("aiSummaryKeepOriginalButton")
             Spacer(minLength: 0)
         }
+    }
+
+    private var actionsLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
     }
 }
 

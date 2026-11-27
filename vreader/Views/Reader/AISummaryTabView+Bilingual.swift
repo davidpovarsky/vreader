@@ -31,7 +31,7 @@ extension AISummaryTabView {
     /// absolutely-positioned `LangPopover`. `internal` so the base file's `body`
     /// can reference it across the extension boundary.
     @ViewBuilder
-    var langPopoverOverlay: some View {
+    func langPopoverOverlay(topOffset: CGFloat, availableHeight: CGFloat) -> some View {
         if isLangPopoverPresented {
             ZStack(alignment: .topLeading) {
                 Color.black.opacity(0.001)
@@ -43,8 +43,9 @@ extension AISummaryTabView {
                     theme: theme,
                     onSelect: selectLanguage
                 )
+                .frame(maxHeight: availableHeight)
                 .padding(.leading, 18)
-                .padding(.top, 92)
+                .padding(.top, topOffset)
                 .shadow(color: .black.opacity(0.18), radius: 18, x: 0, y: 8)
             }
         }
@@ -75,6 +76,16 @@ extension AISummaryTabView {
         guard language != viewModel.summaryTargetLanguage else { return }
         viewModel.setSummaryTargetLanguage(language)
         Task { await viewModel.refreshSummaryTranslationIfNeeded() }
+    }
+}
+
+/// The language menu follows the actual control row after text and chip wrapping.
+/// This is layout metadata only; the existing presentation state stays in the host.
+struct AISummaryLanguageControlBoundsKey: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
     }
 }
 #endif

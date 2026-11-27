@@ -39,13 +39,13 @@ struct ReadinessProviderBlock: View {
         VStack(spacing: 0) {
             ForEach(viewModel.profiles) { profile in
                 providerRow(profile)
-                Divider().overlay(Color(theme.ruleColor))
+                Divider().overlay(ReadrPalette(theme: theme).line)
             }
             addRow
         }
         .background(
-            RoundedRectangle(cornerRadius: 14).fill(Color(theme.sheetCardSurfaceColor))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(theme.ruleColor), lineWidth: 0.5))
+            RoundedRectangle(cornerRadius: ReadrDesign.cardRadius).fill(ReadrPalette(theme: theme).elevated)
+                .overlay(RoundedRectangle(cornerRadius: ReadrDesign.cardRadius).strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 0.5))
         )
         .opacity(locked ? 0.45 : 1)
         .allowsHitTesting(!locked)
@@ -77,15 +77,15 @@ struct ReadinessProviderBlock: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: viewModel.activeID == profile.id ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 18))
-                    .foregroundStyle(viewModel.activeID == profile.id ? Color(theme.accentColor) : Color(theme.subColor))
+                    .readrSans(18)
+                    .foregroundStyle(viewModel.activeID == profile.id ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).muted)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(profile.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Color(theme.inkColor))
-                    Text(profile.model).font(.system(size: 11.5)).foregroundStyle(Color(theme.subColor)).lineLimit(1)
+                    Text(profile.name).readrSerif(17, weight: .semibold, relativeTo: .headline).foregroundStyle(ReadrPalette(theme: theme).ink)
+                    Text(profile.model).readrSans(11.5).foregroundStyle(ReadrPalette(theme: theme).muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if viewModel.activeID == profile.id {
-                    Text("In use").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color(theme.accentColor))
+                    Text("In use").readrSans(11, weight: .semibold).foregroundStyle(ReadrPalette(theme: theme).iris)
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
@@ -102,9 +102,9 @@ struct ReadinessProviderBlock: View {
                     RoundedRectangle(cornerRadius: 8)
                         .fill(theme.isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.06))
                         .frame(width: 30, height: 30)
-                    Image(systemName: "plus").font(.system(size: 16, weight: .bold)).foregroundStyle(Color(theme.accentColor))
+                    Image(systemName: "plus").readrSans(16, weight: .bold).foregroundStyle(ReadrPalette(theme: theme).iris)
                 }
-                Text("Add provider").font(.system(size: 15, weight: .medium)).foregroundStyle(Color(theme.accentColor))
+                Text("Add provider").readrSerif(17, weight: .semibold, relativeTo: .headline).foregroundStyle(ReadrPalette(theme: theme).iris)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 14).padding(.vertical, 12)

@@ -82,9 +82,7 @@ struct HomeSourceTitleMenu: View {
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text(currentTitle)
-                    .font(LibraryCardTokens.serifTitleFont(
-                        size: LibraryCardTokens.titleFontSize
-                    ))
+                    .readrLibraryTitle(LibraryCardTokens.titleFontSize)
                     .fontWeight(.semibold)
                     .foregroundStyle(LibraryCardTokens.ink)
                     .lineLimit(1)

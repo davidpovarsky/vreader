@@ -64,6 +64,7 @@ enum NotesDeleteInk {
 /// device; sized to a 44×44 hit target via `.contentShape` for the HIG /
 /// accessibility minimum while keeping the designed 16pt glyph.
 struct NotesMoreButton: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let theme: ReaderThemeV2
     let isActive: Bool
     let accessibilityLabel: String
@@ -73,7 +74,7 @@ struct NotesMoreButton: View {
         Button(action: onTap) {
             Image(systemName: "ellipsis")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(palette.muted)
                 .frame(width: 28, height: 28)
                 .background(
                     Circle().fill(activeBackground)
@@ -88,7 +89,7 @@ struct NotesMoreButton: View {
 
     private var activeBackground: Color {
         guard isActive else { return .clear }
-        return Color.primary.opacity(theme.isDark ? 0.10 : 0.07)
+        return palette.ink.opacity(theme.isDark ? 0.10 : 0.07)
     }
 }
 
@@ -98,6 +99,7 @@ struct NotesMoreButton: View {
 /// with destructive ink and a divider above it (the design's
 /// `NotesActionMenu`). Labels switch on `kind`.
 struct NotesActionMenu: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let theme: ReaderThemeV2
     let kind: NotesActionKind
     let onEdit: () -> Void
@@ -122,9 +124,10 @@ struct NotesActionMenu: View {
         .padding(.vertical, 4)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(surfaceColor)
-                .shadow(color: .black.opacity(0.28), radius: 15, x: 0, y: 14)
+                .fill(palette.elevated)
+                .shadow(color: .black.opacity(0.14), radius: 14, x: 0, y: 6)
         )
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.line, lineWidth: 1))
         .accessibilityIdentifier("notesActionMenu")
     }
 
@@ -143,17 +146,19 @@ struct NotesActionMenu: View {
                     .font(.system(size: 15))
                     .frame(width: 18)
                 Text(label)
-                    .font(.system(size: 13.5, weight: isDestructive ? .semibold : .medium))
+                    .readrSans(13.5, weight: isDestructive ? .semibold : .medium,
+                                           relativeTo: .callout)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(isDestructive ? NotesDeleteInk.danger(theme) : Color(theme.inkColor))
+            .foregroundStyle(isDestructive ? NotesDeleteInk.danger(theme) : palette.ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
             .overlay(alignment: .top) {
                 if hasDivider {
-                    Rectangle().fill(Color(theme.ruleColor)).frame(height: 0.5)
+                    Rectangle().fill(palette.line).frame(height: 1)
                 }
             }
         }
@@ -161,11 +166,6 @@ struct NotesActionMenu: View {
         .accessibilityIdentifier(identifier)
     }
 
-    private var surfaceColor: Color {
-        Color(theme.isDark
-            ? UIColor(red: 0.184, green: 0.173, blue: 0.157, alpha: 1)   // #2f2c28
-            : UIColor(red: 0.992, green: 0.976, blue: 0.925, alpha: 1))  // #fdf9ec
-    }
 }
 
 #endif

@@ -32,10 +32,10 @@ struct TranslateCancelAlert: View {
                 .onTapGesture(perform: onKeep)
             VStack(spacing: 0) {
                 heading
-                Divider().overlay(Color(theme.ruleColor))
+                Divider().overlay(ReadrPalette(theme: theme).line)
                 buttons
             }
-            .frame(width: 290)
+            .frame(maxWidth: 340)
             .background(alertBackground)
             .clipShape(RoundedRectangle(cornerRadius: 18))
             .shadow(color: .black.opacity(0.40), radius: 25, y: 16)
@@ -47,12 +47,12 @@ struct TranslateCancelAlert: View {
     private var heading: some View {
         VStack(spacing: 8) {
             Text("Cancel translation?")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Color(theme.inkColor))
+                .readrSerif(20, weight: .semibold, relativeTo: .title3)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .multilineTextAlignment(.center)
             Text(bodyAttributed)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(12.5)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
         }
@@ -64,13 +64,13 @@ struct TranslateCancelAlert: View {
     private var bodyAttributed: AttributedString {
         var attr = AttributedString("")
         var bold1 = AttributedString("\(progress.completed) of \(progress.total)")
-        bold1.font = .system(size: 12.5, weight: .bold)
-        bold1.foregroundColor = Color(theme.inkColor)
+        bold1.inlinePresentationIntent = .stronglyEmphasized
+        bold1.foregroundColor = ReadrPalette(theme: theme).ink
         attr.append(bold1)
         attr.append(AttributedString(" chapters are already translated and will "))
         var bold2 = AttributedString("stay cached")
-        bold2.font = .system(size: 12.5, weight: .bold)
-        bold2.foregroundColor = Color(theme.inkColor)
+        bold2.inlinePresentationIntent = .stronglyEmphasized
+        bold2.foregroundColor = ReadrPalette(theme: theme).ink
         attr.append(bold2)
         attr.append(AttributedString(" \u{2014} you can resume from where you stopped any time."))
         return attr
@@ -79,17 +79,17 @@ struct TranslateCancelAlert: View {
     private var buttons: some View {
         HStack(spacing: 0) {
             Button("Keep translating", action: onKeep)
-                .font(.system(size: 15))
-                .foregroundStyle(Color(theme.accentColor))
+                .readrSans(15)
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
                 .accessibilityIdentifier("translateCancelAlertKeep")
             Rectangle()
-                .fill(Color(theme.ruleColor))
+                .fill(ReadrPalette(theme: theme).line)
                 .frame(width: 0.5)
             Button("Cancel translation", action: onConfirm)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Color(red: 0xc4 / 255, green: 0x44 / 255, blue: 0x44 / 255))
+                .readrSans(15, weight: .bold)
+                .foregroundStyle(ReadrPalette(theme: theme).danger)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
                 .accessibilityIdentifier("translateCancelAlertConfirm")
@@ -97,9 +97,7 @@ struct TranslateCancelAlert: View {
     }
 
     private var alertBackground: Color {
-        theme.isDark
-            ? Color(red: 0x2a / 255, green: 0x27 / 255, blue: 0x24 / 255)
-            : Color(red: 0xfc / 255, green: 0xf8 / 255, blue: 0xf0 / 255)
+        ReadrPalette(theme: theme).paper
     }
 }
 #endif

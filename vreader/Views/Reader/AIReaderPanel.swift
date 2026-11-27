@@ -136,7 +136,7 @@ struct AIReaderPanel: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
 
-                Color(theme.ruleColor).frame(height: 0.5)
+                ReadrPalette(theme: theme).line.frame(height: 0.5)
 
                 switch selectedTab {
                 case .summarize:

@@ -91,7 +91,7 @@ struct CollectionSidebar: View {
                                 Spacer()
                                 Text("\(collection.bookCount)")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(ReadrDesign.muted)
                             }
                         }
                         .foregroundStyle(
@@ -201,6 +201,7 @@ struct CollectionSidebar: View {
                     }
                 }
             }
+            .modifier(ReadrFormStyle())
             .navigationTitle("Filter")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

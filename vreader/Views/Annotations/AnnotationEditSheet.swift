@@ -18,7 +18,10 @@ struct AnnotationEditSheet: View {
     var body: some View {
         NavigationStack {
             TextEditor(text: $content)
+                .scrollContentBackground(.hidden)
+                .readrSans(16)
                 .padding()
+                .modifier(ReadrFormStyle())
                 .navigationTitle("Edit Annotation")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

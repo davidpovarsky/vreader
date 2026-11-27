@@ -288,9 +288,7 @@ struct HomeCatalogBrowserView: View {
                 )
 
                 Text(currentName)
-                    .font(LibraryCardTokens.serifTitleFont(
-                        size: LibraryCardTokens.sectionHeaderFontSize
-                    ))
+                    .readrLibraryTitle(LibraryCardTokens.sectionHeaderFontSize)
                     .fontWeight(.semibold)
                     .foregroundStyle(LibraryCardTokens.ink)
                     .lineLimit(1)
@@ -302,9 +300,7 @@ struct HomeCatalogBrowserView: View {
 
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
-            .font(LibraryCardTokens.serifTitleFont(
-                size: LibraryCardTokens.sectionHeaderFontSize
-            ))
+            .readrLibraryTitle(LibraryCardTokens.sectionHeaderFontSize)
             .fontWeight(.semibold)
             .foregroundStyle(LibraryCardTokens.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -327,9 +323,7 @@ struct HomeCatalogBrowserView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title)
-                    .font(LibraryCardTokens.serifTitleFont(
-                        size: LibraryCardTokens.rowTitleFontSize
-                    ))
+                    .readrLibraryTitle(LibraryCardTokens.rowTitleFontSize)
                     .fontWeight(.semibold)
                     .foregroundStyle(LibraryCardTokens.ink)
                     .lineLimit(2)
@@ -395,7 +389,7 @@ struct HomeCatalogBrowserView: View {
                 .foregroundStyle(LibraryCardTokens.subText)
 
             Text("Catalog Error")
-                .font(LibraryCardTokens.serifTitleFont(size: 22))
+                .readrLibraryTitle(22)
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 
@@ -421,7 +415,7 @@ struct HomeCatalogBrowserView: View {
                 .foregroundStyle(LibraryCardTokens.subText)
 
             Text("No Matching Books")
-                .font(LibraryCardTokens.serifTitleFont(size: 22))
+                .readrLibraryTitle(22)
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 
@@ -640,9 +634,7 @@ private struct CatalogBookCard: View {
             }
 
             Text(entry.title)
-                .font(LibraryCardTokens.serifTitleFont(
-                    size: LibraryCardTokens.cardTitleFontSize
-                ))
+                .readrLibraryTitle(LibraryCardTokens.cardTitleFontSize)
                 .fontWeight(.semibold)
                 .lineLimit(2)
                 .foregroundStyle(LibraryCardTokens.ink)
@@ -679,9 +671,7 @@ private struct CatalogBookRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title)
-                    .font(LibraryCardTokens.serifTitleFont(
-                        size: LibraryCardTokens.rowTitleFontSize
-                    ))
+                    .readrLibraryTitle(LibraryCardTokens.rowTitleFontSize)
                     .fontWeight(.semibold)
                     .foregroundStyle(LibraryCardTokens.ink)
                     .lineLimit(1)

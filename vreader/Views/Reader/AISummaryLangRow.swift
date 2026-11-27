@@ -101,10 +101,17 @@ struct AISummaryLangRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            languagePill
-            Spacer(minLength: 0)
-            segmentedToggle
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                languagePill
+                Spacer(minLength: 0)
+                segmentedToggle
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                languagePill
+                segmentedToggle
+            }
         }
         .accessibilityIdentifier("summaryLangControl")
     }
@@ -122,17 +129,17 @@ struct AISummaryLangRow: View {
                     script: language.script,
                     size: 22,
                     corner: 6,
-                    background: Color(theme.accentColor),
-                    foreground: .white
+                    background: ReadrPalette(theme: theme).iris,
+                    foreground: ReadrPalette(theme: theme).onIris
                 )
                 Text(language.key)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSans(12.5, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(11, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .rotationEffect(.degrees(isPopoverOpen ? 180 : 0))
                     .animation(.easeInOut(duration: 0.15), value: isPopoverOpen)
             }
@@ -143,8 +150,10 @@ struct AISummaryLangRow: View {
                 Capsule().fill(Color(pillFillColor))
             )
             .overlay(
-                Capsule().strokeBorder(Color(theme.ruleColor), lineWidth: 0.5)
+                Capsule().strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 0.5)
             )
+            .frame(minHeight: ReadrDesign.minimumTarget)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("summaryLangPill")
@@ -176,11 +185,12 @@ struct AISummaryLangRow: View {
             HStack(spacing: 5) {
                 segmentGlyph(segment, isActive: isActive)
                 Text(segment.label)
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(isActive ? Color(theme.inkColor) : Color(theme.subColor))
+                    .readrSans(11.5, weight: .semibold)
+                    .foregroundStyle(isActive ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted)
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 5)
+            .frame(minHeight: ReadrDesign.minimumTarget)
             .background(
                 RoundedRectangle(cornerRadius: 7)
                     .fill(isActive ? Color(activeSegmentFill) : Color.clear)
@@ -200,7 +210,7 @@ struct AISummaryLangRow: View {
     /// inactive → `subColor`.
     @ViewBuilder
     private func segmentGlyph(_ segment: Segment, isActive: Bool) -> some View {
-        let tint = isActive ? Color(theme.accentColor) : Color(theme.subColor)
+        let tint = isActive ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).muted
         switch segment {
         case .single:    SummaryLineGlyph(size: 12, color: tint)
         case .bilingual: SummaryStackGlyph(size: 12, color: tint)
@@ -252,9 +262,7 @@ struct AISummaryLangRow: View {
 
     /// The active segment's elevated wash (design `#3a3530` dark / `#fff` light).
     private var activeSegmentFill: UIColor {
-        theme.isDark
-            ? UIColor(red: 0x3a / 255, green: 0x35 / 255, blue: 0x30 / 255, alpha: 1)
-            : .white
+        UIColor(ReadrPalette(theme: theme).elevated)
     }
 }
 
@@ -285,7 +293,7 @@ struct AISummaryLangGlyphSquare: View {
         let isCJKLike = script == .cjk || script == .rtl
         let pointSize: CGFloat = (script == .cjk) ? size * 0.59 : size * 0.5
         if isCJKLike {
-            return Font.custom("Songti SC", size: pointSize).weight(.bold)
+            return Font.custom("Songti SC", fixedSize: pointSize).weight(.bold)
         }
         return .system(size: pointSize, weight: .bold)
     }

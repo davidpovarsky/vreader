@@ -72,31 +72,33 @@ extension BookDetailsSheet {
     // MARK: - Section scaffolding
 
     /// A labelled section: an uppercase tracked label above a rounded
-    /// card. Mirrors the design's `SectionLabel` + 14pt-radius card.
+    /// card using Readr's caption typography and 12pt radius.
     @ViewBuilder
     func section(
         label: String, @ViewBuilder content: () -> some View
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(label.uppercased())
-                .font(.system(size: 12, weight: .semibold))
-                .tracking(0.8)
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(11, weight: .semibold, relativeTo: .caption2)
+                .tracking(1.5)
+                .foregroundStyle(palette.muted)
+                .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) { content() }
                 .background(cardBackground)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.line, lineWidth: 1))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Hairline row divider — design's `0.5px solid t.rule` borderBottom.
+    /// A fine divider between the existing metadata and action rows.
     var rowDivider: some View {
-        Color(theme.ruleColor).frame(height: 0.5)
+        palette.line.frame(height: 1)
     }
 
-    /// Card surface fill — design `t.isDark ? rgba(255,255,255,0.04) : #fff`.
+    /// Readr's elevated surface adapted to the selected reader theme.
     var cardBackground: Color {
-        theme.isDark ? Color.white.opacity(0.04) : Color.white
+        palette.elevated
     }
 }
 #endif

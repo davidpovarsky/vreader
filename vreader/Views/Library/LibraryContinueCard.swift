@@ -40,7 +40,7 @@ struct LibraryContinueCard: View {
                 cover
                 titleAndMeta
                 Text("Continue")
-                    .font(ReadrDesign.sans(12, weight: .semibold, relativeTo: .callout))
+                    .readrSans(12, weight: .semibold, relativeTo: .callout)
                     .foregroundStyle(ReadrDesign.paper)
                     .padding(.horizontal, 18)
                     .frame(minHeight: 36)
@@ -106,9 +106,7 @@ struct LibraryContinueCard: View {
     private var titleAndMeta: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(book.title)
-                .font(LibraryCardTokens.serifTitleFont(
-                    size: LibraryCardTokens.continueCardTitleFontSize
-                ))
+                .readrLibraryTitle(LibraryCardTokens.continueCardTitleFontSize)
                 .fontWeight(.semibold)
                 .lineLimit(2)
                 .foregroundStyle(LibraryCardTokens.ink)
@@ -123,7 +121,7 @@ struct LibraryContinueCard: View {
                     Text(lastRead).lineLimit(1)
                 }
             }
-            .font(ReadrDesign.sans(LibraryCardTokens.continueCardMetaFontSize, relativeTo: .caption))
+            .readrSans(LibraryCardTokens.continueCardMetaFontSize, relativeTo: .caption)
             .foregroundStyle(LibraryCardTokens.subText)
         }
     }

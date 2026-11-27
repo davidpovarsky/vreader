@@ -43,6 +43,9 @@ enum BilingualSetupSheetMode: Equatable, Sendable {
 /// (`BilingualSetupSheetMode.edit`) for post-setup re-entry.
 struct BilingualSetupSheet: View {
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .caption) var contextTextSize: CGFloat = 11.5
+
     /// Visual-identity-v2 theme tokens for the active book.
     let theme: ReaderThemeV2
 
@@ -146,10 +149,9 @@ struct BilingualSetupSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             BilingualSectionLabel(theme: theme, text: "Target language")
             LazyVGrid(
-                columns: Array(
-                    repeating: GridItem(.flexible(), spacing: 8),
-                    count: 3
-                ),
+                columns: dynamicTypeSize.isAccessibilitySize
+                    ? [GridItem(.flexible())]
+                    : [GridItem(.adaptive(minimum: 132), spacing: 8)],
                 spacing: 8
             ) {
                 ForEach(BilingualSetupSheetState.availableLanguages, id: \.key) { lang in
@@ -180,7 +182,7 @@ struct BilingualSetupSheet: View {
     var granularitySection: some View {
         VStack(alignment: .leading, spacing: 10) {
             BilingualSectionLabel(theme: theme, text: "Granularity")
-            HStack(spacing: 0) {
+            granularityLayout {
                 ForEach(BilingualSetupSheetState.availableGranularities, id: \.self) { option in
                     Button(action: {
                         guard isGranularitySelectable(option) else { return }
@@ -188,14 +190,15 @@ struct BilingualSetupSheet: View {
                     }) {
                         VStack(spacing: 2) {
                             Text(option.label)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color(theme.inkColor))
+                                .readrSans(13, weight: .semibold)
+                                .foregroundStyle(ReadrPalette(theme: theme).ink)
                             Text(option.detail)
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(Color(theme.subColor))
+                                .readrSans(10.5)
+                                .foregroundStyle(ReadrPalette(theme: theme).muted)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
+                        .frame(minHeight: ReadrDesign.minimumTarget)
                         .background(granularityCellBackground(selected: state.granularity == option))
                         .contentShape(Rectangle())
                         // Design #1646 S-C: the unavailable segment dims to
@@ -209,21 +212,18 @@ struct BilingualSetupSheet: View {
             }
             .padding(3)
             .background(
-                RoundedRectangle(cornerRadius: 12).fill(
-                    theme.isDark
-                        ? Color.white.opacity(0.06)
-                        : Color.black.opacity(0.05)
-                )
+                RoundedRectangle(cornerRadius: ReadrDesign.controlRadius)
+                    .fill(ReadrPalette(theme: theme).paper)
             )
             if !sentenceGranularityAvailable {
                 // Design #1646 S-C: the info footnote under the control.
                 HStack(alignment: .top, spacing: 7) {
                     Image(systemName: "info.circle")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color(theme.subColor))
+                        .readrSans(11)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                     Text("Sentence mode isn\u{2019}t available for this book\u{2019}s format yet.")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(Color(theme.subColor))
+                        .readrSans(10.5)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityIdentifier("bilingualGranularityUnavailableFootnote")
@@ -247,11 +247,8 @@ struct BilingualSetupSheet: View {
     @ViewBuilder
     private func granularityCellBackground(selected: Bool) -> some View {
         if selected {
-            RoundedRectangle(cornerRadius: 10).fill(
-                theme.isDark
-                    ? Color(red: 0.227, green: 0.208, blue: 0.188)
-                    : Color.white
-            )
+            RoundedRectangle(cornerRadius: ReadrDesign.controlRadius)
+                .fill(ReadrPalette(theme: theme).elevated)
             .shadow(color: Color.black.opacity(0.08), radius: 1, x: 0, y: 1)
         } else {
             Color.clear
@@ -260,30 +257,30 @@ struct BilingualSetupSheet: View {
 
     // MARK: - CTA
 
+    private var granularityLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 3))
+            : AnyLayout(HStackLayout(spacing: 0))
+    }
+
     var cta: some View {
         // Feature #99: the edit frame's CTA is dirty-driven — quiet
         // "Done" when nothing changed, accent otherwise; first-enable
         // keeps the constant accent CTA.
         Button(action: onConfirm) {
             Text(resolvedCTALabel)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(ctaUsesAccentFill ? Color.white : Color(theme.inkColor))
+                .readrSans(15, weight: .semibold)
+                .foregroundStyle(ctaUsesAccentFill
+                    ? ReadrPalette(theme: theme).onIris
+                    : ReadrPalette(theme: theme).ink)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 .background(
-                    RoundedRectangle(cornerRadius: 14).fill(
+                    RoundedRectangle(cornerRadius: ReadrDesign.controlRadius).fill(
                         ctaUsesAccentFill
-                            ? Color(theme.accentColor)
-                            : (theme.isDark
-                                ? Color.white.opacity(0.08)
-                                : Color.black.opacity(0.06))
+                            ? ReadrPalette(theme: theme).iris
+                            : ReadrPalette(theme: theme).paper
                     )
-                )
-                .shadow(
-                    color: ctaUsesAccentFill
-                        ? Color(theme.accentColor).opacity(0.33)
-                        : Color.clear,
-                    radius: 6, x: 0, y: 4
                 )
         }
         .buttonStyle(.plain)

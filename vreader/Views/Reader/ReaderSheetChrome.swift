@@ -47,10 +47,10 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
     /// Centred title — when nil, the title bar is omitted entirely
     /// (the AI sheet draws its own header).
     let title: String?
-    /// Leading title-bar slot — a 50pt-wide region (e.g. an action
+    /// Leading title-bar slot — at least 50pt (e.g. an action
     /// button). Defaults to empty.
     let leading: Leading
-    /// Trailing title-bar slot — a 50pt-wide region (e.g. a Done or
+    /// Trailing title-bar slot — at least 50pt (e.g. a Done or
     /// Share button). Defaults to empty — and when empty, if `onClose`
     /// is provided, the design's default circular close button fills
     /// the slot (`vreader-panels.jsx` `Sheet`'s `trailing || <button>`).
@@ -98,16 +98,18 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
     private func titleBar(_ title: String) -> some View {
         HStack(spacing: 0) {
             leading
-                .frame(width: 50, alignment: .leading)
+                .frame(minWidth: 50, alignment: .leading)
+                .fixedSize(horizontal: true, vertical: false)
             Text(title)
-                .font(ReadrDesign.serif(17, weight: .medium, relativeTo: .headline))
+                .readrSerif(17, weight: .medium, relativeTo: .headline)
                 .foregroundStyle(palette.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
             trailingSlot
-                .frame(width: 50, alignment: .trailing)
+                .frame(minWidth: 50, alignment: .trailing)
+                .fixedSize(horizontal: true, vertical: false)
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 18)
@@ -136,7 +138,8 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
     private func closeButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text("Done")
-                .font(ReadrDesign.sans(14, weight: .medium, relativeTo: .callout))
+                .readrSans(14, weight: .medium, relativeTo: .callout)
+                .lineLimit(1)
                 .foregroundStyle(palette.ink)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())

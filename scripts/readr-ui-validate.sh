@@ -3,7 +3,8 @@
 # lane starts. Only fresh simulators created by this script are shut down/deleted.
 set -euo pipefail
 
-OUTPUT="$PWD/build/readr-ui"
+RUN_TAG="${GITHUB_RUN_ID:-local-$(date -u +%Y%m%dT%H%M%SZ)}-${GITHUB_RUN_ATTEMPT:-1}"
+OUTPUT="${READR_UI_OUTPUT_DIR:-$PWD/build/readr-ui/$RUN_TAG}"
 DERIVED="$PWD/build/ReadrUIDerivedData"
 mkdir -p "$OUTPUT"
 git rev-parse HEAD > "$OUTPUT/commit.txt"
@@ -12,7 +13,8 @@ xcrun simctl list runtimes -j > "$OUTPUT/runtimes.json"
 xcrun simctl list devicetypes -j > "$OUTPUT/device-types.json"
 CREATED_SIMS=()
 cleanup() {
-  for udid in "${CREATED_SIMS[@]}"; do
+  for udid in "${CREATED_SIMS[@]-}"; do
+    [ -n "$udid" ] || continue
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
     xcrun simctl delete "$udid" >/dev/null 2>&1 || true
   done
@@ -31,9 +33,14 @@ PY
 
 UNIT_SUITES=(
   LibraryContainerModelTests LibraryContainerCompositionTests
+  LibraryShellTokensTests BookCardViewVisualTests BookRowViewVisualTests
+  AIChatViewContrastTests SettingsSectionHeaderTests SettingsIconRowTests
+  SheetReSkinSnapshotTests TOCSheetTests ReaderSettingsPanelContrastTests
   ReaderChromeButtonContractTests ReaderBottomChromeTests ReaderMoreMenuRowTests
   ReaderMoreMenuBilingualTests ReaderMoreMenuTranslationSettingsTests
   ReaderMorePopoverTTSGateTests SearchViewReskinTests SearchResultsGroupedListTests
+  HighlightActionCardViewTests BookDetailsRouteTests BookDetailsActionsTests
+  BookDetailsReadingTimeTests
   ReaderSettingsStoreTests PerBookSettingsTests
   SettingsViewStatsHandoffTests AISettingsViewModelTests
   TXTTextExtractorTests MDTextExtractorTests PDFReaderViewModelLocatorTests

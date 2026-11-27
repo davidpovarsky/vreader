@@ -184,7 +184,7 @@ struct HighlightsSheet: View {
         } label: {
             HStack(spacing: 6) {
                 Text(filter.rawValue)
-                    .font(ReadrDesign.sans(12, weight: .medium, relativeTo: .caption))
+                    .readrSans(12, weight: .medium, relativeTo: .caption)
                 Text("\(filterCounts[filter] ?? 0)")
                     .font(.system(size: 10.5))
                     .opacity(0.7)

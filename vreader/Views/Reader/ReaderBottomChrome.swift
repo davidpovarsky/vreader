@@ -128,7 +128,7 @@ struct ReaderBottomChrome: View {
                 .layoutPriority(1)
                 .accessibilityIdentifier("readerMetricsReadout")
             }
-            .font(ReadrDesign.sans(11, relativeTo: .caption))
+            .readrSans(11, relativeTo: .caption)
             .monospacedDigit()
             .foregroundStyle(palette.muted)
             .onAppear { resolvePersistedReadout() }
@@ -194,7 +194,7 @@ struct ReaderBottomChrome: View {
                 .font(.system(size: 20, weight: .regular))
                 .foregroundStyle(iconColor)
                 Text(Self.label(for: button))
-                    .font(ReadrDesign.sans(10, weight: .medium, relativeTo: .caption2))
+                    .readrSans(10, weight: .medium, relativeTo: .caption2)
                     .foregroundStyle(labelColor)
             }
             .padding(.vertical, 4)

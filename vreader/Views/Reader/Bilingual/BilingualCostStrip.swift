@@ -52,23 +52,23 @@ struct BilingualCostStrip: View {
             Group {
                 if isAccented {
                     Image(systemName: "sparkles")
-                        .foregroundStyle(Color(theme.accentColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).iris)
                 } else {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(Color(theme.subColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
             }
-            .font(.system(size: 12, weight: .semibold))
+            .readrSans(12, weight: .semibold)
             .padding(.top, 1)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(Self.head(for: kind, languageDisplay: languageDisplay))
-                    .font(.system(size: 12, weight: .semibold))
+                    .readrSans(12, weight: .semibold)
                     .foregroundStyle(isAccented
-                        ? Color(theme.accentColor) : Color(theme.inkColor))
+                        ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).ink)
                 Text(Self.sub(for: kind))
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(11)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -78,7 +78,7 @@ struct BilingualCostStrip: View {
         .background(
             RoundedRectangle(cornerRadius: 10)
                 .fill(isAccented
-                    ? Color(theme.accentColor).opacity(0.07)
+                    ? ReadrPalette(theme: theme).iris.opacity(0.07)
                     : (theme.isDark
                         ? Color.white.opacity(0.04)
                         : Color.black.opacity(0.03)))
@@ -87,8 +87,8 @@ struct BilingualCostStrip: View {
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(
                     isAccented
-                        ? Color(theme.accentColor).opacity(0.27)
-                        : Color(theme.ruleColor),
+                        ? ReadrPalette(theme: theme).iris.opacity(0.27)
+                        : ReadrPalette(theme: theme).line,
                     lineWidth: 0.5)
         )
         .accessibilityElement(children: .combine)

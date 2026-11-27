@@ -28,6 +28,8 @@ import SwiftUI
 /// Regenerate chip footer (the design's Save chip is omitted —
 /// plan §2.2).
 struct AISummaryCard: View {
+    @ScaledMetric(relativeTo: .callout) var targetParagraphSize: CGFloat = 15.5
+    @ScaledMetric(relativeTo: .callout) var targetInterlinearSize: CGFloat = 14
     /// The generated summary text rendered in the card body.
     let summaryText: String
     /// Visual-identity-v2 theme tokens for the card surface + ink.
@@ -61,7 +63,7 @@ struct AISummaryCard: View {
                 sparkleLabel
                 bilingualBody
                     .padding(.top, 10)
-                Color(theme.ruleColor)
+                ReadrPalette(theme: theme).line
                     .frame(height: 0.5)
                     .padding(.top, 14)
                 chipFooter
@@ -69,12 +71,12 @@ struct AISummaryCard: View {
             }
             .padding(16)
             .background(
-                RoundedRectangle(cornerRadius: 14)
+                RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
                     .fill(Color(cardFillColor))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(Color(theme.ruleColor), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
+                    .stroke(ReadrPalette(theme: theme).line, lineWidth: 0.5)
             )
             .padding(.horizontal, 18)
             .padding(.vertical, 16)
@@ -87,14 +89,14 @@ struct AISummaryCard: View {
     /// The design's sparkle + uppercase tracked label.
     private var sparkleLabel: some View {
         HStack(spacing: 6) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color(theme.accentColor))
+            Text(ReadrDesign.aiGlyph)
+                .readrSans(11, weight: .semibold)
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
             Text("Summary")
-                .font(.system(size: 11, weight: .semibold))
-                .tracking(0.5)
+                .readrSans(11, weight: .semibold)
+                .tracking(1.5)
                 .textCase(.uppercase)
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
         .accessibilityHidden(true)
     }
@@ -120,34 +122,36 @@ struct AISummaryCard: View {
             HStack(spacing: 4) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 12, weight: .medium))
+                        .readrSans(12, weight: .medium)
                 }
                 Text(label)
-                    .font(.system(size: 12, weight: .medium))
+                    .readrSans(12, weight: .medium)
             }
-            .foregroundStyle(Color(theme.subColor))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
+            .foregroundStyle(ReadrPalette(theme: theme).ink)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 6)
             .background(
-                Capsule().fill(Color(chipFillColor))
+                RoundedRectangle(cornerRadius: ReadrDesign.controlRadius)
+                    .fill(Color(chipFillColor))
             )
+            .overlay(RoundedRectangle(cornerRadius: ReadrDesign.controlRadius)
+                .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 0.5))
+            .frame(minHeight: ReadrDesign.minimumTarget)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
     // MARK: - Palette
 
-    /// The card's faint accent-tinted fill — design `SummaryView`'s
-    /// `rgba(140,47,47,0.04)` (light) / `rgba(214,136,90,0.08)` (dark).
+    /// Readr keeps answer surfaces matte, reserving iris for the AI mark.
     private var cardFillColor: UIColor {
-        theme.accentColor.withAlphaComponent(theme.isDark ? 0.08 : 0.04)
+        UIColor(ReadrPalette(theme: theme).paper)
     }
 
     /// The chip's neutral wash — design `chipBtn`.
     private var chipFillColor: UIColor {
-        theme.isDark
-            ? UIColor.white.withAlphaComponent(0.07)
-            : UIColor.black.withAlphaComponent(0.05)
+        UIColor(ReadrPalette(theme: theme).paper)
     }
 }
 #endif

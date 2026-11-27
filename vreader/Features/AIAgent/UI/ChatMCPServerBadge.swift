@@ -10,9 +10,9 @@ struct ChatMCPServerBadge: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: "network")
-                .font(ReadrDesign.sans(9))
+                .readrSans(9)
             Text(serverName)
-                .font(ReadrDesign.sans(10, weight: .medium))
+                .readrSans(10, weight: .medium)
         }
         .padding(.horizontal, 5)
         .padding(.vertical, 2)
@@ -28,9 +28,9 @@ struct ChatOCRSourceBadge: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: "doc.viewfinder")
-                .font(ReadrDesign.sans(9))
+                .readrSans(9)
             Text("OCR")
-                .font(ReadrDesign.sans(10, weight: .semibold))
+                .readrSans(10, weight: .semibold)
         }
         .padding(.horizontal, 5)
         .padding(.vertical, 2)

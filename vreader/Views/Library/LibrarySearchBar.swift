@@ -37,7 +37,7 @@ struct LibrarySearchBar: View {
                 .foregroundStyle(LibraryCardTokens.subText)
 
             TextField("Search title, author, content…", text: $query)
-                .font(ReadrDesign.sans(LibraryCardTokens.searchFieldFontSize))
+                .readrSans(LibraryCardTokens.searchFieldFontSize)
                 .foregroundStyle(LibraryCardTokens.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

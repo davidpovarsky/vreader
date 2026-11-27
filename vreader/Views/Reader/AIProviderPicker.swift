@@ -68,6 +68,8 @@ struct AIProviderPicker: View {
                 Image(systemName: "chevron.down")
                     .imageScale(.small)
             }
+            .frame(minHeight: ReadrDesign.minimumTarget)
+            .contentShape(Rectangle())
             .accessibilityLabel("AI provider")
             .accessibilityValue(activeName)
             .accessibilityIdentifier("aiProviderPickerMenu")

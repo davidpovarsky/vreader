@@ -30,7 +30,7 @@ struct SessionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 titleRow
                 Text(summary.snippet)
-                    .font(ReadrDesign.sans(12.5))
+                    .readrSans(12.5)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .lineLimit(2)
                     .truncationMode(.tail)
@@ -54,13 +54,13 @@ struct SessionRow: View {
     private var titleRow: some View {
         HStack(spacing: 7) {
             Text(summary.title)
-                .font(ReadrDesign.serif(14.5, weight: .semibold))
+                .readrSerif(14.5, weight: .semibold)
                 .foregroundStyle((isActive ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).ink))
                 .lineLimit(1)
                 .truncationMode(.tail)
             if isActive {
                 Text("Active")
-                    .font(ReadrDesign.sans(9.5, weight: .bold))
+                    .readrSans(9.5, weight: .bold)
                     .textCase(.uppercase)
                     .tracking(0.4)
                     .foregroundStyle(.white)
@@ -75,7 +75,7 @@ struct SessionRow: View {
     @ViewBuilder
     private var footer: some View {
         Text("\(summary.messageCount) \(summary.messageCount == 1 ? "message" : "messages") · \(relativeSessionTime(summary.updatedAt))")
-            .font(ReadrDesign.sans(11))
+            .readrSans(11)
             .foregroundStyle(ReadrPalette(theme: theme).muted)
             .padding(.top, 2)
     }
@@ -84,8 +84,8 @@ struct SessionRow: View {
     @ViewBuilder
     private var glyphCircle: some View {
         Image(systemName: "bubble.left")
-            .font(ReadrDesign.sans(14, weight: .regular))
-            .foregroundStyle((isActive ? Color.white : ReadrPalette(theme: theme).muted))
+            .font(.system(size: 14, weight: .regular))
+            .foregroundStyle((isActive ? ReadrPalette(theme: theme).onIris : ReadrPalette(theme: theme).muted))
             .frame(width: 30, height: 30)
             .background(
                 RoundedRectangle(cornerRadius: 15)
@@ -117,7 +117,7 @@ struct ConversationsEmptyState: View {
         VStack(spacing: 0) {
             Spacer(minLength: 24)
             Image(systemName: "bubble.left")
-                .font(ReadrDesign.sans(24, weight: .regular))
+                .readrSans(24, weight: .regular)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .frame(width: 52, height: 52)
                 .background(
@@ -126,10 +126,10 @@ struct ConversationsEmptyState: View {
                 )
                 .padding(.bottom, 14)
             Text("No past conversations")
-                .font(ReadrDesign.serif(16, weight: .semibold))
+                .readrSerif(16, weight: .semibold)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text("This is your first chat about this book. Start a new conversation any time and it'll be saved here.")
-                .font(ReadrDesign.sans(13))
+                .readrSans(13)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
@@ -161,15 +161,15 @@ struct RenameRow: View {
     var body: some View {
         HStack(spacing: 11) {
             Image(systemName: "bubble.left")
-                .font(ReadrDesign.sans(14, weight: .regular))
-                .foregroundStyle(.white)
+                .readrSans(14, weight: .regular)
+                .foregroundStyle(ReadrPalette(theme: theme).onIris)
                 .frame(width: 30, height: 30)
                 .background(
                     RoundedRectangle(cornerRadius: 15)
                         .fill(ReadrPalette(theme: theme).iris)
                 )
             TextField("", text: $draft)
-                .font(ReadrDesign.serif(14.5, weight: .semibold))
+                .readrSerif(14.5, weight: .semibold)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .focused($isFocused)
                 .submitLabel(.done)
@@ -187,7 +187,7 @@ struct RenameRow: View {
                 .accessibilityIdentifier("conversationRenameField")
             Button(action: onDone) {
                 Text("Done")
-                    .font(ReadrDesign.sans(13.5, weight: .semibold))
+                    .readrSans(13.5, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).iris)
             }
             .buttonStyle(.plain)

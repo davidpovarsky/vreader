@@ -150,7 +150,7 @@ extension LibraryView {
                 .accessibilityHidden(true)
 
             Text("Your Library is Empty")
-                .font(LibraryCardTokens.serifTitleFont(size: 22))
+                .readrLibraryTitle(22)
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 

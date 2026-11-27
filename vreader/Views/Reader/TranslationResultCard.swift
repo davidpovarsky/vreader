@@ -31,6 +31,7 @@ import SwiftUI
 /// `vreader-panels.jsx` `TranslateView`. The design's "Speak" button
 /// and "Notes on the translation" card are omitted (plan §2.2).
 struct TranslationResultCard: View {
+    @ScaledMetric(relativeTo: .body) private var translationFontSize: CGFloat = 16
 
     /// The original source text rendered in the upper card.
     let originalText: String
@@ -108,22 +109,22 @@ struct TranslationResultCard: View {
     /// card with an uppercase sub label and a serif body.
     private var originalCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            sectionLabel(Self.originalCardLabel, color: Color(theme.subColor))
+            sectionLabel(Self.originalCardLabel, color: ReadrPalette(theme: theme).muted)
             Text(originalText)
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 15)))
+                .readrSerif(15)
                 .lineSpacing(4)
-                .foregroundStyle(Color(theme.inkColor))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
         .background(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
                 .fill(Color(originalCardFillColor))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(Color(theme.ruleColor), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
+                .stroke(ReadrPalette(theme: theme).line, lineWidth: 0.5)
         )
         .accessibilityIdentifier("translationOriginalCard")
     }
@@ -135,32 +136,29 @@ struct TranslationResultCard: View {
     /// design's "Speak" button is omitted (plan §2.2).
     private var translationCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            sectionLabel(targetLanguage, color: Color(theme.accentColor))
+            sectionLabel(targetLanguage, color: ReadrPalette(theme: theme).iris)
             Text(translatedText)
-                .font(Font(ReaderTypography.body(for: Self.translationFontFamily(for: targetLanguage), size: 16)))
+                .font(Font(ReaderTypography.body(for: Self.translationFontFamily(for: targetLanguage), size: translationFontSize)))
                 .lineSpacing(5)
-                .foregroundStyle(Color(theme.inkColor))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
         .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(theme.accentColor.withAlphaComponent(0.10)),
-                            Color(theme.accentColor.withAlphaComponent(0.05)),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+            RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
+                .fill(ReadrPalette(theme: theme).paper)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(Color(theme.accentColor.withAlphaComponent(0.33)), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
+                .stroke(ReadrPalette(theme: theme).line, lineWidth: 0.5)
         )
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 1)
+                .fill(ReadrPalette(theme: theme).iris)
+                .frame(width: 2)
+                .padding(.vertical, 14)
+        }
         .accessibilityIdentifier("translationTranslatedCard")
     }
 
@@ -169,7 +167,7 @@ struct TranslationResultCard: View {
     /// The design's uppercase tracked section label.
     private func sectionLabel(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 10.5, weight: .semibold))
+            .readrSans(10.5, weight: .semibold)
             .tracking(1)
             .textCase(.uppercase)
             .foregroundStyle(color)
@@ -201,9 +199,7 @@ struct TranslationResultCard: View {
     /// The original card's surface — design `TranslateView`: white over a
     /// light theme, a faint white wash over a dark theme.
     private var originalCardFillColor: UIColor {
-        theme.isDark
-            ? UIColor.white.withAlphaComponent(0.04)
-            : UIColor.white
+        UIColor(ReadrPalette(theme: theme).paper)
     }
 }
 

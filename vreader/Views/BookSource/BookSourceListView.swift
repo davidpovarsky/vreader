@@ -34,6 +34,7 @@ struct BookSourceListView: View {
                 sourceList
             }
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle("Book Sources")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -115,15 +116,15 @@ struct BookSourceListView: View {
         VStack(spacing: 16) {
             Image(systemName: "globe.desk")
                 .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
 
             Text("No Book Sources")
-                .font(.title3)
+                .readrSerif(22, weight: .semibold, relativeTo: .title3)
                 .fontWeight(.semibold)
 
             Text("Add a book source to search and read web novels. Sources define how to extract content from websites.")
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
 
@@ -135,7 +136,7 @@ struct BookSourceListView: View {
                     .font(.headline)
                     .frame(minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(ReadrPrimaryButtonStyle())
             .accessibilityIdentifier("bookSourceAddEmpty")
         }
         .accessibilityIdentifier("bookSourceEmptyState")
@@ -178,13 +179,13 @@ struct BookSourceListView: View {
 
                 Text(source.sourceURL)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                     .lineLimit(1)
 
                 if let group = source.sourceGroup {
                     Text(group)
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(ReadrDesign.faint)
                 }
             }
 

@@ -12,6 +12,7 @@ import SwiftUI
 
 /// One Reading time row in the reader Book Details sheet.
 struct BookReadingTimeRow: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
     /// A row's data — value type so `BookDetailsSheet.readingTimeRows`
     /// (which composes them) is unit-testable.
@@ -33,20 +34,20 @@ struct BookReadingTimeRow: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.label)
-                    .font(.system(size: 13.5, weight: .medium))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSans(13.5, weight: .medium, relativeTo: .callout)
+                    .foregroundStyle(palette.ink)
                 if let sub = model.sub {
                     Text(sub)
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color(theme.subColor))
+                        .readrSans(11, relativeTo: .caption)
+                        .foregroundStyle(palette.muted)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(model.value)
-                .font(.system(size: 13))
+                .readrSans(13, relativeTo: .callout)
                 .monospacedDigit()
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(palette.muted)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

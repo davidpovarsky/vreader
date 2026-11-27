@@ -44,12 +44,12 @@ struct TranslateBookConfirmAlert: View {
                 .onTapGesture(perform: onCancel)
             VStack(spacing: 0) {
                 heading
-                Divider().overlay(Color(theme.ruleColor))
+                Divider().overlay(ReadrPalette(theme: theme).line)
                 providerRow
-                Divider().overlay(Color(theme.ruleColor))
+                Divider().overlay(ReadrPalette(theme: theme).line)
                 buttons
             }
-            .frame(width: 290)
+            .frame(maxWidth: 340)
             .background(alertBackground)
             .clipShape(RoundedRectangle(cornerRadius: 18))
             .shadow(color: .black.opacity(0.40), radius: 25, y: 16)
@@ -62,13 +62,13 @@ struct TranslateBookConfirmAlert: View {
     private var heading: some View {
         VStack(spacing: 8) {
             Text("Translate the whole book?")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Color(theme.inkColor))
+                .readrSerif(20, weight: .semibold, relativeTo: .title3)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .multilineTextAlignment(.center)
             VStack(spacing: 0) {
                 Text(bodyAttributed)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(12.5)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
             }
@@ -83,20 +83,20 @@ struct TranslateBookConfirmAlert: View {
     private var bodyAttributed: AttributedString {
         var attr = AttributedString("")
         var italic = AttributedString(bookTitle)
-        italic.font = .system(size: 12.5).italic()
-        italic.foregroundColor = Color(theme.inkColor)
+        italic.inlinePresentationIntent = .emphasized
+        italic.foregroundColor = ReadrPalette(theme: theme).ink
         attr.append(italic)
         attr.append(AttributedString(" has "))
         var bold = AttributedString("\(unitCount) chapters")
-        bold.font = .system(size: 12.5, weight: .bold)
-        bold.foregroundColor = Color(theme.inkColor)
+        bold.inlinePresentationIntent = .stronglyEmphasized
+        bold.foregroundColor = ReadrPalette(theme: theme).ink
         attr.append(bold)
         attr.append(AttributedString(". This will send every chapter to your AI provider."))
         if let tokens = approximateInputTokens, tokens > 0 {
             attr.append(AttributedString(" Approximately "))
             var tokensBold = AttributedString(Self.formatTokens(tokens))
-            tokensBold.font = .system(size: 12.5, weight: .bold)
-            tokensBold.foregroundColor = Color(theme.inkColor)
+            tokensBold.inlinePresentationIntent = .stronglyEmphasized
+            tokensBold.foregroundColor = ReadrPalette(theme: theme).ink
             attr.append(tokensBold)
             attr.append(AttributedString(" input tokens — actual cost depends on your provider's pricing."))
         } else {
@@ -118,21 +118,21 @@ struct TranslateBookConfirmAlert: View {
     private var providerRow: some View {
         Button(action: onChangeProvider) {
             HStack(spacing: 10) {
-                Image(systemName: "wand.and.stars")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color(theme.accentColor))
+                Text(ReadrDesign.aiGlyph)
+                    .readrSans(14)
+                    .foregroundStyle(ReadrPalette(theme: theme).iris)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Provider")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color(theme.subColor))
+                        .readrSans(12, weight: .medium)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                     Text(providerLabel)
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(Color(theme.inkColor))
+                        .readrSans(13.5, weight: .semibold)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                 }
                 Spacer(minLength: 0)
                 Text("Change\u{2026}")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color(theme.accentColor))
+                    .readrSans(12, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).iris)
             }
             .padding(.horizontal, 22)
             .padding(.vertical, 11)
@@ -146,17 +146,17 @@ struct TranslateBookConfirmAlert: View {
     private var buttons: some View {
         HStack(spacing: 0) {
             Button("Not now", action: onCancel)
-                .font(.system(size: 15))
-                .foregroundStyle(Color(theme.accentColor))
+                .readrSans(15)
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
                 .accessibilityIdentifier("translateBookConfirmAlertCancel")
             Rectangle()
-                .fill(Color(theme.ruleColor))
+                .fill(ReadrPalette(theme: theme).line)
                 .frame(width: 0.5)
             Button("Translate", action: onConfirm)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Color(theme.accentColor))
+                .readrSans(15, weight: .bold)
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
                 .accessibilityIdentifier("translateBookConfirmAlertConfirm")
@@ -165,9 +165,7 @@ struct TranslateBookConfirmAlert: View {
 
     /// Alert surface fill — design `t.isDark ? '#2a2724' : '#fcf8f0'`.
     private var alertBackground: Color {
-        theme.isDark
-            ? Color(red: 0x2a / 255, green: 0x27 / 255, blue: 0x24 / 255)
-            : Color(red: 0xfc / 255, green: 0xf8 / 255, blue: 0xf0 / 255)
+        ReadrPalette(theme: theme).paper
     }
 }
 #endif

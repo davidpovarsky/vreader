@@ -1,22 +1,7 @@
-// Purpose: Feature #60 WI-6b — re-skinned top reader chrome. Floats
-// as an overlay above the reader content (no safe-area impact, same
-// as the legacy `ReaderChromeBar` it replaces). Feature #56 WI-9
-// extends it with an inline `BilingualPill` next to the title when
-// bilingual mode is on for the open book.
-//
-// Layout mirrors `dev-docs/designs/vreader-fidelity-v1/project/vreader-reader.jsx`
-// `ReaderTopChrome` + the #760 design supplement
-// (`design-notes/reader-search-and-more-menu.md`) + feature #56 WI-9
-// (`vreader-bilingual.jsx`):
-//
-//   ← Library  |  Title [EN ↔ 中]  |  🔍  📑  ⋯
-//
-// The four shed actions (Contents / Notes / Display / AI) move to
-// `ReaderBottomChrome`. The ⋯ More button toggles the anchored
-// `ReaderMorePopover` (Feature #60 WI-6c) via its `onMore` closure;
-// `moreActive` draws the design's backdrop tint while it is open. The
-// pill renders only when both `bilingualActive` is `true` AND a
-// language is resolved (`shouldShowBilingualPill`).
+// Purpose: Shared reader top chrome with Readr presentation.
+// A single 44pt row preserves the host's safeAreaTop + 56 More-menu anchor.
+// Compact layouts use icon-sized bilingual/catalog actions; regular layouts
+// retain the complete status pills. Existing callbacks and gates are retained.
 //
 // @coordinates-with: ReaderBottomChrome.swift, ReaderChromeButton.swift,
 //   ReaderThemeV2.swift, ReaderSafeAreaResolver.swift,
@@ -32,7 +17,7 @@ struct ReaderTopChrome: View {
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     /// Visual-identity-v2 theme tokens for the active book.
     let theme: ReaderThemeV2
-    /// Book title shown in the centered italic label.
+    /// Book title shown in the centered serif label.
     let title: String
     /// Whether the current reading position carries a bookmark — drives
     /// the filled vs. outline bookmark glyph. WI-6b callers pass `false`
@@ -111,6 +96,7 @@ struct ReaderTopChrome: View {
                     .frame(maxWidth: .infinity)
                 trailingButtons
             }
+            .frame(height: 44)
             .padding(.horizontal, 14)
             .padding(.bottom, 4)
             .background(chromeBackground)
@@ -166,7 +152,7 @@ struct ReaderTopChrome: View {
                     .font(.system(size: 17, weight: .medium))
                 if horizontalSizeClass == .regular {
                     Text("Library")
-                        .font(ReadrDesign.sans(14, relativeTo: .callout))
+                        .readrSans(14, relativeTo: .callout)
                 }
             }
             .foregroundStyle(palette.ink)
@@ -180,32 +166,24 @@ struct ReaderTopChrome: View {
 
     // MARK: - Title
 
-    /// Title + (optional) bilingual pill. The pill sits inline with
-    /// the title text per design — `display: inline-flex` in the JSX
-    /// — so it consumes a slice of the title block's flexible width
-    /// rather than reserving a fixed lane.
+    /// Title and optional actions share the fixed-height row. At compact
+    /// width, two 44pt actions still leave title space on a 320pt display.
     private var titleWithPill: some View {
-        VStack(spacing: 2) {
+        HStack(spacing: 0) {
             Text(title)
-                .font(ReadrDesign.serif(14.5, relativeTo: .headline))
+                .readrSerif(14.5, relativeTo: .headline)
                 .foregroundStyle(palette.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity)
+                .layoutPriority(-1)
                 .accessibilityIdentifier(ReaderTopChromeSlot.title.accessibilityIdentifier)
-            HStack(spacing: 6) {
             if Self.shouldShowBilingualPill(
                 bilingualActive: bilingualActive,
                 bilingualLanguage: bilingualLanguage
             ), let resolvedKey = bilingualLanguage {
-                let pill = BilingualPill(
-                    theme: theme,
-                    language: BilingualLanguage.findOrDefault(key: resolvedKey).key
-                )
-                // Feature #99: the pill is the secondary re-entry to the
-                // translation settings — a Button with the designed
-                // press state when the host wires a handler; static
-                // (pre-#99 render) when it doesn't.
+                let pill = bilingualBadge(language: resolvedKey)
                 if let onBilingualPillTap {
                     Button(action: onBilingualPillTap) { pill }
                         .buttonStyle(BilingualPillButtonStyle(theme: theme))
@@ -216,12 +194,40 @@ struct ReaderTopChrome: View {
             }
 
             if let onCatalogSave {
-                CatalogReaderSavePill(
-                    theme: theme,
-                    action: onCatalogSave
-                )
+                if horizontalSizeClass == .compact {
+                    Button(action: onCatalogSave) {
+                        Image(systemName: "square.and.arrow.down")
+                            .font(.system(size: 17))
+                            .foregroundStyle(palette.ink)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Save to Library")
+                    .accessibilityIdentifier("catalogSaveToLibrary")
+                } else {
+                    CatalogReaderSavePill(theme: theme, action: onCatalogSave)
+                        .frame(minHeight: 44)
+                }
             }
-            }
+        }
+    }
+
+    @ViewBuilder
+    private func bilingualBadge(language: String) -> some View {
+        let resolvedKey = BilingualLanguage.findOrDefault(key: language).key
+        if horizontalSizeClass == .compact {
+            Image(systemName: "character.bubble")
+                .font(.system(size: 17))
+                .foregroundStyle(palette.iris)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+                .accessibilityLabel("Bilingual reading on, target language \(resolvedKey)")
+                .accessibilityIdentifier(BilingualPill.accessibilityIdentifier)
+        } else {
+            BilingualPill(theme: theme, language: resolvedKey)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
     }
 

@@ -22,7 +22,7 @@ struct AIConsentView: View {
                 .foregroundStyle(ReadrDesign.iris)
 
             Text("AI Assistant")
-                .font(ReadrDesign.serif(22, weight: .semibold, relativeTo: .title2))
+                .readrSerif(22, weight: .semibold, relativeTo: .title2)
 
             Text("To use AI features, text from your current reading position will be sent to an external AI provider. No data is sent without your explicit consent.")
                 .font(.subheadline)

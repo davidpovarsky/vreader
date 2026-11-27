@@ -25,6 +25,8 @@ import SwiftUI
 /// card's toggle is the ONLY consent writer in the readiness flow.
 struct ConsentDisclosureCard: View {
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let theme: ReaderThemeV2
     @Binding var consentOn: Bool
 
@@ -36,18 +38,19 @@ struct ConsentDisclosureCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 8).fill(shieldColor).frame(width: 30, height: 30)
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(ReadrPalette(theme: theme).paper).frame(width: 30, height: 30)
                     Image(systemName: "lock.shield.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color.white)
+                        .readrSans(15, weight: .semibold)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Allow data sharing")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color(theme.inkColor))
+                        .readrSans(14, weight: .semibold)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                     Text("Required to translate — paragraphs are sent to your provider as you read.")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Color(theme.subColor))
+                        .readrSans(11.5)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
@@ -55,35 +58,41 @@ struct ConsentDisclosureCard: View {
                     .accessibilityIdentifier("readinessConsentToggle")
             }
 
-            HStack(alignment: .top, spacing: 10) {
+            ledgerLayout {
                 ledgerColumn(
-                    icon: "paperplane.fill", tint: Color(theme.accentColor), title: "Sent to provider",
+                    icon: "paperplane.fill", tint: ReadrPalette(theme: theme).iris, title: "Sent to provider",
                     items: ["The paragraph being read", "Your target language"])
                 ledgerColumn(
                     icon: "lock.shield.fill", tint: greenColor, title: "Stays on device",
                     items: ["Your API key (keychain)", "Reading history & notes"])
             }
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color(theme.ruleColor).opacity(0.10)))
+            .background(RoundedRectangle(cornerRadius: 10).fill(ReadrPalette(theme: theme).line.opacity(0.10)))
         }
         .padding(14)
         .background(
-            RoundedRectangle(cornerRadius: 14).fill(Color(theme.sheetCardSurfaceColor))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(theme.ruleColor), lineWidth: 0.5))
+            RoundedRectangle(cornerRadius: ReadrDesign.cardRadius).fill(ReadrPalette(theme: theme).elevated)
+                .overlay(RoundedRectangle(cornerRadius: ReadrDesign.cardRadius).strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 0.5))
         )
         .accessibilityIdentifier("consentDisclosureCard")
+    }
+
+    private var ledgerLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
     }
 
     private func ledgerColumn(icon: String, tint: Color, title: String, items: [String]) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 10, weight: .semibold)).foregroundStyle(tint)
-                Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(Color(theme.inkColor))
+                Image(systemName: icon).readrSans(10, weight: .semibold).foregroundStyle(tint)
+                Text(title).readrSans(11, weight: .semibold).foregroundStyle(ReadrPalette(theme: theme).ink)
             }
             ForEach(items, id: \.self) { item in
                 Text("• \(item)")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(10.5)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -103,23 +112,23 @@ struct ReadyBanner: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle().fill(greenColor).frame(width: 30, height: 30)
-                Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.white)
+                Image(systemName: "checkmark").readrSans(14, weight: .bold).foregroundStyle(Color.white)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("Ready to translate")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSans(14, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text("\(providerName) is connected. Go back to turn on bilingual mode.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(11.5)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
         .padding(14)
         .background(
-            RoundedRectangle(cornerRadius: 14).fill(greenColor.opacity(0.10))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(greenColor.opacity(0.4), lineWidth: 0.5))
+            RoundedRectangle(cornerRadius: ReadrDesign.cardRadius).fill(greenColor.opacity(0.10))
+                .overlay(RoundedRectangle(cornerRadius: ReadrDesign.cardRadius).strokeBorder(greenColor.opacity(0.4), lineWidth: 0.5))
         )
         .accessibilityIdentifier("readinessReadyBanner")
     }

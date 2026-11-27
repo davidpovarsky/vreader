@@ -6,10 +6,7 @@
 // composes these. Split into their own file because `HighlightActionCardView`
 // + these subviews together exceed the ~300-line guideline.
 //
-// Layout pinned to the committed design bundle
-// `dev-docs/designs/vreader-fidelity-v1/project/vreader-highlight-popover.jsx`
-// (`HPMetaRow` / `HPExcerpt` / `HPNoteRegion` / `HPColorRow` / `HPActionRow` /
-// `HPDeleteConfirm`).
+// Readr presentation: serif excerpt, fine rules, restrained controls.
 //
 // All subviews are purely presentational — every piece of state (`mode`,
 // `noteDraft`, `pressedColor`) lives in the parent; user taps funnel through
@@ -40,6 +37,7 @@ enum HighlightPopoverSwatch {
 
 /// Color swatch · "HIGHLIGHT" label · optional chapter/date · close ✕.
 struct HighlightPopoverMetaRow: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let content: HighlightPopoverContent
     let theme: ReaderThemeV2
     let onDismiss: () -> Void
@@ -64,14 +62,14 @@ struct HighlightPopoverMetaRow: View {
                 .fill(HighlightPopoverSwatch.color(for: content.colorName))
                 .frame(width: 9, height: 9)
             Text("Highlight")
-                .font(.system(size: 10.5, weight: .semibold))
-                .tracking(0.8)
+                .readrSans(10.5, weight: .semibold, relativeTo: .caption2)
+                .tracking(1.2)
                 .textCase(.uppercase)
-                .foregroundColor(Color(theme.subColor))
+                .foregroundColor(palette.muted)
             if let metaText {
                 Text("· \(metaText)")
-                    .font(.system(size: 11))
-                    .foregroundColor(Color(theme.subColor).opacity(0.7))
+                    .readrSans(11, relativeTo: .caption)
+                    .foregroundColor(palette.muted)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -79,29 +77,23 @@ struct HighlightPopoverMetaRow: View {
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(Color(theme.subColor))
-                    .frame(width: 24, height: 24)
-                    .background(
-                        Circle().fill(
-                            Color(theme.isDark
-                                ? UIColor.white.withAlphaComponent(0.08)
-                                : UIColor.black.withAlphaComponent(0.05))
-                        )
-                    )
+                    .foregroundColor(palette.muted)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss")
             .accessibilityIdentifier("highlightPopoverClose")
         }
-        .padding(EdgeInsets(top: 11, leading: 14, bottom: 8, trailing: 12))
+        .padding(EdgeInsets(top: 4, leading: 14, bottom: 2, trailing: 6))
     }
 }
 
 // MARK: - Excerpt strip
 
-/// The highlighted passage — italic serif, colored left bar, 2-line clamp.
+/// The highlighted passage — serif, colored leading bar, 2-line clamp.
 struct HighlightPopoverExcerpt: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let content: HighlightPopoverContent
     let theme: ReaderThemeV2
 
@@ -112,9 +104,9 @@ struct HighlightPopoverExcerpt: View {
                     .fill(HighlightPopoverSwatch.color(for: content.colorName))
                     .frame(width: 3)
                 Text("\u{201C}\(content.highlightedText)\u{201D}")
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 12.5)))
-                    .italic()
-                    .foregroundColor(Color(theme.inkColor).opacity(0.85))
+                    .readrSerif(14.5, relativeTo: .callout)
+                    .foregroundColor(palette.ink)
+                    .lineSpacing(6)
                     .lineLimit(2)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -129,6 +121,7 @@ struct HighlightPopoverExcerpt: View {
 
 /// The 4-color palette + selected ring + transient press feedback.
 struct HighlightPopoverColorRow: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let content: HighlightPopoverContent
     let theme: ReaderThemeV2
     let pressedColor: NamedHighlightColor?
@@ -145,10 +138,10 @@ struct HighlightPopoverColorRow: View {
             }
             Spacer(minLength: 0)
             Text("Color")
-                .font(.system(size: 10.5, weight: .semibold))
-                .tracking(0.5)
+                .readrSans(10.5, weight: .semibold, relativeTo: .caption2)
+                .tracking(1.2)
                 .textCase(.uppercase)
-                .foregroundColor(Color(theme.subColor))
+                .foregroundColor(palette.muted)
         }
         .padding(EdgeInsets(top: 4, leading: 14, bottom: 10, trailing: 14))
     }
@@ -164,7 +157,7 @@ struct HighlightPopoverColorRow: View {
                 .frame(width: 30, height: 30)
                 .overlay(
                     Circle().stroke(
-                        isCurrent ? Color(theme.accentColor) : Color.white.opacity(0.45),
+                        isCurrent ? palette.ink : Color.white.opacity(0.45),
                         lineWidth: isCurrent ? 2.5 : 2
                     )
                 )
@@ -179,7 +172,7 @@ struct HighlightPopoverColorRow: View {
                 )
                 .scaleEffect(isPressed ? 0.94 : (isCurrent ? 1.06 : 1.0))
                 .shadow(color: .black.opacity(0.18), radius: 1.5, x: 0, y: 1)
-                .frame(width: 36, height: 36)
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -192,6 +185,7 @@ struct HighlightPopoverColorRow: View {
 
 /// Copy · Share · Delete — destructive ink on Delete only.
 struct HighlightPopoverActionRow: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let theme: ReaderThemeV2
     let onAction: (HighlightPopoverAction) -> Void
 
@@ -204,10 +198,10 @@ struct HighlightPopoverActionRow: View {
     var body: some View {
         HStack(spacing: 4) {
             actionButton("Copy", systemImage: "doc.on.doc",
-                         tint: Color(theme.inkColor), action: .copy,
+                         tint: palette.ink, action: .copy,
                          identifier: "highlightPopoverCopy")
             actionButton("Share", systemImage: "square.and.arrow.up",
-                         tint: Color(theme.inkColor), action: .share,
+                         tint: palette.ink, action: .share,
                          identifier: "highlightPopoverShare")
             actionButton("Delete", systemImage: "trash",
                          tint: dangerColor, action: .requestDelete,
@@ -216,8 +210,8 @@ struct HighlightPopoverActionRow: View {
         .padding(EdgeInsets(top: 6, leading: 6, bottom: 8, trailing: 6))
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(Color(theme.ruleColor))
-                .frame(height: 0.5)
+                .fill(palette.line)
+                .frame(height: 1)
         }
     }
 
@@ -232,12 +226,13 @@ struct HighlightPopoverActionRow: View {
                 Image(systemName: systemImage)
                     .font(.system(size: 16))
                 Text(label)
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .readrSans(10.5, weight: .medium, relativeTo: .caption2)
             }
             .foregroundColor(tint)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .padding(.horizontal, 4)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

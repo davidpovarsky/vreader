@@ -162,9 +162,9 @@ extension AISummaryCard {
         // Bug #335: summaries are LLM markdown (bullets / **bold**); render it as
         // formatting, not literal markup (same fix as the chat row).
         Text(ChatMarkdownRenderer.attributedString(from: summaryText))
-            .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 15)))
-            .lineSpacing(4)
-            .foregroundStyle(Color(theme.inkColor))
+            .font(.callout)
+            .lineSpacing(6)
+            .foregroundStyle(ReadrPalette(theme: theme).ink)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -181,7 +181,7 @@ extension AISummaryCard {
         Text(ChatMarkdownRenderer.attributedString(from: text))
             .font(targetFont(interlinear: interlinear))
             .lineSpacing(interlinear ? 5 : 7)
-            .foregroundStyle(Color(interlinear ? theme.subColor : theme.inkColor))
+            .foregroundStyle(interlinear ? ReadrPalette(theme: theme).muted : ReadrPalette(theme: theme).ink)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, spacingAbove)
@@ -197,7 +197,7 @@ extension AISummaryCard {
             .overlay(
                 Rectangle()
                     .strokeBorder(
-                        Color(theme.ruleColor),
+                        ReadrPalette(theme: theme).line,
                         style: StrokeStyle(lineWidth: 0.5, dash: [3, 2])
                     )
             )
@@ -218,9 +218,9 @@ extension AISummaryCard {
     private func targetFont(interlinear: Bool) -> Font {
         let size: CGFloat = interlinear ? 14 : 15.5
         if AISummaryCardBody.usesCJKFont(for: targetLanguage.script) {
-            return Font.custom("Songti SC", size: size)
+            return Font.custom("Songti SC", size: size, relativeTo: .callout)
         }
-        return Font(ReaderTypography.body(for: .sourceSerif4, size: size))
+        return .system(size: interlinear ? targetInterlinearSize : targetParagraphSize)
     }
 }
 #endif

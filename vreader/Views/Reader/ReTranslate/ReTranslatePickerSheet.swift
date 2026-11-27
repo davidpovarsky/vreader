@@ -36,6 +36,8 @@ import SwiftUI
 /// internal switch routes to `ReTranslateProgress`.
 struct ReTranslatePickerSheet: View {
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// Visual-identity-v2 theme tokens for the active book.
     let theme: ReaderThemeV2
 
@@ -149,17 +151,17 @@ struct ReTranslatePickerSheet: View {
     private var contextStrip: some View {
         HStack(spacing: 10) {
             Image(systemName: "list.bullet")
-                .font(.system(size: 16))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(16)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             VStack(alignment: .leading, spacing: 1) {
                 Text(viewModel.unitTitle ?? "This chapter")
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 14.5)))
+                    .readrSerif(14.5)
                     .italic()
-                    .foregroundStyle(Color(theme.inkColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .lineLimit(1)
                 Text(targetLanguageSummary)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(11)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             Spacer()
         }
@@ -167,7 +169,7 @@ struct ReTranslatePickerSheet: View {
         .padding(.vertical, 12)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(theme.subSurfaceFill))
+                .fill(ReadrPalette(theme: theme).paper)
         )
     }
 
@@ -178,48 +180,55 @@ struct ReTranslatePickerSheet: View {
     private func errorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.circle")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Color.red)
+                .readrSans(14, weight: .semibold)
+                .foregroundStyle(ReadrPalette(theme: theme).danger)
             Text(message)
-                .font(.system(size: 12))
-                .foregroundStyle(Color.red)
+                .readrSans(12)
+                .foregroundStyle(ReadrPalette(theme: theme).danger)
                 .lineLimit(3)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 10)
-                .fill(Color.red.opacity(0.08))
+                .fill(ReadrPalette(theme: theme).danger.opacity(0.08))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 10)
-                .stroke(Color.red.opacity(0.35), lineWidth: 0.5)
+                .stroke(ReadrPalette(theme: theme).danger.opacity(0.35), lineWidth: 0.5)
         )
         .accessibilityIdentifier("reTranslateErrorBanner")
     }
 
     private var cta: some View {
-        HStack(spacing: 10) {
+        ctaLayout {
             Text(estimateLabel)
-                .font(.system(size: 11))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(11)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button {
                 Task { await viewModel.submit() }
             } label: {
                 Text("Re-translate")
-                    .font(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(Color.white)
+                    .readrSans(13.5, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).onIris)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 12)
+                    .frame(minHeight: ReadrDesign.minimumTarget)
                     .background(
-                        Capsule().fill(Color(theme.accentColor))
+                        Capsule().fill(ReadrPalette(theme: theme).iris)
                     )
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("reTranslateSubmitButton")
         }
         .padding(.top, 4)
+    }
+
+    private var ctaLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
     }
 
     private var estimateLabel: String {
@@ -234,21 +243,21 @@ struct ReTranslatePickerSheet: View {
     private var completeState: some View {
         VStack(spacing: 14) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(Color(theme.accentColor))
+                .readrSans(40)
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
             Text("Re-translated")
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 18)))
-                .foregroundStyle(Color(theme.inkColor))
+                .readrSerif(18)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
             Button {
                 viewModel.dismiss()
             } label: {
                 Text("Done")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color.white)
+                    .readrSans(14, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).onIris)
                     .padding(.horizontal, 26)
                     .padding(.vertical, 11)
                     .background(
-                        Capsule().fill(Color(theme.accentColor))
+                        Capsule().fill(ReadrPalette(theme: theme).iris)
                     )
             }
             .buttonStyle(.plain)

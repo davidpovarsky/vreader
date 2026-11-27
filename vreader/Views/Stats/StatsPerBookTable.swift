@@ -42,6 +42,12 @@ import SwiftUI
 /// The design's sortable per-book table.
 struct StatsPerBookTable: View {
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var timeColumnWidth: CGFloat = 56
+    @ScaledMetric(relativeTo: .body) private var highlightColumnWidth: CGFloat = 32
+    @ScaledMetric(relativeTo: .body) private var notesColumnWidth: CGFloat = 38
+    @ScaledMetric(relativeTo: .body) private var lastReadColumnWidth: CGFloat = 52
+
     private let theme: ReaderThemeV2
     private let rows: [PerBookStatsRow]
     private let sort: ReadingDashboardSort
@@ -95,23 +101,37 @@ struct StatsPerBookTable: View {
     // MARK: - Body
 
     var body: some View {
+        Group {
+            if dynamicTypeSize >= .xxxLarge {
+                ScrollView(.horizontal) {
+                    tableContent
+                        .frame(minWidth: 188 + timeColumnWidth + highlightColumnWidth
+                               + notesColumnWidth + lastReadColumnWidth)
+                }
+            } else {
+                tableContent
+            }
+        }
+        .accessibilityIdentifier("statsPerBookTable")
+    }
+
+    private var tableContent: some View {
         VStack(spacing: 0) {
             headerRow
                 .padding(.horizontal, 18)
                 .padding(.vertical, 10)
             Rectangle()
-                .fill(Color(theme.ruleColor))
+                .fill(ReadrPalette(theme: theme).line)
                 .frame(height: 0.5)
             ForEach(rows) { row in
                 bodyRow(row)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
                 Rectangle()
-                    .fill(Color(theme.ruleColor).opacity(0.5))
+                    .fill(ReadrPalette(theme: theme).line.opacity(0.5))
                     .frame(height: 0.5)
             }
         }
-        .accessibilityIdentifier("statsPerBookTable")
     }
 
     // MARK: - Header
@@ -122,13 +142,13 @@ struct StatsPerBookTable: View {
             headerButton(.title, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             headerButton(.readingTime, alignment: .trailing)
-                .frame(width: 56, alignment: .trailing)
+                .frame(width: timeColumnWidth, alignment: .trailing)
             headerButton(.highlights, alignment: .trailing)
-                .frame(width: 32, alignment: .trailing)
+                .frame(width: highlightColumnWidth, alignment: .trailing)
             headerButton(.notes, alignment: .trailing)
-                .frame(width: 38, alignment: .trailing)
+                .frame(width: notesColumnWidth, alignment: .trailing)
             headerButton(.lastRead, alignment: .trailing)
-                .frame(width: 52, alignment: .trailing)
+                .frame(width: lastReadColumnWidth, alignment: .trailing)
         }
     }
 
@@ -144,7 +164,7 @@ struct StatsPerBookTable: View {
             HStack(spacing: 3) {
                 if alignment == .trailing { Spacer(minLength: 0) }
                 Text(Self.headerLabel(for: field).uppercased())
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .readrSans(10.5, weight: .semibold)
                     .tracking(0.5)
                     // Bug #337: pin headers to a single line — the data cells
                     // already clamp, but the uppercased "NOTES" wrapped to
@@ -155,17 +175,19 @@ struct StatsPerBookTable: View {
                     .minimumScaleFactor(0.8)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(active
-                        ? Color(theme.inkColor)
-                        : Color(theme.subColor))
+                        ? ReadrPalette(theme: theme).ink
+                        : ReadrPalette(theme: theme).muted)
                 if active {
                     Image(systemName: sort.ascending ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 8, weight: .semibold))
+                        .readrSans(8, weight: .semibold)
                         .foregroundStyle(active
-                            ? Color(theme.inkColor)
-                            : Color(theme.subColor))
+                            ? ReadrPalette(theme: theme).ink
+                            : ReadrPalette(theme: theme).muted)
                 }
                 if alignment == .leading { Spacer(minLength: 0) }
             }
+            .frame(minHeight: ReadrDesign.minimumTarget)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("statsPerBookHeader-\(field.rawValue)")
@@ -178,30 +200,30 @@ struct StatsPerBookTable: View {
     private func bodyRow(_ row: PerBookStatsRow) -> some View {
         HStack(spacing: 8) {
             Text(row.title)
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(Color(theme.inkColor))
+                .readrSans(14, weight: .regular)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(ReadingTimeFormatter.formatDuration(totalSeconds: row.readingSecondsInWindow))
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color(theme.inkColor))
-                .frame(width: 56, alignment: .trailing)
+                .readrSans(13, weight: .medium)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
+                .frame(width: timeColumnWidth, alignment: .trailing)
                 .accessibilityIdentifier("statsPerBookTime-\(row.bookFingerprintKey)")
             Text("\(row.highlightsCount)")
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(Color(theme.subColor))
-                .frame(width: 32, alignment: .trailing)
+                .readrSans(13, weight: .regular)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
+                .frame(width: highlightColumnWidth, alignment: .trailing)
                 .accessibilityIdentifier("statsPerBookHl-\(row.bookFingerprintKey)")
             Text("\(row.notesCount)")
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(Color(theme.subColor))
-                .frame(width: 38, alignment: .trailing)
+                .readrSans(13, weight: .regular)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
+                .frame(width: notesColumnWidth, alignment: .trailing)
                 .accessibilityIdentifier("statsPerBookNotes-\(row.bookFingerprintKey)")
             Text(Self.lastReadCellText(for: row.lastReadAt))
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(Color(row.lastReadAt == nil ? theme.subColor : theme.inkColor))
+                .readrSans(13, weight: .regular)
+                .foregroundStyle((row.lastReadAt == nil ? ReadrPalette(theme: theme).muted : ReadrPalette(theme: theme).ink))
                 .lineLimit(1)
-                .frame(width: 52, alignment: .trailing)
+                .frame(width: lastReadColumnWidth, alignment: .trailing)
                 .accessibilityIdentifier("statsPerBookLastRead-\(row.bookFingerprintKey)")
         }
         .accessibilityIdentifier("statsPerBookRow-\(row.bookFingerprintKey)")

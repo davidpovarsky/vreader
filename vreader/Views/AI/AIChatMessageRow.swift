@@ -150,7 +150,7 @@ struct AIChatMessageRow: View {
     /// One reserved AI mark, without a competing avatar tile or gradient.
     private var sparkleAvatar: some View {
         Text(ReadrDesign.aiGlyph)
-            .font(ReadrDesign.sans(16))
+            .readrSans(16)
             .foregroundStyle(ReadrPalette(theme: theme).iris)
             .frame(width: 20, height: 24)
             .padding(.top, 2)

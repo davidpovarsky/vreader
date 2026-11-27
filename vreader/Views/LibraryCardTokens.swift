@@ -77,6 +77,8 @@ enum LibraryCardTokens {
     static let continueCardStripBottomInset: CGFloat = 5
 
     static func serifTitleFont(size: CGFloat) -> Font {
-        ReadrDesign.serif(size, relativeTo: size >= 20 ? .title2 : .body)
+        // Font-valued compatibility seam. Visible titles use readrLibraryTitle
+        // so their size follows the actual Dynamic Type environment.
+        .system(size: size, design: .serif)
     }
 }

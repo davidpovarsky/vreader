@@ -47,7 +47,7 @@ struct ReadinessTracker: View {
                 stepCell(step, index: index, activeIdx: activeIdx)
                 if index < steps.count - 1 {
                     Rectangle()
-                        .fill(step.done ? doneColor : Color(theme.ruleColor))
+                        .fill(step.done ? doneColor : ReadrPalette(theme: theme).line)
                         .frame(height: 1.5)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 11)
@@ -66,22 +66,23 @@ struct ReadinessTracker: View {
                 Circle()
                     .fill(step.done
                           ? doneColor
-                          : (isActive ? Color(theme.accentColor) : Color(theme.ruleColor).opacity(0.4)))
+                          : (isActive ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).line.opacity(0.4)))
                     .frame(width: 24, height: 24)
                 if step.done {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .bold))
+                        .readrSans(11, weight: .bold)
                         .foregroundStyle(Color.white)
                 } else {
                     Text("\(index + 1)")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(isActive ? Color.white : Color(theme.subColor))
+                        .readrSans(11, weight: .semibold)
+                        .foregroundStyle(isActive ? ReadrPalette(theme: theme).onIris : ReadrPalette(theme: theme).muted)
                 }
             }
             Text(step.label)
-                .font(.system(size: 10.5, weight: step.done || isActive ? .semibold : .regular))
-                .foregroundStyle(step.done || isActive ? Color(theme.inkColor) : Color(theme.subColor))
-                .fixedSize()
+                .readrSans(10.5, weight: step.done || isActive ? .semibold : .regular)
+                .foregroundStyle(step.done || isActive ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(width: 78)
     }

@@ -28,7 +28,7 @@ struct ChatSourceResultCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Text(headerTitle)
-                    .font(ReadrDesign.sans(11, weight: .semibold, relativeTo: .caption))
+                    .readrSans(11, weight: .semibold, relativeTo: .caption)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
 
                 Spacer()
@@ -38,7 +38,7 @@ struct ChatSourceResultCard: View {
 
             if !provenance.snippet.isEmpty {
                 Text(provenance.snippet)
-                    .font(ReadrDesign.serif(14, relativeTo: .callout))
+                    .readrSerif(14, relativeTo: .callout)
                     .lineSpacing(4)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .lineLimit(2)
@@ -69,7 +69,7 @@ struct ChatSourceResultCard: View {
                 ChatMCPServerBadge(serverName: server, theme: theme)
         } else {
             Text(provenance.retrievalMethod.defaultBadgeLabel)
-                .font(ReadrDesign.sans(9.5, weight: .medium))
+                .readrSans(9.5, weight: .medium)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
                 .background(ReadrPalette(theme: theme).iris.opacity(0.10))
@@ -88,12 +88,12 @@ struct ChatToolResultCard: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: iconName)
-                .font(ReadrDesign.sans(14, weight: .medium))
+                .readrSans(14, weight: .medium)
                 .foregroundStyle(ReadrPalette(theme: theme).iris)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(ReadrDesign.sans(13, weight: .semibold))
+                    .readrSans(13, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 if let detail, !detail.isEmpty {
                     Text(detail)

@@ -182,11 +182,11 @@ struct AIProviderListView: View {
     private var defaultEmptyState: some View {
         VStack(spacing: 16) {
             Image(systemName: "globe")
-                .font(ReadrDesign.sans(48))
+                .readrSans(48)
                 .foregroundStyle(ReadrDesign.muted)
 
             Text("No AI Providers")
-                .font(ReadrDesign.serif(22, weight: .semibold, relativeTo: .title2))
+                .readrSerif(22, weight: .semibold, relativeTo: .title2)
 
             Text("Add an AI provider to use the assistant. You can save multiple providers and switch between them.")
                 .font(.body)

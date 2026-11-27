@@ -57,7 +57,7 @@ jobs:
         run: xcodegen generate --spec project.yml
       - name: Compile and package the unsigned app
         run: bash scripts/readr-ui-ipa.sh
-      - name: Upload the installable IPA and compiler log
+      - name: Upload the unsigned IPA and compiler log
         if: always()
         uses: actions/upload-artifact@v4
         with:

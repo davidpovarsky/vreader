@@ -48,7 +48,7 @@ struct TOCFilterField: View {
                         query = ""
                         isFocused = false
                     }
-                    .font(ReadrDesign.sans(14, weight: .medium, relativeTo: .callout))
+                    .readrSans(14, weight: .medium, relativeTo: .callout)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .buttonStyle(.plain)
                     .frame(minWidth: 44, minHeight: 44)
@@ -84,7 +84,7 @@ struct TOCFilterField: View {
                 .foregroundStyle(isFocused ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted)
 
             TextField("", text: $query, prompt: placeholder)
-                .font(ReadrDesign.sans(14, relativeTo: .callout))
+                .readrSans(14, relativeTo: .callout)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .tint(ReadrPalette(theme: theme).ink)
                 .focused($isFocused)

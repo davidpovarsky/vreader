@@ -61,10 +61,10 @@ struct ChatScopeMenu: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Chat context")
-                .font(ReadrDesign.serif(17, weight: .semibold, relativeTo: .headline))
+                .readrSerif(17, weight: .semibold, relativeTo: .headline)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text("How much of the book the assistant reads")
-                .font(ReadrDesign.sans(11.5))
+                .readrSans(11.5)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -81,11 +81,11 @@ struct ChatScopeMenu: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 7) {
                         Text(scope.displayName)
-                            .font(ReadrDesign.sans(14, weight: .semibold))
+                            .readrSans(14, weight: .semibold)
                             .foregroundStyle(ReadrPalette(theme: theme).ink)
                         if scope.isOnDemand {
                             Text("ON-DEMAND")
-                                .font(ReadrDesign.sans(9.5, weight: .bold))
+                                .readrSans(9.5, weight: .bold)
                                 .tracking(0.4)
                                 .foregroundStyle(ReadrPalette(theme: theme).iris)
                                 .padding(.horizontal, 6)
@@ -94,13 +94,13 @@ struct ChatScopeMenu: View {
                         }
                     }
                     Text(scope.menuDescription)
-                        .font(ReadrDesign.sans(12))
+                        .readrSans(12)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 6)
                 Text(scope.tokenEstimate)
-                    .font(ReadrDesign.sans(11))
+                    .readrSans(11)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .fixedSize(horizontal: true, vertical: false)
             }
@@ -126,8 +126,8 @@ struct ChatScopeMenu: View {
                 )
             if isSelected {
                 Image(systemName: "checkmark")
-                    .font(ReadrDesign.sans(9, weight: .bold))
-                    .foregroundStyle(.white)
+                    .readrSans(9, weight: .bold)
+                    .foregroundStyle(ReadrPalette(theme: theme).onIris)
             }
         }
         .frame(width: 18, height: 18)
@@ -137,10 +137,10 @@ struct ChatScopeMenu: View {
     private var footer: some View {
         HStack(alignment: .top, spacing: 7) {
             Image(systemName: "info.circle")
-                .font(ReadrDesign.sans(12))
+                .readrSans(12)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
             Text(ChatContextScope.menuFooter(forSelected: selected))
-                .font(ReadrDesign.sans(11.5))
+                .readrSans(11.5)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .fixedSize(horizontal: false, vertical: true)
         }

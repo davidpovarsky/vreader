@@ -23,10 +23,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     func testLibraryLightKeepsSearchSortingSourcesAndActions() {
         app = readrLaunch()
         XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
-        for id in ["settingsToolbarButton", "librarySearchToggleButton", "viewModeToggle",
-                   "collectionsToolbarButton", "opdsCatalogsToolbarButton", "importBooksToolbarButton"] {
-            readrAssertInsideWindow(app.buttons[id], app: app)
-        }
+        readrAssertToolbarControls(in: app)
         readrCapture(app, "library-light-grid")
 
         readrTap("librarySearchToggleButton", in: app)
@@ -159,6 +156,18 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrTap("settingsToolbarButton", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
         readrCapture(app, "settings-hebrew-landscape")
+    }
+
+    func testAccessibilityTypeKeepsEveryLibraryToolbarActionReachable() {
+        app = readrLaunch(dynamicType: .ax5, enableSync: true)
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
+        readrAssertToolbarControls(in: app)
+        readrCapture(app, "library-accessibility-type-ax5-with-sync")
+        readrTap("settingsToolbarButton", in: app)
+        XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
+        readrAssertInsideWindow(app.buttons["settingsDoneButton"], app: app)
+        readrScrollTo("settingsWebDAV", in: app)
+        readrCapture(app, "settings-accessibility-type-ax5")
     }
 
     func testChatPresentationWithExistingDebugProvider() {

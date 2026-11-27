@@ -58,12 +58,12 @@ struct ConversationsSheet: View {
     private var header: some View {
         HStack {
             Text("Conversations")
-                .font(ReadrDesign.serif(17, weight: .semibold))
+                .readrSerif(17, weight: .semibold)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
             Spacer()
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
-                    .font(ReadrDesign.sans(14, weight: .semibold))
+                    .readrSans(14, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(Color(iconButtonFill)))
@@ -92,18 +92,14 @@ struct ConversationsSheet: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "plus")
-                    .font(ReadrDesign.sans(16, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .readrSans(16, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).iris)
                     .frame(width: 30, height: 30)
                     .background(
-                        Circle().fill(
-                            LinearGradient(
-                                colors: [ReadrPalette(theme: theme).iris, ReadrPalette(theme: theme).iris.opacity(0.67)],
-                                startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
+                        Circle().fill(ReadrPalette(theme: theme).iris.opacity(0.10))
                     )
                 Text("New conversation")
-                    .font(ReadrDesign.sans(14.5, weight: .semibold))
+                    .readrSans(14.5, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Spacer(minLength: 0)
             }

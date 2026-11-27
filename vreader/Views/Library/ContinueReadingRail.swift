@@ -52,9 +52,7 @@ struct ContinueReadingRail: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             Text("Continue reading")
-                .font(LibraryCardTokens.serifTitleFont(
-                    size: LibraryCardTokens.sectionHeaderFontSize
-                ))
+                .readrLibraryTitle(LibraryCardTokens.sectionHeaderFontSize)
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 

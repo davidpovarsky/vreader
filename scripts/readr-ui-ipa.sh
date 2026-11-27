@@ -26,7 +26,8 @@ mkdir -p "$STAGING/Payload"
 cp -R "$APP_PATH" "$STAGING/Payload/vreader.app"
 (
   cd "$STAGING"
-  /usr/bin/zip -qry "$OUTPUT/vreader-readr-interface-ios27-unsigned.ipa" Payload
+  /usr/bin/zip -qry "$STAGING/vreader-readr-interface-ios27-unsigned.ipa" Payload
 )
+mv "$STAGING/vreader-readr-interface-ios27-unsigned.ipa" "$OUTPUT/vreader-readr-interface-ios27-unsigned.ipa"
 shasum -a 256 "$OUTPUT/vreader-readr-interface-ios27-unsigned.ipa" > "$OUTPUT/SHA256SUMS.txt"
 cp vreader.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved "$OUTPUT/Package.resolved"

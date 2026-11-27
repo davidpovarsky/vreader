@@ -42,7 +42,7 @@ struct SearchNoResultsView: View {
         VStack(spacing: 8) {
             glyphDisc
             Text("No matches for \u{201C}\(query)\u{201D}")
-                .font(ReadrDesign.serif(16))
+                .readrSerif(16)
                 .fontWeight(.medium)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .padding(.top, 4)

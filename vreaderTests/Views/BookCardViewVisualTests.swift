@@ -1,11 +1,11 @@
+// Appearance baseline: Readr Marginalia. Existing reading and accessibility contracts retained.
 // Purpose: Contract tests for the feature #60 WI-8 re-skin of
 // `BookCardView` (Library grid card). These are structural / token
 // assertions, NOT pixel snapshots — they pin the design constants the
 // card view reads from `LibraryCardTokens` and confirm the card's
 // accessibility contract is preserved across the re-skin.
 //
-// Design source: `dev-docs/designs/vreader-fidelity-v1/project/
-// vreader-library.jsx` (`GridView`) + `vreader-cover.jsx` (`BookCover`).
+// Appearance source: docs/readr-ui/DESIGN_CATALOG.md (Readr Marginalia).
 //
 // @coordinates-with: BookCardView.swift, LibraryCardTokens.swift,
 //   LibraryBookItem.swift, AccessibilityFormatters.swift
@@ -61,21 +61,21 @@ struct BookCardViewVisualTests {
         #expect(abs(ratio - 2.0 / 3.0) < 0.0001)
     }
 
-    @Test("Card cover corner radius matches design BookCover radius:4")
+    @Test("Card cover uses the Readr 6pt corner radius")
     func coverCornerRadiusMatchesDesign() {
-        #expect(LibraryCardTokens.cardCoverCornerRadius == 4)
+        #expect(LibraryCardTokens.cardCoverCornerRadius == 6)
     }
 
     // MARK: - Typography per design
 
-    @Test("Card title uses the design 12.5pt size")
+    @Test("Card title uses the Readr 13pt base size")
     func cardTitleFontSizeMatchesDesign() {
-        #expect(LibraryCardTokens.cardTitleFontSize == 12.5)
+        #expect(LibraryCardTokens.cardTitleFontSize == 13)
     }
 
-    @Test("Card author uses the design 10.5pt size")
+    @Test("Card author uses the Readr 11pt base size")
     func cardAuthorFontSizeMatchesDesign() {
-        #expect(LibraryCardTokens.cardAuthorFontSize == 10.5)
+        #expect(LibraryCardTokens.cardAuthorFontSize == 11)
     }
 
     @Test("Card stack spacing matches design gap:8")
@@ -83,33 +83,33 @@ struct BookCardViewVisualTests {
         #expect(LibraryCardTokens.cardStackSpacing == 8)
     }
 
-    @Test("Serif title font resolves to Source Serif 4 (or its fallback)")
+    @Test("Library serif and existing reader font factories remain usable")
     func serifTitleFontResolves() {
         // ReaderTypography guarantees a usable UIFont for .sourceSerif4
         // (the bundled face, or Georgia/system fallback). The bridge
         // must not crash and must carry the requested point size.
         let uiFont = ReaderTypography.body(for: .sourceSerif4, size: 12.5)
         #expect(uiFont.pointSize == 12.5)
-        // The Font wrapper is constructible from it.
+        // The library keeps a separate system-serif presentation font.
         _ = LibraryCardTokens.serifTitleFont(size: 12.5)
     }
 
     // MARK: - Palette per design
 
-    @Test("Ink token is the design near-black #1d1a14")
+    @Test("Ink token is Readr #26221c")
     func inkTokenMatchesDesign() {
-        assertColor(LibraryCardTokens.ink, rgb: (0x1d, 0x1a, 0x14))
+        assertColor(LibraryCardTokens.ink, rgb: (0x26, 0x22, 0x1c))
     }
 
-    @Test("Sub-text token is the design warm taupe #7a6a4a")
+    @Test("Metadata uses contrast-adjusted Readr #71695d")
     func subTextTokenMatchesDesign() {
-        assertColor(LibraryCardTokens.subText, rgb: (0x7a, 0x6a, 0x4a))
+        assertColor(LibraryCardTokens.subText, rgb: (0x71, 0x69, 0x5d))
     }
 
-    @Test("Accent token reuses the feature-#60 oxblood #8c2f2f")
+    @Test("Library ink and existing reader accent remain separate")
     func accentTokenMatchesFeatureAccent() {
-        assertColor(LibraryCardTokens.accent, rgb: (0x8c, 0x2f, 0x2f))
-        // And is literally derived from AccentColor.light.
+        assertColor(LibraryCardTokens.accent, rgb: (0x26, 0x22, 0x1c))
+        // Reader preference accent remains unchanged; library chrome now uses ink.
         #expect(AccentColor.light.hex == "#8c2f2f")
     }
 
@@ -172,9 +172,9 @@ struct BookCardViewVisualTests {
         #expect(view.progressStateForTesting == .finished)
     }
 
-    @Test("Finished green token is the design #3a6a5a")
+    @Test("Finished green uses Readr sage #4d6953")
     func finishedTokenMatchesDesign() {
-        assertColor(LibraryCardTokens.finished, rgb: (0x3a, 0x6a, 0x5a))
+        assertColor(LibraryCardTokens.finished, rgb: (0x4d, 0x69, 0x53))
     }
 
     // MARK: - Color assertion helper
@@ -186,7 +186,9 @@ struct BookCardViewVisualTests {
         rgb expected: (Int, Int, Int),
         sourceLocation: SourceLocation = #_sourceLocation
     ) {
-        let resolved = color.resolve(in: EnvironmentValues())
+        var environment = EnvironmentValues()
+        environment.colorScheme = .light
+        let resolved = color.resolve(in: environment)
         let r = Int((resolved.red * 255).rounded())
         let g = Int((resolved.green * 255).rounded())
         let b = Int((resolved.blue * 255).rounded())

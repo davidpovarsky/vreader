@@ -5,9 +5,8 @@
 // card (format / size / pages / fingerprint / location) and an actions
 // card (replace cover / share book / export annotations).
 //
-// Layout pinned to the committed design bundle:
-// `dev-docs/designs/vreader-fidelity-v1/project/vreader-book-details.jsx`
-// (`DetailsStacked`). Out of scope (plan §2):
+// Readr styling retains the existing stacked details composition.
+// Out of scope (plan §2):
 //  - the "split" (cover-left) layout — a Tweak, not the canonical surface;
 //  - the "remoteOnly" state — the reader only opens local readable books;
 //  - the "missing cover" dashed placeholder — `BookCoverArtView` always
@@ -33,6 +32,7 @@ import SwiftUI
 
 /// The reader Book Details half-sheet — stacked layout.
 struct BookDetailsSheet: View {
+    var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let book: LibraryBookItem
     /// Visual-identity-v2 theme tokens for the sheet surface.
     let theme: ReaderThemeV2
@@ -180,15 +180,14 @@ struct BookDetailsSheet: View {
             cover
             VStack(spacing: 6) {
                 Text(viewModel.title)
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 22)))
-                    .fontWeight(.semibold)
-                    .italic()
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSerif(26, relativeTo: .title2)
+                    .foregroundStyle(palette.ink)
                     .multilineTextAlignment(.center)
                 Text(viewModel.author)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color(theme.subColor))
-                    .lineLimit(1)
+                    .readrSans(13, relativeTo: .callout)
+                    .foregroundStyle(palette.muted)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
             }
             if !viewModel.tags.isEmpty {
                 tagRow
@@ -207,25 +206,28 @@ struct BookDetailsSheet: View {
             fingerprintKey: book.fingerprintKey,
             title: book.title,
             author: book.author,
-            cornerRadius: 4
+            cornerRadius: ReadrDesign.coverRadius
         )
         .frame(width: 120, height: 180)
+        .shadow(color: .black.opacity(0.12), radius: 8, x: 0, y: 4)
         .overlay(alignment: .bottomTrailing) { coverSwapButton }
     }
 
-    /// The accent pencil disc — design `CoverWithSwap`. Starts the
+    /// The cover's pencil affordance starts the
     /// shared cover-replace PhotosPicker flow.
     private var coverSwapButton: some View {
         Button { coverPickCoordinator.present(for: book) } label: {
             Image(systemName: "pencil")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(palette.paper)
                 .frame(width: 28, height: 28)
-                .background(Circle().fill(Color(theme.accentColor)))
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 1.5))
+                .background(Circle().fill(palette.ink))
+                .overlay(Circle().strokeBorder(palette.line, lineWidth: 1))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(6)
+        .padding(2)
         .accessibilityLabel(viewModel.hasCover ? "Replace cover" : "Add cover")
         .accessibilityIdentifier("bookDetailsCoverSwap")
     }
@@ -238,13 +240,9 @@ struct BookDetailsSheet: View {
         Button { showShareSheet = true } label: {
             Image(systemName: "square.and.arrow.up")
                 .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(Color(theme.inkColor))
-                .frame(width: 28, height: 28)
-                .background(
-                    Circle().fill(theme.isDark
-                        ? Color.white.opacity(0.08)
-                        : Color.black.opacity(0.06))
-                )
+                .foregroundStyle(palette.ink)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Share book")
@@ -256,17 +254,14 @@ struct BookDetailsSheet: View {
         BookDetailsTagFlow(spacing: 6, lineSpacing: 6) {
             ForEach(viewModel.tags, id: \.self) { tag in
                 Text(tag)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSans(11, weight: .medium, relativeTo: .caption)
+                    .foregroundStyle(palette.muted)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 3)
-                    .background(
-                        Capsule().fill(theme.isDark
-                            ? Color.white.opacity(0.06)
-                            : Color.black.opacity(0.05))
-                    )
+                    .background(Capsule().fill(palette.elevated))
+                    .overlay(Capsule().stroke(palette.line, lineWidth: 1))
             }
         }
         .frame(maxWidth: .infinity)

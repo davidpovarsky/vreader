@@ -160,7 +160,7 @@ struct TOCSheet: View {
         } label: {
             HStack(spacing: 6) {
                 Text(tab.rawValue)
-                    .font(ReadrDesign.sans(13, weight: .medium, relativeTo: .callout))
+                    .readrSans(13, weight: .medium, relativeTo: .callout)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text("\(badgeCount(tab))")
                     .font(.system(size: 10.5, weight: .medium))

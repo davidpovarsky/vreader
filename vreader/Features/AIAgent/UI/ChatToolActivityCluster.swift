@@ -20,11 +20,11 @@ struct ChatToolActivityCluster: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "wrench.and.screwdriver")
-                            .font(ReadrDesign.sans(11))
+                            .readrSans(11)
                             .foregroundStyle(ReadrPalette(theme: theme).iris)
 
                         Text("Used \(traces.count) tool\(traces.count == 1 ? "" : "s")")
-                            .font(ReadrDesign.sans(12, weight: .medium))
+                            .readrSans(12, weight: .medium)
                             .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(0.8))
 
                         if traces.contains(where: { $0.state == .running || $0.state == .awaitingConfirmation }) {
@@ -36,7 +36,7 @@ struct ChatToolActivityCluster: View {
                         Spacer()
 
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                            .font(ReadrDesign.sans(10, weight: .semibold))
+                            .readrSans(10, weight: .semibold)
                             .foregroundStyle(ReadrPalette(theme: theme).muted)
                     }
                     .padding(.horizontal, 10)

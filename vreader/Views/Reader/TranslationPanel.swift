@@ -59,12 +59,12 @@ struct TranslationPanel: View {
                 onStop: { viewModel.cancelStreaming() }
             )
 
-            Color(theme.ruleColor).frame(height: 0.5)
+            ReadrPalette(theme: theme).line.frame(height: 0.5)
 
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(theme.paperColor))
+        .background(ReadrPalette(theme: theme).paper)
         .accessibilityIdentifier("translationPanel")
     }
 
@@ -126,13 +126,13 @@ struct TranslationPanel: View {
             Spacer()
 
             Image(systemName: "character.book.closed")
-                .font(.system(size: 36))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(36)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .accessibilityHidden(true)
 
             Text("Tap a language to translate this passage")
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 15)))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSerif(15)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
 
@@ -152,12 +152,12 @@ struct TranslationPanel: View {
 
             ProgressView()
                 .controlSize(.large)
-                .tint(Color(theme.accentColor))
+                .tint(ReadrPalette(theme: theme).iris)
 
             Text("Translating\u{2026} Tap the active language to stop")
-                .font(.system(size: 13))
+                .readrSans(13)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Color(theme.subColor))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
 
             Spacer()
         }
@@ -170,21 +170,21 @@ struct TranslationPanel: View {
             Spacer()
 
             Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 36))
-                .foregroundStyle(Color(theme.accentColor))
+                .readrSans(36)
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
                 .accessibilityHidden(true)
 
             Text(message)
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 15)))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSerif(15)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
 
             Button("Try Again") {
                 requestTranslation(viewModel.targetLanguage)
             }
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(Color(theme.accentColor))
+            .readrSans(13, weight: .medium)
+            .foregroundStyle(ReadrPalette(theme: theme).iris)
             .accessibilityIdentifier("translationRetryButton")
 
             Spacer()

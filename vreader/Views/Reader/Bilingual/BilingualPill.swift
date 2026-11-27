@@ -83,7 +83,7 @@ struct BilingualPill: View {
         .padding(.trailing, 8)
         .padding(.vertical, 2)
         .background(
-            Capsule().fill(Color(theme.accentColor).opacity(0.10))
+            Capsule().fill(ReadrPalette(theme: theme).iris.opacity(0.10))
         )
         .padding(.leading, 6)
         .accessibilityElement(children: .ignore)
@@ -99,11 +99,11 @@ struct BilingualPill: View {
     private var sourceBadge: some View {
         Text(Self.sourceLanguageGlyph)
             .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(Color.white)
+            .foregroundStyle(ReadrPalette(theme: theme).onIris)
             .frame(width: 16, height: 16)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(Color(theme.accentColor))
+                    .fill(ReadrPalette(theme: theme).iris)
             )
     }
 
@@ -111,14 +111,14 @@ struct BilingualPill: View {
     private var joiner: some View {
         Text("\u{2194}")
             .font(.system(size: 9, weight: .semibold))
-            .foregroundStyle(Color(theme.accentColor).opacity(0.7))
+            .foregroundStyle(ReadrPalette(theme: theme).iris.opacity(0.7))
     }
 
     /// Target glyph in the script's preferred font family.
     private var targetGlyph: some View {
         Text(resolvedGlyph)
             .font(.system(size: 12, weight: .bold, design: targetFontDesign))
-            .foregroundStyle(Color(theme.accentColor))
+            .foregroundStyle(ReadrPalette(theme: theme).iris)
     }
 
     /// Font design for the target glyph — serif for CJK / Cyrillic /

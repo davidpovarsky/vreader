@@ -32,29 +32,31 @@ extension BilingualSetupSheet {
                 engineAvatar
                 VStack(alignment: .leading, spacing: 1) {
                     Text(engineDescriptor.displayTitle)
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(Color(theme.inkColor))
+                        .readrSans(13.5, weight: .semibold)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                     Text(engineDescriptor.displaySubtitle)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Color(theme.subColor))
+                        .readrSans(11.5)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Button(action: onOpenSettings) {
                     Text(Self.engineButtonLabel(aiConfigured: engineDescriptor.configured))
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(engineDescriptor.configured ? Color(theme.inkColor) : Color.white)
+                        .readrSans(11.5, weight: .semibold)
+                        .foregroundStyle(engineDescriptor.configured
+                            ? ReadrPalette(theme: theme).ink
+                            : ReadrPalette(theme: theme).onIris)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 5)
                         .background(
                             Capsule().fill(
                                 engineDescriptor.configured
-                                    ? (theme.isDark
-                                        ? Color.white.opacity(0.08)
-                                        : Color.black.opacity(0.06))
-                                    : Color(theme.accentColor)
+                                    ? ReadrPalette(theme: theme).paper
+                                    : ReadrPalette(theme: theme).iris
                             )
                         )
+                        .frame(minHeight: ReadrDesign.minimumTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("bilingualEngineButton")
@@ -66,24 +68,11 @@ extension BilingualSetupSheet {
     }
 
     private var engineAvatar: some View {
-        Image(systemName: "sparkles")
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(engineDescriptor.configured ? Color.white : Color(theme.subColor))
+        Text(ReadrDesign.aiGlyph)
+            .readrSans(18)
+            .foregroundStyle(engineDescriptor.configured ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).muted)
             .frame(width: 28, height: 28)
-            .background(
-                Circle().fill(
-                    engineDescriptor.configured
-                        ? AnyShapeStyle(LinearGradient(
-                            colors: [
-                                Color(theme.accentColor),
-                                Color(theme.accentColor).opacity(0.67),
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ))
-                        : AnyShapeStyle(Color.black.opacity(0.08))
-                )
-            )
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder
@@ -91,17 +80,15 @@ extension BilingualSetupSheet {
         RoundedRectangle(cornerRadius: 12)
             .strokeBorder(
                 engineDescriptor.configured
-                    ? Color(theme.ruleColor)
-                    : Color(theme.accentColor).opacity(0.33),
+                    ? ReadrPalette(theme: theme).line
+                    : ReadrPalette(theme: theme).iris.opacity(0.33),
                 lineWidth: 0.5
             )
             .background(
                 RoundedRectangle(cornerRadius: 12).fill(
                     engineDescriptor.configured
-                        ? (theme.isDark
-                            ? Color.white.opacity(0.04)
-                            : Color.white)
-                        : Color(theme.accentColor).opacity(0.06)
+                        ? ReadrPalette(theme: theme).paper
+                        : ReadrPalette(theme: theme).iris.opacity(0.06)
                 )
             )
     }
@@ -117,9 +104,9 @@ struct BilingualSectionLabel: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: 10.5, weight: .semibold))
+            .readrSans(11, weight: .semibold, relativeTo: .caption)
             .tracking(1.5)
-            .foregroundStyle(Color(theme.subColor))
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
     }
 }
 
@@ -129,6 +116,7 @@ struct BilingualSectionLabel: View {
 /// design's `BilingualPreview` row. Strings mirror the JSX bundle's
 /// sample so the SwiftUI preview matches the documented visual.
 struct BilingualSetupPreview: View {
+    @ScaledMetric(relativeTo: .body) private var translatedFontSize: CGFloat = 13
 
     let theme: ReaderThemeV2
     let languageKey: String
@@ -158,16 +146,17 @@ struct BilingualSetupPreview: View {
         let sample = Self.translations[resolved.key] ?? Self.translations["Chinese"] ?? ""
         VStack(alignment: .leading, spacing: 8) {
             Text(Self.englishSource)
-                .font(.system(size: 14, design: .serif))
-                .foregroundStyle(Color(theme.inkColor))
-                .lineSpacing(2)
+                .readrSerif(14)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
+                .lineSpacing(6)
             HStack(spacing: 0) {
                 Rectangle()
-                    .fill(Color(theme.accentColor).opacity(0.55))
+                    .fill(ReadrPalette(theme: theme).iris.opacity(0.55))
                     .frame(width: 2)
                 Text(sample)
-                    .font(.system(size: 13, design: resolved.script == .latin ? .default : .serif))
-                    .foregroundStyle(Color(theme.subColor))
+                    .font(.system(size: translatedFontSize,
+                                  design: resolved.script == .latin ? .default : .serif))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .lineSpacing(3)
                     .multilineTextAlignment(resolved.script == .rtl ? .trailing : .leading)
                     .environment(\.layoutDirection, resolved.script == .rtl ? .rightToLeft : .leftToRight)
@@ -178,10 +167,10 @@ struct BilingualSetupPreview: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(theme.isDark ? Color.white.opacity(0.04) : Color.white)
+                .fill(ReadrPalette(theme: theme).paper)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(Color(theme.ruleColor), lineWidth: 0.5)
+                        .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 0.5)
                 )
         )
         .accessibilityIdentifier("bilingualSetupPreview")

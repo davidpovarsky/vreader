@@ -19,14 +19,14 @@ struct BilingualPillButtonStyle: ButtonStyle {
             .background(
                 Capsule().fill(
                     configuration.isPressed
-                        ? Color(theme.accentColor).opacity(0.20)
+                        ? ReadrPalette(theme: theme).iris.opacity(0.20)
                         : Color.clear
                 )
             )
             .overlay(
                 Capsule().strokeBorder(
                     configuration.isPressed
-                        ? Color(theme.accentColor).opacity(0.33)
+                        ? ReadrPalette(theme: theme).iris.opacity(0.33)
                         : Color.clear,
                     lineWidth: 2
                 )

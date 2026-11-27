@@ -61,7 +61,7 @@ extension AIProviderListView {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(profile.name)
-                            .font(ReadrDesign.serif(17, weight: .semibold, relativeTo: .headline))
+                            .readrSerif(17, weight: .semibold, relativeTo: .headline)
                             .foregroundStyle(ReadrDesign.ink)
                         Text(profile.kind.displayName)
                             .font(.caption)

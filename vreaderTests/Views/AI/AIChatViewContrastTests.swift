@@ -2,15 +2,16 @@
 // placeholder (Bug #310 / GH #1414). Both previously used the system
 // `.secondary` ShapeStyle, which over the cream AI sheet (`#fcf8f0`) resolves
 // to ~1.07:1 (near-white) in Dark Mode — barely visible. The fix routes them to
-// the designed `ReaderThemeV2.sub` token (cream-aware, fixed, not appearance-
-// driven) via the testable `AIChatView.secondaryContentColor(for:)` seam — the
-// same restore-to-designed-token fix as the sibling Bug #285/#297/#300.
+// the explicit reader presentation palette via the testable
+// `AIChatView.secondaryContentColor(for:)` seam. The Readr adaptation keeps the
+// same AA requirement and measures the actual palette canvas, including Sepia.
 //
 // @coordinates-with: vreader/Views/AI/AIChatView.swift,
 //   vreader/Views/Reader/ReaderSheetChrome.swift, vreader/Models/ReaderThemeV2.swift
 
 import Testing
 import Foundation
+import SwiftUI
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -51,27 +52,37 @@ struct AIChatViewContrastTests {
     private static let lightThemes: [ReaderThemeV2] = [.paper, .sepia]
 
     /// The empty-state (icon + headline) and input placeholder resolve to the
-    /// theme `sub` token — NOT the system appearance-aware `.secondary` that
+    /// Readr muted token — NOT the system appearance-aware `.secondary` that
     /// rendered near-invisible over cream in Dark Mode (the bug).
-    @Test func secondaryContentResolvesSubToken_notSystemSecondary() {
+    @Test func secondaryContentResolvesReadrMutedToken_notSystemSecondary() {
         for theme in ReaderThemeV2.allCases {
             let color = AIChatView.secondaryContentColor(for: theme)
-            #expect(color == theme.subColor, "\(theme) AI-chat secondary must be the theme sub token")
+            #expect(color == UIColor(ReadrPalette(theme: theme).muted), "\(theme) AI-chat secondary must be the Readr muted token")
             #expect(color != UIColor.secondaryLabel,
                     "\(theme) AI-chat secondary must not be the system secondaryLabel")
         }
     }
 
-    /// Over the cream AI sheet the secondary content clears WCAG AA in the light
-    /// family (the `sub` token is ink@0.68 after Feature #84) — fixing the
-    /// Dark-Mode ~1.07:1 near-invisible regression.
+    /// The secondary content must still clear WCAG AA on both light-family
+    /// canvases. A palette substitution must never weaken the legibility gate.
     @Test func secondaryContentReadsOverCreamSheet() {
         for theme in Self.lightThemes {
-            let surface = theme.sheetSurfaceColor
+            let surface = UIColor(ReadrPalette(theme: theme).canvas)
             let ratio = contrastRatio(
                 composite(AIChatView.secondaryContentColor(for: theme), over: surface), surface)
             #expect(ratio >= 4.5,
                     "\(theme) AI-chat secondary \(ratio) must clear AA over the cream sheet")
+        }
+    }
+
+    /// Readr's lighter night iris cannot carry white text (2.88:1). All filled
+    /// AI controls use the theme's contrasting onIris foreground instead.
+    @Test func filledAIControlsKeepAAContrastAcrossReaderThemes() {
+        for theme in ReaderThemeV2.allCases {
+            let palette = ReadrPalette(theme: theme)
+            let ratio = contrastRatio(UIColor(palette.onIris), UIColor(palette.iris))
+            #expect(ratio >= 4.5,
+                    "\(theme) filled AI control text \(ratio) must clear WCAG AA")
         }
     }
 
@@ -86,7 +97,7 @@ struct AIChatViewContrastTests {
         #expect(theme == .paper, "general chat must pin the Paper identity")
         #expect(theme.isDark == false, "general chat surface must be light-family (cream), not system-dark")
         // and the empty-state/placeholder secondary content clears AA on it
-        let surface = theme.sheetSurfaceColor
+        let surface = UIColor(ReadrPalette(theme: theme).canvas)
         let ratio = contrastRatio(
             composite(AIChatView.secondaryContentColor(for: theme), over: surface), surface)
         #expect(ratio >= 4.5,

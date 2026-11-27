@@ -35,10 +35,10 @@ struct DiagnosticsChip: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Text(label)
-                    .font(ReadrDesign.sans(12.5, weight: .semibold))
+                    .readrSans(12.5, weight: .semibold)
                 if let count {
                     Text("\(count)")
-                        .font(ReadrDesign.sans(12.5, weight: .medium))
+                        .readrSans(12.5, weight: .medium)
                         .opacity(0.55)
                 }
             }

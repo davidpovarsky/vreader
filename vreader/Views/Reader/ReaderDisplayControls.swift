@@ -22,16 +22,18 @@ import UIKit
 // MARK: - Toggle
 
 /// A `ToggleStyle` whose OFF track uses the theme's `controlTrack` token (the
-/// ON track keeps the accent). The knob is the standard white pill. Visual is
+/// ON track uses Readr ink). The knob contrasts with either track. Visual is
 /// custom because UIKit exposes no OFF-track color; accessibility is delegated
 /// back to a real `Toggle` so the switch semantics (and XCUITest toggling)
 /// are unchanged.
 struct ControlTrackToggleStyle: ToggleStyle {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let theme: ReaderThemeV2
 
     /// Honors `.disabled(...)` at the call site — a non-interactive toggle must
     /// not flip on tap.
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.layoutDirection) private var layoutDirection
 
     // Standard iOS switch metrics; the switch column gets a 44pt-tall hit area.
     private let trackWidth: CGFloat = 51
@@ -45,14 +47,15 @@ struct ControlTrackToggleStyle: ToggleStyle {
             Spacer(minLength: 8)
             ZStack {
                 Capsule()
-                    .fill(Color(configuration.isOn ? theme.accentColor : theme.controlTrack))
+                    .fill(configuration.isOn ? palette.ink : Color(theme.controlTrack))
                     .frame(width: trackWidth, height: trackHeight)
                 Circle()
-                    .fill(.white)
+                    .fill(configuration.isOn && theme.isDark ? palette.paper : Color.white)
                     .shadow(color: .black.opacity(0.18), radius: 1, x: 0, y: 1)
                     .frame(width: knobDiameter, height: knobDiameter)
-                    .offset(x: configuration.isOn ? (trackWidth - knobDiameter) / 2 - 2
+                    .offset(x: (configuration.isOn ? (trackWidth - knobDiameter) / 2 - 2
                                                    : -(trackWidth - knobDiameter) / 2 + 2)
+                            * (layoutDirection == .rightToLeft ? -1 : 1))
             }
             .frame(minHeight: minHitTarget)
             .animation(.easeInOut(duration: 0.18), value: configuration.isOn)
@@ -71,8 +74,7 @@ struct ControlTrackToggleStyle: ToggleStyle {
 // MARK: - Segmented control
 
 /// A segmented control whose unselected trough uses `controlTrack` and whose
-/// selected pill stays the design's elevated light pill (`#fffdf7` light /
-/// `#3a3530` dark — per `control-track-token.md`, no new token). Wraps a real
+/// selected pill uses Readr's elevated surface. Wraps a real
 /// `UISegmentedControl`, so native per-segment accessibility is preserved.
 struct ThemedSegmentedPicker<Value: Hashable>: UIViewRepresentable {
     /// Segment titles in render order, paired with the value each selects.
@@ -93,13 +95,9 @@ struct ThemedSegmentedPicker<Value: Hashable>: UIViewRepresentable {
     /// representable does not pick up automatically.
     @Environment(\.isEnabled) private var isEnabled
 
-    /// Selected-pill fill — the design's elevated light pill. Not a token: the
-    /// design explicitly keeps the existing elevated pill (it reads by floating
-    /// on the darker `controlTrack` trough, not by its own color shift).
+    /// Readr's elevated selected surface; inactive-track contrast is retained.
     private var selectedPill: UIColor {
-        theme.isDark
-            ? UIColor(red: 0x3a / 255, green: 0x35 / 255, blue: 0x30 / 255, alpha: 1)
-            : UIColor(red: 0xff / 255, green: 0xfd / 255, blue: 0xf7 / 255, alpha: 1)
+        UIColor(ReadrPalette(theme: theme).elevated)
     }
 
     func makeUIView(context: Context) -> UISegmentedControl {
@@ -154,9 +152,12 @@ struct ThemedSegmentedPicker<Value: Hashable>: UIViewRepresentable {
     private func applyColors(to control: UISegmentedControl) {
         control.backgroundColor = theme.controlTrack
         control.selectedSegmentTintColor = selectedPill
-        control.setTitleTextAttributes([.foregroundColor: theme.inkColor], for: .normal)
+        let ink = UIColor(ReadrPalette(theme: theme).ink)
+        let font = UIFontMetrics(forTextStyle: .subheadline)
+            .scaledFont(for: .systemFont(ofSize: 13))
+        control.setTitleTextAttributes([.foregroundColor: ink, .font: font], for: .normal)
         control.setTitleTextAttributes(
-            [.foregroundColor: theme.inkColor], for: .selected
+            [.foregroundColor: ink, .font: font], for: .selected
         )
     }
 

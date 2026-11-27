@@ -2,10 +2,9 @@
 // custom header row. Extracted from `AIReaderPanel` to keep that file
 // under the ~300-line guideline.
 //
-// Mirrors the design `AISheet`'s header (`vreader-panels.jsx`): a
-// sparkle accent-gradient avatar, the "AI Assistant" / "with this
-// book's context" titles, the feature-#50 in-reader provider picker,
-// and a close button.
+// Readr presentation: a quiet iris star, caption heading, and Done.
+// VReader's provider picker stays visible on its own row so long
+// provider names and larger text never displace the dismissal action.
 //
 // @coordinates-with: AIReaderPanel.swift, AIProviderPicker.swift,
 //   ReaderThemeV2.swift,
@@ -24,10 +23,13 @@ struct AIReaderPanelHeader: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            sparkleAvatar
-            titles
-            Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                sparkleAvatar
+                titles
+                Spacer(minLength: 8)
+                closeButton
+            }
             // Feature #50 WI-7: in-reader provider picker — preserved
             // through the WI-10 re-skin so the user can still flip the
             // active provider without leaving the reader. Persists to
@@ -35,65 +37,49 @@ struct AIReaderPanelHeader: View {
             // AIService call picks the new provider up via
             // resolveProvider.
             AIProviderPicker(viewModel: providerPickerViewModel)
-            closeButton
+                .readrSans(12, weight: .medium, relativeTo: .caption)
+                .tint(ReadrPalette(theme: theme).iris)
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 14)
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
         .padding(.bottom, 4)
     }
 
     // MARK: - Parts
 
-    /// The design's accent-gradient sparkle disc.
+    /// Readr's unboxed AI mark.
     private var sparkleAvatar: some View {
-        Circle()
-            .fill(
-                LinearGradient(
-                    colors: [
-                        Color(theme.accentColor),
-                        Color(theme.accentColor).opacity(0.67),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .frame(width: 28, height: 28)
-            .overlay(
-                Image(systemName: "sparkles")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-            )
+        Text(ReadrDesign.aiGlyph)
+            .font(.system(size: 18))
+            .foregroundStyle(ReadrPalette(theme: theme).iris)
+            .frame(width: 22)
+            .accessibilityHidden(true)
     }
 
     /// The "AI Assistant" + "with this book's context" title stack.
     private var titles: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("AI Assistant")
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 17)))
-                .fontWeight(.semibold)
-                .foregroundStyle(Color(theme.inkColor))
+                .readrSans(12, weight: .semibold, relativeTo: .caption)
+                .textCase(.uppercase)
+                .tracking(1.5)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text("with this book's context")
-                .font(.system(size: 11))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(11)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
     }
 
-    /// The circular close button — the design `AISheet`'s dismiss
-    /// affordance.
+    /// Text dismissal with a full touch target, preserving its stable identifier.
     private var closeButton: some View {
         Button(action: onDismiss) {
-            Image(systemName: "xmark")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(theme.subColor))
-                .frame(width: 28, height: 28)
-                .background(
-                    Circle().fill(
-                        theme.isDark
-                            ? Color.white.opacity(0.08)
-                            : Color.black.opacity(0.06)
-                    )
-                )
+            Text("Done")
+                .readrSans(13, weight: .semibold)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Close")
         .accessibilityIdentifier("aiPanelDoneButton")
     }

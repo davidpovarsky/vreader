@@ -19,18 +19,21 @@ struct AddNoteSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 if !selectedText.isEmpty {
                     Text("\"\(selectedText.prefix(200))\"")
-                        .font(.subheadline)
+                        .readrSerif(15, relativeTo: .subheadline)
                         .italic()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                         .lineLimit(4)
                         .padding(.horizontal)
                         .padding(.top, 8)
                 }
 
                 TextEditor(text: $noteText)
+                    .scrollContentBackground(.hidden)
+                    .readrSans(16)
                     .padding(.horizontal, 12)
                     .accessibilityIdentifier("addNoteTextEditor")
             }
+            .modifier(ReadrFormStyle())
             .navigationTitle("Add Note")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -32,15 +32,15 @@ struct BilingualRetranslateBanner: View {
             ProgressView()
                 .progressViewStyle(.circular)
                 .controlSize(.mini)
-                .tint(Color(theme.accentColor))
+                .tint(ReadrPalette(theme: theme).iris)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Re-translating in \(language)\u{2026}")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSans(12.5, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .lineLimit(1)
                 Text(Self.detail(previousLanguage: previousLanguage))
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(10.5)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -49,13 +49,11 @@ struct BilingualRetranslateBanner: View {
         .padding(.vertical, 9)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(theme.isDark
-                    ? Color(red: 0.165, green: 0.153, blue: 0.141).opacity(0.96)
-                    : Color(red: 0.988, green: 0.973, blue: 0.941).opacity(0.96))
+                .fill(ReadrPalette(theme: theme).paper)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(Color(theme.accentColor).opacity(0.27), lineWidth: 0.5)
+                .strokeBorder(ReadrPalette(theme: theme).iris.opacity(0.27), lineWidth: 0.5)
         )
         .shadow(color: Color.black.opacity(0.16), radius: 10, y: 6)
         .padding(.horizontal, 14)

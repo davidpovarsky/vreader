@@ -20,7 +20,7 @@ struct MCPServerListView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(profile.name)
-                                    .font(ReadrDesign.sans(15, weight: .medium))
+                                    .readrSans(15, weight: .medium)
                                 Text(profile.endpointURL.absoluteString)
                                     .font(.caption2)
                                     .foregroundStyle(ReadrDesign.muted)

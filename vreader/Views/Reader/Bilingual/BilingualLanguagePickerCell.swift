@@ -43,14 +43,15 @@ struct BilingualLanguagePickerCell: View {
             HStack(spacing: 8) {
                 glyphChip
                 Text(language.key)
-                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
-                    .foregroundStyle(Color(theme.inkColor))
-                    .lineLimit(1)
+                    .readrSans(12.5, weight: isSelected ? .semibold : .medium)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    .lineLimit(2)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 10)
+            .frame(minHeight: ReadrDesign.minimumTarget)
             .background(cellBackground)
             .contentShape(Rectangle())
             .overlay(alignment: .topTrailing) {
@@ -73,11 +74,11 @@ struct BilingualLanguagePickerCell: View {
             .frame(width: 15, height: 15)
             .overlay(
                 Image(systemName: "checkmark")
-                    .font(.system(size: 7, weight: .heavy))
+                    .readrSans(7, weight: .heavy)
                     .foregroundStyle(.white)
             )
             .overlay(
-                Circle().strokeBorder(Color(theme.sheetSurfaceColor), lineWidth: 2)
+                Circle().strokeBorder(ReadrPalette(theme: theme).canvas, lineWidth: 2)
             )
             .offset(x: 4, y: -4)
     }
@@ -87,33 +88,31 @@ struct BilingualLanguagePickerCell: View {
     private var glyphChip: some View {
         Text(language.glyph)
             .font(.system(size: glyphFontSize, weight: .bold, design: glyphFontDesign))
-            .foregroundStyle(isSelected ? Color.white : Color(theme.inkColor))
+            .foregroundStyle(isSelected
+                ? ReadrPalette(theme: theme).onIris
+                : ReadrPalette(theme: theme).ink)
             .frame(width: 22, height: 22)
             .background(
                 RoundedRectangle(cornerRadius: 6).fill(
                     isSelected
-                        ? Color(theme.accentColor)
-                        : (theme.isDark
-                            ? Color.white.opacity(0.08)
-                            : Color.black.opacity(0.06))
+                        ? ReadrPalette(theme: theme).iris
+                        : ReadrPalette(theme: theme).canvas
                 )
             )
     }
 
     @ViewBuilder
     private var cellBackground: some View {
-        let accent = Color(theme.accentColor)
-        let outline = Color(theme.ruleColor)
-        RoundedRectangle(cornerRadius: 12)
+        let accent = ReadrPalette(theme: theme).iris
+        let outline = ReadrPalette(theme: theme).line
+        RoundedRectangle(cornerRadius: ReadrDesign.controlRadius)
             .fill(
                 isSelected
                     ? accent.opacity(theme.isDark ? 0.15 : 0.08)
-                    : (theme.isDark
-                        ? Color.white.opacity(0.04)
-                        : Color.white)
+                    : ReadrPalette(theme: theme).paper
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: ReadrDesign.controlRadius)
                     .strokeBorder(
                         isSelected ? accent : outline,
                         lineWidth: isSelected ? 1.5 : 0.5

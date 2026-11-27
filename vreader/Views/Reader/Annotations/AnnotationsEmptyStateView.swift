@@ -87,13 +87,13 @@ struct AnnotationsEmptyStateView: View {
                 .accessibilityHidden(true)
 
             Text(title)
-                .font(ReadrDesign.serif(18))
+                .readrSerif(18)
                 .fontWeight(.semibold)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .multilineTextAlignment(.center)
 
             Text(body_)
-                .font(ReadrDesign.sans(13, relativeTo: .callout))
+                .readrSans(13, relativeTo: .callout)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)

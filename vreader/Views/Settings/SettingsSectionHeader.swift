@@ -35,7 +35,7 @@ struct SettingsSectionHeader: View {
 
     var body: some View {
         Text(title)
-            .font(ReadrDesign.sans(11, weight: .semibold, relativeTo: .caption))
+            .readrSans(11, weight: .semibold, relativeTo: .caption)
             .textCase(.uppercase)
             .foregroundStyle(Color(Self.color(for: theme)))
     }

@@ -32,6 +32,38 @@ VReader is an iOS e-book reader built with SwiftUI + SwiftData. It supports TXT,
 
 ## Layers
 
+### Readr interface branch (`chatgpt/readr-interface`, 2026-11-27)
+
+The interface preview adopts Readr's Marginalia language while retaining the
+existing VReader application and every reader/service/persistence contract.
+The pinned reference and component inventory are in
+[`readr-ui/DESIGN_CATALOG.md`](readr-ui/DESIGN_CATALOG.md); the capability and
+action audit is in [`readr-ui/PRESERVATION_MATRIX.md`](readr-ui/PRESERVATION_MATRIX.md).
+
+- `Views/Shared/ReadrDesign.swift` owns adaptive library/form colors and quiet
+  button/form treatments. `ReadrTypographyStyle.swift` applies system serif/sans
+  fonts at the catalog's base sizes through environment-aware `@ScaledMetric`.
+- `Views/Shared/ReadrPalette.swift` adapts the five existing `ReaderThemeV2`
+  choices to interface chrome. It does not change the reader's page colors,
+  fonts, settings storage, engine preference mappings or theme raw values.
+- `LibraryCardTokens` keeps its public names and supplies the shared Readr
+  values. The grid adapts its column count to available width. Wide windows
+  add `ReadrLibrarySidebar`, which delegates to the existing source/filter
+  state and callbacks; compact windows retain the existing source menu and
+  all toolbar actions. Native list swipe and context menus are retained.
+- Reader chrome, shared sheets, annotations, search, AI, translation, settings,
+  catalog and backup presentation use the same language. Existing callbacks,
+  action identifiers, notification routing and data owners remain in place.
+- `readr-interface-validation.yml` builds the complete production app and
+  exercises existing regression suites plus `ReadrInterfaceSmokeTests` on
+  isolated iPhone/iPad simulators. Source inspection is not runtime proof;
+  current evidence and environment blockers are tracked in
+  [`readr-ui/VALIDATION.md`](readr-ui/VALIDATION.md).
+
+Older visual-identity-v2 descriptions below document the retained components
+and contracts; this section and the Readr catalog supersede their appearance
+values on this preview branch.
+
 ### 1. App Layer (`vreader/App/`)
 
 - `VReaderApp.swift` — SwiftData `ModelContainer` init (SchemaV10), migration plan (V1→…→V9→V10, all lightweight; V9→V10 adds the additive `Book.sourceCanonicalKey: String?` for feature #108's converted-Kindle cross-platform identity). Also runs the feature #109 one-shot `LocatorKeyBackfillMigration` synchronously at launch (flag-gated; recomputes derived locator keys under NFC canonicalization + repairs non-finite locators — a launch backfill, NOT a migration stage, since the transform changes no entity shape). Plus test seeding, error handling. Injects the live `PersistenceActor` into the SwiftUI environment via `\.persistenceActor` so settings sub-screens can construct backup providers without rewriting every parent's signature. Adopts `@UIApplicationDelegateAdaptor(VReaderAppDelegate.self)` for background-URLSession completion-handler delivery (feature #47).

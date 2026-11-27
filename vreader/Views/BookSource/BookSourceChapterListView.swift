@@ -28,7 +28,7 @@ struct BookSourceChapterListView: View {
             } else if let error = errorMessage {
                 VStack {
                     Text(error)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                     Button("Retry") { loadChapters() }
                 }
             } else {
@@ -46,6 +46,7 @@ struct BookSourceChapterListView: View {
                 }
             }
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle(bookName)
         .task { loadChapters() }
     }

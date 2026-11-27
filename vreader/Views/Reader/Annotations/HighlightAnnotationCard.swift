@@ -168,7 +168,7 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
     @ViewBuilder
     private var passage: some View {
         Text("\u{201C}\(highlight.selectedText)\u{201D}")
-            .font(ReadrDesign.serif(14.5))
+            .readrSerif(14.5)
             .foregroundStyle(ReadrPalette(theme: theme).ink)
             .lineSpacing(6)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,11 +182,11 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
     private func noteBlock(_ note: String) -> some View {
         HStack(alignment: .top, spacing: 6) {
             Text(ReadrDesign.noteGlyph)
-                .font(ReadrDesign.sans(11, relativeTo: .caption))
+                .readrSans(11, relativeTo: .caption)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .padding(.top, 2)
             Text(note)
-                .font(ReadrDesign.sans(12.5, relativeTo: .callout))
+                .readrSans(12.5, relativeTo: .callout)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .lineSpacing(4)
         }

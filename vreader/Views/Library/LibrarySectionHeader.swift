@@ -30,9 +30,7 @@ struct LibrarySectionHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text("All books")
-                .font(LibraryCardTokens.serifTitleFont(
-                    size: LibraryCardTokens.sectionHeaderFontSize
-                ))
+                .readrLibraryTitle(LibraryCardTokens.sectionHeaderFontSize)
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
                 .accessibilityAddTraits(.isHeader)

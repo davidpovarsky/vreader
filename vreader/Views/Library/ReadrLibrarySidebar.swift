@@ -20,7 +20,7 @@ struct ReadrLibrarySidebar: View {
                 Image(systemName: "book.closed")
                     .font(.system(size: 18, weight: .light))
                 Text("VReader")
-                    .font(ReadrDesign.serif(20, weight: .semibold, relativeTo: .title3))
+                    .readrSerif(20, weight: .semibold, relativeTo: .title3)
             }
             .foregroundStyle(ReadrDesign.ink)
             .padding(.horizontal, 24)
@@ -71,8 +71,8 @@ struct ReadrLibrarySidebar: View {
                 if isAIAvailable {
                     Button(action: onAI) {
                         HStack(spacing: 10) {
-                            Text(ReadrDesign.aiGlyph).font(ReadrDesign.serif(19))
-                            Text("AI Chat").font(ReadrDesign.sans(13, weight: .medium))
+                            Text(ReadrDesign.aiGlyph).readrSerif(19)
+                            Text("AI Chat").readrSans(13, weight: .medium)
                             Spacer(minLength: 0)
                         }
                         .foregroundStyle(ReadrDesign.iris)
@@ -95,7 +95,7 @@ struct ReadrLibrarySidebar: View {
 
     private func section(_ title: String) -> some View {
         Text(title.uppercased())
-            .font(ReadrDesign.sans(10, weight: .semibold, relativeTo: .caption2))
+            .readrSans(10, weight: .semibold, relativeTo: .caption2)
             .tracking(1.3)
             .foregroundStyle(ReadrDesign.muted)
             .padding(.horizontal, 12)
@@ -115,7 +115,7 @@ struct ReadrLibrarySidebar: View {
                 Spacer(minLength: 0)
                 if let count { Text(count.formatted()).monospacedDigit() }
             }
-            .font(ReadrDesign.sans(13, weight: selected ? .semibold : .regular))
+            .readrSans(13, weight: selected ? .semibold : .regular)
             .foregroundStyle(selected ? ReadrDesign.ink : ReadrDesign.muted)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)

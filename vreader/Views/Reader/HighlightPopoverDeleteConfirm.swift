@@ -6,8 +6,7 @@
 // `HighlightActionCardSubviews.swift` to keep both files under the ~300-line
 // guideline.
 //
-// Layout pinned to `dev-docs/designs/vreader-fidelity-v1/project/
-// vreader-highlight-popover.jsx` (`HPDeleteConfirm`).
+// Uses Readr typography and rule weights; destructive semantics are retained.
 //
 // @coordinates-with: HighlightActionCardView.swift, HighlightActionCardSubviews.swift,
 //   HighlightPopoverAction.swift, ReaderThemeV2.swift
@@ -18,6 +17,7 @@ import UIKit
 
 /// Inline delete-confirmation — replaces the color + action rows.
 struct HighlightPopoverDeleteConfirm: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let theme: ReaderThemeV2
     let onAction: (HighlightPopoverAction) -> Void
 
@@ -30,12 +30,12 @@ struct HighlightPopoverDeleteConfirm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Delete this highlight?")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(Color(theme.inkColor))
+                .readrSans(13, weight: .medium, relativeTo: .callout)
+                .foregroundColor(palette.ink)
                 .padding(.bottom, 4)
             Text("The color, the note, and the underline come off the page. Can't be undone.")
-                .font(.system(size: 11.5))
-                .foregroundColor(Color(theme.subColor))
+                .readrSans(11.5, relativeTo: .caption)
+                .foregroundColor(palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 10)
             HStack(spacing: 8) {
@@ -43,13 +43,14 @@ struct HighlightPopoverDeleteConfirm: View {
                     onAction(.cancelEdit)
                 } label: {
                     Text("Cancel")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(Color(theme.inkColor))
+                        .readrSans(13, weight: .medium, relativeTo: .callout)
+                        .foregroundColor(palette.ink)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
+                        .frame(minHeight: 44)
                         .overlay(
                             RoundedRectangle(cornerRadius: 8)
-                                .stroke(Color(theme.ruleColor), lineWidth: 0.5)
+                                .stroke(palette.line, lineWidth: 1)
                         )
                         .contentShape(Rectangle())
                 }
@@ -59,10 +60,11 @@ struct HighlightPopoverDeleteConfirm: View {
                     onAction(.confirmDelete)
                 } label: {
                     Text("Delete")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
+                        .readrSans(13, weight: .semibold, relativeTo: .callout)
+                        .foregroundColor(theme.isDark ? palette.paper : .white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
+                        .frame(minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 8).fill(dangerColor))
                         .contentShape(Rectangle())
                 }
@@ -73,8 +75,8 @@ struct HighlightPopoverDeleteConfirm: View {
         .padding(EdgeInsets(top: 12, leading: 14, bottom: 14, trailing: 14))
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(Color(theme.ruleColor))
-                .frame(height: 0.5)
+                .fill(palette.line)
+                .frame(height: 1)
         }
     }
 }

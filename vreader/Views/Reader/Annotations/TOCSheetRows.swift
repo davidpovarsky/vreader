@@ -89,12 +89,12 @@ struct TOCContentsRow: View {
         Button(action: onTap) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text("\(chapterOrdinal)")
-                    .font(ReadrDesign.sans(11, relativeTo: .caption))
+                    .readrSans(11, relativeTo: .caption)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .frame(width: 24, alignment: .trailing)
 
                 titleText(style: style)
-                    .font(ReadrDesign.serif(14.5))
+                    .readrSerif(14.5)
                     .fontWeight(style.titleWeight)
                     .foregroundStyle(Color(style.titleColor))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -208,7 +208,7 @@ struct TOCBookmarkRow: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(preview)
-                            .font(ReadrDesign.serif(14))
+                            .readrSerif(14)
                             .italic()
                             .foregroundStyle(ReadrPalette(theme: theme).ink)
                             .lineLimit(1)

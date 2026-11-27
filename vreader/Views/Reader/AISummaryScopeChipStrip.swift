@@ -20,6 +20,8 @@ import SwiftUI
 /// The AI Summarize tab's scope chip strip — the design's pill row.
 struct AISummaryScopeChipStrip: View {
 
+    @Environment(\.layoutDirection) private var layoutDirection
+
     /// The scopes to render, in chip-strip order.
     let scopes: [SummaryScope]
 
@@ -39,11 +41,10 @@ struct AISummaryScopeChipStrip: View {
     }
 
     var body: some View {
-        HStack(spacing: 6) {
+        ReTranslateFlowLayout(spacing: 6, layoutDirection: layoutDirection) {
             ForEach(scopes, id: \.self) { scope in
                 chip(for: scope)
             }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 18)
         .padding(.top, 12)
@@ -57,19 +58,20 @@ struct AISummaryScopeChipStrip: View {
         let isActive = scope == activeScope
         Button { onSelect(scope) } label: {
             Text(scope.displayName)
-                .font(.system(size: 12, weight: .medium))
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .foregroundStyle(isActive ? Color.white : Color(theme.inkColor))
+                .readrSans(12, weight: .medium)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(isActive ? ReadrPalette(theme: theme).onIris : ReadrPalette(theme: theme).ink)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(
                     Capsule().fill(
                         isActive
-                            ? Color(theme.accentColor)
+                            ? ReadrPalette(theme: theme).iris
                             : Color(inactiveChipFill)
                     )
                 )
+                .frame(minHeight: ReadrDesign.minimumTarget)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(Self.chipIdentifier(scope))

@@ -22,6 +22,8 @@ import SwiftUI
 /// The Summarize tab's language-list popover — design `LangPopover`.
 struct AISummaryLangPopover: View {
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// The currently-selected language (its cell renders accent-tinted).
     let selectedLanguage: BilingualLanguage
 
@@ -44,12 +46,15 @@ struct AISummaryLangPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            LazyVGrid(columns: columns, spacing: 7) {
-                ForEach(BilingualLanguage.all, id: \.self) { language in
-                    cell(for: language)
+            ScrollView {
+                LazyVGrid(columns: dynamicTypeSize.isAccessibilitySize ? [GridItem(.flexible())] : columns, spacing: 7) {
+                    ForEach(BilingualLanguage.all, id: \.self) { language in
+                        cell(for: language)
+                    }
                 }
+                .padding(10)
             }
-            .padding(10)
+            .frame(maxHeight: 320)
             footer
         }
         .background(
@@ -57,7 +62,7 @@ struct AISummaryLangPopover: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(Color(theme.ruleColor), lineWidth: 0.5)
+                .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 0.5)
         )
         .frame(maxWidth: 290)
         .accessibilityIdentifier("summaryLangPopover")
@@ -69,11 +74,11 @@ struct AISummaryLangPopover: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Summary language")
-                .font(.system(size: 13.5, weight: .semibold))
-                .foregroundStyle(Color(theme.inkColor))
+                .readrSerif(17, weight: .semibold, relativeTo: .headline)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text("The summary is written in this language.")
-                .font(.system(size: 11.5))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(11.5)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
         .padding(.horizontal, 12)
         .padding(.top, 12)
@@ -84,11 +89,11 @@ struct AISummaryLangPopover: View {
     private var footer: some View {
         HStack(alignment: .top, spacing: 6) {
             Image(systemName: "globe")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(11, weight: .semibold)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
             Text("Translation uses your configured AI provider. Long summaries may take a few seconds.")
-                .font(.system(size: 11))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(11)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 12)
@@ -109,25 +114,26 @@ struct AISummaryLangPopover: View {
                     size: 20,
                     corner: 5,
                     background: isActive
-                        ? Color(theme.accentColor)
+                        ? ReadrPalette(theme: theme).iris
                         : Color(neutralGlyphFill),
-                    foreground: isActive ? .white : Color(theme.inkColor)
+                    foreground: isActive ? ReadrPalette(theme: theme).onIris : ReadrPalette(theme: theme).ink
                 )
                 Text(language.key)
-                    .font(.system(size: 12.5, weight: isActive ? .semibold : .medium))
-                    .foregroundStyle(Color(theme.inkColor))
-                    .lineLimit(1)
+                    .readrSans(12.5, weight: isActive ? .semibold : .medium)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    .lineLimit(2)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 8)
+            .frame(minHeight: ReadrDesign.minimumTarget)
             .background(
                 RoundedRectangle(cornerRadius: 10).fill(Color(cellFillColor(isActive: isActive)))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(
-                        isActive ? Color(theme.accentColor) : Color(theme.ruleColor),
+                        isActive ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).line,
                         lineWidth: isActive ? 1.5 : 0.5
                     )
             )
@@ -141,9 +147,7 @@ struct AISummaryLangPopover: View {
 
     /// The popover card background — an opaque panel over the sheet.
     private var cardFillColor: UIColor {
-        theme.isDark
-            ? UIColor(red: 0x24 / 255, green: 0x20 / 255, blue: 0x1d / 255, alpha: 1)
-            : .white
+        UIColor(ReadrPalette(theme: theme).elevated)
     }
 
     /// The neutral glyph-square wash for an inactive cell (design dark
@@ -158,7 +162,7 @@ struct AISummaryLangPopover: View {
     /// (design active `accent14`/`accent26`, inactive `rgba(...,0.02/0.04)`).
     private func cellFillColor(isActive: Bool) -> UIColor {
         if isActive {
-            return theme.accentColor.withAlphaComponent(theme.isDark ? 0.15 : 0.08)
+            return UIColor(ReadrPalette(theme: theme).iris.opacity(theme.isDark ? 0.15 : 0.08))
         }
         return theme.isDark
             ? UIColor.white.withAlphaComponent(0.04)

@@ -1,11 +1,7 @@
 // Purpose: Feature #61 WI-3 — one row of the Book Details sheet's
 // Metadata card: a fixed-width label, a monospaced value, and an
 // optional trailing mini-action (copy the fingerprint / reveal the
-// file location). Pinned to `vreader-book-details.jsx`'s `MetaList`
-// row.
-//
-// The mini-action's tap is wired in WI-4 (fingerprint copy / location
-// reveal); WI-3 ships the rendered control with an inert handler.
+// file location). Readr typography preserves the same row data and actions.
 //
 // @coordinates-with: BookDetailsSheet.swift, ReaderThemeV2.swift,
 //   `dev-docs/designs/vreader-fidelity-v1/project/vreader-book-details.jsx`
@@ -15,6 +11,7 @@ import SwiftUI
 
 /// One metadata row in the reader Book Details sheet.
 struct BookDetailsMetadataRow: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
     /// A metadata row's data — one element of the design's `MetaList`
     /// `rows` array. A value type so `BookDetailsSheet.metadataRows`
@@ -57,20 +54,19 @@ struct BookDetailsMetadataRow: View {
 
     let model: Model
     let theme: ReaderThemeV2
-    /// Invoked when the trailing mini-action is tapped. Wired in WI-4;
-    /// WI-3 passes an inert handler.
+    /// Invoked when the trailing mini-action is tapped.
     let onAccessory: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
             Text(model.label)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(12, weight: .medium, relativeTo: .caption)
+                .foregroundStyle(palette.muted)
                 .frame(width: 96, alignment: .leading)
 
             Text(model.value)
-                .font(.system(size: 13.5, design: .monospaced))
-                .foregroundStyle(Color(theme.inkColor))
+                .readrSans(13.5, relativeTo: .callout).monospaced()
+                .foregroundStyle(palette.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,24 +76,20 @@ struct BookDetailsMetadataRow: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 11)
+        .padding(.vertical, 6)
+        .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("bookDetailsMetadataRow_\(model.label)")
     }
 
-    /// The 26pt rounded mini-button — design `MetaList`'s `miniBtn`.
+    /// A compact accessory glyph with a full 44pt target.
     private func accessoryButton(_ accessory: Model.Accessory) -> some View {
         Button(action: onAccessory) {
             Image(systemName: accessory.systemImage)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color(theme.subColor))
-                .frame(width: 26, height: 26)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.isDark
-                            ? Color.white.opacity(0.06)
-                            : Color.black.opacity(0.05))
-                )
+                .foregroundStyle(palette.muted)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessory.accessibilityLabel)

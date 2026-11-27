@@ -310,7 +310,7 @@ struct AIChatView: View {
                 .frame(height: 60)
 
             Image(systemName: "bubble.left.and.bubble.right")
-                .font(ReadrDesign.sans(40))
+                .readrSans(40)
                 .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
                 .accessibilityHidden(true)
 

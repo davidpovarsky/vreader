@@ -140,11 +140,11 @@ struct SettingsIconRow<Trailing: View>: View {
             iconTile
             VStack(alignment: .leading, spacing: SettingsRowMetrics.titleToDetailSpacing) {
                 Text(title)
-                    .font(ReadrDesign.sans(SettingsRowMetrics.titleFontSize))
+                    .readrSans(SettingsRowMetrics.titleFontSize)
                     .foregroundStyle(resolvedTitleColorForTesting)
                 if let detail {
                     Text(detail)
-                        .font(ReadrDesign.sans(SettingsRowMetrics.detailFontSize))
+                        .readrSans(SettingsRowMetrics.detailFontSize)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
             }
@@ -152,7 +152,7 @@ struct SettingsIconRow<Trailing: View>: View {
             trailing
             if let trailingValue {
                 Text(trailingValue)
-                    .font(ReadrDesign.sans(SettingsRowMetrics.trailingValueFontSize))
+                    .readrSans(SettingsRowMetrics.trailingValueFontSize)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                     // Design `Row`: `marginRight: 4` between the value
                     // and the chevron.
@@ -160,7 +160,7 @@ struct SettingsIconRow<Trailing: View>: View {
             }
             if showsChevron {
                 Image(systemName: "chevron.right")
-                    .font(ReadrDesign.sans(SettingsRowMetrics.chevronSize, weight: .semibold))
+                    .font(.system(size: SettingsRowMetrics.chevronSize, weight: .semibold))
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
         }
@@ -177,7 +177,7 @@ struct SettingsIconRow<Trailing: View>: View {
             .frame(width: SettingsRowMetrics.iconTileSize, height: SettingsRowMetrics.iconTileSize)
             .overlay {
                 icon
-                    .font(ReadrDesign.sans(SettingsRowMetrics.iconGlyphSize, weight: .regular))
+                    .font(.system(size: SettingsRowMetrics.iconGlyphSize, weight: .regular))
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
     }

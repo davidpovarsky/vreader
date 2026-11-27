@@ -103,11 +103,11 @@ struct SettingsToggleRow: View {
             iconTile
             VStack(alignment: .leading, spacing: SettingsToggleRowMetrics.titleToDetailSpacing) {
                 Text(title)
-                    .font(ReadrDesign.sans(SettingsRowMetrics.titleFontSize))
+                    .readrSans(SettingsRowMetrics.titleFontSize)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 if let detail {
                     Text(detail)
-                        .font(ReadrDesign.sans(SettingsRowMetrics.detailFontSize))
+                        .readrSans(SettingsRowMetrics.detailFontSize)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .lineSpacing(SettingsToggleRowMetrics.detailLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
@@ -139,7 +139,7 @@ struct SettingsToggleRow: View {
             .frame(width: SettingsRowMetrics.iconTileSize, height: SettingsRowMetrics.iconTileSize)
             .overlay {
                 icon
-                    .font(ReadrDesign.sans(SettingsRowMetrics.iconGlyphSize, weight: .regular))
+                    .readrSans(SettingsRowMetrics.iconGlyphSize, weight: .regular)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
     }

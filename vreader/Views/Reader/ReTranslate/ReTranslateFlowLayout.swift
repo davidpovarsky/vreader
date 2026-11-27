@@ -17,6 +17,7 @@ import SwiftUI
 /// Minimal flow layout — wraps subviews when they exceed one row's width.
 struct ReTranslateFlowLayout: Layout {
     let spacing: CGFloat
+    var layoutDirection: LayoutDirection = .leftToRight
 
     func sizeThatFits(
         proposal: ProposedViewSize,
@@ -25,11 +26,14 @@ struct ReTranslateFlowLayout: Layout {
     ) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
         var rowWidth: CGFloat = 0
+        var widestRow: CGFloat = 0
         var rowHeight: CGFloat = 0
         var totalHeight: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
-            if rowWidth + size.width > maxWidth {
+            let size = view.sizeThatFits(ProposedViewSize(
+                width: maxWidth.isFinite ? maxWidth : nil, height: nil))
+            if rowWidth + size.width > maxWidth, rowWidth > 0 {
+                widestRow = max(widestRow, rowWidth - spacing)
                 totalHeight += rowHeight + spacing
                 rowWidth = size.width + spacing
                 rowHeight = size.height
@@ -38,7 +42,9 @@ struct ReTranslateFlowLayout: Layout {
                 rowHeight = max(rowHeight, size.height)
             }
         }
-        return CGSize(width: maxWidth, height: totalHeight + rowHeight)
+        widestRow = max(widestRow, max(0, rowWidth - spacing))
+        return CGSize(width: maxWidth.isFinite ? maxWidth : widestRow,
+                      height: totalHeight + rowHeight)
     }
 
     func placeSubviews(
@@ -47,17 +53,20 @@ struct ReTranslateFlowLayout: Layout {
         subviews: Subviews,
         cache: inout ()
     ) {
-        var origin = CGPoint(x: bounds.minX, y: bounds.minY)
+        var x: CGFloat = 0
+        var y = bounds.minY
         var rowHeight: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
-            if origin.x + size.width > bounds.maxX {
-                origin.x = bounds.minX
-                origin.y += rowHeight + spacing
+            let size = view.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+            if x + size.width > bounds.width, x > 0 {
+                x = 0
+                y += rowHeight + spacing
                 rowHeight = 0
             }
-            view.place(at: origin, proposal: ProposedViewSize(size))
-            origin.x += size.width + spacing
+            let originX = layoutDirection == .rightToLeft
+                ? bounds.maxX - x - size.width : bounds.minX + x
+            view.place(at: CGPoint(x: originX, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
             rowHeight = max(rowHeight, size.height)
         }
     }

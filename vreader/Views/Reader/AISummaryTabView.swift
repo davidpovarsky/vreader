@@ -118,13 +118,22 @@ struct AISummaryTabView: View {
             .padding(.horizontal, 18)
             .padding(.top, 11)
             .padding(.bottom, 2)
+            .anchorPreference(key: AISummaryLanguageControlBoundsKey.self, value: .bounds) { $0 }
             stateBody
         }
         // The language popover overlays the control block, anchored under the
         // lang row — matching the artboard's absolutely-positioned `LangPopover`
         // (an iPhone `.popover` would render as a sheet, breaking the design).
         // The overlay body lives in the `+Bilingual` extension.
-        .overlay(alignment: .topLeading) { langPopoverOverlay }
+        .overlayPreferenceValue(AISummaryLanguageControlBoundsKey.self) { anchor in
+            GeometryReader { geometry in
+                let top = anchor.map { geometry[$0].maxY } ?? 0
+                langPopoverOverlay(
+                    topOffset: top + 6,
+                    availableHeight: max(0, geometry.size.height - top - 12)
+                )
+            }
+        }
     }
 
     /// The state-routed body, below the chip strip.

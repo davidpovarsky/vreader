@@ -90,10 +90,10 @@ struct SettingsProfileCard: View {
             glyphTile
             VStack(alignment: .leading, spacing: 2) {
                 Text(Self.headerText)
-                    .font(ReadrDesign.serif(20, weight: .semibold, relativeTo: .title3))
+                    .readrSerif(20, weight: .semibold, relativeTo: .title3)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text(sublineText)
-                    .font(ReadrDesign.sans(12))
+                    .readrSans(12)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             Spacer(minLength: 8)
@@ -124,7 +124,7 @@ struct SettingsProfileCard: View {
     private var statsButton: some View {
         Button(action: onOpenStats) {
             Text("Stats")
-                .font(ReadrDesign.sans(12, weight: .semibold))
+                .readrSans(12, weight: .semibold)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)

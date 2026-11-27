@@ -102,7 +102,7 @@ struct SettingsIconRowTests {
             iconBackground: .blue,
             title: "Book Sources"
         )
-        #expect(row.resolvedTitleColorForTesting == Color(ReaderThemeV2.paper.inkColor))
+        #expect(row.resolvedTitleColorForTesting == ReadrPalette(theme: .paper).ink)
     }
 
     // MARK: - Trailing generic content

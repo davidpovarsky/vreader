@@ -109,8 +109,10 @@ extension BilingualSetupSheet {
         if showsCancelButton {
             Button(action: onCancel) {
                 Text("Cancel")
-                    .font(.system(size: 13.5, weight: .medium))
-                    .foregroundStyle(Color(theme.accentColor))
+                    .readrSans(13.5, weight: .medium)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    .frame(minHeight: ReadrDesign.minimumTarget)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("bilingualSettingsCancel")
@@ -125,15 +127,15 @@ extension BilingualSetupSheet {
         if let title = editBookTitle {
             HStack(spacing: 8) {
                 Image(systemName: "character.bubble")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(12)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                 (Text(title.isEmpty
                         ? "Bilingual mode is on" : "Bilingual mode is on \u{B7} ")
-                    .font(.system(size: 11.5))
+                    .font(.system(size: contextTextSize))
                     + Text(title)
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 11.5)))
+                    .font(.system(size: contextTextSize, design: .serif))
                     .italic())
-                    .foregroundStyle(Color(theme.subColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -151,12 +153,12 @@ extension BilingualSetupSheet {
                 .frame(width: 11, height: 11)
                 .overlay(
                     Image(systemName: "checkmark")
-                        .font(.system(size: 6, weight: .heavy))
+                        .readrSans(6, weight: .heavy)
                         .foregroundStyle(.white)
                 )
             Text("Already translated \u{2014} switching back is instant")
-                .font(.system(size: 10.5))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(10.5)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
         .accessibilityIdentifier("bilingualSettingsCachedCaption")
     }

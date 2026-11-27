@@ -112,7 +112,7 @@ struct StatsTimeWindowBar: View {
         .background(
             Rectangle()
                 .frame(height: 0.5)
-                .foregroundStyle(Color(theme.ruleColor))
+                .foregroundStyle(ReadrPalette(theme: theme).line)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         )
         .accessibilityIdentifier("statsTimeWindowBar")
@@ -125,15 +125,16 @@ struct StatsTimeWindowBar: View {
             onChange(window)
         } label: {
             Text(window.label)
-                .font(.system(size: 12.5, weight: active ? .semibold : .medium))
+                .readrSans(12.5, weight: active ? .semibold : .medium)
                 .foregroundStyle(active
-                    ? Color(theme.paperColor)
-                    : Color(theme.inkColor))
+                    ? ReadrPalette(theme: theme).paper
+                    : ReadrPalette(theme: theme).ink)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
+                .frame(minHeight: ReadrDesign.minimumTarget)
                 .background(
                     Capsule()
-                        .fill(active ? Color(theme.inkColor) : .clear)
+                        .fill(active ? ReadrPalette(theme: theme).ink : .clear)
                 )
         }
         .buttonStyle(.plain)
@@ -154,28 +155,30 @@ struct StatsTimeWindowBar: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 11, weight: .medium))
+                    .readrSans(11, weight: .medium)
                     .foregroundStyle(active
-                        ? Color(theme.paperColor)
-                        : Color(theme.subColor))
+                        ? ReadrPalette(theme: theme).paper
+                        : ReadrPalette(theme: theme).muted)
                 Text("Custom")
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .readrSans(12.5, weight: .semibold)
                 if active && !summary.isEmpty {
                     Text("·")
                         .opacity(0.55)
-                        .font(.system(size: 12.5, weight: .medium))
+                        .readrSans(12.5, weight: .medium)
                     Text(summary)
-                        .font(.system(size: 12.5, weight: .medium).monospacedDigit())
+                        .readrSans(12.5, weight: .medium)
+                        .monospacedDigit()
                 }
             }
             .foregroundStyle(active
-                ? Color(theme.paperColor)
-                : Color(theme.inkColor))
+                ? ReadrPalette(theme: theme).paper
+                : ReadrPalette(theme: theme).ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
+            .frame(minHeight: ReadrDesign.minimumTarget)
             .background(
                 Capsule()
-                    .fill(active ? Color(theme.inkColor) : .clear)
+                    .fill(active ? ReadrPalette(theme: theme).ink : .clear)
             )
         }
         .buttonStyle(.plain)

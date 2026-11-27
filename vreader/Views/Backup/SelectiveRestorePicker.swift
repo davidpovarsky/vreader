@@ -41,6 +41,7 @@ struct SelectiveRestorePicker: View {
                 )
             }
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle("Restore Selectively")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -92,6 +93,7 @@ struct SelectiveRestorePicker: View {
             Section {
                 ForEach(manifest, id: \.fingerprintKey) { entry in
                     row(entry: entry)
+                        .listRowBackground(ReadrDesign.paper)
                 }
             } header: {
                 Text("\(manifest.count) books in backup · ticked = download now, unticked = lazy-load on tap")
@@ -119,12 +121,12 @@ struct SelectiveRestorePicker: View {
                 if let author = entry.author {
                     Text(author)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                         .lineLimit(1)
                 }
                 Text("\(entry.format.uppercased()) · \(byteCountFormatter.string(fromByteCount: entry.byteCount))")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(ReadrDesign.faint)
             }
         }
     }
@@ -141,7 +143,7 @@ struct SelectiveRestorePicker: View {
                     .padding(.horizontal)
             }
             .padding(20)
-            .background(.regularMaterial)
+            .background(ReadrDesign.elevated)
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }

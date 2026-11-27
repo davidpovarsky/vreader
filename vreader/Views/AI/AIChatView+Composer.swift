@@ -32,14 +32,14 @@ extension AIChatView {
                 // token. Identical font + the shared padding keep it aligned.
                 if inputText.isEmpty {
                     Text(inputPlaceholder)
-                        .font(ReadrDesign.sans(14))
+                        .readrSans(14)
                         .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
                 TextField("", text: $inputText, axis: .vertical)
                     .lineLimit(1...5)
-                    .font(ReadrDesign.sans(14))
+                    .readrSans(14)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .textFieldStyle(.plain)
                     .focused($isInputFocused)
@@ -122,20 +122,20 @@ extension AIChatView {
             switch state {
             case .stop:
                 Image(systemName: "square.fill")
-                    .font(ReadrDesign.sans(11, weight: .bold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(ReadrPalette(theme: theme).onIris)
                 // The sweeping ring overlay signals an in-flight request.
                 ProgressView()
                     .progressViewStyle(.circular)
-                    .tint(.white)
+                    .tint(ReadrPalette(theme: theme).onIris)
                     .scaleEffect(0.7)
             case .send:
                 Image(systemName: "arrow.up")
-                    .font(ReadrDesign.sans(15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).onIris)
             case .disabled:
                 Image(systemName: "arrow.up")
-                    .font(ReadrDesign.sans(15, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
             }
         }

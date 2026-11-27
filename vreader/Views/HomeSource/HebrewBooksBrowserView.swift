@@ -166,11 +166,7 @@ struct HebrewBooksBrowserView: View {
             Text(searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                  ? "Books"
                  : "Results")
-                .font(
-                    LibraryCardTokens.serifTitleFont(
-                        size: LibraryCardTokens.sectionHeaderFontSize
-                    )
-                )
+                .readrLibraryTitle(LibraryCardTokens.sectionHeaderFontSize)
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 
@@ -294,7 +290,7 @@ struct HebrewBooksBrowserView: View {
                 .foregroundStyle(LibraryCardTokens.subText)
 
             Text("HebrewBooks Unavailable")
-                .font(LibraryCardTokens.serifTitleFont(size: 22))
+                .readrLibraryTitle(22)
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 
@@ -320,7 +316,7 @@ struct HebrewBooksBrowserView: View {
                 .foregroundStyle(LibraryCardTokens.subText)
 
             Text("No Matching Books")
-                .font(LibraryCardTokens.serifTitleFont(size: 22))
+                .readrLibraryTitle(22)
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 
@@ -553,11 +549,7 @@ private struct HebrewBooksBookCard: View {
             }
 
             Text(book.title)
-                .font(
-                    LibraryCardTokens.serifTitleFont(
-                        size: LibraryCardTokens.cardTitleFontSize
-                    )
-                )
+                .readrLibraryTitle(LibraryCardTokens.cardTitleFontSize)
                 .fontWeight(.semibold)
                 .lineLimit(2)
                 .foregroundStyle(LibraryCardTokens.ink)
@@ -596,11 +588,7 @@ private struct HebrewBooksBookRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(book.title)
-                    .font(
-                        LibraryCardTokens.serifTitleFont(
-                            size: LibraryCardTokens.rowTitleFontSize
-                        )
-                    )
+                    .readrLibraryTitle(LibraryCardTokens.rowTitleFontSize)
                     .fontWeight(.semibold)
                     .foregroundStyle(LibraryCardTokens.ink)
                     .lineLimit(1)

@@ -29,18 +29,19 @@ struct BookSourceSearchView: View {
                 Spacer()
             } else if let error = errorMessage {
                 Text(error)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                     .padding()
                 Spacer()
             } else if results.isEmpty && !keyword.isEmpty {
                 Text("No results found")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                     .padding()
                 Spacer()
             } else {
                 resultsList
             }
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle("Search")
     }
 
@@ -75,7 +76,7 @@ struct BookSourceSearchView: View {
                     if let author = result.author {
                         Text(author)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ReadrDesign.muted)
                     }
                 }
             }

@@ -68,7 +68,7 @@ struct SearchResultsGroupedList<Footer: View>: View {
     /// with format-neutral copy (plan risk §1).
     private var countLine: some View {
         Text(countText)
-            .font(ReadrDesign.sans(12, relativeTo: .caption))
+            .readrSans(12, relativeTo: .caption)
             .foregroundStyle(ReadrPalette(theme: theme).muted)
             .padding(.horizontal, 4)
     }
@@ -95,7 +95,7 @@ struct SearchResultsGroupedList<Footer: View>: View {
     private func groupHeader(_ group: SearchResultGroup) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(group.displayTitle)
-                .font(ReadrDesign.sans(11, weight: .semibold, relativeTo: .caption))
+                .readrSans(11, weight: .semibold, relativeTo: .caption)
                 .textCase(.uppercase)
                 .tracking(1.2)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)

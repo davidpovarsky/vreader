@@ -38,19 +38,19 @@ struct TranslateBookActionRow: View {
                 iconChip
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Translate entire book\u{2026}")
-                        .font(.system(size: 14.5, weight: .medium))
-                        .foregroundStyle(Color(theme.inkColor))
+                        .readrSans(14.5, weight: .medium)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                         .lineLimit(1)
                     Text(sublabel)
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color(theme.subColor))
+                        .readrSans(11)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(13, weight: .bold)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
@@ -77,15 +77,15 @@ struct TranslateBookActionRow: View {
             ProgressView()
                 .progressViewStyle(.circular)
                 .controlSize(.mini)
-                .tint(Color(theme.accentColor))
+                .tint(ReadrPalette(theme: theme).iris)
         case .completed:
             Image(systemName: "checkmark")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(theme.accentColor))
+                .readrSans(13, weight: .semibold)
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
         default:
             Image(systemName: "character.bubble")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(Color(theme.accentColor))
+                .readrSans(14, weight: .regular)
+                .foregroundStyle(ReadrPalette(theme: theme).iris)
         }
     }
 
@@ -93,9 +93,9 @@ struct TranslateBookActionRow: View {
     /// a green-leaning fill in the translated state.
     private var chipFill: Color {
         if progress.phase == .completed {
-            return Color(theme.accentColor).opacity(0.10)
+            return ReadrPalette(theme: theme).iris.opacity(0.10)
         }
-        return Color(theme.accentColor).opacity(0.10)
+        return ReadrPalette(theme: theme).iris.opacity(0.10)
     }
 
     /// Status-aware sublabel — pinned to the design's four-way switch.

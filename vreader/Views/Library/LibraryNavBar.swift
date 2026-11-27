@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct LibraryNavBar: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let viewMode: LibraryViewMode
     let isAIChatAvailable: Bool
     let isSearchEnabled: Bool
@@ -15,6 +16,36 @@ struct LibraryNavBar: View {
     let onImport: () -> Void
 
     var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                accessibilityLayout
+            } else {
+                standardLayout
+            }
+        }
+        .padding(.horizontal, LibraryCardTokens.shellEdgePadding)
+        .padding(.vertical, 4)
+        .background(ReadrDesign.canvas)
+    }
+
+    // Keep every action visible when text grows beyond the compact toolbar.
+    private var accessibilityLayout: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                settingsButton
+                Spacer(minLength: 8)
+                aiButton
+            }
+            HStack(spacing: 4) {
+                secondaryActions
+                Spacer(minLength: 0)
+            }
+            importButton
+            if let syncMonitor { SyncStatusView(monitor: syncMonitor) }
+        }
+    }
+
+    private var standardLayout: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 4) {
                 settingsButton
@@ -38,9 +69,6 @@ struct LibraryNavBar: View {
                 }
             }
         }
-        .padding(.horizontal, LibraryCardTokens.shellEdgePadding)
-        .padding(.vertical, 4)
-        .background(ReadrDesign.canvas)
     }
 
     private var settingsButton: some View {
@@ -66,7 +94,8 @@ struct LibraryNavBar: View {
         if isAIChatAvailable {
             Button(action: onAIChat) {
                 Text(ReadrDesign.aiGlyph)
-                    .font(ReadrDesign.serif(21))
+                    // This is an icon with an accessible label, not body text.
+                    .font(.system(size: 21, design: .serif))
                     .foregroundStyle(ReadrDesign.iris)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
@@ -80,8 +109,8 @@ struct LibraryNavBar: View {
     private var importButton: some View {
         Button(action: onImport) {
             Label("Import", systemImage: "plus")
-                .font(ReadrDesign.sans(12, weight: .semibold, relativeTo: .callout))
-                .fixedSize()
+                .readrSans(12, weight: .semibold, relativeTo: .callout)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 13)
                 .frame(minHeight: 44)
                 .foregroundStyle(ReadrDesign.ink)

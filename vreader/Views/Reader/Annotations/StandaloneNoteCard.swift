@@ -97,7 +97,7 @@ struct StandaloneNoteCard<MetaTrailing: View, BodyOverride: View>: View {
             // Standalone pictogram — a small filled note glyph in an
             // accent-tinted rounded square (no colour swatch).
             Text(ReadrDesign.noteGlyph)
-                .font(ReadrDesign.sans(14, relativeTo: .caption))
+                .readrSans(14, relativeTo: .caption)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .frame(width: 12, height: 12)
                 .background(
@@ -129,7 +129,7 @@ struct StandaloneNoteCard<MetaTrailing: View, BodyOverride: View>: View {
     @ViewBuilder
     private var body_: some View {
         Text(note.content)
-            .font(ReadrDesign.sans(13, relativeTo: .body))
+            .readrSans(13, relativeTo: .body)
             .foregroundStyle(ReadrPalette(theme: theme).ink)
             .lineSpacing(4)
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -61,7 +61,7 @@ struct DiagnosticsLogView: View {
                !viewModel.allEntries.isEmpty, let exportURL {
                 ShareLink(item: exportURL) {
                     Image(systemName: "square.and.arrow.up")
-                        .foregroundStyle(ReadrPalette(theme: theme).iris)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                 }
                 .accessibilityIdentifier("diagnosticsShareButton")
             }
@@ -116,7 +116,7 @@ struct DiagnosticsLogView: View {
 
     private func dayHeader(_ text: String) -> some View {
         Text(text.uppercased())
-            .font(ReadrDesign.sans(10.5, weight: .semibold))
+            .readrSans(10.5, weight: .semibold)
             .tracking(0.6)
             .foregroundStyle(ReadrPalette(theme: theme).muted)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -137,7 +137,7 @@ struct DiagnosticsLogView: View {
                     .fill(Color(diagnosticsHex: 0x4a9a6a))
                     .frame(width: 6, height: 6)
                 Text("Capturing")
-                    .font(ReadrDesign.sans(10.5, weight: .semibold))
+                    .readrSans(10.5, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
         }
@@ -151,10 +151,10 @@ struct DiagnosticsLogView: View {
     private var loadingState: some View {
         VStack(spacing: 14) {
             ProgressView()
-                .tint(ReadrPalette(theme: theme).iris)
+                .tint(ReadrPalette(theme: theme).ink)
             VStack(spacing: 4) {
                 Text("Reading log store…")
-                    .font(ReadrDesign.sans(14, weight: .semibold))
+                    .readrSans(14, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text("OSLogStore · com.vreader.app")
                     .font(.system(size: 10.5, design: .monospaced))
@@ -215,18 +215,18 @@ struct DiagnosticsEmptyState: View {
                         : Color(diagnosticsHex: 0x5b6770))
                     .frame(width: 54, height: 54)
                 Image(systemName: filtered ? "line.3.horizontal.decrease" : "waveform.path.ecg")
-                    .font(ReadrDesign.sans(22, weight: .regular))
+                    .readrSans(22, weight: .regular)
                     .foregroundStyle(filtered ? ReadrPalette(theme: theme).muted : .white)
             }
             .padding(.bottom, 16)
 
             Text(filtered ? "No matching entries" : "No log entries yet")
-                .font(ReadrDesign.sans(15, weight: .semibold))
+                .readrSans(15, weight: .semibold)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text(filtered
                 ? "Nothing matches the active filters in this session."
                 : "VReader records errors and key events as you read. Entries appear here automatically — nothing to turn on.")
-                .font(ReadrDesign.sans(12.5))
+                .readrSans(12.5)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)
@@ -234,11 +234,11 @@ struct DiagnosticsEmptyState: View {
             if filtered {
                 Button(action: onClearFilters) {
                     Text("Clear filters")
-                        .font(ReadrDesign.sans(12.5, weight: .semibold))
-                        .foregroundStyle(ReadrPalette(theme: theme).iris)
+                        .readrSans(12.5, weight: .semibold)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
-                        .background(Capsule().fill(ReadrPalette(theme: theme).iris.opacity(0.1)))
+                        .background(Capsule().fill(ReadrPalette(theme: theme).ink.opacity(0.1)))
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 14)

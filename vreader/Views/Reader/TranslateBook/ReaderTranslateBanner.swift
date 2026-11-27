@@ -32,15 +32,16 @@ struct ReaderTranslateBanner: View {
             ProgressView()
                 .progressViewStyle(.circular)
                 .controlSize(.mini)
-                .tint(Color(theme.accentColor))
+                .tint(ReadrPalette(theme: theme).iris)
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(headerText)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color(theme.inkColor))
+                        .readrSans(12, weight: .semibold)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                         .lineLimit(1)
                     progressBar
                 }
+                .frame(minHeight: ReadrDesign.minimumTarget)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -70,7 +71,7 @@ struct ReaderTranslateBanner: View {
                           ? Color.white.opacity(0.10)
                           : Color.black.opacity(0.08))
                 Capsule()
-                    .fill(Color(theme.accentColor))
+                    .fill(ReadrPalette(theme: theme).iris)
                     .frame(width: max(0, proxy.size.width * CGFloat(progress.fraction)))
             }
         }
@@ -80,14 +81,16 @@ struct ReaderTranslateBanner: View {
     private var cancelButton: some View {
         Button(action: onCancel) {
             Image(systemName: "xmark")
-                .font(.system(size: 11, weight: .heavy))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(11, weight: .heavy)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .frame(width: 24, height: 24)
                 .background(
                     Circle().fill(theme.isDark
                                   ? Color.white.opacity(0.08)
                                   : Color.black.opacity(0.05))
                 )
+                .frame(minWidth: ReadrDesign.minimumTarget, minHeight: ReadrDesign.minimumTarget)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Cancel translation")
@@ -95,9 +98,7 @@ struct ReaderTranslateBanner: View {
     }
 
     private var bannerBackground: Color {
-        theme.isDark
-            ? Color(red: 0x28 / 255, green: 0x26 / 255, blue: 0x22 / 255).opacity(0.94)
-            : Color(red: 0xfc / 255, green: 0xf8 / 255, blue: 0xf0 / 255).opacity(0.96)
+        ReadrPalette(theme: theme).paper
     }
 
     private var borderColor: Color {

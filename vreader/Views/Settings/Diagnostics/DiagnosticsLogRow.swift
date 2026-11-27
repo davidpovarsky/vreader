@@ -68,11 +68,11 @@ struct DiagnosticsLogRow: View {
                 Button(action: onCopy) {
                     HStack(spacing: 5) {
                         Image(systemName: "doc.on.doc")
-                            .font(ReadrDesign.sans(11, weight: .semibold))
+                            .readrSans(11, weight: .semibold)
                         Text("Copy entry")
-                            .font(ReadrDesign.sans(11.5, weight: .semibold))
+                            .readrSans(11.5, weight: .semibold)
                     }
-                    .foregroundStyle(ReadrPalette(theme: theme).iris)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .overlay(
@@ -102,7 +102,7 @@ struct DiagnosticsLogRow: View {
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
             Text(entry.level.exportTag)
-                .font(ReadrDesign.sans(10, weight: .bold))
+                .readrSans(10, weight: .bold)
                 .tracking(0.8)
                 .foregroundStyle(levelColor)
             if !entry.category.isEmpty {

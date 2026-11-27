@@ -303,7 +303,7 @@ struct LibraryView: View {
                 .foregroundStyle(LibraryCardTokens.subText)
 
             Text("Catalog Unavailable")
-                .font(LibraryCardTokens.serifTitleFont(size: 22))
+                .readrLibraryTitle(22)
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 
@@ -391,7 +391,7 @@ struct LibraryView: View {
             .accessibilityAddTraits(.isHeader)
 
             Text(subtitle)
-                .font(ReadrDesign.sans(LibraryCardTokens.subtitleFontSize, relativeTo: .caption))
+                .readrSans(LibraryCardTokens.subtitleFontSize, relativeTo: .caption)
                 .foregroundStyle(LibraryCardTokens.subText)
                 .padding(.bottom, 16)
                 .accessibilityIdentifier("librarySubtitle")

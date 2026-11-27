@@ -91,7 +91,7 @@ struct StatsCustomRangePicker: View {
             Spacer(minLength: 0)
             summaryBar
         }
-        .background(Color(theme.paperColor))
+        .background(ReadrPalette(theme: theme).paper)
         .accessibilityIdentifier("statsCustomRangePicker")
     }
 
@@ -102,24 +102,24 @@ struct StatsCustomRangePicker: View {
         HStack {
             Button(action: onCancel) {
                 Text("Cancel")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Color(theme.accentColor))
+                    .readrSans(15, weight: .medium)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("statsCustomRangePickerCancel")
 
             Spacer()
             Text("Custom range")
-                .font(.system(size: 17, weight: .semibold, design: .serif))
-                .foregroundStyle(Color(theme.inkColor))
+                .readrSerif(17, weight: .semibold)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
             Spacer()
 
             Button(action: applyTapped) {
                 Text("Apply")
-                    .font(.system(size: 15, weight: .semibold))
+                    .readrSans(15, weight: .semibold)
                     .foregroundStyle(state.canApply
-                        ? Color(theme.accentColor)
-                        : Color(theme.subColor))
+                        ? ReadrPalette(theme: theme).ink
+                        : ReadrPalette(theme: theme).muted)
             }
             .buttonStyle(.plain)
             .disabled(!state.canApply)
@@ -128,7 +128,7 @@ struct StatsCustomRangePicker: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .overlay(Rectangle()
-            .fill(Color(theme.ruleColor))
+            .fill(ReadrPalette(theme: theme).line)
             .frame(height: 0.5), alignment: .bottom)
     }
 
@@ -199,9 +199,9 @@ struct StatsCustomRangePicker: View {
     }
 
     func dayColor(isStart: Bool, isEnd: Bool, isToday: Bool) -> Color {
-        if isStart || isEnd { return Color(theme.paperColor) }
-        if isToday { return Color(theme.accentColor) }
-        return Color(theme.inkColor)
+        if isStart || isEnd { return ReadrPalette(theme: theme).paper }
+        if isToday { return ReadrPalette(theme: theme).ink }
+        return ReadrPalette(theme: theme).ink
     }
 
     func formatChip(_ date: Date) -> String {

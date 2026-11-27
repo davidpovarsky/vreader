@@ -1,3 +1,4 @@
+// Appearance baseline: Readr Marginalia. Book identity, progress and accessibility assertions retained.
 // Purpose: Contract tests for the feature #60 WI-8 re-skin of
 // `BookRowView` (Library list row). Structural / token assertions, NOT
 // pixel snapshots — they pin the design constants the row reads from
@@ -5,8 +6,7 @@
 // preserved, and confirm the feature-#47 file-state badge logic
 // survives the re-skin (remote / downloading / failed / missing).
 //
-// Design source: `dev-docs/designs/vreader-fidelity-v1/project/
-// vreader-library.jsx` (`ListView`) + `vreader-cover.jsx` (`BookCover`).
+// Appearance source: docs/readr-ui/DESIGN_CATALOG.md (Readr Marginalia).
 //
 // @coordinates-with: BookRowView.swift, LibraryCardTokens.swift,
 //   LibraryBookItem.swift, BookFileState.swift, AccessibilityFormatters.swift
@@ -52,12 +52,12 @@ struct BookRowViewVisualTests {
 
     // MARK: - Cover thumbnail sizing per design
 
-    @Test("Row cover thumbnail is the design 44×62 size")
+    @Test("Row cover retains the Readr 44×66 portrait size")
     func rowCoverSizeMatchesDesign() {
-        // `ListView` calls BookCover with width:44, height:62, radius:3.
+        // List thumbnails use a 2:3 ratio and restrained 4pt corners.
         #expect(LibraryCardTokens.rowCoverWidth == 44)
-        #expect(LibraryCardTokens.rowCoverHeight == 62)
-        #expect(LibraryCardTokens.rowCoverCornerRadius == 3)
+        #expect(LibraryCardTokens.rowCoverHeight == 66)
+        #expect(LibraryCardTokens.rowCoverCornerRadius == 4)
     }
 
     @Test("Row cover thumbnail keeps a portrait aspect ratio")
@@ -67,14 +67,14 @@ struct BookRowViewVisualTests {
 
     // MARK: - Layout constants per design
 
-    @Test("Row content spacing matches design gap:12")
+    @Test("Row content uses Readr 16pt spacing")
     func rowContentSpacingMatchesDesign() {
-        #expect(LibraryCardTokens.rowContentSpacing == 12)
+        #expect(LibraryCardTokens.rowContentSpacing == 16)
     }
 
-    @Test("List card corner radius matches design borderRadius:20")
+    @Test("List surfaces use Readr 12pt corners")
     func listCardCornerRadiusMatchesDesign() {
-        #expect(LibraryCardTokens.listCardCornerRadius == 20)
+        #expect(LibraryCardTokens.listCardCornerRadius == 12)
     }
 
     // MARK: - Typography per design
@@ -89,9 +89,9 @@ struct BookRowViewVisualTests {
         #expect(LibraryCardTokens.rowAuthorFontSize == 12)
     }
 
-    @Test("Row format chip uses the design 9.5pt size")
+    @Test("Row format chip uses the Readr 10pt base size")
     func rowChipFontSizeMatchesDesign() {
-        #expect(LibraryCardTokens.rowChipFontSize == 9.5)
+        #expect(LibraryCardTokens.rowChipFontSize == 10)
     }
 
     // MARK: - Palette per design
@@ -101,14 +101,14 @@ struct BookRowViewVisualTests {
         // rgba(60,40,20,0.08) → #3c2814 @ 0.08
         assertColor(
             LibraryCardTokens.chipBackground,
-            rgb: (0x3c, 0x28, 0x14),
-            alpha: 0.08
+            rgb: (0x26, 0x22, 0x1c),
+            alpha: 0.06
         )
     }
 
     @Test("List card surface is white per design")
     func listCardBackgroundIsWhite() {
-        assertColor(LibraryCardTokens.listCardBackground, rgb: (0xff, 0xff, 0xff))
+        assertColor(LibraryCardTokens.listCardBackground, rgb: (0xfa, 0xf7, 0xf0))
     }
 
     // MARK: - Accessibility contract preserved
@@ -222,7 +222,7 @@ struct BookRowViewVisualTests {
     func progressRingTrackMatchesDesign() {
         assertColor(
             LibraryCardTokens.progressRingTrack,
-            rgb: (0x3c, 0x28, 0x14),
+            rgb: (0x26, 0x22, 0x1c),
             alpha: 0.12
         )
     }
@@ -235,7 +235,9 @@ struct BookRowViewVisualTests {
         alpha expectedAlpha: Double = 1.0,
         sourceLocation: SourceLocation = #_sourceLocation
     ) {
-        let resolved = color.resolve(in: EnvironmentValues())
+        var environment = EnvironmentValues()
+        environment.colorScheme = .light
+        let resolved = color.resolve(in: environment)
         let r = Int((resolved.red * 255).rounded())
         let g = Int((resolved.green * 255).rounded())
         let b = Int((resolved.blue * 255).rounded())

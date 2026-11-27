@@ -73,6 +73,7 @@ struct BookInfoSheet: View {
                     infoRow("Format", value: vm.formatDisplay, icon: vm.formatIcon)
                     infoRow("File Size", value: vm.fileSize)
                 }
+                .listRowBackground(ReadrDesign.elevated)
 
                 Section("Activity") {
                     infoRow("Date Added", value: vm.dateAdded)
@@ -83,7 +84,9 @@ struct BookInfoSheet: View {
                         infoRow("Reading Time", value: readingTime)
                     }
                 }
+                .listRowBackground(ReadrDesign.elevated)
             }
+            .modifier(ReadrFormStyle())
             .navigationTitle("Book Info")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -99,11 +102,11 @@ struct BookInfoSheet: View {
     private func infoRow(_ label: String, value: String, icon: String? = nil) -> some View {
         HStack {
             Text(label)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
             Spacer()
             if let icon {
                 Image(systemName: icon)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReadrDesign.muted)
                     .font(.caption)
             }
             Text(value)

@@ -228,7 +228,7 @@ struct WebDAVServerProfileListView: View {
     private var emptyState: some View {
         VStack(spacing: 16) {
             Image(systemName: "externaldrive.connected.to.line.below")
-                .font(ReadrDesign.sans(48))
+                .readrSans(48)
                 .foregroundStyle(ReadrDesign.muted)
 
             Text("No WebDAV Servers")

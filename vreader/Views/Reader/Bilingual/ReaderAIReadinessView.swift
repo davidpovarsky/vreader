@@ -30,7 +30,7 @@ struct ReaderAIReadinessView: View {
     static let accessibilityIdentifier = "readerAIReadinessView"
 
     /// Design `RDY_BRAND` — the AI-assistant tile.
-    private var brand: Color { Color(red: 0.549, green: 0.184, blue: 0.184) }
+    private var brand: Color { ReadrPalette(theme: theme).iris }
 
     private var activeProviderName: String {
         flow.viewModel.profiles.first(where: { $0.id == flow.viewModel.activeID })?.name ?? "Your provider"
@@ -61,8 +61,8 @@ struct ReaderAIReadinessView: View {
                 )
                 .padding(14)
                 .background(
-                    RoundedRectangle(cornerRadius: 14).fill(Color(theme.sheetCardSurfaceColor))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(theme.ruleColor), lineWidth: 0.5))
+                    RoundedRectangle(cornerRadius: ReadrDesign.cardRadius).fill(ReadrPalette(theme: theme).elevated)
+                        .overlay(RoundedRectangle(cornerRadius: ReadrDesign.cardRadius).strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 0.5))
                 )
 
                 if vm.isAIEnabled {
@@ -97,7 +97,7 @@ struct ReaderAIReadinessView: View {
             .padding(.horizontal, 18)
             .padding(.bottom, 28)
         }
-        .background(Color(theme.sheetSurfaceColor).ignoresSafeArea())
+        .background(ReadrPalette(theme: theme).canvas.ignoresSafeArea())
         .navigationTitle("Set up translation")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
@@ -120,8 +120,8 @@ struct ReaderAIReadinessView: View {
 
     private func stepLabel(_ text: String) -> some View {
         Text(text.uppercased())
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(Color(theme.subColor))
+            .readrSans(11, weight: .semibold)
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
             .tracking(0.5)
             .padding(.top, 4)
     }

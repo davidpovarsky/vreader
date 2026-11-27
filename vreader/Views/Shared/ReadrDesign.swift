@@ -12,7 +12,8 @@ enum ReadrDesign {
     static let ink = adaptive(light: 0x26221C, dark: 0xE7E0D1)
     // The slightly stronger secondary light ink retains legibility at small sizes.
     static let muted = adaptive(light: 0x71695D, dark: 0xADA493)
-    static let faint = adaptive(light: 0x7E7669, dark: 0x9C9483)
+    // Small metadata is readable text, so keep it above 4.5:1 on the canvas.
+    static let faint = adaptive(light: 0x71695D, dark: 0x9C9483)
     static let line = adaptive(light: 0x26221C, dark: 0xE7E0D1, alpha: 0.14)
     static let iris = adaptive(light: 0x5B57C7, dark: 0x938EE9)
     static let sage = adaptive(light: 0x4D6953, dark: 0x9EB49B)
@@ -22,23 +23,6 @@ enum ReadrDesign {
     static let cardRadius: CGFloat = 12
     static let controlRadius: CGFloat = 8
     static let minimumTarget: CGFloat = 44
-
-    static func serif(
-        _ size: CGFloat, weight: Font.Weight = .regular,
-        relativeTo: Font.TextStyle = .body
-    ) -> Font {
-        let base = UIFont.systemFont(ofSize: size).fontDescriptor
-        let name = (base.withDesign(.serif) ?? base).postscriptName
-        return .custom(name, size: size, relativeTo: relativeTo).weight(weight)
-    }
-
-    static func sans(
-        _ size: CGFloat, weight: Font.Weight = .regular,
-        relativeTo: Font.TextStyle = .body
-    ) -> Font {
-        .custom(UIFont.systemFont(ofSize: size).fontName,
-                size: size, relativeTo: relativeTo).weight(weight)
-    }
 
     static func color(_ hex: UInt32, alpha: CGFloat = 1) -> Color {
         Color(uiColor: uiColor(hex, alpha: alpha))
@@ -65,7 +49,7 @@ struct ReadrPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(ReadrDesign.sans(13, weight: .semibold, relativeTo: .callout))
+            .readrSans(13, weight: .semibold, relativeTo: .callout)
             .padding(.horizontal, 18)
             .frame(minHeight: ReadrDesign.minimumTarget)
             .foregroundStyle(ReadrDesign.paper)

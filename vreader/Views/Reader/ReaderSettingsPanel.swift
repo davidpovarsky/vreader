@@ -85,11 +85,8 @@ struct ReaderSettingsPanel: View {
         /// Destructive-action label colour. The list-wide
         /// `.foregroundStyle(primary)` would otherwise repaint the
         /// destructive "Remove Background" button's system red in the
-        /// theme ink (Gate-4 round-1 Medium). The design's `SettingsSheet`
-        /// renders danger rows as `#c44` (`vreader-panels.jsx`:
-        /// `danger ? '#c44' : t.ink`) — a documented design value that
-        /// also clears 4.43:1 over the cream sheet (vs. ~3.35:1 for the
-        /// system red it replaces). Theme-independent, matching the design.
+        /// theme ink (Gate-4 round-1 Medium). The light destructive ink is
+        /// strengthened for contrast on Readr's warmer sepia surface.
         let destructive: UIColor
 
         init(theme: ReaderThemeV2) {
@@ -129,7 +126,11 @@ struct ReaderSettingsPanel: View {
         ) {
             List {
                 displaySectionList
+                    .listRowBackground(Color(sheetTheme.sheetCardSurfaceColor))
+                    .listRowSeparatorTint(ReadrPalette(theme: sheetTheme).line)
             }
+            .listStyle(.insetGrouped)
+            .readrSans(14, relativeTo: .body)
             // Hide the grouped-List backdrop so the design's sheet
             // surface tint (`ReaderSheetChrome`) shows through.
             .scrollContentBackground(.hidden)
@@ -270,7 +271,7 @@ struct ReaderSettingsPanel: View {
     @ViewBuilder
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(ReadrDesign.sans(11, weight: .medium, relativeTo: .caption))
+            .readrSans(11, weight: .medium, relativeTo: .caption)
             .textCase(.uppercase)
             .tracking(1.5)
             .foregroundStyle(secondaryLabelColor)
@@ -281,7 +282,7 @@ struct ReaderSettingsPanel: View {
     @ViewBuilder
     private func sectionFooter(_ text: String) -> some View {
         Text(text)
-            .font(.caption)
+            .readrSans(11.5, relativeTo: .caption)
             .foregroundStyle(secondaryLabelColor)
     }
 
@@ -349,10 +350,11 @@ struct ReaderSettingsPanel: View {
                     }
 
                 Text(Self.themeDisplayName(theme))
-                    .font(.caption2)
+                    .readrSans(11, relativeTo: .caption2)
                     .fontWeight(isSelected ? .semibold : .regular)
-                    .foregroundStyle(Color(sheetTheme.subColor))
+                    .foregroundStyle(secondaryLabelColor)
             }
+            .frame(minHeight: 44)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(Self.themeDisplayName(theme)) theme")
@@ -372,7 +374,7 @@ struct ReaderSettingsPanel: View {
                 if theme.usesBackgroundImage {
                     Image(systemName: "photo")
                         .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(Color(theme.accentColor))
+                        .foregroundStyle(Color(theme.inkColor))
                 } else {
                     Text("Aa")
                         .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 20)))
@@ -384,9 +386,9 @@ struct ReaderSettingsPanel: View {
                 RoundedRectangle(cornerRadius: 12)
                     .strokeBorder(
                         isSelected
-                            ? Color(sheetTheme.accentColor)
-                            : Color(sheetTheme.ruleColor),
-                        lineWidth: isSelected ? 2.5 : 0.5
+                            ? ReadrPalette(theme: sheetTheme).ink
+                            : ReadrPalette(theme: sheetTheme).line,
+                        lineWidth: isSelected ? 2 : 1
                     )
             }
     }
@@ -457,6 +459,7 @@ struct ReaderSettingsPanel: View {
                 theme: sheetTheme,
                 accessibilityLabel: "EPUB layout"
             )
+            .frame(minHeight: 44)
         } footer: {
             sectionFooter("Scroll uses continuous vertical scrolling. Paged uses horizontal page turns.")
         }
@@ -475,6 +478,7 @@ struct ReaderSettingsPanel: View {
                 theme: sheetTheme,
                 accessibilityLabel: "Page turn animation"
             )
+            .frame(minHeight: 44)
         }
     }
 
@@ -652,6 +656,7 @@ struct ReaderSettingsPanel: View {
                 accessibilityLabel: "Chinese text conversion",
                 accessibilityIdentifier: "chineseTextPicker"
             )
+            .frame(minHeight: 44)
             .disabled(chineseConversionDisableReason != nil)
             .accessibilityHint(chineseConversionAccessibilityHint)
         } footer: {

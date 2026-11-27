@@ -53,7 +53,7 @@ struct ChatRetrievalCluster: View {
             wholeBookChip(accentBorder: true, fill: scopeOpenWash, leading: sparkle)
             Spacer(minLength: 8)
             Text("Reads on your next question")
-                .font(ReadrDesign.sans(11.5))
+                .readrSans(11.5)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
     }
@@ -67,7 +67,7 @@ struct ChatRetrievalCluster: View {
                     .controlSize(.small)
                     .tint(ReadrPalette(theme: theme).iris)
                 Text("Reading the whole book…")
-                    .font(ReadrDesign.sans(12.5, weight: .semibold))
+                    .readrSans(12.5, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text("\(Int((progressFraction * 100).rounded()))%")
                     .font(.system(size: 12).monospacedDigit())
@@ -75,12 +75,12 @@ struct ChatRetrievalCluster: View {
                 Spacer(minLength: 4)
                 if !unitProgressLabel.isEmpty {
                     Text(unitProgressLabel)
-                        .font(ReadrDesign.sans(11.5))
+                        .readrSans(11.5)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
                 Button(action: onCancel) {
                     Image(systemName: "xmark")
-                        .font(ReadrDesign.sans(10, weight: .semibold))
+                        .readrSans(10, weight: .semibold)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .frame(width: 22, height: 22)
                         .background(Circle().fill(Color(neutralWash)))
@@ -111,9 +111,9 @@ struct ChatRetrievalCluster: View {
             Spacer(minLength: 8)
             HStack(spacing: 5) {
                 Image(systemName: "checkmark")
-                    .font(ReadrDesign.sans(10, weight: .bold))
+                    .readrSans(10, weight: .bold)
                 Text(caption)
-                    .font(ReadrDesign.sans(11.5, weight: .semibold))
+                    .readrSans(11.5, weight: .semibold)
             }
             .foregroundStyle(Color(ChatContextBar.accentGreen))
         }
@@ -127,13 +127,13 @@ struct ChatRetrievalCluster: View {
             HStack(spacing: 6) {
                 leading
                 Text("Context")
-                    .font(ReadrDesign.sans(12, weight: .medium))
+                    .readrSans(12, weight: .medium)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                 Text("Whole book")
-                    .font(ReadrDesign.sans(12.5, weight: .semibold))
+                    .readrSans(12.5, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Image(systemName: "chevron.down")
-                    .font(ReadrDesign.sans(10, weight: .semibold))
+                    .readrSans(10, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             .padding(.leading, 11)
@@ -148,11 +148,11 @@ struct ChatRetrievalCluster: View {
     }
 
     private var sparkle: some View {
-        Image(systemName: "sparkle").font(ReadrDesign.sans(12, weight: .semibold))
+        Image(systemName: "sparkle").readrSans(12, weight: .semibold)
             .foregroundStyle(ReadrPalette(theme: theme).iris)
     }
     private var greenCheck: some View {
-        Image(systemName: "checkmark").font(ReadrDesign.sans(11, weight: .bold))
+        Image(systemName: "checkmark").readrSans(11, weight: .bold)
             .foregroundStyle(Color(ChatContextBar.accentGreen))
     }
 

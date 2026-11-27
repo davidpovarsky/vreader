@@ -1,8 +1,8 @@
 // Bug #300: the app Settings section headers ("Cloud & Sync" / "AI" / "Reading"
 // / "About") rendered faint in system Dark Mode because plain `Section("…")`
 // headers resolve the system `secondaryLabel` (~1.07:1 over the pinned cream
-// sheet). The fix paints them with the designed `sub` token via
-// `SettingsSectionHeader`. These pin that the header (a) resolves the theme `sub`
+// sheet). The fix paints them with an explicit secondary presentation token via
+// `SettingsSectionHeader`. These pin that the header (a) resolves Readr muted
 // token, NOT the system default, and (b) clears the secondary-text legibility
 // bar over the sheet surface — regardless of system appearance.
 //
@@ -13,6 +13,7 @@
 #if canImport(UIKit)
 import Testing
 import UIKit
+import SwiftUI
 @testable import vreader
 
 @Suite("SettingsSectionHeader — Dark-Mode legibility (Bug #300)")
@@ -52,19 +53,17 @@ struct SettingsSectionHeaderTests {
 
     // MARK: - Tests
 
-    @Test("header resolves the theme `sub` token, NOT the system secondaryLabel")
-    func resolvesSubTokenNotSystemDefault() {
+    @Test("header resolves the Readr muted token, NOT the system secondaryLabel")
+    func resolvesReadrMutedTokenNotSystemDefault() {
         let color = SettingsSectionHeader.color(for: .paper)
-        #expect(color == ReaderThemeV2.paper.subColor)
+        #expect(color == UIColor(ReadrPalette(theme: .paper).muted))
         #expect(color != UIColor.secondaryLabel)
     }
 
     @Test("header clears WCAG AA (>=4.5) over the cream sheet surface")
     func clearsSecondaryBarOverSheet() {
-        // Feature #84 bumped the light-family `sub` token to ink@68%, so the
-        // header (which reads `paper.subColor`) now clears full AA, not just
-        // the project's 3.0 secondary self-bar.
-        let surface = ReaderThemeV2.paper.sheetSurfaceColor
+        // Keep the existing full-AA requirement after adopting Readr's canvas.
+        let surface = UIColor(ReadrPalette(theme: .paper).canvas)
         let composited = composite(SettingsSectionHeader.color(for: .paper), over: surface)
         let ratio = contrastRatio(composited, surface)
         #expect(ratio >= 4.5, "Settings header sub token \(ratio) must clear WCAG AA 4.5 over the sheet")
@@ -75,7 +74,7 @@ struct SettingsSectionHeaderTests {
         // The pinned-cream sheet over which a Dark-Mode `secondaryLabel` (light
         // gray) renders ~1.07:1 — far below the bar. This documents WHY the plain
         // Section header was illegible, and that the sub token is a real fix.
-        let surface = ReaderThemeV2.paper.sheetSurfaceColor
+        let surface = UIColor(ReadrPalette(theme: .paper).canvas)
         let darkSecondary = UIColor.secondaryLabel.resolvedColor(
             with: UITraitCollection(userInterfaceStyle: .dark)
         )

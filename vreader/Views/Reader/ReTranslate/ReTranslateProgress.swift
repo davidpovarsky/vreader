@@ -45,17 +45,17 @@ struct ReTranslateProgress: View {
     private var contextStrip: some View {
         HStack(spacing: 10) {
             ProgressView()
-                .tint(Color(theme.accentColor))
+                .tint(ReadrPalette(theme: theme).iris)
                 .scaleEffect(0.9)
             VStack(alignment: .leading, spacing: 1) {
                 Text(chapterTitle)
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 14.5)))
+                    .readrSerif(14.5)
                     .italic()
-                    .foregroundStyle(Color(theme.inkColor))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .lineLimit(1)
                 Text("Streaming paragraphs as they arrive…")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(11)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             Spacer()
         }
@@ -63,9 +63,7 @@ struct ReTranslateProgress: View {
         .padding(.vertical, 12)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .fill(theme.isDark
-                    ? Color.white.opacity(0.04)
-                    : Color.black.opacity(0.03))
+                .fill(ReadrPalette(theme: theme).paper)
         )
     }
 
@@ -78,14 +76,14 @@ struct ReTranslateProgress: View {
                             ? Color.white.opacity(0.08)
                             : Color.black.opacity(0.06))
                     Capsule()
-                        .fill(Color(theme.accentColor))
+                        .fill(ReadrPalette(theme: theme).iris)
                         .frame(
                             width: max(0, geo.size.width * CGFloat(clampedProgress))
                         )
                         .animation(.easeOut(duration: 0.4), value: clampedProgress)
                 }
             }
-            .frame(height: 6)
+            .frame(height: 2)
             HStack {
                 Text("\(percentLabel)%")
                     .monospacedDigit()
@@ -93,16 +91,16 @@ struct ReTranslateProgress: View {
                 Text(remainingLabel)
                     .monospacedDigit()
             }
-            .font(.system(size: 11))
-            .foregroundStyle(Color(theme.subColor))
+            .readrSans(11)
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
     }
 
     private var cancelButton: some View {
         Button(action: onCancel) {
             Text("Cancel")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Color(theme.inkColor))
+                .readrSans(14, weight: .medium)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .background(

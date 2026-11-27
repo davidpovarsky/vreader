@@ -71,13 +71,13 @@ extension ReaderMorePopover {
                 iconChip(for: row, active: active, muted: muted)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.label)
-                        .font(ReadrDesign.sans(14, weight: .medium, relativeTo: .callout))
+                        .readrSans(14, weight: .medium, relativeTo: .callout)
                         .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(muted ? 0.65 : 1.0))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     if let sub {
                         Text(sub)
-                            .font(ReadrDesign.sans(11, relativeTo: .caption))
+                            .readrSans(11, relativeTo: .caption)
                             .foregroundStyle(ReadrPalette(theme: theme).muted)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)

@@ -10,14 +10,14 @@ struct ChatToolCallRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: trace.iconName)
-                .font(ReadrDesign.sans(13, weight: .medium))
+                .readrSans(13, weight: .medium)
                 .foregroundStyle(ReadrPalette(theme: theme).iris)
                 .frame(width: 18)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(trace.displayName)
-                        .font(ReadrDesign.sans(12.5, weight: .semibold))
+                        .readrSans(12.5, weight: .semibold)
                         .foregroundStyle(ReadrPalette(theme: theme).ink)
                     if let server = trace.mcpServerName {
                         ChatMCPServerBadge(serverName: server)

@@ -49,13 +49,13 @@ struct OPDSEntryView: View {
                 // Title and author
                 VStack(alignment: .leading, spacing: 4) {
                     Text(entry.title)
-                        .font(.title2)
+                        .readrSerif(24, weight: .semibold, relativeTo: .title2)
                         .fontWeight(.bold)
 
                     if let author = entry.author {
                         Text(author)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ReadrDesign.muted)
                     }
                 }
 
@@ -63,7 +63,7 @@ struct OPDSEntryView: View {
                 if let summary = entry.summary {
                     Text(summary)
                         .font(.body)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReadrDesign.muted)
                 }
 
                 Divider()
@@ -95,6 +95,7 @@ struct OPDSEntryView: View {
             }
             .padding()
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle(entry.title)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("opdsEntryDetail")
@@ -118,7 +119,7 @@ struct OPDSEntryView: View {
             .frame(maxWidth: .infinity)
             .frame(minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(ReadrPrimaryButtonStyle())
         .disabled(isDownloading)
         .accessibilityIdentifier("opdsDownload_\(link.formatLabel ?? "unknown")")
     }

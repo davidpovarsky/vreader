@@ -18,8 +18,8 @@ extension StatsCustomRangePicker {
             dateChip(label: "START", value: state.start,
                      active: state.phase == .empty || state.phase == .pickingEnd)
             Text("→")
-                .foregroundStyle(Color(theme.subColor))
-                .font(.system(size: 16))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
+                .readrSans(16)
             dateChip(label: "END", value: state.end,
                      active: state.phase == .pickingEnd && state.start != nil)
         }
@@ -32,22 +32,22 @@ extension StatsCustomRangePicker {
     func dateChip(label: String, value: Date?, active: Bool) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
-                .font(.system(size: 10, weight: .semibold))
+                .readrSans(10, weight: .semibold)
                 .tracking(0.6)
-                .foregroundStyle(active ? Color(theme.accentColor) : Color(theme.subColor))
+                .foregroundStyle(active ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted)
             Text(value.map { formatChip($0) } ?? "Select")
-                .font(.system(size: 18, weight: .semibold, design: .serif))
-                .foregroundStyle(value == nil ? Color(theme.subColor) : Color(theme.inkColor))
+                .readrSerif(18, weight: .semibold)
+                .foregroundStyle(value == nil ? ReadrPalette(theme: theme).muted : ReadrPalette(theme: theme).ink)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(active ? Color(theme.accentColor) : Color(theme.ruleColor),
+                .stroke(active ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).line,
                         lineWidth: active ? 1.5 : 0.5)
                 .background(RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(theme.subColor).opacity(0.04)))
+                    .fill(ReadrPalette(theme: theme).muted.opacity(0.04)))
         )
     }
 
@@ -60,12 +60,12 @@ extension StatsCustomRangePicker {
                 ForEach(StatsCustomRangePreset.allCases, id: \.self) { preset in
                     Button(action: { applyPreset(preset) }) {
                         Text(preset.label)
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(Color(theme.inkColor))
+                            .readrSans(12.5, weight: .medium)
+                            .foregroundStyle(ReadrPalette(theme: theme).ink)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                             .background(
-                                Capsule().fill(Color(theme.subColor).opacity(0.05))
+                                Capsule().fill(ReadrPalette(theme: theme).muted.opacity(0.05))
                             )
                     }
                     .buttonStyle(.plain)
@@ -84,25 +84,25 @@ extension StatsCustomRangePicker {
         HStack {
             Button(action: { stepMonth(-1) }) {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSans(13, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .frame(width: 32, height: 32)
-                    .background(Circle().fill(Color(theme.subColor).opacity(0.05)))
+                    .background(Circle().fill(ReadrPalette(theme: theme).muted.opacity(0.05)))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("statsCustomRangePickerPrevMonth")
             Spacer()
             Text(monthHeaderTitle)
-                .font(.system(size: 16, weight: .semibold, design: .serif))
+                .readrSerif(16, weight: .semibold)
                 .italic()
-                .foregroundStyle(Color(theme.inkColor))
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
             Spacer()
             Button(action: { stepMonth(1) }) {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSans(13, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .frame(width: 32, height: 32)
-                    .background(Circle().fill(Color(theme.subColor).opacity(0.05)))
+                    .background(Circle().fill(ReadrPalette(theme: theme).muted.opacity(0.05)))
             }
             .buttonStyle(.plain)
             .disabled(!canStepForward)
@@ -121,9 +121,9 @@ extension StatsCustomRangePicker {
             HStack(spacing: 0) {
                 ForEach(["M", "T", "W", "T", "F", "S", "S"], id: \.self) { c in
                     Text(c)
-                        .font(.system(size: 10, weight: .semibold))
+                        .readrSans(10, weight: .semibold)
                         .tracking(0.5)
-                        .foregroundStyle(Color(theme.subColor))
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -152,10 +152,10 @@ extension StatsCustomRangePicker {
         Button(action: { tapDay(day: day) }) {
             ZStack {
                 if isStart || isEnd {
-                    Circle().fill(Color(theme.accentColor))
+                    Circle().fill(ReadrPalette(theme: theme).ink)
                         .padding(2)
                 } else if inRange {
-                    Rectangle().fill(Color(theme.accentColor).opacity(0.18))
+                    Rectangle().fill(ReadrPalette(theme: theme).ink.opacity(0.18))
                 }
                 Text("\(day)")
                     .font(.system(size: 13.5, weight: isStart || isEnd ? .semibold : .medium).monospacedDigit())
@@ -186,8 +186,8 @@ extension StatsCustomRangePicker {
         }()
         HStack {
             Text(summary)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Color(theme.subColor))
+                .readrSans(12.5)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .accessibilityIdentifier("statsCustomRangePickerSummary")
             Spacer()
         }
@@ -195,7 +195,7 @@ extension StatsCustomRangePicker {
         .padding(.top, 14)
         .padding(.bottom, 22)
         .overlay(Rectangle()
-            .fill(Color(theme.ruleColor))
+            .fill(ReadrPalette(theme: theme).line)
             .frame(height: 0.5), alignment: .top)
     }
 }

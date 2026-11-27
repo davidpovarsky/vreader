@@ -20,7 +20,7 @@ struct ChatCitationRow: View {
     var body: some View {
         FlowRow(spacing: 6, layoutDirection: layoutDirection) {
             Text("Drew on")
-                .font(ReadrDesign.sans(10.5, weight: .semibold))
+                .readrSans(10.5, weight: .semibold)
                 .tracking(0.4)
                 .textCase(.uppercase)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
@@ -42,13 +42,13 @@ struct ChatCitationRow: View {
         let ahead = citation.aheadOfReader
         HStack(spacing: 4) {
             if citation.sourceKind == .note {
-                Image(systemName: "note.text").font(ReadrDesign.sans(10))
+                Image(systemName: "note.text").readrSans(10)
             }
             if ahead {
-                Image(systemName: "info.circle").font(ReadrDesign.sans(10, weight: .semibold))
+                Image(systemName: "info.circle").readrSans(10, weight: .semibold)
             }
             Text(ahead ? "\(citation.label) · ahead" : citation.label)
-                .font(ReadrDesign.sans(11, weight: .medium))
+                .readrSans(11, weight: .medium)
         }
         .foregroundStyle(ahead ? Color(amberInk) : ReadrPalette(theme: theme).iris)
         .padding(.horizontal, 10)

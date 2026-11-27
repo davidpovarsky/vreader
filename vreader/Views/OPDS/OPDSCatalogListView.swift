@@ -36,6 +36,8 @@ struct OPDSCatalogListView: View {
                 catalogList
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .modifier(ReadrFormStyle())
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -63,15 +65,15 @@ struct OPDSCatalogListView: View {
         VStack(spacing: 16) {
             Image(systemName: "globe")
                 .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
 
             Text("No OPDS Catalogs")
-                .font(.title3)
+                .readrSerif(22, weight: .semibold, relativeTo: .title3)
                 .fontWeight(.semibold)
 
             Text("Add an OPDS catalog server to browse and download books.")
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReadrDesign.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
 
@@ -84,7 +86,7 @@ struct OPDSCatalogListView: View {
                     .font(.headline)
                     .frame(minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(ReadrPrimaryButtonStyle())
             .accessibilityIdentifier("opdsAddCatalogEmpty")
         }
         .accessibilityIdentifier("opdsEmptyState")
@@ -108,7 +110,7 @@ struct OPDSCatalogListView: View {
                         )
                     } else {
                         Text("Invalid catalog URL")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ReadrDesign.muted)
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
@@ -116,7 +118,7 @@ struct OPDSCatalogListView: View {
                             .font(.body)
                         Text(catalog.url)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(ReadrDesign.muted)
                             .lineLimit(1)
                     }
                     .padding(.vertical, 2)
@@ -140,6 +142,7 @@ struct OPDSCatalogListView: View {
                     }
                 }
                 .accessibilityIdentifier("opdsCatalog_\(catalog.id)")
+                .listRowBackground(ReadrDesign.paper)
             }
             .onDelete { indexSet in
                 for index in indexSet {
@@ -162,6 +165,7 @@ struct OPDSCatalogListView: View {
                         .autocapitalization(.none)
                         .accessibilityIdentifier("opdsCatalogURLField")
                 }
+                .listRowBackground(ReadrDesign.elevated)
 
                 Section("Authentication (Optional)") {
                     TextField("Username", text: $formUsername)
@@ -170,7 +174,9 @@ struct OPDSCatalogListView: View {
                     SecureField("Password", text: $formPassword)
                         .accessibilityIdentifier("opdsCatalogPasswordField")
                 }
+                .listRowBackground(ReadrDesign.elevated)
             }
+            .modifier(ReadrFormStyle())
             .navigationTitle(editingCatalog == nil ? "Add Catalog" : "Edit Catalog")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -1,11 +1,11 @@
+// Appearance expectations rebaselined to docs/readr-ui/DESIGN_CATALOG.md.
+// Original action/composition contracts are unchanged.
 // Purpose: Contract tests for the feature #60 WI-9 Library-container
 // shell tokens — the warm-paper background, nav-bar pill metrics, and
 // filter-chip palette added to `LibraryCardTokens` for the container
 // re-skin. Structural / token assertions only, not pixel snapshots.
 //
-// Design source: `dev-docs/designs/vreader-fidelity-v1/project/
-// vreader-library.jsx` — `LibraryScreen` (`#f7f4ee` shell, `pillBtn`),
-// filter-chip block, search-bar block.
+// Appearance source: docs/readr-ui/DESIGN_CATALOG.md (Readr Marginalia).
 //
 // @coordinates-with: LibraryCardTokens.swift, LibraryNavBar.swift,
 //   LibraryFilterChips.swift, LibrarySearchBar.swift
@@ -15,21 +15,21 @@ import SwiftUI
 import Foundation
 @testable import vreader
 
-@Suite("LibraryShellTokens — feature #60 WI-9")
+@Suite("LibraryShellTokens — Readr Marginalia")
 @MainActor
 struct LibraryShellTokensTests {
 
-    // MARK: - Shell background (design `#f7f4ee`)
+    // MARK: - Shell background (design `#efebe1`)
 
-    @Test("Shell background is the design warm paper #f7f4ee")
+    @Test("Shell background is the design warm paper #efebe1")
     func shellBackgroundMatchesDesign() {
         assertColor(LibraryCardTokens.shellBackground,
-                    rgb: (0xf7, 0xf4, 0xee))
+                    rgb: (0xef, 0xeb, 0xe1))
     }
 
     @Test("Shell background differs from the reader paper stop")
     func shellBackgroundDistinctFromReaderPaper() {
-        // The file header documents the Library shell (#f7f4ee) is a
+        // The file header documents the Library shell (#efebe1) is a
         // different shade from `ReaderThemeV2.paper` (#f4eee0). Pin the
         // distinction so a future refactor doesn't collapse them.
         let shell = LibraryCardTokens.shellBackground
@@ -45,73 +45,72 @@ struct LibraryShellTokensTests {
 
     // MARK: - Nav-bar pill button (design `pillBtn`)
 
-    @Test("Nav-bar pill button is the design's 36pt square")
+    @Test("Nav-bar pill button is the 44pt accessible square")
     func pillButtonSizeMatchesDesign() {
-        #expect(LibraryCardTokens.navPillSize == 36)
+        #expect(LibraryCardTokens.navPillSize == 44)
     }
 
-    @Test("Nav-bar pill corner radius is half the size (full capsule)")
+    @Test("Toolbar control radius follows the Readr 8pt token")
     func pillButtonIsFullCapsule() {
-        // Design: `borderRadius: 18` on a 36pt box — a circle.
-        #expect(LibraryCardTokens.navPillCornerRadius
-                == LibraryCardTokens.navPillSize / 2)
+        // Readr corners inside a VReader 44pt touch target.
+        #expect(LibraryCardTokens.navPillCornerRadius == 8)
     }
 
-    @Test("Nav-bar pill fill is the design warm wash rgba(60,40,20,0.06)")
+    @Test("Toolbar controls use the transparent Readr treatment")
     func pillButtonFillMatchesDesign() {
         assertColor(LibraryCardTokens.navPillBackground,
-                    rgb: (0x3c, 0x28, 0x14), alpha: 0.06)
+                    rgb: (0, 0, 0), alpha: 0)
     }
 
-    @Test("Nav-bar icon tint is the design dark brown #3a2913")
+    @Test("Toolbar icons use Readr ink #26221c")
     func pillIconTintMatchesDesign() {
         assertColor(LibraryCardTokens.navIconTint,
-                    rgb: (0x3a, 0x29, 0x13))
+                    rgb: (0x26, 0x22, 0x1c))
     }
 
-    // MARK: - Title typography (design 36pt Source Serif 4)
+    // MARK: - Title typography (Readr system serif)
 
-    @Test("Library title uses the design 36pt size")
+    @Test("Library title uses the Readr 24pt base size")
     func titleFontSizeMatchesDesign() {
-        #expect(LibraryCardTokens.titleFontSize == 36)
+        #expect(LibraryCardTokens.titleFontSize == 24)
     }
 
-    @Test("Section-header title uses the design 18pt size")
+    @Test("Section header uses the Readr 17pt base size")
     func sectionHeaderFontSizeMatchesDesign() {
-        // `Continue reading` + `All books` headers — design `fontSize: 18`.
-        #expect(LibraryCardTokens.sectionHeaderFontSize == 18)
+        // The shared section title base size scales with Dynamic Type.
+        #expect(LibraryCardTokens.sectionHeaderFontSize == 17)
     }
 
-    @Test("Subtitle uses the design 13pt size")
+    @Test("Subtitle uses the Readr 12pt base size")
     func subtitleFontSizeMatchesDesign() {
-        #expect(LibraryCardTokens.subtitleFontSize == 13)
+        #expect(LibraryCardTokens.subtitleFontSize == 12)
     }
 
     // MARK: - Filter chip (design filter-chip block)
 
-    @Test("Filter chip is a full pill — design borderRadius:100")
+    @Test("Filter chip uses Readr 8pt corners")
     func filterChipIsPill() {
-        #expect(LibraryCardTokens.filterChipCornerRadius >= 100)
+        #expect(LibraryCardTokens.filterChipCornerRadius == 8)
     }
 
     @Test("Selected filter chip fill is the design near-black ink")
     func selectedChipFillMatchesDesign() {
-        // Design: selected chip `background: #1d1a14` — the ink token.
+        // Selection uses the same ink token as ordinary library controls.
         assertColor(LibraryCardTokens.filterChipSelectedBackground,
-                    rgb: (0x1d, 0x1a, 0x14))
+                    rgb: (0x26, 0x22, 0x1c))
     }
 
-    @Test("Unselected filter chip fill is the warm wash")
+    @Test("Unselected filter chip is transparent")
     func unselectedChipFillMatchesDesign() {
         assertColor(LibraryCardTokens.filterChipBackground,
-                    rgb: (0x3c, 0x28, 0x14), alpha: 0.06)
+                    rgb: (0, 0, 0), alpha: 0)
     }
 
     @Test("Selected filter chip text is the warm-paper shell colour")
     func selectedChipTextMatchesDesign() {
-        // Design: selected chip `color: #f7f4ee`.
+        // Selected text uses the Readr paper surface for contrast.
         assertColor(LibraryCardTokens.filterChipSelectedText,
-                    rgb: (0xf7, 0xf4, 0xee))
+                    rgb: (0xfa, 0xf7, 0xf0))
     }
 
     @Test("Filter chip text uses the design 13pt size")
@@ -119,16 +118,16 @@ struct LibraryShellTokensTests {
         #expect(LibraryCardTokens.filterChipFontSize == 13)
     }
 
-    // MARK: - Continue card (design ContinueCard 124×186)
+    // MARK: - Continue card (Readr 150×225)
 
-    @Test("Continue card cover width matches design 124pt")
+    @Test("Continue cover width matches Readr 150pt")
     func continueCardWidthMatchesDesign() {
-        #expect(LibraryCardTokens.continueCardCoverWidth == 124)
+        #expect(LibraryCardTokens.continueCardCoverWidth == 150)
     }
 
-    @Test("Continue card cover height matches design 186pt")
+    @Test("Continue cover height matches Readr 225pt")
     func continueCardHeightMatchesDesign() {
-        #expect(LibraryCardTokens.continueCardCoverHeight == 186)
+        #expect(LibraryCardTokens.continueCardCoverHeight == 225)
     }
 
     @Test("Continue card cover is the design 2:3 portrait proportion")
@@ -142,7 +141,7 @@ struct LibraryShellTokensTests {
 
     @Test("Continue card title uses the design 13.5pt size")
     func continueCardTitleFontSizeMatchesDesign() {
-        #expect(LibraryCardTokens.continueCardTitleFontSize == 13.5)
+        #expect(LibraryCardTokens.continueCardTitleFontSize == 13)
     }
 
     // MARK: - Search bar (design search-bar block)
@@ -150,12 +149,12 @@ struct LibraryShellTokensTests {
     @Test("Search field fill is the design warm wash rgba(60,40,20,0.06)")
     func searchFieldFillMatchesDesign() {
         assertColor(LibraryCardTokens.searchFieldBackground,
-                    rgb: (0x3c, 0x28, 0x14), alpha: 0.06)
+                    rgb: (0xfa, 0xf7, 0xf0), alpha: 1)
     }
 
-    @Test("Search field corner radius matches design borderRadius:12")
+    @Test("Search field uses Readr 8pt corners")
     func searchFieldCornerRadiusMatchesDesign() {
-        #expect(LibraryCardTokens.searchFieldCornerRadius == 12)
+        #expect(LibraryCardTokens.searchFieldCornerRadius == 8)
     }
 
     // MARK: - Color assertion helper
@@ -166,7 +165,9 @@ struct LibraryShellTokensTests {
         alpha: Double = 1.0,
         sourceLocation: SourceLocation = #_sourceLocation
     ) {
-        let resolved = color.resolve(in: EnvironmentValues())
+        var environment = EnvironmentValues()
+        environment.colorScheme = .light
+        let resolved = color.resolve(in: environment)
         let r = Int((resolved.red * 255).rounded())
         let g = Int((resolved.green * 255).rounded())
         let b = Int((resolved.blue * 255).rounded())

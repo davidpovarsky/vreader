@@ -62,11 +62,17 @@ struct BookSourceEditorView: View {
     var body: some View {
         Form {
             basicInfoSection
+                .listRowBackground(ReadrDesign.elevated)
             searchRuleSection
+                .listRowBackground(ReadrDesign.elevated)
             bookInfoRuleSection
+                .listRowBackground(ReadrDesign.elevated)
             tocRuleSection
+                .listRowBackground(ReadrDesign.elevated)
             contentRuleSection
+                .listRowBackground(ReadrDesign.elevated)
         }
+        .modifier(ReadrFormStyle())
         .navigationTitle(isEditing ? "Edit Source" : "New Source")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

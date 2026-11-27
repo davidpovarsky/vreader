@@ -9,18 +9,31 @@ extension XCTestCase {
         dark: Bool = false,
         hebrew: Bool = false,
         dynamicType: TestDynamicType = .default,
+        enableSync: Bool = false,
         mockAI: Bool = false
     ) -> XCUIApplication {
-        launchApp(
+        let localeArguments = [
+            "-AppleLanguages", hebrew ? "(he)" : "(en)",
+            "-AppleLocale", hebrew ? "he_IL" : "en_US"
+        ]
+        // Existing app startup applies --enable-ai before --reset-preferences.
+        // Reset in a separate launch, then let the existing AI setup grant
+        // consent normally; do not bypass or alter the real consent gate.
+        let cleanApp = launchApp(
+            seed: seed,
+            colorScheme: dark ? .dark : .light,
+            dynamicType: dynamicType,
+            resetPreferences: true,
+            extraLaunchArguments: localeArguments
+        )
+        cleanApp.terminate()
+        return launchApp(
             seed: seed,
             colorScheme: dark ? .dark : .light,
             dynamicType: dynamicType,
             enableAI: true,
-            resetPreferences: true,
-            extraLaunchArguments: [
-                "-AppleLanguages", hebrew ? "(he)" : "(en)",
-                "-AppleLocale", hebrew ? "he_IL" : "en_US"
-            ] + (mockAI ? ["--mock-ai"] : [])
+            enableSync: enableSync,
+            extraLaunchArguments: localeArguments + (mockAI ? ["--mock-ai"] : [])
         )
     }
 
@@ -81,11 +94,27 @@ extension XCTestCase {
         }
     }
 
+    func readrAssertToolbarControls(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        for identifier in ["settingsToolbarButton", "librarySearchToggleButton", "viewModeToggle",
+                           "collectionsToolbarButton", "opdsCatalogsToolbarButton",
+                           "aiChatToolbarButton", "importBooksToolbarButton"] {
+            let matches = app.buttons.matching(identifier: identifier)
+            let control = matches.firstMatch
+            XCTAssertTrue(control.waitForHittable(timeout: 8), identifier, file: file, line: line)
+            XCTAssertEqual(matches.count, 1,
+                           "Adaptive toolbar must expose exactly one action: \(identifier)",
+                           file: file, line: line)
+            readrAssertInsideWindow(control, app: app, file: file, line: line)
+        }
+    }
+
     func readrAssertInsideWindow(
         _ element: XCUIElement, app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line
     ) {
-        XCTAssertTrue(element.exists && element.isHittable, file: file, line: line)
+        XCTAssertTrue(element.waitForHittable(timeout: 8), file: file, line: line)
         let frame = element.frame
         let window = app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1)
         XCTAssertTrue(window.contains(frame),

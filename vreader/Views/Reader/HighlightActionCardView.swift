@@ -3,8 +3,8 @@
 // shells: the anchored card (`.card`) and the bottom sheet (`.sheet`); the
 // shared content subviews live in `HighlightActionCardSubviews.swift`.
 //
-// Layout pinned to `dev-docs/designs/vreader-fidelity-v1/project/
-// vreader-highlight-popover.jsx` (`HighlightActionCard` + `HighlightActionSheet`).
+// Presentation follows the Readr catalog; the controlled draft and all
+// highlight actions retain the existing VReader contracts.
 //
 // Purely presentational — `mode`, `noteDraft`, and `pressedColor` all live in
 // the parent (`HighlightPopoverModifier`), and user taps funnel through a
@@ -24,6 +24,7 @@ import UIKit
 
 /// The unified highlight-action popover view.
 struct HighlightActionCardView: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let content: HighlightPopoverContent
     let theme: ReaderThemeV2
     /// The card's interaction sub-state.
@@ -55,7 +56,11 @@ struct HighlightActionCardView: View {
             .background(
                 RoundedRectangle(cornerRadius: 16)
                     .fill(surfaceColor)
-                    .shadow(color: .black.opacity(0.28), radius: 20, x: 0, y: 14)
+                    .shadow(color: .black.opacity(0.14), radius: 14, x: 0, y: 6)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(palette.line, lineWidth: 1)
             )
             .accessibilityIdentifier("highlightPopoverCard")
     }
@@ -64,9 +69,7 @@ struct HighlightActionCardView: View {
         VStack(spacing: 0) {
             // Drag handle.
             RoundedRectangle(cornerRadius: 3)
-                .fill(Color(theme.isDark
-                    ? UIColor.white.withAlphaComponent(0.18)
-                    : UIColor.black.withAlphaComponent(0.12)))
+                .fill(palette.line)
                 .frame(width: 36, height: 5)
                 .padding(.top, 6)
             cardContent
@@ -130,10 +133,11 @@ struct HighlightActionCardView: View {
                     onAction(.cancelEdit)
                 } label: {
                     Text("Cancel")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(Color(theme.subColor))
+                        .readrSans(13, weight: .medium, relativeTo: .callout)
+                        .foregroundColor(palette.muted)
                         .padding(.vertical, 6)
                         .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -142,11 +146,12 @@ struct HighlightActionCardView: View {
                     onAction(.saveNote(noteDraft))
                 } label: {
                     Text("Save")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
+                        .readrSans(13, weight: .semibold, relativeTo: .callout)
+                        .foregroundColor(palette.paper)
                         .padding(.vertical, 6)
                         .padding(.horizontal, 14)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Color(theme.accentColor)))
+                        .frame(minHeight: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(palette.ink))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -165,16 +170,16 @@ struct HighlightActionCardView: View {
                 Image(systemName: "plus")
                     .font(.system(size: 11, weight: .medium))
                 Text("Add a note…")
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 13)))
-                    .italic()
+                    .readrSans(13, relativeTo: .callout)
             }
-            .foregroundColor(Color(theme.subColor))
+            .foregroundColor(palette.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
+            .frame(minHeight: 44)
             .overlay(
-                RoundedRectangle(cornerRadius: 10)
+                RoundedRectangle(cornerRadius: 8)
                     .stroke(style: StrokeStyle(lineWidth: 1, dash: [3]))
-                    .foregroundColor(Color(theme.ruleColor))
+                    .foregroundColor(palette.line)
             )
             .contentShape(Rectangle())
         }
@@ -189,29 +194,28 @@ struct HighlightActionCardView: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(content.note ?? "")
-                    .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 14)))
-                    .foregroundColor(Color(theme.inkColor))
+                    .readrSans(13, relativeTo: .callout)
+                    .foregroundColor(palette.ink)
+                    .lineSpacing(4)
                     .lineLimit(6)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack {
                     Text("Tap to edit")
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .tracking(0.6)
+                        .readrSans(10.5, weight: .semibold, relativeTo: .caption2)
+                        .tracking(1.2)
                         .textCase(.uppercase)
-                        .foregroundColor(Color(theme.subColor))
+                        .foregroundColor(palette.muted)
                     Spacer(minLength: 0)
                     Image(systemName: "pencil")
                         .font(.system(size: 11))
-                        .foregroundColor(Color(theme.subColor))
+                        .foregroundColor(palette.muted)
                 }
             }
             .padding(EdgeInsets(top: 8, leading: 12, bottom: 10, trailing: 12))
             .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color(theme.isDark
-                        ? UIColor.white.withAlphaComponent(0.035)
-                        : UIColor.black.withAlphaComponent(0.025)))
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(palette.paper)
             )
             .contentShape(Rectangle())
         }
@@ -223,9 +227,7 @@ struct HighlightActionCardView: View {
     // MARK: - Colors
 
     private var surfaceColor: Color {
-        Color(theme.isDark
-            ? UIColor(red: 0.165, green: 0.153, blue: 0.141, alpha: 1)   // #2a2724
-            : UIColor(red: 0.988, green: 0.973, blue: 0.941, alpha: 1))  // #fcf8f0
+        palette.elevated
     }
 }
 
@@ -234,6 +236,7 @@ struct HighlightActionCardView: View {
 /// `draft` + out via `onDraftChange`, so a rapid highlight swap or a
 /// successful save never shows a stale draft (R1-6).
 struct HighlightNoteDraftEditor: View {
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     let draft: String
     let theme: ReaderThemeV2
     let onDraftChange: (String) -> Void
@@ -243,20 +246,18 @@ struct HighlightNoteDraftEditor: View {
             get: { draft },
             set: { onDraftChange($0) }
         ))
-        .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 14)))
-        .foregroundColor(Color(theme.inkColor))
+        .readrSans(14, relativeTo: .body)
+        .foregroundColor(palette.ink)
         .scrollContentBackground(.hidden)
         .frame(minHeight: 84, maxHeight: 132)
         .padding(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10))
         .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Color(theme.isDark
-                    ? UIColor.white.withAlphaComponent(0.05)
-                    : UIColor.black.withAlphaComponent(0.035)))
+            RoundedRectangle(cornerRadius: 8)
+                .fill(palette.paper)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(Color(theme.accentColor).opacity(0.27), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(palette.line, lineWidth: 1)
         )
         .accessibilityIdentifier("highlightPopoverNoteEditor")
     }

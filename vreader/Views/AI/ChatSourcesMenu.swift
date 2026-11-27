@@ -50,10 +50,10 @@ struct ChatSourcesMenu: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text("Your annotations")
-                .font(ReadrDesign.serif(15, weight: .semibold))
+                .readrSerif(15, weight: .semibold)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text("Add what you’ve marked to the context")
-                .font(ReadrDesign.sans(11.5))
+                .readrSans(11.5)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -69,10 +69,10 @@ struct ChatSourcesMenu: View {
                 iconTile(icon, on: isOn)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(label)
-                        .font(ReadrDesign.sans(14, weight: .medium))
+                        .readrSans(14, weight: .medium)
                         .foregroundStyle(ReadrPalette(theme: theme).ink)
                     Text("\(count) in this book")
-                        .font(ReadrDesign.sans(11.5))
+                        .readrSans(11.5)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
                 Spacer(minLength: 8)
@@ -90,7 +90,7 @@ struct ChatSourcesMenu: View {
     @ViewBuilder
     private func iconTile(_ icon: String, on: Bool) -> some View {
         Image(systemName: icon)
-            .font(ReadrDesign.sans(14))
+            .readrSans(14)
             .foregroundStyle(Color(on ? ChatContextBar.accentGreen : theme.subColor))
             .frame(width: 28, height: 28)
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(tileFill(on: on))))
@@ -110,10 +110,10 @@ struct ChatSourcesMenu: View {
     private var footer: some View {
         HStack(alignment: .top, spacing: 7) {
             Image(systemName: "info.circle")
-                .font(ReadrDesign.sans(12))
+                .readrSans(12)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
             Text("Included alongside the book text so answers can cite what you marked.")
-                .font(ReadrDesign.sans(11.5))
+                .readrSans(11.5)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .fixedSize(horizontal: false, vertical: true)
         }

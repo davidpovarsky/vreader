@@ -21,9 +21,9 @@ struct ReTranslateSectionLabel: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: 10.5, weight: .semibold))
+            .readrSans(10.5, weight: .semibold)
             .tracking(0.6)
-            .foregroundStyle(Color(theme.subColor))
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
             .padding(.bottom, 6)
             .accessibilityAddTraits(.isHeader)
     }
@@ -52,14 +52,14 @@ struct ReTranslateProviderList: View {
 
     private var emptyState: some View {
         Text("Configure an AI provider in Settings to enable re-translation.")
-            .font(.system(size: 12))
-            .foregroundStyle(Color(theme.subColor))
+            .readrSans(12)
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(theme.paperColor))
+                    .fill(ReadrPalette(theme: theme).paper)
             )
             .accessibilityIdentifier("reTranslateProvidersEmpty")
     }
@@ -77,8 +77,8 @@ struct ReTranslateProviderList: View {
             }
         }
         .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(theme.paperColor))
+            RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
+                .fill(ReadrPalette(theme: theme).paper)
         )
     }
 
@@ -88,17 +88,17 @@ struct ReTranslateProviderList: View {
             ProviderGlyph(theme: theme, profile: profile, active: active)
             VStack(alignment: .leading, spacing: 1) {
                 Text(profile.name)
-                    .font(.system(size: 14, weight: active ? .semibold : .medium))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSerif(17, weight: active ? .semibold : .regular, relativeTo: .headline)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text(profile.kind.displayName)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(11)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             Spacer()
             if active {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(theme.accentColor))
+                    .readrSans(14, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).iris)
             }
         }
         .padding(.horizontal, 14)
@@ -106,7 +106,7 @@ struct ReTranslateProviderList: View {
         .overlay(alignment: .top) {
             if !isFirst {
                 Rectangle()
-                    .fill(Color(theme.ruleColor))
+                    .fill(ReadrPalette(theme: theme).line)
                     .frame(height: 0.5)
             }
         }
@@ -124,25 +124,21 @@ struct ProviderGlyph: View {
     let active: Bool
 
     var body: some View {
-        let swatch = swatchColor
         let letter = String(profile.name.prefix(1)).uppercased()
         ZStack {
             RoundedRectangle(cornerRadius: 7)
-                .fill(active ? swatch : swatch.opacity(0.15))
+                .fill(ReadrPalette(theme: theme).paper)
+                .overlay(RoundedRectangle(cornerRadius: 7)
+                    .strokeBorder(active ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).line,
+                                  lineWidth: active ? 1 : 0.5))
                 .frame(width: 28, height: 28)
             Text(letter.isEmpty ? "?" : letter)
-                .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 14)))
+                .readrSerif(14)
                 .fontWeight(.bold)
-                .foregroundStyle(active ? Color.white : swatch)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
         }
     }
 
-    private var swatchColor: Color {
-        switch profile.kind {
-        case .openAICompatible: return Color(red: 0.06, green: 0.64, blue: 0.50)
-        case .anthropicNative:  return Color(red: 0.85, green: 0.47, blue: 0.34)
-        }
-    }
 }
 
 // MARK: - Model chips
@@ -150,6 +146,7 @@ struct ProviderGlyph: View {
 /// Pill chips for the "Model" picker. Only rendered when there's more than
 /// one model to choose from for the active provider.
 struct ReTranslateModelChips: View {
+    @Environment(\.layoutDirection) private var layoutDirection
     let theme: ReaderThemeV2
     let models: [String]
     let selectedModel: String
@@ -158,7 +155,7 @@ struct ReTranslateModelChips: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ReTranslateSectionLabel(theme: theme, text: "Model")
-            ReTranslateFlowLayout(spacing: 6) {
+            ReTranslateFlowLayout(spacing: 6, layoutDirection: layoutDirection) {
                 ForEach(models, id: \.self) { model in
                     chip(model)
                 }
@@ -172,18 +169,20 @@ struct ReTranslateModelChips: View {
             onSelect(model)
         } label: {
             Text(model)
-                .font(.system(size: 12, weight: .medium))
+                .readrSans(12, weight: .medium)
                 .foregroundStyle(active
-                    ? (theme.isDark ? Color(red: 0.10, green: 0.10, blue: 0.10) : Color(red: 0.99, green: 0.97, blue: 0.94))
-                    : Color(theme.inkColor))
+                    ? ReadrPalette(theme: theme).paper
+                    : ReadrPalette(theme: theme).ink)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 6)
                 .background(
                     Capsule()
                         .fill(active
-                            ? Color(theme.inkColor)
-                            : Color(theme.paperColor))
+                            ? ReadrPalette(theme: theme).ink
+                            : ReadrPalette(theme: theme).paper)
                 )
+                .frame(minHeight: ReadrDesign.minimumTarget)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("reTranslateModelChip-\(model)")
@@ -199,6 +198,7 @@ struct ReTranslateModelChips: View {
 /// Three-way segmented control for translation style. Matches the design's
 /// `STYLES` triad: Literal / Natural / Literary.
 struct ReTranslateStyleSegmented: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let theme: ReaderThemeV2
     let selectedStyle: TranslationStyle
     let onSelect: (TranslationStyle) -> Void
@@ -212,7 +212,7 @@ struct ReTranslateStyleSegmented: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ReTranslateSectionLabel(theme: theme, text: "Style")
-            HStack(spacing: 0) {
+            styleLayout {
                 ForEach(Self.styles, id: \.style) { entry in
                     button(for: entry)
                 }
@@ -220,9 +220,15 @@ struct ReTranslateStyleSegmented: View {
             .padding(3)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(theme.paperColor))
+                    .fill(ReadrPalette(theme: theme).paper)
             )
         }
+    }
+
+    private var styleLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 3))
+            : AnyLayout(HStackLayout(spacing: 0))
     }
 
     private func button(for entry: (style: TranslationStyle, title: String, sub: String)) -> some View {
@@ -232,18 +238,19 @@ struct ReTranslateStyleSegmented: View {
         } label: {
             VStack(spacing: 1) {
                 Text(entry.title)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color(theme.inkColor))
+                    .readrSans(12.5, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Text(entry.sub)
-                    .font(.system(size: 10))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(10)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
+            .frame(minHeight: ReadrDesign.minimumTarget)
             .background(
                 RoundedRectangle(cornerRadius: 10)
                     .fill(active
-                        ? Color(theme.backgroundColor)
+                        ? ReadrPalette(theme: theme).elevated
                         : Color.clear)
                     .shadow(color: Color.black.opacity(active ? 0.08 : 0), radius: 2, y: 1)
             )
@@ -268,15 +275,15 @@ struct ReTranslateGlossaryToggleRow: View {
         Button(action: onToggle) {
             HStack(spacing: 10) {
                 Image(systemName: "note.text")
-                    .font(.system(size: 15))
-                    .foregroundStyle(Color(theme.subColor))
+                    .readrSans(15)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Keep term overrides")
-                        .font(.system(size: 13.5, weight: .medium))
-                        .foregroundStyle(Color(theme.inkColor))
+                        .readrSans(13.5, weight: .medium)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
                     Text("Reuse glossary entries from the previous translation")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color(theme.subColor))
+                        .readrSans(11)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 glossaryPill
@@ -285,7 +292,7 @@ struct ReTranslateGlossaryToggleRow: View {
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(theme.paperColor))
+                    .fill(ReadrPalette(theme: theme).paper)
             )
         }
         .buttonStyle(.plain)
@@ -296,7 +303,7 @@ struct ReTranslateGlossaryToggleRow: View {
         Capsule()
             .fill(keepGlossary
                 ? Color(red: 0.23, green: 0.42, blue: 0.35)
-                : Color(theme.ruleColor))
+                : ReadrPalette(theme: theme).line)
             .frame(width: 34, height: 20)
             .overlay(
                 Circle()

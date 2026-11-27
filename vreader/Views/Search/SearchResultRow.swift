@@ -29,6 +29,7 @@ import SwiftUI
 
 /// Row view for a single search result — the design's grouped-list row.
 struct SearchResultRow: View {
+    @ScaledMetric(relativeTo: .body) private var snippetFontSize: CGFloat = 13.5
     let result: SearchResult
     /// The current search query, used to bold matching terms.
     var query: String = ""
@@ -66,7 +67,7 @@ struct SearchResultRow: View {
         var attributed = HighlightedSnippet.highlight(
             snippet: result.snippet,
             query: query,
-            baseFont: ReadrDesign.serif(13.5)
+            baseFont: .system(size: snippetFontSize, design: .serif)
         )
         attributed.foregroundColor = ReadrPalette(theme: theme).ink
         return attributed

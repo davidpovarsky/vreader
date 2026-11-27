@@ -16,6 +16,11 @@ Potential improvements, features, optimizations, or architectural ideas.
 
 Useful technical discoveries, undocumented behavior, shortcuts, implementation tricks, platform behavior, or reusable knowledge discovered while working.
 
+- 2026-11-27: The Readr interface branch can restyle VReader through existing
+  library/chrome/sheet components. `ReadrDesign` and `ReadrPalette` isolate
+  appearance from the five persisted reading themes and engine mappings.
+  See `docs/readr-ui/` for the reference catalog and preservation audit.
+
 ## Experiments / Investigations
 
 Things worth testing or researching before deciding whether to implement them.
@@ -23,6 +28,11 @@ Things worth testing or researching before deciding whether to implement them.
 ## Open Questions
 
 Important unresolved questions or uncertainties.
+
+- Readr interface runtime gate: GitHub Actions is disabled on this fork and
+  the new Mac build server is not visible in the connected host inventory.
+  Re-enable Actions or connect the actual Mac, then run the prepared branch
+  verification. Source review does not substitute for rendered UI checks.
 
 ## Planned / Todo
 

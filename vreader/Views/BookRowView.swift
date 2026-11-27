@@ -45,16 +45,14 @@ struct BookRowView: View {
             // Title, author, metadata chip — left-aligned.
             VStack(alignment: .leading, spacing: 2) {
                 Text(book.title)
-                    .font(LibraryCardTokens.serifTitleFont(
-                        size: LibraryCardTokens.rowTitleFontSize
-                    ))
+                    .readrLibraryTitle(LibraryCardTokens.rowTitleFontSize)
                     .fontWeight(.semibold)
                     .lineLimit(2)
                     .foregroundStyle(LibraryCardTokens.ink)
 
                 if let author = book.author {
                     Text(author)
-                        .font(ReadrDesign.sans(LibraryCardTokens.rowAuthorFontSize, relativeTo: .caption))
+                        .readrSans(LibraryCardTokens.rowAuthorFontSize, relativeTo: .caption)
                         .foregroundStyle(LibraryCardTokens.subText)
                         .lineLimit(1)
                 }

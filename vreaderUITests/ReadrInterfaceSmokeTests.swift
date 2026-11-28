@@ -149,9 +149,16 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
         readrRevealChrome(in: app)
         readrTap("readerMoreButton", in: app)
-        for id in ["readerMoreReadAloud", "readerMoreBilingual",
-                   "readerMoreBookDetails", "readerMoreShareBook", "readerMoreExportAnnotations"] {
-            XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 5), id)
+        XCTAssertTrue(app.otherElements["readerMorePopover"].waitForExistence(timeout: 5))
+        var moreRows = ["readerMoreReadAloud", "readerMoreAutoTurn", "readerMoreBilingual",
+                        "readerMoreBookDetails", "readerMoreShareBook", "readerMoreExportAnnotations"]
+        if app.otherElements["readerMoreBilingualCluster"].exists {
+            moreRows += ["readerMoreTranslationSettings", "readerMoreReTranslateChapter"]
+        }
+        for id in moreRows {
+            let matches = app.buttons.matching(identifier: id)
+            XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 5), id)
+            XCTAssertEqual(matches.count, 1, "More must expose one action for \(id)")
         }
         readrCapture(app, "reader-more-menu")
     }

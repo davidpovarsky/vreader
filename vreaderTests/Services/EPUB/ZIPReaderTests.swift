@@ -165,14 +165,16 @@ struct ZIPReaderTests {
 
         let openReader = try FileHandle(forReadingFrom: entryURL)
         defer { try? openReader.close() }
-        var observed = try #require(openReader.read(upToCount: 2_048))
+        let prefix = try openReader.read(upToCount: 2_048)
+        var observed = try #require(prefix)
         #expect(observed == oldContent.prefix(2_048))
 
         // Control the overlap: a second parser publishes the entry while the
         // first reader is partway through it. No scheduling delay is needed.
         let zip = try ZIPReader(fileURL: zipURL)
         _ = try await zip.extractEntry(path: entryPath, to: destination)
-        observed.append(try #require(openReader.readToEnd()))
+        let suffix = try openReader.readToEnd()
+        observed.append(try #require(suffix))
 
         #expect(observed == oldContent, "An open reader must not receive old and new bytes mixed together")
         #expect(try Data(contentsOf: entryURL) == replacement,

@@ -203,12 +203,27 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         app = readrLaunch(seed: .epubFixture, dark: true, mockAI: true)
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
+        readrTap("readerDisplayButton", in: app)
+        let displayPanel = app.otherElements["readerSettingsPanel"]
+        XCTAssertTrue(displayPanel.waitForExistence(timeout: 5))
+        let darkTheme = app.buttons["Dark theme"]
+        XCTAssertTrue(darkTheme.waitForHittable(timeout: 5))
+        darkTheme.tap()
+        XCTAssertTrue(darkTheme.isSelected, "The existing reader Dark theme must be selected")
+        readrCapture(app, "reader-dark-theme-selected")
+        readrTap("sheetCloseButton", in: app)
+        XCTAssertTrue(displayPanel.waitForDisappearance(timeout: 5))
+        readrRevealChrome(in: app)
         readrTap("readerAIButton", in: app)
         let tabs = app.segmentedControls.firstMatch
         XCTAssertTrue(tabs.waitForExistence(timeout: 8))
         XCTAssertTrue(tabs.buttons["Chat"].exists)
         tabs.buttons["Chat"].tap()
-        readrCapture(app, "reader-ai-chat-empty")
+        let emptyGuidance = app.staticTexts["Ask questions about this book"]
+        XCTAssertTrue(emptyGuidance.waitForExistence(timeout: 5))
+        XCTAssertTrue(emptyGuidance.waitForHittable(timeout: 5),
+                      "Empty chat guidance must be visible in the medium sheet")
+        readrCapture(app, "reader-ai-chat-empty-compact-dark")
 
         // The panel's accessibility identifier can shadow descendant IDs;
         // the native input type and Send label are its established UI contract.

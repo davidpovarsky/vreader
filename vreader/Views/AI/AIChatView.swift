@@ -5,7 +5,7 @@
 // list renders the design's two `ChatBubble` forms via `AIChatMessageRow`
 // (accent user bubble + sparkle-avatar serif assistant row), and the
 // input bar is the design's rounded pill field with a circular send
-// button. The empty-state, error banner, auto-scroll, the bug-#94
+// button. The empty-state copy, error banner, auto-scroll, the bug-#94
 // keyboard handling, and the `clearHistory` toolbar button are
 // preserved unchanged.
 //
@@ -305,26 +305,29 @@ struct AIChatView: View {
 
     @ViewBuilder
     private var emptyStateView: some View {
-        VStack(spacing: 12) {
-            Spacer()
-                .frame(height: 60)
-
+        HStack(alignment: .top, spacing: 12) {
             Image(systemName: "bubble.left.and.bubble.right")
-                .readrSans(40)
+                .font(.system(size: 24))
                 .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
                 .accessibilityHidden(true)
 
-            if viewModel.bookFingerprint != nil {
-                Text("Ask questions about this book")
-                    .font(.headline)
-                    .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
-            } else {
-                Text("Start a conversation")
-                    .font(.headline)
-                    .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
+            Group {
+                if viewModel.bookFingerprint != nil {
+                    Text("Ask questions about this book")
+                        .font(.headline)
+                        .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
+                } else {
+                    Text("Start a conversation")
+                        .font(.headline)
+                        .foregroundStyle(Color(Self.secondaryContentColor(for: theme)))
+                }
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("chatEmptyState")
     }
 

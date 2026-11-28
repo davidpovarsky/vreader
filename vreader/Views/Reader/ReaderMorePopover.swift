@@ -147,6 +147,8 @@ struct ReaderMorePopover: View {
         // Keep the container identity from replacing its action-row IDs.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("readerMorePopover")
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, onClose)
         }
     }
 

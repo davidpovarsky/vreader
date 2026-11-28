@@ -44,6 +44,7 @@ UNIT_SUITES=(
   ReaderSettingsStoreTests PerBookSettingsTests
   SettingsViewStatsHandoffTests AISettingsViewModelTests
   TXTTextExtractorTests MDTextExtractorTests PDFReaderViewModelLocatorTests
+  ZIPReaderTests
   ReadiumEPUBNavigationMappingTests ReaderAICoordinatorChatContextTests
   AIReadingBoundaryPolicyTests AINavigationToolsTests
   AIAnnotationMutationToolsTests SemanticRobustnessTests

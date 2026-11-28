@@ -192,6 +192,55 @@ private enum EPUBTemplate {
 @Suite("EPUBParser - URL Prefix Consistency")
 struct EPUBParserURLPrefixTests {
 
+    @Test("Independent parsers can open the same cold EPUB cache concurrently")
+    func concurrentColdOpenPreservesCompleteMetadataAndChapters() async throws {
+        let hrefs = ["chapter1.xhtml", "chapter2.xhtml"]
+        let chapters = [
+            EPUBTemplate.minimalXHTML(title: "First complete chapter"),
+            EPUBTemplate.minimalXHTML(title: "Second complete chapter"),
+        ]
+        let epubURL = try ZIPBuilder.createZIP(entries: [
+            .init(path: "META-INF/container.xml",
+                  content: EPUBTemplate.containerXML(opfPath: "OEBPS/content.opf")),
+            .init(path: "OEBPS/content.opf",
+                  content: EPUBTemplate.contentOPF(title: "Concurrent Cold Open", hrefs: hrefs)),
+            .init(path: "OEBPS/chapter1.xhtml", content: chapters[0]),
+            .init(path: "OEBPS/chapter2.xhtml", content: chapters[1]),
+        ])
+        defer { try? FileManager.default.removeItem(at: epubURL) }
+        let cacheURL = try EPUBPreExtractor.cacheDirectory(for: epubURL)
+        #expect(!FileManager.default.fileExists(atPath: cacheURL.path))
+        defer { try? FileManager.default.removeItem(at: cacheURL) }
+
+        let participants = 8
+        let start = EPUBColdOpenBarrier(participants: participants)
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for _ in 0..<participants {
+                group.addTask {
+                    let parser = EPUBParser()
+                    // Every child reaches the barrier before any throwing work,
+                    // so cancellation cannot leave a participant suspended here.
+                    await start.wait()
+                    do {
+                        let metadata = try await parser.open(url: epubURL)
+                        #expect(metadata.title == "Concurrent Cold Open")
+                        #expect(metadata.spineItems.map(\.href) == hrefs)
+                        for (href, expected) in zip(hrefs, chapters) {
+                            let content = try await parser.contentForSpineItem(href: href)
+                            #expect(content == String(decoding: expected, as: UTF8.self))
+                        }
+                        await parser.close()
+                    } catch {
+                        await parser.close()
+                        throw error
+                    }
+                }
+            }
+            // Join every parser before removing this fixture's unique cache.
+            try await group.waitForAll()
+        }
+    }
+
     // MARK: - OPF at root level
 
     @Test("resourceBaseURL has extractedRootURL as prefix when OPF is at root")
@@ -384,6 +433,27 @@ struct EPUBParserURLPrefixTests {
                 "Persistent cache should survive close()")
         // Clean up test cache
         try? FileManager.default.removeItem(at: rootURL)
+    }
+}
+
+/// A single-use test barrier; all children arrive before any can throw.
+private actor EPUBColdOpenBarrier {
+    private let participants: Int
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    init(participants: Int) {
+        self.participants = participants
+    }
+
+    func wait() async {
+        await withCheckedContinuation { continuation in
+            waiters.append(continuation)
+            if waiters.count == participants {
+                let ready = waiters
+                waiters.removeAll()
+                for waiter in ready { waiter.resume() }
+            }
+        }
     }
 }
 

@@ -146,6 +146,39 @@ struct ZIPReaderTests {
         #expect(extractedData == content)
     }
 
+    @Test("Extracting an entry preserves a reader's complete open-file snapshot")
+    func extractingEntryDoesNotTearAnExistingRead() async throws {
+        let oldContent = Data(repeating: 0x41, count: 4_096)
+        let replacement = Data(repeating: 0x42, count: 4_096)
+        let entryPath = "META-INF/container.xml"
+        let zipURL = try Self.createTestZIP(fileName: entryPath, content: replacement)
+        defer { try? FileManager.default.removeItem(at: zipURL) }
+
+        let destination = FileManager.default.temporaryDirectory
+            .appendingPathComponent("zip-publication-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: destination) }
+        let entryURL = destination.appendingPathComponent(entryPath)
+        try FileManager.default.createDirectory(
+            at: entryURL.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try oldContent.write(to: entryURL)
+
+        let openReader = try FileHandle(forReadingFrom: entryURL)
+        defer { try? openReader.close() }
+        var observed = try #require(openReader.read(upToCount: 2_048))
+        #expect(observed == oldContent.prefix(2_048))
+
+        // Control the overlap: a second parser publishes the entry while the
+        // first reader is partway through it. No scheduling delay is needed.
+        let zip = try ZIPReader(fileURL: zipURL)
+        _ = try await zip.extractEntry(path: entryPath, to: destination)
+        observed.append(try #require(openReader.readToEnd()))
+
+        #expect(observed == oldContent, "An open reader must not receive old and new bytes mixed together")
+        #expect(try Data(contentsOf: entryURL) == replacement,
+                "A new reader must see the complete replacement")
+    }
+
     @Test func rejectsInvalidFile() throws {
         let badURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("bad-\(UUID().uuidString).zip")

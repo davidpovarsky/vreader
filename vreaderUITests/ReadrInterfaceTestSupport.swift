@@ -91,14 +91,17 @@ extension XCTestCase {
     func readrRevealChrome(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
+        let back = app.buttons["readerBackButton"]
         let contents = app.buttons["readerContentsButton"]
-        // A sheet/theme transition may briefly affect hit testing while the
-        // chrome still exists. Toggle only when the chrome is actually absent.
-        if !contents.waitForExistence(timeout: 3) {
+        // The shared top chrome directly reflects visibility. The engine's
+        // Contents footer may arrive later while a real document is loading.
+        if !back.waitForExistence(timeout: 3) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
-        XCTAssertTrue(contents.waitForHittable(timeout: 8),
-                      "Reader chrome must be reachable after revealing it", file: file, line: line)
+        XCTAssertTrue(back.waitForHittable(timeout: 8),
+                      "Shared reader chrome must be reachable", file: file, line: line)
+        XCTAssertTrue(contents.waitForHittable(timeout: 25),
+                      "The loaded reader must expose its Contents action", file: file, line: line)
     }
 
     func readrDismissSheetUsingGrabber(

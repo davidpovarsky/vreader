@@ -161,6 +161,10 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             XCTAssertEqual(matches.count, 1, "More must expose one action for \(id)")
         }
         readrCapture(app, "reader-more-menu")
+        readrTap("readerMoreBookDetails", in: app)
+        XCTAssertTrue(app.scrollViews["bookDetailsSheet"].waitForExistence(timeout: 8),
+                      "The visible More action must open the existing Book details sheet")
+        readrCapture(app, "reader-book-details")
     }
 
     func testHebrewLargeTypeAndLandscapeKeepsControlsReachable() {

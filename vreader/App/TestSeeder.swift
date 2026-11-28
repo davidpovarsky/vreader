@@ -777,10 +777,7 @@ enum TestSeeder {
     /// - Parameter persistence: The persistence actor to clear.
     static func clearAllBooks(persistence: PersistenceActor) async {
         do {
-            let books = try await persistence.fetchAllLibraryBooks()
-            for book in books {
-                try await persistence.deleteBook(fingerprintKey: book.fingerprintKey)
-            }
+            try await persistence.resetBooksForTestSeeding()
         } catch {
             AppLogger.general.warning("failed to clear books: \(error)")
         }
@@ -981,6 +978,43 @@ enum TestSeeder {
             detectedEncoding: format == .txt ? "utf-8" : nil,
             addedAt: date
         )
+    }
+}
+
+
+extension PersistenceActor {
+    /// Clears fixture books before the library and AI runtime are mounted.
+    ///
+    /// App initialization waits synchronously for seeding. Production deletion
+    /// awaits MainActor AI cleanup, which cannot run until initialization returns.
+    /// Keep this DEBUG-only reset on the persistence actor; user deletion still
+    /// uses deleteBook(fingerprintKey:) with its full notification/AI lifecycle.
+    fileprivate func resetBooksForTestSeeding() throws {
+        let context = ModelContext(modelContainer)
+        let books = try context.fetch(FetchDescriptor<Book>())
+        guard !books.isEmpty else { return }
+
+        let bookKeys = Set(books.map(\.fingerprintKey))
+        let sessions = try context.fetch(FetchDescriptor<ReadingSession>())
+        let stats = try context.fetch(FetchDescriptor<ReadingStats>())
+
+        // These records use fingerprint keys rather than cascade relationships.
+        for session in sessions where bookKeys.contains(session.bookFingerprintKey) {
+            context.delete(session)
+        }
+        for stat in stats where bookKeys.contains(stat.bookFingerprintKey) {
+            context.delete(stat)
+        }
+
+        // Book cascades cover position, bookmarks, highlights, annotations and
+        // chat sessions. Preserve collection records and imported fixture files.
+        for book in books {
+            let fingerprintKey = book.fingerprintKey
+            context.delete(book)
+            try? CustomCoverStore.removeCover(for: fingerprintKey)
+        }
+
+        try context.save()
     }
 }
 

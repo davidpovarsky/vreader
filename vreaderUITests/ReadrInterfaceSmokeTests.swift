@@ -98,7 +98,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             readrScrollTo(id, in: app)
         }
         readrCapture(app, "settings-support")
-        readrTap("settingsDoneButton", in: app)
+        readrSettingsDoneButton(in: app).tap()
         readrTap("settingsToolbarButton", in: app)
         readrScrollTo("aiAgentSettingsNavLink", in: app).tap()
         XCTAssertTrue(app.switches["agenticToolsToggle"].waitForExistence(timeout: 5))
@@ -152,7 +152,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             readrAssertInsideWindow(app.buttons[id], app: app)
         }
         readrCapture(app, "library-hebrew-large-type")
+        let portraitSize = app.windows.firstMatch.frame.size
         XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.windows.firstMatch.wait(
+            for: \.frame.size,
+            toEqual: CGSize(width: portraitSize.height, height: portraitSize.width),
+            timeout: 8
+        ), "The app window must finish rotating before landscape evidence is captured")
         XCTAssertTrue(app.buttons["settingsToolbarButton"].waitForHittable(timeout: 6))
         readrCapture(app, "library-hebrew-landscape")
         readrTap("settingsToolbarButton", in: app)
@@ -167,7 +173,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrCapture(app, "library-accessibility-type-ax5-with-sync")
         readrTap("settingsToolbarButton", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
-        readrAssertInsideWindow(app.buttons["settingsDoneButton"], app: app)
+        readrAssertInsideWindow(readrSettingsDoneButton(in: app), app: app)
         readrScrollTo("settingsWebDAV", in: app)
         readrCapture(app, "settings-accessibility-type-ax5")
     }
@@ -199,5 +205,81 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             .firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 30), "Existing mock response must render")
         readrCapture(app, "reader-ai-chat-answer-mock")
+    }
+}
+
+/// Host-driven companion: one real fixture is imported before each invocation.
+/// No simulator commands run inside the sandboxed XCTest runner.
+@MainActor
+final class ReadrInterfaceFormatTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    @MainActor
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    @MainActor
+    override func tearDown() async throws {
+        if let app, app.state == .runningForeground {
+            readrCapture(app, "format-end")
+            app.terminate()
+        }
+        app = nil
+    }
+
+    func testPreimportedFormatRendersChromeAndReturnsToLibrary() {
+        app = launchApp(seed: .keepExisting, colorScheme: .light,
+                        extraLaunchArguments: ["--disable-kindle-convert"])
+        let books = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'bookCard_' OR identifier BEGINSWITH 'bookRow_'")
+        )
+        let book = books.firstMatch
+        XCTAssertTrue(book.waitForHittable(timeout: 20))
+        XCTAssertEqual(books.count, 1, "The host must import exactly one real backing file")
+        let key = String(book.identifier.dropFirst(book.identifier.hasPrefix("bookCard_") ? 9 : 8))
+        let format = String(key.prefix { $0 != ":" })
+        XCTAssertTrue(["txt", "md", "pdf", "azw3"].contains(format), key)
+        book.tap()
+
+        let identifiers: [String]
+        switch format {
+        case "txt": identifiers = ["txtReaderContainer", "txtReaderContent", "txtReaderChapterContent", "txtReaderPagedChapterContent",
+                                    "txtReaderChunkedContent", "txtReaderContinuousContent"]
+        case "md": identifiers = ["mdReaderContainer", "mdReaderContent", "mdReaderPagedContent"]
+        case "pdf": identifiers = ["pdfReaderContainer", "pdfReaderContent"]
+        default: identifiers = []
+        }
+        let content = format == "azw3" ? app.webViews.firstMatch : app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier IN %@", identifiers)).firstMatch
+        XCTAssertTrue(content.waitForExistence(timeout: 30), "Real \(format) content must appear")
+        for id in ["txtReaderLoading", "mdReaderLoading", "pdfReaderLoading", "foliateReaderLoading"] {
+            let loading = app.descendants(matching: .any)[id].firstMatch
+            if loading.exists { XCTAssertTrue(loading.waitForDisappearance(timeout: 30), id) }
+        }
+        for id in ["txtReaderError", "mdReaderError", "pdfReaderError", "foliateReaderError",
+                   "fingerprintErrorView", "unsupportedFormatView"] {
+            XCTAssertFalse(app.descendants(matching: .any)[id].exists, id)
+        }
+        if format == "txt" || format == "md" {
+            let text = app.textViews.firstMatch
+            XCTAssertTrue(text.waitForExistence(timeout: 15), "Native reader text must render")
+            let body = (text.value as? String) ?? text.label
+            XCTAssertGreaterThan(body.count, 40, "The native reader must expose real book text")
+        }
+        if format == "azw3" {
+            XCTAssertTrue(app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 20),
+                          "The Kindle WebView must expose rendered book text")
+        }
+        readrRevealChrome(in: app)
+        for id in ["readerBackButton", "readerContentsButton", "readerNotesButton", "readerDisplayButton"] {
+            XCTAssertTrue(app.buttons[id].waitForHittable(timeout: 8), id)
+        }
+        readrCapture(app, "format-\(format)-rendered")
+        readrTap("readerBackButton", in: app)
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
+        XCTAssertTrue(books.firstMatch.waitForHittable(timeout: 10))
+        readrCapture(app, "format-\(format)-back-in-library")
     }
 }

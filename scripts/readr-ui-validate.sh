@@ -103,23 +103,55 @@ PY
       bash scripts/run-tests.sh "${UNIT_TARGETS[@]}"
   fi
 
-  UI_RESULT="$LANE/InterfaceTests.xcresult"
-  set +e
-  TIMEOUT_SECS=1200 TEST_LOG_PATH="$LANE/interface-tests.log" \
-    TEST_RESULT_BUNDLE_PATH="$UI_RESULT" \
-    bash scripts/run-tests.sh vreaderUITests/ReadrInterfaceSmokeTests
-  RESULT=$?
-  set -e
-  if [ -d "$UI_RESULT" ]; then
-    xcrun xcresulttool export attachments --path "$UI_RESULT" --output-path "$LANE/screenshots" || true
-    xcrun xcresulttool get test-results summary --path "$UI_RESULT" > "$LANE/test-summary.json" || true
-  fi
-  if [ "$RESULT" -ne 0 ]; then exit "$RESULT"; fi
-  # An empty selection is not a pass: require the named XCTest suite's success.
-  if ! grep -Eq "Test Suite 'ReadrInterfaceSmokeTests' passed" "$LANE/interface-tests.log"; then
-    echo 'Interface suite did not execute successfully; refusing a zero-test green.' >&2
-    exit 1
-  fi
+  # Six normal cases + one Hebrew XXXL + one system AX5 = eight per device.
+  # Change only our simulator's content-size category BETWEEN test invocations.
+  LANE_RESULT=0
+  for GROUP in standard hebrew accessibility; do
+    GROUP_OUTPUT="$LANE/$GROUP"
+    mkdir -p "$GROUP_OUTPUT"
+    case "$GROUP" in
+      standard)
+        SIZE=large
+        METHODS=(testLibraryLightKeepsSearchSortingSourcesAndActions
+          testEmptyLibraryRetainsImport testDarkLibraryListPreservesBookContextMenu
+          testSettingsRetainsStorageReadingAndAIEntries
+          testEPUBReaderRetainsAllChromeAndSheetRoutes testChatPresentationWithExistingDebugProvider)
+        ;;
+      hebrew)
+        SIZE=extra-extra-extra-large
+        METHODS=(testHebrewLargeTypeAndLandscapeKeepsControlsReachable)
+        ;;
+      accessibility)
+        SIZE=accessibility-extra-extra-extra-large
+        METHODS=(testAccessibilityTypeKeepsEveryLibraryToolbarActionReachable)
+        ;;
+    esac
+    xcrun simctl ui "$UDID" content_size "$SIZE"
+    xcrun simctl ui "$UDID" content_size > "$GROUP_OUTPUT/content-size.txt"
+    grep -Fxq "$SIZE" "$GROUP_OUTPUT/content-size.txt"
+    UI_TARGETS=()
+    for METHOD in "${METHODS[@]}"; do
+      UI_TARGETS+=("vreaderUITests/ReadrInterfaceSmokeTests/$METHOD")
+    done
+    UI_RESULT="$GROUP_OUTPUT/InterfaceTests.xcresult"
+    set +e
+    TIMEOUT_SECS=1200 TEST_LOG_PATH="$GROUP_OUTPUT/interface-tests.log" \
+      TEST_RESULT_BUNDLE_PATH="$UI_RESULT" \
+      bash scripts/run-tests.sh "${UI_TARGETS[@]}"
+    RESULT=$?
+    set -e
+    if [ -d "$UI_RESULT" ]; then
+      xcrun xcresulttool export attachments --path "$UI_RESULT" --output-path "$GROUP_OUTPUT/screenshots" || true
+      xcrun xcresulttool get test-results summary --path "$UI_RESULT" > "$GROUP_OUTPUT/test-summary.json" || true
+    fi
+    if [ "$RESULT" -ne 0 ]; then LANE_RESULT="$RESULT"; fi
+    if ! grep -Eq "Test Suite 'ReadrInterfaceSmokeTests' passed" "$GROUP_OUTPUT/interface-tests.log"; then
+      echo "Interface group $GROUP did not execute; refusing a zero-test green." >&2
+      LANE_RESULT=1
+    fi
+  done
+  xcrun simctl ui "$UDID" content_size large
+  if [ "$LANE_RESULT" -ne 0 ]; then exit "$LANE_RESULT"; fi
   xcrun simctl shutdown "$UDID"
 done
 

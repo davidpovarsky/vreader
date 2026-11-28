@@ -28,6 +28,20 @@ This is a source inventory and acceptance checklist, not a claim that every back
 
 New styling should be scoped to presentation tokens/components. It must not rewrite a model or service to make a view easier to build. In particular, changing the application shell palette must not silently replace the user's reading theme or typography preference.
 
+### DEBUG fixture-bootstrap correction found during Mac validation
+
+The new runtime lane exposed an existing launch deadlock when a disk-backed
+fixture was seeded twice. Main-actor app initialization waited synchronously
+for seeding; clearing fixtures called production deletion, which awaited the
+main-actor AI runtime. The correction is confined to the existing `#if DEBUG`
+block in `App/TestSeeder.swift`: a persistence-actor helper clears fixture
+books and their dependent fixture records without awaiting a runtime that
+has not mounted. Production `deleteBook`, its notifications, AI cleanup,
+service implementations and user-data migration contracts remain unchanged.
+This explicit test-harness exception is recorded separately from the
+presentation-only production changes; the Release exclusion gate verifies
+that the fixture surface is absent from the packaged app.
+
 ## Library and source navigation
 
 | Surface | Actions and states to retain | Existing implementation / identifiers |

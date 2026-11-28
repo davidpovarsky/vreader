@@ -48,6 +48,8 @@ struct SettingsProfileCard: View {
     /// A) never shows a user name.
     static let headerText = "Your library"
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private let theme: ReaderThemeV2
     private let bookCount: Int
     private let monthReadingSeconds: Int
@@ -86,18 +88,22 @@ struct SettingsProfileCard: View {
     // MARK: - Body
 
     var body: some View {
-        HStack(spacing: 12) {
-            glyphTile
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Self.headerText)
-                    .readrSerif(20, weight: .semibold, relativeTo: .title3)
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                Text(sublineText)
-                    .readrSans(12)
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) {
+                    glyphTile
+                    summary
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    statsButton
+                }
+            } else {
+                HStack(spacing: 12) {
+                    glyphTile
+                    summary
+                    Spacer(minLength: 8)
+                    statsButton
+                }
             }
-            Spacer(minLength: 8)
-            statsButton
         }
         .padding(16)
         .background(
@@ -111,6 +117,18 @@ struct SettingsProfileCard: View {
     }
 
     // MARK: - Subviews
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(Self.headerText)
+                .readrSerif(20, weight: .semibold, relativeTo: .title3)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
+            Text(sublineText)
+                .readrSans(12)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
 
     /// The 48pt rounded tile holding the three-book-spine library glyph.
     private var glyphTile: some View {

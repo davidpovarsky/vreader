@@ -48,6 +48,10 @@ struct ReadrPalette {
     var muted: Color { ink.opacity(dark ? 0.75 : 0.73) }
     var faint: Color { muted }
     var line: Color { ink.opacity(dark ? 0.15 : 0.14) }
+    /// Inactive controls retain a visible rail on the Readr paper surfaces.
+    /// Sepia sets the light-family alpha: 34% clears the 1.8:1 minimum
+    /// with a 1.90:1 result. The persisted reader theme tokens stay unchanged.
+    var controlTrack: Color { dark ? Color.white.opacity(0.16) : ink.opacity(0.34) }
     var iris: Color { ReadrDesign.color(dark ? 0x938EE9 : 0x5B57C7) }
     var onIris: Color { dark ? canvas : .white }
     var danger: Color { ReadrDesign.color(dark ? 0xE88F8F : 0xB23D37) }

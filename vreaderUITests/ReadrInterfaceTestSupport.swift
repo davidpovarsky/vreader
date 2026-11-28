@@ -38,7 +38,7 @@ extension XCTestCase {
     }
 
     func readrCapture(_ app: XCUIApplication, _ name: String) {
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         screenshot.name = name
         screenshot.lifetime = .keepAlways
         add(screenshot)
@@ -92,6 +92,21 @@ extension XCTestCase {
         if !app.buttons["readerContentsButton"].waitForHittable(timeout: 2) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
+    }
+
+
+    func readrSettingsDoneButton(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIElement {
+        // iOS 27 can propagate the sheet's settingsView identifier onto the
+        // real Done button. Match its observed semantic label and explicit IDs.
+        let matches = app.buttons.matching(NSPredicate(
+            format: "label == 'Done' AND identifier IN %@", ["settingsDoneButton", "settingsView"]
+        ))
+        let done = matches.firstMatch
+        XCTAssertTrue(done.waitForHittable(timeout: 8), file: file, line: line)
+        XCTAssertEqual(matches.count, 1, "Settings must expose one Done action", file: file, line: line)
+        return done
     }
 
     func readrAssertToolbarControls(

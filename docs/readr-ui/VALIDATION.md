@@ -3,22 +3,88 @@
 Date: 2026-11-27.
 Baseline: `64bff5b4251c303b7718cbd4f025bf949a64070a` on `chatgpt/original-ui-ios26`.
 Initial interface snapshot: `cd6fad74d53b5de627e937c007b8d2370335d275`.
+Complete interface snapshot: `86c4f4d6abf61200fb559e9296c58b8a256241dc`.
+Audited Git tree: `67fe29b40667a37e2f5853db68d4d55eebf82f54`.
 
-## Current gate: blocked on an executable Mac environment
+## Current gate: builds passed; corrected full acceptance run pending
+
+The existing SSH connection to the new Mac was located and successfully used
+on 2026-11-27, first through Windows and subsequently through the user's
+Oracle host after Windows disconnected. The machine has macOS 27,
+Apple Silicon, Xcode 27.0 (27A266a), Swift 6.4 and iOS 27/27.2 simulator
+runtimes. XcodeGen 2.48.0 generated the complete project, the Metal toolchain
+was installed and full dependency resolution completed successfully.
+
+The complete published snapshot was fetched into an isolated checkout and
+its commit/tree verified. The existing eight CI compiler-compatibility patch
+groups were applied with their diff retained. Full Debug build-for-testing
+and unsigned arm64 iOS 27 Release builds passed at `ceafaf2e043b2a2489bb19f19a5957df0771ddd7`.
+The Release DebugBridge/fixture exclusion gate passed. Each lane owns fresh
+simulators; unrelated running simulators and projects are left alone.
+
+The tracked dependency lock was stale (nine pins) relative to the unchanged
+project specification. Xcode resolved 30 pins; all eight directly declared
+versions/revisions match `project.yml`. The resolved lock and generated
+project difference are retained with the build evidence and included in the
+next source snapshot. No dependency declaration was added or changed.
+
+### Observed diagnostic results before the final corrections
+
+| Check | Actual result | Qualification |
+|---|---|---|
+| 38 selected regression suites | 466 passed, 2 failed, 0 skipped; 468 total | Sepia track contrast and a fixed-delay search test required correction |
+| Initial eight iPhone UI cases | 3 passed, 5 failed | Three fixture-bootstrap deadlocks and two Settings Done identifier assumptions |
+| Corrected iPhone trait checks | 2/2 passed | Genuine system XXXL Hebrew/landscape and system AX5 |
+| iPad diagnostics | 5/5 passed, 0 failures/skips | Library, import, settings/AI routes, genuine XXXL/RTL/landscape and AX5 |
+| Real TXT, Markdown, PDF and AZW3 files | 4/4 passed | Imported-file hashes, real rendering, shared chrome and return to the retained library item |
+| Full Debug app and test build | Passed | Complete production dependency graph and all test sources |
+| Full Release app and exclusion gate | Passed | Preliminary unsigned IPA; rebuild required after corrections |
+
+These diagnostics used the published `ceafaf2` snapshot plus the recorded
+test/script corrections. They are not final acceptance for the later fixes.
+Eleven actual screenshots were independently reviewed. Genuine Hebrew
+landscape and all four reader-format captures passed visual review. The
+genuine AX5 Settings profile card exposed a real narrow-column layout defect,
+even though its controls were reachable. That visual finding, the unscaled
+sort label and duplicate AI-settings chevron are corrected before acceptance.
+
+The Sepia control track measured 1.7846:1 against the existing 1.8:1 threshold.
+The presentation adapter now uses ink at 34%, yielding 1.9018:1 for Sepia and
+2.0541:1 for Paper, while retaining the model tokens and assertion thresholds.
+The asynchronous search test uses the existing bounded `pollUntil` helper
+instead of an unconditional 50 ms delay. Fixture reseeding is corrected only
+inside the DEBUG harness, as documented in the preservation matrix.
+
+The updated UI lane changes each owned simulator's real system content-size
+category between standard/XXXL/AX5 test groups. Full-screen screenshots and an
+actual window-rotation wait replace the invalid cropped landscape evidence.
+The Settings container is explicitly accessible so it preserves Done's ID.
+
+**The final corrected 38-suite, eight-case-per-device, four-format and Release
+runs are pending.** No final all-green claim is made from these diagnostics.
+
+Diagnostic evidence is retained under the isolated Mac checkout's
+`build/readr-ui/mac-attempt-02`, `diagnostic-iphone-02`,
+`diagnostic-traits-03/iphone`, `diagnostic-ipad-03/ipad`, and
+`build/readr-formats/mac-diagnostic-02`. The `.xcresult` bundles, screenshots,
+accessibility trees, hashes and build logs are retained.
+
+### Earlier access blockers (resolved by the SSH route)
 
 GitHub's [workflow page](https://github.com/davidpovarsky/vreader/actions/workflows/build-unsigned-ipa.yml)
 reports that Actions has been disabled on this fork because of usage volume;
 a repository maintainer can re-enable it. The initial interface snapshot has
 no workflow run and no check run. The available cloud browser is signed out.
 
-The new Mac server was not present in the connected host inventories. A
+The new Mac server was initially absent from the connected host inventories. A
 single targeted, noninteractive SSH check to the previously authorized Mac
 timed out on port 22. No credentials, host keys or host access controls were
 changed. This historical Mac has not been identified as the new build server.
 
-**No Xcode compilation, simulator launch, rendered screenshot review, device
-installation or new IPA has completed for this interface branch.** Earlier
-builds of the base branch do not validate these changes.
+The working environment later disconnected during publication and returned
+with all 154 audited app files intact. The complete snapshot was published
+directly to GitHub in bounded batches; the resulting tree matches the audited
+local tree exactly. Earlier builds of the base branch do not validate this UI.
 
 ## Completed checks
 
@@ -46,6 +112,8 @@ The workflow `.github/workflows/readr-interface-validation.yml` has two lanes:
 2. Complete Debug app/test build; 38 existing behavioral, appearance and contrast regression suites;
    eight new UI scenarios, run serially on fresh iPhone and iPad simulators;
    screenshots/accessibility trees retained and exported from `.xcresult`.
+   A companion lane imports and checks real TXT, Markdown, PDF and native
+   Kindle backing files using the existing DEBUG bridge and a UI return path.
 
 The UI scenarios cover library routes/actions, all settings/advanced AI entry
 points, EPUB reading tools and sheets, dark mode, Hebrew, large text, AX5 with sync, landscape
@@ -54,10 +122,9 @@ DEBUG mock provider and is not evidence of a live AI service or local model.
 Bundled deterministic fixtures are used because real local book fixtures are
 not committed to GitHub.
 
-## Resume
+## Remaining acceptance work
 
-Connect the actual new Mac with Xcode 27/iOS 27, or re-enable Actions through
-an authenticated repository maintainer. Run the branch's complete workflow,
+Run the complete verification and Release lanes on the connected Mac,
 inspect every build/test result, review exported screenshots against the
 catalog, fix failures and repeat the affected checks. Do not mark the Asana
 validation or delivery milestone complete until this evidence exists.

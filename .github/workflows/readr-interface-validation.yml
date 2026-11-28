@@ -31,12 +31,16 @@ jobs:
         run: xcodegen generate --spec project.yml
       - name: Run isolated iPhone and iPad verification
         run: bash scripts/readr-ui-validate.sh
+      - name: Verify real TXT, Markdown, PDF, and Kindle files
+        run: bash scripts/readr-ui-formats.sh
       - name: Upload test results, screenshots, and build evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: readr-interface-verification
-          path: build/readr-ui
+          path: |
+            build/readr-ui
+            build/readr-formats
           if-no-files-found: error
           retention-days: 30
 

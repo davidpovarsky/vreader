@@ -221,7 +221,7 @@ struct ReaderSettingsPanelContrastTests {
         #expect(ReaderThemeV2.photo.controlTrack == UIColor(white: 1, alpha: 0.16))
     }
 
-    /// The OFF toggle / segmented trough (`controlTrack`) over the cream panel
+    /// The actual Readr OFF toggle / segmented trough over the panel surface
     /// must read unmistakably as an inactive control — the design's ~1.9:1
     /// target, far above the rejected `.systemFill` ≈ 1.19:1 "invisible" track.
     /// The bar here is the design's legibility lift (the track is a visible
@@ -229,7 +229,8 @@ struct ReaderSettingsPanelContrastTests {
     @Test func controlTrackReadsOverCreamPanel() {
         for theme in Self.lightThemes {
             let surface = theme.sheetSurfaceColor
-            let ratio = contrastRatio(composite(theme.controlTrack, over: surface), surface)
+            let track = UIColor(ReadrPalette(theme: theme).controlTrack)
+            let ratio = contrastRatio(composite(track, over: surface), surface)
             #expect(ratio >= 1.8, "\(theme) controlTrack \(ratio) must clear the design ~1.9:1 lift")
             // and it must beat the rejected systemFill-class track (~1.19:1).
             let systemFillish = contrastRatio(composite(UIColor.black.withAlphaComponent(0.10), over: surface), surface)
@@ -237,16 +238,17 @@ struct ReaderSettingsPanelContrastTests {
         }
     }
 
-    /// OFF track ≠ accent ON-track: the inactive surface must stay visually
-    /// distinct from the accent-filled ON state so on/off read apart
+    /// OFF track ≠ ink ON-track: the inactive surface must stay visually
+    /// distinct from the ink-filled ON state so on/off read apart
     /// (design: Δ ≥ 2.5:1).
     @Test func controlTrackStaysDistinctFromAccentOnTrack() {
         for theme in Self.lightThemes {
             let surface = theme.sheetSurfaceColor
-            let off = composite(theme.controlTrack, over: surface)
-            let on = theme.accentColor
+            let palette = ReadrPalette(theme: theme)
+            let off = composite(UIColor(palette.controlTrack), over: surface)
+            let on = UIColor(palette.ink)
             let delta = contrastRatio(off, on)
-            #expect(delta >= 2.5, "\(theme) OFF track vs accent ON-track Δ \(delta) must be ≥ 2.5:1")
+            #expect(delta >= 2.5, "\(theme) OFF track vs ink ON-track Δ \(delta) must be ≥ 2.5:1")
         }
     }
 }

@@ -1,11 +1,11 @@
 // Purpose: Themed control primitives for the Reader Display panel that honor
-// the per-theme `ReaderThemeV2.controlTrack` token (Bug #298 / GH #1329). iOS
+// the presentation-only `ReadrPalette.controlTrack` token. iOS
 // gives no public API for a `UISwitch` OFF-track color or a `UISegmentedControl`
 // unselected-trough color, and SwiftUI's `.tint(accent)` only colors the
 // ON / selected state — so the inactive surface fell through to `.systemFill`
 // (~1.19:1 over the cream sheet, "no track"). These two primitives draw the
-// inactive surface with `controlTrack` (light family = ink@30%, dark = white@16%
-// per the landed design `control-track-token.md`), while keeping native
+// inactive surface with `controlTrack` (light family = Readr ink@34%, dark =
+// white@16%, retaining the Bug #298 / GH #1329 contrast minimum), while keeping native
 // accessibility intact:
 //   • `ControlTrackToggleStyle` re-publishes itself as a real `Toggle` via
 //     `.accessibilityRepresentation`, so the switch trait / value / UI-test
@@ -14,14 +14,14 @@
 //     stays an accessible element addressable by its title (the existing
 //     XCUITest segment taps keep working) — only the trough + pill colors change.
 //
-// @coordinates-with: ReaderSettingsPanel.swift, ReaderThemeV2.swift (controlTrack)
+// @coordinates-with: ReaderSettingsPanel.swift, ReadrPalette.swift (controlTrack)
 
 import SwiftUI
 import UIKit
 
 // MARK: - Toggle
 
-/// A `ToggleStyle` whose OFF track uses the theme's `controlTrack` token (the
+/// A `ToggleStyle` whose OFF track uses the palette's `controlTrack` token (the
 /// ON track uses Readr ink). The knob contrasts with either track. Visual is
 /// custom because UIKit exposes no OFF-track color; accessibility is delegated
 /// back to a real `Toggle` so the switch semantics (and XCUITest toggling)
@@ -47,7 +47,7 @@ struct ControlTrackToggleStyle: ToggleStyle {
             Spacer(minLength: 8)
             ZStack {
                 Capsule()
-                    .fill(configuration.isOn ? palette.ink : Color(theme.controlTrack))
+                    .fill(configuration.isOn ? palette.ink : palette.controlTrack)
                     .frame(width: trackWidth, height: trackHeight)
                 Circle()
                     .fill(configuration.isOn && theme.isDark ? palette.paper : Color.white)
@@ -150,7 +150,7 @@ struct ThemedSegmentedPicker<Value: Hashable>: UIViewRepresentable {
     }
 
     private func applyColors(to control: UISegmentedControl) {
-        control.backgroundColor = theme.controlTrack
+        control.backgroundColor = UIColor(ReadrPalette(theme: theme).controlTrack)
         control.selectedSegmentTintColor = selectedPill
         let ink = UIColor(ReadrPalette(theme: theme).ink)
         let font = UIFontMetrics(forTextStyle: .subheadline)

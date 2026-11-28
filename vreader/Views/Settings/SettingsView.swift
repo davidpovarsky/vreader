@@ -152,6 +152,9 @@ struct SettingsView: View {
         ) {
             settingsStack
         }
+        // Give the sheet its own identity without replacing the Done action's
+        // identifier. This matches the reader settings and annotations sheets.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settingsView")
         .task {
             await headerViewModel.load(persistence: persistenceActor)

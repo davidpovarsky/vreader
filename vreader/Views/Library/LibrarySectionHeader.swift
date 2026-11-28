@@ -26,21 +26,34 @@ struct LibrarySectionHeader: View {
     /// Two-way bound sort order — drives the dropdown label and the
     /// `LibraryViewModel`'s re-sort + persistence (bug #75).
     @Binding var sortOrder: LibrarySortOrder
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("All books")
-                .readrLibraryTitle(LibraryCardTokens.sectionHeaderFontSize)
-                .fontWeight(.semibold)
-                .foregroundStyle(LibraryCardTokens.ink)
-                .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 0)
-
-            sortMenu
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    sectionTitle
+                    sortMenu
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    sectionTitle
+                    Spacer(minLength: 0)
+                    sortMenu
+                }
+            }
         }
         .padding(.horizontal, LibraryCardTokens.shellContentPadding)
         .padding(.bottom, 14)
+    }
+
+    private var sectionTitle: some View {
+        Text("All books")
+            .readrLibraryTitle(LibraryCardTokens.sectionHeaderFontSize)
+            .fontWeight(.semibold)
+            .foregroundStyle(LibraryCardTokens.ink)
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// The sort dropdown — design `Recent ⌄` affordance, wired to the
@@ -55,7 +68,7 @@ struct LibrarySectionHeader: View {
         } label: {
             HStack(spacing: 4) {
                 Text(sortOrder.label)
-                    .font(.system(size: LibraryCardTokens.subtitleFontSize))
+                    .readrSans(LibraryCardTokens.subtitleFontSize)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
             }

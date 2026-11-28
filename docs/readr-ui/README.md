@@ -33,3 +33,31 @@ This remains an isolated interface preview on `chatgpt/readr-interface`; the
 default branch has not been merged or changed. The validation record separates
 compiled builds, executed tests, visual inspection and unconfigured external
 services, with exact source revisions for the evidence.
+
+## Reproduce verification and the device build
+
+Use Bash in a fresh isolated checkout of the recorded revision, on a Mac with
+the iOS 27 toolchain. The compatibility script is the existing baseline build
+adapter and must be applied once; do not run it again over already patched
+files. Its temporary changes belong to the build evidence, not the published
+app source. Sourcing the toolchain script preserves its job-local Xcode choice.
+
+```bash
+source scripts/readr-ui-toolchain.sh
+mkdir -p build/readr-ui
+python3 scripts/ci-preview-compile-patches.py
+git diff -- vreader > build/readr-ui/compiler-compatibility.patch
+xcodegen generate --spec project.yml
+bash scripts/readr-ui-validate.sh
+bash scripts/readr-ui-formats.sh
+bash scripts/readr-ui-ipa.sh
+```
+
+The verification scripts own fresh simulators and run their lanes serially.
+Do not drive a simulator while its tests are active. The IPA script builds the
+full physical-device Release target, verifies that DEBUG bridge/fixture
+resources are excluded, and packages `Payload/vreader.app` with a SHA-256.
+The resulting IPA is unsigned and needs the user's existing signing/install
+method. A simulator test result does not establish installation on a physical
+device. Final built identity, results and artifact hashes belong in the
+[validation record](VALIDATION.md).

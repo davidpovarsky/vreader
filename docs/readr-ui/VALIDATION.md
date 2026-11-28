@@ -6,48 +6,62 @@ Initial interface snapshot: `cd6fad74d53b5de627e937c007b8d2370335d275`.
 Complete interface snapshot: `86c4f4d6abf61200fb559e9296c58b8a256241dc`.
 Complete-interface snapshot tree: `67fe29b40667a37e2f5853db68d4d55eebf82f54`.
 
-## Current gate: corrected Debug build passed; acceptance executing
+## Current acceptance record
 
 The complete interface, final presentation fixes, dependency lock and generated
-Xcode project are published on `chatgpt/readr-interface`. The app and UI-test
-source snapshot is `5dc4b8af1834e0e390da37f0024e3e15c1f6c607`; its descendant
-`5bf6d58ef54cf6db44f1bbfedd17f0f5ff2dd960` adds only a deterministic reading-time
-test correction and the independent source audit. No app or UI-test source
-changed in that descendant.
+Xcode project are published on `chatgpt/readr-interface`. The application
+snapshot is `5dc4b8af1834e0e390da37f0024e3e15c1f6c607`. Acceptance revision
+`bd600f7a67a9283c39d64d4dac46268b157d2199` adds only the reviewed test corrections
+and documentation. All **1,054 tracked application/resource files** were
+verified byte-identical across those revisions, so successful unchanged UI
+cases are retained rather than silently replaced with a new source variant.
 
-A new complete cold Debug build-for-testing passed on the corrected snapshot.
-The first full 38-suite rerun executed 468 cases: **467 passed, 1 failed, 0
-skipped**. The previously failing contrast and search checks both passed. The
-remaining failure was an existing reading-time test that assumed concurrently
-scheduled callbacks would finish within 700 ms. Its replacement explicitly
-gates the old and new requests and retains the stale-result rejection checks;
-the full suite must pass again before acceptance.
+| Gate | Observed result | Evidence and scope |
+| --- | --- | --- |
+| Complete corrected Debug app and test build | **Passed** | Cold build plus final incremental test build; all production dependencies retained |
+| 38 selected regression suites | **468 passed, 0 failed, 0 skipped** | `completion-20261129-03/units/test-summary.json` |
+| Existing DEBUG fixture regressions | **7 passed** | `completion-20261129-03/fixture-regressions/test-summary.json` |
+| iPhone interface | **6 unaffected cases passed; 2 reruns executing** | Four standard cases, genuine system XXXL/Hebrew/landscape, and genuine system AX5 passed; chat and EPUB rerun after diagnosed harness issues |
+| iPad interface | Pending | All eight cases required on the corrected harness |
+| Real TXT, Markdown, PDF and native AZW3 files | Pending final rerun | Earlier diagnostic results below do not count as final acceptance |
+| Visual review | **10 current iPhone PNGs reviewed; no new defect** | Original-byte hashes, full frames, AX5 fixes and RTL layout documented separately |
+| Physical-device Release and exclusion gate | Pending final build | Full arm64 target and absence of DEBUG bridge/fixtures must pass |
+| Final unsigned IPA delivery | Pending | Inspect built identity, payload, bytes and SHA-256 before delivery |
 
-The corrected iPhone/iPad UI groups are executing. The first iPhone chat case
-encountered an XCTest launch-process-ID failure while the Mac was heavily
-loaded and the app itself was alive in its normal run loop. The standard
-group finished with four passes and two recorded failures. The EPUB case
-rendered the book and reached all seven chrome controls, then exposed a
-test assumption: Annotations has its preserved Export trailing action and
-native sheet dismissal, while TOC and Display have an explicit Close button.
-The test now checks those actual contracts and requires each sheet to
-disappear before continuing. Both affected cases must pass a rerun; neither
-is counted as passed based on diagnosis alone.
+The unit rerun confirms the previously corrected contrast and search checks
+and the deterministic reading-time concurrency checks. The first corrected
+unit attempt had 467 passes and one fixed-delay reading-time failure. The test
+now controls request completion order explicitly and retains every original
+stale-result rejection assertion; no application behavior changed to make it
+pass. The seven existing fixture regressions additionally passed after the
+DEBUG-only seeder correction.
+
+The first iPhone standard group had four passes and two recorded failures.
+The chat case encountered an XCTest launch-process-ID failure under severe
+Mac load while the app was alive in its normal run loop. The EPUB case
+rendered the book and reached all seven chrome controls, then exposed a test
+assumption: Annotations retains Export and native sheet dismissal, while TOC
+and Display expose Close. The corrected test verifies those actual contracts
+and requires each sheet to disappear before continuing. These two cases must
+pass their recorded reruns; diagnosis alone is not a pass.
 
 Final source preservation was independently checked across **all 954 app Swift
-files**. After reversing only the established eight compiler-compatibility
-file rewrites in memory, local and Mac sources matched exactly. Published app
-changes comprise 154 presentation files and the DEBUG-only test seeder. No
-production model, service, engine, bridge, routing or persistence file changed.
-See [the reproducible audit](SOURCE_AUDIT_2026-11-29.md).
+files**. Reversing only the established eight compiler-compatibility file
+rewrites in memory produced an exact local/Mac match. Published app changes
+comprise 154 presentation files and the DEBUG-only test seeder. No production
+model, service, engine, bridge, routing or persistence file changed. See the
+[reproducible source audit](SOURCE_AUDIT_2026-11-29.md) and the
+[visual evidence inventory](VISUAL_REVIEW_2026-11-29.md).
 
 Current evidence is retained outside the disposable `repo/build` directory,
-under `final-validation/frozen-20261128-01` and
-`final-validation/ui-diagnostic-20261128-02` in the isolated Mac task directory.
-The frozen source manifest includes 1,928 files; its SHA-256 is
+under `final-validation/frozen-20261128-01`,
+`final-validation/ui-diagnostic-20261128-02`, and
+`final-validation/completion-20261129-03` in the isolated Mac task directory.
+The first frozen manifest contains 1,928 source files and has SHA-256
 `9cf067e867c7bbebcb7efd3404a1ead795bb6b2037ef3ccfadd999fc6665dbd4`.
-The final unit rerun, all 16 UI cases, seven fixture regressions, four reader
-formats, Release rebuild and artifact delivery are still acceptance gates.
+The completion run retains source reconciliation, job-local build settings,
+ordinary app-launch readiness checks, result bundles and group exports.
+No simulator is driven by another agent while its XCTest invocation is active.
 
 ## Environment and historical diagnostic runs
 
@@ -103,8 +117,10 @@ category between standard/XXXL/AX5 test groups. Full-screen screenshots and an
 actual window-rotation wait replace the invalid cropped landscape evidence.
 The Settings container is explicitly accessible so it preserves Done's ID.
 
-**The final corrected 38-suite, eight-case-per-device, four-format and Release
-runs are pending.** No final all-green claim is made from these diagnostics.
+At the end of this historical diagnostic phase, the corrected 38-suite,
+eight-case-per-device, four-format and Release runs had not yet executed.
+The current acceptance table above supersedes that checkpoint; these older
+diagnostics are not substituted for a later passing run.
 
 The earlier diagnostics were written under the isolated checkout's
 `build/readr-ui` and `build/readr-formats` directories. On continuation, the
@@ -168,10 +184,10 @@ not committed to GitHub.
 
 ## Remaining acceptance work
 
-Run the complete verification and Release lanes on the connected Mac,
-inspect every build/test result, review exported screenshots against the
-catalog, fix failures and repeat the affected checks. Do not mark the Asana
-validation or delivery milestone complete until this evidence exists.
+Complete the pending gates listed in the current acceptance table on the
+connected Mac. Inspect each result, review exported screenshots against the
+catalog and repeat affected checks after a correction. Do not mark the Asana
+validation or delivery milestone complete until its actual evidence exists.
 
 Live MLX model inference, Hebrew OCR recognition, external MCP/AI services and
 WebDAV backend operations need their real configured environments for runtime

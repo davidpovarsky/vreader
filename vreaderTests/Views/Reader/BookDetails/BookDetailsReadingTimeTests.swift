@@ -129,12 +129,24 @@ struct BookDetailsReadingTimeTests {
 
     // MARK: - Present-time fetcher (Gate-4 r1 Mediums)
 
-    /// Stub store with controllable latency + a marker total per call.
-    private struct DelayedStatsStore: BookReadingTimeStatsFetching {
-        let delayMilliseconds: Int
+    /// Explicit gates control completion order without wall-clock assumptions.
+    /// Sharing the fetcher's executor makes the final read and its following
+    /// non-suspending generation guard/apply observable as one MainActor turn.
+    @MainActor
+    private final class GatedStatsStore: BookReadingTimeStatsFetching {
         let total: Int
+        private var continuation: CheckedContinuation<Void, Never>?
+        private var isReleased = false
+        private(set) var didStartReadingStats = false
+        private(set) var didCompleteFinalRead = false
+
+        init(total: Int) { self.total = total }
+
         func readingStats(forBookWithKey key: String) async throws -> ReadingStatsRecord? {
-            try await Task.sleep(for: .milliseconds(delayMilliseconds))
+            didStartReadingStats = true
+            if !isReleased {
+                await withCheckedContinuation { continuation = $0 }
+            }
             return ReadingStatsRecord(
                 bookFingerprintKey: key, totalReadingSeconds: total,
                 sessionCount: 1, lastReadAt: nil,
@@ -142,21 +154,51 @@ struct BookDetailsReadingTimeTests {
                 totalPagesRead: nil, totalWordsRead: nil, longestSessionSeconds: 0
             )
         }
-        func firstSessionDate(forBookWithKey key: String) async throws -> Date? { nil }
+
+        func firstSessionDate(forBookWithKey key: String) async throws -> Date? {
+            didCompleteFinalRead = true
+            return nil
+        }
+
+        /// Idempotent, including cleanup before a scheduled fetch has started.
+        func release() {
+            isReleased = true
+            let pending = continuation
+            continuation = nil
+            pending?.resume()
+        }
     }
 
     @Test("A superseded fetch's completion is dropped (out-of-order)")
     func supersededFetchIsDropped() async throws {
         let fetcher = BookDetailsReadingTimeFetcher()
         var applied: [Int] = []
-        // Slow fetch (poison total 11_111) superseded by a fast one.
-        fetcher.fetch(from: DelayedStatsStore(delayMilliseconds: 400, total: 11_111),
+        let stale = GatedStatsStore(total: 11_111)
+        let latest = GatedStatsStore(total: 24_000)
+        defer {
+            stale.release()
+            latest.release()
+            withExtendedLifetime(fetcher) {}
+        }
+
+        // Suspend the poison result before a newer fetch supersedes it.
+        fetcher.fetch(from: stale,
                       bookKey: bookKey) { applied.append($0.record?.totalReadingSeconds ?? -1) }
-        fetcher.fetch(from: DelayedStatsStore(delayMilliseconds: 50, total: 24_000),
+        await pollUntil { stale.didStartReadingStats }
+        try #require(stale.didStartReadingStats)
+
+        fetcher.fetch(from: latest,
                       bookKey: bookKey) { applied.append($0.record?.totalReadingSeconds ?? -1) }
-        try await Task.sleep(for: .milliseconds(700))
-        // Only the latest fetch lands; the slow first one is dropped even
-        // though it completes after.
+        await pollUntil { latest.didStartReadingStats }
+        try #require(latest.didStartReadingStats)
+        latest.release()
+        await pollUntil { !applied.isEmpty }
+        try #require(applied == [24_000])
+
+        // Prove the stale request completes after the latest result lands.
+        stale.release()
+        await pollUntil { stale.didCompleteFinalRead }
+        try #require(stale.didCompleteFinalRead)
         #expect(applied == [24_000])
     }
 
@@ -164,10 +206,19 @@ struct BookDetailsReadingTimeTests {
     func invalidateDropsInFlightFetch() async throws {
         let fetcher = BookDetailsReadingTimeFetcher()
         var applied = 0
-        fetcher.fetch(from: DelayedStatsStore(delayMilliseconds: 200, total: 1),
+        let store = GatedStatsStore(total: 1)
+        defer {
+            store.release()
+            withExtendedLifetime(fetcher) {}
+        }
+        fetcher.fetch(from: store,
                       bookKey: bookKey) { _ in applied += 1 }
+        await pollUntil { store.didStartReadingStats }
+        try #require(store.didStartReadingStats)
         fetcher.invalidate()  // book changed / dismissed before completion
-        try await Task.sleep(for: .milliseconds(450))
+        store.release()
+        await pollUntil { store.didCompleteFinalRead }
+        try #require(store.didCompleteFinalRead)
         #expect(applied == 0)
     }
 }

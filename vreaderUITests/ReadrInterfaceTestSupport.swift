@@ -98,10 +98,10 @@ extension XCTestCase {
     func readrSettingsDoneButton(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
-        // iOS 27 can propagate the sheet's settingsView identifier onto the
-        // real Done button. Match its observed semantic label and explicit IDs.
+        // The sheet container must preserve its child's exact identifier.
+        // Reject a regression that propagates settingsView onto the Done action.
         let matches = app.buttons.matching(NSPredicate(
-            format: "label == 'Done' AND identifier IN %@", ["settingsDoneButton", "settingsView"]
+            format: "label == 'Done' AND identifier == 'settingsDoneButton'"
         ))
         let done = matches.firstMatch
         XCTAssertTrue(done.waitForHittable(timeout: 8), file: file, line: line)

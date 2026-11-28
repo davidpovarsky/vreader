@@ -174,6 +174,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrTap("settingsToolbarButton", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
         readrAssertInsideWindow(readrSettingsDoneButton(in: app), app: app)
+        readrCapture(app, "settings-accessibility-type-ax5-profile")
         readrScrollTo("settingsWebDAV", in: app)
         readrCapture(app, "settings-accessibility-type-ax5")
     }

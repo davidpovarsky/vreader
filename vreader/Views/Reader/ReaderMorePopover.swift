@@ -144,6 +144,8 @@ struct ReaderMorePopover: View {
                 .padding(.top, topInset)
                 .padding(.trailing, 14)
         }
+        // Keep the container identity from replacing its action-row IDs.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("readerMorePopover")
         }
     }

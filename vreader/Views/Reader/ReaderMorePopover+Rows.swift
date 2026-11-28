@@ -34,6 +34,7 @@ extension ReaderMorePopover {
         )
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("readerMoreBilingualCluster")
     }
 

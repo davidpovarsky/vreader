@@ -126,9 +126,20 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         ] {
             readrRevealChrome(in: app)
             readrTap(button, in: app)
-            XCTAssertTrue(app.otherElements[sheet].waitForExistence(timeout: 5), sheet)
+            let panel = app.otherElements[sheet]
+            XCTAssertTrue(panel.waitForExistence(timeout: 5), sheet)
             readrCapture(app, capture)
-            readrTap("sheetCloseButton", in: app)
+            if sheet == "highlightsSheet" {
+                // Annotations preserves its Export-only trailing slot and
+                // native sheet dismissal; TOC and Display expose Close.
+                XCTAssertTrue(app.buttons["annotationsExportButton"].waitForHittable(timeout: 5))
+                panel.swipeDown()
+            } else {
+                readrTap("sheetCloseButton", in: app)
+            }
+            XCTAssertTrue(panel.waitForDisappearance(timeout: 5), "Dismissed \(sheet)")
+            readrRevealChrome(in: app)
+            XCTAssertTrue(app.buttons["readerContentsButton"].waitForHittable(timeout: 5))
         }
         readrRevealChrome(in: app)
         readrTap("readerSearchButton", in: app)

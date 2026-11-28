@@ -13,6 +13,8 @@ permissions and backup paths.
   geometry, components, states, responsive behavior and VReader adaptations.
 - [Preservation matrix](PRESERVATION_MATRIX.md): existing feature/action
   inventory, protected implementation boundaries and verification checklist.
+- [Independent source audit](SOURCE_AUDIT_2026-11-29.md): comparison of all
+  954 app Swift files, retained actions/bindings and exact build-only patches.
 - [Readr attribution](READR_NOTICE.md): pinned reference and MIT notice.
 - [Validation record](VALIDATION.md): evidence, actual results and blockers.
 
@@ -27,5 +29,7 @@ surfaces adopt the same paper-and-ink language, with Iris reserved for AI.
 All five reading themes and all stored typography/background choices remain.
 The refreshed interface adapts around them; there is no data/schema migration.
 
-The default branch has not been changed. No new release or successful build is
-claimed before the verification gate passes on the new branch.
+This remains an isolated interface preview on `chatgpt/readr-interface`; the
+default branch has not been merged or changed. The validation record separates
+compiled builds, executed tests, visual inspection and unconfigured external
+services, with exact source revisions for the evidence.

@@ -198,17 +198,17 @@ The reader header also keeps the host's existing menu-anchor contract: a single 
 
 The reader's appearance-specific test updates are limited to the deliberately changed sheet surfaces, neutral TOC ink and contrast-safe Display labels. Existing action, composition, persistence and contrast-threshold assertions were not weakened. The light destructive color is strengthened to `#B23D37` so it remains legible on the warmer sepia sheet; dark themes use `#E88F8F`. Stored reading themes, font options and preview behavior remain unchanged.
 
-### Runtime status — blocked, not passed
+### Historical runtime checkpoint — before Mac access was recovered
 
-At this checkpoint there is **no new Xcode compilation, executed unit/UI test result, simulator screenshot or IPA for the redesign**. The prepared validation harness selects 38 existing unit suites and eight UI smoke methods for each iPhone/iPad lane; syntax/YAML/whitespace checks of that harness are source checks only.
+This paragraph records the initial 2026-11-27 checkpoint, when there was **no new Xcode compilation, executed unit/UI test result, simulator screenshot or IPA for the redesign**. SSH access was subsequently recovered through the user's existing hosts, full builds were executed and the acceptance runs began. See [the current validation record](VALIDATION.md) for actual results and remaining gates; the following blockers are historical, not the current Mac-access status.
 
-The observed execution blockers are:
+The initial observed execution blockers were:
 
 - The repository's [unsigned build workflow page](https://github.com/davidpovarsky/vreader/actions/workflows/build-unsigned-ipa.yml) reports that Actions workflows are disabled on the fork because of its Actions usage. The available browser session is signed out, with no authenticated run/re-enable action. Snapshot `cd6fad74d53b5de627e937c007b8d2370335d275` has zero Actions runs and zero check runs; there is no redesign run URL to cite.
 - The available execution paths did not expose a usable connection to the user's new Mac. A bounded, read-only SSH check to a historical Mac address timed out; that address was not confirmed as the new server. No local Xcode/Swift compiler is available. This does not establish that the new Mac itself is unavailable.
 - Historical successful run `38175657232` belongs to baseline `64bff5b4251c303b7718cbd4f025bf949a64070a` and is not evidence for the redesign.
 
-Compilation, regression execution and the complete visual/runtime matrix below remain required before calling the new interface fully verified. Credentialed external services and eligible Apple AI hardware additionally retain their existing environment prerequisites.
+The matrix below defines the desired coverage; it is not an assertion that every item has executed. The current validation record distinguishes completed compilation, regression and visual checks from environment-limited operations. Credentialed external services and eligible Apple AI hardware retain their existing environment prerequisites.
 
 ### Runtime matrix
 

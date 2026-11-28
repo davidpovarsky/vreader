@@ -88,10 +88,30 @@ extension XCTestCase {
                       "A real seeded book must open", file: file, line: line)
     }
 
-    func readrRevealChrome(in app: XCUIApplication) {
-        if !app.buttons["readerContentsButton"].waitForHittable(timeout: 2) {
+    func readrRevealChrome(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let contents = app.buttons["readerContentsButton"]
+        // A sheet/theme transition may briefly affect hit testing while the
+        // chrome still exists. Toggle only when the chrome is actually absent.
+        if !contents.waitForExistence(timeout: 3) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
+        XCTAssertTrue(contents.waitForHittable(timeout: 8),
+                      "Reader chrome must be reachable after revealing it", file: file, line: line)
+    }
+
+    func readrDismissSheetUsingGrabber(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let matches = app.buttons.matching(NSPredicate(format: "label == 'Sheet Grabber'"))
+        let grabber = matches.firstMatch
+        XCTAssertTrue(grabber.waitForHittable(timeout: 5), file: file, line: line)
+        XCTAssertEqual(matches.count, 1, "One native sheet grabber must be active", file: file, line: line)
+        let distance = app.windows.firstMatch.frame.maxY - 24 - grabber.frame.midY
+        XCTAssertGreaterThan(distance, 44, "The sheet must have room to dismiss downward", file: file, line: line)
+        let start = grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
     }
 
 

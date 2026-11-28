@@ -133,7 +133,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
                 // Annotations preserves its Export-only trailing slot and
                 // native sheet dismissal; TOC and Display expose Close.
                 XCTAssertTrue(app.buttons["annotationsExportButton"].waitForHittable(timeout: 5))
-                panel.swipeDown()
+                readrDismissSheetUsingGrabber(in: app)
             } else {
                 readrTap("sheetCloseButton", in: app)
             }

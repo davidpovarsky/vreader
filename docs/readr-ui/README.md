@@ -17,6 +17,8 @@ permissions and backup paths.
   954 app Swift files, retained actions/bindings and exact build-only patches.
 - [Readr attribution](READR_NOTICE.md): pinned reference and MIT notice.
 - [Validation record](VALIDATION.md): evidence, actual results and blockers.
+- [Visual review](VISUAL_REVIEW_2026-11-29.md): original screenshot identities,
+  device/trait coverage, observed layout corrections and review results.
 
 ## Scope
 

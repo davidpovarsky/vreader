@@ -8,60 +8,101 @@ Complete-interface snapshot tree: `67fe29b40667a37e2f5853db68d4d55eebf82f54`.
 
 ## Current acceptance record
 
-The complete interface, final presentation fixes, dependency lock and generated
-Xcode project are published on `chatgpt/readr-interface`. The application
-snapshot is `5dc4b8af1834e0e390da37f0024e3e15c1f6c607`. Acceptance revision
-`bd600f7a67a9283c39d64d4dac46268b157d2199` adds only the reviewed test corrections
-and documentation. All **1,054 tracked application/resource files** were
-verified byte-identical across those revisions, so successful unchanged UI
-cases are retained rather than silently replaced with a new source variant.
+The complete interface, presentation corrections, dependency lock and generated
+Xcode project are published on `chatgpt/readr-interface`. The current application
+revision is
+`2e51c4626a7fb24d61cf80325c0f6b277bd0b874`, tree
+`d53de49be632a07ec2b2a4d22398132522fafcbc`. It includes the compact empty-chat
+layout and explicit More-menu modal/escape accessibility semantics. The current
+acceptance revision, `e6662670505f0a5ba43b86d6240740989d12b3b5`, adds only a
+strict Book details destination check; its tree is
+`3f782c3d99dcf7a281c42c1b69544de34daad923`. Run
+`completion-20261129-05` is executing on that exact source. Runtime acceptance
+of the last two presentation corrections is still pending below.
 
 | Gate | Observed result | Evidence and scope |
 | --- | --- | --- |
-| Complete corrected Debug app and test build | **Passed** | Cold build plus final incremental test build; all production dependencies retained |
-| 38 selected regression suites | **468 passed, 0 failed, 0 skipped** | `completion-20261129-03/units/test-summary.json` |
-| Existing DEBUG fixture regressions | **7 passed** | `completion-20261129-03/fixture-regressions/test-summary.json` |
-| iPhone interface | **6 unaffected cases passed; 2 reruns executing** | Four standard cases, genuine system XXXL/Hebrew/landscape, and genuine system AX5 passed; chat and EPUB rerun after diagnosed harness issues |
+| Complete corrected Debug app and test build | **Passed through 3715796e; incremental 2e51 build pending** | Full production dependencies retained |
+| 38 selected regression suites | **468 passed, 0 failed, 0 skipped, in two successive runs** | `completion-20261129-03/units/test-summary.json` at bd600f7a; repeated in `completion-20261129-04` at 3715796e |
+| Existing DEBUG fixture regressions | **7 passed** | `completion-20261129-03/fixture-regressions/test-summary.json`; seeder unchanged afterward |
+| iPhone library/settings/trait cases | **6 passed** | Four standard cases, genuine system XXXL/Hebrew/landscape, and genuine system AX5; affected components unchanged by the later reader fixes |
+| iPhone mock AI chat | **Passed at bd600f7a; new Dark/compact-guidance checks pending** | Real composer/coordinator with the existing deterministic DEBUG provider; earlier screenshots used the Paper reader theme despite dark system appearance |
+| iPhone EPUB tools | **Rendering, all seven chrome controls, TOC/Annotations/Display and Search passed; More still under correction** | 04 restores exact action IDs but fails strict hittability; no relaxed assertion |
 | iPad interface | Pending | All eight cases required on the corrected harness |
 | Real TXT, Markdown, PDF and native AZW3 files | Pending final rerun | Earlier diagnostic results below do not count as final acceptance |
-| Visual review | **10 current iPhone PNGs reviewed; no new defect** | Original-byte hashes, full frames, AX5 fixes and RTL layout documented separately |
+| Visual review | **17 original PNGs reviewed, including one More diagnostic** | Compact empty-chat guidance required correction; its new capture is pending. The More diagnostic shows all six rows visually clear but is not interaction acceptance |
 | Physical-device Release and exclusion gate | Pending final build | Full arm64 target and absence of DEBUG bridge/fixtures must pass |
 | Final unsigned IPA delivery | Pending | Inspect built identity, payload, bytes and SHA-256 before delivery |
 
-The unit rerun confirms the previously corrected contrast and search checks
-and the deterministic reading-time concurrency checks. The first corrected
-unit attempt had 467 passes and one fixed-delay reading-time failure. The test
-now controls request completion order explicitly and retains every original
-stale-result rejection assertion; no application behavior changed to make it
-pass. The seven existing fixture regressions additionally passed after the
-DEBUG-only seeder correction.
+### Corrections established by runtime and visual evidence
 
-The first iPhone standard group had four passes and two recorded failures.
-The chat case encountered an XCTest launch-process-ID failure under severe
-Mac load while the app was alive in its normal run loop. The EPUB case
-rendered the book and reached all seven chrome controls, then exposed a test
-assumption: Annotations retains Export and native sheet dismissal, while TOC
-and Display expose Close. The corrected test verifies those actual contracts
-and requires each sheet to disappear before continuing. These two cases must
-pass their recorded reruns; diagnosis alone is not a pass.
+The unit reruns confirm the corrected contrast, search and deterministic
+reading-time concurrency checks. The first corrected unit attempt had 467
+passes and one fixed-delay reading-time failure. Its replacement controls
+request completion order explicitly and retains every original stale-result
+rejection assertion; no application behavior changed to make the test pass.
+The seven existing fixture regressions passed after the DEBUG-only seeder
+correction.
 
-Final source preservation was independently checked across **all 954 app Swift
-files**. Reversing only the established eight compiler-compatibility file
-rewrites in memory produced an exact local/Mac match. Published app changes
-comprise 154 presentation files and the DEBUG-only test seeder. No production
-model, service, engine, bridge, routing or persistence file changed. See the
-[reproducible source audit](SOURCE_AUDIT_2026-11-29.md) and the
-[visual evidence inventory](VISUAL_REVIEW_2026-11-29.md).
+The first phone chat attempt encountered an XCTest launch-process-ID failure
+under severe Mac load. The subsequent bd600f7a mock-chat run passed. The first
+EPUB case assumed every sheet had Close; Annotations intentionally retains
+Export and native sheet dismissal. Its corrected test checks that actual
+contract, keeps exact Close identifiers for TOC/Display, and verifies return to
+the reader. Those portions passed in the next two EPUB runs.
 
-Current evidence is retained outside the disposable `repo/build` directory,
-under `final-validation/frozen-20261128-01`,
-`final-validation/ui-diagnostic-20261128-02`, and
-`final-validation/completion-20261129-03` in the isolated Mac task directory.
-The first frozen manifest contains 1,928 source files and has SHA-256
-`9cf067e867c7bbebcb7efd3404a1ead795bb6b2037ef3ccfadd999fc6665dbd4`.
-The completion run retains source reconciliation, job-local build settings,
-ordinary app-launch readiness checks, result bundles and group exports.
-No simulator is driven by another agent while its XCTest invocation is active.
+The More menu then exposed an actual accessibility-identifier propagation
+problem: all six buttons inherited the container ID. The ff5dcc application
+correction adds explicit containment to the root menu and conditional bilingual
+cluster. The 3715796e test requires exact IDs, uniqueness and hittability.
+The 04 result restores the original row IDs but still reports the first row
+unhittable; its original screenshot shows all six rows fully visible. The
+2e51c462 correction declares the existing transient menu modal to accessibility
+and supplies Escape through its unchanged `onClose` callback. Its actual
+hittability remains a required gate, not an assumed pass.
+
+A separate bounded diagnostic on the frozen 3715796e app found one enabled
+element per row identifier, each at the visible expected frame but reporting
+`isHittable == false`. A synthesized center tap **did open Book details**:
+the after-tap accessibility tree contains its actual title, metadata and
+actions. The diagnostic's initial negative destination boolean used the wrong
+element type (`Other` instead of the observed `ScrollView`) and is not evidence
+of a lost action. The e6662670 acceptance test retains all strict hittability
+checks, taps the exact Book details identifier without a coordinate fallback,
+and requires the real `bookDetailsSheet` scroll view. The temporary diagnostic
+test was removed before the acceptance build.
+
+Visual review found that the medium-height chat sheet's fixed 60-point spacer
+pushed empty-state guidance below the visible message area. The 2e51c462 change
+uses a compact leading symbol/text row with the same guidance, dynamic headline
+and wrapping. The original composer, callbacks and conversation state remain.
+The augmented chat test selects the existing **Dark** reader theme explicitly,
+asserts its selection, and requires visible guidance before sending a message.
+
+### Source and evidence identity
+
+Independent audit covers **all 954 app Swift files**. The new local source
+identity is `c37d42edb159730c3216e0e9993faf676eebcbac718ae00d88a82cb2cee81088`.
+The read-only Mac comparison at **2026-11-28T23:27:29.177768Z** on e6662670
+matched this digest for both committed and normalized working source, with
+zero mismatches. Normalization reverses only the eight established
+compiler-compatibility file rewrites in memory; every complete patched file
+matched the exact scripted transformation and all nine patterns matched once.
+Published app changes
+still comprise 154 presentation files and the DEBUG-only test seeder. No
+production model, service, engine, bridge, routing or persistence file changed.
+The [source audit](SOURCE_AUDIT_2026-11-29.md) retains each revision's separate
+identity; historical screenshots are not relabeled as the newest build.
+
+Fresh evidence is retained outside disposable `repo/build`, under
+`final-validation/frozen-20261128-01`, `ui-diagnostic-20261128-02`,
+`completion-20261129-03` and `completion-20261129-04` in the isolated Mac task
+directory. The first frozen manifest contains 1,928 files and has SHA-256
+`9cf067e867c7bbebcb7efd3404a1ead795bb6b2037ef3ccfadd999fc6665dbd4`;
+that is a historical manifest, not the identity of the latest presentation
+corrections. Result bundles, group exports, source reconciliation, job-local
+build settings and ordinary launch-readiness checks accompany each run.
+Only the validation owner drives its simulator while XCTest is active.
 
 ## Environment and historical diagnostic runs
 

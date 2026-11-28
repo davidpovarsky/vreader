@@ -16,6 +16,17 @@ VReader is a modern reading app designed for iPhone and iPad, built entirely by 
 
 ## Screens
 
+### Readr interface preview
+
+The `chatgpt/readr-interface` branch applies Readr's Marginalia visual language
+to the existing VReader app. The complete design catalog, capability inventory,
+source audit, screenshots inventory and actual Mac verification results are in
+[`docs/readr-ui/`](docs/readr-ui/README.md). The preview keeps the existing
+engines, data and actions, and remains separate from the default branch.
+Its recorded build target uses iOS/iPadOS 27 and Xcode 27.
+
+### Previous VReader appearance
+
 VReader's v2 visual identity — a reading-focused design system with a Source Serif / Inter type pairing, an oxblood accent, and five page themes (Paper, Sepia, Dark, OLED, Photo).
 
 <table>
@@ -141,8 +152,8 @@ What sets VReader apart from a conventional e-reader:
 
 ## Requirements
 
-- iOS 17.0+
-- Xcode 16+
+- iOS/iPadOS 27.0+ on this preview branch
+- Xcode 27+
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 
 ## Getting Started

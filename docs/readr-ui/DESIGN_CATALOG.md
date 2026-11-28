@@ -64,6 +64,8 @@ The implemented VReader presentation tokens strengthen the reference's small sec
 - The AI sheet retains VReader's provider picker below its Readr-style heading so long provider names do not displace Done. Source summaries, translated content, all three Summary/Translate/Chat tabs, all provider profiles, language choices, granularity choices, re-translation styles, model choices, term options, and cancel/stop/retry actions remain available.
 - Generic Diagnostics actions use neutral ink. Iris is reserved for AI-related surfaces; green, red and orange status cues retain their meaning and text labels.
 - At accessibility text sizes the Settings profile card stacks its heading, reading totals and Stats action, while the library heading and sort control occupy separate rows. The sort label scales with Dynamic Type. These arrangements preserve the original actions and bindings without squeezing readable text between fixed icon and button columns.
+- In the medium-height AI sheet, empty-chat guidance uses a compact leading row: a decorative 24 pt symbol beside the original dynamic headline, with vertical wrapping. Removing the fixed 60 pt gap keeps the existing guidance in the visible message area without changing the composer or conversation state.
+- The custom More menu groups its action identifiers explicitly and declares its existing modal presentation to accessibility. The standard accessibility escape action invokes the existing dismissal callback; every original row, gate and notification remains in place.
 
 These are presentation adaptations to VReader's wider capabilities. No Readr reading engine, data model, AI provider configuration, consent policy, or translation pipeline is imported.
 

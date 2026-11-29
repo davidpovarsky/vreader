@@ -2120,3 +2120,82 @@ The scroll math (`attemptScrollRestore`, `scrollToMatchedOffset`) is unchanged �
 - **Solution (FIXED 2026-07-09)**: assertion-guarded mechanical move of all 119 terminal-row entries, verbatim, into this file's "Archived Open-Bug-Detail entries (2026-07-09 reconciliation)" section; Summary/Rules regions asserted byte-identical; post-fix stale scan = 0.
 - **Lesson**: a prose invariant with no scan drifts; the reconciliation scan (detail-entry id → row status) is cheap and should be re-run whenever the section looks bloated.
 
+## Bug #376 — EPUB cache publication could tear concurrent reads
+
+**Verified fixed on `chatgpt/readr-interface`, 2026-11-29.** The isolated branch
+contains two minimal write-site changes in `ZIPReader.swift`. The fix has not
+been merged into main; full Readr interface acceptance is tracked separately.
+
+### Cause and production paths
+
+A valid EPUB intermittently failed its first open with “The book could not be
+read.” The same bytes and modification time reopened successfully once the
+cache completed. The completed XML was valid, which did not exclude a transient
+read during an in-place write. Independent reader and eager-TOC parser actors
+share the same filesystem cache; actor isolation of each instance does not
+serialize those file writes.
+
+The importer supplies another active writer: it persists the library entry,
+posts `.bookDidImport`, and then starts detached `EPUBPreExtractor.preExtract`.
+That utility calls `extractAll`, allowing an immediately opened book to overlap
+bulk cache writes. Metadata extraction reads archive bytes in memory and does
+not warm the persistent cache before this task.
+
+### Minimal correction and preservation
+
+- `71af273d15c761412a9cd964e92e989674256917`: add `options: .atomic` only to the
+  destination write in `extractEntry`.
+- `e9cd2441fe5f3e83563b05e2674c794e0a943894`: add the same option only to the
+  destination write in `extractAll`.
+
+These are two changed lines in one Services file. Decompression, validation,
+directory handling, returned paths, errors, parser algorithms, cache keys,
+engine selection, stored data and user actions are unchanged.
+`extractEntries(matching:)` has no app/test caller and is unchanged. This fix
+does not claim to repair an already-corrupt cached file.
+
+### Observed RED/GREEN and cold-open evidence
+
+| Checkpoint | Actual result | Evidence |
+| --- | --- | --- |
+| Initial regression build b2c7c51f | Compile failure before tests; fixed by evaluating throwing FileHandle reads before `#require` | `epub-atomic-regression-20261129-08/red` |
+| Single-entry baseline `98dff323` | 15 tests: 14 passed, 1 failed, 0 skipped; only the held-reader mixed-byte assertion failed | `epub-atomic-regression-20261129-08/red-02/Regression.xcresult` |
+| First correction `71af273d` | 28/28 tests passed across five EPUB suites, zero failures/skips | `epub-atomic-regression-20261129-08/green/Regression.xcresult` |
+| First true cold open `71af273d` | Zero matching cache directories before first open; no retry; readable body and full reader chrome | `cold-epub-fixed-20261129-09` |
+| Import bulk baseline `1e1cbe933` | 16 tests: 15 passed, 1 failed, 0 skipped; only `extractingAllDoesNotTearAnExistingRead` failed; single-entry regression stayed green | `epub-bulk-atomic-regression-20261129-10/red/Regression.xcresult` |
+| Complete correction e9cd2441 | 29/29 passed, zero failures/skips: ZIP 9, URLPrefix 7, NavTOC 4, Cover 2, PreExtractor 7 | `epub-bulk-atomic-regression-20261129-10/green/Regression.xcresult` |
+| Final-source true cold open e9cd2441 | Cache count 0 before first open, no retry, clean first settle at 2026-11-29T00:20:36Z; exact valid cached XML | `cold-epub-final-20261129-11` |
+
+The controlled regressions read an old prefix, invoke the real extraction API,
+and read the suffix through the same open handle. They require one complete old
+snapshot and a complete replacement for a new reader, without sleeps or timing
+luck. The integration starts eight independent parsers and real import
+pre-extraction together, checks full metadata/spine/chapter content, closes
+parsers and joins every child before deleting its unique cache. Pre-extraction
+may legitimately skip at its existing sentinel check; that integration is not
+substituted for deterministic negative proof.
+
+The two final cold screenshots use new simulator captures. The e9cd image is
+byte-identical to the independently reviewed 71af image: 314,188 bytes, SHA-256
+`67c4da902401e9de5a356436318b158b4019d8752d7d4db7aff60cbb74e40418`.
+Both use system Dark with Paper and no DEBUG root color-scheme override.
+No prewarming or retry was added to make acceptance pass.
+
+The independent 954-file published/normalized Mac comparison passed at
+2026-11-29T00:16:10.680232Z, digest
+`dcb3b6118e9929d0cda60cde9fc1df5518f315793d683fd16af4747d681bf0b0`,
+with zero mismatches. The original eight build-only compatibility files are
+accounted for separately; both atomic corrections remain in the source digest.
+See `docs/readr-ui/SOURCE_AUDIT_2026-11-29.md` and `VALIDATION.md` for the full
+preservation and final interface/build record.
+
+### Tracking and lesson
+
+ID 376 was allocated with `scripts/reserve-id.sh bug`. GitHub issue creation
+returned HTTP 410 because Issues are disabled in this fork; no issue was created
+and no repository setting was changed. Asana records the milestones.
+
+When multiple actor instances share a filesystem cache, verify every active
+writer—including a background importer. Validate the publication guarantee
+with a controlled interleaving, then exercise genuine absent-cache opening;
+a later valid file or warm reopen alone does not establish cold-open safety.

@@ -54,7 +54,7 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
 
     // MARK: - Title bar
 
-    /// Leading17pt serif title, real actions/Done, and a0.5pt hairline.
+    /// Leading 17pt serif title, real actions/Done, and a 0.5pt hairline.
     private func titleBar(_ title: String) -> some View {
         HStack(spacing: 12) {
             if Leading.self != EmptyView.self { leading }

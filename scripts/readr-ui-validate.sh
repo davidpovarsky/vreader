@@ -52,6 +52,8 @@ UNIT_SUITES=(
 )
 UNIT_TARGETS=()
 BUILD_TARGETS=(-only-testing:vreaderUITests/ReadrInterfaceSmokeTests
+  -only-testing:vreaderUITests/ReadrInterfaceStructureTests
+  -only-testing:vreaderUITests/ReadrInterfaceNotesTests
   -only-testing:vreaderUITests/ReadrInterfaceWindowTests)
 for suite in "${UNIT_SUITES[@]}"; do
   UNIT_TARGETS+=("vreaderTests/$suite")
@@ -105,26 +107,41 @@ PY
       bash scripts/run-tests.sh "${UNIT_TARGETS[@]}"
   fi
 
-  # Six normal cases + one Hebrew XXXL + one system AX5 = eight per device.
+  # Preserve eight action/trait cases; add two structure and two real Notes cases.
   # Change only our simulator's content-size category BETWEEN test invocations.
   LANE_RESULT=0
-  for GROUP in standard hebrew accessibility; do
+  for GROUP in standard structure notes hebrew accessibility; do
     GROUP_OUTPUT="$LANE/$GROUP"
     mkdir -p "$GROUP_OUTPUT"
     case "$GROUP" in
       standard)
         SIZE=large
+        UI_CLASS=ReadrInterfaceSmokeTests
         METHODS=(testLibraryLightKeepsSearchSortingSourcesAndActions
           testEmptyLibraryRetainsImport testDarkLibraryListPreservesBookContextMenu
           testSettingsRetainsStorageReadingAndAIEntries
           testEPUBReaderRetainsAllChromeAndSheetRoutes testChatPresentationWithExistingDebugProvider)
         ;;
+      structure)
+        SIZE=large
+        UI_CLASS=ReadrInterfaceStructureTests
+        METHODS=(testHomeUsesSeparateHorizontalReadingShelves
+          testReaderUsesNativeGroupsSlimFooterAndRetainedSidebar)
+        ;;
+      notes)
+        SIZE=large
+        UI_CLASS=ReadrInterfaceNotesTests
+        METHODS=(testGlobalNotesEditingClearingExportAndLocatorPreserveRecords
+          testGlobalNotesRemovalPreservesTheBookAndOtherRecord)
+        ;;
       hebrew)
         SIZE=extra-extra-extra-large
+        UI_CLASS=ReadrInterfaceSmokeTests
         METHODS=(testHebrewLargeTypeAndLandscapeKeepsControlsReachable)
         ;;
       accessibility)
         SIZE=accessibility-extra-extra-extra-large
+        UI_CLASS=ReadrInterfaceSmokeTests
         METHODS=(testAccessibilityTypeKeepsEveryLibraryToolbarActionReachable)
         ;;
     esac
@@ -133,9 +150,10 @@ PY
     grep -Fxq "$SIZE" "$GROUP_OUTPUT/content-size.txt"
     UI_TARGETS=()
     for METHOD in "${METHODS[@]}"; do
-      UI_TARGETS+=("vreaderUITests/ReadrInterfaceSmokeTests/$METHOD")
+      UI_TARGETS+=("vreaderUITests/$UI_CLASS/$METHOD")
     done
     UI_RESULT="$GROUP_OUTPUT/InterfaceTests.xcresult"
+    GROUP_STARTED_EPOCH="$(date +%s)"
     set +e
     TIMEOUT_SECS=1200 TEST_LOG_PATH="$GROUP_OUTPUT/interface-tests.log" \
       TEST_RESULT_BUNDLE_PATH="$UI_RESULT" \
@@ -147,9 +165,26 @@ PY
       xcrun xcresulttool get test-results summary --path "$UI_RESULT" > "$GROUP_OUTPUT/test-summary.json" || true
     fi
     if [ "$RESULT" -ne 0 ]; then LANE_RESULT="$RESULT"; fi
-    if ! grep -Eq "Test Suite 'ReadrInterfaceSmokeTests' passed" "$GROUP_OUTPUT/interface-tests.log"; then
+    if ! grep -Eq "Test Suite '$UI_CLASS' passed" "$GROUP_OUTPUT/interface-tests.log"; then
       echo "Interface group $GROUP did not execute; refusing a zero-test green." >&2
       LANE_RESULT=1
+    fi
+    if ! python3 - "$GROUP_OUTPUT/test-summary.json" "${#METHODS[@]}" <<'PY'
+import json, sys
+result = json.load(open(sys.argv[1]))
+expected = int(sys.argv[2])
+actual = tuple(result[k] for k in ('totalTestCount', 'passedTests', 'failedTests', 'skippedTests'))
+if actual != (expected, expected, 0, 0):
+    raise SystemExit(f'Expected all {expected} selected cases to pass without skips; got {actual}')
+PY
+    then
+      LANE_RESULT=1
+    fi
+    if [ "$GROUP" = notes ] && [ "$RESULT" -eq 0 ]; then
+      if ! python3 scripts/readr-ui-verify-annotation-export.py \
+        "$UDID" "$GROUP_OUTPUT" "$GROUP_STARTED_EPOCH"; then
+        LANE_RESULT=1
+      fi
     fi
   done
   xcrun simctl ui "$UDID" content_size large

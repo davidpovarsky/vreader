@@ -66,6 +66,32 @@ extension XCTestCase {
         app.descendants(matching: .any).matching(identifier: "readerMorePopover")
     }
 
+    func readrLibrarySortControl(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIElement {
+        let matches = app.buttons.matching(identifier: "sortPicker")
+        if !matches.firstMatch.exists || !matches.firstMatch.isHittable {
+            readrTap("libraryActionsMenu", in: app, file: file, line: line)
+        }
+        let sort = matches.firstMatch
+        readrAssertNativeControl(sort, app: app, file: file, line: line)
+        XCTAssertEqual(matches.count, 1, file: file, line: line)
+        XCTAssertEqual(sort.label, "Sort books", file: file, line: line)
+        return sort
+    }
+
+    func readrPresentationPanel(
+        _ identifier: String, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIElement {
+        // Sheet, popover and inspector hosts choose their own native AX type.
+        // Require the exact authored ID once, independent of that host type.
+        let matches = app.descendants(matching: .any).matching(identifier: identifier)
+        XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertEqual(matches.count, 1, file: file, line: line)
+        return matches.firstMatch
+    }
+
     func readrAssertNativeControl(
         _ element: XCUIElement, app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line

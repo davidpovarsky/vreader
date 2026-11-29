@@ -41,7 +41,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrTap("librarySearchClearButton", in: app)
         readrTapLibraryAction("librarySearchToggleButton", in: app)
 
-        readrTap("sortPicker", in: app)
+        readrLibrarySortControl(in: app).tap()
         for label in ["Title", "Date Added", "Last Read", "Reading Time"] {
             XCTAssertTrue(app.buttons[label].waitForExistence(timeout: 3), label)
         }
@@ -119,6 +119,8 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         app = readrLaunch(seed: .epubFixture)
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
+        XCTAssertTrue(app.webViews["epubReaderContainer"].staticTexts["Chapter One"]
+            .waitForExistence(timeout: 25), "The original document must actually render")
         for id in ["readerBackButton", "readerSearchButton", "readerBookmarkButton",
                    "readerMoreButton", "readerContentsButton", "readerNotesButton", "readerDisplayButton"] {
             XCTAssertTrue(app.buttons[id].waitForHittable(timeout: 6), id)
@@ -132,20 +134,18 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         ] {
             readrRevealChrome(in: app)
             readrTap(button, in: app)
-            let panel = app.otherElements[sheet]
+            let panel = readrPresentationPanel(sheet, in: app)
             XCTAssertTrue(panel.waitForExistence(timeout: 5), sheet)
             if sheet == "readerSettingsPanel" {
                 try await readrVerifyAppearanceControls(in: app)
             }
             readrCapture(app, capture)
             if sheet == "highlightsSheet" {
-                // Annotations preserves its Export-only trailing slot and
-                // native sheet dismissal; TOC and Display expose Close.
+                // The shared inspector retains Export and adds its explicit
+                // Close action; this route also works on native iPad columns.
                 XCTAssertTrue(app.buttons["annotationsExportButton"].waitForHittable(timeout: 5))
-                readrDismissSheetUsingGrabber(in: app)
-            } else {
-                readrTap("sheetCloseButton", in: app)
             }
+            readrTap("sheetCloseButton", in: app)
             XCTAssertTrue(panel.waitForDisappearance(timeout: 5), "Dismissed \(sheet)")
             readrRevealChrome(in: app)
             XCTAssertTrue(app.buttons["readerContentsButton"].waitForHittable(timeout: 5))
@@ -199,6 +199,34 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
                       "Reader hit targets must return after backdrop dismissal")
         readrRevealChrome(in: app)
         readrCapture(app, "reader-after-more-backdrop")
+
+        readrTap("readerMoreButton", in: app)
+        XCTAssertTrue(morePopover.firstMatch.waitForExistence(timeout: 5))
+        readrTap("readerMoreExportAnnotations", in: app)
+        XCTAssertTrue(morePopover.firstMatch.waitForDisappearance(timeout: 5))
+        let exportedAnnotations = readrPresentationPanel("highlightsSheet", in: app)
+        XCTAssertTrue(app.buttons["annotationsExportButton"].waitForHittable(timeout: 8),
+                      "More must hand off to the retained annotations export route")
+        readrCapture(app, "reader-more-export-route")
+        readrTap("sheetCloseButton", in: app)
+        XCTAssertTrue(exportedAnnotations.waitForDisappearance(timeout: 5))
+        readrRevealChrome(in: app)
+
+        // First enable presents the existing local setup before any translation
+        // request. Verify the native-popover handoff and cancel it unchanged.
+        readrTap("readerMoreButton", in: app)
+        XCTAssertTrue(morePopover.firstMatch.waitForExistence(timeout: 5))
+        readrTap("readerMoreBilingual", in: app)
+        XCTAssertTrue(morePopover.firstMatch.waitForDisappearance(timeout: 5))
+        let bilingualSetup = readrPresentationPanel("bilingualSetupSheet", in: app)
+        XCTAssertTrue(app.buttons["bilingualSetupConfirm"].waitForExistence(timeout: 8),
+                      "More must reach the existing first-enable bilingual setup")
+        XCTAssertTrue(app.buttons["bilingualEngineButton"].exists)
+        readrCapture(app, "reader-more-bilingual-setup")
+        readrTap("sheetCloseButton", in: app)
+        XCTAssertTrue(bilingualSetup.waitForDisappearance(timeout: 5))
+        readrRevealChrome(in: app)
+        XCTAssertTrue(readerContent.waitForHittable(timeout: 8))
     }
 
     func testHebrewLargeTypeAndLandscapeKeepsControlsReachable() {
@@ -209,6 +237,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrAssertToolbarControls(in: app)
         for id in ["settingsToolbarButton", "importBooksToolbarButton", "libraryActionsMenu"] {
             readrAssertNativeControl(app.buttons[id], app: app)
+            readrAssertInsideWindow(app.buttons[id], app: app)
         }
         readrCapture(app, "library-hebrew-large-type")
         let portraitSize = app.windows.firstMatch.frame.size
@@ -246,8 +275,10 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         app = readrLaunch(seed: .epubFixture, dark: true, mockAI: true)
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
+        XCTAssertTrue(app.webViews["epubReaderContainer"].staticTexts["Chapter One"]
+            .waitForExistence(timeout: 25), "Chat must receive the real loaded document")
         readrTap("readerDisplayButton", in: app)
-        let displayPanel = app.otherElements["readerSettingsPanel"]
+        let displayPanel = readrPresentationPanel("readerSettingsPanel", in: app)
         XCTAssertTrue(displayPanel.waitForExistence(timeout: 5))
         let darkTheme = app.buttons["Dark theme"]
         XCTAssertTrue(darkTheme.waitForHittable(timeout: 5))
@@ -258,10 +289,22 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(displayPanel.waitForDisappearance(timeout: 5))
         readrRevealChrome(in: app)
         readrTap("readerAIButton", in: app)
+        let aiPanel = readrPresentationPanel("aiReaderPanel", in: app)
         let tabs = app.segmentedControls.firstMatch
         XCTAssertTrue(tabs.waitForExistence(timeout: 8))
+        for title in ["Summarize", "Translate", "Chat"] {
+            XCTAssertEqual(tabs.buttons.matching(NSPredicate(format: "label == %@", title)).count, 1)
+            XCTAssertTrue(tabs.buttons[title].waitForHittable(timeout: 5))
+        }
+        tabs.buttons["Summarize"].tap()
+        XCTAssertTrue(tabs.buttons["Summarize"].isSelected)
+        readrCapture(app, "reader-ai-summary-native-panel")
+        tabs.buttons["Translate"].tap()
+        XCTAssertTrue(tabs.buttons["Translate"].isSelected)
+        readrCapture(app, "reader-ai-translation-native-panel")
         XCTAssertTrue(tabs.buttons["Chat"].exists)
         tabs.buttons["Chat"].tap()
+        XCTAssertTrue(tabs.buttons["Chat"].isSelected)
         let emptyGuidance = app.staticTexts["Ask questions about this book"]
         XCTAssertTrue(emptyGuidance.waitForExistence(timeout: 5))
         XCTAssertTrue(emptyGuidance.waitForHittable(timeout: 5),
@@ -282,6 +325,48 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             .firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 30), "Existing mock response must render")
         readrCapture(app, "reader-ai-chat-answer-mock")
+        readrAssertNativeControl(app.buttons["aiPanelDoneButton"], app: app)
+        readrTap("aiPanelDoneButton", in: app)
+        XCTAssertTrue(aiPanel.waitForDisappearance(timeout: 5))
+        readrRevealChrome(in: app)
+        XCTAssertTrue(app.webViews["epubReaderContainer"].waitForHittable(timeout: 8))
+        readrTap("readerAIButton", in: app)
+        _ = readrPresentationPanel("aiReaderPanel", in: app)
+        XCTAssertTrue(tabs.buttons["Summarize"].wait(for: \.isSelected, toEqual: true, timeout: 5),
+                      "A normal reopen resets presentation to Summarize")
+        XCTAssertTrue(tabs.buttons["Chat"].waitForHittable(timeout: 5))
+        tabs.buttons["Chat"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 8),
+                      "Closing and reopening the native panel must retain the existing conversation")
+        readrCapture(app, "reader-ai-chat-reopened")
+
+        readrTap("readrInspectorTabNotes", in: app)
+        XCTAssertTrue(aiPanel.waitForDisappearance(timeout: 5))
+        let notes = readrPresentationPanel("highlightsSheet", in: app)
+        XCTAssertTrue(app.buttons["annotationsExportButton"].waitForHittable(timeout: 5))
+        XCTAssertTrue(app.buttons["readrInspectorTabNotes"].isSelected)
+        readrCapture(app, "reader-ai-to-notes-inspector")
+        readrTap("readrInspectorTabAI", in: app)
+        XCTAssertTrue(notes.waitForDisappearance(timeout: 5))
+        _ = readrPresentationPanel("aiReaderPanel", in: app)
+        XCTAssertTrue(tabs.buttons["Summarize"].wait(for: \.isSelected, toEqual: true, timeout: 5))
+        tabs.buttons["Chat"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 8))
+        readrTap("aiPanelDoneButton", in: app)
+        XCTAssertTrue(aiPanel.waitForDisappearance(timeout: 5))
+
+        // Exercise the existing DEBUG presentation route, without a translation
+        // request or a provider call; this proves initial-tab lifecycle only.
+        app.open(URL(string: "vreader-debug://present?sheet=ai&tab=translate")!)
+        _ = readrPresentationPanel("aiReaderPanel", in: app)
+        XCTAssertTrue(tabs.buttons["Translate"].wait(for: \.isSelected, toEqual: true, timeout: 5))
+        readrCapture(app, "reader-ai-initial-translate")
+        readrTap("aiPanelDoneButton", in: app)
+        XCTAssertTrue(aiPanel.waitForDisappearance(timeout: 5))
+        readrTap("readerAIButton", in: app)
+        _ = readrPresentationPanel("aiReaderPanel", in: app)
+        XCTAssertTrue(tabs.buttons["Summarize"].wait(for: \.isSelected, toEqual: true, timeout: 5),
+                      "The initial Translate route must not leak into a normal reopen")
     }
 }
 
@@ -439,7 +524,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(rows.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(rows.count, 1)
         let bookIdentifier = rows.firstMatch.identifier
-        readrTap("sortPicker", in: app)
+        readrLibrarySortControl(in: app).tap()
         XCTAssertTrue(app.buttons["Date Added"].waitForHittable(timeout: 5))
         app.buttons["Date Added"].tap()
         assertLibraryState(bookIdentifier)
@@ -535,7 +620,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
         XCTAssertFalse(readrSidebarRow("readrSidebarLibrary", in: app).isHittable)
         readrAssertToolbarControls(in: app)
-        readrAssertNativeControl(app.buttons["sortPicker"], app: app)
+        // The state check reaches Sort through its actual inline/menu route.
         assertLibraryState(bookIdentifier)
         readrTapLibraryAction("homeSourceMenu", in: app)
         XCTAssertTrue(app.buttons["HebrewBooks"].waitForExistence(timeout: 5))
@@ -576,7 +661,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrRevealChrome(in: app)
         XCTAssertTrue(reader.waitForHittable(timeout: 8))
         readrTap("readerDisplayButton", in: app)
-        let display = app.otherElements["readerSettingsPanel"]
+        let display = readrPresentationPanel("readerSettingsPanel", in: app)
         XCTAssertTrue(display.waitForExistence(timeout: 5))
         let displayClose = app.buttons["sheetCloseButton"]
         let closeBefore = displayClose.exists ? String(describing: displayClose.frame) : "absent"
@@ -680,7 +765,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
         XCTAssertFalse(readrSidebarRow("readrSidebarLibrary", in: app).isHittable)
         readrAssertToolbarControls(in: app)
-        readrAssertNativeControl(app.buttons["sortPicker"], app: app)
+        // The state check reaches Sort through its actual inline/menu route.
         assertLibraryState(bookIdentifier)
 
         readrCapture(app, "window-minimum-library-ready")
@@ -802,8 +887,10 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH 'bookRow_'")
         ).count, 1, "List mode and the same real fixture must survive resizing")
-        XCTAssertEqual(app.buttons["sortPicker"].label, "Sort books")
-        readrTap("sortPicker", in: app)
+        let sort = readrLibrarySortControl(in: app)
+        XCTAssertEqual(sort.label, "Sort books")
+        readrAssertNativeControl(sort, app: app)
+        sort.tap()
         let selectedSort = app.buttons["Date Added"]
         XCTAssertTrue(selectedSort.waitForHittable(timeout: 5))
         XCTAssertTrue(selectedSort.isSelected,

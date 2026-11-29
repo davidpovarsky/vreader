@@ -4,7 +4,7 @@
 import SwiftUI
 
 struct ReadrAppearanceControls: View {
-    @Binding var fontSize: Double
+    @Binding var fontSize: CGFloat
     @Binding var theme: ReaderThemeV2
 
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
@@ -33,7 +33,7 @@ struct ReadrAppearanceControls: View {
         .fixedSize(horizontal: true, vertical: false)
     }
 
-    private func stepButton(delta: Double, size: CGFloat, label: String) -> some View {
+    private func stepButton(delta: CGFloat, size: CGFloat, label: String) -> some View {
         Button {
             fontSize = min(TypographySettings.fontSizeRange.upperBound,
                            max(TypographySettings.fontSizeRange.lowerBound, fontSize + delta))

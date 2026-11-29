@@ -37,7 +37,7 @@ extension XCTestCase {
         XCTAssertTrue(app.buttons["readrFontFamilyMenu"].waitForHittable(timeout: 5))
         readrCapture(app, "reader-display-font-roundtrip")
 
-        let panel = app.otherElements["readerSettingsPanel"]
+        let panel = readrPresentationPanel("readerSettingsPanel", in: app)
         readrTap("sheetCloseButton", in: app)
         XCTAssertTrue(panel.waitForDisappearance(timeout: 5))
         readrRevealChrome(in: app)

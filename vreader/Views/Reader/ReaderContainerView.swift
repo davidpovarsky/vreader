@@ -11,7 +11,7 @@
 // - Annotations sheets: feature #62 split the unified panel into
 //   `TOCSheet` (Contents/Bookmarks) + `HighlightsSheet` (review),
 //   routed via `AnnotationsSheetRoute`.
-// - Custom chrome overlay (ReaderTopChrome) replaces system nav bar for stable content layout.
+// - Native Readr toolbar groups surround the unchanged format hosts.
 // - TOC entries computed per format: EPUB from spine items, PDF from outline tree, TXT from Legado rules.
 // - Search sheet wired with SearchService, SearchViewModel, and SearchView.
 // - Book content is indexed for search on first open using format-specific extractors.
@@ -164,6 +164,9 @@ struct ReaderContainerView: View {
     /// Actual detail width, not device width: a visible sidebar reduces the toolbar proposal.
     @State var readerChromeIsWide = false
     var chromeSizeClassIsRegular: Bool { chromeSizeClass == .regular }
+    private var isNativeBottomBarVisible: Bool {
+        isChromeVisible && !(chromeSizeClassIsRegular && readerChromeIsWide)
+    }
     /// Computed TOC entries for the current book (format-specific).
     @State var tocEntries: [TOCEntry] = []
     /// Bug #313 r2: EPUB spine href order (empty for other formats) — feeds
@@ -381,8 +384,8 @@ struct ReaderContainerView: View {
         } action: { readerChromeIsWide = $0 }
         .toolbar { readerChromeOverlay }
         .toolbar(isChromeVisible ? .visible : .hidden, for: .navigationBar)
-        .toolbar(isChromeVisible && !(chromeSizeClass == .regular && readerChromeIsWide)
-                 ? .visible : .hidden, for: .bottomBar)
+        .toolbar(isNativeBottomBarVisible ? .visible : .hidden, for: .bottomBar)
+        .environment(\.readrNativeBottomBarVisible, isNativeBottomBarVisible)
         .navigationBarBackButtonHidden(true)
         .navigationBarTitleDisplayMode(.inline)
         .tint(ReadrPalette(theme: settingsStore.theme).ink)

@@ -47,6 +47,7 @@ struct ReaderBottomChrome: View {
     @State private var metricsReadout: ReaderMetricsReadout = .pages
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.readrNativeBottomBarVisible) private var nativeBottomBarVisible
 
     var body: some View {
         VStack(spacing: 0) {
@@ -66,7 +67,10 @@ struct ReaderBottomChrome: View {
             }
             .padding(.horizontal, 20)
             .frame(minHeight: 44)
-            .padding(.bottom, max(ReaderSafeAreaResolver.windowSafeAreaBottom, 8))
+            // The native bottom bar already owns home-indicator avoidance.
+            // Keep the existing window inset only when there is no such bar.
+            .padding(.bottom, nativeBottomBarVisible
+                     ? 8 : max(ReaderSafeAreaResolver.windowSafeAreaBottom, 8))
             .background(chromeBackground)
             .overlay(alignment: .top) { palette.line.frame(height: 0.5) }
             .accessibilityElement(children: .contain)
@@ -162,6 +166,17 @@ struct ReaderBottomChrome: View {
     }
 
 
+}
+
+private struct ReadrNativeBottomBarVisibleKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var readrNativeBottomBarVisible: Bool {
+        get { self[ReadrNativeBottomBarVisibleKey.self] }
+        set { self[ReadrNativeBottomBarVisibleKey.self] = newValue }
+    }
 }
 
 // (Feature #60 WI-6b `ReaderScrubber` and `ReaderToolbarActionObservers`

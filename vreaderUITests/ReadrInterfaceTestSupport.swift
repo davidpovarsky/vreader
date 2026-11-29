@@ -10,7 +10,8 @@ extension XCTestCase {
         hebrew: Bool = false,
         dynamicType: TestDynamicType = .default,
         enableSync: Bool = false,
-        mockAI: Bool = false
+        mockAI: Bool = false,
+        seedAnnotations: Bool = false
     ) -> XCUIApplication {
         let localeArguments = [
             "-AppleLanguages", hebrew ? "(he)" : "(en)",
@@ -34,6 +35,7 @@ extension XCTestCase {
             enableAI: true,
             enableSync: enableSync,
             extraLaunchArguments: localeArguments + (mockAI ? ["--mock-ai"] : [])
+                + (seedAnnotations ? ["--seed-readr-annotations"] : [])
         )
     }
 
@@ -179,6 +181,8 @@ extension XCTestCase {
                            "Adaptive toolbar must expose exactly one action: \(identifier)",
                            file: file, line: line)
             readrAssertNativeControl(control, app: app, file: file, line: line)
+            // These three controls remain custom in-content 44pt buttons.
+            readrAssertInsideWindow(control, app: app, file: file, line: line)
         }
         readrTap("libraryActionsMenu", in: app, file: file, line: line)
         for identifier in ["librarySearchToggleButton", "viewModeToggle", "collectionsToolbarButton",

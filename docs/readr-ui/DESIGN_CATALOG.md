@@ -287,6 +287,15 @@ capability/accessibility adaptations do not substitute Readr's search engine.
 The deferred Contents-to-Search transition is accepted only after a real native
 dismissal and actual successful search on each presentation form.
 
+The annotation adapter now follows the source's content-first card order and
+continuous marker spine. VReader's date, kind/color metadata and action accessory
+remain in the footer. The explicit Show in book action shares the existing
+guarded locator callback, while delete/error overrides retain their original
+controls. The AI inspector uses a slim leading caption header instead of a
+visible modal navigation bar. A single stable inner navigation owner is retained
+to preserve chat draft/focus and child identity across width changes; only its
+own bar is hidden. Compact AI sheets retain native principal title and Done.
+
 ### AI, forms, utility screens
 
 | Component | Anatomy and states | Readr source |

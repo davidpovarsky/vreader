@@ -59,9 +59,8 @@ enum HighlightSwatch {
 
 // MARK: - HighlightCardV3
 
-/// The passage card — a colour-swatch meta row, a serif-italic quoted
-/// passage with a 2pt solid colour left-rule, and (when the highlight
-/// carries a non-empty note) a note block beneath. JSX `HighlightCardV3`.
+/// The Readr passage card: quote, optional note and metadata/footer share a
+/// continuous marker-colored spine. VReader's date and action slots remain.
 ///
 /// Bug #249 — `metaTrailing` is an optional accessory rendered inline AFTER
 /// the date in the meta row (the design's trailing `⋯` button). It defaults
@@ -124,23 +123,35 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
     private func tryJump() { if jumpEnabled { onJump(highlight.locator) } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            metaRow
-            if usesBodyOverride {
-                bodyOverride()
-            } else {
-                passage
-                    .contentShape(Rectangle())
-                    .onTapGesture { tryJump() }
-                if showsNoteBlock, let note = highlight.note {
-                    noteBlock(note)
+        HStack(alignment: .top, spacing: 14) {
+            RoundedRectangle(cornerRadius: 1.5)
+                .fill(swatch)
+                .frame(width: 3)
+            VStack(alignment: .leading, spacing: 0) {
+                if usesBodyOverride {
+                    bodyOverride()
+                } else {
+                    passage
                         .contentShape(Rectangle())
                         .onTapGesture { tryJump() }
+                    if showsNoteBlock, let note = highlight.note {
+                        noteBlock(note)
+                            .padding(.top, 8)
+                            .contentShape(Rectangle())
+                            .onTapGesture { tryJump() }
+                    }
                 }
+                ReadrAnnotationCardFooter(
+                    theme: theme, jumpEnabled: jumpEnabled,
+                    showsJump: !usesBodyOverride,
+                    jumpIdentifier: "highlightShowInBook-\(highlight.highlightId)",
+                    onJump: tryJump,
+                    metadata: { metaRow }, accessory: metaTrailing
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 18))
         .background(ReadrPalette(theme: theme).elevated, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
         .accessibilityElement(children: .contain)
@@ -148,18 +159,21 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
 
     @ViewBuilder
     private var metaRow: some View {
-        HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(swatch)
-                .frame(width: 10, height: 10)
-            Text(metaLabel)
-                .font(.system(size: 11))
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-            Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(swatch)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
+                Text(metaLabel)
+                    .readrSans(11, relativeTo: .caption)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(AnnotationCardDateFormatter.medium.string(from: highlight.createdAt))
-                .font(.system(size: 11))
+                .readrSans(11, relativeTo: .caption)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
-            metaTrailing()
+                .fixedSize(horizontal: false, vertical: true)
         }
         .contentShape(Rectangle())
         .onTapGesture { tryJump() }
@@ -172,10 +186,6 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
             .foregroundStyle(ReadrPalette(theme: theme).ink)
             .lineSpacing(6)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 12)
-            .overlay(alignment: .leading) {
-                Rectangle().fill(swatch).frame(width: 3)
-            }
     }
 
     @ViewBuilder
@@ -190,7 +200,6 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .lineSpacing(4)
         }
-        .padding(.leading, 14)
     }
 
 }

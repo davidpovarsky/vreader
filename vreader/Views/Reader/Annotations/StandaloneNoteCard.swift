@@ -20,10 +20,9 @@ import SwiftUI
 
 // MARK: - StandaloneNoteCard
 
-/// The standalone-note card — a note-glyph pictogram meta row with a
-/// `Standalone` pill, and the note body as the hero behind a 2pt DASHED
-/// accent left-rule (no colour swatch — no highlight backs it). JSX
-/// `StandaloneNoteCard`.
+/// A standalone note uses the same content-first Readr card composition.
+/// Its existing dashed spine, Standalone label and note glyph still distinguish
+/// it from a passage highlight; the date/action/footer follow the note body.
 ///
 /// Bug #249 — `metaTrailing` is an optional accessory rendered inline AFTER
 /// the date (the design's ⋯ button); defaults to empty so the resting layout
@@ -74,18 +73,28 @@ struct StandaloneNoteCard<MetaTrailing: View, BodyOverride: View>: View {
     private func tryJump() { if jumpEnabled { onJump(note.locator) } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            metaRow
-            if usesBodyOverride {
-                bodyOverride()
-            } else {
-                body_
-                    .contentShape(Rectangle())
-                    .onTapGesture { tryJump() }
+        HStack(alignment: .top, spacing: 14) {
+            DashedVerticalRule(color: ReadrPalette(theme: theme).ink.opacity(0.53))
+                .frame(width: 2)
+            VStack(alignment: .leading, spacing: 0) {
+                if usesBodyOverride {
+                    bodyOverride()
+                } else {
+                    body_
+                        .contentShape(Rectangle())
+                        .onTapGesture { tryJump() }
+                }
+                ReadrAnnotationCardFooter(
+                    theme: theme, jumpEnabled: jumpEnabled,
+                    showsJump: !usesBodyOverride,
+                    jumpIdentifier: "standaloneNoteShowInBook-\(note.annotationId)",
+                    onJump: tryJump,
+                    metadata: { metaRow }, accessory: metaTrailing
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 18))
         .background(ReadrPalette(theme: theme).elevated, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
         .accessibilityElement(children: .contain)
@@ -93,34 +102,35 @@ struct StandaloneNoteCard<MetaTrailing: View, BodyOverride: View>: View {
 
     @ViewBuilder
     private var metaRow: some View {
-        HStack(spacing: 8) {
-            // Standalone pictogram — a small filled note glyph in an
-            // accent-tinted rounded square (no colour swatch).
-            Text(ReadrDesign.noteGlyph)
-                .readrSans(14, relativeTo: .caption)
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
-                .frame(width: 12, height: 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(ReadrPalette(theme: theme).ink.opacity(0.13))
-                )
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                Text(ReadrDesign.noteGlyph)
+                    .font(.system(size: 12))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    .frame(width: 12, height: 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(ReadrPalette(theme: theme).ink.opacity(0.13))
+                    )
+                    .accessibilityHidden(true)
+                Text("Standalone")
+                    .readrSans(9.5, weight: .semibold, relativeTo: .caption2)
+                    .tracking(0.6)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(
+                        Capsule().fill(Color.primary.opacity(theme.isDark ? 0.06 : 0.05))
+                    )
+            }
             Text(metaLabel)
-                .font(.system(size: 11))
+                .readrSans(11, relativeTo: .caption)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
-            Text("Standalone")
-                .font(.system(size: 9.5, weight: .semibold))
-                .tracking(0.6)
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background(
-                    Capsule().fill(Color.primary.opacity(theme.isDark ? 0.06 : 0.05))
-                )
-            Spacer(minLength: 0)
+                .fixedSize(horizontal: false, vertical: true)
             Text(AnnotationCardDateFormatter.medium.string(from: note.createdAt))
-                .font(.system(size: 11))
+                .readrSans(11, relativeTo: .caption)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
-            metaTrailing()
+                .fixedSize(horizontal: false, vertical: true)
         }
         .contentShape(Rectangle())
         .onTapGesture { tryJump() }
@@ -133,14 +143,6 @@ struct StandaloneNoteCard<MetaTrailing: View, BodyOverride: View>: View {
             .foregroundStyle(ReadrPalette(theme: theme).ink)
             .lineSpacing(4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 12)
-            .overlay(alignment: .leading) {
-                // Dashed accent rule — distinguishes a standalone note
-                // from a highlight's solid colour rule. A top-to-bottom
-                // dashed line, 2pt wide.
-                DashedVerticalRule(color: ReadrPalette(theme: theme).ink.opacity(0.53))
-                    .frame(width: 2)
-            }
     }
 }
 

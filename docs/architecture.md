@@ -74,6 +74,11 @@ results are historical. The corrective source-to-component mapping is in
   No guessed animation duration or binding-change-only completion is used.
 - Notes and AI share a single native inspector with the existing route state
   and coordinator. Switching inspector tabs does not replace the chat model.
+  `AIReaderPanel.isEmbeddedInInspector` changes only its visible header; one
+  inner navigation owner and the same mode/chat/provider state stay mounted
+  through width changes. Annotation cards move metadata/actions beneath the
+  content; the explicit Show in book affordance calls the same guarded locator
+  callback and cannot navigate during a delete/error body override.
   Catalog-opened readers use the original `CatalogTransientReaderView` on a
   stable root navigation route, preserving save and unsaved-close cleanup.
 - Appearance uses Readr's serif size stepper, theme dots and typeface menu while

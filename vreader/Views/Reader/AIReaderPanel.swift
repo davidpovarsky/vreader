@@ -1,5 +1,6 @@
-// Reader AI modes inside Readr's native navigation container and principal
-// AI header. Provider selection, summary scopes, translation, chat sessions,
+// Reader AI modes inside one stable navigation owner: the native principal
+// header for a sheet, Readr's slim content header for an inspector column.
+// Provider selection, summary scopes, translation, chat sessions,
 // permissions and streaming remain owned by VReader's existing view models.
 //
 // Key decisions:
@@ -84,6 +85,10 @@ struct AIReaderPanel: View {
     /// Initial tab to show (e.g., .translate from readerTranslateRequested). (bug #95)
     var initialTab: AIReaderTab = .summarize
 
+    /// Changes only visible chrome. Keep the same stack and child positions
+    /// across width changes so the selected mode and an active chat draft stay.
+    var isEmbeddedInInspector: Bool = false
+
     /// The currently selected tab. `internal` (not `private`) so the Bug
     /// #255 DebugBridge AI-action observer (a sibling-file extension) can
     /// switch the tab to match the fired action before invoking the
@@ -105,6 +110,9 @@ struct AIReaderPanel: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                if isEmbeddedInInspector {
+                    AIReaderInspectorHeader(theme: theme, onClose: onDismiss)
+                }
                 HStack(spacing: 12) {
                     AIProviderPicker(viewModel: providerPickerViewModel)
                         .font(.caption)
@@ -165,18 +173,23 @@ struct AIReaderPanel: View {
             .background(ReadrPalette(theme: theme).paper)
             .navigationTitle("AI Assistant")
             .navigationBarTitleDisplayMode(.inline)
+            // This modifier belongs to this inner stack's root, never the
+            // parent reader. Keyboard toolbars continue to use the same host.
+            .toolbar(isEmbeddedInInspector ? .hidden : .visible, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    AIReaderPanelHeader(theme: theme)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(action: onDismiss) {
-                        Text("Done")
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
+                if !isEmbeddedInInspector {
+                    ToolbarItem(placement: .principal) {
+                        AIReaderPanelHeader(theme: theme)
                     }
-                    .accessibilityLabel("Close")
-                    .accessibilityIdentifier("aiPanelDoneButton")
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(action: onDismiss) {
+                            Text("Done")
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Close")
+                        .accessibilityIdentifier("aiPanelDoneButton")
+                    }
                 }
             }
         }

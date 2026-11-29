@@ -653,7 +653,8 @@ extension ReaderContainerView {
                 },
                 onDismiss: { showAIPanel = false },
                 theme: settingsStore.theme,
-                initialTab: aiInitialTab
+                initialTab: aiInitialTab,
+                isEmbeddedInInspector: chromeSizeClassIsRegular
             )
             .presentationDragIndicator(.visible)
         }

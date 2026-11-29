@@ -1,11 +1,6 @@
-// Purpose: Feature #63 WI-2 — the grouped-by-`sourceContext` search
-// results list. Extracted from `SearchView` so that file stays under
-// the ~300-line guideline. Mirrors the design bundle's
-// `SearchResultsList` from
-// `dev-docs/designs/vreader-fidelity-v1/project/vreader-search.jsx`:
-// a top "{N} matches in {M} sections" count line, then per group a
-// serif header with a right-aligned per-group match count and a
-// rounded faint-wash card holding hairline-divided result rows.
+// Readr's flat search list, adapted to VReader's existing source-context
+// groups, total/per-group counts and pagination. Compact context labels
+// precede plain serif snippets separated by hairlines.
 //
 // Scope reconciliation:
 // - Groups by the existing `sourceContext` string (plan §3) — no
@@ -23,12 +18,11 @@
 //   `SearchViewModel` interaction — behavior preserved.
 //
 // @coordinates-with: SearchView.swift, SearchResultGrouping.swift,
-//   SearchResultRow.swift, ReaderThemeV2.swift, ReaderTypography.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/vreader-search.jsx`
+//   SearchResultRow.swift, ReaderThemeV2.swift, ReaderTypography.swift
 
 import SwiftUI
 
-/// The re-skinned grouped search results list.
+/// Readr's flat, hairline-divided rows with VReader's existing grouping/counts.
 struct SearchResultsGroupedList<Footer: View>: View {
     /// The results to render, in document order.
     let results: [SearchResult]
@@ -47,14 +41,14 @@ struct SearchResultsGroupedList<Footer: View>: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 countLine
                 ForEach(groups) { group in
                     groupSection(group)
                 }
                 footer()
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
@@ -68,9 +62,10 @@ struct SearchResultsGroupedList<Footer: View>: View {
     /// with format-neutral copy (plan risk §1).
     private var countLine: some View {
         Text(countText)
-            .readrSans(12, relativeTo: .caption)
+            .readrSans(11, relativeTo: .caption)
             .foregroundStyle(ReadrPalette(theme: theme).muted)
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 8)
+            .padding(.bottom, 10)
     }
 
     private var countText: String {
@@ -86,30 +81,31 @@ struct SearchResultsGroupedList<Footer: View>: View {
     @ViewBuilder
     private func groupSection(_ group: SearchResultGroup) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            Rectangle()
+                .fill(ReadrPalette(theme: theme).line)
+                .frame(height: 0.5)
             groupHeader(group)
-            groupCard(group)
+            groupRows(group)
         }
     }
 
-    /// Serif group header + right-aligned per-group match count.
+    /// Quiet context label and the existing per-group match count.
     private func groupHeader(_ group: SearchResultGroup) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(group.displayTitle)
-                .readrSans(11, weight: .semibold, relativeTo: .caption)
-                .textCase(.uppercase)
-                .tracking(1.2)
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
-                .lineLimit(1)
-                .truncationMode(.tail)
+                .readrSans(10.5, weight: .semibold, relativeTo: .caption)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 8)
 
             Text(groupMatchText(group))
-                .font(.system(size: 11))
+                .readrSans(10, relativeTo: .caption2)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 4)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 8)
+        .padding(.top, 12)
     }
 
     private func groupMatchText(_ group: SearchResultGroup) -> String {
@@ -117,8 +113,8 @@ struct SearchResultsGroupedList<Footer: View>: View {
         return count == 1 ? "1 match" : "\(count) matches"
     }
 
-    /// Rounded faint-wash card holding the group's hairline-divided rows.
-    private func groupCard(_ group: SearchResultGroup) -> some View {
+    /// Flat results retain the original order, actions and pagination owner.
+    private func groupRows(_ group: SearchResultGroup) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(group.results.enumerated()), id: \.element.id) { index, result in
                 if index > 0 {
@@ -135,17 +131,5 @@ struct SearchResultsGroupedList<Footer: View>: View {
                 .accessibilityIdentifier("searchResult_\(result.id)")
             }
         }
-        .background(ReadrPalette(theme: theme).elevated, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
-    }
-
-    // MARK: - Tokens
-
-    /// Group-card fill — the design's `t.isDark ?
-    /// 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)'` faint wash.
-    private var cardFillColor: UIColor {
-        theme.isDark
-            ? UIColor.white.withAlphaComponent(0.03)
-            : UIColor.black.withAlphaComponent(0.02)
     }
 }

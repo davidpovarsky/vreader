@@ -36,6 +36,8 @@ published images. Only 0911 and 0912 are Readr references.
 | `App/Views/ReaderView.swift` toolbar | Native leading Back/Contents/Bookmark and trailing Find/Aa/Listen/Ask/Highlights groups when the actual detail is regular and >=700pt. Compact adaptations use native bottom tools. | `ReaderTopChrome: ToolbarContent`. VReader Search/Display/AI/Notes/More/Bookmark notifications and callbacks are retained. Extra catalog-save and bilingual actions stay available. The system owns toolbar anchoring/window-control avoidance. |
 | `ReaderView.scrollFooter` and progress track | Slim progress line and quiet position/time, separate from action groups. | `ReaderBottomChrome` and `ReaderScrubber` retain each format's progress binding, snapping, onSeek and persisted metrics readout. Normal text uses a horizontal progress strip; accessibility sizes stack it. Native bottom-bar separation must be confirmed at runtime. |
 | `App/Views/Reader/AppearancePopover.swift` | Anchored Aa popover,320pt iPad width, adaptive iPhone sheet;17pt serif title; A/A,18pt theme dots/24pt selected rings, bordered font menu. | Same `ReaderSettingsPanel` store/per-book/capability inputs presented from the native Display button. `ReadrAppearanceControls` / `TypefacePillToggle` implement those actual components while retaining all five VReader themes, original font limits/sliders, spacing/layout/background/CJK/Chinese/per-book controls. Additional controls scroll in the iPad panel and phone medium/large sheet. |
+| `App/Views/Reader/ContentsPopover.swift` | Native toolbar-anchored popover;300pt width, measured content height capped420; small tracked heading,14.5pt serif rows,14pt indentation per hierarchy level. | `ReadrContentsPanelPresentation` / `TOCSheet.readrPanel`: original initial tab, counts, pinned filter/current chapter, bookmarks, metadata and locators stay available. A420pt scrolling panel accommodates VReader's extra controls; accessibility sizes enlarge the panel. Compact layouts retain medium/large native sheets. |
+| `App/Views/Reader/ReaderSearchPopover.swift` | Native Find-button popover; minimum320/ideal360pt width, minimum320/ideal400pt height; paper8-radius field,10.5pt context labels,12.5pt serif snippets, flat rows and hairlines. | `ReadrSearchPanelPresentation` and the existing Search views. Same query/FTS5/debounce/grouping/result order/match renderer/pagination/errors. Original Clear/Cancel and44pt actions remain; groups render without rounded cards or decorative chevrons. |
 | Reader Highlights / Ask inspector | Single inspector, min280/ideal340/max480; tab strip; regular trailing column, compact system adaptation. | `ReaderContainerView+ReadrInspector` adapts existing annotation and AI route state. Original AI models/context/consent/providers/Summary/Translate/Chat are retained. Contents keeps its deferred-search dismissal contract. AI close/reopen and initial translation reset require runtime checks. |
 | `App/Settings/ProviderSettingsView.swift` | One navigation container, uppercase section labels,20pt inset,560pt max column,15pt card padding,12pt radius/border, paper fields and quiet pill actions. | `SettingsView`, `ReadrSettingsCard`, provider list/editor and unboxed Settings glyphs. No outer duplicate header. Existing provider editor draft/test/save/activate/delete callbacks and all original settings destinations remain. |
 | `App/Design/SheetHeader.swift` | Principal iris star + caption2 semibold uppercase heading,tracking1.5; native Done. | `AIReaderPanel` owns one `NavigationStack`; provider row stays beneath its toolbar so it cannot displace Done. Original three tab bodies, share route, lifecycle and debug context are retained. |
@@ -68,6 +70,11 @@ VReader-branded, and supports all existing formats rather than Readr's format se
 - Actual Dark, Hebrew/RTL, XXXL and AX5, including native sidebar/header controls.
 - Reader top groups/slim footer, Settings/provider surfaces and all formats,
   as coordinated with their owners.
+- Both Contents-to-Search escape actions on phone and iPad: a real no-TOC book
+  and a real filtered no-match state, followed by a successful document search.
+  The compact sheet uses `onDismiss`; the regular popover observer waits for
+  real disappearance and UIKit transition completion. Reader unmount cancels
+  late presentation, and the pending request is consumed before showing Search.
 
 No current runtime pass or visual-completion claim is made by this document.
 
@@ -90,3 +97,18 @@ The original pinned Readr build passed its original screenshot walk once on
 iPhone17Pro and once on iPadAir11(M3), runtime27.2, with15 and14 named PNGs
 respectively. Required Home/reader/Appearance/Notes/AI/Settings attachments exist.
 These reference results do not constitute VReader candidate acceptance.
+
+Follow-up `f3c1a1d7` fixes stable catalog navigation, Home gutters/script-aware
+cover authors and the native Settings title. It also adds a three-line opt-in
+hook plus one fully DEBUG-only annotation fixture helper, through existing
+persistence APIs. Models, Services, ViewModels and `VReaderApp.swift` remain
+byte-identical to the corrective baseline. Follow-up `148dda33` fixes the
+appearance stepper's `CGFloat` binding and duplicated footer inset, and includes
+the reviewed real-record Notes/export test harness. These are private build
+candidates, not accepted runtime releases.
+
+Reference landscape attempt02 completed its test but produced cropped images;
+attempt03 completed UI execution but failed to save its xcresult under disk
+pressure. Both are retained diagnostics and excluded from visual acceptance.
+The29 verified portrait originals remain usable comparison evidence. A passing
+test count alone never certifies that a named attachment shows its intended UI.

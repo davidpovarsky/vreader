@@ -20,6 +20,11 @@ Useful technical discoveries, undocumented behavior, shortcuts, implementation t
   library/chrome/sheet components. `ReadrDesign` and `ReadrPalette` isolate
   appearance from the five persisted reading themes and engine mappings.
   See `docs/readr-ui/` for the reference catalog and preservation audit.
+- 2026-11-29: Readr's iOS component hierarchy uses native split navigation,
+  toolbar groups and anchored popovers; its macOS custom sidebar is not an iOS
+  implementation template. Source labels can differ from the user's supplied
+  screenshots. The evidence priority and explicit adaptations are recorded in
+  `docs/readr-ui/COMPONENT_PARITY_2026-11-29.md`.
 
 ## Experiments / Investigations
 
@@ -29,10 +34,9 @@ Things worth testing or researching before deciding whether to implement them.
 
 Important unresolved questions or uncertainties.
 
-- Readr interface runtime gate: GitHub Actions is disabled on this fork and
-  the new Mac build server is not visible in the connected host inventory.
-  Re-enable Actions or connect the actual Mac, then run the prepared branch
-  verification. Source review does not substitute for rendered UI checks.
+- Corrective Readr UI acceptance is still pending. Historical512-test results
+  belong to the rejected layout. Use fresh source-linked builds, native UI
+  interaction results and directly reviewed screenshots for the correction.
 
 ## Planned / Todo
 
@@ -45,6 +49,12 @@ Use Markdown checkboxes where useful:
 ## Done
 
 Completed items that are still useful to retain because they document an important decision, discovery, or implementation.
+
+- [x] Mac build access recovered through the authorized Oracle host's existing
+  `mac-builder` SSH connection; a separate Mac connector inventory entry is
+  unnecessary. One agent owns builds and each simulator, preventing test/UI
+  contention. Private Git bundles support the same lane while public source
+  publication awaits destination-specific approval.
 
 Example:
 

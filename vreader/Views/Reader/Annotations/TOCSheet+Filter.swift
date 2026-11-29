@@ -98,23 +98,27 @@ extension TOCSheet {
 
     // MARK: - No-match empty state (filter-specific)
 
-    /// The no-match empty state — same `AnnotationsEmptyStateView`
-    /// component as the no-TOC state, but with a filter-specific message
+    /// The no-match empty state — the same presentation adapter
+    /// as the no-TOC state, but with a filter-specific message
     /// and the "Open Search" CTA wired to the full-text search escape
     /// hatch (#2/#63). NOT the "No table of contents" copy.
     @ViewBuilder
     var filterNoMatchBody: some View {
-        AnnotationsEmptyStateView(
-            theme: theme,
-            accessibilityIdentifier: "tocFilterNoMatchState",
-            art: AnyView(EmptyTOCArt(theme: theme)),
-            title: "No chapters match",
-            body: "Nothing in this book's contents matches “\(trimmedFilterQuery)”. "
-                + "Looking for a phrase inside the text instead?",
-            ctaLabel: "Search full text",
-            ctaSystemImage: "magnifyingglass",
-            onCTA: { onDismiss(); onOpenSearch() }
-        )
+        ScrollView {
+            TOCPanelEmptyState(
+                theme: theme,
+                style: presentationStyle,
+                accessibilityIdentifier: "tocFilterNoMatchState",
+                art: AnyView(EmptyTOCArt(theme: theme)),
+                title: "No chapters match",
+                message: "Nothing in this book's contents matches “\(trimmedFilterQuery)”. "
+                    + "Looking for a phrase inside the text instead?",
+                ctaLabel: "Search full text",
+                ctaSystemImage: "magnifyingglass",
+                onCTA: { onDismiss(); onOpenSearch() }
+            )
+        }
+        .defaultScrollAnchor(.center, for: .alignment)
     }
 
     // MARK: - The filtered chapter list (moved here for file size — Gate-4)
@@ -136,6 +140,7 @@ extension TOCSheet {
                             theme: theme,
                             chapterOrdinal: pair.index + 1,
                             title: entry.title,
+                            level: entry.level,
                             matchRanges: TOCTitleFilter.matchRanges(in: entry.title, query: filterQuery),
                             page: Self.displayPage(entry.locator.page),
                             isCurrent: pair.index == activeEntryIndex,
@@ -147,8 +152,8 @@ extension TOCSheet {
                         .accessibilityIdentifier("tocRow-\(entry.id)")
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 14)
+                .padding(.horizontal, presentationStyle == .readrPanel ? 0 : 8)
+                .padding(.vertical, presentationStyle == .readrPanel ? 4 : 14)
             }
             .task(id: scrollLadderKey) { await scrollToCurrentChapter(proxy: proxy) }
         }

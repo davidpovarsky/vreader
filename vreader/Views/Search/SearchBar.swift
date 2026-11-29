@@ -1,10 +1,6 @@
-// Purpose: Feature #63 WI-1 — the custom in-sheet search bar for the
-// re-skinned search panel. Replaces the system `.searchable` bar.
-// Mirrors the design bundle's search-bar block from
-// `dev-docs/designs/vreader-fidelity-v1/project/vreader-search.jsx`:
-// a rounded warm-wash field with a leading search glyph, a borderless
-// text field, a trailing clear button (shown only when text is
-// present), and an accent-colored "Cancel" button.
+// Readr's plain paper search field inside an elevated native panel.
+// VReader's query binding, auto-focus, Clear and Cancel actions are unchanged.
+// The original 44pt hit targets remain, including at larger text sizes.
 //
 // Scope reconciliation (plan §2.1): the design's "This book / All
 // books" scope toggle is OUT of scope for feature #63 — `SearchView`
@@ -47,22 +43,18 @@ struct SearchBar: View {
             field
             cancelButton
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .padding(.top, 12)
-        .padding(.bottom, 8)
+        .padding(.bottom, 10)
     }
 
     // MARK: - Field
 
-    /// The rounded warm-wash field: glyph + text field + clear button.
+    /// The source's plain field, with VReader's existing clear affordance.
     private var field: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-
             TextField(placeholder, text: $viewModel.query)
-                .readrSans(14, relativeTo: .callout)
+                .readrSans(12.5, relativeTo: .callout)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -100,34 +92,25 @@ struct SearchBar: View {
         .padding(.trailing, 4)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(ReadrPalette(theme: theme).elevated)
+                .fill(ReadrPalette(theme: theme).paper)
         )
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
         .onAppear { fieldFocused = true }
     }
 
-    /// The accent-colored "Cancel" button — dismisses the sheet.
+    /// The plain trailing Cancel action closes the native presentation.
     private var cancelButton: some View {
         Button("Cancel", action: onCancel)
-            .readrSans(14, weight: .medium, relativeTo: .callout)
+            .readrSans(12.5, weight: .medium, relativeTo: .callout)
             .foregroundStyle(ReadrPalette(theme: theme).ink)
             // Bug #224: a bare text-label `Button` is not auto-expanded
             // to 44 pt — its hit region collapses to the ~17 pt glyph
             // box. A >=44 pt tappable frame plus a rectangular content
             // shape meets the HIG touch-target minimum.
-            .frame(minHeight: 44)
+            .frame(minWidth: 44, minHeight: 44)
+            .fixedSize(horizontal: true, vertical: false)
             .contentShape(Rectangle())
             .accessibilityIdentifier("searchCancelButton")
-    }
-
-    // MARK: - Tokens
-
-    /// Field fill — the design's `t.isDark ? 'rgba(255,255,255,0.06)'
-    /// : 'rgba(0,0,0,0.05)'` warm wash.
-    private var fieldFillColor: UIColor {
-        theme.isDark
-            ? UIColor.white.withAlphaComponent(0.06)
-            : UIColor.black.withAlphaComponent(0.05)
     }
 
     // MARK: - Testable behavior

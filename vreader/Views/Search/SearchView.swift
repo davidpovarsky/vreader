@@ -60,7 +60,7 @@ struct SearchView: View {
             )
             searchContent
         }
-        .background(ReadrPalette(theme: theme).paper.ignoresSafeArea())
+        .background(ReadrPalette(theme: theme).elevated.ignoresSafeArea())
         .alert("Search Error", isPresented: .init(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.clearError() } }
@@ -188,7 +188,7 @@ struct SearchView: View {
             HStack {
                 Spacer()
                 Text("Load more results")
-                    .font(.system(size: 13, weight: .medium))
+                    .readrSans(12.5, weight: .medium, relativeTo: .callout)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                 Spacer()
             }
@@ -205,7 +205,7 @@ struct SearchView: View {
             Spacer()
             ProgressView()
             Text("Searching...")
-                .font(.subheadline)
+                .readrSans(11, relativeTo: .caption)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
             Spacer()
         }

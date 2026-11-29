@@ -29,6 +29,7 @@ struct TOCFilterField: View {
     let visibleCount: Int
     /// Total TOC entry count (the "of M" denominator).
     let totalCount: Int
+    var isReadrPanel = false
 
     @FocusState private var isFocused: Bool
 
@@ -72,7 +73,7 @@ struct TOCFilterField: View {
                     .accessibilityValue(countText)
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, isReadrPanel ? 12 : 18)
         .padding(.top, 10)
         .padding(.bottom, 6)
     }
@@ -114,7 +115,7 @@ struct TOCFilterField: View {
         .frame(minHeight: 44)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(ReadrPalette(theme: theme).elevated)
+                .fill(isReadrPanel ? ReadrPalette(theme: theme).paper : ReadrPalette(theme: theme).elevated)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 8)

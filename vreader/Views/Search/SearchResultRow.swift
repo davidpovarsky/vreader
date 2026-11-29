@@ -1,35 +1,25 @@
-// Purpose: Row view for a single search result with a highlighted
-// snippet.
-//
-// Re-skinned for feature #63 visual-identity v2 (WI-2): the snippet
-// uses the design bundle's serif treatment
-// (`dev-docs/designs/vreader-fidelity-v1/project/vreader-search.jsx`'s
-// `SnippetText` — Source Serif 4, 13.5pt) and the row carries a
-// trailing chevron. The group header (rendered by
-// `SearchResultsGroupedList`) now carries the location, so the
-// per-row `sourceContext` secondary line is dropped. The design's
-// `p.{page}` per-result badge is dropped — most formats have no page
-// number (plan §2.4).
+// Readr's plain serif snippet row. VReader's group header carries the
+// source context; VoiceOver retains it in each result's label.
 //
 // Key decisions:
 // - Reuses `HighlightedSnippet.highlight(…)` for FTS5-match emphasis —
 //   it already strips `<b>…</b>` tags and handles CJK / multi-word
 //   matches and has existing tests. No new snippet renderer is
 //   introduced (plan §4, Gate-2 round-1 finding 3).
-// - Theme tokens (`ReaderThemeV2`) drive ink / accent / chevron color.
+// - Reader theme tokens supply the ink without changing search semantics.
 // - Accessibility label combines the cleaned snippet + source context
 //   so VoiceOver still announces the location the visible header shows.
 //
 // @coordinates-with SearchResultsGroupedList.swift,
 //   SearchResult (SearchService.swift), HighlightedSnippet.swift,
-//   ReaderThemeV2.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/vreader-search.jsx`
+//   ReaderThemeV2.swift
 
 import SwiftUI
 
-/// Row view for a single search result — the design's grouped-list row.
+/// Readr's serif result snippet; FTS markup and navigation stay with VReader.
 struct SearchResultRow: View {
-    @ScaledMetric(relativeTo: .body) private var snippetFontSize: CGFloat = 13.5
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var snippetFontSize: CGFloat = 12.5
     let result: SearchResult
     /// The current search query, used to bold matching terms.
     var query: String = ""
@@ -38,31 +28,23 @@ struct SearchResultRow: View {
     var theme: ReaderThemeV2 = .paper
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text(snippetText)
-                .lineLimit(3)
-                .lineSpacing(4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Image(systemName: "chevron.forward")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-                .padding(.top, 3)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 14)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityText)
-        .accessibilityIdentifier("searchResultRow")
+        Text(snippetText)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(accessibilityText)
+            .accessibilityIdentifier("searchResultRow")
     }
 
     // MARK: - Private
 
     /// The serif-styled, match-emphasised snippet. `HighlightedSnippet`
     /// strips FTS5 `<b>…</b>` markers and bolds the query terms; the
-    /// base font is the design's Source Serif 4 at 13.5pt.
+    /// base font is Readr's 12.5pt system serif, scaled with Dynamic Type.
     private var snippetText: AttributedString {
         var attributed = HighlightedSnippet.highlight(
             snippet: result.snippet,

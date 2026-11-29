@@ -259,9 +259,9 @@ current acceptance and visual evidence are recorded in [VALIDATION.md](VALIDATIO
 | Reader surface | Paper page; deeper chrome outside scroll column; page modes full-bleed paper. VReader's actual document renderers and text preferences remain intact. | `ReaderView.swift`, `PagedChapterView.swift` |
 | Reading measure | Reference scrolling column uses 33 em + 48 pt insets, centered; does not stretch book text across desktop width. | `ReaderView.swift` |
 | Footer | Hairline top border, progress track, quiet position/time caption, necessary arrows; source scroll footer height 40/inset 20. | `ReaderView.swift` |
-| Contents popover | Elevated surface, capped scrolling list; small section kicker, serif chapter/bookmark snippet, active chapter emphasized. | `Reader/ContentsPopover.swift` |
+| Contents popover | Toolbar-anchored native panel,300pt width and content-measured height capped420; elevated surface, small section kicker,14.5pt serif chapter/bookmark snippet,14pt hierarchy indentation, active chapter emphasized. | `Reader/ContentsPopover.swift` |
 | Bookmark row | Chapter kicker uppercase 10, quote13 serif, separate remove affordance; source snippet in reading order. | `ContentsPopover.swift` |
-| Search popover | Paper radius8 field within elevated panel; chapter label above two-line serif snippet, bold match; empty/no-match states. | `Reader/ReaderSearchPopover.swift` |
+| Search popover | Toolbar-anchored native panel, minimum320/ideal360pt width and minimum320/ideal400pt height; paper radius8 field within elevated panel;10.5pt chapter label above12.5pt serif snippet, bold match; flat hairline-separated results and quiet empty/no-match states. | `Reader/ReaderSearchPopover.swift` |
 | Appearance popover | Serif17 title; grouped uppercase labels with controls; 20 padding, width320 on iPad; measured bottom sheet on iPhone. | `Reader/AppearancePopover.swift` |
 | Font stepper | A/A serif buttons split by hairline inside radius8 outline. Keep VReader's existing binding/range. | `AppearancePopover.swift` |
 | Theme swatch | 18 pt circle, selected outer 24 pt ink ring, readable accessibility name/selection state. Keep all VReader themes. | `AppearancePopover.swift` |
@@ -275,6 +275,17 @@ current acceptance and visual evidence are recorded in [VALIDATION.md](VALIDATIO
 | Listen card | Bottom inset max620, elevated radius16 border/shadow; chapter kicker, serif sentence, hairline progress, speed, previous/play/next, sleep, close. | `Reader/ListenBar.swift` |
 | Listening control | Primary play44 circle ink/paper, transport44 touch targets; progress/status/download/error states remain explicit. | `ListenBar.swift` |
 | Footnote | Elevated sheet/popover, FOOTNOTE kicker, book text using reader's own style. | `ReaderView.swift` |
+
+The VReader Contents adapter retains its Contents/Bookmarks tabs, count badges,
+pinned chapter filter, current-chapter shortcut, bookmark metadata and both
+Search escape actions. Its regular panel uses420pt of scrolling space for those
+extra controls, with a larger accessibility-size adaptation. The search adapter
+retains result grouping/counts, two-line snippets at ordinary sizes and unbounded
+snippets at accessibility sizes, query Clear/Cancel, pagination,
+error handling and every original FTS5/navigation callback. These intentional
+capability/accessibility adaptations do not substitute Readr's search engine.
+The deferred Contents-to-Search transition is accepted only after a real native
+dismissal and actual successful search on each presentation form.
 
 ### AI, forms, utility screens
 

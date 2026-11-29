@@ -345,6 +345,8 @@ extension ReaderContainerView {
             bookmarked: false,
             moreActive: $showMorePopover,
             appearanceActive: $showSettings,
+            searchActive: $showSearch,
+            contentsRoute: readrContentsSheetRoute,
             isWide: readerChromeIsWide && chromeSizeClassIsRegular,
             canListen: BookFormat(rawValue: book.format.lowercased())?.capabilities.contains(.tts) == true,
             isListening: ttsService.state != .idle,
@@ -376,7 +378,10 @@ extension ReaderContainerView {
                     )
                 }
                 : nil,
-            onBack: { dismiss() },
+            onBack: {
+                openSearchAfterAnnotationsDismiss = false
+                dismiss()
+            },
             onSearch: { showSearch = true },
             onBookmark: {
                 NotificationCenter.default.post(name: .readerBookmarkRequested, object: nil)
@@ -412,7 +417,10 @@ extension ReaderContainerView {
                 perBookBaseURL: Self.perBookSettingsBaseURL,
                 formatCapabilities: BookFormat(rawValue: book.format.lowercased())?.capabilities,
                 bookFormat: BookFormat(rawValue: book.format.lowercased())
-            )
+            ),
+            searchPanel: AnyView(searchSheet),
+            contentsPanel: { AnyView(annotationsSheet(for: $0)) },
+            onContentsDismiss: finishReadrContentsDismissal
         )
     }
 
@@ -575,12 +583,12 @@ extension ReaderContainerView {
                     )
                 },
                 onOpenSearch: {
-                    // Defer the search sheet to `annotationsRoute`'s
-                    // `.sheet(onDismiss:)` — TOCSheet must fully dismiss
-                    // first (sibling-sheet hand-off).
+                    // Both native presentation forms drain this request from
+                    // completed dismissal, never from the route becoming nil.
                     openSearchAfterAnnotationsDismiss = true
                 },
-                onDismiss: { annotationsRoute = nil }
+                onDismiss: { annotationsRoute = nil },
+                presentationStyle: .readrPanel
             )
         case .highlights(let initialFilter):
             HighlightsSheet(

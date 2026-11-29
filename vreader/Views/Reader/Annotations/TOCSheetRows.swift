@@ -1,34 +1,20 @@
-// Purpose: Feature #62 WI-3 — the design-faithful Contents + Bookmark
-// row views for `TOCSheet`'s filled states.
-//
-// The legacy `TOCListView` / `BookmarkListView` row renderers do NOT
-// match the committed `TOCSheetV2` design (Gate-2 round-2 finding 1):
-// `TOCListView` renders only indented titles — no chapter ordinal, no
-// page number; `BookmarkListView` renders a plain title/date `List`
-// row — no italic preview, no chapter, no chevron. So `TOCSheet` ships
-// its own rows, transcribed from `vreader-annotations.jsx`'s
-// `TOCSheetV2`.
-//
-// Both are pure `View`s taking a `ReaderThemeV2`; tapping calls the
-// supplied jump closure. Each keeps a stable `accessibilityIdentifier`.
-//
-// @coordinates-with: TOCSheet.swift, ReaderThemeV2.swift, TOCEntry.swift,
-//   BookmarkRecord.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/vreader-annotations.jsx`
+// Readr's flat serif Contents/bookmark rows, retaining VReader's chapter
+// ordinals, page/context metadata, match emphasis and current-location state.
+// Each row calls only its supplied original navigation closure.
 
 import SwiftUI
 
 // MARK: - TOCContentsRow
 
-/// One Contents row — a right-aligned serif chapter ordinal, the serif
-/// chapter title (accent + bold when current), and a trailing `p. N`.
-/// The current-chapter row gets an `accent`-tinted background. JSX
-/// `TOCSheetV2` contents button.
+/// One Contents row: ordinal, indented serif title and optional page.
+/// Current-location bold/tint and filter-match emphasis remain independent.
 struct TOCContentsRow: View {
     let theme: ReaderThemeV2
     /// 1-based chapter ordinal shown right-aligned.
     let chapterOrdinal: Int
     let title: String
+    /// Presentation indentation from the existing parsed TOC hierarchy.
+    let level: Int
     /// Feature #94 — the non-overlapping ranges of the active filter query
     /// inside `title` (empty when not filtering). Every matched run is
     /// tinted; the plain-`Text` fast path is taken when this is empty so
@@ -44,6 +30,7 @@ struct TOCContentsRow: View {
         theme: ReaderThemeV2,
         chapterOrdinal: Int,
         title: String,
+        level: Int = 0,
         matchRanges: [Range<String.Index>] = [],
         page: Int?,
         isCurrent: Bool,
@@ -52,6 +39,7 @@ struct TOCContentsRow: View {
         self.theme = theme
         self.chapterOrdinal = chapterOrdinal
         self.title = title
+        self.level = max(0, level)
         self.matchRanges = matchRanges
         self.page = page
         self.isCurrent = isCurrent
@@ -87,11 +75,12 @@ struct TOCContentsRow: View {
     var body: some View {
         let style = Style.make(theme: theme, isCurrent: isCurrent)
         Button(action: onTap) {
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("\(chapterOrdinal)")
-                    .readrSans(11, relativeTo: .caption)
+                    .readrSans(10.5, relativeTo: .caption)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
-                    .frame(width: 24, alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minWidth: 18, alignment: .trailing)
 
                 titleText(style: style)
                     .readrSerif(14.5)
@@ -101,16 +90,16 @@ struct TOCContentsRow: View {
 
                 if let page {
                     Text("p. \(page)")
-                        .font(.system(size: 12))
+                        .readrSans(11, relativeTo: .caption)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.leading, 12 + CGFloat(level) * 14)
+            .padding(.trailing, 12)
+            .padding(.vertical, 7)
             .frame(minHeight: 44)
-            .background(
-                RoundedRectangle(cornerRadius: 10).fill(style.background)
-            )
+            .contentShape(Rectangle())
+            .background(style.background)
         }
         .buttonStyle(.plain)
     }
@@ -185,12 +174,11 @@ extension TOCContentsRow {
 
 // MARK: - TOCBookmarkRow
 
-/// One Bookmark row — an accent bookmark glyph, a serif-italic 1-line
-/// preview, a `chapter · p. N · date` sub-line, and a trailing chevron.
-/// A 0.5pt hairline separates rows. JSX `TOCSheetV2` bookmark card.
+/// Compact context above a serif bookmark preview, with a hairline separator.
 struct TOCBookmarkRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let theme: ReaderThemeV2
-    /// 1-line italic preview — the bookmark title, or a fallback.
+    /// The existing bookmark preview, including its format-specific fallback.
     let preview: String
     /// `chapter · p. N · date` sub-line, pre-composed by `TOCSheet`.
     let subtitle: String
@@ -201,28 +189,19 @@ struct TOCBookmarkRow: View {
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: 0) {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "bookmark.fill")
-                        .font(.system(size: 16))
-                        .foregroundStyle(ReadrPalette(theme: theme).ink)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(preview)
-                            .readrSerif(14)
-                            .italic()
-                            .foregroundStyle(ReadrPalette(theme: theme).ink)
-                            .lineLimit(1)
-                        Text(subtitle)
-                            .font(.system(size: 11))
-                            .foregroundStyle(ReadrPalette(theme: theme).muted)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Image(systemName: "chevron.forward")
-                        .font(.system(size: 12, weight: .semibold))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(subtitle)
+                        .readrSans(10, weight: .semibold, relativeTo: .caption)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    Text(preview)
+                        .readrSerif(13)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                 }
-                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 8)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
 
                 if showsSeparator {
                     Rectangle()
@@ -254,23 +233,22 @@ struct PinnedCurrentRow: View {
                         .tracking(0.6)
                         .foregroundStyle(ReadrPalette(theme: theme).ink)
                     Text(title)
-                        .font(.system(size: 14.5, weight: .semibold, design: .serif))
+                        .readrSerif(14.5, weight: .semibold)
                         .foregroundStyle(ReadrPalette(theme: theme).ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let page {
                         Text("p.\(page)")
-                            .font(.system(size: 11.5))
+                            .readrSans(11, relativeTo: .caption)
                             .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(0.8))
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.12 : 0.06))
-                )
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .background(ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.12 : 0.06))
                 .padding(.horizontal, 8)
                 .padding(.top, 8)
                 Rectangle()

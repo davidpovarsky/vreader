@@ -21,8 +21,8 @@ extension ReaderContainerView {
         return nil
     }
 
-    /// Contents keeps its original sheet and deferred Open Search dismissal
-    /// handoff; only Highlights moves into the inspector.
+    /// The Contents toolbar anchor uses this filtered original route for its
+    /// native popover / compact sheet. Highlights alone owns the inspector.
     var readrContentsSheetRoute: Binding<AnnotationsSheetRoute?> {
         Binding {
             guard let route = annotationsRoute else { return nil }
@@ -35,6 +35,16 @@ extension ReaderContainerView {
                 annotationsRoute = nil
             }
         }
+    }
+
+    /// Called from the compact sheet's real onDismiss or the regular
+    /// popover's completed UIKit disappearance. Clear before presenting, and
+    /// discard a pending request when this reader has left navigation.
+    func finishReadrContentsDismissal() {
+        guard openSearchAfterAnnotationsDismiss else { return }
+        openSearchAfterAnnotationsDismiss = false
+        guard readerPresentationIsMounted, annotationsRoute == nil else { return }
+        showSearch = true
     }
 
     var readrInspectorContent: some View {

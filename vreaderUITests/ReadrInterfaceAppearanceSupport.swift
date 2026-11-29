@@ -85,7 +85,7 @@ extension XCTestCase {
     }
 
     func readrWaitUntil(
-        timeout: TimeInterval = 8, _ condition: @MainActor () -> Bool
+        timeout: TimeInterval = 8, _ condition: @escaping @MainActor () -> Bool
     ) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {

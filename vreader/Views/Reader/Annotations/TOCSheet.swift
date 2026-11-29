@@ -32,6 +32,8 @@ import SwiftData
 
 /// The navigation annotations sheet — Contents + Bookmarks.
 struct TOCSheet: View {
+    enum PresentationStyle: Equatable { case sheet, readrPanel }
+
     let bookTitle: String
     let bookFingerprintKey: String
     let modelContainer: ModelContainer
@@ -47,6 +49,7 @@ struct TOCSheet: View {
     /// nearest PRECEDING entry when the current spine item has no TOC entry.
     let spineHrefs: [String]
     let theme: ReaderThemeV2
+    let presentationStyle: PresentationStyle
     /// Contents-empty CTA — opens the reader search sheet.
     let onOpenSearch: () -> Void
     let onNavigate: (Locator) -> Void
@@ -82,7 +85,8 @@ struct TOCSheet: View {
         initialTab: TOCSheetTab = .contents,
         onNavigate: @escaping (Locator) -> Void,
         onOpenSearch: @escaping () -> Void,
-        onDismiss: @escaping () -> Void
+        onDismiss: @escaping () -> Void,
+        presentationStyle: PresentationStyle = .sheet
     ) {
         self.bookTitle = bookTitle
         self.bookFingerprintKey = bookFingerprintKey
@@ -92,6 +96,7 @@ struct TOCSheet: View {
         self.currentLocator = currentLocator
         self.spineHrefs = spineHrefs
         self.theme = theme
+        self.presentationStyle = presentationStyle
         self.onNavigate = onNavigate
         self.onOpenSearch = onOpenSearch
         self.onDismiss = onDismiss
@@ -101,11 +106,14 @@ struct TOCSheet: View {
     // MARK: - Body
 
     var body: some View {
-        ReaderSheetChrome(theme: theme, title: bookTitle, onClose: onDismiss) {
+        TOCPanelChrome(theme: theme, bookTitle: bookTitle,
+                       style: presentationStyle, onDismiss: onDismiss) {
             VStack(spacing: 0) {
-                segmentedControl
-                    .padding(.horizontal, 18)
-                    .padding(.top, 8)
+                TOCTabStrip(
+                    theme: theme, style: presentationStyle,
+                    selectedTab: $selectedTab,
+                    contentsCount: contentsBadgeCount, bookmarksCount: bookmarksBadgeCount
+                )
 
                 // Feature #94 Gate-2 H2 — the scroll is split BY TAB so the
                 // Contents filter field can be PINNED (placed outside the
@@ -134,62 +142,6 @@ struct TOCSheet: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tocSheet")
     }
-
-    // MARK: - Segmented control
-
-    @ViewBuilder
-    private var segmentedControl: some View {
-        HStack(spacing: 0) {
-            ForEach(TOCSheetTab.allCases) { tab in
-                segmentButton(tab)
-            }
-        }
-        .padding(3)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(ReadrPalette(theme: theme).canvas)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
-    }
-
-    @ViewBuilder
-    private func segmentButton(_ tab: TOCSheetTab) -> some View {
-        let isSelected = tab == selectedTab
-        Button {
-            selectedTab = tab
-        } label: {
-            HStack(spacing: 6) {
-                Text(tab.rawValue)
-                    .readrSans(13, weight: .medium, relativeTo: .callout)
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                Text("\(badgeCount(tab))")
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1)
-                    .background(
-                        Capsule().fill(Color.primary.opacity(theme.isDark ? 0.06 : 0.05))
-                    )
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(isSelected ? ReadrPalette(theme: theme).elevated : Color.clear)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(
-            tab == .contents ? "tocSheetContentsTab" : "tocSheetBookmarksTab"
-        )
-    }
-
-    private func badgeCount(_ tab: TOCSheetTab) -> Int {
-        switch tab {
-        case .contents:  return contentsBadgeCount
-        case .bookmarks: return bookmarksBadgeCount
-        }
-    }
-
     // MARK: - Contents body
 
     @ViewBuilder
@@ -204,7 +156,8 @@ struct TOCSheet: View {
                     theme: theme,
                     query: $filterQuery,
                     visibleCount: visibleEntries.count,
-                    totalCount: tocEntries.count
+                    totalCount: tocEntries.count,
+                    isReadrPanel: presentationStyle == .readrPanel
                 )
                 // Feature #94 Gate-4: keep the current chapter reachable when
                 // the query filters it out — the design's pinned "Reading" row.
@@ -227,16 +180,20 @@ struct TOCSheet: View {
             // completed — a Contents tap during the build must not
             // flash a false "No table of contents" (mirrors the
             // bookmark `bookmarksDidLoad` gate).
-            AnnotationsEmptyStateView(
-                theme: theme,
-                accessibilityIdentifier: "tocEmptyState",
-                art: AnyView(EmptyTOCArt(theme: theme)),
-                title: "No table of contents",
-                body: "This book doesn't ship a TOC. Use the scrubber to flip pages, or Search to jump to a passage.",
-                ctaLabel: "Open Search",
-                ctaSystemImage: "magnifyingglass",
-                onCTA: { onDismiss(); onOpenSearch() }
-            )
+            ScrollView {
+                TOCPanelEmptyState(
+                    theme: theme,
+                    style: presentationStyle,
+                    accessibilityIdentifier: "tocEmptyState",
+                    art: AnyView(EmptyTOCArt(theme: theme)),
+                    title: "No table of contents",
+                    message: "This book doesn't ship a TOC. Use the scrubber to flip pages, or Search to jump to a passage.",
+                    ctaLabel: "Open Search",
+                    ctaSystemImage: "magnifyingglass",
+                    onCTA: { onDismiss(); onOpenSearch() }
+                )
+            }
+            .defaultScrollAnchor(.center, for: .alignment)
         } else {
             // Pre-load neutral body — the TOC build is in flight; the
             // design shows no loading affordance.
@@ -266,18 +223,19 @@ struct TOCSheet: View {
                     .accessibilityIdentifier("tocBookmarkRow-\(bookmark.bookmarkId)")
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, presentationStyle == .readrPanel ? 12 : 18)
         } else if bookmarksDidLoad {
             // Empty state shown only once the sheet-owned load has
             // completed — avoids flashing a false "No bookmarks yet" on
             // first paint while the load is still in flight (Gate-4
             // finding).
-            AnnotationsEmptyStateView(
+            TOCPanelEmptyState(
                 theme: theme,
+                style: presentationStyle,
                 accessibilityIdentifier: "bookmarkEmptyState",
                 art: AnyView(EmptyBookmarkArt(theme: theme)),
                 title: "No bookmarks yet",
-                body: "Tap the bookmark icon in the top bar to save your place. Bookmarks let you jump back instantly."
+                message: "Tap the bookmark icon in the top bar to save your place. Bookmarks let you jump back instantly."
             )
         } else {
             // Pre-load neutral body — no empty state, no spinner (the

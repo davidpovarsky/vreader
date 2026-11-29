@@ -32,7 +32,7 @@ VReader is an iOS e-book reader built with SwiftUI + SwiftData. It supports TXT,
 
 ## Layers
 
-### Readr interface branch (`chatgpt/readr-interface`, 2026-11-27)
+### Readr interface correction (`chatgpt/readr-component-correction`, 2026-11-29)
 
 The interface branch reconstructs Readr's implemented component hierarchy while
 retaining the existing VReader application and its reader/service/persistence
@@ -56,6 +56,26 @@ results are historical. The corrective source-to-component mapping is in
 - `ReaderBottomChrome` remains inside each format host with the same seek,
   position-label and per-book metrics bindings. It now renders a slim progress
   footer; action buttons moved to the native toolbar, rather than being removed.
+  The presentation-only `readrNativeBottomBarVisible` environment value uses
+  the same visibility predicate as the native bottom bar. It suppresses only
+  duplicated home-indicator padding when that bar already owns the safe area;
+  the standalone/wide footer keeps its existing window inset fallback.
+- `ReadrReaderPanelPresentation` attaches the unchanged Search and Contents
+  views to their actual toolbar buttons. Regular layouts use native popovers;
+  compact layouts retain native sheets and their real `onDismiss` callback.
+  `AnnotationsSheetRoute` still owns the Contents initial tab. Search keeps
+  its existing coordinator, indexing, FTS5 results and locator callbacks.
+  `TOCSheet.PresentationStyle.readrPanel` changes only the compact panel chrome.
+- Contents-to-Search handoff stays in stable reader presentation state. The
+  native popover uses `ReadrPopoverDismissalObserver`, a small noninteractive
+  UIKit child controller which observes actual disappearance and transition
+  completion without taking over the presentation delegate. Its once-only
+  callback drains the pending request only while the reader remains mounted.
+  No guessed animation duration or binding-change-only completion is used.
+- Notes and AI share a single native inspector with the existing route state
+  and coordinator. Switching inspector tabs does not replace the chat model.
+  Catalog-opened readers use the original `CatalogTransientReaderView` on a
+  stable root navigation route, preserving save and unsaved-close cleanup.
 - Appearance uses Readr's serif size stepper, theme dots and typeface menu while
   keeping all five themes, the original slider ranges and advanced controls.
   Settings owns a single native navigation stack and Readr's content/card layout.
@@ -65,6 +85,14 @@ results are historical. The corrective source-to-component mapping is in
 - Build/regression evidence and visual comparison are separate acceptance gates.
   The Mac validation lane owns simulators exclusively and captures the pinned
   reference and candidate independently before the new IPA can be delivered.
+  The opt-in `--seed-readr-annotations` DEBUG fixture creates genuine records
+  through the existing persistence APIs for UI editing/export/deletion checks.
+  Release validation excludes its flag and synthetic text. The two DEBUG-only
+  seeder changes do not alter ordinary seeding or the application entry point.
+
+The corrected source is currently built privately through the user's Oracle
+host and `mac-builder` SSH connection. The public interface branch remains at
+its documentation checkpoint until destination-specific publication approval.
 
 Older visual-identity-v2 descriptions below document the retained components
 and contracts; this section and the Readr catalog supersede their appearance

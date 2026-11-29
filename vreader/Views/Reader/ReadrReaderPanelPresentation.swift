@@ -1,0 +1,74 @@
+// Native Readr toolbar panels around VReader's existing Search and TOC views.
+// The toolbar anchor owns presentation. Compact layouts keep the original
+// sheet completion callback; regular layouts use a native anchored popover.
+// No search, TOC, annotation or locator state is owned by these adapters.
+
+import SwiftUI
+
+struct ReadrSearchPanelPresentation: ViewModifier {
+    @Binding var isPresented: Bool
+    let theme: ReaderThemeV2
+    let panel: AnyView
+
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        if sizeClass == .regular {
+            content.popover(isPresented: $isPresented) {
+                panel
+                    .frame(minWidth: 320, idealWidth: 360,
+                           minHeight: 320, idealHeight: typeSize.isAccessibilitySize ? 560 : 400)
+                    .presentationBackground(ReadrPalette(theme: theme).elevated)
+            }
+        } else {
+            content.sheet(isPresented: $isPresented) {
+                panel
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(ReadrPalette(theme: theme).elevated)
+            }
+        }
+    }
+}
+
+struct ReadrContentsPanelPresentation: ViewModifier {
+    @Binding var route: AnnotationsSheetRoute?
+    let theme: ReaderThemeV2
+    let panel: (AnnotationsSheetRoute) -> AnyView
+    let onDismiss: @MainActor () -> Void
+
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var isPresented: Binding<Bool> {
+        Binding(get: { route != nil }, set: { if !$0 { route = nil } })
+    }
+
+    func body(content: Content) -> some View {
+        if sizeClass == .regular {
+            content.popover(item: $route) { presentedRoute in
+                panel(presentedRoute)
+                    // VReader retains tabs, counts and a pinned chapter filter
+                    // in the source's 300pt panel. The remaining rows scroll.
+                    .frame(width: typeSize.isAccessibilitySize ? 360 : 300,
+                           height: typeSize.isAccessibilitySize ? 560 : 420)
+                    .background {
+                        ReadrPopoverDismissalObserver(
+                            isPresented: isPresented, onDismiss: onDismiss)
+                            .frame(width: 1, height: 1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    .presentationBackground(ReadrPalette(theme: theme).elevated)
+            }
+        } else {
+            content.sheet(item: $route, onDismiss: onDismiss) { presentedRoute in
+                panel(presentedRoute)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(ReadrPalette(theme: theme).elevated)
+            }
+        }
+    }
+}

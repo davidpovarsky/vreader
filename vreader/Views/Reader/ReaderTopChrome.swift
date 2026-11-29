@@ -13,6 +13,8 @@ struct ReaderTopChrome: ToolbarContent {
     let bookmarked: Bool
     @Binding var moreActive: Bool
     @Binding var appearanceActive: Bool
+    @Binding var searchActive: Bool
+    @Binding var contentsRoute: AnnotationsSheetRoute?
     let isWide: Bool
     let canListen: Bool
     let isListening: Bool
@@ -27,6 +29,11 @@ struct ReaderTopChrome: ToolbarContent {
     let onListen: () -> Void
     let moreMenu: ReaderMorePopover
     let appearancePanel: ReaderSettingsPanel
+    // Type erasure is limited to these two presentation boundaries. Keeping
+    // the toolbar non-generic preserves its existing pure presentation API.
+    let searchPanel: AnyView
+    let contentsPanel: (AnnotationsSheetRoute) -> AnyView
+    let onContentsDismiss: @MainActor () -> Void
 
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
@@ -38,7 +45,7 @@ struct ReaderTopChrome: ToolbarContent {
         }
         if isWide {
             ToolbarItemGroup(placement: .topBarLeading) {
-                routeButton(.contents, symbol: "list.bullet", title: "Contents")
+                contentsButton
                 bookmarkButton
             }
         }
@@ -62,7 +69,7 @@ struct ReaderTopChrome: ToolbarContent {
                 routeButton(.notes, symbol: "highlighter", title: "Notes")
             }
             ToolbarItemGroup(placement: .bottomBar) {
-                routeButton(.contents, symbol: "list.bullet", title: "Contents")
+                contentsButton
                 bookmarkButton
                 Spacer()
                 searchButton
@@ -125,6 +132,15 @@ struct ReaderTopChrome: ToolbarContent {
         action("Search in book", symbol: "magnifyingglass",
                identifier: ReaderTopChromeSlot.search.accessibilityIdentifier,
                perform: onSearch)
+            .modifier(ReadrSearchPanelPresentation(
+                isPresented: $searchActive, theme: theme, panel: searchPanel))
+    }
+
+    private var contentsButton: some View {
+        routeButton(.contents, symbol: "list.bullet", title: "Contents")
+            .modifier(ReadrContentsPanelPresentation(
+                route: $contentsRoute, theme: theme,
+                panel: contentsPanel, onDismiss: onContentsDismiss))
     }
 
     private var bookmarkButton: some View {

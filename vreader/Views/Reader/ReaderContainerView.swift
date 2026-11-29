@@ -76,12 +76,12 @@ struct ReaderContainerView: View {
     /// `.sheet(onDismiss:)` once it has fully dismissed — presenting
     /// both in one state update can drop the second sheet.
     @State var exportAnnotationsAfterBookDetailsDismiss = false
-    /// Feature #62: `TOCSheet`'s Contents-empty "Open Search" CTA must
-    /// open the reader search sheet — but `TOCSheet` is itself a sheet,
-    /// so the search sheet is opened from `annotationsRoute`'s
-    /// `.sheet(onDismiss:)` once `TOCSheet` has fully dismissed (the same
-    /// sibling-sheet hand-off feature #61 established for Book Details).
+    /// The Contents "Open Search" CTA is deferred until its native panel has
+    /// fully dismissed. Compact sheets use onDismiss; the regular popover
+    /// observes completed UIKit disappearance through the toolbar adapter.
     @State var openSearchAfterAnnotationsDismiss = false
+    /// Presentation-only lifetime guard for a deferred Contents → Search handoff.
+    @State var readerPresentationIsMounted = false
     /// Feature #62: which annotations sheet the reader presents — `nil`
     /// when none is up. Replaces the feature-#60 WI-6b
     /// `showAnnotationsPanel` + `annotationsPanelInitialTab` pair: the
@@ -814,29 +814,8 @@ struct ReaderContainerView: View {
                 await searchCoordinator.prepareEagerly(fingerprint: fp)
             }
         }
-        // Feature #62: the annotations panel split — Contents/Bookmarks
-        // present `TOCSheet`, the review filters present `HighlightsSheet`.
-        // One `.sheet(item:)` over the `AnnotationsSheetRoute` replaces the
-        // legacy `.sheet(isPresented:)` over the unified `AnnotationsPanelView`.
-        .sheet(item: readrContentsSheetRoute, onDismiss: {
-            // The TOCSheet "Open Search" CTA defers the search sheet to
-            // this dismiss handler — TOCSheet is itself a sheet, so
-            // presenting `showSearch` while it is up risks the
-            // double-sheet drop (the feature-#61 sibling-sheet pattern).
-            if openSearchAfterAnnotationsDismiss {
-                openSearchAfterAnnotationsDismiss = false
-                showSearch = true
-            }
-        }) { route in
-            annotationsSheet(for: route)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $showSearch) {
-            searchSheet
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        }
+        // Contents and Search are presented from their actual native toolbar
+        // anchors. Their original routes, coordinators and callbacks remain.
         // Feature #60 WI-6c: the More-menu "Share book" row presents
         // the system share sheet for the book file. Reuses the
         // library's `ShareSheet` (book-file `UIActivityViewController`).
@@ -891,7 +870,10 @@ struct ReaderContainerView: View {
         // Bug #238 (DEBUG-only): same posture for the bridge-search
         // task — kill it so a late result tap can never post
         // `.readerNavigateToLocator` after the reader closes.
+        .onAppear { readerPresentationIsMounted = true }
         .onDisappear {
+            readerPresentationIsMounted = false
+            openSearchAfterAnnotationsDismiss = false
             azw3ExtractionTask?.cancel()
             azw3ExtractionTask = nil
             #if DEBUG

@@ -3,6 +3,8 @@ import SwiftUI
 
 struct LibraryNavBar: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
+    @State private var windowBarInsets = ReadrWindowBarInsets.zero
     let viewMode: LibraryViewMode
     let isAIChatAvailable: Bool
     let isSearchEnabled: Bool
@@ -23,9 +25,17 @@ struct LibraryNavBar: View {
                 standardLayout
             }
         }
-        .padding(.horizontal, LibraryCardTokens.shellEdgePadding)
+        .padding(windowBarInsets.horizontalPadding(
+            minimum: LibraryCardTokens.shellEdgePadding, layoutDirection: layoutDirection
+        ))
         .padding(.vertical, 4)
+        .frame(maxWidth: .infinity)
         .background(ReadrDesign.canvas)
+        .background {
+            ReadrWindowBarProbe { windowBarInsets = $0 }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 
     // Keep every action visible when text grows beyond the compact toolbar.

@@ -69,3 +69,117 @@ struct ReadrFormStyle: ViewModifier {
             .tint(ReadrDesign.ink)
     }
 }
+
+
+/// Insets for custom bars, measured in their own attached UIKit window.
+/// System window controls and status-bar changes never alter reader-engine insets.
+struct ReadrWindowBarInsets: Equatable {
+    let top: CGFloat
+    let left: CGFloat
+    let right: CGFloat
+
+    static let zero = ReadrWindowBarInsets(top: 0, left: 0, right: 0)
+
+    func horizontalPadding(minimum: CGFloat, layoutDirection: LayoutDirection) -> EdgeInsets {
+        let physicalLeft = max(minimum, left)
+        let physicalRight = max(minimum, right)
+        return EdgeInsets(
+            top: 0,
+            leading: layoutDirection == .rightToLeft ? physicalRight : physicalLeft,
+            bottom: 0,
+            trailing: layoutDirection == .rightToLeft ? physicalLeft : physicalRight
+        )
+    }
+}
+
+/// Measure the full bar bounds, outside its inset control row, to avoid feedback.
+/// UIKit's horizontal corner adaptation excludes the native iPad window controls.
+struct ReadrWindowBarProbe: UIViewRepresentable {
+    let onChange: (ReadrWindowBarInsets) -> Void
+
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView(frame: .zero)
+        view.onChange = onChange
+        return view
+    }
+
+    func updateUIView(_ view: ProbeView, context: Context) {
+        view.onChange = onChange
+        view.setNeedsLayout()
+    }
+
+    final class ProbeView: UIView {
+        var onChange: ((ReadrWindowBarInsets) -> Void)?
+        private var pendingInsets: ReadrWindowBarInsets?
+        private weak var pendingWindow: UIWindow?
+        private var deliveredInsets: ReadrWindowBarInsets?
+        private var deliveryScheduled = false
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            configure()
+        }
+
+        required init?(coder: NSCoder) {
+            super.init(coder: coder)
+            configure()
+        }
+
+        private func configure() {
+            backgroundColor = .clear
+            isOpaque = false
+            isUserInteractionEnabled = false
+            isAccessibilityElement = false
+            accessibilityElementsHidden = true
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            pendingInsets = nil
+            pendingWindow = nil
+            deliveredInsets = nil
+            setNeedsLayout()
+        }
+
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
+            setNeedsLayout()
+        }
+
+        override func layoutMarginsDidChange() {
+            super.layoutMarginsDidChange()
+            setNeedsLayout()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard let attachedWindow = window, bounds.width > 0 else { return }
+            #if targetEnvironment(macCatalyst)
+            let margins = layoutMargins
+            #else
+            let margins = edgeInsets(for: .margins(cornerAdaptation: .horizontal))
+            #endif
+            let value = ReadrWindowBarInsets(
+                top: max(0, attachedWindow.safeAreaInsets.top),
+                left: max(0, margins.left),
+                right: max(0, margins.right)
+            )
+            pendingInsets = value
+            pendingWindow = attachedWindow
+            guard !deliveryScheduled, value != deliveredInsets else { return }
+            deliveryScheduled = true
+            // SwiftUI state must not be changed during UIKit's layout/update pass.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.deliveryScheduled = false
+                guard let currentWindow = self.window,
+                      let measuredWindow = self.pendingWindow,
+                      currentWindow === measuredWindow,
+                      let latest = self.pendingInsets,
+                      latest != self.deliveredInsets else { return }
+                self.deliveredInsets = latest
+                self.onChange?(latest)
+            }
+        }
+    }
+}

@@ -14,6 +14,8 @@ import SwiftUI
 /// format-agnostic, in `ReaderContainerView`'s chrome overlay.
 struct ReaderTopChrome: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.layoutDirection) private var layoutDirection
+    @State private var windowBarInsets: ReadrWindowBarInsets?
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     /// Visual-identity-v2 theme tokens for the active book.
     let theme: ReaderThemeV2
@@ -88,7 +90,7 @@ struct ReaderTopChrome: View {
             // window inset is read directly because the parent applies
             // `.ignoresSafeArea(.top)`, which zeroes GeometryReader.
             chromeBackground
-                .frame(height: ReaderSafeAreaResolver.windowSafeAreaTop)
+                .frame(height: windowBarInsets?.top ?? ReaderSafeAreaResolver.windowSafeAreaTop)
 
             HStack(spacing: 0) {
                 backButton
@@ -97,11 +99,17 @@ struct ReaderTopChrome: View {
                 trailingButtons
             }
             .frame(height: 44)
-            .padding(.horizontal, 14)
+            .padding((windowBarInsets ?? .zero).horizontalPadding(minimum: 14, layoutDirection: layoutDirection))
             .padding(.bottom, 4)
+            .frame(maxWidth: .infinity)
             .background(chromeBackground)
             .overlay(alignment: .bottom) {
                 palette.line.frame(height: 1)
+            }
+            .background {
+                ReadrWindowBarProbe { windowBarInsets = $0 }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
 
             Spacer(minLength: 0)

@@ -1,58 +1,89 @@
 # Readr interface visual review — 2026-11-29
 
-**DRAFT — remaining iPhone/iPad, More-menu and format verification is still
-pending.**
+**DRAFT — final15 Library/Settings traits, iPad and four-format review are still pending.**
 
-The evidence inventory currently contains **26 original capture records**.
-Four final-source frames are accepted within their recorded scopes; the
-remaining records are earlier interface evidence or explicitly labeled
-diagnostics/intermediate verification. The new final cold-open capture has
-exactly the same bytes as an already inspected intermediate frame, so its
-pixel review is reused transparently with separate source/run provenance.
+The current final-source gallery selection contains **nine visually accepted
+frames** from two completed passing iPhone cases in
+`completion-20261129-15`: the EPUB reader and its retained tools, and the
+explicitly selected Dark-theme chat. The source is
+`666ee77be0bace35842e2fb3e0b9e62f3d4eefde`.
+A tenth reviewed frame shows Search beneath the iOS first-use keyboard tutorial
+and is excluded from the gallery pending a clean capture. Two additional
+reader-restoration captures are byte-identical to the initial reader frame and
+remain supporting execution evidence without duplicate gallery entries.
 
-The earlier images visibly confirm the AX5 profile-card, scaled sort-label and
-single AI-settings disclosure corrections. They also exposed the compact
-empty-chat issue documented below; **the corrected empty state is now visually
-verified in the final-source Dark chat case**. The delivery manifest
-`accepted-screenshots.json` contains the final cold frame and three accepted
-Dark-chat case images. Its status remains exactly `partial` while the
-remaining UI/format outcomes are established.
+The earlier evidence confirms the AX5 profile-card, scaled sort-label and
+single AI-settings disclosure corrections. It also exposed the compact
+empty-chat issue documented below. **The corrected empty guidance is visible
+in the fresh passing final15 Dark-chat capture.** The delivery manifest
+`accepted-screenshots.json` now selects only the nine reviewed final15 frames;
+its `reviewStatus` remains exactly `partial` until the remaining UI/format
+outcomes and representative frames are established.
+
+The final15 captures are genuinely new outputs of their successful cases.
+Where their exact bytes match a previously inspected original, the verified
+payload and pixel review are reused with explicit new-capture provenance.
+Earlier failing or diagnostic captures are not relabeled as accepted evidence.
 This is a visual evidence record, not an overall build or functional acceptance
 claim. See [VALIDATION.md](VALIDATION.md) for execution results and
 [PRESERVATION_MATRIX.md](PRESERVATION_MATRIX.md) for capability preservation.
 
 ## Source and evidence provenance
 
-- The current final application source is
-  [`e9cd2441fe5f3e83563b05e2674c794e0a943894`](https://github.com/davidpovarsky/vreader/commit/e9cd2441fe5f3e83563b05e2674c794e0a943894),
-  containing both cache-write corrections. Final cold verification
-  `cold-epub-final-20261129-11` completed successfully on this exact source.
-  The `completion09` targeted group ended with one pass and one failure,
-  detailed below. The cold capture
-  was newly taken on the owning simulator, not copied from the earlier run.
-  The Mac owner supplied its byte count and SHA-256, which match the already
-  inspected intermediate image exactly; verified identical local PNG bytes
-  were reused without a redundant transfer. This does not make the earlier
-  71af273d source an accepted gallery entry.
-- The final-source case
+- The current final15 application/test revision is
+  [`666ee77be0bace35842e2fb3e0b9e62f3d4eefde`](https://github.com/davidpovarsky/vreader/commit/666ee77be0bace35842e2fb3e0b9e62f3d4eefde).
+  Its application-fix parent is
+  `0b10515f7c201c3f83043b734ca7acb0da5487df`. The integration owner reports
+  one application delta from e9cd2441: hiding the existing reader-content
+  accessibility subtree while its More modal is active. This changes
+  accessibility exposure, not reader rendering or action callbacks. The
+  recorded application digest is
+  `62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0`.
+- The Mac validation owner subsequently confirmed **all eight final15 iPhone
+  cases passed**, with zero failed or skipped cases across their groups.
+  The remaining standard, Hebrew and AX5 artifact batches are exported but
+  still await this independent visual review. iPad and four-format results
+  are not inferred from the phone pass.
+- The fresh `completion-20261129-15/iphone-epub-final` case
+  `ReadrInterfaceSmokeTests/testEPUBReaderRetainsAllChromeAndSheetRoutes`
+  **passed 1/1, with no failed or skipped cases**, as reported by the Mac
+  validation owner. Its nine newly exported XCUIScreen attachments include
+  the reader, Contents, Annotations, Display, Search, More, Book details and
+  both reader-restoration states. The case exercised the exact More Book
+  details action and destination plus dismissal/restoration paths. The
+  initial and two restored-reader captures have identical bytes. Six
+  distinct EPUB/tool frames are accepted; Search is excluded from the gallery
+  because a native first-use keyboard tutorial covers its lower half.
+- The fresh `completion-20261129-15/iphone-chat-final` case
   `ReadrInterfaceSmokeTests/testChatPresentationWithExistingDebugProvider`
-  passed in 62.401 seconds, as reported by the Mac validation owner. Its
-  three `completion-20261129-09/iphone-rerun` screenshots were downloaded,
-  hash-verified and individually inspected. The case explicitly selected
-  the existing reader Dark theme and used the deterministic DEBUG mock
-  provider. The parent two-case group had one unrelated EPUB More-container
-  element-type query failure: the test requested `Other` after the native
-  modal container became `Alert`. That EPUB case stopped before More-row
-  hittability or Book details action/result assertions, so no row/action
-  acceptance is inferred. This document accepts the completed chat-case
-  images without claiming that the whole group passed.
-- The corrected test-only revision
+  **passed 1/1** on the same final15 source and runtime. It explicitly selected
+  the existing Dark reader theme and used the deterministic DEBUG mock
+  provider. All three frames are accepted: Dark selection, complete compact
+  empty guidance and mock reply. Their new-capture hashes match earlier
+  reviewed pixels; the Dark-selection frame was also opened again through
+  native media review. This does not claim live AI service functionality.
+- Historical source
+  [`e9cd2441fe5f3e83563b05e2674c794e0a943894`](https://github.com/davidpovarsky/vreader/commit/e9cd2441fe5f3e83563b05e2674c794e0a943894)
+  contains both cache-write corrections. Its `cold-epub-final-20261129-11`
+  first-open verification succeeded with absent cache, no retry and no forced
+  root color scheme. The newly captured PNG matched the inspected 71af273d
+  intermediate frame exactly. It remains prior-source cold-open evidence,
+  separate from the current final15 gallery.
+- Historical `completion09` ended with one pass and one failure: its Dark-chat
+  case passed in 62.401 seconds, while EPUB stopped at an incorrect
+  `Other` query for a native `Alert` container, before More-row/action
+  acceptance. Test-only
   [`21f38336b23242ecaec17ede7e5e01ad286fd696`](https://github.com/davidpovarsky/vreader/commit/21f38336b23242ecaec17ede7e5e01ad286fd696)
-  queries the existing native `Alert` container. Application bytes remain
-  unchanged from e9cd2441. The continuation `completion12` starts with the
-  affected EPUB case, then the remaining iPhone/iPad and format gates. Its
-  new runtime results and screenshots are pending; the accepted-image
-  manifest remains `partial`.
+  corrected the container query without changing e9cd2441 application bytes.
+  The continuation `completion12` then reached the correct container and
+  failed the first-row hittability assertion. Its PNG is identical to the
+  earlier unobscured More diagnostic; it is not accepted as an interaction
+  result. Diagnostic `13b` subsequently opened Book details by the native
+  action despite false hittability. After the scoped accessibility correction,
+  diagnostic `14b` passed all six native hit targets, Book details, both
+  dismissal paths and reader restoration. These controlled diagnostics are
+  recorded separately; the fresh passing final15 case above supplies the
+  current-source acceptance evidence.
 - The initial ten reviewed screenshots use application source
   [`5dc4b8af1834e0e390da37f0024e3e15c1f6c607`](https://github.com/davidpovarsky/vreader/commit/5dc4b8af1834e0e390da37f0024e3e15c1f6c607).
 - Screenshot run: `ui-diagnostic-20261128-02`, exported only after each owning
@@ -68,7 +99,8 @@ claim. See [VALIDATION.md](VALIDATION.md) for execution results and
   `ff5dccabc193b573c829bf876d83175fd42030b3` changes two presentation files to
   correct More-menu/Bilingual accessibility-container identifier propagation.
   The preceding application-file equivalence claim does **not** extend to this
-  revision. Its final runtime/capture verification is pending in this record.
+  revision. Its later runtime verification and subsequent accessibility corrections
+  are distinguished in the final15 provenance above.
 - The later More-menu diagnostic uses published revision
   [`3715796e211c308347217b338aa215c025073516`](https://github.com/davidpovarsky/vreader/commit/3715796e211c308347217b338aa215c025073516),
   run `completion-20261129-04`. The Mac validation owner confirms that this
@@ -134,8 +166,10 @@ claim. See [VALIDATION.md](VALIDATION.md) for execution results and
 | Same device/runtime, later e6662670 run | Standard text, actual Dark reader theme selected through Display, portrait | Selected Dark sheet and the later hidden-chrome failure state; chat not reached |
 | Fresh iPhone 17 Pro simulator, iOS 27.2 (24B8117), 70da23bc diagnostic | Portrait; paper reader chrome | EPUB error state followed by readable content after same-file reopen |
 | iPhone 17 Pro simulator, iOS 27.2 (24B8117), 71af273d intermediate | Portrait; system Dark, Paper reader theme; no forced root scheme; absent cache before first open | Readable cold EPUB render, full chrome and dark status-bar text on the light header |
-| iPhone 17 Pro simulator, iOS 27.2 (24B8117), final e9cd2441 | Portrait; system Dark, Paper reader theme; default text size/no override (category not separately measured); no forced root scheme; absent cache before first open, no retry | Fresh final-source cold render; exact bytes match the inspected intermediate frame |
-| Same device/runtime, final e9cd2441 chat case | Portrait; normal system Large text; en_US; dark test appearance override and explicitly selected Dark reader theme | Display selection; corrected compact empty chat; deterministic mock answer with keyboard |
+| iPhone 17 Pro simulator, iOS 27.2 (24B8117), historical e9cd2441 | Portrait; system Dark, Paper reader theme; default text size/no override (category not separately measured); no forced root scheme; absent cache before first open, no retry | Historical cold render; exact bytes match the inspected intermediate frame |
+| Same device/runtime, historical e9cd2441 chat case | Portrait; normal system Large text; en_US; dark test appearance override and explicitly selected Dark reader theme | Display selection; corrected compact empty chat; deterministic mock answer with keyboard |
+| iPhone 17 Pro simulator, iOS 27.2 (24B8117), final15 666ee77b | Portrait; English; real system Large text; Light/Paper | Passing reader/tool case: EPUB, Contents, Annotations, Display, More and Book details; Search separately reviewed with native keyboard-onboarding overlay |
+| Same final15 device/runtime/source | Portrait; English; real system Large text; explicitly selected Dark reader theme | Passing Dark selection, compact empty chat and deterministic mock reply |
 
 The Hebrew-locale captures establish **RTL layout and enlarged-text behavior**.
 Retained English labels appear where the application has no Hebrew translation.
@@ -144,7 +178,9 @@ typesetting or OCR recognition.
 
 ### Orientation metadata
 
-The iPhone PNGs store a 1206 × 2622 raster. Portrait files use EXIF Orientation 1.
+The reviewed iPhone PNGs store a 1206 × 2622 raster. Earlier portrait files
+use EXIF Orientation 1; the final15 portrait frames were verified at those
+stored dimensions and viewed in the same displayed orientation.
 The two landscape files use EXIF Orientation 8 and display as **2622 × 1206** in
 an orientation-aware viewer. Their original metadata and bytes are retained.
 The full landscape composition was inspected; these are not the earlier
@@ -153,26 +189,68 @@ invalid, shifted application-crop captures.
 ## Original PNG inventory
 
 Each distinct PNG byte payload in this inventory was opened and visually
-inspected after its local SHA-256 matched the supplied Mac hash. A later
+inspected after the staged file's SHA-256 matched the supplied Mac hash.
+The final15 review used native media output from the verified task-specific
+Windows staging folder while the scratch executor was unavailable. A later
 capture with identical bytes reuses that pixel review and records its own
 source/run provenance explicitly. Dimensions below describe the displayed
 orientation; the stored-raster distinction is explained above.
 
-### Accepted final cold-open capture — e9cd2441
+### Current final15 reader and Dark chat — 666ee77b
+
+All ten distinct payloads below are frozen originals from the two completed
+passing cases. They store and display 1206 × 2622 portrait pixels. The
+original paths are under `completion-20261129-15/iphone-epub-final/screenshots/`
+for the six accepted reader/tool frames and excluded Search, and
+`completion-20261129-15/iphone-chat-final/screenshots/` for the three Dark-chat
+frames. Each staged filename has the exact supplied Mac byte count and SHA-256.
+
+| Delivery filename | Original attachment | Bytes | SHA-256 | Review |
+| --- | --- | ---: | --- | --- |
+| `iphone-final15-reader-book-details.png` | `C8195F9F-8A85-4291-9FF2-0DF6A4732514.png` | 322825 | `d2c2e53ce30a778df98b305f31f2bf6763b2bf9793b8a9c7a987c28ccdc9b01d` | Accepted |
+| `iphone-final15-reader-more-menu.png` | `EE151CFF-FD87-4931-9E33-9BA54DA96A87.png` | 754956 | `12f44585b1f302f26054a3597a31b14606bc932854647fb41070e93ed2f9f8f9` | Accepted |
+| `iphone-final15-reader-search.png` | `00515C02-F583-457C-B6C3-0836D7441DEC.png` | 783972 | `167ea3bd011de54ea58ddec2f88e35e27068dff773f5c0cacbfc67672ac55a14` | Excluded: system keyboard tutorial |
+| `iphone-final15-reader-display.png` | `AC0D9439-AE37-43EA-A933-F2E3D80DBC61.png` | 359007 | `4666094ea5b60b4b756de7d1d3c35560e80d33d5bdec800221ed22cfdf6478de` | Accepted |
+| `iphone-final15-reader-annotations.png` | `49277F83-F932-4DA8-B886-F74E3F0CD712.png` | 323137 | `61c26fabfad6143d93833d2e5829d0902a1e2cfb2c0ac70f80c6644a7cc3a39e` | Accepted |
+| `iphone-final15-reader-contents.png` | `10C11303-8040-45FB-82C4-5C53403A0BA1.png` | 278867 | `ae25d873352089322694ff449767e9585b3f682b3c25aff2469db1ce53d381e2` | Accepted |
+| `iphone-final15-reader-epub.png` | `3B19EF68-84E6-4A7A-8212-E2E86C8D3C03.png` | 283817 | `cc19ccefd1788351c462526d5a236fdcef08d701df27fa4fc82daa074792a782` | Accepted |
+| `iphone-final15-reader-ai-chat-answer-mock.png` | `A8ADFA82-DD9A-46F5-9A9D-D949DB5ED770.png` | 251015 | `503a1b5d782bebda0555252780476db5452f81d057289011374e4f8c9a956993` | Accepted |
+| `iphone-final15-reader-ai-chat-empty-compact-dark.png` | `CA74BAD8-E4BC-4115-963A-CD143CB98DAA.png` | 316632 | `360022e65fb2bc5f2a5572a9f3d1767b47717894ebeaae42f9b2b6c866fbc2b1` | Accepted |
+| `iphone-final15-reader-dark-theme-selected.png` | `72C86B47-02A9-4B53-AF43-900A8F0B6DD6.png` | 331477 | `47febd0419f30a3bc5fbfbe59b807d35053a69318eb4c3f0bf72cd1971469e5e` | Accepted |
+
+The initial EPUB reader and two additional fresh restoration captures —
+`DB2860FD-BEDD-4F69-B1C6-08AD6D05B2C5.png` after Book details and
+`5018CCFF-0D14-4C90-862B-5779E52E2BAF.png` after More backdrop dismissal —
+all have 283817 bytes and SHA-256
+`cc19ccefd1788351c462526d5a236fdcef08d701df27fa4fc82daa074792a782`.
+The restoration frames remain supporting case evidence without redundant
+gallery entries.
+
+Book details, Contents and the Search payload are newly distinct and were
+opened directly for this review. The Dark-selection frame was also reopened.
+EPUB, Annotations, Display, More and both chat-message states match already
+inspected original bytes. The Mac owner certified genuinely new final15
+attachments; their payload reuse is explicit in the delivery manifest.
+In particular, the new More frame may match the earlier failure PNG visually
+while its **new source and successful interaction case** are independently
+recorded. The old diagnostic itself remains excluded.
+
+### Historical cold-open capture — e9cd2441
 
 The new original is
 `cold-epub-final-20261129-11/reader-paper-system-dark-cold.png`, captured with
 full-screen simctl on a new owned simulator. Its freshly reported hash is
 identical to the previously inspected 71af273d image. The delivery uses the
-distinct final filename below and transparently records the identical-byte
-reuse in `accepted-screenshots.json`. Stored/display dimensions are
+distinct filename below and transparently recorded the identical-byte reuse
+in the earlier partial manifest. The current final15 selection supersedes
+that prior-source entry. Stored/display dimensions are
 1206 × 2622, Orientation 1.
 
 | Final delivery filename | Bytes | SHA-256 |
 | --- | ---: | --- |
 | `iphone-final-cold-epub-paper-system-dark-11.png` | 314188 | `67c4da902401e9de5a356436318b158b4019d8752d7d4db7aff60cbb74e40418` |
 
-### Accepted final Dark-chat case — e9cd2441
+### Historical passing Dark-chat case — e9cd2441
 
 Original attachments are under
 `completion-20261129-09/iphone-rerun/screenshots/`. All three are untouched
@@ -226,6 +304,17 @@ filename changes no bytes. Stored/display dimensions are 1206 × 2622.
 | --- | ---: | --- |
 | `iphone-epub-final/screenshots/6F5FC1F1-2CD3-4CE1-9815-37CBFD1AEC21.png` | 754956 | `12f44585b1f302f26054a3597a31b14606bc932854647fb41070e93ed2f9f8f9` |
 
+### More-menu continuation diagnostic — 21f38336
+
+The completed `completion-20261129-12` failure attachment
+`iphone-epub-corrected/screenshots/C77682C8-4ADC-4F6A-9DA1-C2A62CA41067.png`
+has 754956 bytes and SHA-256
+`12f44585b1f302f26054a3597a31b14606bc932854647fb41070e93ed2f9f8f9`.
+It is byte-identical to the already inspected 3715796e diagnostic, so no
+redundant transfer was needed. Source21f38336 retained e9cd2441 app bytes.
+The row geometry is unobscured, but this case failed native hittability and
+remains outside the accepted gallery.
+
 ### Dark-theme diagnostics — e6662670
 
 Both original attachments come from
@@ -265,9 +354,10 @@ The original
 as `iphone-cold-epub-paper-system-dark-09.png`, with unchanged bytes,
 1206 × 2622 stored/display dimensions and Orientation 1. This is successful
 source-scoped evidence, held separately from the final accepted gallery while
-the final-source run is verified. The historical 71af273d image itself remains
-outside the accepted gallery; the fresh e9cd2441 capture above supplies final
-source provenance for the identical visible frame.
+later source runs are verified. The historical 71af273d image itself remains
+outside the accepted gallery; the e9cd2441 cold11 capture supplies separate
+new-capture provenance for those identical visible pixels. Both are retained
+as prior-source evidence relative to the current final15 gallery.
 
 | Bytes | SHA-256 |
 | ---: | --- |
@@ -291,23 +381,31 @@ its dimmed colors are not used as evidence for normal dark-list contrast.
 The independent dark-list screenshot has not yet been reviewed in this final
 set.
 
-### Reader More-menu diagnostic
+### Reader More menu and Book details
 
-The later diagnostic frame shows all six rows completely: Read aloud,
-Auto-turn pages, Bilingual mode, Book details, Share book and Export
-annotations. The first row's icon, title, subtitle and disclosure are fully
-inside the popover and unobscured. The popover sits below the top toolbar; no
-visible sheet or overlapping control covers the first row. This rules out
-visible clipping in this frame, but it does not establish tappability. The
-owning test failed its strict first-row hittability check, and the integration
-owner is resolving the accessibility/hit-testing behavior. Functional
-acceptance remains open until the corresponding real interaction passes.
-In a separate baseline diagnostic, the integration owner reports that a
-physical coordinate tap **did open Book details**; an initial destination
-query used the wrong element type (`Other` rather than the actual scroll
-view). This corrects the diagnostic interpretation, but does not resolve the
-reported nonhittable accessibility elements. The next test uses the exact row
-identifier and the correct destination type.
+The menu shows all six rows completely: Read aloud, Auto-turn pages,
+Bilingual mode, Book details, Share book and Export annotations. The first
+row's icon, title, subtitle and disclosure are fully inside the popover and
+unobscured. The popover sits below the top toolbar. There is no visible
+clipping or overlapping control in these pixels.
+
+The older completion04 and completion12 screenshots had the same visible
+geometry while their strict accessibility hittability assertion failed.
+Diagnostic13b confirmed a native Book details action despite false hittability.
+Diagnostic14b passed after the scoped reader-content accessibility correction.
+The **fresh final15 case now passed the exact More action/destination and
+dismissal/restoration assertions**. This separates visible layout from the
+subsequently corrected accessibility semantics; identical pixels alone never
+established successful interaction.
+
+The fresh Book details sheet shows a full serif book title, author, editable
+cover and Share action, followed by the readable metadata group and reading
+totals. The compact cover's decorative title and opaque fingerprint/location
+values are intentionally ellipsized; the main book title remains complete.
+Lower reading-time content continues through the scroll viewport without
+colliding with the metadata group. The test separately verifies its native
+destination and return path. The capture does not prove every More option's
+end-to-end behavior.
 
 ### Settings and AI configuration
 
@@ -365,7 +463,16 @@ with a clear selected Paper border. The Custom Background switch and
 Scroll/Paged control remain visible and differentiated. Additional form
 content continues below the sheet's scroll viewport. The Search sheet keeps
 its field, Cancel action and explanatory copy clear above the native keyboard;
-the captured frame is the search entry state, not a result-list proof.
+the earlier captured frame is the search entry state, not a result-list proof.
+
+The final15 Contents sheet shows the complete serif book title and Done,
+Contents/Bookmarks tabs with their counters, a chapter filter and both numbered
+chapter titles. These controls do not overlap at the recorded normal Large
+text size. The final15 Search entry shows its complete explanatory text, but
+the system's first-use slide-to-type tutorial overlays the lower half.
+That Search image is excluded from the accepted gallery; a clean supplemental
+capture is requested. No application layout change is indicated by that
+system overlay.
 
 ### Actual Dark selection and hidden-chrome diagnostic
 
@@ -430,12 +537,13 @@ reader requests `.light` for Paper. Read-only comparison also found
 Release does not apply `TestLaunchModifier`. No production status-bar change
 was made to obtain this successful frame.
 
-The later **e9cd2441 final-source cold11** capture is byte-identical, so these
+The later **e9cd2441 cold11** capture is byte-identical, so these
 readability, chrome and status-bar findings also apply to its inspected
 pixels. The Mac owner independently confirms a new first-open capture with
-absent cache, no retry and no root override on that source. This final cold
-frame is accepted and included in the partial gallery manifest. It does not
-stand in for the still-pending complete iPhone/iPad UI and format results.
+absent cache, no retry and no root override on that source. This cold
+frame remains successful prior-source evidence, outside the current final15
+gallery selection. It does not stand in for complete iPhone/iPad UI and
+format results.
 
 ### Annotations and its preserved dismissal contract
 
@@ -475,7 +583,8 @@ text/color semantics, vertical text wrapping and modest padding. It removes
 the 60-point spacer and retains `chatEmptyState`; no state, callback, message,
 composer or engine logic changed.
 
-**The final e9cd2441 medium-detent Dark capture now verifies this correction.**
+**The passing e9cd2441 medium-detent Dark capture verified this correction,
+and the fresh successful final15 capture has identical inspected bytes.**
 The complete “Ask questions about this book” guidance and its decorative
 bubble glyph fit inside the visible message viewport, with no clipped icon or
 hidden introductory text. Provider, Summarize/Translate/Chat, Done, the
@@ -484,15 +593,20 @@ visible. The actual Dark selection is shown in Display with all five reader
 themes retained. The mock-answer frame has legible light ink, iris accents,
 the explicit **[MOCK]** reply and composer above the native keyboard; the
 longer reply continues through its scrolling viewport. No new presentation
-defect was observed in these three accepted frames. This is visual and
+defect was observed in these three frames, now accepted with their fresh
+final15 source/run provenance. This is visual and
 completed-case evidence, not a claim of live provider functionality.
 
 ## Pending review and limits
 
-- Fresh final iPad, post-fix More-menu, remaining Library/Settings traits and
-  independent dark-list captures are pending visual review. The compact
-  empty-chat correction is verified in the accepted final Dark case. Earlier
-  diagnostic screenshots are not silently substituted for the final source.
+- Fresh final15 iPad, remaining Library/Settings traits and independent
+  dark-list captures are pending visual review. The final15 More/Book details
+  and compact Dark-chat cases passed and their representative frames are
+  reviewed. The selected gallery currently contains nine final15 frames.
+  Earlier diagnostic screenshots are not silently substituted for this source.
+- A clean Search entry capture is pending because final15's initial Search
+  attachment includes native keyboard onboarding. That image is reviewed but
+  excluded from the gallery; it is not classified as an app rendering failure.
 - Three initial standard-group download-link requests did not complete:
   dark list, EPUB and Annotations. Their original exception details were not
   retained, so the cause is unclassified. Those transfers were left untouched;

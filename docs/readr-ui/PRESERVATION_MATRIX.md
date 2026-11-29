@@ -2,7 +2,7 @@
 
 ## Scope and baseline
 
-This redesign replaces presentation only, using the actual Readr implementation as its visual reference. The baseline is `davidpovarsky/vreader`, branch `chatgpt/original-ui-ios26`, commit `64bff5b4251c303b7718cbd4f025bf949a64070a`. The implementation branch is `chatgpt/readr-interface`.
+This redesign applies Readr’s presentation language to VReader, using the actual Readr implementation as its visual reference. One necessary EPUB cache-publication correction discovered during runtime validation is documented explicitly below. The baseline is `davidpovarsky/vreader`, branch `chatgpt/original-ui-ios26`, commit `64bff5b4251c303b7718cbd4f025bf949a64070a`. The implementation branch is `chatgpt/readr-interface`.
 
 **Preservation means every existing capability, condition, menu action, route, setting, binding, accessibility identifier, side effect and data contract remains available.** A feature is not removed because Readr lacks an equivalent. A screen may receive Readr typography, surfaces, spacing and components while retaining VReader's complete content.
 
@@ -37,10 +37,45 @@ main-actor AI runtime. The correction is confined to the existing `#if DEBUG`
 block in `App/TestSeeder.swift`: a persistence-actor helper clears fixture
 books and their dependent fixture records without awaiting a runtime that
 has not mounted. Production `deleteBook`, its notifications, AI cleanup,
-service implementations and user-data migration contracts remain unchanged.
+deletion-service implementations and user-data migration contracts remain unchanged.
 This explicit test-harness exception is recorded separately from the
-presentation-only production changes; the Release exclusion gate verifies
+presentation changes and the EPUB correction below; the Release exclusion gate verifies
 that the fixture surface is absent from the packaged app.
+
+### Production EPUB cache-publication correction — bug #376
+
+Commit `71af273d15c761412a9cd964e92e989674256917` makes exactly one production
+Services-line change: `ZIPReader.extractEntry` uses
+`write(to: dest, options: .atomic)`. Independent reader and eager-TOC parsers
+can use the same cache; publishing an incomplete destination can make a valid
+book fail its first open. The controlled held-reader regression failed on the
+previous implementation at `98dff323`: 15 tests ran, 14 passed and the mixed-byte
+read assertion failed. The concurrent eight-parser integration passed that
+baseline run and is not presented as its negative proof.
+
+The correction preserves entry bytes, decompression, path validation,
+directory creation, returned URLs, error propagation, parser algorithms,
+cache keys, engine selection and user actions. At this `71af273d` checkpoint, `extractAll` and `extractEntries` remain unchanged.
+Subsequent review confirmed that the importer’s detached pre-extraction uses
+`extractAll` after publishing the library record. Test-only `1e1cbe933` now
+checks that second writer before a possible equally narrow correction.
+`extractEntries` has no evidenced app/test caller and remains outside scope.
+This is not a claim that an already-corrupt cache is repaired.
+
+Current application-source changes therefore comprise **156 paths**:
+**154 presentation files, one DEBUG fixture-reset file and one production
+Services correctness exception**. All 954 tracked application Swift files
+produce digest `68df6b719fdd073d21ab097e1148e0d2d7e6277b5045e3df0a0f37c81e25f4ca`.
+Models, view models, persistence/schema/preferences, the seven reader-routing
+contracts and the project specification remain unchanged. The eight existing
+build-only compatibility files are accounted for separately in the
+[source audit](SOURCE_AUDIT_2026-11-29.md).
+
+The first correction passed 28/28 focused tests, normalized Mac identity and a
+genuine cold-open runtime check. The separate importer bulk-writer follow-up
+and final acceptance results are recorded in [VALIDATION.md](VALIDATION.md). A successful warm
+reopen is retained only as diagnostic evidence and does not substitute for
+first-open acceptance.
 
 ## Library and source navigation
 
@@ -145,7 +180,7 @@ that the fixture surface is absent from the packaged app.
 ### Source and build checks
 
 1. Compare the implementation branch against the exact baseline SHA; investigate every changed file outside presentation, documentation, tests and necessary build configuration.
-2. Confirm `Models/`, service implementations, view models, agent engine/tool/document/OCR/semantic/MCP layers, schemas and existing data keys remain unchanged.
+2. Confirm `Models/`, view models, agent engine/tool/document/OCR/semantic/MCP layers, schemas and existing data keys remain unchanged. Account for the single `ZIPReader.extractEntry` atomic-publication correction explicitly; all other published service implementations must match baseline.
 3. Compare chrome action cases, notification names, callback arguments, conditional gates and accessibility identifiers against baseline.
 4. Compile the actual application with its real package graph on the Mac. A style-only or package-free target does not substitute for this.
 5. Run relevant existing test suites through `scripts/run-tests.sh` with an explicit simulator UDID and bounded watchdog. Never drive the same simulator while that test job is active.

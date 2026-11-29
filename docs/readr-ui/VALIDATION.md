@@ -10,29 +10,100 @@ Complete-interface snapshot tree: `67fe29b40667a37e2f5853db68d4d55eebf82f54`.
 
 The complete interface, presentation corrections, dependency lock and generated
 Xcode project are published on `chatgpt/readr-interface`. The current application
-revision is
-`2e51c4626a7fb24d61cf80325c0f6b277bd0b874`, tree
-`d53de49be632a07ec2b2a4d22398132522fafcbc`. It includes the compact empty-chat
-layout and explicit More-menu modal/escape accessibility semantics. The current
-acceptance revision, `e6662670505f0a5ba43b86d6240740989d12b3b5`, adds only a
-strict Book details destination check; its tree is
-`3f782c3d99dcf7a281c42c1b69544de34daad923`. Run
-`completion-20261129-05` is executing on that exact source. Runtime acceptance
-of the last two presentation corrections is still pending below.
+revision is `71af273d15c761412a9cd964e92e989674256917`, tree
+`32e67cd0afd582f44b50421fa021a7d8a1e8fe25`. Its only production change relative
+to `98dff323` is atomic publication in `ZIPReader.extractEntry`, after an observed
+deterministic regression failure. Its five-suite check passed 28/28, and a
+real first open with an absent cache succeeded. The latest test-only revision
+`1e1cbe933cdf551efaac5901018e8d61a7b131f3` adds coverage for the importer’s
+separate background bulk writer. That path is being checked before extending
+the correction; final interface acceptance and the IPA remain pending.
 
 | Gate | Observed result | Evidence and scope |
 | --- | --- | --- |
-| Complete corrected Debug app and test build | **Passed through 3715796e; incremental 2e51 build pending** | Full production dependencies retained |
-| 38 selected regression suites | **468 passed, 0 failed, 0 skipped, in two successive runs** | `completion-20261129-03/units/test-summary.json` at bd600f7a; repeated in `completion-20261129-04` at 3715796e |
+| Complete corrected Debug app and test build | **Passed at `71af273d`; new bulk-regression build pending** | Full production dependencies retained; run 06 was a real build pass, not a runtime pass |
+| Original 38 selected regression suites | **468 passed, 0 failed, 0 skipped, in two successive runs** | `completion-20261129-03` at bd600f7a and `04` at 3715796e; not a substitute for the new EPUB regression |
 | Existing DEBUG fixture regressions | **7 passed** | `completion-20261129-03/fixture-regressions/test-summary.json`; seeder unchanged afterward |
-| iPhone library/settings/trait cases | **6 passed** | Four standard cases, genuine system XXXL/Hebrew/landscape, and genuine system AX5; affected components unchanged by the later reader fixes |
-| iPhone mock AI chat | **Passed at bd600f7a; new Dark/compact-guidance checks pending** | Real composer/coordinator with the existing deterministic DEBUG provider; earlier screenshots used the Paper reader theme despite dark system appearance |
-| iPhone EPUB tools | **Rendering, all seven chrome controls, TOC/Annotations/Display and Search passed; More still under correction** | 04 restores exact action IDs but fails strict hittability; no relaxed assertion |
-| iPad interface | Pending | All eight cases required on the corrected harness |
-| Real TXT, Markdown, PDF and native AZW3 files | Pending final rerun | Earlier diagnostic results below do not count as final acceptance |
-| Visual review | **17 original PNGs reviewed, including one More diagnostic** | Compact empty-chat guidance required correction; its new capture is pending. The More diagnostic shows all six rows visually clear but is not interaction acceptance |
+| iPhone library/settings/trait cases | **6 passed** | Four standard cases, genuine system XXXL/Hebrew/landscape, and genuine system AX5; later reader fixes do not change their components |
+| iPhone mock AI chat | **Passed at bd600f7a; new Dark/compact-guidance acceptance pending** | Earlier success uses the existing deterministic DEBUG provider and Paper reader theme; run 05 selected actual Dark but failed before reaching chat |
+| iPhone EPUB tools | **Earlier rendering/TOC/Annotations/Display/Search passed; latest cold open failed** | Run 06 reports “The book could not be read.” and must not be counted as a helper-only failure or acceptance pass |
+| EPUB regression RED/GREEN | **extractEntry RED→GREEN established;28/28 focused tests passed at `71af273d`** | Actual failed assertion: the held reader received mixed old/new bytes; the eight-parser integration passed the baseline run. Five focused suites passed the first correction; the importer bulk-writer regression remains pending |
+| Genuine cold EPUB first open | **Passed at `71af273d`** | Cache count 0 before first open, no retry, system dark/Paper without a root override; readable body and complete chrome independently reviewed |
+| iPad interface | Pending | All eight cases required on the corrected source/harness |
+| Real TXT, Markdown, PDF and native AZW3 files | Pending final rerun | Earlier diagnostics do not count as final acceptance |
+| Visual review | **22 original PNGs reviewed** | Failed/diagnostic frames remain explicitly separate; final More and compact Dark chat frames are required |
 | Physical-device Release and exclusion gate | Pending final build | Full arm64 target and absence of DEBUG bridge/fixtures must pass |
 | Final unsigned IPA delivery | Pending | Inspect built identity, payload, bytes and SHA-256 before delivery |
+
+### Cold EPUB investigation and test-transition corrections
+
+The first new-regression build at b2c7c51f failed before test execution:
+Swift Testing’s `#require` expression closure needs its own throwing call
+handling. Test-only 98dff323 evaluates the two FileHandle reads before passing
+the optional values to `#require`; every overlap assertion is unchanged.
+The original build exit 65/log is retained separately from the RED rerun.
+The enduring validation script now selects 40 suites, adding ZIPReader and the
+cold-parser integration suite while retaining all original 38.
+
+Run 05 compiled successfully but its two targeted phone cases stopped during
+sheet/chrome transitions before the final More and chat checks. The test-only
+70da23bc checkpoint uses the observed native Sheet Grabber to dismiss Annotations,
+retains Export and disappearance assertions, and preserves all 55 Smoke plus 11
+Support assertions with four additional checks. The b2c7c51f helper further
+separates shared chrome visibility (Back) from document readiness (Contents):
+Back must be hittable within 8 seconds and Contents within the existing 25-second
+book-load budget. This helper correction does not repair an EPUB parse failure.
+
+Run 06 compiled but both phone cases exposed an actual cold EPUB error. In
+isolated diagnostic 07 the valid 2,198-byte fixture and its imported copy shared
+SHA-256 `f284fd074ccd1d3c1a78985464d9e1be27975f4029f3c2ddef8428ca10684af4`.
+The completed container.xml and OPF were valid and had expected hashes. An
+ordinary no-seed relaunch and reopen of the same file succeeded with unchanged
+bytes and nanosecond modification time, without cache modification. That warm
+reopen is diagnostic evidence only, not a substitute for first-open acceptance.
+
+Independent source review identified separate reader and eager-TOC parser
+instances using the same cache. The original `ZIPReader.extractEntry` wrote
+in place. At `98dff323` the complete Debug test build passed and 15 tests ran:
+14 passed, 1 failed, 0 skipped. The failure was the exact deterministic
+`extractingEntryDoesNotTearAnExistingRead` assertion, with 4,096-byte mixed
+content instead of the complete original. The eight-parser integration passed
+that run and is not claimed as the negative proof. Evidence is retained under
+`epub-atomic-regression-20261129-08/red-02/Regression.xcresult`, with the
+actual runner exit 1 and separate summary/log.
+
+Commit `71af273d` changes only the write call to `options: .atomic`. The new
+954-file digest and one Services correctness exception are explicit below.
+The five-suite GREEN run passed 28/28 with zero failures/skips and successful
+build/runner exits: ZIPReader 8, URL-prefix/cold-parser 7, Nav/TOC 4, Cover 2 and
+PreExtractor 7. A fresh-device check at `cold-epub-fixed-20261129-09` then found
+zero matching cache directories before the first open, settled without error
+or retry, and rendered the complete expected EPUB body and reader chrome.
+The original PNG has 314,188 bytes and SHA-256
+`67c4da902401e9de5a356436318b158b4019d8752d7d4db7aff60cbb74e40418`.
+No warm-cache workaround or automatic retry was added to hide the failure.
+
+A subsequent source review found another actual production writer:
+BookImporter persists the book, posts `.bookDidImport`, then launches an
+unawaited `EPUBPreExtractor.preExtract` task that calls `extractAll`. Metadata
+extraction only reads ZIP entries in memory and does not warm that cache.
+Consequently a newly visible book can be opened while bulk extraction writes
+in place. Test-only `1e1cbe933` adds a separate deterministic held-reader test
+for real `extractAll`, retaining the original `extractEntry` test’s assertions
+through a shared helper. Its cold integration also starts real pre-extraction
+as a ninth task beside the eight parsers and joins all children before cleanup.
+The pre-extractor may legitimately skip work if a parser publishes its sentinel
+first; only the held-reader bulk test provides deterministic negative proof.
+The bulk RED result and any second production write correction are pending.
+`extractEntries(matching:)` has no app/test caller and remains outside this fix.
+
+Diagnostic 07 was launched with the existing DEBUG `--force-dark` root override
+while the reader used Paper. Its white status-bar treatment therefore does not
+establish a new production regression: the root override, reader preference
+and theme mapping files are byte-identical to the original baseline, and the
+root test modifier is absent from Release. The genuine cold-open frame at `71af273d` omits that override and confirms black
+status-bar time/Wi-Fi against Paper under system dark appearance. This required
+no production status-bar or theme change.
 
 ### Corrections established by runtime and visual evidence
 
@@ -81,23 +152,33 @@ asserts its selection, and requires visible guidance before sending a message.
 
 ### Source and evidence identity
 
-Independent audit covers **all 954 app Swift files**. The new local source
-identity is `c37d42edb159730c3216e0e9993faf676eebcbac718ae00d88a82cb2cee81088`.
-The read-only Mac comparison at **2026-11-28T23:27:29.177768Z** on e6662670
-matched this digest for both committed and normalized working source, with
-zero mismatches. Normalization reverses only the eight established
-compiler-compatibility file rewrites in memory; every complete patched file
-matched the exact scripted transformation and all nine patterns matched once.
-Published app changes
-still comprise 154 presentation files and the DEBUG-only test seeder. No
-production model, service, engine, bridge, routing or persistence file changed.
-The [source audit](SOURCE_AUDIT_2026-11-29.md) retains each revision's separate
+Independent audit covers **all 954 app Swift files**. At `71af273d` the published
+source identity is `68df6b719fdd073d21ab097e1148e0d2d7e6277b5045e3df0a0f37c81e25f4ca`.
+The direct read-only comparison at 2026-11-29T00:02:49.144556+00:00 matched both
+published and normalized Mac digests, with zero mismatches across all 954
+files. All eight existing CI files exactly matched their nine scripted
+patterns; ZIPReader matched its published bytes directly and was not
+normalized away. Current changed app
+paths are 154 presentation files, one DEBUG fixture-reset file and the single
+one-line production ZIPReader correction. Models, view models, schema,
+preferences, engine selection, bridges and routing contracts remain unchanged.
+The full project specification is byte-identical to the original baseline,
+including iOS 27, app identity/version and every direct dependency declaration.
+
+The earlier direct Mac comparison at 2026-11-28T23:27:29.177768Z on e6662670
+matched historical digest `c37d42edb159730c3216e0e9993faf676eebcbac718ae00d88a82cb2cee81088`
+for both committed and normalized source with zero mismatches. That identity
+remained unchanged through the test-only `98dff323` checkpoint. Normalization
+reverses only the eight established compiler-compatibility rewrites in memory;
+those build-only files are distinct from the newly published ZIPReader fix.
+The [source audit](SOURCE_AUDIT_2026-11-29.md) retains each revision’s separate
 identity; historical screenshots are not relabeled as the newest build.
 
 Fresh evidence is retained outside disposable `repo/build`, under
-`final-validation/frozen-20261128-01`, `ui-diagnostic-20261128-02`,
-`completion-20261129-03` and `completion-20261129-04` in the isolated Mac task
-directory. The first frozen manifest contains 1,928 files and has SHA-256
+`final-validation` in the isolated Mac task directory. This includes the
+frozen/diagnostic runs, completions 03–06, EPUB atomic regression 08, genuine
+cold-open 09, and the separate bulk-publication regression 10. The later final
+acceptance run will be identified separately. The first frozen manifest contains 1,928 files and has SHA-256
 `9cf067e867c7bbebcb7efd3404a1ead795bb6b2037ef3ccfadd999fc6665dbd4`;
 that is a historical manifest, not the identity of the latest presentation
 corrections. Result bundles, group exports, source reconciliation, job-local
@@ -192,7 +273,7 @@ local tree exactly. Earlier builds of the base branch do not validate this UI.
 | Check | Evidence / meaning |
 |---|---|
 | Readr source study | Pinned source `acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef`, actual design/view code and reference screenshots |
-| Independent source preservation audit | Protected models, services, view models, reader engines/bridges/dispatch and AI execution paths unchanged |
+| Independent source preservation audit | Protected models, view models, reader engines/bridges/dispatch and AI execution paths unchanged; one explicitly audited ZIPReader atomic-publication exception |
 | Action inventory | All existing literal accessibility identifiers retained; route/action contracts listed in the preservation matrix |
 | Whitespace/patch checks | `git diff --check` passed at each published checkpoint |
 | Build script syntax | `bash -n scripts/readr-ui-*.sh` passed |
@@ -210,7 +291,7 @@ The workflow `.github/workflows/readr-interface-validation.yml` has two lanes:
 
 1. Complete iOS 27 Release build, release-only resource check, unsigned IPA,
    SHA-256, source SHA, dependency lockfile and compiler log.
-2. Complete Debug app/test build; 38 existing behavioral, appearance and contrast regression suites;
+2. Complete Debug app/test build; 40 behavioral, appearance, contrast and EPUB cache regression suites;
    eight new UI scenarios, run serially on fresh iPhone and iPad simulators;
    screenshots/accessibility trees retained and exported from `.xcresult`.
    A companion lane imports and checks real TXT, Markdown, PDF and native

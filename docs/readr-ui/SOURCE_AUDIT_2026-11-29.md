@@ -2,14 +2,18 @@
 
 **Result: PASS for the source checks described below. Runtime acceptance is a separate gate.**
 
-Local source checks were refreshed at **2026-11-28T23:21:09.068590+00:00**;
-the current normalized Mac comparison passed at
-**2026-11-28T23:27:29.177768+00:00** (29 November in the repository's +02:00
-timezone). All 954 local application
-Swift files match the current published revision. The Mac equality results
-below apply to their named snapshots and are not carried forward across app
-changes. Only this audit document was edited for the refresh; it is not part
-of the application-source digest.
+Local source checks for `71af273d` were refreshed at
+**2026-11-29T00:02:06.067369+00:00**. The full normalized Mac comparison at the
+same revision passed at **2026-11-29T00:02:49.144556+00:00**. All 954 local
+application Swift files match the published revision; the normalized Mac
+comparison also found zero mismatches. The current source includes one
+explicit production Services correctness exception, documented below, in
+addition to the presentation work and DEBUG fixture exception. Historical
+Mac equality results apply only to their named snapshots. Only this audit
+document was edited for the refresh; it is not part of the application-source
+digest. The single-entry fix has passed its targeted GREEN and a true cold-open
+reader check. Full acceptance remains held while the separately evidenced
+import-time bulk writer is under regression verification.
 
 ## Audited revisions and publication mapping
 
@@ -28,10 +32,31 @@ Repository: `davidpovarsky/vreader`. Implementation branch: `chatgpt/readr-inter
 | Passing regression and reviewed iPhone evidence recorded; documentation only | `81f58731a12501f57d49f55fa36af06d73b447a1` |
 | More-menu accessibility containment; parent is `81f58731` | `ff5dccabc193b573c829bf876d83175fd42030b3` |
 | Historical verified Mac source; strengthens only the More-menu UI test, app source identical to `ff5dccab` | `3715796e211c308347217b338aa215c025073516` |
-| **Current audited published revision**: compact chat guidance, More-menu modality/escape and stronger visual checks | **`2e51c4626a7fb24d61cf80325c0f6b277bd0b874`** |
-| **Current verified Mac/test revision**: exact Book details action and observed ScrollView destination; app source identical to `2e51c462` | **`e6662670505f0a5ba43b86d6240740989d12b3b5`** |
+| Presentation checkpoint: compact chat guidance, More-menu modality/escape and stronger visual checks | `2e51c4626a7fb24d61cf80325c0f6b277bd0b874` |
+| Directly hashed Mac/test revision: exact Book details action and observed ScrollView destination; app source identical to `2e51c462` | `e6662670505f0a5ba43b86d6240740989d12b3b5` |
+| Six-document evidence checkpoint; app/tests unchanged | `ec73c508f778f08ddcb016ca6abf8a6443771a65` |
+| Historical source-equivalent Mac/test revision: chrome reveal and native sheet-grabber test navigation | `70da23bc5fc53ca133fde5fcf997c4fde9767fb2` |
+| Test-only torn-read and eight-parser cold-open regressions, plus Back-sentinel helper | `b2c7c51f923c2582baf469d6f79ac09e2c517806` |
+| Test-only throwing-read macro correction and 40-suite selection; observed deterministic RED | `98dff323064070d7d34fec7d8c339785257833b7` |
+| **Current audited published and normalized Mac revision**: atomic publication in `ZIPReader.extractEntry` only | **`71af273d15c761412a9cd964e92e989674256917`** |
+| **Current test-only revision**, with unchanged application source: bulk held-reader regression and import pre-extractor integration participant | **`1e1cbe933cdf551efaac5901018e8d61a7b131f3`** |
 
-The current audited tree is `d53de49be632a07ec2b2a4d22398132522fafcbc`.
+The current audited tree is `32e67cd0afd582f44b50421fa021a7d8a1e8fe25`, with
+parent `98dff323064070d7d34fec7d8c339785257833b7`. The entire direct-parent
+diff is one line in `vreader/Services/EPUB/ZIPReader.swift`: `extractEntry`
+now writes with `options: .atomic`. The scope, observed negative regression
+and remaining acceptance gates are recorded in the explicit production
+exception below.
+
+The test-only follow-up `1e1cbe933` has tree
+`7babe5db8f5d70a38ac4286f0e62765090408ba0` and parent `71af273d`. Its entire
+diff contains only `vreaderTests/Services/EPUB/ZIPReaderTests.swift` and
+`vreaderTests/Services/EPUB/EPUBParserTests.swift`; its application-source diff
+is empty. The two reviewed regression amendments are described below and
+do not add a second production write-site correction at this checkpoint.
+
+The earlier presentation checkpoint `2e51c462` has tree
+`d53de49be632a07ec2b2a4d22398132522fafcbc`.
 Its diff from parent `3715796e` contains exactly two application presentation
 files, `vreader/Views/AI/AIChatView.swift` and
 `vreader/Views/Reader/ReaderMorePopover.swift`, plus
@@ -46,14 +71,40 @@ exact `readerMoreBookDetails` identifier, require the existing
 `scrollViews["bookDetailsSheet"]` destination, and capture the opened sheet.
 It changes no application bytes or existing assertions.
 
+The earlier test revision `70da23bc` has tree
+`f24a5a286542e629a1d1e7aafb46e0dd9c28bee6`. Its parent `ec73c508` publishes only
+six documentation files. The direct-parent diff for `70da23bc` changes only
+`ReadrInterfaceSmokeTests.swift` and `ReadrInterfaceTestSupport.swift`.
+An independent balanced-expression comparison found all **55 existing Smoke
+assertions** and all **11 existing Support assertions** unchanged, with four
+strict helper assertions added and no test methods removed.
+
+At `70da23bc`, the reveal helper toggles chrome only when its control is absent, then
+requires hittability within eight seconds. The annotations test drags the
+observed native `Sheet Grabber` instead of swiping scrollable sheet content;
+the helper requires one hittable grabber and sufficient downward drag distance.
+The existing Export, sheet-disappearance, More-menu uniqueness/hittability,
+Book details destination, Dark-theme and chat-guidance assertions remain intact.
+These are test-navigation changes and do not alter production behavior.
+
+The later test-only `b2c7c51f` uses the shared top Back button, whose presence
+directly follows chrome visibility, as that sentinel. It adds mandatory Back
+hittability within eight seconds and retains mandatory Contents hittability,
+with an explicit readiness-budget change from eight to 25 seconds. Contents
+also depends on a successfully loaded document, so it cannot by itself decide
+whether shared chrome is hidden. The helper retains all action, Export,
+disappearance, More-menu and destination assertions. This distinction does
+not resolve or conceal the separate EPUB parsing failure described below.
+
 The earlier containment revision `ff5dccab` has tree
 `3bd0bc07dff659f22822326acb1360139d657dfb` and changed exactly two presentation files:
 `vreader/Views/Reader/ReaderMorePopover.swift` and
 `vreader/Views/Reader/ReaderMorePopover+Rows.swift`. The entire change is two
 `.accessibilityElement(children: .contain)` modifiers and one explanatory
 comment. At that checkpoint these were the only application-source differences
-from the earlier `5dc4b8af` audit. The current revision additionally changes
-the chat empty-state composition and More-menu accessibility traits/action.
+from the earlier `5dc4b8af` audit. Later revisions additionally change the chat
+empty-state composition, More-menu accessibility traits/action and the single
+explicit ZIP cache-publication line.
 
 The historical verified Mac revision `3715796e` has tree
 `f803fd3f8c1210e7622e273f68082fd2eac75d7b`.
@@ -78,7 +129,7 @@ The audit covers **954 tracked Swift files under `vreader/`**.
 The published source digest is:
 
 ```text
-c37d42edb159730c3216e0e9993faf676eebcbac718ae00d88a82cb2cee81088
+68df6b719fdd073d21ab097e1148e0d2d7e6277b5045e3df0a0f37c81e25f4ca
 ```
 
 Digest definition: sort repository-relative paths lexicographically; for every
@@ -90,7 +141,8 @@ generated project metadata; those are not implicitly certified by this hash.
 | --- | ---: | --- |
 | Historical `5dc4b8af` through `81f58731`, before explicit More-menu containment | 954 | `05b1f7245e2a6705d76bab31f02285d7d97da8bd5e64bd53e388b35f78a2ccde` |
 | Historical `ff5dccab` and `3715796e`, with the two presentation-only containment modifiers | 954 | `4aace69cf97cdbbe88136814e83d95ab6ddd8ddc42718712135c95a55768450b` |
-| Current `2e51c462` and `e6662670`, with compact chat guidance and explicit More-menu modality/escape | 954 | `c37d42edb159730c3216e0e9993faf676eebcbac718ae00d88a82cb2cee81088` |
+| Historical application source, unchanged from `2e51c462` through `98dff323` | 954 | `c37d42edb159730c3216e0e9993faf676eebcbac718ae00d88a82cb2cee81088` |
+| Current application source at `71af273d`, unchanged by test-only `1e1cbe933` | 954 | `68df6b719fdd073d21ab097e1148e0d2d7e6277b5045e3df0a0f37c81e25f4ca` |
 
 The earlier read-only Mac comparison matched the historical digest after
 accounting for the eight exact recorded compiler compatibility rewrites below.
@@ -108,11 +160,38 @@ nine replacement patterns matched once. That proof applies to `3715796e`.
 After the validation owner reconciled the new snapshot, a separate bounded
 read-only comparison at **2026-11-28T23:27:29.177768+00:00** verified Mac HEAD
 `e6662670505f0a5ba43b86d6240740989d12b3b5`. Both its committed source and all
-954 normalized working-tree Swift files matched the current `c37d42ed...`
+954 normalized working-tree Swift files matched the historical `c37d42ed...`
 digest above, with **zero source mismatches**. The app-source Git diff again
 contained exactly the eight recorded CI files, each complete file equaling
 its exact scripted transformation; all nine patterns matched once. The
 read-only comparison completed successfully and made no source or build changes.
+
+For the historical `70da23bc` continuation, source identity was carried forward by
+**explicit source equivalence**, not a second 954-file hash run. The local
+`git diff e6662670 70da23bc` is empty for all `vreader/` application files,
+`project.yml`, `vreader.xcodeproj/`, build scripts and workflows. Its only
+changes are the six documentation files and two reviewed UI-test files above.
+The Mac validation owner separately confirmed the same empty app/build-spec
+diff after reconciliation and byte-identical contents for all eight local CI
+rewrite files. Consequently the verified `c37d42ed...` application digest
+describes that Mac snapshot. It is not the digest of the later atomic correction.
+
+After the validation owner reconciled `71af273d`, the independent read-only
+comparison at **2026-11-29T00:02:49.144556+00:00** verified Mac HEAD and tree
+against the current publication above. Its committed source and all 954
+normalized working-tree Swift files both produced **`68df6b719fdd...`**, with
+**zero source mismatches**. Exactly the original eight CI files were locally
+modified; their complete contents matched all nine scripted transformations.
+`ZIPReader.swift` directly matched its published SHA-256
+`5a63e503d60cca07f1b6d7e48687cf2dd1a03be680e2ee80c5b1752ebc3070f9`.
+The atomic correction is not part of the normalization recipe and was not
+reversed or excluded. The bounded read-only command exited successfully in
+3.67 seconds; it changed no source, build state or simulator state.
+
+Published-source equality at the test-only `1e1cbe933` checkpoint is carried
+forward by its independently checked empty application diff from `71af273d`.
+The actual normalized Mac comparison remains attributed to `71af273d`; no
+second hash run is implied by this test-only mapping.
 
 Normalization reversed only those exact transformations **in memory** and did
 not restore files or change the build checkout. Only hashes and match results
@@ -141,20 +220,22 @@ print(digest.hexdigest())
 
 ## Protected source boundaries
 
-The direct diff against the baseline contains **155 application paths**:
-**154 presentation files** and **one explicitly approved DEBUG fixture file**,
-`vreader/App/TestSeeder.swift`.
+The direct diff against the baseline contains **156 application paths**:
+**154 presentation files**, **one explicitly approved DEBUG fixture file**,
+`vreader/App/TestSeeder.swift`, and **one production Services correctness
+exception**, `vreader/Services/EPUB/ZIPReader.swift`. The latter differs from
+the baseline by exactly the single atomic-write line documented below.
 
 | Boundary/check | Verified result |
 | --- | --- |
 | `vreader/Models/` | No changed files |
-| `vreader/Services/` in the published source | No changed files |
+| `vreader/Services/` in the published source | Exactly one changed file: `EPUB/ZIPReader.swift`, with the explicit one-line atomic publication correction; every other Services file is unchanged |
 | `vreader/ViewModels/` | No changed files |
 | Application bootstrap, storage identity and migration code | Unchanged; only `App/TestSeeder.swift` differs under `App/` |
 | AI production/semantic execution paths and other non-presentation feature code | No changed files |
 | Reader containers/engines, hosts, bridges, coordinators, routers, stores, mutators, notification/action helpers | No changed files matching the protected names; routing contracts below also compared byte for byte |
 | Android and shared contracts | No changes under `android/` or `contracts/` |
-| Unexpected files outside `Views/`, AI `UI/`, AI `Settings/`, and the documented DEBUG exception | None |
+| Unexpected files outside `Views/`, AI `UI/`, AI `Settings/`, and the two explicitly documented exceptions | None |
 | Application whitespace validation | `git diff --check BASELINE AUDITED_REVISION -- vreader` passed |
 
 This is a file/content boundary check, not an assertion that every view's
@@ -278,25 +359,146 @@ The separate `SearchViewReskinTests.clearDropsResults` correction replaces a
 fixed 50 ms sleep with the existing bounded `pollUntil` helper and retains
 all three original assertions.
 
+## Explicit production cache-publication exception
+
+Real EPUB validation exposed a first-open failure displaying **"The book
+could not be read."** The imported fixture and the final extracted container
+XML/OPF matched their expected bytes. An ordinary no-seed relaunch and reopen
+of the same file, modification time and cache subsequently reached readiness.
+This is diagnostic evidence; it is not a substitute for the final cold-open
+UI acceptance run.
+
+The independent source review found two separate `EPUBParser` instances on
+the initial-open path: the format reader and the eagerly built table of
+contents. They use the same persistent cache. Each instance checks whether a
+container/OPF file exists, while `ZIPReader.extractEntry` previously wrote
+directly to that destination. Per-instance actor isolation does not serialize
+different instances writing the same cache. The eager search preparation was
+ruled out as an initial parser: it prepares the store/service/view model and
+does not extract EPUB text at that stage. These parser, TOC, host and startup
+paths are byte-identical to the original baseline.
+
+The approved correctness change at `71af273d` is exactly:
+
+```diff
+-        try entryData.write(to: dest)
++        try entryData.write(to: dest, options: .atomic)
+```
+
+[Apple documents atomic writing](https://developer.apple.com/documentation/foundation/nsdata/writingoptions/atomic)
+as completing an auxiliary file before replacing the destination. This makes
+the completed entry available as one publication rather than exposing an
+in-progress write. Path validation, decompression, directory creation, return
+values, throwing behavior, cache keys, parser state and engine selection are
+unchanged. `extractAll` and `extractEntries` are unchanged. The fix is not
+claimed to make those separate bulk-write paths atomic or repair an already
+invalid cache. No prewarming, automatic retry, changed fixture bytes or relaxed
+UI assertions were used to hide the first-load failure.
+
+### Separate compile failure, observed RED and single-entry GREEN
+
+Two regressions were added to existing test files, with no new app hooks:
+
+- `ZIPReaderTests.extractingEntryDoesNotTearAnExistingRead` reads a known old
+  prefix, performs real `extractEntry` replacement, then reads the remaining
+  suffix through the original open handle. It requires a complete original
+  snapshot and separately verifies complete replacement bytes at the path.
+  This controls the interleaving without sleeps or scheduler-dependent stress.
+- `EPUBParserURLPrefixTests.concurrentColdOpenPreservesCompleteMetadataAndChapters`
+  starts eight independent parsers against a unique, initially absent cache.
+  Every parser must return the expected title, spine and both complete chapters.
+  All participants reach the barrier before throwing work; each parser closes
+  on success/error, and all children join before the unique cache is removed.
+
+| Evidence checkpoint | Observed result |
+| --- | --- |
+| Test-only `b2c7c51f` | Test-target compilation failed because throwing file reads were nested in `#require` without the required inner `try`; no runtime RED result is attributed to this attempt |
+| Test-only correction `98dff323` | Prefix/suffix reads were evaluated in local values before `#require`, preserving the exact interleaving and every assertion; the test target then compiled |
+| Actual non-atomic RED run at `98dff323` | **15 tests across two suites: 14 passed, one failed, zero skipped**; the deterministic ZIP test failed its no-torn-read assertion at line 179 (`observed == oldContent`, both 4,096 bytes) |
+| Eight-parser integration in that RED run | Passed in that execution; it is retained as integration coverage and is **not** described as the negative proof |
+| Atomic `71af273d` targeted GREEN | **28 tests across five suites passed, zero failed and zero skipped**; the same deterministic held-reader test passed after exactly the one-line `extractEntry` production change |
+| True cold-open 09 on `71af273d` | Zero matching cache directories before opening; the first open reached readiness without retry or error, and the independently reviewed screenshot shows readable chapter bodies and reader chrome |
+
+The first source-only test review did not catch the macro compilation issue;
+the Mac compiler result is authoritative and the failed attempt remains in
+the evidence. The ZIP regression test SHA-256 at `98dff323` and `71af273d` is
+`58106a81c73b9e54a9b24f3305b0b0b428a4c78c84e8fec3cfe5e6ad728752d9`.
+The eight-parser test file SHA-256 at those revisions is
+`61311756e401fe63734b54f9e11f442d8108f1ba5f0b9d4a31e2614dc45d8e7a`.
+
+The GREEN suite counts were ZIPReader 8, URLPrefix 7, NavTOC 4, CoverIntegration
+2 and PreExtractor 7. The validation owner retained the GREEN xcresult and
+`per-suite-summary.json`; see [VALIDATION.md](VALIDATION.md) for the exact
+artifact inventory.
+
+The separate cold-open evidence is retained under
+`final-validation/cold-epub-fixed-20261129-09`. It used an iPhone 17 Pro on
+iOS 27.2, build `24B8117`, with system appearance Dark and no root color-scheme
+override. `cold-cache-before-open.json` recorded `matching_cache_count: 0`.
+The first settle reached readiness at **2026-11-29T00:06:20Z**, with exit zero
+and no retry. The independently reviewed Paper-reader image shows Chapter
+One and Chapter Two bodies, all reader chrome, and black status text on Paper.
+`reader-paper-system-dark-cold.png` is 314,188 bytes, SHA-256
+`67c4da902401e9de5a356436318b158b4019d8752d7d4db7aff60cbb74e40418`.
+This proves the scoped first-open check, not the remaining full acceptance lanes.
+
+### Active importer-to-bulk-extractor finding: correction pending
+
+A subsequent source review identified a second real writer. `BookImporter`
+persists the new book and posts `.bookDidImport` before launching its detached
+`EPUBPreExtractor.preExtract` task. The library observer refreshes on that
+notification. `preExtract` calls `ZIPReader.extractAll`, whose writes remain
+in place at this checkpoint. An immediately opened imported book can therefore
+overlap that bulk writer even though `extractEntry` now publishes atomically.
+The earlier metadata extractor reads ZIP entries into memory; it does not
+pre-populate this sandbox cache. Importer and pre-extractor source are unchanged
+from the original baseline. This is an evidenced production call path, not a
+claim that the single-entry GREEN covers every writer.
+
+Test-only `1e1cbe933` retains the original held-reader assertions in a shared
+helper and adds `extractingAllDoesNotTearAnExistingRead`, which invokes real
+`extractAll` with the same controlled read/extract/read interleaving. The
+integration test now starts real `preExtract` as a ninth barrier participant
+alongside eight independent parsers. All original metadata, spine and complete
+chapter checks remain; the group also joins the pre-extractor before cache
+cleanup. Its existing sentinel check may legitimately make `preExtract` return
+early if a parser wins, so this integration is not guaranteed to exercise a bulk
+write on every run. The new held-reader bulk case supplies the deterministic
+negative-proof requirement.
+
+The reviewed ZIP test SHA-256 is
+`a21fbf0f8c10621556a691ec263f21b1393efea3a31e756585abb156cad443d0`;
+the amended parser test SHA-256 is
+`ab28a45b2af497a5ee27ae6f84bd883bd46674539c1955feda71e7101a5cb2fc`.
+The bulk RED run is compiling; no outcome or second atomic production edit is
+claimed yet. `extractEntries(matching:)` has no caller in the searched app/test
+Swift sources and remains unchanged. Full acceptance is held pending this
+separate regression and any evidenced correction.
+
 ## CI compatibility note: eight files, nine exact rewrites
 
 `scripts/ci-preview-compile-patches.py` describes the existing build-checkout
 compatibility transformations. Each original pattern matched the published
-source exactly once at `2e51c462`. The script itself is byte-identical to the
+source exactly once at `71af273d`. The script itself is byte-identical to the
 original baseline, with SHA-256
 `48b517af334314c1db4009fa90e0ce2bcc1ed2166e3343e0277200e3230ac95e`.
-The current Mac inspection at `e6662670` matched the complete transformed
+The direct Mac inspection at `e6662670` matched the complete transformed
 contents for all eight files, with **zero additional differences** inside those
-files, independently repeating the historical `3715796e` result. All subsequent
-presentation corrections are outside these eight files and matched their
-published bytes directly. The eight committed compatibility files and the
-script remain unchanged at the current revision.
+files, independently repeating the historical `3715796e` result. The later
+presentation corrections and ZIP atomic-write correction are outside these
+eight files. The eight committed compatibility files and the script remain
+unchanged at the current revision. The independent Mac comparison at
+`71af273d` again verified all eight complete transformed files, all nine
+patterns and every remaining application file against the published bytes.
 
 These rewrites move the same default dependency construction into the
 initializer/function body and apply the recorded main-actor annotations.
 They are reported as temporary build-checkout changes, rather than silently
-counted as unchanged source. The published Models/Services preservation claim
-above applies to the committed source before these recorded build rewrites.
+counted as unchanged source. The boundary table above describes committed
+source: Models are unchanged, and Services has exactly the one published ZIP
+correctness exception. The recorded build rewrites are additional temporary
+build-input differences and do not remove that committed correction from the
+audited source digest.
 
 | File | Replacement patterns | Verification |
 | --- | ---: | --- |
@@ -311,7 +513,9 @@ above applies to the committed source before these recorded build rewrites.
 
 Only three of these files are under `Services/`; all three match the
 recorded templates exactly. The other five are reader/settings integration
-files. No arbitrary service or engine changes are permitted by this exception.
+files. Those three temporary Services rewrites are distinct from the published
+`ZIPReader.swift` exception. No arbitrary service or engine changes are
+permitted or ignored by this normalization recipe.
 
 ## Limits and runtime status
 
@@ -330,12 +534,28 @@ These successful runs precede the two More-menu containment modifiers and do
 not establish post-fix UI acceptance. The later iPhone run reached the More
 menu and exposed the identifier-propagation failure described above. The
 containment correction restored those IDs; the following run identified the
-hittability issue described above. The current `2e51c462` modality/escape and
-compact-chat corrections are published, with local source checks complete.
-The current normalized Mac source comparison has passed. Actual runtime and
-visual acceptance remain separate pending gates; prior snapshot results do
-not establish their success.
+hittability issue described above. The `2e51c462` modality/escape and compact-chat
+corrections remain part of the current published source. The normalized Mac
+comparison at the later atomic revision `71af273d` has passed. Actual runtime
+and visual acceptance remain separate pending gates; prior snapshot results
+do not establish their success.
 
+Continuation 05 recorded two UI failures before the intended target checks:
+chrome was absent after a reveal-helper toggle following Display dismissal,
+and an annotations-content swipe left the native sheet open. The reviewed
+`70da23bc` test-navigation changes address those observations while preserving
+all prior assertions. Continuation 06 then showed intact top chrome and the
+explicit EPUB parsing error, without rendered book content. It is recorded
+as a document-load failure, **not** explained away as delayed footer readiness
+or helper timing. The subsequent same-file warm-reopen diagnostic and observed
+non-atomic RED regression are described above. The single-entry atomic GREEN
+and true cold first-open check have now passed at `71af273d`. The newly
+identified production bulk-writer path is under separate RED verification;
+it is not hidden by prewarming, retries or the earlier success.
+
+The regression selection now contains **40 unit suites**, retaining the
+original 38 and adding the ZIP and concurrent cold-open suites. Its complete
+post-fix run is pending and currently held for the bulk-writer regression.
 The other acceptance lanes cover 16 UI cases across iPhone/iPad, the seven
 existing fixture tests, four imported-file format checks, and the
 Release/exclusion result. **No all-green runtime claim is made by this source

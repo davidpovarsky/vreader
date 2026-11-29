@@ -9,8 +9,11 @@ profile-card fragmentation, unscaled sort label and duplicate AI-settings
 disclosure are visibly corrected. The later reader/chat set exposes one
 compact-layout issue in the empty-chat view, recorded below; it does not affect
 the visible conversation controls or the completed mock-answer path.
-One additional original screenshot from a later failing More-menu test was
-reviewed as diagnostic evidence, bringing the inspected inventory to seventeen.
+Five additional originals from later More-menu, Dark-theme and EPUB-load
+tests were reviewed as diagnostic evidence, bringing the inspected inventory
+to twenty-one. A further successful cold-open frame from the first cache-fix
+revision brings the inspected inventory to twenty-two; it is intermediate
+source-scoped proof while the separate bulk-writer correction is pending.
 This is a visual evidence record, not an overall build or functional acceptance
 claim. See [VALIDATION.md](VALIDATION.md) for execution results and
 [PRESERVATION_MATRIX.md](PRESERVATION_MATRIX.md) for capability preservation.
@@ -39,7 +42,7 @@ claim. See [VALIDATION.md](VALIDATION.md) for execution results and
   build includes the ff5dcc containment change. The screenshot was inspected
   after the test failed its strict row-hittability assertion; it is not a
   passing interaction result.
-- The current verification target is published revision
+- A later verification target was published revision
   [`e6662670505f0a5ba43b86d6240740989d12b3b5`](https://github.com/davidpovarsky/vreader/commit/e6662670505f0a5ba43b86d6240740989d12b3b5),
   run `completion-20261129-05`. The integration owner reports that its app
   source is unchanged from
@@ -47,9 +50,24 @@ claim. See [VALIDATION.md](VALIDATION.md) for execution results and
   it includes the compact empty-chat layout and More-menu modal/escape
   accessibility semantics. The test explicitly selects the existing Dark
   reader theme and now requires the exact More Book details identifier tap
-  followed by the actual `scrollViews["bookDetailsSheet"]` destination. New
-  actual-Dark/More/compact-chat captures are pending; earlier Paper screenshots
-  are not relabeled as Dark evidence.
+  followed by the actual `scrollViews["bookDetailsSheet"]` destination. Two
+  Dark-theme diagnostic captures from this run have been reviewed. Final
+  accepted actual-Dark/More/compact-chat views remain pending; earlier Paper
+  screenshots are not relabeled as Dark evidence.
+- A subsequent EPUB-load diagnostic uses published
+  `70da23bc5fc53ca133fde5fcf997c4fde9767fb2`, reported by the Mac owner as the
+  same application source as 2e51c462, on a fresh iPhone 17 Pro / iOS 27.2
+  simulator. Its reviewed error state and successful same-file reopen are
+  recorded separately under `epub-load-diagnostic-20261129-07`; they remain
+  diagnostic evidence.
+- Intermediate cold-open verification uses the separate application revision
+  [`71af273d15c761412a9cd964e92e989674256917`](https://github.com/davidpovarsky/vreader/commit/71af273d15c761412a9cd964e92e989674256917),
+  run `cold-epub-fixed-20261129-09`. Its mini-EPUB fixture was opened with a
+  verified absent cache, no retry, system Dark appearance and a Paper reader
+  theme, without the DEBUG root `--force-dark` override. The completed frame
+  was reviewed successfully. Full acceptance is held for the separately
+  identified bulk-cache writer correction; prior application-equivalence
+  statements do not extend to this cache-fix revision.
 - The build uses the repository's recorded eight CI compiler-compatibility
   patch groups. Build provenance and the retained patch diff belong to the
   validation record; this document does not treat an unbuilt source inspection
@@ -57,8 +75,11 @@ claim. See [VALIDATION.md](VALIDATION.md) for execution results and
 - Design reference: [DESIGN_CATALOG.md](DESIGN_CATALOG.md), based on Readr
   `acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef` and the documented VReader
   accessibility adaptations.
-- Screenshots were captured by `XCUIScreen.main.screenshot()`. Only named,
-  completed, fixture-generated PNG exports were copied. Each delivered file's
+- The XCTest group screenshots use `XCUIScreen.main.screenshot()` and were
+  exported from xcresult. The 07 diagnostic/reopen and 09 cold-open images are
+  full-screen `xcrun simctl io <owned-UDID> screenshot` captures, as confirmed
+  by the Mac validation owner. Only named, completed, fixture-generated
+  original PNGs were copied. Each delivered file's
   byte count and SHA-256 match the Mac export. No image generation, repainting,
   cropping, compositing or re-encoding was used.
 - Original PNGs are delivered in
@@ -75,6 +96,9 @@ claim. See [VALIDATION.md](VALIDATION.md) for execution results and
 | Same device/runtime | Real system accessibility-extra-extra-extra-large (AX5), light appearance, sync fixture enabled | Library toolbar/sort layout and Settings profile before scrolling |
 | Same device/runtime, later bd600f7a run | Standard text, paper reader theme, portrait | Actual EPUB render; Display; Search with keyboard; Annotations; empty chat at medium detent; deterministic mock answer with keyboard |
 | Same device/runtime, later 3715796e run, Xcode 27.0 | Standard text, paper reader theme, portrait | More-menu diagnostic from the failed strict-hittability case |
+| Same device/runtime, later e6662670 run | Standard text, actual Dark reader theme selected through Display, portrait | Selected Dark sheet and the later hidden-chrome failure state; chat not reached |
+| Fresh iPhone 17 Pro simulator, iOS 27.2 (24B8117), 70da23bc diagnostic | Portrait; paper reader chrome | EPUB error state followed by readable content after same-file reopen |
+| iPhone 17 Pro simulator, iOS 27.2 (24B8117), 71af273d intermediate | Portrait; system Dark, Paper reader theme; no forced root scheme; absent cache before first open | Readable cold EPUB render, full chrome and dark status-bar text on the light header |
 
 The Hebrew-locale captures establish **RTL layout and enlarged-text behavior**.
 Retained English labels appear where the application has no Hebrew translation.
@@ -135,6 +159,51 @@ filename changes no bytes. Stored/display dimensions are 1206 × 2622.
 | Original run-relative filename | Bytes | SHA-256 |
 | --- | ---: | --- |
 | `iphone-epub-final/screenshots/6F5FC1F1-2CD3-4CE1-9815-37CBFD1AEC21.png` | 754956 | `12f44585b1f302f26054a3597a31b14606bc932854647fb41070e93ed2f9f8f9` |
+
+### Dark-theme diagnostics — e6662670
+
+Both original attachments come from
+`completion-20261129-05/iphone-rerun/screenshots/`, store/display a
+1206 × 2622 raster with Orientation 1, and remain diagnostic evidence outside
+the accepted gallery. The descriptive delivery filenames preserve every byte.
+
+| Original attachment | Delivery filename | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `F1D4048A-09C0-4F03-ABA2-3BC95A6323B0.png` | `iphone-dark-selected-05-diagnostic.png` | 331477 | `47febd0419f30a3bc5fbfbe59b807d35053a69318eb4c3f0bf72cd1971469e5e` |
+| `FB611EA7-1A75-45C3-9E3A-5C08D35BE7BC.png` | `iphone-dark-after-failure-05-diagnostic.png` | 252289 | `19566fcd9127f55a99990764a694675ed330e0c65546fa227c56ac8dc8b1cfe1` |
+
+### EPUB-load diagnostic — 70da23bc
+
+The original `epub-load-diagnostic-20261129-07/reader-diagnostic.png` is
+delivered as `iphone-epub-load-07-diagnostic.png`, with unchanged bytes,
+1206 × 2622 stored/display dimensions and Orientation 1. It is excluded from
+the accepted gallery.
+
+| Bytes | SHA-256 |
+| ---: | --- |
+| 100972 | `c07eb2496060caa4e681f05ffad84eae07ec448569b7e4d515319ee4c80698f6` |
+
+The subsequent original `same-file-reopen/reader-reopen.png` from that same
+diagnostic run is delivered as `iphone-epub-reopen-07-diagnostic.png`.
+Stored/display dimensions are 1206 × 2622, Orientation 1. It confirms the
+observed recovery and remains outside the accepted gallery.
+
+| Bytes | SHA-256 |
+| ---: | --- |
+| 314677 | `2a98c66e21a60b57b31c2b7a10f4f08437c7e634d49d26ba372dab93c3432c4a` |
+
+### Cold-open intermediate proof — 71af273d
+
+The original
+`cold-epub-fixed-20261129-09/reader-paper-system-dark-cold.png` is delivered
+as `iphone-cold-epub-paper-system-dark-09.png`, with unchanged bytes,
+1206 × 2622 stored/display dimensions and Orientation 1. This is successful
+source-scoped evidence, held separately from the final accepted gallery while
+the bulk-writer fix and final acceptance run are pending.
+
+| Bytes | SHA-256 |
+| ---: | --- |
+| 314188 | `67c4da902401e9de5a356436318b158b4019d8752d7d4db7aff60cbb74e40418` |
 
 ## Findings against the catalog
 
@@ -229,6 +298,69 @@ Scroll/Paged control remain visible and differentiated. Additional form
 content continues below the sheet's scroll viewport. The Search sheet keeps
 its field, Cancel action and explanatory copy clear above the native keyboard;
 the captured frame is the search entry state, not a result-list proof.
+
+### Actual Dark selection and hidden-chrome diagnostic
+
+The later selected-theme frame visibly confirms **Dark** through its selected
+border in Display. The sheet adopts the warm dark surface and light ink;
+Done, all five themes, Custom Background and Scroll/Paged remain legible. The
+reader's top chrome is visible behind the sheet with expected modal dimming.
+
+The after-failure frame shows an intact immersive document with **both reader
+chrome bars and the status bar hidden**. There is no partially clipped toolbar
+or displaced AI button. This establishes a hidden-chrome state at capture
+time; the image alone does not prove which action caused it. The Mac owner
+reported a failure waiting for `readerAIButton`, and the integration owner is
+investigating whether the test's center tap hid chrome after a transient
+accessibility miss. The chat sheet was never reached in this case, so these
+frames do not verify the compact empty-chat correction or Dark chat styling.
+
+### EPUB-load error diagnostic
+
+The later diagnostic visibly displays **“The book could not be read.”**
+beneath an outlined warning triangle on a black content area. The warm-paper
+top chrome still shows Back, the fixture title, Search, Bookmark and More;
+there is no document text, loading spinner or bottom reader bar. This is a
+rendered error state, not a blank capture or proof that the document loaded.
+The image does not establish the underlying cause.
+
+The later same-file reopen screenshot visibly contains Chapter One with
+three readable paragraphs, drop-cap/italic/strong styling, and the Chapter Two
+heading and paragraph. Top and bottom reader chrome and the progress control
+are present; the error triangle/message are absent. This independently
+confirms rendered document content after reopening. The Mac owner reports
+that the imported archive bytes and nanosecond modification time were
+unchanged, with no reseed, reset, harness cache write or source change. Those
+execution facts are separate from what the image proves; one successful
+reopen does not establish reliable first-open behavior.
+
+Both diagnostic frames also show white status-bar text on the light paper
+header, with low visual contrast. The document and reader-control labels in
+the reopen frame remain readable. This observed system-status appearance
+detail was reported to the integration owner without changing app code.
+Functional diagnosis belongs in the validation record, and both frames
+remain excluded from the accepted gallery.
+
+### First cold-open render and unforced Paper status bar
+
+The 71af273d cold-open frame visibly shows readable Chapter One paragraphs,
+drop-cap/italic/strong styling, Chapter Two content, the complete top toolbar,
+progress control and all four bottom actions. No error or loading state is
+visible. The Mac owner separately records that the cache was absent
+immediately before this first open, no retry occurred, settle had no error
+and the driver exited successfully. The PNG confirms actual rendering within
+that execution context; it does not replace the pending full acceptance run.
+
+The time and Wi-Fi status are now **black on the light Paper header**, with
+clear visual contrast, while the operating system remains in Dark
+appearance. No `--force-dark` root override was supplied. This distinguishes
+the earlier low-contrast diagnostic from ordinary theme-driven appearance:
+the earlier diagnostic retained that DEBUG-only root override, whereas the
+reader requests `.light` for Paper. Read-only comparison also found
+`VReaderApp.swift`, `ReaderContainerView.swift` and
+`ReaderThemeV2+ColorScheme.swift` byte-identical to the original baseline;
+Release does not apply `TestLaunchModifier`. No production status-bar change
+was made to obtain this successful frame.
 
 ### Annotations and its preserved dismissal contract
 

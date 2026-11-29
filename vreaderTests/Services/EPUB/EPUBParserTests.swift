@@ -192,7 +192,7 @@ private enum EPUBTemplate {
 @Suite("EPUBParser - URL Prefix Consistency")
 struct EPUBParserURLPrefixTests {
 
-    @Test("Independent parsers can open the same cold EPUB cache concurrently")
+    @Test("Independent parsers can open a cold EPUB cache alongside import pre-extraction")
     func concurrentColdOpenPreservesCompleteMetadataAndChapters() async throws {
         let hrefs = ["chapter1.xhtml", "chapter2.xhtml"]
         let chapters = [
@@ -213,8 +213,12 @@ struct EPUBParserURLPrefixTests {
         defer { try? FileManager.default.removeItem(at: cacheURL) }
 
         let participants = 8
-        let start = EPUBColdOpenBarrier(participants: participants)
+        let start = EPUBColdOpenBarrier(participants: participants + 1)
         try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask {
+                await start.wait()
+                await EPUBPreExtractor.preExtract(epubURL: epubURL)
+            }
             for _ in 0..<participants {
                 group.addTask {
                     let parser = EPUBParser()

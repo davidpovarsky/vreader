@@ -148,6 +148,21 @@ struct ZIPReaderTests {
 
     @Test("Extracting an entry preserves a reader's complete open-file snapshot")
     func extractingEntryDoesNotTearAnExistingRead() async throws {
+        try await Self.verifyCompleteReadDuringExtraction { reader, directory in
+            _ = try await reader.extractEntry(path: "META-INF/container.xml", to: directory)
+        }
+    }
+
+    @Test("Bulk extraction preserves a reader's complete open-file snapshot")
+    func extractingAllDoesNotTearAnExistingRead() async throws {
+        try await Self.verifyCompleteReadDuringExtraction { reader, directory in
+            try await reader.extractAll(to: directory)
+        }
+    }
+
+    private static func verifyCompleteReadDuringExtraction(
+        _ extract: @Sendable (ZIPReader, URL) async throws -> Void
+    ) async throws {
         let oldContent = Data(repeating: 0x41, count: 4_096)
         let replacement = Data(repeating: 0x42, count: 4_096)
         let entryPath = "META-INF/container.xml"
@@ -169,10 +184,10 @@ struct ZIPReaderTests {
         var observed = try #require(prefix)
         #expect(observed == oldContent.prefix(2_048))
 
-        // Control the overlap: a second parser publishes the entry while the
-        // first reader is partway through it. No scheduling delay is needed.
+        // Control the overlap: another parser or the import pre-extractor
+        // publishes while a reader is partway through the existing file.
         let zip = try ZIPReader(fileURL: zipURL)
-        _ = try await zip.extractEntry(path: entryPath, to: destination)
+        try await extract(zip, destination)
         let suffix = try openReader.readToEnd()
         observed.append(try #require(suffix))
 

@@ -346,3 +346,294 @@ final class ReadrInterfaceFormatTests: XCTestCase {
         readrCapture(app, "format-\(format)-back-in-library")
     }
 }
+
+/// Genuine iPad window resizing keeps the same app, book, and library session.
+/// This supplements the full-screen matrix without modifying its test cases.
+@MainActor
+final class ReadrInterfaceWindowTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    @MainActor
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    @MainActor
+    override func tearDown() async throws {
+        if let app, app.state == .runningForeground {
+            readrCapture(app, "window-end")
+            app.terminate()
+        }
+        XCUIDevice.shared.orientation = .portrait
+        app = nil
+    }
+
+    func testNativeNarrowWindowRetainsLibraryReaderSettingsAndState() async throws {
+        // This is the only launch/reseed. Every subsequent action uses this session.
+        app = readrLaunch(seed: .epubFixture)
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
+        let portraitSize = app.windows.firstMatch.frame.size
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.windows.firstMatch.wait(
+            for: \.frame.size,
+            toEqual: CGSize(width: portraitSize.height, height: portraitSize.width),
+            timeout: 8
+        ))
+        let wideFrame = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(wideFrame.width, 900)
+        XCTAssertTrue(app.buttons["readrSidebarLibrary"].waitForHittable(timeout: 8))
+        readrAssertToolbarControls(in: app)
+
+        let sidebarAI = try sidebarFooter("AI Chat")
+        readrAssertInsideWindow(sidebarAI, app: app)
+        sidebarAI.tap()
+        let aiDone = app.buttons.matching(identifier: "aiChatDoneButton")
+        XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(aiDone.count, 1)
+        var input = app.textViews.firstMatch
+        if !input.waitForExistence(timeout: 5) { input = app.textFields.firstMatch }
+        XCTAssertTrue(input.waitForHittable(timeout: 8))
+        readrCapture(app, "window-wide-sidebar-ai")
+        aiDone.firstMatch.tap()
+        XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
+        XCTAssertTrue(app.buttons["readrSidebarLibrary"].waitForHittable(timeout: 5))
+
+        let sidebarSettings = try sidebarFooter("Settings")
+        readrAssertInsideWindow(sidebarSettings, app: app)
+        sidebarSettings.tap()
+        XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
+        readrAssertInsideWindow(app.buttons["settingsProfileStatsButton"], app: app)
+        readrCapture(app, "window-wide-sidebar-settings")
+        readrSettingsDoneButton(in: app).tap()
+        XCTAssertTrue(app.otherElements["settingsView"].waitForDisappearance(timeout: 5))
+
+        // Retain a nondefault sort and list mode across both window transitions.
+        readrTap("viewModeToggle", in: app)
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookRow_'"))
+        XCTAssertTrue(rows.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(rows.count, 1)
+        let bookIdentifier = rows.firstMatch.identifier
+        readrTap("sortPicker", in: app)
+        XCTAssertTrue(app.buttons["Date Added"].waitForHittable(timeout: 5))
+        app.buttons["Date Added"].tap()
+        assertLibraryState(bookIdentifier)
+        recordWindow("wide-before-resize")
+        readrCapture(app, "window-wide-before-resize")
+
+        let resize = nativeResizeGrabber()
+        XCTAssertEqual(resize.label, "Resize vreader")
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        let start = origin.withOffset(CGVector(dx: wideFrame.width - 10, dy: wideFrame.height - 10))
+        let end = origin.withOffset(CGVector(dx: 520, dy: wideFrame.height - 30))
+        // Both endpoints use the observed landscape app-window coordinate basis.
+        // The SpringBoard grabber's rotated raw frame is not used as a screen point.
+        start.press(forDuration: 0.2, thenDragTo: end)
+        let narrowed = await waitUntil {
+            self.app.windows.firstMatch.frame.width < 900
+                && self.app.windows.firstMatch.frame.width < wideFrame.width - 100
+        }
+        recordWindow("after-native-narrow-drag")
+        readrCapture(app, "window-after-native-narrow-drag")
+        XCTAssertTrue(narrowed, "A real app-window width change must occur; host zoom is insufficient")
+        XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
+        XCTAssertFalse(app.buttons["readrSidebarLibrary"].exists)
+        readrAssertToolbarControls(in: app)
+        readrAssertInsideWindow(app.buttons["homeSourceMenu"], app: app)
+        readrAssertInsideWindow(app.buttons["sortPicker"], app: app)
+        assertLibraryState(bookIdentifier)
+        readrTap("homeSourceMenu", in: app)
+        XCTAssertTrue(app.buttons["HebrewBooks"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Library"].waitForHittable(timeout: 5))
+        app.buttons["Library"].tap()
+        assertLibraryState(bookIdentifier)
+        readrCapture(app, "window-narrow-library")
+
+        // readrOpenBook only taps this existing book; it never launches or reseeds.
+        readrOpenBook(in: app)
+        readrRevealChrome(in: app)
+        for id in ["readerBackButton", "readerSearchButton", "readerBookmarkButton",
+                   "readerMoreButton", "readerContentsButton", "readerNotesButton",
+                   "readerDisplayButton", "readerAIButton"] {
+            readrAssertInsideWindow(app.buttons[id], app: app)
+        }
+        let reader = app.webViews["epubReaderContainer"]
+        XCTAssertTrue(reader.waitForHittable(timeout: 8))
+        readrCapture(app, "window-narrow-reader")
+        readrTap("readerMoreButton", in: app)
+        let more = app.alerts.matching(identifier: "readerMorePopover")
+        XCTAssertTrue(more.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(more.count, 1)
+        XCTAssertTrue(reader.wait(for: \.isHittable, toEqual: false, timeout: 5))
+        for id in ["readerMoreReadAloud", "readerMoreAutoTurn", "readerMoreBilingual",
+                   "readerMoreBookDetails", "readerMoreShareBook", "readerMoreExportAnnotations"] {
+            let matches = app.buttons.matching(identifier: id)
+            XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 5), id)
+            XCTAssertEqual(matches.count, 1, id)
+            readrAssertInsideWindow(matches.firstMatch, app: app)
+        }
+        readrCapture(app, "window-narrow-more")
+        readrTap("readerMoreBookDetails", in: app)
+        XCTAssertTrue(app.scrollViews["bookDetailsSheet"].waitForExistence(timeout: 8))
+        readrCapture(app, "window-narrow-book-details")
+        readrDismissSheetUsingGrabber(in: app)
+        XCTAssertTrue(app.scrollViews["bookDetailsSheet"].waitForDisappearance(timeout: 5))
+        readrRevealChrome(in: app)
+        XCTAssertTrue(reader.waitForHittable(timeout: 8))
+        readrTap("readerDisplayButton", in: app)
+        let display = app.otherElements["readerSettingsPanel"]
+        XCTAssertTrue(display.waitForExistence(timeout: 5))
+        readrAssertInsideWindow(app.buttons["sheetCloseButton"], app: app)
+        readrCapture(app, "window-narrow-display")
+        readrTap("sheetCloseButton", in: app)
+        XCTAssertTrue(display.waitForDisappearance(timeout: 5))
+        readrRevealChrome(in: app)
+        readrTap("readerBackButton", in: app)
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 8))
+        assertLibraryState(bookIdentifier)
+
+        readrTap("settingsToolbarButton", in: app)
+        XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
+        readrAssertInsideWindow(app.buttons["settingsProfileStatsButton"], app: app)
+        readrAssertInsideWindow(readrSettingsDoneButton(in: app), app: app)
+        readrCapture(app, "window-narrow-settings")
+        readrScrollTo("settingsReplacementRules", in: app).tap()
+        let navigation = app.navigationBars["Replacement Rules"]
+        XCTAssertTrue(navigation.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["replacementRulesAddButton"].waitForHittable(timeout: 5))
+        readrCapture(app, "window-narrow-replacement-rules")
+        let back = navigation.buttons.matching(
+            NSPredicate(format: "label == 'Back' OR label == 'Settings'")
+        )
+        XCTAssertTrue(back.firstMatch.waitForHittable(timeout: 5))
+        XCTAssertEqual(back.count, 1)
+        back.firstMatch.tap()
+        readrSettingsDoneButton(in: app).tap()
+        XCTAssertTrue(app.otherElements["settingsView"].waitForDisappearance(timeout: 5))
+        assertLibraryState(bookIdentifier)
+
+        _ = nativeResizeGrabber()
+        let narrowWindow = app.windows.firstMatch
+        let narrowFrame = narrowWindow.frame
+        let narrowOrigin = narrowWindow.coordinate(withNormalizedOffset: .zero)
+        let widenStart = narrowOrigin.withOffset(CGVector(
+            dx: narrowFrame.width - 10, dy: narrowFrame.height - 10
+        ))
+        let widenEnd = narrowOrigin.withOffset(CGVector(
+            dx: wideFrame.maxX - 10 - narrowFrame.minX,
+            dy: wideFrame.maxY - 10 - narrowFrame.minY
+        ))
+        widenStart.press(forDuration: 0.2, thenDragTo: widenEnd)
+        let widened = await waitUntil { self.app.windows.firstMatch.frame.width >= 900 }
+        recordWindow("after-native-widen-drag")
+        readrCapture(app, "window-after-native-widen-drag")
+        XCTAssertTrue(widened)
+        XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
+        XCTAssertTrue(app.buttons["readrSidebarLibrary"].waitForHittable(timeout: 8))
+        readrAssertToolbarControls(in: app)
+        assertLibraryState(bookIdentifier)
+        readrAssertInsideWindow(try sidebarFooter("AI Chat"), app: app)
+        readrAssertInsideWindow(try sidebarFooter("Settings"), app: app)
+        readrCapture(app, "window-wide-restored-state")
+
+        // Observe the reported wide-reader restoration without changing its position.
+        readrOpenBook(in: app)
+        readrRevealChrome(in: app)
+        readrCapture(app, "window-wide-reader-visible")
+        let wideReader = app.webViews["epubReaderContainer"]
+        wideReader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["readerBackButton"].waitForDisappearance(timeout: 5))
+        readrCapture(app, "window-wide-reader-hidden")
+        let restoreStarted = Date()
+        wideReader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["readerBackButton"].waitForExistence(timeout: 5))
+        for (index, targetDelay) in [0.0, 1.0, 3.0].enumerated() {
+            let remaining = targetDelay - Date().timeIntervalSince(restoreStarted)
+            if remaining > 0 { try await Task.sleep(for: .seconds(remaining)) }
+            recordRestoredChrome("sample-\(index)", since: restoreStarted)
+            readrCapture(app, "window-wide-reader-restored-sample-\(index)")
+        }
+        readrRevealChrome(in: app)
+    }
+
+    private func sidebarFooter(_ title: String) throws -> XCUIElement {
+        let library = app.buttons["readrSidebarLibrary"]
+        XCTAssertTrue(library.waitForHittable(timeout: 8))
+        let column = library.frame
+        let matches = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title))
+            .allElementsBoundByIndex.filter {
+                $0.frame.minX >= column.minX - 1 && $0.frame.maxX <= column.maxX + 1
+            }
+        XCTAssertEqual(matches.count, 1, "One labeled footer action must occupy the sidebar column")
+        let button = try XCTUnwrap(matches.first)
+        XCTAssertTrue(button.isEnabled)
+        XCTAssertTrue(button.waitForHittable(timeout: 5))
+        return button
+    }
+
+    private func nativeResizeGrabber() -> XCUIElement {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let matches = springboard.otherElements.matching(identifier: "resize-grabber")
+        XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(matches.count, 1)
+        XCTAssertTrue(matches.firstMatch.isEnabled)
+        return matches.firstMatch
+    }
+
+    private func assertLibraryState(_ bookIdentifier: String) {
+        XCTAssertTrue(app.buttons[bookIdentifier].waitForHittable(timeout: 8))
+        XCTAssertEqual(app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'bookRow_'")
+        ).count, 1, "List mode and the same real fixture must survive resizing")
+        XCTAssertEqual(app.buttons["sortPicker"].label, "Sort books")
+        readrTap("sortPicker", in: app)
+        let selectedSort = app.buttons["Date Added"]
+        XCTAssertTrue(selectedSort.waitForHittable(timeout: 5))
+        XCTAssertTrue(selectedSort.isSelected,
+                      "The native Picker must retain Date Added before this dismissal tap")
+        selectedSort.tap()
+        XCTAssertEqual(app.buttons["homeSourceMenu"].value as? String, "Library")
+    }
+
+    private func recordWindow(_ label: String) {
+        let attachment = XCTAttachment(string:
+            "orientation=\(XCUIDevice.shared.orientation.rawValue)\n"
+                + "window=\(app.windows.firstMatch.frame)\n"
+                + "appState=\(app.state.rawValue)\n"
+        )
+        attachment.name = "native-window-" + label
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func recordRestoredChrome(_ label: String, since started: Date) {
+        var lines = ["elapsedSeconds=\(Date().timeIntervalSince(started))"]
+        for id in ["readerBackButton", "readerSearchButton", "readerBookmarkButton", "readerMoreButton"] {
+            let element = app.buttons[id]
+            lines.append("\(id)=\(element.exists ? String(describing: element.frame) : "absent")")
+        }
+        for statusBar in app.descendants(matching: .statusBar).allElementsBoundByIndex {
+            lines.append("statusBar=\(statusBar.frame)")
+        }
+        let headings = app.webViews["epubReaderContainer"].staticTexts.matching(
+            NSPredicate(format: "label == 'CHAPTER ONE' OR label == 'Chapter One'")
+        ).allElementsBoundByIndex
+        for heading in headings { lines.append("\(heading.label)=\(heading.frame)") }
+        let attachment = XCTAttachment(string: lines.joined(separator: "\n"))
+        attachment.name = "restored-chrome-geometry-" + label
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func waitUntil(
+        timeout: TimeInterval = 8, _ condition: @MainActor () -> Bool
+    ) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return condition()
+    }
+}

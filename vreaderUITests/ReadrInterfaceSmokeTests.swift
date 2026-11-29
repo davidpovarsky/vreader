@@ -477,7 +477,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
 
     func testNativeNarrowWindowRetainsLibraryReaderSettingsAndState() async throws {
         // This is the only launch/reseed. Every subsequent action uses this session.
-        app = readrLaunch(seed: .epubFixture)
+        app = readrLaunch(seed: .epubFixture, mockAI: true)
         XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
         let portraitSize = app.windows.firstMatch.frame.size
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -821,6 +821,106 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrAssertNativeControl(try sidebarFooter("AI Chat"), app: app)
         readrAssertNativeControl(try sidebarFooter("Settings"), app: app)
         readrCapture(app, "window-wide-restored-after-minimum")
+
+        // Keep this same reader and AI presentation alive through real window changes.
+        // Never submit, reopen, reselect Chat, or retype after the resize.
+        readrOpenBook(in: app)
+        readrRevealChrome(in: app)
+        readrTap("readerAIButton", in: app)
+        _ = readrPresentationPanel("aiReaderPanel", in: app)
+        let modePickers = app.segmentedControls.matching(identifier: "aiReaderTabPicker")
+        XCTAssertTrue(modePickers.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(modePickers.count, 1)
+        let chatModes = modePickers.firstMatch.buttons.matching(NSPredicate(format: "label == 'Chat'"))
+        XCTAssertTrue(chatModes.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(chatModes.count, 1)
+        chatModes.firstMatch.tap()
+        let draft = "Unsent draft retained across native iPad window resizing"
+        let draftInputs = app.descendants(matching: .any).matching(identifier: "chatInputField")
+        XCTAssertTrue(draftInputs.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(draftInputs.count, 1)
+        draftInputs.firstMatch.tap()
+        draftInputs.firstMatch.typeText(draft)
+        readrTap("chatKeyboardDoneButton", in: app)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForDisappearance(timeout: 5))
+        assertReaderChatDraft(draft, embeddedHeader: true)
+        recordWindow("ai-draft-wide-before-resize")
+        readrCapture(app, "window-ai-draft-wide-before-resize")
+
+        _ = nativeResizeGrabber()
+        let inspectorWindow = app.windows.firstMatch
+        let inspectorWideFrame = inspectorWindow.frame
+        XCTAssertGreaterThanOrEqual(inspectorWideFrame.width, 900)
+        let inspectorOrigin = inspectorWindow.coordinate(withNormalizedOffset: .zero)
+        let inspectorNarrowStart = inspectorOrigin.withOffset(CGVector(
+            dx: inspectorWideFrame.width - 10, dy: inspectorWideFrame.height - 10
+        ))
+        let inspectorNarrowEnd = inspectorOrigin.withOffset(CGVector(
+            dx: inspectorWideFrame.width / 2 + 320 / 2 - 10,
+            dy: inspectorWideFrame.height - 30
+        ))
+        inspectorNarrowStart.press(forDuration: 0.2, thenDragTo: inspectorNarrowEnd)
+        let inspectorNarrowed = await waitUntil {
+            self.app.windows.firstMatch.frame.width > 0
+                && self.app.windows.firstMatch.frame.width < 500
+        }
+        recordWindow("ai-draft-after-native-minimum-drag")
+        readrCapture(app, "window-ai-draft-after-native-minimum-drag")
+        XCTAssertTrue(inspectorNarrowed, "The open AI inspector must cross into the actual compact window presentation")
+        XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
+        assertReaderChatDraft(draft, embeddedHeader: false)
+
+        _ = nativeResizeGrabber()
+        let inspectorNarrowWindow = app.windows.firstMatch
+        let inspectorNarrowFrame = inspectorNarrowWindow.frame
+        let inspectorRestoreOrigin = inspectorNarrowWindow.coordinate(withNormalizedOffset: .zero)
+        let inspectorRestoreStart = inspectorRestoreOrigin.withOffset(CGVector(
+            dx: inspectorNarrowFrame.width - 10, dy: inspectorNarrowFrame.height - 10
+        ))
+        let inspectorRestoreEnd = inspectorRestoreOrigin.withOffset(CGVector(
+            dx: inspectorWideFrame.maxX - 10 - inspectorNarrowFrame.minX,
+            dy: inspectorWideFrame.maxY - 10 - inspectorNarrowFrame.minY
+        ))
+        inspectorRestoreStart.press(forDuration: 0.2, thenDragTo: inspectorRestoreEnd)
+        let inspectorWidened = await waitUntil { self.app.windows.firstMatch.frame.width >= 900 }
+        recordWindow("ai-draft-after-native-widen-drag")
+        readrCapture(app, "window-ai-draft-after-native-widen-drag")
+        XCTAssertTrue(inspectorWidened)
+        XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
+        assertReaderChatDraft(draft, embeddedHeader: true)
+        readrTap("aiPanelDoneButton", in: app)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "aiReaderPanel")
+            .firstMatch.waitForDisappearance(timeout: 5))
+        readrRevealChrome(in: app)
+        readrTap("readerBackButton", in: app)
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 8))
+        assertLibraryState(bookIdentifier)
+    }
+
+    private func assertReaderChatDraft(_ draft: String, embeddedHeader: Bool) {
+        _ = readrPresentationPanel("readrReaderInspector", in: app)
+        _ = readrPresentationPanel("aiReaderPanel", in: app)
+        let headers = app.descendants(matching: .any).matching(identifier: "readrAIInspectorHeader")
+        if embeddedHeader {
+            XCTAssertTrue(headers.firstMatch.waitForExistence(timeout: 8))
+            XCTAssertEqual(headers.count, 1)
+        } else {
+            XCTAssertTrue(headers.firstMatch.waitForDisappearance(timeout: 8))
+            XCTAssertEqual(headers.count, 0)
+        }
+        let modes = app.segmentedControls.matching(identifier: "aiReaderTabPicker")
+        XCTAssertTrue(modes.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(modes.count, 1)
+        let chat = modes.firstMatch.buttons.matching(NSPredicate(format: "label == 'Chat'"))
+        XCTAssertTrue(chat.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(chat.count, 1)
+        XCTAssertTrue(chat.firstMatch.isSelected, "Resizing must retain the selected Chat mode")
+        let inputs = app.descendants(matching: .any).matching(identifier: "chatInputField")
+        XCTAssertTrue(inputs.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(inputs.count, 1)
+        readrAssertNativeControl(inputs.firstMatch, app: app)
+        XCTAssertEqual(inputs.firstMatch.value as? String, draft,
+                       "The original unsent draft must survive without retyping or submission")
     }
 
     private func assertNativeSheetControl(

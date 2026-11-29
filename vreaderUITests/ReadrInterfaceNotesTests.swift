@@ -94,7 +94,14 @@ final class ReadrInterfaceNotesTests: XCTestCase {
 
         // The standalone fixture points at chapter two; the native reader's
         // current-spine metric is a second witness beyond a text-node match.
-        standalone.staticTexts[editedStandalone].tap()
+        let annotationUUID = String(ids.standalone.dropFirst("standaloneNoteCard-".count))
+        XCTAssertNotNil(UUID(uuidString: annotationUUID))
+        let showInBook = app.buttons.matching(identifier: "standaloneNoteShowInBook-" + annotationUUID)
+        XCTAssertTrue(showInBook.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(showInBook.count, 1)
+        readrAssertNativeControl(showInBook.firstMatch, app: app)
+        readrAssertInsideWindow(showInBook.firstMatch, app: app)
+        showInBook.firstMatch.tap()
         XCTAssertTrue(app.buttons["readerBackButton"].waitForHittable(timeout: 25))
         readrRevealChrome(in: app)
         let reachedChapter = await readrWaitUntil(timeout: 25) {

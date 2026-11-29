@@ -7,6 +7,17 @@ implemented Marginalia design. It keeps VReader's reading engines, library,
 storage, AI tools, semantic search, OCR, MCP, translation, speech, sources,
 permissions and backup paths.
 
+## Verification checkpoint
+
+At 2026-11-29T01:26Z, the current app/test revision `666ee77b` passed all
+**511 selected acceptance tests**: 484 unit regressions across 40 suites,
+seven fixture cases, 16 iPhone/iPad UI cases and four real-file format cases.
+There were zero failures or skips in that matrix. The full unsigned arm64
+Release build is running. Genuine iPad window resizing, the final visual
+review and inspected artifact delivery remain open; this checkpoint is not
+a claim of completed Release or physical-device installation. See the
+[validation record](VALIDATION.md) for exact evidence and scope.
+
 ## Design and preservation
 
 - [Design catalog](DESIGN_CATALOG.md): source-backed colors, typography,

@@ -9,47 +9,65 @@ Complete-interface snapshot tree: `67fe29b40667a37e2f5853db68d4d55eebf82f54`.
 ## Current acceptance record
 
 The complete interface, presentation corrections, dependency lock and generated
-Xcode project are published on `chatgpt/readr-interface`. The current app/test
-revision is `666ee77be0bace35842e2fb3e0b9e62f3d4eefde`, tree
+Xcode project are published on `chatgpt/readr-interface`. The app/test revision
+for the complete final15 test matrix is
+`666ee77be0bace35842e2fb3e0b9e62f3d4eefde`, tree
 `b395b5a38174330004623d244f2ee5d0ef85162f`. Its app-fix parent
 `0b10515f7c201c3f83043b734ca7acb0da5487df` adds exactly one accessibility
-modifier to the existing reader-content Group while More is visible.
-The exact candidate passed focused diagnostic14b. The following test-only
-commit preserves every existing assertion and adds durable restoration checks.
+modifier to the existing reader-content Group while More is visible. The
+test-only child preserves every original assertion and adds durable restoration
+checks. Later documentation commits do not change these application/test bytes.
 
-Full acceptance `completion-20261129-15` started at 2026-11-29T00:59:04Z.
-Its complete Debug build passed. The fresh EPUB case and actual-Dark chat
-case have each passed 1/1 with zero failures/skips: **both dedicated reader-case bundles are complete**. The four standard library/settings cases are running; the
-remaining trait, unit, fixture, iPad, format and Release gates remain pending.
-No historical UI pass is carried into this final lane.
+**Checkpoint: 2026-11-29T01:26Z.** All tests in
+`completion-20261129-15` have passed: **511 executed cases, zero failures and
+zero skips**. This comprises 484 cases in the selected 40-suite unit regression
+gate, seven fixture cases, eight iPhone interface cases, eight iPad interface
+cases, and four real-file format cases. This is the selected acceptance matrix,
+not the repository's entire test inventory. The full unsigned arm64 Release
+build is now running. No historical UI pass is carried into these totals.
 
-The earlier e9cd2441 app contains both atomic EPUB cache-write corrections.
-Those passed separate deterministic RED/GREEN checks, a 29/29 focused run and
-genuine absent-cache cold-open11 without retry. Those ZIP bytes are unchanged
-in the current app. Complete acceptance and the final IPA remain pending.
+Final acceptance is still open for the Release/exclusion/IPA gates, completed
+visual review, and a focused genuine iPad window-resize supplement. The eight
+iPad cases cover full-screen portrait/landscape, Hebrew/XXXL and system AX5;
+they do not themselves establish Split View or Stage Manager behavior.
+The supplemental check must measure an actual app-window width change in the
+same orientation/session, exercise the collapsed layout, and restore the wide
+sidebar. Simulator canvas zoom or an injected size-class override is not
+equivalent evidence.
 
 | Gate | Observed result | Evidence and scope |
 | --- | --- | --- |
 | Complete Debug app and test build | **Passed on 666ee77b** | Full app, all production dependencies and strengthened durable UI tests |
-| Final iPhone EPUB case | **1/1 passed, zero failures/skips** | Every original sheet route, all six exact-ID More rows, native Book details and both dismissal/restoration paths; nine fresh PNGs exported |
-| Final iPhone actual-Dark chat | **1/1 passed, zero failures/skips** | Actual Dark selection, complete compact guidance, real composer submission and rendered deterministic mock answer |
-| Other final iPhone cases | Pending/running | Standard library/settings group and Hebrew/AX5 lanes are not yet all complete; no earlier-source passes counted |
-| Final 40 regression suites | Pending | All original 38 suites retained plus ZIPReader and URL-prefix/cold-parser coverage; expected 484 cases, subject to the official result bundle |
-| Final DEBUG fixture regressions | Pending | Seven existing cases required in final15 |
-| Final iPad interface | Pending | All eight cases on the same published source |
-| Real TXT, Markdown, PDF and native AZW3 files | Pending | Earlier diagnostics do not substitute for the final format lane |
-| Focused EPUB cache regressions | **Both deterministic RED→GREEN contracts established; 29/29 passed** | Held-reader tests separately prove both active atomic writers; no skips |
+| Final selected unit regressions | **484/484 passed across 40 suites** | 481 Swift Testing cases in 39 suites plus three XCTest cases; zero failures/skips |
+| Final DEBUG fixture regressions | **7/7 passed** | Existing fixture lifecycle cases, zero failures/skips |
+| Final iPhone interface | **8/8 passed** | EPUB sheets, all six exact-ID More rows, native Book details and both dismissal/restoration paths; actual-Dark mock chat; library/settings routes; Hebrew/XXXL portrait/landscape and genuine system AX5 |
+| Final iPad interface | **8/8 passed** | Same complete cases on a fresh iPad Air 11-inch M3/iPadOS 27.2; full-screen portrait/landscape and actual system traits |
+| Final real-file formats | **4/4 passed** | Committed TXT, Markdown, PDF and native AZW3/MOBI-content fixtures imported and rendered with shared chrome and Back to Library |
+| Genuine iPad window resize | Pending supplemental check | Actual width crossing the sidebar's 900 pt boundary; native controls and reader/settings routes, with measured scene/window geometry |
+| Focused EPUB cache regressions | **Both deterministic RED→GREEN contracts established; 29/29 passed** | Held-reader tests prove both active atomic writers; these overlap later selected suites and are not added again to the 511 total |
 | Genuine cold EPUB first open | **Passed on e9cd2441; cache code unchanged afterward** | Cold11: cache count 0 before first open, no retry, clean first settle 00:20:36Z |
-| Focused More correction | **14b passed all action/restoration gates** | Exact app bytes now published; no node-removal or manual VoiceOver claim |
-| Visual review | In progress | Four prior-source e9cd frames retain exact provenance; fresh final15 EPUB/chat originals are being reviewed; manifest stays partial |
-| Physical-device Release and exclusion gate | Pending | Full arm64 target and absence of DEBUG bridge/fixtures required |
-| Final unsigned IPA delivery | Pending | Verify actual built identity, payload, byte count and SHA-256 before delivery |
+| Focused More correction | **14b and both final15 device cases passed** | Exact app bytes published; no node-removal or manual VoiceOver claim |
+| Visual review | In progress; 53 current-source originals accepted | Two iPad EPUB/More frames are held for classification of the running chapter label beneath visible chrome; the phone Search keyboard-onboarding frame is excluded, and the clean iPad Search is accepted |
+| Physical-device Release and exclusion gate | Running/pending | Full arm64 target; successful DebugBridge/fixture exclusion is required before packaging |
+| Final unsigned IPA delivery | Pending | Actual built identity, payload, architecture, byte count and SHA-256 must be inspected before delivery |
+
+The format script imports real backing files from committed deterministic
+fixtures and permits up to three settle attempts. Its completed 4/4 results
+should not be described as broad user-library coverage or generalized
+retry-free cold-open proof. The separately recorded cold11 EPUB result carries
+that specific absent-cache/no-retry evidence.
+
+The original final15 job began at 2026-11-29T00:59:04Z. Its completed tests and
+screenshots remain bound to 666ee77b even if a later test-only supplement is
+published; the application source digest remains
+`62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0`.
+Safe artifact metadata will be recorded after all actual gates complete.
 
 Historical complete results remain useful but are separate: the original
-38 regression suites passed 468/468 in completions03 and04; seven fixture
-tests passed in completion03; six earlier library/settings/trait cases passed.
-The earlier actual-Dark chat case passed on e9cd2441 in 62.4 seconds. Final15
-reruns every required UI case on the current app.
+38 regression suites passed 468/468 in completions 03 and 04; seven fixture
+tests passed in completion 03; six earlier library/settings/trait cases passed.
+The earlier actual-Dark chat case passed on e9cd2441 in 62.4 seconds.
+Final15 reran every required full-screen UI case on the current app.
 
 ### Cold EPUB investigation and test-transition corrections
 

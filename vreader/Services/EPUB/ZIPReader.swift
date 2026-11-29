@@ -151,7 +151,7 @@ actor ZIPReader {
                     withIntermediateDirectories: true
                 )
                 let entryData = try extractData(for: entry)
-                try entryData.write(to: dest)
+                try entryData.write(to: dest, options: .atomic)
             }
         }
     }

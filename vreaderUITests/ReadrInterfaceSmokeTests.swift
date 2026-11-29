@@ -361,6 +361,12 @@ final class ReadrInterfaceWindowTests: XCTestCase {
 
     @MainActor
     override func tearDown() async throws {
+        // Failed UI assertions can leave XCTest's accessibility snapshot stalled.
+        // The runner owns shutdown of this disposable simulator on every exit.
+        if (testRun?.failureCount ?? 0) > 0 {
+            app = nil
+            return
+        }
         if let app, app.state == .runningForeground {
             readrCapture(app, "window-end")
             app.terminate()
@@ -403,9 +409,11 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrAssertInsideWindow(sidebarSettings, app: app)
         sidebarSettings.tap()
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
-        readrAssertInsideWindow(app.buttons["settingsProfileStatsButton"], app: app)
+        assertNativeSheetControl(app.buttons["settingsProfileStatsButton"])
+        let wideSettingsDone = readrSettingsDoneButton(in: app)
+        assertNativeSheetControl(wideSettingsDone)
         readrCapture(app, "window-wide-sidebar-settings")
-        readrSettingsDoneButton(in: app).tap()
+        wideSettingsDone.tap()
         XCTAssertTrue(app.otherElements["settingsView"].waitForDisappearance(timeout: 5))
 
         // Retain a nondefault sort and list mode across both window transitions.
@@ -422,11 +430,33 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         // Observe the reported wide-reader restoration without changing its position.
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
-        readrCapture(app, "window-wide-reader-visible")
         let wideReader = app.webViews["epubReaderContainer"]
+        let chapterMatches = wideReader.staticTexts.matching(
+            NSPredicate(format: "label == 'Chapter One'")
+        )
+        let chapter = chapterMatches.firstMatch
+        XCTAssertTrue(chapter.waitForExistence(timeout: 25),
+                      "Capture the actual rendered chapter, not an empty loading surface")
+        XCTAssertEqual(chapterMatches.count, 1)
+        XCTAssertFalse(chapter.frame.isEmpty)
+        XCTAssertTrue(app.windows.firstMatch.frame.intersects(chapter.frame))
+        let headingBeforeHide = chapter.frame
+        let topRowIDs = ["readerBackButton", "readerSearchButton",
+                         "readerBookmarkButton", "readerMoreButton"]
+        var topBeforeHide: [String: CGRect] = [:]
+        for id in topRowIDs {
+            readrAssertInsideWindow(app.buttons[id], app: app)
+            topBeforeHide[id] = app.buttons[id].frame
+        }
+        let baselineRecorded = Date()
+        recordRestoredChrome("before-hide", since: baselineRecorded)
+        readrCapture(app, "window-wide-reader-visible")
         wideReader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["readerBackButton"].waitForDisappearance(timeout: 5))
         readrCapture(app, "window-wide-reader-hidden")
+        XCTAssertTrue(chapter.waitForExistence(timeout: 5))
+        assertFrame(chapter.frame, matches: headingBeforeHide,
+                    label: "Hiding chrome must leave the chapter at the same position")
         let restoreStarted = Date()
         wideReader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["readerBackButton"].waitForExistence(timeout: 5))
@@ -435,6 +465,25 @@ final class ReadrInterfaceWindowTests: XCTestCase {
             if remaining > 0 { try await Task.sleep(for: .seconds(remaining)) }
             recordRestoredChrome("sample-\(index)", since: restoreStarted)
             readrCapture(app, "window-wide-reader-restored-sample-\(index)")
+        }
+        let chromeRestored = await waitUntil(timeout: 5) {
+            topBeforeHide.allSatisfy { item in
+                let button = self.app.buttons[item.key]
+                return button.exists && button.isHittable
+                    && self.framesMatch(button.frame, item.value)
+            } && chapter.exists && self.framesMatch(chapter.frame, headingBeforeHide)
+        }
+        recordRestoredChrome("settled", since: restoreStarted)
+        readrCapture(app, "window-wide-reader-restored-settled")
+        XCTAssertTrue(chromeRestored,
+                      "Restored chrome and chapter must return to their pre-hide frames")
+        assertFrame(chapter.frame, matches: headingBeforeHide,
+                    label: "Restoring chrome must not move the document")
+        for id in topRowIDs {
+            let expected = try XCTUnwrap(topBeforeHide[id])
+            readrAssertInsideWindow(app.buttons[id], app: app)
+            assertFrame(app.buttons[id].frame, matches: expected,
+                        label: "Restored top-row position: " + id)
         }
         readrRevealChrome(in: app)
         readrTap("readerBackButton", in: app)
@@ -517,9 +566,10 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         let closeBefore = displayClose.exists ? String(describing: displayClose.frame) : "absent"
         let sizeWaitStarted = Date()
         let closeReady = await waitUntil(timeout: 5) {
-            guard displayClose.exists && displayClose.isHittable else { return false }
+            guard displayClose.exists && displayClose.isEnabled && displayClose.isHittable
+            else { return false }
             let frame = displayClose.frame
-            return frame.width >= 44 && frame.height >= 44
+            return !frame.isEmpty && self.app.windows.firstMatch.frame.contains(frame)
         }
         let closeAfter = displayClose.exists ? String(describing: displayClose.frame) : "absent"
         let sizeObservation = XCTAttachment(string:
@@ -531,8 +581,9 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         sizeObservation.lifetime = .keepAlways
         add(sizeObservation)
         readrCapture(app, "window-narrow-display-size-observation")
-        XCTAssertTrue(closeReady, "Native Display Close must settle to a hittable target of at least 44 by 44 points")
-        readrAssertInsideWindow(app.buttons["sheetCloseButton"], app: app)
+        XCTAssertTrue(closeReady,
+                      "Native Display Close must be enabled, hittable, and wholly inside the actual window")
+        assertNativeSheetControl(displayClose)
         readrCapture(app, "window-narrow-display")
         readrTap("sheetCloseButton", in: app)
         XCTAssertTrue(display.waitForDisappearance(timeout: 5))
@@ -543,8 +594,8 @@ final class ReadrInterfaceWindowTests: XCTestCase {
 
         readrTap("settingsToolbarButton", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
-        readrAssertInsideWindow(app.buttons["settingsProfileStatsButton"], app: app)
-        readrAssertInsideWindow(readrSettingsDoneButton(in: app), app: app)
+        assertNativeSheetControl(app.buttons["settingsProfileStatsButton"])
+        assertNativeSheetControl(readrSettingsDoneButton(in: app))
         readrCapture(app, "window-narrow-settings")
         readrScrollTo("settingsReplacementRules", in: app).tap()
         let navigation = app.navigationBars["Replacement Rules"]
@@ -557,7 +608,9 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(back.firstMatch.waitForHittable(timeout: 5))
         XCTAssertEqual(back.count, 1)
         back.firstMatch.tap()
-        readrSettingsDoneButton(in: app).tap()
+        let narrowSettingsDone = readrSettingsDoneButton(in: app)
+        assertNativeSheetControl(narrowSettingsDone)
+        narrowSettingsDone.tap()
         XCTAssertTrue(app.otherElements["settingsView"].waitForDisappearance(timeout: 5))
         assertLibraryState(bookIdentifier)
 
@@ -584,6 +637,126 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrAssertInsideWindow(try sidebarFooter("AI Chat"), app: app)
         readrAssertInsideWindow(try sidebarFooter("Settings"), app: app)
         readrCapture(app, "window-wide-restored-state")
+
+        // Ask the native resize handle for less than the system's minimum width.
+        // The observed app frame, not a geometry override, must settle below 500pt.
+        _ = nativeResizeGrabber()
+        let minimumStartWindow = app.windows.firstMatch
+        let minimumStartFrame = minimumStartWindow.frame
+        let minimumOrigin = minimumStartWindow.coordinate(withNormalizedOffset: .zero)
+        let minimumStart = minimumOrigin.withOffset(CGVector(
+            dx: minimumStartFrame.width - 10, dy: minimumStartFrame.height - 10
+        ))
+        let requestedMinimumWidth: CGFloat = 320
+        let minimumEnd = minimumOrigin.withOffset(CGVector(
+            dx: minimumStartFrame.width / 2 + requestedMinimumWidth / 2 - 10,
+            dy: minimumStartFrame.height - 30
+        ))
+        minimumStart.press(forDuration: 0.2, thenDragTo: minimumEnd)
+        let minimumReached = await waitUntil {
+            self.app.windows.firstMatch.frame.width > 0
+                && self.app.windows.firstMatch.frame.width < 500
+        }
+        recordWindow("after-native-minimum-drag")
+        readrCapture(app, "window-minimum-library")
+        XCTAssertTrue(minimumReached, "The native minimum-width window must actually be reached")
+        XCTAssertLessThan(app.windows.firstMatch.frame.width, 500)
+        XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
+        XCTAssertFalse(app.buttons["readrSidebarLibrary"].exists)
+        readrAssertToolbarControls(in: app)
+        readrAssertInsideWindow(app.buttons["homeSourceMenu"], app: app)
+        readrAssertInsideWindow(app.buttons["sortPicker"], app: app)
+        assertLibraryState(bookIdentifier)
+
+        readrCapture(app, "window-minimum-library-ready")
+        // A real native tap must reach Settings, rather than a system window control.
+        readrTap("settingsToolbarButton", in: app)
+        XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
+        assertNativeSheetControl(app.buttons["settingsProfileStatsButton"])
+        let minimumSettingsDone = readrSettingsDoneButton(in: app)
+        assertNativeSheetControl(minimumSettingsDone)
+        readrCapture(app, "window-minimum-settings")
+        minimumSettingsDone.tap()
+        XCTAssertTrue(app.otherElements["settingsView"].waitForDisappearance(timeout: 5))
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 8))
+        assertLibraryState(bookIdentifier)
+
+        readrOpenBook(in: app)
+        readrRevealChrome(in: app)
+        XCTAssertTrue(app.webViews["epubReaderContainer"].staticTexts.matching(
+            NSPredicate(format: "label == 'Chapter One'")
+        ).firstMatch.waitForExistence(timeout: 25))
+        for id in ["readerBackButton", "readerSearchButton", "readerBookmarkButton",
+                   "readerMoreButton", "readerContentsButton", "readerNotesButton",
+                   "readerDisplayButton", "readerAIButton"] {
+            readrAssertInsideWindow(app.buttons[id], app: app)
+        }
+        readrCapture(app, "window-minimum-reader")
+        readrTap("readerBackButton", in: app)
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 8))
+        assertLibraryState(bookIdentifier)
+
+        _ = nativeResizeGrabber()
+        let minimumWindow = app.windows.firstMatch
+        let minimumFrame = minimumWindow.frame
+        let restoreOrigin = minimumWindow.coordinate(withNormalizedOffset: .zero)
+        let restoreStart = restoreOrigin.withOffset(CGVector(
+            dx: minimumFrame.width - 10, dy: minimumFrame.height - 10
+        ))
+        let restoreEnd = restoreOrigin.withOffset(CGVector(
+            dx: wideFrame.maxX - 10 - minimumFrame.minX,
+            dy: wideFrame.maxY - 10 - minimumFrame.minY
+        ))
+        restoreStart.press(forDuration: 0.2, thenDragTo: restoreEnd)
+        let restoredFromMinimum = await waitUntil {
+            self.app.windows.firstMatch.frame.width >= 900
+        }
+        recordWindow("wide-after-minimum-drag")
+        readrCapture(app, "window-wide-after-minimum-drag")
+        XCTAssertTrue(restoredFromMinimum)
+        XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
+        XCTAssertTrue(app.buttons["readrSidebarLibrary"].waitForHittable(timeout: 8))
+        readrAssertToolbarControls(in: app)
+        assertLibraryState(bookIdentifier)
+        readrAssertInsideWindow(try sidebarFooter("AI Chat"), app: app)
+        readrAssertInsideWindow(try sidebarFooter("Settings"), app: app)
+        readrCapture(app, "window-wide-restored-after-minimum")
+    }
+
+    private func assertNativeSheetControl(
+        _ element: XCUIElement,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        // Native sheets can be scaled by iPadOS inside a freeform window.
+        // XCUIElement.frame is the composited screen frame, not the unscaled
+        // app-authored 44pt target. Keep strict 44pt checks on app chrome/More;
+        // here prove exact identity, reachability, bounds, and real dismissal.
+        XCTAssertTrue(element.waitForHittable(timeout: 8), file: file, line: line)
+        XCTAssertFalse(element.identifier.isEmpty, file: file, line: line)
+        XCTAssertEqual(app.buttons.matching(identifier: element.identifier).count, 1,
+                       "One native sheet action must expose this exact ID", file: file, line: line)
+        XCTAssertTrue(element.isEnabled, file: file, line: line)
+        let frame = element.frame
+        XCTAssertFalse(frame.isEmpty, file: file, line: line)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(frame),
+                      "Native sheet control must fit inside the actual app window: \(frame)",
+                      file: file, line: line)
+    }
+
+    private func framesMatch(_ actual: CGRect, _ expected: CGRect) -> Bool {
+        abs(actual.minX - expected.minX) <= 1 && abs(actual.minY - expected.minY) <= 1
+            && abs(actual.width - expected.width) <= 1 && abs(actual.height - expected.height) <= 1
+    }
+
+    private func assertFrame(
+        _ actual: CGRect, matches expected: CGRect, label: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        // One point permits display-coordinate quantization, not a status-bar-height jump.
+        XCTAssertEqual(actual.minX, expected.minX, accuracy: 1, label, file: file, line: line)
+        XCTAssertEqual(actual.minY, expected.minY, accuracy: 1, label, file: file, line: line)
+        XCTAssertEqual(actual.width, expected.width, accuracy: 1, label, file: file, line: line)
+        XCTAssertEqual(actual.height, expected.height, accuracy: 1, label, file: file, line: line)
     }
 
     private func sidebarFooter(_ title: String) throws -> XCUIElement {

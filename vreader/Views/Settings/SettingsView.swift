@@ -87,7 +87,6 @@ struct SettingsView: View {
         NavigationStack {
             settingsContent
                 .navigationTitle(ReaderSheetKind.appSettings.designTitle ?? "Settings")
-                .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button { dismiss() } label: {

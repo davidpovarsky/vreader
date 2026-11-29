@@ -12,20 +12,14 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     /// Visual-identity-v2 theme tokens for the sheet surface + ink.
     let theme: ReaderThemeV2
-    /// Centred title — when nil, the title bar is omitted entirely
-    /// (the AI sheet draws its own header).
+    /// Leading title — nil omits this bar for an owner with its own header.
     let title: String?
-    /// Leading title-bar slot — at least 50pt (e.g. an action
-    /// button). Defaults to empty.
+    /// Optional leading action; no empty fixed-width slot is reserved.
     let leading: Leading
-    /// Trailing title-bar slot — at least 50pt (e.g. a Done or
-    /// Share button). Defaults to empty — and when empty, if `onClose`
-    /// is provided, the design's default circular close button fills
-    /// the slot (`vreader-panels.jsx` `Sheet`'s `trailing || <button>`).
+    /// Caller-supplied trailing actions, such as annotation export.
     let trailing: Trailing
-    /// Optional explicit-close action. When set and `trailing` is the
-    /// empty default, the title bar shows the design's circular close
-    /// button — matching the design `Sheet`'s fallback affordance.
+    /// Optional explicit Done action, also shown beside supplied actions.
+    /// An inspector needs a usable close action even when it has Export.
     let onClose: (() -> Void)?
     /// The scrollable sheet body.
     @ViewBuilder let content: () -> Body
@@ -60,9 +54,7 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
 
     // MARK: - Title bar
 
-    /// The design's title bar: a 50pt leading slot, a centred 17pt
-    /// Source Serif 4 title, a 50pt trailing slot, and a 0.5pt
-    /// hairline beneath.
+    /// Leading17pt serif title, real actions/Done, and a0.5pt hairline.
     private func titleBar(_ title: String) -> some View {
         HStack(spacing: 12) {
             if Leading.self != EmptyView.self { leading }
@@ -81,10 +73,7 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
         .overlay(alignment: .bottom) { palette.line.frame(height: 0.5) }
     }
 
-    /// The trailing title-bar slot. A caller-supplied `trailing` view
-    /// takes precedence; otherwise, when `onClose` is set, the design's
-    /// default circular close button fills the slot (the design
-    /// `Sheet`'s `trailing || <close button>` fallback).
+    /// Keep both the supplied actions and explicit dismissal reachable.
     @ViewBuilder
     private var trailingSlot: some View {
         HStack(spacing: 8) {
@@ -93,9 +82,7 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
         }
     }
 
-    /// The design's default sheet close button — a 28pt circular
-    /// faint-wash disc with an `xmark` glyph (`vreader-panels.jsx`
-    /// `Sheet`).
+    /// Readr-style textual Done with the original Close label and stable ID.
     private func closeButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text("Done")

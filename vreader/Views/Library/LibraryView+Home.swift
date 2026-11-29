@@ -3,22 +3,33 @@
 import SwiftUI
 
 extension LibraryView {
+    // HomeView keeps the source's 36pt rail gutters on iPhone as well as
+    // iPad; the adaptive All Books grid has its own compact 20pt inset.
+    var homeContentInset: CGFloat { 36 }
+
     var homeContent: some View {
         Group {
             if viewModel.isEmpty {
-                ScrollView {
-                    VStack(spacing: 28) {
-                        emptyState
-                        if activeProvider == nil { providerSetupCard }
+                GeometryReader { geometry in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            emptyState.fixedSize(horizontal: false, vertical: true)
+                            if activeProvider == nil {
+                                providerSetupCard
+                                    .padding(.horizontal, 32)
+                                    .padding(.top, 10)
+                                    .padding(.bottom, 32)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                     }
-                    .padding(.vertical, 36)
                 }
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
                         if !homeContinueBooks.isEmpty {
                             ReadrLibraryShelf(title: "Continue Reading", count: homeContinueBooks.count,
-                                              inset: contentInset, identifier: "continueReadingRail") {
+                                              inset: homeContentInset, identifier: "continueReadingRail") {
                                 ForEach(homeContinueBooks) { book in
                                     LibraryContinueCard(
                                         book: book, coverVersion: coverPickCoordinator.coverVersion,
@@ -29,10 +40,10 @@ extension LibraryView {
                             }
                         }
                         if activeProvider == nil {
-                            providerSetupCard.padding(.horizontal, contentInset).padding(.vertical, 12)
+                            providerSetupCard.padding(.horizontal, homeContentInset).padding(.vertical, 12)
                         }
                         ReadrLibraryShelf(title: "Recently Added", count: viewModel.books.count,
-                                          inset: contentInset, identifier: "recentlyAddedRail") {
+                                          inset: homeContentInset, identifier: "recentlyAddedRail") {
                             ForEach(recentBooks) { book in
                                 Button { openBook(book) } label: {
                                     VStack(alignment: .leading, spacing: 8) {

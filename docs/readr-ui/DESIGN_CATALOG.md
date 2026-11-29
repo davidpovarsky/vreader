@@ -1,6 +1,8 @@
 # Readr visual language catalog for VReader
 
-Reference audit: 2026-11-27. Reference repository: [readr-ai/readr](https://github.com/readr-ai/readr), pinned at [`acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef`](https://github.com/readr-ai/readr/tree/acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef). This catalog describes the **implemented iOS/macOS UI**, with screenshots checked against source. It is the design reference for the authorized `chatgpt/readr-interface` branch of VReader.
+Reference audit: 2026-11-27, structurally corrected on 2026-11-29. Reference repository: [readr-ai/readr](https://github.com/readr-ai/readr), pinned at [`acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef`](https://github.com/readr-ai/readr/tree/acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef). The catalog describes **Readr's implemented iOS/macOS UI** and the VReader adapters. It does not certify that a VReader build has passed visual comparison. The earlier palette-focused delivery was rejected by the user; current component reconstruction and acceptance are tracked in [COMPONENT_PARITY_2026-11-29.md](COMPONENT_PARITY_2026-11-29.md).
+
+The corrective code is maintained on the private `chatgpt/readr-component-correction` branch and built on the user's authorized Mac through Oracle. Automatic approval review blocked publication of the new source to the public GitHub repository; the published `chatgpt/readr-interface` remains at documentation checkpoint `9e7a1d4` until destination-specific publication approval. This does not prevent private implementation or validation.
 
 ## 1. Scope and preservation contract
 
@@ -12,9 +14,15 @@ Readr calls this language **Marginalia**: warm paper surfaces, restrained hairli
 
 ## 2. Evidence hierarchy
 
-1. Actual view code and `App/Design/Theme.swift` at the pinned commit.
-2. Screenshots stored in that repository, used for composition and visual verification.
-3. `docs/DESIGN.md`, used for intent only where it agrees with code.
+1. The user's supplied Readr originals `IMG_0911.jpeg` and `IMG_0912.jpeg`, defining the requested composition and visible labels.
+2. Actual iOS view code and `App/Design/Theme.swift` at the pinned commit, plus fresh captures of that exact running Readr build. iOS native navigation is distinguished from its macOS-only custom components.
+3. Repository screenshots and `docs/DESIGN.md`, used for supporting intent where they agree with those primary references.
+
+The pinned source uses Ebooks / Highlights / Not started yet, while the supplied
+screenshots use Books / Highlights & Notes / Recently Added. The VReader
+adaptation deliberately follows the supplied labels and uses actual import
+timestamps for Recently Added. A source-version difference must not be hidden
+as an exact screenshot match.
 
 The checked screenshots include `docs/screenshots/hero-reader-ask.png`, `library-providers.png`, and `appstore/screenshots/ipad-13/01-library.png`. They are older than some source fixes. Do not reproduce the older doubled navigation/content title, the old "Not started" caption under every book, or a screen's outdated toolbar arrangement. Current source fixes them.
 
@@ -59,11 +67,11 @@ The implemented VReader presentation tokens strengthen the reference's small sec
 - The Sepia canvas is darker than VReader's previous sheet. Light-family secondary ink at 72% measured **4.42:1** on `#E4D8BD`; the adapter uses **73%** so the existing 4.5:1 AA gate remains meaningful. No contrast assertion is relaxed.
 - Inactive toggle and segmented-control tracks use `ReadrPalette.controlTrack`: Readr ink at **34%** in the light family, white at **16%** in the dark family. The actual Sepia paper surface yields **1.90:1**, clearing the retained 1.8:1 track threshold; Paper yields **2.05:1**. The original `ReaderThemeV2` model and document tokens remain unchanged.
 - Destructive presentation text uses `#B23D37` in light themes and `#E88F8F` in dark themes. The light value measures approximately 4.81:1 on Sepia paper. Native destructive roles and confirmation behavior are retained.
-- A 44 pt hit area may surround a smaller visible control. VReader's reader top chrome stays a single 44 pt row plus its existing bottom spacing; compact-width Catalog Save and Bilingual actions use labeled accessible glyphs, and regular width retains the full language pill. Their original callbacks and identifiers remain intact.
+- A 44 pt hit area may surround a smaller visible control. The corrective reader uses native toolbar groups: actual detail width at least 700 pt plus a regular size class places tools above; narrower detail places remaining tools in the native bottom bar. Compact Catalog Save and Bilingual actions use accessible glyphs; regular width retains the language pill. All original callbacks and identifiers remain intact.
 - Language grids use adaptive columns and a single column at accessibility text sizes. Summary scopes and model chips wrap, including right-to-left placement. Language/mode controls and confirmation action groups can stack. The summary language popover measures its control anchor instead of assuming a fixed vertical offset, and its language grid scrolls within the available sheet height.
 - The AI sheet retains VReader's provider picker below its Readr-style heading so long provider names do not displace Done. Source summaries, translated content, all three Summary/Translate/Chat tabs, all provider profiles, language choices, granularity choices, re-translation styles, model choices, term options, and cancel/stop/retry actions remain available.
 - Generic Diagnostics actions use neutral ink. Iris is reserved for AI-related surfaces; green, red and orange status cues retain their meaning and text labels.
-- At accessibility text sizes the Settings profile card stacks its heading, reading totals and Stats action, while the library heading and sort control occupy separate rows. The sort label scales with Dynamic Type. These arrangements preserve the original actions and bindings without squeezing readable text between fixed icon and button columns.
+- At accessibility text sizes the Settings profile card stacks its heading, reading totals and Stats action. Below 600 pt or at accessibility text sizes, Library sort moves into the native actions menu alongside the retained extra VReader commands; Settings and Import remain direct. The sort label scales with Dynamic Type.
 - In the medium-height AI sheet, empty-chat guidance uses a compact leading row: a decorative 24 pt symbol beside the original dynamic headline, with vertical wrapping. Removing the fixed 60 pt gap keeps the existing guidance in the visible message area without changing the composer or conversation state.
 - The custom More menu groups its action identifiers explicitly and declares its existing modal presentation to accessibility. The standard accessibility escape action invokes the existing dismissal callback; every original row, gate and notification remains in place.
 
@@ -100,7 +108,7 @@ Source: `Theme.swift`, library views, `SheetHeader.swift`, reader popovers, Ask 
 
 **VReader implementation:** `ReadrTypographyStyle` backs `.readrSerif` and `.readrSans` with `@ScaledMetric` and SwiftUI system font designs (`.serif` and `.default`). Sizes follow the local SwiftUI Dynamic Type environment without relying on private UIKit font names. APIs that must preserve a `Text` or `Font` value use an explicit locally scaled size; script-aware CJK fonts and language fallback remain available. Attributed emphasis inherits the scaled paragraph size. This appearance layer does not change VReader's document-font preferences or text-rendering engines.
 
-Decorative marks and icons inside fixed visual slots keep their optical size: the AI star, compact bilingual badge, composer send/stop symbols and Settings icon tiles. Their surrounding controls retain full touch targets and accessibility names; the adjacent readable labels scale. Chat context and source chips stack and wrap at accessibility sizes, and source-count badges grow vertically with their text instead of clamping it to 16 pt.
+Decorative marks and icons inside fixed visual slots keep their optical size: the AI star, compact bilingual badge, composer send/stop symbols and unboxed Settings glyphs. Their surrounding controls retain full touch targets and accessibility names; the adjacent readable labels scale. Chat context and source chips stack and wrap at accessibility sizes, and source-count badges grow vertically with their text instead of clamping it to 16 pt.
 
 | Role | Reference treatment |
 | --- | --- |
@@ -160,7 +168,20 @@ Surfaces are matte rather than a stack of glass panels. Empty space separates fu
 
 ### Native iPad window controls and stable reader chrome
 
-VReader retains its custom library and reader bars, so they must adapt to the
+**Current reconstruction:** native `ToolbarItem` / `ToolbarItemGroup` now own
+reader grouping, popover anchors and window-control avoidance. The in-content
+Library header still uses the local `ReadrWindowBarProbe` because it is a custom
+header beneath the system navigation bar. Its existing measured horizontal
+insets remain. The engine mount, locator bindings and cached view models remain
+stable on the split-view ancestor. Fresh resize, chrome visibility and actual
+document-frame checks are mandatory; old custom-bar passes cannot be reused
+as proof for the new native bars.
+
+**Historical engineering context for the rejected custom reader bar follows.**
+These measurements identify an existing risk and retained helper, not acceptance
+of the corrective native toolbar.
+
+The previous VReader build retained custom library and reader bars, which had to adapt to the
 system's window controls as well as Readr's visual spacing. Real landscape
 windows exposed leading-control overlap at 572 pt and the 375 pt minimum.
 Repeated reader chrome restoration also exposed a stale top inset. Those

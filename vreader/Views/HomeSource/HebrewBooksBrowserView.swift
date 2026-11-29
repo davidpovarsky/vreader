@@ -25,6 +25,9 @@ private struct HebrewBooksSearchTaskKey: Hashable {
 struct HebrewBooksBrowserView: View {
     let viewMode: LibraryViewMode
     let searchQuery: String
+    /// The split shell owns this route while its source list can change.
+    /// Standalone callers retain the original local destination by default.
+    var onOpenReader: ((LibraryBookItem, Bool) -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 36 }
@@ -501,10 +504,14 @@ struct HebrewBooksBrowserView: View {
                     CatalogTransientStore.mark(book.fingerprintKey)
                 }
 
-                openedRoute = HebrewBooksOpenRoute(
-                    book: book,
-                    isTransient: isTransient
-                )
+                if let onOpenReader {
+                    onOpenReader(book, isTransient)
+                } else {
+                    openedRoute = HebrewBooksOpenRoute(
+                        book: book,
+                        isTransient: isTransient
+                    )
+                }
             } else {
                 CatalogTransientStore.unmark(book.fingerprintKey)
                 NotificationCenter.default.post(

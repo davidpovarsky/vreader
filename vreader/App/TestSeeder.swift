@@ -461,6 +461,9 @@ enum TestSeeder {
 
         do {
             _ = try await persistence.insertBook(record)
+            if ProcessInfo.processInfo.arguments.contains(ReadrAnnotationsUITestFixture.launchArgument) {
+                try await seedReadrAnnotations(persistence: persistence, fingerprint: fingerprint)
+            }
         } catch {
             AppLogger.general.warning("failed to seed mini-epub3: \(error)")
         }

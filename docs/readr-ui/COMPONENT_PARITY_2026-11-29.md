@@ -32,8 +32,14 @@ published images. Only 0911 and 0912 are Readr references.
 | `App/Views/Library/LibrarySupport.swift` | Gear13pt; Import12pt semibold,13pt horizontal/6pt vertical padding,8pt border radius; two-line reserved title13pt serif and one-line author11pt;2pt progress hairline. | In-content `LibraryNavBar`, `ReadrBookCaption`, `ReadrBookProgress`. Original Settings/Import callbacks remain direct. Extra VReader commands use a native overflow with existing identifiers and actions. Hit targets remain44pt. |
 | `App/Views/Library/LibraryGridView.swift` | Header24pt; grid min140/max200 compact, min158/max220 regular;20/26pt horizontal gaps;30pt row gap;20/36pt horizontal inset. | Grid uses the same sizing with an accessibility-size adaptation. VReader sort enum/persistence, list view/native swipe delete, Info/Share/Set Cover/Remove Cover/Add to Collection/Delete remain. |
 | `App/Views/BookCoverView.swift` + `App/Design/Theme.swift` | One flat jacket:26×2 top rule,15.5pt top-leading serif title, uppercase9.5pt author/tracking1.24,14pt inset. Six FNV-1a title-keyed colors. Real art retains aspect ratio in bottom-aligned2:3 slots;6pt radius; shadow black.16/radius10/y6. | `BookCoverArtView`, `ReadrCoverPlaceholder`; no decorative style variants in library/catalog fallback. CustomCoverStore, cover picker, book identity and stored legacy style types remain unchanged. Tiny thumbnail optical scaling is presentation-only. |
-| `App/Views/Notes/LibraryNotesView.swift` | Actual annotated-book picker plus per-book review; wide side picker / compact horizontal strip. | `ReadrLibraryNotesView` will read existing highlight/annotation APIs and reuse existing per-book `HighlightsSheet` actions; no fabricated count, empty placeholder pretending to be notes, or new persistence engine. |
-| Reader controls | Native toolbar groups, centered title, sidebar available while reading; slim progress/footer. | Root-owned reader presentation. Original ReaderContainer initializer, engine contracts and tested own-window safe-area handling remain. |
+| `App/Views/Notes/LibraryNotesView.swift` | Actual annotated-book picker plus per-book review; wide side picker / compact horizontal strip. | `ReadrLibraryNotesView` reads existing highlight/annotation APIs and reuses per-book `HighlightsSheet`. Default-preserving edit callbacks open the existing editors directly; awaited save retains drafts on failure. The lazy badge invalidates on actual annotation/book deletion events. Bookmarks remain in their existing Contents route. |
+| `App/Views/ReaderView.swift` toolbar | Native leading Back/Contents/Bookmark and trailing Find/Aa/Listen/Ask/Highlights groups when the actual detail is regular and >=700pt. Compact adaptations use native bottom tools. | `ReaderTopChrome: ToolbarContent`. VReader Search/Display/AI/Notes/More/Bookmark notifications and callbacks are retained. Extra catalog-save and bilingual actions stay available. The system owns toolbar anchoring/window-control avoidance. |
+| `ReaderView.scrollFooter` and progress track | Slim progress line and quiet position/time, separate from action groups. | `ReaderBottomChrome` and `ReaderScrubber` retain each format's progress binding, snapping, onSeek and persisted metrics readout. Normal text uses a horizontal progress strip; accessibility sizes stack it. Native bottom-bar separation must be confirmed at runtime. |
+| `App/Views/Reader/AppearancePopover.swift` | Anchored Aa popover,320pt iPad width, adaptive iPhone sheet;17pt serif title; A/A,18pt theme dots/24pt selected rings, bordered font menu. | Same `ReaderSettingsPanel` store/per-book/capability inputs presented from the native Display button. `ReadrAppearanceControls` / `TypefacePillToggle` implement those actual components while retaining all five VReader themes, original font limits/sliders, spacing/layout/background/CJK/Chinese/per-book controls. Additional controls scroll in the iPad panel and phone medium/large sheet. |
+| Reader Highlights / Ask inspector | Single inspector, min280/ideal340/max480; tab strip; regular trailing column, compact system adaptation. | `ReaderContainerView+ReadrInspector` adapts existing annotation and AI route state. Original AI models/context/consent/providers/Summary/Translate/Chat are retained. Contents keeps its deferred-search dismissal contract. AI close/reopen and initial translation reset require runtime checks. |
+| `App/Settings/ProviderSettingsView.swift` | One navigation container, uppercase section labels,20pt inset,560pt max column,15pt card padding,12pt radius/border, paper fields and quiet pill actions. | `SettingsView`, `ReadrSettingsCard`, provider list/editor and unboxed Settings glyphs. No outer duplicate header. Existing provider editor draft/test/save/activate/delete callbacks and all original settings destinations remain. |
+| `App/Design/SheetHeader.swift` | Principal iris star + caption2 semibold uppercase heading,tracking1.5; native Done. | `AIReaderPanel` owns one `NavigationStack`; provider row stays beneath its toolbar so it cannot displace Done. Original three tab bodies, share route, lifecycle and debug context are retained. |
+| VReader-only catalog source navigation | Native split sidebar remains present while a source reader is open. | Optional browser callbacks move only the completed-open presentation into a stable `ReadrCatalogReaderRoute` on the original root NavigationPath. The destination is the unchanged `CatalogTransientReaderView`, preserving Save-to-Library and unsaved-close cleanup. Standalone browser callers retain their default local route. |
 
 ## Version differences and explicit decisions
 
@@ -64,3 +70,23 @@ VReader-branded, and supports all existing formats rather than Readr's format se
   as coordinated with their owners.
 
 No current runtime pass or visual-completion claim is made by this document.
+
+## Candidate and publication status
+
+The first component candidate is local commit `7a4478f6e20b603db918e86594604a22fd55f2a7`,
+tree `a9405305e9ab08ede30d489fd88333e95381fe95`, version3.67.8(1050).
+Its52 changed files are confined to UI/tests plus the two version values.
+The source owners and independent reviewer found no Models/Services/ViewModels/App changes.
+Follow-up source-navigation, empty-state and badge fixes are tracked separately.
+
+Public GitHub publication was rejected by automatic approval review even after
+account ownership and the exact UI-only payload were verified. It remains
+blocked pending explicit authorization for that public destination. A61382-byte
+Git bundle, SHA256 `926f14037227ff46c164a4368ccc8321de7cb83c820f7a2f2ddcdc63ee67e97c`,
+was successfully transferred to the user's explicitly authorized private Oracle
+host for SSH delivery to the Mac. No alternative public upload is used.
+
+The original pinned Readr build passed its original screenshot walk once on
+iPhone17Pro and once on iPadAir11(M3), runtime27.2, with15 and14 named PNGs
+respectively. Required Home/reader/Appearance/Notes/AI/Settings attachments exist.
+These reference results do not constitute VReader candidate acceptance.

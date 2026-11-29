@@ -72,6 +72,9 @@ struct LibraryView: View {
                     .navigationDestination(for: LibraryBookItem.self) { book in
                         ReaderContainerView(book: book)
                     }
+                    .navigationDestination(for: ReadrCatalogReaderRoute.self) { route in
+                        CatalogTransientReaderView(book: route.book, isTransient: route.isTransient)
+                    }
                     .refreshable {
                         await viewModel.refresh()
                         await checkForBookSourceUpdates()
@@ -108,6 +111,14 @@ struct LibraryView: View {
                 isSearchVisible = false
                 searchQuery = ""
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .readerAnnotationsDidChange)) { _ in
+            // Counts are loaded by the actual Notes review. Do not retain a
+            // stale sidebar badge after annotations change in a reader.
+            annotationCount = nil
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .libraryBookDidDelete)) { _ in
+            annotationCount = nil
         }
         .onReceive(NotificationCenter.default.publisher(
             for: .readerBookTranslationProgressDidChange)) { notification in

@@ -22,9 +22,10 @@ struct ReadrCoverPlaceholder: View {
                     .foregroundStyle(tint.ink)
                 Spacer(minLength: 0)
                 if let author, !author.isEmpty {
-                    Text(author.uppercased())
+                    let usesLatinTypography = Self.usesLatinAuthorTypography(author)
+                    Text(usesLatinTypography ? author.uppercased() : author)
                         .font(.system(size: 9.5 * scale))
-                        .tracking(1.24 * scale)
+                        .tracking(usesLatinTypography ? 1.24 * scale : 0)
                         .foregroundStyle(tint.ink.opacity(0.75))
                         .lineLimit(1)
                 }
@@ -34,6 +35,13 @@ struct ReadrCoverPlaceholder: View {
             .background(tint.field)
         }
         .accessibilityHidden(true)
+    }
+
+    private static func usesLatinAuthorTypography(_ author: String) -> Bool {
+        // Author metadata is free text, unlike BilingualLanguage's known
+        // language codes. Keep mixed-script and non-Latin names unmodified;
+        // punctuation, digits and combining marks do not change the script.
+        author.range(of: #"^[\p{Latin}\P{L}]*$"#, options: .regularExpression) != nil
     }
 
     static func tint(for title: String) -> (field: Color, ink: Color) {

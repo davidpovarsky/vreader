@@ -26,6 +26,8 @@ struct HomeCatalogBrowserView: View {
     let credentials: OPDSCredentials?
     let viewMode: LibraryViewMode
     let searchQuery: String
+    /// Optional stable-shell route; nil keeps the original standalone push.
+    let onOpenReader: ((LibraryBookItem, Bool) -> Void)?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 36 }
@@ -50,13 +52,15 @@ struct HomeCatalogBrowserView: View {
         catalogName: String,
         credentials: OPDSCredentials?,
         viewMode: LibraryViewMode,
-        searchQuery: String
+        searchQuery: String,
+        onOpenReader: ((LibraryBookItem, Bool) -> Void)? = nil
     ) {
         self.catalogURL = catalogURL
         self.catalogName = catalogName
         self.credentials = credentials
         self.viewMode = viewMode
         self.searchQuery = searchQuery
+        self.onOpenReader = onOpenReader
         _currentURL = State(initialValue: catalogURL)
         _currentName = State(initialValue: catalogName)
     }
@@ -556,10 +560,14 @@ struct HomeCatalogBrowserView: View {
                 if isTransient {
                     CatalogTransientStore.mark(book.fingerprintKey)
                 }
-                openedRoute = CatalogOpenRoute(
-                    book: book,
-                    isTransient: isTransient
-                )
+                if let onOpenReader {
+                    onOpenReader(book, isTransient)
+                } else {
+                    openedRoute = CatalogOpenRoute(
+                        book: book,
+                        isTransient: isTransient
+                    )
+                }
             } else {
                 CatalogTransientStore.unmark(book.fingerprintKey)
                 NotificationCenter.default.post(

@@ -1,9 +1,8 @@
 // Purpose: Sheet for editing annotation content.
 // Provides TextEditor with Save/Cancel actions.
 //
-// Note: feature #62 deleted the legacy `AnnotationListView` (its only
-// former caller). This sheet is retained un-wired — out of scope for
-// #62; a future note-edit affordance can adopt it.
+// The library-wide Readr Notes adapter reuses this editor with awaited saves.
+// Existing synchronous callers retain their original callback/dismiss behavior.
 
 import SwiftUI
 

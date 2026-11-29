@@ -59,7 +59,8 @@ extension LibraryView {
             onImport: { isShowingImporter = true },
             title: detailTitle,
             titleIdentifier: sidebarSelection == .home ? "readrHomeTitle" : "readrLibraryTitle",
-            horizontalInset: contentInset,
+            horizontalInset: sidebarSelection == .home && containerModel.normalizedQuery == nil
+                ? homeContentInset : contentInset,
             availableWidth: availableWidth,
             sortOrder: homeSourceSelection == .library && sidebarSelection != .home && sidebarSelection != .notes
                 ? $viewModel.sortOrder : nil,
@@ -71,7 +72,10 @@ extension LibraryView {
     @ViewBuilder private var librarySelectedContent: some View {
         switch homeSourceSelection {
         case .hebrewBooks:
-            HebrewBooksBrowserView(viewMode: viewModel.viewMode, searchQuery: searchQuery)
+            HebrewBooksBrowserView(
+                viewMode: viewModel.viewMode, searchQuery: searchQuery,
+                onOpenReader: openCatalogReader
+            )
                 .id("hebrewbooks")
         case .catalog(let id):
             if let catalog = savedOPDSCatalogs.first(where: { $0.id == id }),
@@ -79,7 +83,8 @@ extension LibraryView {
                 HomeCatalogBrowserView(
                     catalogURL: url, catalogName: catalog.name,
                     credentials: HomeCatalogStore.credentials(for: catalog),
-                    viewMode: viewModel.viewMode, searchQuery: searchQuery
+                    viewMode: viewModel.viewMode, searchQuery: searchQuery,
+                    onOpenReader: openCatalogReader
                 )
                 .id(catalog.id)
             } else {
@@ -128,4 +133,16 @@ extension LibraryView {
             listBody
         }
     }
+
+    private func openCatalogReader(_ book: LibraryBookItem, _ isTransient: Bool) {
+        isPushingReader = true
+        navigationPath.append(ReadrCatalogReaderRoute(book: book, isTransient: isTransient))
+    }
+}
+
+/// A presentation route only. The original transient reader remains the sole
+/// owner of Save-to-Library and unsaved-close cleanup.
+struct ReadrCatalogReaderRoute: Hashable {
+    let book: LibraryBookItem
+    let isTransient: Bool
 }

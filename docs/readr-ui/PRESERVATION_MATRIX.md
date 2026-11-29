@@ -61,14 +61,15 @@ are themselves unchanged. `extractEntries(matching:)` has no app/test caller
 and remains byte-identical; this is not a redesign of that unused method or a
 claim to repair an already-corrupt cache.
 
-Current application-source changes comprise **156 paths**: **154 presentation
+Current application-source changes comprise **157 paths**: **155 presentation
 files, one DEBUG fixture-reset file and one production Services correctness
 exception** containing two modified lines. All 954 tracked application Swift
 files produce digest
-`dcb3b6118e9929d0cda60cde9fc1df5518f315793d683fd16af4747d681bf0b0`.
-The normalized Mac comparison at 2026-11-29T00:16:10.680232Z matched that digest
-with zero mismatches. Both atomic changes remain in the comparison; only the
-eight existing build-compatibility files are normalized in memory.
+`62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0`.
+The independent normalized Mac comparison at 2026-11-29T00:59:21.251728Z
+matched all 954 files with zero mismatches. Both atomic corrections and the
+new container modifier remain in the comparison; only the eight existing
+build-compatibility files are normalized in memory across nine exact patterns.
 
 Models, view models, persistence/schema/preferences, all seven reader-routing
 contracts and the project specification remain unchanged. The complete
@@ -79,6 +80,25 @@ belong in [VALIDATION.md](VALIDATION.md).
 The concurrent integration invokes eight parsers plus real import
 pre-extraction; the latter may legitimately return at its existing sentinel
 check. Separate held-reader cases provide deterministic proof for each writer.
+
+### Reader-container presentation boundary — modal accessibility
+
+The additional presentation file is `ReaderContainerView.swift`. Commit
+`0b10515f7c201c3f83043b734ca7acb0da5487df` adds exactly one line after its
+existing engine-content Group:
+`accessibilityHidden(showMorePopover && isChromeVisible)`. It uses the same
+condition that already displays More. The engine remains constructed; its
+routing, lifecycle, gestures, callbacks and stored state are unchanged.
+
+The controlled baseline exposed six correctly identified, visible buttons
+with invalid reported hit targets. On the corrected app, all six become
+hittable while the underlying reader becomes nonhittable. Diagnostic14b and
+the final15 EPUB acceptance case passed native Book details navigation,
+native sheet dismissal, outside-card backdrop dismissal and reader restoration.
+The native XCTest hierarchy still contains the reader wrapper; no node-removal
+or manual VoiceOver claim is made. All original strict tests remain, with
+additional lifetime checks in test-only 666ee77b. The remaining full acceptance
+lanes are tracked separately.
 
 ## Library and source navigation
 

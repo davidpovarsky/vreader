@@ -37,8 +37,14 @@ publish completed files atomically, covering reader/TOC extraction and the
 importer’s background extraction. Parser algorithms, cache keys, engine
 selection and document bytes remain intact. The preservation matrix and audit
 record this production Services exception explicitly, alongside the DEBUG
-fixture correction. The
-validation record contains the separate pre-fix failure and post-fix gates.
+fixture correction. The validation record contains the separate pre-fix
+failure and post-fix gates.
+
+The reader container also has one presentation-only accessibility modifier:
+while More is visible, its menu receives usable hit targets and the underlying
+reader is excluded from those targets. The engine remains mounted. Native
+Book details and both dismissal paths restore reader interaction. The focused
+check and final15 EPUB acceptance case passed on the exact published app.
 
 This remains an isolated interface preview on `chatgpt/readr-interface`; the
 default branch has not been merged or changed. The validation record separates

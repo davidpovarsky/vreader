@@ -149,7 +149,10 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
         readrRevealChrome(in: app)
         readrTap("readerMoreButton", in: app)
-        XCTAssertTrue(app.otherElements["readerMorePopover"].waitForExistence(timeout: 5))
+        // The modal accessibility trait exposes this container as an Alert.
+        let morePopover = app.alerts.matching(identifier: "readerMorePopover")
+        XCTAssertTrue(morePopover.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(morePopover.count, 1, "More must expose one modal container")
         var moreRows = ["readerMoreReadAloud", "readerMoreAutoTurn", "readerMoreBilingual",
                         "readerMoreBookDetails", "readerMoreShareBook", "readerMoreExportAnnotations"]
         if app.otherElements["readerMoreBilingualCluster"].exists {

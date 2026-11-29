@@ -148,11 +148,16 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrTap("searchCancelButton", in: app)
 
         readrRevealChrome(in: app)
+        let readerContent = app.webViews["epubReaderContainer"]
+        XCTAssertTrue(readerContent.waitForHittable(timeout: 8),
+                      "The loaded EPUB must be reachable before opening More")
         readrTap("readerMoreButton", in: app)
         // The modal accessibility trait exposes this container as an Alert.
         let morePopover = app.alerts.matching(identifier: "readerMorePopover")
         XCTAssertTrue(morePopover.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(morePopover.count, 1, "More must expose one modal container")
+        XCTAssertTrue(readerContent.wait(for: \.isHittable, toEqual: false, timeout: 5),
+                      "Reader content must not compete with modal More hit targets")
         var moreRows = ["readerMoreReadAloud", "readerMoreAutoTurn", "readerMoreBilingual",
                         "readerMoreBookDetails", "readerMoreShareBook", "readerMoreExportAnnotations"]
         if app.otherElements["readerMoreBilingualCluster"].exists {
@@ -168,6 +173,23 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(app.scrollViews["bookDetailsSheet"].waitForExistence(timeout: 8),
                       "The visible More action must open the existing Book details sheet")
         readrCapture(app, "reader-book-details")
+        readrDismissSheetUsingGrabber(in: app)
+        XCTAssertTrue(app.scrollViews["bookDetailsSheet"].waitForDisappearance(timeout: 5))
+        readrRevealChrome(in: app)
+        XCTAssertTrue(readerContent.waitForHittable(timeout: 8),
+                      "Reader hit targets must return after Book details closes")
+        readrCapture(app, "reader-after-book-details")
+
+        readrTap("readerMoreButton", in: app)
+        XCTAssertTrue(morePopover.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(morePopover.count, 1, "More must reopen as one modal container")
+        XCTAssertTrue(readerContent.wait(for: \.isHittable, toEqual: false, timeout: 5))
+        readrDismissMoreUsingBackdrop(in: app)
+        XCTAssertTrue(morePopover.firstMatch.waitForDisappearance(timeout: 5))
+        XCTAssertTrue(readerContent.waitForHittable(timeout: 8),
+                      "Reader hit targets must return after backdrop dismissal")
+        readrRevealChrome(in: app)
+        readrCapture(app, "reader-after-more-backdrop")
     }
 
     func testHebrewLargeTypeAndLandscapeKeepsControlsReachable() {

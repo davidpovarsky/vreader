@@ -118,6 +118,36 @@ extension XCTestCase {
     }
 
 
+    func readrDismissMoreUsingBackdrop(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let matches = app.otherElements.matching(identifier: "readerMorePopoverBackdrop")
+        let backdrop = matches.firstMatch
+        XCTAssertTrue(backdrop.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertEqual(matches.count, 1, file: file, line: line)
+        let row = app.buttons["readerMoreReadAloud"]
+        XCTAssertTrue(row.waitForHittable(timeout: 5), file: file, line: line)
+        let bounds = backdrop.frame
+        let rowFrame = row.frame
+        XCTAssertTrue(bounds.contains(rowFrame), file: file, line: line)
+        let leftGap = rowFrame.minX - bounds.minX
+        let rightGap = bounds.maxX - rowFrame.maxX
+        XCTAssertGreaterThan(max(leftGap, rightGap), 0,
+                             "A visible outside-card strip must remain", file: file, line: line)
+        let x = leftGap >= rightGap
+            ? bounds.minX + leftGap / 2
+            : rowFrame.maxX + rightGap / 2
+        let point = CGPoint(x: x, y: rowFrame.midY)
+        XCTAssertTrue(bounds.contains(point), file: file, line: line)
+        XCTAssertFalse(rowFrame.contains(point), file: file, line: line)
+        // Exercise the existing backdrop dismissal using its visible frame;
+        // this coordinate is outside the card and never activates a row.
+        backdrop.coordinate(withNormalizedOffset: CGVector(
+            dx: (point.x - bounds.minX) / bounds.width,
+            dy: (point.y - bounds.minY) / bounds.height
+        )).tap()
+    }
+
     func readrSettingsDoneButton(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {

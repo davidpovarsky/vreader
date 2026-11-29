@@ -51,7 +51,8 @@ UNIT_SUITES=(
   MCPOAuthHostIsolationTests AIExactSessionConfirmationIsolationTests
 )
 UNIT_TARGETS=()
-BUILD_TARGETS=(-only-testing:vreaderUITests/ReadrInterfaceSmokeTests)
+BUILD_TARGETS=(-only-testing:vreaderUITests/ReadrInterfaceSmokeTests
+  -only-testing:vreaderUITests/ReadrInterfaceWindowTests)
 for suite in "${UNIT_SUITES[@]}"; do
   UNIT_TARGETS+=("vreaderTests/$suite")
   BUILD_TARGETS+=("-only-testing:vreaderTests/$suite")
@@ -152,6 +153,31 @@ PY
     fi
   done
   xcrun simctl ui "$UDID" content_size large
+  if [ "$FAMILY" = ipad ]; then
+    # Cross the actual window-width breakpoint in one landscape app session.
+    WINDOW_OUTPUT="$LANE/window"
+    mkdir -p "$WINDOW_OUTPUT"
+    xcrun simctl ui "$UDID" content_size > "$WINDOW_OUTPUT/content-size.txt"
+    grep -Fxq large "$WINDOW_OUTPUT/content-size.txt"
+    WINDOW_RESULT="$WINDOW_OUTPUT/WindowTests.xcresult"
+    set +e
+    TIMEOUT_SECS=1200 TEST_LOG_PATH="$WINDOW_OUTPUT/window-tests.log" \
+      TEST_RESULT_BUNDLE_PATH="$WINDOW_RESULT" \
+      bash scripts/run-tests.sh \
+        vreaderUITests/ReadrInterfaceWindowTests/testNativeNarrowWindowRetainsLibraryReaderSettingsAndState
+    RESULT=$?
+    set -e
+    if [ -d "$WINDOW_RESULT" ]; then
+      xcrun xcresulttool export attachments --path "$WINDOW_RESULT" --output-path "$WINDOW_OUTPUT/screenshots" || true
+      xcrun xcresulttool get test-results summary --path "$WINDOW_RESULT" > "$WINDOW_OUTPUT/test-summary.json" || true
+    fi
+    if [ "$RESULT" -ne 0 ]; then LANE_RESULT="$RESULT"; fi
+    if ! grep -Eq "Test Suite 'ReadrInterfaceWindowTests' passed" "$WINDOW_OUTPUT/window-tests.log" ||
+       ! grep -Eq "Test Case .*ReadrInterfaceWindowTests testNativeNarrowWindowRetainsLibraryReaderSettingsAndState.* passed" "$WINDOW_OUTPUT/window-tests.log"; then
+      echo "Native iPad window case did not pass; refusing a zero-test green." >&2
+      LANE_RESULT=1
+    fi
+  fi
   if [ "$LANE_RESULT" -ne 0 ]; then exit "$LANE_RESULT"; fi
   xcrun simctl shutdown "$UDID"
 done

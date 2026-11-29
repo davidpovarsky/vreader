@@ -1,5 +1,7 @@
 # Source preservation audit — 29 November 2026
 
+> **Current checkpoint — 29 November 2026:** The [adaptive-window addendum](#adaptive-window-source-and-acceptance-addendum) records application source `2c0c1fa7`, normalized digest `ce0694bf…`, focused19 and completed visual review, and harness `b0e716dc`. Final20 is **IN PROGRESS**: its full Debug build and 484-unit regression passed; remaining UI, fixture, format, Release, and current IPA gates are pending. Earlier dated records below retain their original source identities and results.
+
 **Result: PASS for the source checks described below. Runtime acceptance is a separate gate.**
 
 Local source checks for `0b10515f` were refreshed at
@@ -820,3 +822,163 @@ existing fixture tests, four imported-file format checks, and the
 Release/exclusion result. **No all-green runtime claim is made by this source
 audit.** Runtime results, screenshots, build identities and artifact hashes
 belong in [VALIDATION.md](VALIDATION.md).
+
+## Adaptive window source and acceptance addendum
+
+**Checkpoint state: source preservation, focused19, completed focused visual review, and durable harness checks passed. Final20 is IN PROGRESS on immutable source `b0e716dc`; its full Debug build and 484-case unit regression have passed. Remaining UI, fixture, format, and Release gates are pending.** This additive record supersedes earlier uses of “current” for application revision `666ee77` without changing any historical source comparison, RED/GREEN result, failed diagnostic, or acceptance result. The earlier 511-case matrix remains evidence for its recorded application source.
+
+### 1. Current identity and independent Mac comparison
+
+| Item | Verified value |
+|---|---|
+| Application change | `2c0c1fa7b9cfa8f5be722decde680e4144838299` |
+| Audited source/test checkpoint | `5417477156b00b5bf233416ffccd110c30bf8889` |
+| Audited root tree | `d735336ebefedbe9f25ce51eb0bd31a618a17a8e` |
+| Harness-only successor | `b0e716dc214bda680f6053f7c312896ba7784250` |
+| Harness successor root tree | `9fc256872af0169250aba9ff8b2621258ca44f1e` |
+| Published visual/documentation checkpoint | `0088a07cb8a7a4a02d636582b7d08607b6bb756f` |
+| Application subtree at all three checkpoints | `578ad30e414e93834edef96cd359264df8455aa9` |
+| Independent comparison time | `2026-11-29T02:42:43.824421+00:00` |
+| Tracked application Swift files | **954** |
+| Published and normalized Mac SHA256 | `ce0694bfa03307d782e249070ea6f749823638868475d4f801ee432280fa1eb4` |
+| Normalized mismatches | **0** |
+| Exact compatibility normalization | **8 complete files, 9 uniquely matched patterns** |
+
+The independent comparison read the committed application blobs and the stable Mac checkout. Each of the eight established compatibility files first had to match the complete result of the published compiler-patch script. Only its uniquely matched replacements were reversed in memory. No other application bytes were normalized. Both sorted streams were hashed as path, NUL, contents, NUL. The unchanged compatibility script has SHA256 `48b517af334314c1db4009fa90e0ce2bcc1ed2166e3343e0277200e3230ac95e`.
+
+The single comparison performed no source writes, Git mutation, build action, or simulator action. It also verified the exact new three-file application hashes, current SmokeTests, unchanged TestSupport, ReaderContainer accessibility correction, and ZIPReader atomic-write correction.
+
+The source audit then independently compared the published `541747` and `b0e716dc` root trees. **Only the scripts subtree changed.** Application, UI tests, unit tests, project, package lock, workflows, and documentation subtrees were identical. Consequently, the application digest carries forward to the harness-only successor without repeating the Mac source read. The subsequent `0088a07c` checkpoint changes only the documentation subtree and publishes the catalog, preservation, and window-evidence records; its application subtree is independently confirmed identical as well.
+
+The changed-application classification remains **157 paths: 155 presentation paths, DEBUG TestSeeder, and the ZIPReader infrastructure exception**. The three new changes are within already counted presentation files. ReaderContainer retains its documented presentation-only modal accessibility modifier. The DEBUG reset correction and the two active ZIPReader atomic writes remain explicit exceptions; they have not disappeared from the preservation accounting. Committed models and remaining services retain their previously audited boundary. The eight local compiler-compatibility transformations remain separate build differences and must not be described as byte-identical working Services files.
+
+### 2. Three-file adaptive bar source review
+
+| Existing presentation file | Current SHA256 |
+|---|---|
+| `vreader/Views/Shared/ReadrDesign.swift` | `0b477803a299e856206ab11e4893311b4a2d7f20d43258b4c32bb8883570cad4` |
+| `vreader/Views/Reader/ReaderTopChrome.swift` | `679b7afce8eca0b50f1aa3bcd997a80a921e5f297bdfa9e67e3c5cccfb90b97a` |
+| `vreader/Views/Library/LibraryNavBar.swift` | `127cd8bb73c34f591e3af23a101b02600ba5c1c258c23a6c47f23d00aa821f7d` |
+
+The shared `ReadrWindowBarInsets` and `ReadrWindowBarProbe` measure the bar's own attached UIKit window and local horizontal margins. The transparent, noninteractive probe occupies the full available width outside the bar's padding and is excluded from accessibility. On supported iOS/iPadOS targets it uses `edgeInsets(for: .margins(cornerAdaptation: .horizontal))`; Mac Catalyst uses the separate layout-margin fallback.
+
+Each physical side uses the larger of the existing base padding and its measured inset once. Physical left/right are mapped to SwiftUI leading/trailing according to layout direction. Window attachment, safe-area, margin, and layout callbacks request measurement. Coalesced asynchronous main-queue delivery publishes the latest value only for the currently attached window, with weak references and window-identity guards against stale delivery.
+
+ReaderTopChrome observes the attached window's current top safe area for its existing filler, with the existing resolver retained only as the initial fallback. LibraryNavBar uses the horizontal measurements without adding a second top filler. Existing action builders, identifiers, option gates, and callbacks in both bars are preserved; the original ReadrDesign prefix is unchanged.
+
+No change was made to the global ReaderSafeAreaResolver, ReaderContainer layout, mounted reading engine, engine coordinates, view-controller safe areas, scene delegate, windowing policy, models, storage, or declared dependencies. No device-specific status-bar height was introduced.
+
+The source review used public Apple APIs and guidance:
+
+- [UIView.edgeInsets(for:)](https://developer.apple.com/documentation/uikit/uiview/edgeinsets(for:))
+- [UIView.LayoutRegion.margins(cornerAdaptation:)](https://developer.apple.com/documentation/uikit/uiview/layoutregion/margins(corneradaptation:))
+- [UIView.safeAreaInsetsDidChange()](https://developer.apple.com/documentation/uikit/uiview/safeareainsetsdidchange())
+- [UIView.layoutMarginsDidChange()](https://developer.apple.com/documentation/uikit/uiview/layoutmarginsdidchange())
+- [WWDC25: Make your UIKit app more flexible](https://developer.apple.com/videos/play/wwdc2025/282/), including horizontal margin adaptation to system window controls.
+
+The independently reviewed source was then compiled in the successful focused19 Debug build. Targeted runtime and visual observations are recorded in section 5; the broader current-source acceptance is still a separate gate.
+
+### 3. Original test preservation and explicit native-sheet predicate correction
+
+The test-only checkpoint changes the appended `ReadrInterfaceWindowTests` class in `vreaderUITests/ReadrInterfaceSmokeTests.swift`. The original **17,914-byte prefix and all 65 original assertion sites** remain byte-identical to `666ee77`.
+
+| Test content | Identity |
+|---|---|
+| Original prefix SHA256 | `c2be6a1fda0e51275e7cc6f582b4edd5cf12c22d20f7071418630b43777172a5` |
+| Current complete Smoke file | **44,037 bytes**, SHA256 `13f24bb48f5cc2811e63e0123b9963c1cfb6e74c8816e6bfdd12e6a90a2c5d04` |
+| Current supplemental suffix | **26,123 bytes**, SHA256 `0de6c7c56c4b5f320b013f3450a5dbcb1b6a1c842f1d6fd3b4e63b30f7b9377e` |
+| Unchanged TestSupport SHA256 | `1fde5885825714166cf0a2b5a0ae6026884c6c86b535c3c2e7091aa123c4a26b` |
+
+The supplemental class now contains 88 assertion opening sites rather than 60. Fifty-nine earlier opening lines remain verbatim; the earlier Display Close readiness predicate/message is intentionally corrected. Counts document inventory, not semantic equivalence of every supplemental predicate.
+
+**Four native-sheet uses of the new screen-frame 44-point helper were replaced:** wide Settings Stats, narrow Settings Stats, narrow Settings Done, and Display Close. All original-prefix assertions and all existing 44-point checks for application bars, sidebar controls, reader controls, and More rows remain. The native-sheet controls' app-authored minimum 44-by-44 layout frames remain unchanged.
+
+The replacement requires a nonempty exact ID, one matching native button, enabled and hittable state, and a nonempty frame wholly inside the actual application window. Close/Done must then be tapped natively and produce the expected sheet disappearance or destination. Display Close retains bounded readiness and before/after geometry capture. It no longer treats a native sheet's transformed screen-frame dimensions as its unscaled app-authored target dimensions.
+
+This is an explicit correction to a newly introduced test assumption. It is not a claim that the former absolute screen-coordinate threshold was retained, and it does not relabel focused17 or18 as passes. Apple's [XCUIElementAttributes.frame](https://developer.apple.com/documentation/xcuiautomation/xcuielementattributes/frame) reports screen coordinates; [isHittable](https://developer.apple.com/documentation/xcuiautomation/xcuielement/ishittable) reports whether a hit point can be computed. The measured ratios below support native sheet scaling; that explanation is an inference from observed dimensions.
+
+### 4. Failed diagnostics retained as failed diagnostics
+
+| Run | Source | Actual result | Recorded failure |
+|---|---|---|---|
+| Focused17 | `65953eb080da4912ca05372a8070a9e9cc9c74a9` | **0 passed / 1 failed** | Display Close screen-frame height 42.1226666667 failed the new absolute44 check. |
+| Focused18 | `48eb61e109b72ffc5bce4a9c95daf6b831dccb16` | **0 passed / 1 failed / 0 skipped** | Display Close remained 42.7692307692 square after the full 5.310716-second bounded wait. |
+
+Focused17's native gesture produced app frame `(403, 0, 375, 800)`; a native sheet was 359 points wide. The ratio `42.1226666667 / 44` matches `359 / 375`. The original pointer endpoint crossed the wide window's center, and the system centered/clamped the result. The revised gesture therefore targeted an observed 500–700-point window rather than assuming a fixed left edge.
+
+Focused18 produced app frame `(304, 0, 572, 800.5)`. Display was `(312, 389.5944056, 556, 402.9055944)`; Close was `(807.7342657, 397.3706294, 42.7692307692, 42.7692307692)` both before and after the wait. The ratio `42.7692307692 / 44` matches `556 / 572`, while the underlying reader Back remained 44 by 44. This was stable proportional geometry, not evidence of a still-running animation.
+
+Both runs had already exercised genuine window resizing and earlier library/reader/More routes before stopping. Neither run completed the narrow-window acceptance, and unreached later actions receive no pass credit.
+
+A separate real presentation defect was recorded in18: restored wide top controls remained at y=0 at elapsed 1.5547, 2.4418, and 3.3826 seconds. All three captures were byte-identical while document position remained unchanged. Unobscured minimum-window captures also showed native controls occupying the reader Back area and partly covering library Settings. Those findings motivated the three-file application correction.
+
+The small running chapter label under visible chrome remains a separately audited baseline overlay behavior. It must not be conflated with persistent status-bar overlap or native-control obstruction. The supplemental case now records a rendered chapter and requires its position to remain unchanged while restored top-row frames return to their pre-hide positions.
+
+### 5. Actual focused19 and visual verification
+
+**Focused19 passed: 1 case, 0 failures, 0 skips.** It used `5417477156b00b5bf233416ffccd110c30bf8889` and application subtree `578ad30e414e93834edef96cd359264df8455aa9`. The case took **399.897 seconds**. The result bundle records completion at **2026-11-29T02:57:15.397Z**; the runner completed at **2026-11-29T02:57:18Z**. Debug build, test, runner, and watchdog exit codes were all 0.
+
+Exact selector:
+
+`vreaderUITests/ReadrInterfaceWindowTests/testNativeNarrowWindowRetainsLibraryReaderSettingsAndState`
+
+The case used the existing launch/fixture helper only before its wide baseline. All subsequent native resizing and navigation retained the same app session, fixture identity, list mode, Date Added selection, and landscape orientation. There was no post-baseline restart, reseed, or application geometry injection.
+
+Its executed assertions covered the real chapter and unchanged document position through chrome hide/show; restored top-row frames; an actual 500–700-point native window; sidebar collapse; seven library toolbar controls; reader/More/BookDetails/Display/Settings/Replacement Rules routes; widening and retained state; a second native resize below 500 points; actual minimum-window Settings and reader Back destinations; and final widening.
+
+The sole Mac owner produced the runtime results. Root directly inspected five key originals. The completed independent design review inspected **16 stable originals** selected from **27 preserved captures**. All 27 originals passed the recorded byte-count, SHA256, PNG signature, dimensions, and orientation checks; the remaining **11 captures are explicitly classified as transition or redundant observations**, not omitted failures. The complete selection, exclusions, capture identities, source pins, and geometry are published in [WINDOW_ACCEPTANCE_2026-11-29.json](WINDOW_ACCEPTANCE_2026-11-29.json) at `0088a07c`. Reported observations agree:
+
+- Native window controls no longer cover the relevant library/reader actions at the actual 572- and 375-point widths.
+- Restored top controls are at y=32 on this observed device; that value is runtime evidence, not an app constant.
+- The actual main heading remained `(16, 119, 190, 40)` across the tested hide/show cycle.
+- The initial visible capture and all four restored captures are byte-identical, SHA256 `1dfbde33bd8d30d4e32b58dfe4b8a384b2dc4ba16429076d18e6653f26e85965`; the complete capture identities remain in the published window record.
+- The final window returned to 1180 by 820 with the sidebar and retained library state restored.
+
+Scoped evidence identities supplied by the run owner and inspected by root:
+
+| Evidence | Bytes | SHA256 |
+|---|---:|---|
+| `window19-safe-artifacts.json` | 22,757 | `7344f28949904653c85986917257e618ba29e4872dadbed55e5972c8f44cf1c3` |
+| Settled geometry record | 2,984 | `eca602b579ef6252a90dcf466139298053e8e084cd7b40d94acc4db7e314e160` |
+
+This source-audit agent did not perform another Mac read or simulator action to obtain those runtime results. Its independent work was the source/digest check and public-repository comparison; runtime and direct-image provenance are identified separately above.
+
+### 6. Durable iPad-only harness verification
+
+Commit `b0e716dc214bda680f6053f7c312896ba7784250`, parent `541747`, changes only `scripts/readr-ui-validate.sh`: **+27/−1**, mode **100644 retained**, **8,574 bytes**, SHA256 `96f59ee29c317540cd018cd2c056ef6047860f80230cc0b351569af626005a5e`.
+
+Independent reconstruction from the parent script using only the two approved additions matched the published bytes exactly. Build targets include the new window class. Its exact case runs only in the iPad lane after restoring and verifying the large content-size category, with a 1200-second watchdog and separate log/result/attachment paths.
+
+A nonzero test result remains a lane failure. Prior lane failures are not reset by a subsequent window pass. Both the class-suite pass line and exact case pass line are mandatory, so an empty, skipped, missing, or nonpassing case cannot yield a zero-test green. The actual focused19 pass-line spelling matches those guards. Existing UI groups and unit-suite targets are retained.
+
+The Mac owner confirmed successful `bash -n` after exact reconciliation, with the same script hash. The app/test/project/lock bytes are unchanged by this harness commit.
+
+### 7. Final20 checkpoint and remaining acceptance ledger
+
+The sole Mac owner launched final20 **once at 2026-11-29T03:09:50.627246Z** on immutable `b0e716dc214bda680f6053f7c312896ba7784250`. At the checkpoint reported at **03:11:43Z**, the current full Debug build had passed and the official unit result bundle contained **484 passed, 0 failed, 0 skipped across 40 selected suites**. The six standard iPhone UI cases had begun; no full-matrix or Release result is inferred from that partial progress. Later documentation commits do not change the source pinned by the active run.
+
+| Gate | Current recorded state |
+|---|---|
+| Independent 954-file source comparison and protected-boundary review | **PASS**, current app `578ad30…` / digest `ce0694…`. |
+| Current Debug compilation | **PASS**, focused19 and final20 builds. |
+| Genuine narrow/minimum/wide window case | **PASS**, focused19, 1 passed / 0 failed / 0 skipped. |
+| Targeted status-bar/window-control visual review | **PASS**, current-source original captures, with baseline running-label qualification retained. |
+| Durable iPad-only selector, guard review, and shell syntax | **PASS**, b0e716dc. |
+| Full existing iPhone/iPad UI matrix on the new app | **PENDING final20**; 16 existing cases. |
+| Selected unit regression | **PASS final20**; 484 passed / 0 failed / 0 skipped across 40 selected suites, completed 03:11:43Z. This is not the entire repository inventory. |
+| DEBUG fixture regression | **PENDING final20**; 7 cases. |
+| Actual TXT/MD/PDF/AZW3 file cases | **PENDING final20**; 4 cases; preserve any allowed settling-retry disclosure. |
+| Supplemental window case in the complete current harness | **PENDING final20**; focused19 is separately passed, not counted twice. |
+| Full unsigned Release and DEBUG-exclusion gate | **PENDING final20**. |
+| Current IPA byte/hash/source/build identity and verified delivery | **PENDING**; earlier IPA bytes remain historical. |
+| Final consolidated safe matrix and documentation cross-reference | **PENDING**; use actual per-bundle counts and identities. |
+
+If every required final20 case passes, the expected total is **512**: 16 existing UI cases, 1 supplemental window case, 484 unit cases, 7 DEBUG fixture cases, and 4 actual-format cases. This is a planned total, not a current result. Historical 511, failed diagnostics, and separate focused19 must not be added again.
+
+The immutable [earlier 511-case matrix](ACCEPTANCE_MATRIX_2026-11-29.json), first published at `12f89990f8fbb77d13ae76dd45a8ba6d6ab977d9`, remains valid for its recorded app/test revision. Its digest `62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0` is historical. Read this addendum alongside [VALIDATION.md](VALIDATION.md); the completed final20 matrix will be linked once it exists.
+
+The source identifier inventory demonstrates preserved literals and routing structure, not universal runtime identifier uniqueness. Sidebar footer identifier inheritance remains recorded; the focused case uses observed unique native labels within the sidebar column and follows real AI/Settings destinations.
+
+Actual same-session window resizing is now verified at the reported widths. It does not establish every narrow RTL combination or every iPad geometry. Simulator/source evidence does not establish physical-device installation, VoiceOver runtime, all live provider backends, or the entire repository test suite. An unsigned IPA is not a signed or installed app.
+
+**Final full-runtime/Release sign-off: IN PROGRESS.** Current Debug and selected unit gates are passed; remaining required gates and current IPA are pending. Update this ledger only from actual completed evidence; preserve every historical failure and source identity.

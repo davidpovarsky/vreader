@@ -179,11 +179,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         }
         readrCapture(app, "reader-more-menu")
         readrTap("readerMoreBookDetails", in: app)
-        XCTAssertTrue(app.scrollViews["bookDetailsSheet"].waitForExistence(timeout: 8),
-                      "The visible More action must open the existing Book details sheet")
+        let bookDetails = await readrAssertBookDetailsDestination(
+            in: app, expectedTitle: "Mini EPUB Fixture", captureName: "reader-book-details-before-assertion"
+        )
         readrCapture(app, "reader-book-details")
         readrDismissSheetUsingGrabber(in: app)
-        XCTAssertTrue(app.scrollViews["bookDetailsSheet"].waitForDisappearance(timeout: 5))
+        XCTAssertTrue(bookDetails.waitForDisappearance(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "bookDetailsSheet").count, 0)
         readrRevealChrome(in: app)
         XCTAssertTrue(readerContent.waitForHittable(timeout: 8),
                       "Reader hit targets must return after Book details closes")
@@ -269,7 +271,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrCapture(app, "settings-accessibility-type-ax5")
     }
 
-    func testChatPresentationWithExistingDebugProvider() {
+    func testChatPresentationWithExistingDebugProvider() throws {
         // Exercises the real composer/coordinator/render path with the existing
         // deterministic DEBUG provider. This does not validate a live AI service.
         app = readrLaunch(seed: .epubFixture, dark: true, mockAI: true)
@@ -357,7 +359,10 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
         // Exercise the existing DEBUG presentation route, without a translation
         // request or a provider call; this proves initial-tab lifecycle only.
-        app.open(URL(string: "vreader-debug://present?sheet=ai&tab=translate")!)
+        try readrOpenDebugURLInCurrentProcess(
+            URL(string: "vreader-debug://present?sheet=ai&tab=translate")!,
+            app: app, label: "reader-ai-initial-translate-url"
+        )
         _ = readrPresentationPanel("aiReaderPanel", in: app)
         XCTAssertTrue(tabs.buttons["Translate"].wait(for: \.isSelected, toEqual: true, timeout: 5))
         readrCapture(app, "reader-ai-initial-translate")
@@ -654,10 +659,13 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         }
         readrCapture(app, "window-narrow-more")
         readrTap("readerMoreBookDetails", in: app)
-        XCTAssertTrue(app.scrollViews["bookDetailsSheet"].waitForExistence(timeout: 8))
+        let bookDetails = await readrAssertBookDetailsDestination(
+            in: app, expectedTitle: "Mini EPUB Fixture", captureName: "window-narrow-book-details-before-assertion"
+        )
         readrCapture(app, "window-narrow-book-details")
         readrDismissSheetUsingGrabber(in: app)
-        XCTAssertTrue(app.scrollViews["bookDetailsSheet"].waitForDisappearance(timeout: 5))
+        XCTAssertTrue(bookDetails.waitForDisappearance(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "bookDetailsSheet").count, 0)
         readrRevealChrome(in: app)
         XCTAssertTrue(reader.waitForHittable(timeout: 8))
         readrTap("readerDisplayButton", in: app)

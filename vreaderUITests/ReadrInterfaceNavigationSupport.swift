@@ -92,6 +92,35 @@ extension XCTestCase {
         return matches.firstMatch
     }
 
+    /// The outer Book Details surface owns this ID; its native AX type is not
+    /// guaranteed to be the inner ScrollView. Keep identity and real book data strict.
+    func readrAssertBookDetailsDestination(
+        in app: XCUIApplication, expectedTitle: String, captureName: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) async -> XCUIElement {
+        let matches = app.descendants(matching: .any).matching(identifier: "bookDetailsSheet")
+        let details = matches.firstMatch
+        let titles = details.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", expectedTitle)
+        )
+        let formats = details.descendants(matching: .any)
+            .matching(identifier: "bookDetailsMetadataRow_Format")
+        let ready = await readrWaitUntil(timeout: 8) {
+            matches.count == 1 && details.exists && titles.firstMatch.exists
+                && formats.count == 1 && formats.firstMatch.label.contains("EPUB")
+        }
+        readrCapture(app, captureName)
+        XCTAssertTrue(ready,
+                      "The visible More action must open the existing Book details sheet for this real EPUB",
+                      file: file, line: line)
+        XCTAssertEqual(matches.count, 1, "One exact Book Details destination", file: file, line: line)
+        XCTAssertTrue(titles.firstMatch.exists, "The actual seeded book title must be present",
+                      file: file, line: line)
+        XCTAssertEqual(formats.count, 1, "Require the actual Format metadata row", file: file, line: line)
+        XCTAssertTrue(formats.firstMatch.label.contains("EPUB"), file: file, line: line)
+        return details
+    }
+
     func readrAssertNativeControl(
         _ element: XCUIElement, app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line

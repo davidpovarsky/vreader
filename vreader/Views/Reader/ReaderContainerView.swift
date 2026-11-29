@@ -95,6 +95,9 @@ struct ReaderContainerView: View {
     /// presented. The `⋯` button in `ReaderTopChrome` toggles it; the
     /// popover floats in the chrome overlay anchored to that button.
     @State var showMorePopover = false
+    /// Native More owns one selection until its exact presentation dismisses.
+    @State var readrMorePresentationGeneration: UInt64 = 0
+    @State var pendingReadrMoreNotification: (generation: UInt64, notification: Notification)?
     /// Feature #60 WI-6c: whether the system share sheet for the book
     /// file is presented — driven by the More-menu's "Share book" row.
     @State var showShareSheet = false
@@ -612,9 +615,6 @@ struct ReaderContainerView: View {
             // funnel — never a section snapshot that a scroll would freeze in.
             resolvedAICoordinator.refreshChatContext()
             #if DEBUG
-            ReadrTOCLocatorDiagnostic.record(
-                "parent-position", locator: locator, expectedBookKey: book.fingerprintKey
-            )
             // Bug #257: surface the live reading position into the DebugBridge
             // probe so `snapshot.position` reflects where the reader actually
             // is — including after an `open?position=N` seek. The string shape
@@ -876,6 +876,7 @@ struct ReaderContainerView: View {
         .onAppear { readerPresentationIsMounted = true }
         .onDisappear {
             readerPresentationIsMounted = false
+            cancelReadrMorePresentation()
             openSearchAfterAnnotationsDismiss = false
             azw3ExtractionTask?.cancel()
             azw3ExtractionTask = nil

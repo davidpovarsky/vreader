@@ -12,6 +12,7 @@ struct ReaderTopChrome: ToolbarContent {
     let title: String
     let bookmarked: Bool
     @Binding var moreActive: Bool
+    @Binding var morePresentationGeneration: UInt64
     @Binding var appearanceActive: Bool
     @Binding var searchActive: Bool
     @Binding var contentsRoute: AnnotationsSheetRoute?
@@ -27,13 +28,14 @@ struct ReaderTopChrome: ToolbarContent {
     let onBookmark: () -> Void
     let onMore: () -> Void
     let onListen: () -> Void
-    let moreMenu: ReaderMorePopover
+    let moreMenu: (UInt64) -> ReaderMorePopover
     let appearancePanel: ReaderSettingsPanel
     // Type erasure is limited to these two presentation boundaries. Keeping
     // the toolbar non-generic preserves its existing pure presentation API.
     let searchPanel: AnyView
     let contentsPanel: (AnnotationsSheetRoute) -> AnyView
     let onContentsDismiss: @MainActor () -> Void
+    let onMoreDismiss: @MainActor (UInt64) -> Void
 
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
@@ -160,11 +162,10 @@ struct ReaderTopChrome: ToolbarContent {
         action("More", symbol: "ellipsis",
                identifier: ReaderTopChromeSlot.more.accessibilityIdentifier,
                perform: onMore)
-            .popover(isPresented: $moreActive) {
-                moreMenu
-                    .presentationCompactAdaptation(.popover)
-                    .presentationBackground(palette.elevated)
-            }
+            .modifier(ReadrMorePanelPresentation(
+                isPresented: $moreActive,
+                generation: $morePresentationGeneration,
+                theme: theme, panel: moreMenu, onDismiss: onMoreDismiss))
     }
 
     private var appearanceButton: some View {

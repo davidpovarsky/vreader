@@ -344,6 +344,7 @@ extension ReaderContainerView {
             title: book.title,
             bookmarked: false,
             moreActive: $showMorePopover,
+            morePresentationGeneration: $readrMorePresentationGeneration,
             appearanceActive: $showSettings,
             searchActive: $showSearch,
             contentsRoute: readrContentsSheetRoute,
@@ -379,6 +380,7 @@ extension ReaderContainerView {
                 }
                 : nil,
             onBack: {
+                cancelReadrMorePresentation()
                 openSearchAfterAnnotationsDismiss = false
                 dismiss()
             },
@@ -388,6 +390,7 @@ extension ReaderContainerView {
             },
             onMore: {
                 let willOpen = !showMorePopover
+                if willOpen { cancelReadrMorePresentation() }
                 withAnimation(.easeInOut(duration: 0.15)) {
                     showMorePopover.toggle()
                 }
@@ -410,7 +413,7 @@ extension ReaderContainerView {
                 }
             },
             onListen: { startTTS() },
-            moreMenu: readerMorePopoverOverlay,
+            moreMenu: { readerMorePopoverOverlay(presentationGeneration: $0) },
             appearancePanel: ReaderSettingsPanel(
                 store: settingsStore,
                 bookFingerprintKey: book.fingerprintKey,
@@ -420,7 +423,8 @@ extension ReaderContainerView {
             ),
             searchPanel: AnyView(searchSheet),
             contentsPanel: { AnyView(annotationsSheet(for: $0)) },
-            onContentsDismiss: finishReadrContentsDismissal
+            onContentsDismiss: finishReadrContentsDismissal,
+            onMoreDismiss: finishReadrMoreDismissal
         )
     }
 
@@ -446,7 +450,7 @@ extension ReaderContainerView {
     /// The anchored More-menu popover, floating above the chrome.
     /// Presented while `showMorePopover` is set; the host's
     /// `.readerMoreMenuActionObservers` modifier handles row taps.
-    var readerMorePopoverOverlay: ReaderMorePopover {
+    func readerMorePopoverOverlay(presentationGeneration: UInt64) -> ReaderMorePopover {
         ReaderMorePopover(
             theme: settingsStore.theme,
             ttsPlaying: ttsService.state != .idle,
@@ -484,7 +488,11 @@ extension ReaderContainerView {
             // equivalent for its fixed-height chrome.
             topInset: 0,
             isNativePresentation: true,
+            onSelectNotification: { notification in
+                queueReadrMoreNotification(notification, generation: presentationGeneration)
+            },
             onClose: {
+                guard presentationGeneration == readrMorePresentationGeneration else { return }
                 withAnimation(.easeInOut(duration: 0.15)) {
                     showMorePopover = false
                 }

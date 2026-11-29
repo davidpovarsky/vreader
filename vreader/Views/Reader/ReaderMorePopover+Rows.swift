@@ -55,8 +55,8 @@ extension ReaderMorePopover {
         )
         let muted = isMutedRow(row)
         return Button {
-            // Post first, then dismiss — the host's notification
-            // observer and the popover teardown are independent.
+            // Native presentation may queue the exact notification before
+            // closing. Legacy callers still post immediately, then close.
             // Feature #99: the book key rides every row post so keyed
             // observers (`.readerMoreTranslationSettings`) can filter.
             let userInfo: [String: Any]? = bookFingerprintKey.map { key in
@@ -64,8 +64,13 @@ extension ReaderMorePopover {
                 if let bookTitle { info["bookTitle"] = bookTitle }
                 return info
             }
-            NotificationCenter.default.post(
+            let notification = Notification(
                 name: row.notification, object: nil, userInfo: userInfo)
+            if let onSelectNotification {
+                onSelectNotification(notification)
+            } else {
+                NotificationCenter.default.post(notification)
+            }
             onClose()
         } label: {
             HStack(spacing: 12) {

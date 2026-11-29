@@ -98,6 +98,12 @@ struct ReaderBottomChrome: View {
         .frame(minWidth: 44)
     }
 
+    /// Coalesce identical display text without changing the supplied metrics.
+    private var secondaryLabel: String {
+        metricsReadout.displayLabel(
+            pages: trailingLabel, time: timeTrailingLabel)
+    }
+
     private var positionLabels: some View {
         Button {
             let next = metricsReadout.toggled(
@@ -110,10 +116,11 @@ struct ReaderBottomChrome: View {
                 Text(leadingLabel)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Text(metricsReadout.displayLabel(
-                    pages: trailingLabel, time: timeTrailingLabel))
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                    .multilineTextAlignment(.trailing)
+                if secondaryLabel != leadingLabel {
+                    Text(secondaryLabel)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                        .multilineTextAlignment(.trailing)
+                }
             }
             .readrSans(11, relativeTo: .caption)
             .monospacedDigit()

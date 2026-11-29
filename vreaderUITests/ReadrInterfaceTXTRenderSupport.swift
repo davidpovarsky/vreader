@@ -9,6 +9,8 @@ struct ReadrTXTRenderCheckpoint: Codable {
     let capturedAt: TimeInterval
     let readerIdentifier: String
     let readerValue: String
+    let processIDBefore: Int
+    let processIDAfter: Int
 }
 
 @MainActor
@@ -38,19 +40,24 @@ extension XCTestCase {
         let value = try XCTUnwrap(document.value as? String)
         let destination = "readr-txt-\(runID)-\(ordinal).json"
         let url = try XCTUnwrap(URL(string: "vreader-debug://txt-content?dest=\(destination)"))
-        let requestedAt = Date().timeIntervalSince1970
-        app.open(url)
+        let dispatch = try readrOpenDebugURLInCurrentProcess(
+            url, app: app, label: "txt-\(phase)-render-probe"
+        )
         readrCapture(app, "txt-\(phase)-render-probe-requested")
         let capturedAt = Date().timeIntervalSince1970
         XCTAssertTrue(document.exists)
+        XCTAssertEqual(documents.count, 1)
+        XCTAssertFalse(loading.exists)
+        XCTAssertFalse(error.exists)
         XCTAssertEqual(document.value as? String, value,
                        "The render probe must not change the mounted reader's readiness state")
-        // app.open does not promise RPC completion. The host requires the atomic
-        // output's mtime to fall inside this exact request/capture window.
+        // System URL delivery does not promise RPC completion. The host requires
+        // atomic output within this phase and the same process across all three.
         return ReadrTXTRenderCheckpoint(
             phase: phase, destination: destination,
-            requestedAt: requestedAt, capturedAt: capturedAt,
-            readerIdentifier: document.identifier, readerValue: value
+            requestedAt: dispatch.requestedAt, capturedAt: capturedAt,
+            readerIdentifier: document.identifier, readerValue: value,
+            processIDBefore: dispatch.processIDBefore, processIDAfter: dispatch.processIDAfter
         )
     }
 
@@ -58,7 +65,7 @@ extension XCTestCase {
         runID: String, checkpoints: [ReadrTXTRenderCheckpoint]
     ) throws {
         struct Manifest: Encodable {
-            let schema = "readr-txt-rendered-checkpoints-v1"
+            let schema = "readr-txt-rendered-checkpoints-v2"
             let testSelector = "vreaderUITests/ReadrInterfacePanelTests/testTXTEmptyContentsHandsOffToRealSearchAndRetainsReader"
             let runID: String
             let checkpoints: [ReadrTXTRenderCheckpoint]

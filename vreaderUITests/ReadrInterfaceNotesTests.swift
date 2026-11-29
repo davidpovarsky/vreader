@@ -32,7 +32,7 @@ final class ReadrInterfaceNotesTests: XCTestCase {
         XCTAssertTrue(highlight.staticTexts[originalHighlightNote].exists)
         readrCapture(app, "library-notes-populated")
 
-        openEdit(standalone)
+        openEdit(standalone, captureName: "library-notes-standalone-action-menu")
         let standaloneEditor = app.textViews["annotationEditContent"]
         XCTAssertTrue(standaloneEditor.waitForHittable(timeout: 5))
         XCTAssertEqual(standaloneEditor.value as? String, originalStandalone)
@@ -58,7 +58,7 @@ final class ReadrInterfaceNotesTests: XCTestCase {
         readrTap("annotationEditCancel", in: app)
         XCTAssertTrue(standaloneEditor.waitForDisappearance(timeout: 5))
 
-        openEdit(highlight)
+        openEdit(highlight, captureName: "library-notes-highlight-action-menu")
         let highlightEditor = app.textViews["highlightPopoverNoteEditor"]
         XCTAssertTrue(highlightEditor.waitForHittable(timeout: 5))
         XCTAssertEqual(highlightEditor.value as? String, originalHighlightNote)
@@ -130,7 +130,7 @@ final class ReadrInterfaceNotesTests: XCTestCase {
         let ids = try openSeededNotes()
         let standalone = card(ids.standalone)
         let highlight = card(ids.highlight)
-        openMenu(standalone)
+        openMenu(standalone, captureName: "library-notes-delete-action-menu")
         readrTap("notesActionDelete", in: app)
         readrTap("notesDeleteCancel", in: app)
         XCTAssertTrue(standalone.waitForExistence(timeout: 5))
@@ -182,16 +182,23 @@ final class ReadrInterfaceNotesTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func openMenu(_ card: XCUIElement) {
+    private func openMenu(_ card: XCUIElement, captureName: String? = nil) {
         let more = card.buttons.matching(identifier: "notesRowMoreButton")
         XCTAssertTrue(more.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(more.count, 1, "Use the action belonging to this exact persisted record")
         more.firstMatch.tap()
         XCTAssertTrue(app.buttons["notesActionEdit"].waitForHittable(timeout: 5))
+        if let captureName {
+            readrCapture(app, captureName)
+            // The fixed card overlay must keep every existing menu row in-window.
+            for id in ["notesActionEdit", "notesActionCopy", "notesActionDelete"] {
+                readrAssertNativeControl(app.buttons[id], app: app)
+            }
+        }
     }
 
-    private func openEdit(_ card: XCUIElement) {
-        openMenu(card)
+    private func openEdit(_ card: XCUIElement, captureName: String? = nil) {
+        openMenu(card, captureName: captureName)
         readrTap("notesActionEdit", in: app)
     }
 

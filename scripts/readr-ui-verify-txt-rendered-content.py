@@ -16,7 +16,7 @@ import sys
 import time
 import uuid
 
-SCHEMA = "readr-txt-rendered-checkpoints-v1"
+SCHEMA = "readr-txt-rendered-checkpoints-v2"
 SELECTOR = "vreaderUITests/ReadrInterfacePanelTests/testTXTEmptyContentsHandsOffToRealSearchAndRetainsReader"
 PHASES = ("initial", "after-cancel", "after-hidden-chrome")
 READINESS = re.compile(r"restoredOffset:[0-9]+(?: chapterMode:true chapters:[0-9]+)?")
@@ -56,6 +56,7 @@ def main() -> None:
     fingerprints = set()
     text_hashes = set()
     readiness_values = set()
+    process_ids = set()
     previous_end = started_epoch
     for index, checkpoint in enumerate(checkpoints, 1):
         requested = checkpoint["requestedAt"]
@@ -66,6 +67,13 @@ def main() -> None:
         assert checkpoint["readerIdentifier"] == "txtReaderContainer"
         assert READINESS.fullmatch(checkpoint["readerValue"])
         readiness_values.add(checkpoint["readerValue"])
+        process_before = checkpoint["processIDBefore"]
+        process_after = checkpoint["processIDAfter"]
+        assert type(process_before) is int and type(process_after) is int
+        assert process_before > 0 and process_after == process_before, (
+            "System URL delivery must preserve the actual application process", checkpoint["phase"],
+        )
+        process_ids.add(process_before)
         destination = checkpoint["destination"]
         assert destination == f"readr-txt-{manifest['runID']}-{index}.json"
         assert re.fullmatch(r"[A-Za-z0-9._-]{1,64}", destination)
@@ -99,13 +107,15 @@ def main() -> None:
             "rendered_text_sha256": text_hash, "paragraph1_verified": True,
             "requested_epoch": requested, "written_epoch_ns": written_ns,
             "captured_epoch": captured, "probe_timestamp": payload["ts"],
+            "process_id_before": process_before, "process_id_after": process_after,
         })
-    assert len(fingerprints) == len(text_hashes) == len(readiness_values) == 1
+    assert len(fingerprints) == len(text_hashes) == len(readiness_values) == len(process_ids) == 1
     (output / "txt-rendered-checkpoints.json").write_bytes(manifest_path.read_bytes())
     result = {
         "result": "passed", "test_selector": SELECTOR, "checkpoint_count": 3,
         "witness": "Existing active TXT reader post-conversion render probe",
         "same_fingerprint": True, "same_rendered_text": True, "same_readiness_metadata": True,
+        "same_application_process": True, "process_identifier": next(iter(process_ids)),
         "all_paragraph1_checks_passed": True, "all_phase_write_windows_verified": True,
         "checkpoints": identities,
     }

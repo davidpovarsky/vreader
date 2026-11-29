@@ -78,7 +78,10 @@ final class ReadrInterfacePanelTests: XCTestCase {
         XCTAssertTrue(app.buttons["readerBackButton"].waitForDisappearance(timeout: 5))
         // The dedicated search command opens the existing panel and leaves
         // it open with real results when no result index is supplied.
-        app.open(URL(string: "vreader-debug://search?query=Paragraph")!)
+        try readrOpenDebugURLInCurrentProcess(
+            URL(string: "vreader-debug://search?query=Paragraph")!,
+            app: app, label: "txt-hidden-chrome-search"
+        )
         _ = await assertSearchHandoff(from: contents)
         XCTAssertTrue(results.firstMatch.waitForHittable(timeout: 25),
                       "Hidden-chrome search must query the same real TXT document")
@@ -97,11 +100,18 @@ final class ReadrInterfacePanelTests: XCTestCase {
     }
 
     func testEPUBFilteredContentsHandsOffToSearchAndNavigatesRealResult() async throws {
-        app = readrLaunch(seed: .epubFixture, traceTOC: true)
+        // Existing four-chapter fixture: each chapter is taller than the viewport.
+        // Keep the same mounted reader; only native TOC/Search actions may move it.
+        app = readrLaunch(seed: .multiChapterEPUB)
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
         let reader = app.webViews["epubReaderContainer"]
-        XCTAssertTrue(reader.staticTexts["Chapter One"].waitForExistence(timeout: 25))
+        let chapterOneReady = reader.staticTexts["Chapter One — ALPHA"].waitForExistence(timeout: 25)
+        readrCapture(app, "epub-tall-fixture-before-initial-heading-assertion")
+        XCTAssertTrue(chapterOneReady)
+        await assertCurrentChapter(1, reader: reader, title: "Chapter One — ALPHA")
+        readrAssertEPUBHeadingOffscreen("Chapter Two — BRAVO", reader: reader, app: app,
+                                       label: "epub-chapter-two-before-toc-navigation")
         let bookmark = app.buttons["readerBookmarkButton"]
         XCTAssertEqual(bookmark.label, "Add bookmark")
         readrAssertNativeControl(bookmark, app: app)
@@ -131,7 +141,9 @@ final class ReadrInterfacePanelTests: XCTestCase {
         chapterTwo.firstMatch.tap()
         XCTAssertTrue(contents.waitForDisappearance(timeout: 8))
         readrRevealChrome(in: app)
-        await assertCurrentChapter(2, reader: reader, title: "Chapter Two")
+        await assertCurrentChapter(2, reader: reader, title: "Chapter Two — BRAVO")
+        readrAssertEPUBHeadingOffscreen("Chapter One — ALPHA", reader: reader, app: app,
+                                       label: "epub-chapter-one-before-search-navigation")
 
         readrTap("readerContentsButton", in: app)
         XCTAssertTrue(contents.waitForExistence(timeout: 8))
@@ -163,7 +175,7 @@ final class ReadrInterfacePanelTests: XCTestCase {
         readrTap("tocFilterClear", in: app)
         XCTAssertTrue(noMatch.waitForDisappearance(timeout: 8))
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tocRow-'"))
-        XCTAssertEqual(rows.count, 2, "Clearing the chapter filter must restore both original entries")
+        XCTAssertEqual(rows.count, 4, "Clearing the chapter filter must restore all four original entries")
         filter.tap()
         filter.typeText("qzxy-unmatched-chapter")
         XCTAssertTrue(noMatch.waitForExistence(timeout: 8))
@@ -173,23 +185,23 @@ final class ReadrInterfacePanelTests: XCTestCase {
         let search = await assertSearchHandoff(from: contents)
         let field = app.textFields["searchTextField"]
         field.tap()
-        field.typeText("first")
+        field.typeText("Chapter One")
         let results = searchResults()
         XCTAssertTrue(results.firstMatch.waitForHittable(timeout: 25))
-        XCTAssertTrue(results.firstMatch.label.localizedCaseInsensitiveContains("first"))
+        XCTAssertTrue(results.firstMatch.label.localizedCaseInsensitiveContains("Chapter One"))
         readrCapture(app, "epub-contents-to-search-real-results")
         results.firstMatch.tap()
         XCTAssertTrue(search.waitForDisappearance(timeout: 8))
         XCTAssertTrue(field.waitForDisappearance(timeout: 8))
         readrRevealChrome(in: app)
-        await assertCurrentChapter(1, reader: reader, title: "Chapter One")
+        await assertCurrentChapter(1, reader: reader, title: "Chapter One — ALPHA")
         XCTAssertFalse(app.descendants(matching: .any)["epubReaderError"].exists)
         readrCapture(app, "epub-search-result-restores-chapter-one")
         readrTap("readerContentsButton", in: app)
         XCTAssertTrue(contents.waitForExistence(timeout: 8))
         XCTAssertTrue(contentsTab.isSelected)
         XCTAssertFalse(noMatch.exists)
-        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows.count, 4)
         readrTap("tocSheetBookmarksTab", in: app)
         XCTAssertTrue(bookmarks.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(bookmarks.count, 1, "Search navigation must preserve the saved bookmark")
@@ -230,9 +242,12 @@ final class ReadrInterfacePanelTests: XCTestCase {
     private func assertCurrentChapter(_ number: Int, reader: XCUIElement, title: String) async {
         let metric = app.buttons["readerMetricsReadout"]
         let ready = await readrWaitUntil(timeout: 25) {
-            metric.label.contains("Chapter \(number) of 2") && reader.staticTexts[title].exists
+            metric.label.contains("Chapter \(number) of 4") && reader.staticTexts[title].exists
         }
+        readrCapture(app, "epub-chapter-\(number)-before-metric-assertion")
         XCTAssertTrue(ready, "A real locator must move the existing reader to \(title)")
+        await readrAssertEPUBHeadingNearTop(title, reader: reader, app: app,
+                                          label: "epub-chapter-\(number)-spatial-landing")
     }
 
     private func assertPanelGeometry(_ panel: XCUIElement, anchor: CGRect, label: String) async {

@@ -88,6 +88,9 @@ struct ReaderMorePopover: View {
     /// Called when the user dismisses the popover — backdrop tap or
     /// after any row tap. The host clears its presentation flag.
     let onClose: () -> Void
+    /// Native hosts may defer this exact notification until completed dismissal.
+    /// Nil preserves the original legacy post-then-close behavior.
+    let onSelectNotification: ((Notification) -> Void)?
 
     /// Design popover width (`vreader-more.jsx`: `width: 268`).
     private let popoverWidth: CGFloat = 300
@@ -111,6 +114,7 @@ struct ReaderMorePopover: View {
         bookTitle: String? = nil,
         topInset: CGFloat,
         isNativePresentation: Bool = false,
+        onSelectNotification: ((Notification) -> Void)? = nil,
         onClose: @escaping () -> Void
     ) {
         self.theme = theme
@@ -124,6 +128,7 @@ struct ReaderMorePopover: View {
         self.bilingualState = bilingualState
         self.topInset = topInset
         self.isNativePresentation = isNativePresentation
+        self.onSelectNotification = onSelectNotification
         self.onClose = onClose
     }
 

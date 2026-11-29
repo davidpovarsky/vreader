@@ -282,6 +282,7 @@ struct ReaderContainerView: View {
                     fingerprintErrorView
                 }
             }
+            .accessibilityHidden(showMorePopover && isChromeVisible)
 
             // Custom chrome overlay — floats on top of content, never changes layout. (bug #62 v3)
             if isChromeVisible {

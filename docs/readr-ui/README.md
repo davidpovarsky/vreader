@@ -32,10 +32,12 @@ All five reading themes and all stored typography/background choices remain.
 The refreshed interface adapts around them; there is no data/schema migration.
 
 Runtime verification also exposed a concurrent EPUB cache-publication failure.
-One isolated line in `ZIPReader.extractEntry` now publishes a completed file
-atomically; parser algorithms, cache keys, engine selection and document bytes
-remain intact. The preservation matrix and audit record this production
-Services exception explicitly, alongside the DEBUG fixture correction. The
+Two isolated write sites in `ZIPReader.extractEntry` and `extractAll` now
+publish completed files atomically, covering reader/TOC extraction and the
+importer’s background extraction. Parser algorithms, cache keys, engine
+selection and document bytes remain intact. The preservation matrix and audit
+record this production Services exception explicitly, alongside the DEBUG
+fixture correction. The
 validation record contains the separate pre-fix failure and post-fix gates.
 
 This remains an isolated interface preview on `chatgpt/readr-interface`; the

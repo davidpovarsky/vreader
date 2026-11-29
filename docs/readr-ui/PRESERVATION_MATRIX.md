@@ -44,38 +44,41 @@ that the fixture surface is absent from the packaged app.
 
 ### Production EPUB cache-publication correction — bug #376
 
-Commit `71af273d15c761412a9cd964e92e989674256917` makes exactly one production
-Services-line change: `ZIPReader.extractEntry` uses
-`write(to: dest, options: .atomic)`. Independent reader and eager-TOC parsers
-can use the same cache; publishing an incomplete destination can make a valid
-book fail its first open. The controlled held-reader regression failed on the
-previous implementation at `98dff323`: 15 tests ran, 14 passed and the mixed-byte
-read assertion failed. The concurrent eight-parser integration passed that
-baseline run and is not presented as its negative proof.
+Runtime verification exposed concurrent writes to the same EPUB cache. The
+reader and eager TOC use independent parsers, while an imported book can become
+visible before the importer’s detached pre-extraction finishes. Two published
+write-site corrections address those active paths:
 
-The correction preserves entry bytes, decompression, path validation,
+| Commit | Exact correction | Negative proof |
+| --- | --- | --- |
+| `71af273d15c761412a9cd964e92e989674256917` | `ZIPReader.extractEntry` writes with `options: .atomic` | At `98dff323`, 15 tests ran and only the deterministic held-reader mixed-byte assertion failed |
+| `e9cd2441fe5f3e83563b05e2674c794e0a943894` | The same option on `ZIPReader.extractAll`’s destination write | At `1e1cbe933`, 16 tests ran and only the bulk held-reader assertion failed; the first corrected path stayed green |
+
+The corrections preserve entry bytes, decompression, path validation,
 directory creation, returned URLs, error propagation, parser algorithms,
-cache keys, engine selection and user actions. At this `71af273d` checkpoint, `extractAll` and `extractEntries` remain unchanged.
-Subsequent review confirmed that the importer’s detached pre-extraction uses
-`extractAll` after publishing the library record. Test-only `1e1cbe933` now
-checks that second writer before a possible equally narrow correction.
-`extractEntries` has no evidenced app/test caller and remains outside scope.
-This is not a claim that an already-corrupt cache is repaired.
+cache keys, engine selection and user actions. The importer and pre-extractor
+are themselves unchanged. `extractEntries(matching:)` has no app/test caller
+and remains byte-identical; this is not a redesign of that unused method or a
+claim to repair an already-corrupt cache.
 
-Current application-source changes therefore comprise **156 paths**:
-**154 presentation files, one DEBUG fixture-reset file and one production
-Services correctness exception**. All 954 tracked application Swift files
-produce digest `68df6b719fdd073d21ab097e1148e0d2d7e6277b5045e3df0a0f37c81e25f4ca`.
-Models, view models, persistence/schema/preferences, the seven reader-routing
-contracts and the project specification remain unchanged. The eight existing
-build-only compatibility files are accounted for separately in the
-[source audit](SOURCE_AUDIT_2026-11-29.md).
+Current application-source changes comprise **156 paths**: **154 presentation
+files, one DEBUG fixture-reset file and one production Services correctness
+exception** containing two modified lines. All 954 tracked application Swift
+files produce digest
+`dcb3b6118e9929d0cda60cde9fc1df5518f315793d683fd16af4747d681bf0b0`.
+The normalized Mac comparison at 2026-11-29T00:16:10.680232Z matched that digest
+with zero mismatches. Both atomic changes remain in the comparison; only the
+eight existing build-compatibility files are normalized in memory.
 
-The first correction passed 28/28 focused tests, normalized Mac identity and a
-genuine cold-open runtime check. The separate importer bulk-writer follow-up
-and final acceptance results are recorded in [VALIDATION.md](VALIDATION.md). A successful warm
-reopen is retained only as diagnostic evidence and does not substitute for
-first-open acceptance.
+Models, view models, persistence/schema/preferences, all seven reader-routing
+contracts and the project specification remain unchanged. The complete
+[source audit](SOURCE_AUDIT_2026-11-29.md) identifies each exception separately.
+The complete correction passed 29/29 focused tests and a genuine cold first
+open on e9cd2441 without retry. The full interface/build acceptance results
+belong in [VALIDATION.md](VALIDATION.md).
+The concurrent integration invokes eight parsers plus real import
+pre-extraction; the latter may legitimately return at its existing sentinel
+check. Separate held-reader cases provide deterministic proof for each writer.
 
 ## Library and source navigation
 
@@ -180,7 +183,7 @@ first-open acceptance.
 ### Source and build checks
 
 1. Compare the implementation branch against the exact baseline SHA; investigate every changed file outside presentation, documentation, tests and necessary build configuration.
-2. Confirm `Models/`, view models, agent engine/tool/document/OCR/semantic/MCP layers, schemas and existing data keys remain unchanged. Account for the single `ZIPReader.extractEntry` atomic-publication correction explicitly; all other published service implementations must match baseline.
+2. Confirm `Models/`, view models, agent engine/tool/document/OCR/semantic/MCP layers, schemas and existing data keys remain unchanged. Account for the `ZIPReader` atomic-publication corrections explicitly; all other published service implementations must match baseline.
 3. Compare chrome action cases, notification names, callback arguments, conditional gates and accessibility identifiers against baseline.
 4. Compile the actual application with its real package graph on the Mac. A style-only or package-free target does not substitute for this.
 5. Run relevant existing test suites through `scripts/run-tests.sh` with an explicit simulator UDID and bounded watchdog. Never drive the same simulator while that test job is active.

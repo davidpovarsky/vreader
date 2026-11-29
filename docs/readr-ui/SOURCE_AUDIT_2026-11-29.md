@@ -1,6 +1,6 @@
 # Source preservation audit — 29 November 2026
 
-> **Current checkpoint — 29 November 2026:** The [adaptive-window addendum](#adaptive-window-source-and-acceptance-addendum) records application source `2c0c1fa7`, normalized digest `ce0694bf…`, focused19 and completed visual review, and harness `b0e716dc`. Final20 is **IN PROGRESS**: its full Debug build and 484-unit regression passed; remaining UI, fixture, format, Release, and current IPA gates are pending. Earlier dated records below retain their original source identities and results.
+> **Completed current acceptance — 29 November 2026:** Final20 passed **512 selected cases across 13 official result bundles, with 0 failures and 0 skips**. The full unsigned Release build, DEBUG exclusion, package integrity, source audit, and documented visual review are complete. The [completed final ledger](#completed-final-acceptance) records the actual tested source, new IPA, and offline gallery. Earlier dated pending/in-progress statements below are preserved interim history, not the current status.
 
 **Result: PASS for the source checks described below. Runtime acceptance is a separate gate.**
 
@@ -982,3 +982,90 @@ The source identifier inventory demonstrates preserved literals and routing stru
 Actual same-session window resizing is now verified at the reported widths. It does not establish every narrow RTL combination or every iPad geometry. Simulator/source evidence does not establish physical-device installation, VoiceOver runtime, all live provider backends, or the entire repository test suite. An unsigned IPA is not a signed or installed app.
 
 **Final full-runtime/Release sign-off: IN PROGRESS.** Current Debug and selected unit gates are passed; remaining required gates and current IPA are pending. Update this ledger only from actual completed evidence; preserve every historical failure and source identity.
+
+## Completed final acceptance
+
+**The required implementation, selected runtime acceptance, source-preservation review, documented visual review, and current unsigned Release/package gates are complete.** Final20 ran once from **2026-11-29T03:09:50.627246Z** to **2026-11-29T03:50:14.726418Z** on immutable source `b0e716dc214bda680f6053f7c312896ba7784250`.
+
+The independent closeout review read the published [FINAL_ACCEPTANCE_2026-11-29.json](FINAL_ACCEPTANCE_2026-11-29.json), **43,131 bytes**, SHA256 `d702a1d733ce8c92646d9a25e7aef3a1ea821fcd85eddc8d7924ef296f73b380`. It independently summed all **13 unique official result-bundle records** to **512 passed, 0 failed, 0 skipped**, checked every bundle's total against its component counts, and verified that all **eight recorded execution exits are zero**. These are completed results, not a planned selection.
+
+### Final source identity and preservation
+
+| Item | Completed evidence |
+|---|---|
+| Compiled/tested commit | `b0e716dc214bda680f6053f7c312896ba7784250` |
+| Compiled/tested root tree | `9fc256872af0169250aba9ff8b2621258ca44f1e` |
+| Application subtree | `578ad30e414e93834edef96cd359264df8455aa9` |
+| Application Swift files | **954** |
+| Normalized application SHA256 | `ce0694bfa03307d782e249070ea6f749823638868475d4f801ee432280fa1eb4` |
+| Independent Mac comparison | `2026-11-29T02:42:43.824421+00:00`, zero mismatches |
+| Published final evidence checkpoint reviewed | `593088fdc8b55ae693c103638484bc8f28c3e37c` |
+| Evidence checkpoint root tree | `833d80e3e67b6281beee98a40357f50bf52dc632` |
+
+The full source comparison remains the one performed at `541747`, using the documented exact eight-file/nine-pattern compiler normalization. The harness-only successor `b0e716dc` has the same application subtree. Independent comparison of tested `b0e716dc` with evidence checkpoint `593088fd` found **26 unchanged root entries**; only `README.md` and `docs` differ. Application, UI and unit tests, project, lock, scripts, and workflows therefore retain the tested identities. Documentation commits do not replace the source actually executed.
+
+The existing **157-path** classification is unchanged: **155 presentation paths, one DEBUG TestSeeder correction, and one ZIPReader Services exception containing two atomic-write changes**. The three-file adaptive bar correction, ReaderContainer's single modal-accessibility modifier, original action/binding contracts, and temporary compiler adapter remain explicitly documented above. No new engine or application-source change was made for this closeout.
+
+### Final runtime ledger
+
+| Gate | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Selected unit regression, 40 suites | 484 | 0 | 0 |
+| Existing DEBUG fixture regressions | 7 | 0 | 0 |
+| iPhone interface cases | 8 | 0 | 0 |
+| iPad interface cases | 8 | 0 | 0 |
+| Native iPad window case | 1 | 0 | 0 |
+| Actual TXT, Markdown, PDF, and native Kindle cases | 4 | 0 | 0 |
+| **Final20 total** | **512** | **0** | **0** |
+
+The published validation script's subtotal is **501** cases. The once-only two-suite fixture invocation adds **7**, and the actual-format lane adds **4**. The validation script exited zero at `2026-11-29T03:37:15Z`; the final20 native-window method passed in **423.199 seconds**. Runner, watchdog, published validation, fixture lifecycle, formats, Release, simulator Debug build, and Release DEBUG-exclusion exits are all zero.
+
+Historical final15/511, separate focused19/1, and overlapping focused ZIP/29 results are **not added** to these counts. Failed17/18 remain failed diagnostics. The four native-sheet screen-coordinate predicate corrections remain explicit; neither their former predicates nor their failure outcomes have been rewritten. The original 65-assertion prefix and authored 44-point target preservation retain the evidence recorded above.
+
+### Fresh final20 window and visual evidence
+
+The final aggregate includes fresh current-source AX geometry for **572-point, 375-point, and restored 1180-point** windows. In the minimum window, Settings is `[469, 42, 44, 44]` and reader Back is `[469, 32, 44, 44]`. This independent closeout review compared the aggregate's loaded-visible and restored-settled arrays: all four top controls and the real chapter heading match **exactly**. Wide Back is `[14, 32, 62, 44]`; the main heading is `[16, 119, 190, 40]`.
+
+The scoped geometry record is **7,601 bytes**, SHA256 `f5c9c9546b1fd9eade6eb2917621950cab14d1ddeaf0ea4db2a61f5074fd080f`. The native window changes are actual same-session system resizing, with retained book/list/sort state and native destinations. The small running chapter divider retains its separately documented baseline overlap under visible floating chrome; hiding chrome exposes it. That qualification is not a remaining status-bar or system-control obstruction.
+
+The completed [visual review](VISUAL_REVIEW_2026-11-29.md) is **43,362 bytes**, SHA256 `1dd2f844048298c47f14ff7ec3bb1e76d45f14dc624764dac01c77f23e16d04b`. Its primary selection contains **76 fresh final20 originals**: 28 iPhone, 28 iPad standard/trait, 16 stable native-window, and four format captures. Twenty-five were directly inspected; 51 carry an earlier visual judgment only after exact byte/SHA equality and fresh capture/source provenance were verified. Root separately inspected priority originals. The audit agent reviewed that published provenance and geometry; it does not claim to have personally viewed every image or rerun a simulator.
+
+The **79-entry offline gallery** contains those 76 originals and its metadata/index files. Its filename is `VReader-Readr-Interface-2026-11-29.zip`, **44,117,886 bytes**, SHA256 `eaaca6c6cbfadae6784911ad37796f8f8b985adb4c707617d7bb98822d5d0539`. All entries passed the recorded byte/hash roundtrip checks. Controlled19 and historical666 captures remain separate and are not substituted into the primary gallery.
+
+### Current inspected unsigned Release package
+
+| Field | Actual value |
+|---|---|
+| Filename | `vreader-readr-interface-ios27-unsigned.ipa` |
+| Bytes | **36,230,879** |
+| SHA256 | `2e5c3893dc9da3492d292f7b37b160b616f01589fdbe3601ea238b53f28ede97` |
+| Bundle identifier | `com.vreader.app` |
+| Version / build | `3.67.7 / 1049` |
+| Minimum OS | `27.0` |
+| Architecture / device families | `arm64`; iPhone and iPad |
+| SDK / toolchain | `iphoneos27.0`; Xcode 27.0 / `27A266a` |
+| Signing | Unsigned, `CODE_SIGNING_ALLOWED=NO` |
+| Full Release build / DEBUG exclusion | **Passed; both exit 0** |
+| ZIP integrity / payload entries | **Passed; 111 unique entries** |
+| Dependency lock | **30 unique pins, 8 direct declarations; unchanged** |
+| Lock SHA256 | `2fcd5cc0c0fb524884f34196c6dad3b11feefd772ebe0819cf3b248edb46a7f0` |
+
+These values were independently read from the final aggregate, including the complete 111-entry payload inventory and 30-pin identity list. The old source666 package, SHA256 `0f42c4bd8a1ed13ad328ab7eb888933316e3297e38ea1120b750fa8bab229286`, remains preserved history and is not the current deliverable.
+
+The [validation record](VALIDATION.md) records matching Mac-to-Windows staging and verified promotion of the new package at `2026-11-29T03:54:11.6148553Z`. The IPA and offline gallery are separately handed over; private expiring download URLs are not written into Git. Optional screenshot publication to GitHub was stopped by automatic approval review. No image commit/reference or alternate image-upload route is part of this closeout.
+
+### Independent reproduction and documentation review
+
+The reviewed [runbook](README.md#reproduce-verification-and-the-device-build) now composes the actual sequence: published validation, the separate once-only seven-fixture invocation, actual formats, and complete unsigned Release packaging.
+
+Its fixture selectors match the published definitions: `vreaderTests/TestSeederAZW3FixtureTests` has four cases and `vreaderTests/TestSeederMDMultiPageTests` has three. The runbook requires an explicitly owned ready simulator and fresh result directory, reuses the correct Debug build/SourcePackages, and sets `Debug`, testability, active architecture, and `test-without-building` explicitly. It checks the official JSON summary for **7 passed, 0 failed, 0 skipped, total 7**, so a wrapper success line alone cannot credit an empty run. The two selected suites are not represented as every TestSeeder suite.
+
+The independent review found **no material mismatch** between the current runbook, current validation overview, and final aggregate. Remaining pending/in-progress statements in the validation record are within explicitly marked historical sections. This document's earlier interim notice and ledger likewise retain their historical meaning; this completed ledger is authoritative for the current status.
+
+### History and scope retained
+
+The original **52,292-byte** audit history remains recoverable byte for byte with SHA256 `619b98739d58d70d25120535ab6cec7eb45a0385383881ff417f455e3ed0c117`. The `1e989ca` interim checkpoint remains in Git at **72,433 bytes**, SHA256 `eb600c28ab0c8d671e7915e9c230ca2d0accf88984e6bdb0fc2c17a6ef995b0a`. The current notice is updated and this completed ledger is appended; historical source assertions, RED/GREEN evidence, failed17/18, focused19, and the native-sheet coordinate qualification are preserved.
+
+Acceptance covers the selected suites, reported simulator traits, fixture formats, native routes, and observed window geometries. It is not every repository test or every narrow RTL/window combination. The native Kindle fixture contains MOBI data rather than a separate KF8 sample; the format script's bounded settling attempts remain disclosed. The cold EPUB no-cache/no-retry proof remains its separately recorded evidence. Live third-party services, local MLX inference, Hebrew OCR recognition, manual VoiceOver traversal, signing, and physical-device installation are not established by these simulator results. Source identifier preservation is not a claim of universal runtime identifier uniqueness.
+
+**Current engineering and documented visual acceptance: complete. Current unsigned IPA and offline gallery: verified and ready for the separate handoff.**

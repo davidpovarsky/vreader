@@ -2,22 +2,28 @@
 
 **Result: PASS for the source checks described below. Runtime acceptance is a separate gate.**
 
-Local source checks for `e9cd2441` were refreshed at
-**2026-11-29T00:15:20.109056+00:00**. All 954 local application Swift files
-match the published revision. The separate normalized Mac comparison for
-`e9cd2441` passed at **2026-11-29T00:16:10.680232+00:00**, with zero source
-mismatches. The earlier `71af273d` comparison remains historical evidence.
-The current source includes one
-explicit production Services correctness exception, documented below, in
-addition to the presentation work and DEBUG fixture exception. Historical
-Mac equality results apply only to their named snapshots. Only this audit
-document was edited for the refresh; it is not part of the application-source
-digest. Both atomic write-site corrections have passed the final **29/29
-targeted GREEN** and a fresh **cold-open 11** check at `e9cd2441`. Completion
-09 passed the actual-Dark chat case, then the EPUB case stopped at an exact
-native-element-type mismatch before its More-row checks. Test-only `21f38336`
-corrects that query. Acceptance continues in completion 12 on unchanged
-application source; the overall result remains pending.
+Local source checks for `0b10515f` were refreshed at
+**2026-11-29T00:57:57.112755+00:00**. All 954 local application Swift files
+match the published revision. Its one-line reader-container accessibility
+correction changes the application digest. The separate normalized Mac
+comparison at test-only `666ee77b` passed at
+**2026-11-29T00:59:21.251728+00:00**, with zero source mismatches.
+The completed `e9cd2441` comparison at
+**2026-11-29T00:16:10.680232+00:00**, with zero source mismatches, remains
+historical evidence and is not carried across the new app change.
+
+The current source includes an explicitly scoped presentation-only change in
+`ReaderContainerView`, the DEBUG fixture exception and one production Services
+correctness exception. Both ZIP write-site corrections passed **29/29 targeted
+GREEN** and a fresh **cold-open 11** check at `e9cd2441`. Completion 12 then
+exposed the More-menu hit-target problem after the native Alert query passed.
+Controlled diagnostic **14b passed** with the exact one-line candidate later
+published at `0b10515f`: all six original actions were hittable, native Book
+details opened, and both sheet and backdrop dismissal restored the reader.
+Test-only `666ee77b` adds durable lifecycle checks without removing any prior
+assertion. The complete 16-UI/484-unit/7-fixture/4-format/Release acceptance
+run remains a separate pending gate. Only this audit document was edited for
+this refresh; it is excluded from the application-source digest.
 
 ## Audited revisions and publication mapping
 
@@ -45,10 +51,28 @@ Repository: `davidpovarsky/vreader`. Implementation branch: `chatgpt/readr-inter
 | Historical audited published and normalized Mac revision: atomic publication in `ZIPReader.extractEntry` only | `71af273d15c761412a9cd964e92e989674256917` |
 | Test-only bulk held-reader regression and import pre-extractor integration participant; app unchanged from `71af273d` | `1e1cbe933cdf551efaac5901018e8d61a7b131f3` |
 | Documentation checkpoint recording single-entry GREEN and cold-open 09; app/tests unchanged | `75cd57e07c5180ca2094e002cffaf95ca0afda88` |
-| **Current audited published and normalized Mac revision**: atomic publication also in `ZIPReader.extractAll` | **`e9cd2441fe5f3e83563b05e2674c794e0a943894`** |
-| **Current test-only revision**: observed native Alert query for More, with unchanged application source | **`21f38336b23242ecaec17ede7e5e01ad286fd696`** |
+| Historical audited published and normalized Mac revision: atomic publication also in `ZIPReader.extractAll` | `e9cd2441fe5f3e83563b05e2674c794e0a943894` |
+| Test-only native Alert query for More; application source unchanged from `e9cd2441` | `21f38336b23242ecaec17ede7e5e01ad286fd696` |
+| **Current audited application revision**: one presentation-only accessibility modifier on the existing reader-content Group | **`0b10515f7c201c3f83043b734ca7acb0da5487df`** |
+| **Current directly normalized Mac/test revision**: durable modal hit-target and reader-restoration checks; application source unchanged from `0b10515f` | **`666ee77be0bace35842e2fb3e0b9e62f3d4eefde`** |
 
-The current audited tree is `1678b87a23d1b7bc2f630a7065c3e1da793eeb6b`, with
+The current audited application tree is
+`6d7dfac17b6a9df96f5b677b81748689011dea50`, with parent
+`88304404d120b598368e6991f829e519b26d36da`. The entire direct-parent diff adds
+one line to `vreader/Views/Reader/ReaderContainerView.swift`:
+`.accessibilityHidden(showMorePopover && isChromeVisible)` immediately after
+the existing engine-content Group. The whole file equals the original VReader
+baseline after removing that single added line; its SHA-256 is
+`540af6be7efe670d2d8c0900438aabbaaae0536d809c710cc40f57ebc30c0791`.
+
+The test-only follow-up `666ee77b` has tree
+`b395b5a38174330004623d244f2ee5d0ef85162f` and direct parent `0b10515f`.
+Its reviewed changes are confined to `ReadrInterfaceSmokeTests.swift` and
+`ReadrInterfaceTestSupport.swift`; the durable checks and their preservation
+review are detailed below. They do not change application source.
+
+The historical atomic-publication tree at `e9cd2441` is
+`1678b87a23d1b7bc2f630a7065c3e1da793eeb6b`, with
 parent `75cd57e07c5180ca2094e002cffaf95ca0afda88`. The entire direct-parent
 diff is one additional line in `vreader/Services/EPUB/ZIPReader.swift`:
 `extractAll` now writes with `options: .atomic`. The earlier `71af273d`
@@ -57,7 +81,7 @@ change applied that option only to `extractEntry`; its tree was
 Both observed negative regressions and remaining acceptance gates are
 recorded in the explicit production exception below.
 
-The current test-only revision `21f38336` has tree
+The earlier test-only revision `21f38336` has tree
 `9f1aad4c66962b8baf9f56bd5176a21c881da862` and direct parent `e9cd2441`.
 Its complete diff contains only `vreaderUITests/ReadrInterfaceSmokeTests.swift`.
 The independently checked diff is empty for all application files,
@@ -146,7 +170,7 @@ The audit covers **954 tracked Swift files under `vreader/`**.
 The published source digest is:
 
 ```text
-dcb3b6118e9929d0cda60cde9fc1df5518f315793d683fd16af4747d681bf0b0
+62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0
 ```
 
 Digest definition: sort repository-relative paths lexicographically; for every
@@ -160,7 +184,8 @@ generated project metadata; those are not implicitly certified by this hash.
 | Historical `ff5dccab` and `3715796e`, with the two presentation-only containment modifiers | 954 | `4aace69cf97cdbbe88136814e83d95ab6ddd8ddc42718712135c95a55768450b` |
 | Historical application source, unchanged from `2e51c462` through `98dff323` | 954 | `c37d42edb159730c3216e0e9993faf676eebcbac718ae00d88a82cb2cee81088` |
 | Historical single-entry atomic source at `71af273d`, unchanged through `75cd57e0` | 954 | `68df6b719fdd073d21ab097e1148e0d2d7e6277b5045e3df0a0f37c81e25f4ca` |
-| Current `e9cd2441` application source, unchanged at test-only `21f38336` | 954 | `dcb3b6118e9929d0cda60cde9fc1df5518f315793d683fd16af4747d681bf0b0` |
+| Historical two-write-site atomic source at `e9cd2441`, unchanged at test-only `21f38336` | 954 | `dcb3b6118e9929d0cda60cde9fc1df5518f315793d683fd16af4747d681bf0b0` |
+| Current application source at `0b10515f`, unchanged at test-only `666ee77b` | 954 | `62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0` |
 
 The earlier read-only Mac comparison matched the historical digest after
 accounting for the eight exact recorded compiler compatibility rewrites below.
@@ -211,7 +236,7 @@ forward by its independently checked empty application diff from `71af273d`.
 The actual normalized Mac comparison remains attributed to `71af273d`; no
 second hash run is implied by this test-only mapping.
 
-The current `e9cd2441` correction changes application bytes, so the historical
+The `e9cd2441` correction changed application bytes, so the historical
 `68df6b...` Mac equality was not carried forward. A separate independent
 comparison at **2026-11-29T00:16:10.680232+00:00** verified the reconciled Mac
 HEAD and tree against `e9cd2441`. Both the published and normalized Mac source
@@ -224,10 +249,30 @@ directly; neither atomic-write correction was normalized away. The bounded
 read-only command exited zero in 6.00 seconds and changed no source, build
 state or simulator state.
 
-The published application digest carries forward to test-only `21f38336`
+That historical application digest carries forward to test-only `21f38336`
 through its verified empty app/build-spec diff from `e9cd2441`. The direct
 normalized Mac proof remains attributed to `e9cd2441`; no additional Mac
 inspection or 954-file pass was performed for this test-only change.
+
+The one-line accessibility correction at `0b10515f` changes application bytes,
+so the `e9cd2441` Mac equality is not reused as proof for the new source.
+The local comparison at **2026-11-29T00:57:57.112755+00:00** verified all 954
+files against the published Git objects, with zero mismatches and the current
+`62566b26...` digest above. After the validation owner reconciled `666ee77b`,
+the separate bounded comparison at
+**2026-11-29T00:59:21.251728+00:00** verified Mac HEAD
+`666ee77be0bace35842e2fb3e0b9e62f3d4eefde`, tree
+`b395b5a38174330004623d244f2ee5d0ef85162f` and application subtree
+`fc2df4fe628d2afe19288c0669b582a8ecb6751b`. All 954 committed and normalized
+Mac Swift files produced
+**`62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0`**,
+with zero mismatches. Exactly the original eight CI files were modified;
+every complete transformed file matched the script and each of its nine
+patterns matched once. The reader-container, ZIPReader and two durable test
+SHA-256s matched their published values directly. Neither the new accessibility
+modifier nor either atomic write was reversed or excluded. The read-only
+Python audit took 0.425 seconds; its containing remote process completed with
+exit zero in 3.05 seconds. It changed no source, build or simulator state.
 
 Normalization reversed only those exact transformations **in memory** and did
 not restore files or change the build checkout. Only hashes and match results
@@ -256,8 +301,9 @@ print(digest.hexdigest())
 
 ## Protected source boundaries
 
-The direct diff against the baseline contains **156 application paths**:
-**154 presentation files**, **one explicitly approved DEBUG fixture file**,
+The direct diff against the baseline contains **157 application paths**:
+**155 presentation files**, including the explicit reader-container
+accessibility exception, **one explicitly approved DEBUG fixture file**,
 `vreader/App/TestSeeder.swift`, and **one production Services correctness
 exception**, `vreader/Services/EPUB/ZIPReader.swift`. The latter differs from
 the baseline by exactly two atomic-write lines documented below, one each in
@@ -270,7 +316,8 @@ the baseline by exactly two atomic-write lines documented below, one each in
 | `vreader/ViewModels/` | No changed files |
 | Application bootstrap, storage identity and migration code | Unchanged; only `App/TestSeeder.swift` differs under `App/` |
 | AI production/semantic execution paths and other non-presentation feature code | No changed files |
-| Reader containers/engines, hosts, bridges, coordinators, routers, stores, mutators, notification/action helpers | No changed files matching the protected names; routing contracts below also compared byte for byte |
+| `ReaderContainerView.swift` | Explicit presentation-only exception: the baseline plus exactly one accessibility modifier on the existing engine-content Group; no state, routing, engine selection, lifecycle or callback changes |
+| Other reader containers/engines, hosts, bridges, coordinators, routers, stores, mutators, notification/action helpers | Unchanged; the seven routing contracts below also compared byte for byte |
 | Android and shared contracts | No changes under `android/` or `contracts/` |
 | Unexpected files outside `Views/`, AI `UI/`, AI `Settings/`, and the two explicitly documented exceptions | None |
 | Application whitespace validation | `git diff --check BASELINE AUDITED_REVISION -- vreader` passed |
@@ -333,7 +380,9 @@ The scoped correction adds `.accessibilityAddTraits(.isModal)` and
 as excluding nonmodal siblings from assistive navigation while the modal
 element is visible. Escape invokes the existing close callback; row identifiers,
 physical backdrop dismissal, layout, gates and notification routing are unchanged.
-The runtime effect on the observed hit-test failure remains to be established.
+This modality/escape change alone did not resolve the subsequently measured
+hit-target failure. The separately reviewed Group modifier and controlled
+diagnostic below establish the later correction without changing menu actions.
 
 A later bounded diagnostic on the earlier `3715796e` app confirmed that a
 synthesized center tap did open Book details. The temporary probe had queried
@@ -376,9 +425,85 @@ five-second row hittability requirement, uniqueness check, exact Book details
 tap and eight-second ScrollView destination requirement remains unchanged.
 The review verified the complete Smoke-test file SHA-256
 `359c36a386b4ebbcb98ea249e65af9c180a3411cdfa4ee3885a4fa2f1ef085c9`.
-No generic fallback query or application change was introduced. The affected
-EPUB scenario and remaining acceptance gates continue in completion 12;
-full More-menu runtime acceptance remains pending.
+No generic fallback query or application change was introduced. Completion
+12 subsequently passed the exact Alert query and uniqueness checks, then
+failed the original strict `readerMoreReadAloud` hittability assertion after
+110.4 seconds. Its preceding loading, TOC, annotations dismissal, Display and
+Search routes passed. This is an actual hit-target defect, not another typed
+container-query mismatch.
+
+### Scoped reader accessibility correction and controlled diagnostic 14b
+
+The completion 12 screenshot showed all six rows fully visible. Baseline
+diagnostic 13b on the unchanged `21f38336` app established six unique native
+buttons with correct frames and enabled state, but all were nonhittable. The
+modal Alert and backdrop were also nonhittable; the sibling EPUB reader was
+hittable. An exact-ID native Book details tap nevertheless opened the real
+ScrollView destination, despite the XCTest log reporting a computed hit point
+of `{-1, -1}`. No physical touch interception was established by that result.
+
+The approved one-factor candidate added only:
+
+```swift
+.accessibilityHidden(showMorePopover && isChromeVisible)
+```
+
+It applies to the existing engine-content Group, using the exact predicate
+already controlling More's presentation. It does not remove/recreate the
+reader, add an overlay, disable physical gestures, reorder the host stack,
+change state or callbacks, or alter any menu row. Engine selection, parser
+startup and all code outside that single modifier remain byte-identical to
+the original VReader baseline.
+
+Diagnostic 14 made all six row targets, the Alert and the backdrop hittable,
+and made the underlying reader nonhittable. It stopped at a newly introduced
+diagnostic assertion that the reader must cease to exist. That assertion was
+not an original acceptance requirement. The normalized baseline/14
+`debugDescription` snapshots were identical: 104 lines, including the same
+29-line EPUB subtree and nine static-text entries. There is no evidence of
+node or descendant removal.
+
+[Apple defines `exists`](https://developer.apple.com/documentation/xcuiautomation/xcuielement/exists)
+as UI-hierarchy membership and explicitly distinguishes it from hittability.
+[The `isHittable` contract](https://developer.apple.com/documentation/xcuiautomation/xcuielement/ishittable)
+concerns a computable hit point at the current location.
+[The accessibility modifier](https://developer.apple.com/documentation/swiftui/view/accessibilityhidden(_:isenabled:))
+does not promise destruction of the underlying native view. Diagnostic 14b
+therefore corrected only that new, overly strong disappearance assumption to
+the observed modal hit-state contract; it retained all original six strict
+row checks and native action requirements. No raw-tree disappearance or
+actual VoiceOver-navigation result is claimed.
+
+Diagnostic **14b passed in 118.678 seconds**, with **zero failures and zero
+skipped cases**, runner/watchdog exit zero, finishing at
+**2026-11-29T00:53:21Z**. All six rows were unique, enabled and hittable;
+native exact-ID Book details opened its actual ScrollView; native-grabber
+dismissal restored the reader and chrome. Reopening More and tapping the
+existing outside-card backdrop also dismissed More and restored the reader.
+The exact candidate source was subsequently published at `0b10515f`.
+
+Test-only `666ee77b` records the durable lifecycle checks. Independent
+whole-file diff review verified pure insertions: **all 56 original Smoke
+assertions remain, with nine added; all 16 original Support assertions remain,
+with seven added**. Exact original row identifiers, conditional bilingual
+rows, five-second strict hittability checks, uniqueness assertions, native
+Book details action and actual ScrollView destination are unchanged.
+
+| Reviewed durable test file | SHA-256 |
+| --- | --- |
+| `vreaderUITests/ReadrInterfaceSmokeTests.swift` | `c2be6a1fda0e51275e7cc6f582b4edd5cf12c22d20f7071418630b43777172a5` |
+| `vreaderUITests/ReadrInterfaceTestSupport.swift` | `1fde5885825714166cf0a2b5a0ae6026884c6c86b535c3c2e7091aa123c4a26b` |
+
+The durable case first requires the exact loaded EPUB reader to be hittable,
+then uses bounded five-second public waits for its nonhittable modal state.
+Both close paths require restored reader hittability and shared chrome.
+The backdrop helper chooses the wider outside strip from the actual first-row
+and backdrop frames, requires a positive gap, and verifies that the point is
+inside the backdrop but outside the row. The row spans the card width, so
+this is a legitimate outside-card dismissal, not a coordinate fallback for
+an action. It does not impose an arbitrary minimum margin on narrow windows.
+All waits are bounded and no sleep or retry loop was added. The final durable
+tests still require execution in the complete acceptance run.
 
 ## Seven byte-identical routing contracts
 
@@ -439,7 +564,9 @@ directly to that destination. Per-instance actor isolation does not serialize
 different instances writing the same cache. The eager search preparation was
 ruled out as an initial parser: it prepares the store/service/view model and
 does not extract EPUB text at that stage. These parser, TOC, host and startup
-paths are byte-identical to the original baseline.
+paths are unchanged. The containing `ReaderContainerView` now has the single
+accessibility-only presentation exception documented above; removing that
+line restores the entire original file, including those startup paths.
 
 The first approved correctness change, at `71af273d`, is exactly:
 
@@ -585,9 +712,12 @@ With both extraction regressions GREEN and final-source cold-open 11 passed,
 `completion-20261129-09` started acceptance on unchanged `e9cd2441`. Its
 actual-Dark chat case passed; the EPUB case then stopped at the observed
 Other/Alert container mismatch described above. The passed chat result is
-preserved, while the affected EPUB case and remaining gates continue in
-`completion-20261129-12` with test-only `21f38336` and the same application
-source. The complete selection covers 484 unit cases across 40 suites,
+preserved. The affected EPUB case in `completion-20261129-12`, on test-only
+`21f38336` and the same application source, then exposed the strict More-row
+hit-target failure described above. Controlled diagnostic 14b passed after
+the one-line presentation correction now published at `0b10515f`. Final
+acceptance resumes at test-only `666ee77b` on that corrected application.
+The complete selection covers 484 unit cases across 40 suites,
 16 iPhone/iPad UI cases, seven existing DEBUG fixture cases, four actual-file
 format cases and Release/exclusion. Unexecuted or unfinished gates remain
 pending; this selection is not an all-green completed result.
@@ -596,7 +726,7 @@ pending; this selection is not an all-green completed result.
 
 `scripts/ci-preview-compile-patches.py` describes the existing build-checkout
 compatibility transformations. Each original pattern matched the published
-source exactly once at `e9cd2441`. The script itself is byte-identical to the
+source exactly once at `0b10515f`. The script itself is byte-identical to the
 original baseline, with SHA-256
 `48b517af334314c1db4009fa90e0ce2bcc1ed2166e3343e0277200e3230ac95e`.
 The direct Mac inspection at `e6662670` matched the complete transformed
@@ -605,8 +735,11 @@ files, independently repeating the historical `3715796e` result. The later
 presentation corrections and ZIP atomic-write correction are outside these
 eight files. The eight committed compatibility files and the script remain
 unchanged at the current revision. The independent Mac comparison at
-`e9cd2441` again verified all eight complete transformed files, all nine
-patterns and every remaining application file against the published bytes.
+`e9cd2441` verified all eight complete transformed files, all nine patterns
+and every remaining application file against the published bytes. The current
+independent comparison at `666ee77b` repeated that complete check successfully
+after the reader-container accessibility correction; this new correction is
+outside the eight CI files and is included directly in the current digest.
 
 These rewrites move the same default dependency construction into the
 initializer/function body and apply the recorded main-actor annotations.
@@ -653,9 +786,11 @@ menu and exposed the identifier-propagation failure described above. The
 containment correction restored those IDs; the following run identified the
 hittability issue described above. The `2e51c462` modality/escape and compact-chat
 corrections remain part of the current published source. The normalized Mac
-comparison at the later atomic revision `e9cd2441` has passed. Actual runtime
-and visual acceptance remain separate pending gates; prior snapshot results
-do not establish their success.
+comparison at the latest published/test revision `666ee77b` has passed with
+the `0b10515f` app correction included. Controlled diagnostic 14b passed all
+six strict row targets and both real action/dismissal restoration paths.
+Complete runtime and visual acceptance remain separate pending gates; earlier
+snapshot results and this single diagnostic do not establish their success.
 
 Continuation 05 recorded two UI failures before the intended target checks:
 chrome was absent after a reveal-helper toggle following Display dismissal,
@@ -670,14 +805,16 @@ and true cold first-open check passed at historical `71af273d`. The production
 bulk-writer regression then produced its own RED at `1e1cbe933`; the second
 one-line correction at `e9cd2441` passed all 29 focused tests and final-source
 cold-open 11. Completion 09 then passed the actual-Dark chat case and exposed
-the test-only native More-container query mismatch. The affected case and
-remaining gates continue in completion 12 without another app-source change.
-Neither failure is hidden by prewarming, retries or the earlier success.
+the test-only native More-container query mismatch. Completion 12 reached the
+original strict row check and exposed the More hit-target defect. The single
+reader-container accessibility modifier then passed controlled diagnostic
+14b and is now published at `0b10515f`. None of these failures is hidden by
+prewarming, retries, relaxed original action assertions or an earlier success.
 
 The regression selection now contains **40 unit suites**, retaining the
 original 38 and adding the ZIP and concurrent cold-open suites. Its complete
-post-fix acceptance is continuing in completion 12 on unchanged `e9cd2441`
-application source, with the `21f38336` test-only query correction.
+post-fix acceptance resumes in completion 15 at `666ee77b`, with application
+source identical to `0b10515f` and the reviewed durable lifecycle checks.
 The other acceptance lanes cover 16 UI cases across iPhone/iPad, the seven
 existing fixture tests, four imported-file format checks, and the
 Release/exclusion result. **No all-green runtime claim is made by this source

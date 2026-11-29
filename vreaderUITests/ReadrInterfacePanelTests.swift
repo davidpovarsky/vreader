@@ -1,0 +1,234 @@
+import XCTest
+
+/// Exercises the original deferred TOC→Search callback through both native
+/// presentation adaptations. Each case keeps the same real book mounted.
+@MainActor
+final class ReadrInterfacePanelTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    @MainActor
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    @MainActor
+    override func tearDown() async throws {
+        if (testRun?.failureCount ?? 0) == 0, let app, app.state == .runningForeground {
+            readrCapture(app, "panel-handoff-end")
+            app.terminate()
+        }
+        app = nil
+    }
+
+    func testTXTEmptyContentsHandsOffToRealSearchAndRetainsReader() async throws {
+        app = readrLaunch(seed: .positionTest)
+        readrOpenBook(in: app)
+        readrRevealChrome(in: app)
+        let document = app.textViews.firstMatch
+        XCTAssertTrue(document.waitForExistence(timeout: 25))
+        XCTAssertTrue(nativeText(document).contains("Paragraph 1:"))
+        XCTAssertFalse(app.descendants(matching: .any)["txtReaderError"].exists)
+
+        let contentsAnchor = app.buttons["readerContentsButton"].frame
+        readrTap("readerContentsButton", in: app)
+        let contents = readrPresentationPanel("tocSheet", in: app)
+        XCTAssertTrue(app.staticTexts["No table of contents"].waitForExistence(timeout: 15),
+                      "The real heading-free TXT fixture must reach the loaded empty state")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tocRow-'" )).count, 0)
+        XCTAssertFalse(app.textFields["tocFilterField"].exists)
+        await assertPanelGeometry(contents, anchor: contentsAnchor, label: "txt-empty-contents")
+        readrCapture(app, "txt-contents-empty-native-panel")
+        tapUniqueButton(label: "Open Search")
+
+        let search = await assertSearchHandoff(from: contents)
+        let field = app.textFields["searchTextField"]
+        let results = searchResults()
+        field.tap()
+        field.typeText("Paragraph")
+        XCTAssertTrue(results.firstMatch.waitForHittable(timeout: 25),
+                      "The existing FTS pipeline must search the real TXT backing file")
+        XCTAssertTrue(results.firstMatch.label.localizedCaseInsensitiveContains("Paragraph"))
+        readrCapture(app, "txt-contents-to-search-real-results")
+        readrTap("searchClearButton", in: app)
+        XCTAssertTrue(results.firstMatch.waitForDisappearance(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["searchEmptyPromptView"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["searchClearButton"].exists)
+        XCTAssertFalse(((field.value as? String) ?? "").contains("Paragraph"))
+        readrTap("searchCancelButton", in: app)
+        XCTAssertTrue(search.waitForDisappearance(timeout: 8))
+        XCTAssertTrue(field.waitForDisappearance(timeout: 8))
+        readrRevealChrome(in: app)
+        XCTAssertTrue(nativeText(document).contains("Paragraph 1:"),
+                      "Cancel must retain the same mounted TXT document")
+
+        readrTap("readerSearchButton", in: app)
+        _ = await assertSearchHandoff(from: contents)
+        XCTAssertTrue(app.descendants(matching: .any)["searchEmptyPromptView"].exists)
+        XCTAssertFalse(results.firstMatch.exists)
+        readrTap("searchCancelButton", in: app)
+        XCTAssertTrue(field.waitForDisappearance(timeout: 8))
+
+        // The existing DebugBridge route is independent of toolbar visibility.
+        // It must remain presentable after moving Search's native anchor.
+        readrRevealChrome(in: app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["readerBackButton"].waitForDisappearance(timeout: 5))
+        app.open(URL(string: "vreader-debug://present?sheet=search")!)
+        _ = await assertSearchHandoff(from: contents)
+        readrCapture(app, "txt-search-requested-with-hidden-chrome")
+        readrTap("searchCancelButton", in: app)
+        XCTAssertTrue(field.waitForDisappearance(timeout: 8))
+        readrRevealChrome(in: app)
+        XCTAssertTrue(nativeText(document).contains("Paragraph 1:"))
+    }
+
+    func testEPUBFilteredContentsHandsOffToSearchAndNavigatesRealResult() async throws {
+        app = readrLaunch(seed: .epubFixture)
+        readrOpenBook(in: app)
+        readrRevealChrome(in: app)
+        let reader = app.webViews["epubReaderContainer"]
+        XCTAssertTrue(reader.staticTexts["Chapter One"].waitForExistence(timeout: 25))
+        let bookmark = app.buttons["readerBookmarkButton"]
+        XCTAssertEqual(bookmark.label, "Add bookmark")
+        readrAssertNativeControl(bookmark, app: app)
+        bookmark.tap()
+        // The existing toolbar does not mirror bookmark state in its label;
+        // the persisted row in the Bookmarks tab below is the actual witness.
+
+        let contentsAnchor = app.buttons["readerContentsButton"].frame
+        readrTap("readerContentsButton", in: app)
+        let contents = readrPresentationPanel("tocSheet", in: app)
+        let contentsTab = app.buttons["tocSheetContentsTab"]
+        let bookmarksTab = app.buttons["tocSheetBookmarksTab"]
+        XCTAssertTrue(contentsTab.waitForHittable(timeout: 8))
+        XCTAssertTrue(contentsTab.isSelected)
+        await assertPanelGeometry(contents, anchor: contentsAnchor, label: "epub-contents")
+        readrTap("tocSheetBookmarksTab", in: app)
+        XCTAssertTrue(bookmarksTab.isSelected)
+        let bookmarks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tocBookmarkRow-'"))
+        XCTAssertTrue(bookmarks.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(bookmarks.count, 1, "The original live bookmark store must populate its tab")
+        readrCapture(app, "epub-contents-bookmarks-native-panel")
+        readrTap("tocSheetContentsTab", in: app)
+        let chapterTwo = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'tocRow-' AND label CONTAINS %@", "Chapter Two"))
+        XCTAssertTrue(chapterTwo.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(chapterTwo.count, 1)
+        chapterTwo.firstMatch.tap()
+        XCTAssertTrue(contents.waitForDisappearance(timeout: 8))
+        readrRevealChrome(in: app)
+        await assertCurrentChapter(2, reader: reader, title: "Chapter Two")
+
+        readrTap("readerContentsButton", in: app)
+        XCTAssertTrue(contents.waitForExistence(timeout: 8))
+        let filter = app.textFields["tocFilterField"]
+        XCTAssertTrue(filter.waitForHittable(timeout: 8))
+        filter.tap()
+        filter.typeText("qzxy-unmatched-chapter")
+        let noMatch = app.descendants(matching: .any)["tocFilterNoMatchState"]
+        XCTAssertTrue(noMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(app.buttons["tocPinnedCurrentRow"].label, "Reading: Chapter Two")
+        readrTap("tocFilterClear", in: app)
+        XCTAssertTrue(noMatch.waitForDisappearance(timeout: 8))
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tocRow-'"))
+        XCTAssertEqual(rows.count, 2, "Clearing the chapter filter must restore both original entries")
+        filter.tap()
+        filter.typeText("qzxy-unmatched-chapter")
+        XCTAssertTrue(noMatch.waitForExistence(timeout: 8))
+        readrCapture(app, "epub-contents-filter-no-match")
+        tapUniqueButton(label: "Search full text")
+
+        let search = await assertSearchHandoff(from: contents)
+        let field = app.textFields["searchTextField"]
+        field.tap()
+        field.typeText("first")
+        let results = searchResults()
+        XCTAssertTrue(results.firstMatch.waitForHittable(timeout: 25))
+        XCTAssertTrue(results.firstMatch.label.localizedCaseInsensitiveContains("first"))
+        readrCapture(app, "epub-contents-to-search-real-results")
+        results.firstMatch.tap()
+        XCTAssertTrue(search.waitForDisappearance(timeout: 8))
+        XCTAssertTrue(field.waitForDisappearance(timeout: 8))
+        readrRevealChrome(in: app)
+        await assertCurrentChapter(1, reader: reader, title: "Chapter One")
+        XCTAssertFalse(app.descendants(matching: .any)["epubReaderError"].exists)
+        readrCapture(app, "epub-search-result-restores-chapter-one")
+        readrTap("readerContentsButton", in: app)
+        XCTAssertTrue(contents.waitForExistence(timeout: 8))
+        XCTAssertTrue(contentsTab.isSelected)
+        XCTAssertFalse(noMatch.exists)
+        XCTAssertEqual(rows.count, 2)
+        readrTap("tocSheetBookmarksTab", in: app)
+        XCTAssertTrue(bookmarks.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(bookmarks.count, 1, "Search navigation must preserve the saved bookmark")
+        readrTap("sheetCloseButton", in: app)
+        XCTAssertTrue(contents.waitForDisappearance(timeout: 8))
+        readrRevealChrome(in: app)
+    }
+
+    private func searchResults() -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'searchResult_'"))
+    }
+
+    private func nativeText(_ element: XCUIElement) -> String {
+        (element.value as? String) ?? element.label
+    }
+
+    private func tapUniqueButton(label: String) {
+        let matches = app.buttons.matching(NSPredicate(format: "label == %@", label))
+        XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8), label)
+        XCTAssertEqual(matches.count, 1, "The original CTA must remain one reachable action")
+        XCTAssertTrue(matches.firstMatch.isEnabled)
+        XCTAssertTrue(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(matches.firstMatch.frame))
+        matches.firstMatch.tap()
+    }
+
+    private func assertSearchHandoff(from contents: XCUIElement) async -> XCUIElement {
+        XCTAssertTrue(contents.waitForDisappearance(timeout: 8),
+                      "TOC dismissal must complete before exposing the queued Search panel")
+        let fields = app.textFields.matching(identifier: "searchTextField")
+        XCTAssertTrue(fields.firstMatch.waitForHittable(timeout: 25))
+        XCTAssertEqual(fields.count, 1, "The completed handoff must present exactly one search field")
+        let search = readrPresentationPanel("searchSheet", in: app)
+        readrAssertNativeControl(app.buttons["searchCancelButton"], app: app)
+        let sourceButton = app.buttons["readerSearchButton"]
+        // The explicit hidden-chrome route intentionally has no visible tool.
+        let sourceFrame = sourceButton.exists ? sourceButton.frame : .zero
+        await assertPanelGeometry(search, anchor: sourceFrame,
+                                  label: "search-after-completed-handoff")
+        return search
+    }
+
+    private func assertCurrentChapter(_ number: Int, reader: XCUIElement, title: String) async {
+        let metric = app.buttons["readerMetricsReadout"]
+        let ready = await readrWaitUntil(timeout: 25) {
+            metric.label.contains("Chapter \(number) of 2") && reader.staticTexts[title].exists
+        }
+        XCTAssertTrue(ready, "A real locator must move the existing reader to \(title)")
+    }
+
+    private func assertPanelGeometry(_ panel: XCUIElement, anchor: CGRect, label: String) async {
+        let window = app.windows.firstMatch.frame
+        let settled = await readrWaitUntil(timeout: 5) {
+            !panel.frame.isEmpty && window.insetBy(dx: -1, dy: -1).contains(panel.frame)
+        }
+        XCTAssertTrue(settled, "The adaptive panel must fit the actual app window")
+        let frame = panel.frame
+        if frame.width < window.width - 100, !anchor.isEmpty {
+            // A native compact popover follows its real source button. This
+            // branch uses measured geometry, never a device-name assumption.
+            XCTAssertGreaterThanOrEqual(anchor.midX, frame.minX - 32)
+            XCTAssertLessThanOrEqual(anchor.midX, frame.maxX + 32)
+            if app.keyboards.count == 0 {
+                let edgeDistance = min(abs(frame.minY - anchor.maxY), abs(frame.maxY - anchor.minY))
+                XCTAssertLessThanOrEqual(edgeDistance, 80,
+                                         "An unoccluded popover must remain anchored to its native tool")
+            }
+        }
+        let evidence = XCTAttachment(string: "window=\(window)\npanel=\(frame)\nanchor=\(anchor)")
+        evidence.name = label + "-geometry"
+        evidence.lifetime = .keepAlways
+        add(evidence)
+    }
+}

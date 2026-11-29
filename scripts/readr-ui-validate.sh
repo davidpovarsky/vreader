@@ -54,6 +54,7 @@ UNIT_TARGETS=()
 BUILD_TARGETS=(-only-testing:vreaderUITests/ReadrInterfaceSmokeTests
   -only-testing:vreaderUITests/ReadrInterfaceStructureTests
   -only-testing:vreaderUITests/ReadrInterfaceNotesTests
+  -only-testing:vreaderUITests/ReadrInterfacePanelTests
   -only-testing:vreaderUITests/ReadrInterfaceWindowTests)
 for suite in "${UNIT_SUITES[@]}"; do
   UNIT_TARGETS+=("vreaderTests/$suite")
@@ -107,10 +108,10 @@ PY
       bash scripts/run-tests.sh "${UNIT_TARGETS[@]}"
   fi
 
-  # Preserve eight action/trait cases; add two structure and two real Notes cases.
+  # Preserve eight action/trait cases; add two each for structure, Notes and handoff.
   # Change only our simulator's content-size category BETWEEN test invocations.
   LANE_RESULT=0
-  for GROUP in standard structure notes hebrew accessibility; do
+  for GROUP in standard structure notes panels hebrew accessibility; do
     GROUP_OUTPUT="$LANE/$GROUP"
     mkdir -p "$GROUP_OUTPUT"
     case "$GROUP" in
@@ -133,6 +134,12 @@ PY
         UI_CLASS=ReadrInterfaceNotesTests
         METHODS=(testGlobalNotesEditingClearingExportAndLocatorPreserveRecords
           testGlobalNotesRemovalPreservesTheBookAndOtherRecord)
+        ;;
+      panels)
+        SIZE=large
+        UI_CLASS=ReadrInterfacePanelTests
+        METHODS=(testTXTEmptyContentsHandsOffToRealSearchAndRetainsReader
+          testEPUBFilteredContentsHandsOffToSearchAndNavigatesRealResult)
         ;;
       hebrew)
         SIZE=extra-extra-extra-large

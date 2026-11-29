@@ -187,6 +187,12 @@ PY
     then
       LANE_RESULT=1
     fi
+    if [ "$GROUP" = panels ] && [ "$RESULT" -eq 0 ]; then
+      if ! python3 scripts/readr-ui-verify-txt-rendered-content.py \
+        "$UDID" "$GROUP_OUTPUT" "$GROUP_STARTED_EPOCH" "$GROUP_OUTPUT/screenshots"; then
+        LANE_RESULT=1
+      fi
+    fi
     if [ "$GROUP" = notes ] && [ "$RESULT" -eq 0 ]; then
       if ! python3 scripts/readr-ui-verify-annotation-export.py \
         "$UDID" "$GROUP_OUTPUT" "$GROUP_STARTED_EPOCH"; then

@@ -612,6 +612,9 @@ struct ReaderContainerView: View {
             // funnel — never a section snapshot that a scroll would freeze in.
             resolvedAICoordinator.refreshChatContext()
             #if DEBUG
+            ReadrTOCLocatorDiagnostic.record(
+                "parent-position", locator: locator, expectedBookKey: book.fingerprintKey
+            )
             // Bug #257: surface the live reading position into the DebugBridge
             // probe so `snapshot.position` reflects where the reader actually
             // is — including after an `open?position=N` seek. The string shape

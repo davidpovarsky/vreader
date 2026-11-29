@@ -201,6 +201,7 @@ struct SettingsSliderRow: View {
                 step: step
             )
             .accessibilityLabel(accessibilityLabel)
+            .accessibilityValue(Double(value).formatted(.number.precision(.fractionLength(0...2))))
         }
     }
 

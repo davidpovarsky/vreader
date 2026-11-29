@@ -101,6 +101,12 @@ struct TOCSheet: View {
         self.onOpenSearch = onOpenSearch
         self.onDismiss = onDismiss
         self._selectedTab = State(initialValue: initialTab)
+        #if DEBUG
+        ReadrTOCLocatorDiagnostic.record(
+            "toc-init", locator: currentLocator, expectedBookKey: bookFingerprintKey,
+            entries: tocEntries, spineHrefs: spineHrefs, activeIndex: activeEntryIndex
+        )
+        #endif
     }
 
     // MARK: - Body
@@ -248,3 +254,44 @@ struct TOCSheet: View {
     // Bookmark display helpers, current-chapter matching, badge counts,
     // and the DEBUG testing hooks live in `TOCSheet+Support.swift`.
 }
+
+#if DEBUG
+/// Temporary, explicitly enabled synthetic-fixture diagnosis. Remove after the
+/// locator/presentation boundary is understood; never read owner State here.
+enum ReadrTOCLocatorDiagnostic {
+    static func record(
+        _ phase: String, locator: Locator?, expectedBookKey: String,
+        entries: [TOCEntry]? = nil, spineHrefs: [String]? = nil,
+        activeIndex: Int? = nil
+    ) {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("--uitesting"),
+              arguments.contains("--seed-epub-fixture"),
+              arguments.contains("--readr-trace-toc-locator") else { return }
+        var fields: [String: Any] = [
+            "phase": phase,
+            "pid": ProcessInfo.processInfo.processIdentifier,
+            "uptime": ProcessInfo.processInfo.systemUptime,
+            "locatorPresent": locator != nil,
+            "matchesBook": locator?.bookFingerprint.canonicalKey == expectedBookKey,
+            "href": locator?.href ?? "<nil>",
+            "page": locator?.page.map { String($0) } ?? "<nil>",
+            "charOffsetUTF16": locator?.charOffsetUTF16.map { String($0) } ?? "<nil>"
+        ]
+        if let entries {
+            let values: [[String: Any]] = entries.enumerated().map { index, entry in
+                ["index": index, "title": entry.title,
+                 "href": entry.locator.href ?? "<nil>",
+                 "page": entry.locator.page.map { String($0) } ?? "<nil>",
+                 "charOffsetUTF16": entry.locator.charOffsetUTF16.map { String($0) } ?? "<nil>"]
+            }
+            fields["entries"] = values
+            fields["activeIndex"] = activeIndex.map { String($0) } ?? "<nil>"
+        }
+        if let spineHrefs { fields["spineHrefs"] = spineHrefs }
+        guard let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]),
+              let message = String(data: data, encoding: .utf8) else { return }
+        AppLogger.reader.notice("READR_TOC_LOCATOR_TRACE \(message, privacy: .public)")
+    }
+}
+#endif

@@ -11,7 +11,8 @@ extension XCTestCase {
         dynamicType: TestDynamicType = .default,
         enableSync: Bool = false,
         mockAI: Bool = false,
-        seedAnnotations: Bool = false
+        seedAnnotations: Bool = false,
+        traceTOC: Bool = false
     ) -> XCUIApplication {
         let localeArguments = [
             "-AppleLanguages", hebrew ? "(he)" : "(en)",
@@ -36,6 +37,7 @@ extension XCTestCase {
             enableSync: enableSync,
             extraLaunchArguments: localeArguments + (mockAI ? ["--mock-ai"] : [])
                 + (seedAnnotations ? ["--seed-readr-annotations"] : [])
+                + (traceTOC ? ["--readr-trace-toc-locator"] : [])
         )
     }
 

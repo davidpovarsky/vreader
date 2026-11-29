@@ -40,7 +40,7 @@ FAIL=0
 # (Debug<anything>) and Swift mangled symbols (which use various separators
 # around qualified names), but narrow enough that generic words like "Bridge"
 # alone won't trip the gate.
-PATTERN='vreader-debug|DebugBridge|DebugCommand|DebugFixture|DebugSnapshot|LoggingDebugBridgeContext|DebugBridgeProvider|RealDebugBridgeContext|DebugBridgeContextError|--seed-readr-annotations|Readr fixture standalone note|Readr fixture highlight note'
+PATTERN='vreader-debug|DebugBridge|DebugCommand|DebugFixture|DebugSnapshot|LoggingDebugBridgeContext|DebugBridgeProvider|RealDebugBridgeContext|DebugBridgeContextError|--seed-readr-annotations|Readr fixture standalone note|Readr fixture highlight note|--readr-trace-toc-locator|READR_TOC_LOCATOR_TRACE'
 
 # 1. Info.plist must not declare the vreader-debug URL scheme
 if plutil -p "$INFO_PLIST" | grep -q "vreader-debug"; then

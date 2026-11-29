@@ -20,22 +20,34 @@ extension XCTestCase {
         XCTAssertEqual(Double((smaller.value as? String) ?? ""), original)
         let slider = app.sliders["Font size"]
         XCTAssertTrue(slider.waitForHittable(timeout: 5), "The existing font-size slider remains available")
-        let originalSliderValue = try XCTUnwrap(slider.value as? String)
+        // The native representation reports the actual stored point size,
+        // not an empty proxy value or a normalized percentage.
+        let initialSliderReady = await readrWaitUntil {
+            Double((slider.value as? String) ?? "") == original
+        }
+        readrCapture(app, "reader-display-before-initial-slider-assertion")
+        XCTAssertTrue(initialSliderReady, "Slider and stepper must expose the same stored point size")
+        let originalSliderValue = try XCTUnwrap(Double((slider.value as? String) ?? ""),
+                                               "The native slider must expose a numeric font size")
+        XCTAssertEqual(originalSliderValue, original)
         larger.tap()
         let increased = await readrWaitUntil {
             Double((larger.value as? String) ?? "") == original + 1
+                && Double((slider.value as? String) ?? "") == original + 1
         }
-        XCTAssertTrue(increased, "Larger must mutate the existing font-size binding by one point")
-        XCTAssertNotEqual(slider.value as? String, originalSliderValue,
-                          "The preserved slider must observe the same binding")
+        readrCapture(app, "reader-display-before-increased-slider-assertion")
+        XCTAssertTrue(increased, "Larger must update both controls through the existing binding by one point")
+        XCTAssertEqual(Double((slider.value as? String) ?? ""), original + 1,
+                       "The preserved slider must expose the exact increased point size")
         smaller.tap()
         let restored = await readrWaitUntil {
             Double((larger.value as? String) ?? "") == original
-                && (slider.value as? String) == originalSliderValue
+                && Double((slider.value as? String) ?? "") == originalSliderValue
         }
-        XCTAssertTrue(restored, "Smaller must restore both controls to the original value")
-        XCTAssertTrue(app.buttons["readrFontFamilyMenu"].waitForHittable(timeout: 5))
         readrCapture(app, "reader-display-font-roundtrip")
+        XCTAssertTrue(restored, "Smaller must restore both controls to the original value")
+        XCTAssertEqual(Double((slider.value as? String) ?? ""), original)
+        XCTAssertTrue(app.buttons["readrFontFamilyMenu"].waitForHittable(timeout: 5))
 
         let panel = readrPresentationPanel("readerSettingsPanel", in: app)
         readrTap("sheetCloseButton", in: app)
@@ -44,9 +56,15 @@ extension XCTestCase {
         readrTap("readerDisplayButton", in: app)
         XCTAssertTrue(panel.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["readrFontLarger"].waitForHittable(timeout: 5))
+        let reopened = await readrWaitUntil {
+            Double((app.buttons["readrFontLarger"].value as? String) ?? "") == original
+                && Double((app.sliders["Font size"].value as? String) ?? "") == originalSliderValue
+        }
+        readrCapture(app, "reader-display-before-reopened-binding-assertions")
+        XCTAssertTrue(reopened, "Both controls must retain the restored point size after reopening")
         XCTAssertEqual(Double((app.buttons["readrFontLarger"].value as? String) ?? ""), original,
                        "Closing and reopening Display must retain the restored setting")
-        XCTAssertEqual(app.sliders["Font size"].value as? String, originalSliderValue)
+        XCTAssertEqual(Double((app.sliders["Font size"].value as? String) ?? ""), originalSliderValue)
     }
 
     func readrVerifyProviderDraftCancel(in app: XCUIApplication) {

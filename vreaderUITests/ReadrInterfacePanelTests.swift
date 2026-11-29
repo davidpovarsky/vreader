@@ -25,10 +25,11 @@ final class ReadrInterfacePanelTests: XCTestCase {
         app = readrLaunch(seed: .positionTest)
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
-        let document = app.textViews.firstMatch
-        XCTAssertTrue(document.waitForExistence(timeout: 25))
-        XCTAssertTrue(nativeText(document).contains("Paragraph 1:"))
-        XCTAssertFalse(app.descendants(matching: .any)["txtReaderError"].exists)
+        let proofRunID = UUID().uuidString
+        var renderedCheckpoints: [ReadrTXTRenderCheckpoint] = []
+        renderedCheckpoints.append(try await readrRequestTXTRenderProof(
+            in: app, runID: proofRunID, phase: "initial", ordinal: 1, timeout: 25
+        ))
 
         let contentsAnchor = app.buttons["readerContentsButton"].frame
         readrTap("readerContentsButton", in: app)
@@ -59,8 +60,9 @@ final class ReadrInterfacePanelTests: XCTestCase {
         XCTAssertTrue(search.waitForDisappearance(timeout: 8))
         XCTAssertTrue(field.waitForDisappearance(timeout: 8))
         readrRevealChrome(in: app)
-        XCTAssertTrue(nativeText(document).contains("Paragraph 1:"),
-                      "Cancel must retain the same mounted TXT document")
+        renderedCheckpoints.append(try await readrRequestTXTRenderProof(
+            in: app, runID: proofRunID, phase: "after-cancel", ordinal: 2
+        ))
 
         readrTap("readerSearchButton", in: app)
         _ = await assertSearchHandoff(from: contents)
@@ -74,17 +76,28 @@ final class ReadrInterfacePanelTests: XCTestCase {
         readrRevealChrome(in: app)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["readerBackButton"].waitForDisappearance(timeout: 5))
-        app.open(URL(string: "vreader-debug://present?sheet=search")!)
+        // The dedicated search command opens the existing panel and leaves
+        // it open with real results when no result index is supplied.
+        app.open(URL(string: "vreader-debug://search?query=Paragraph")!)
         _ = await assertSearchHandoff(from: contents)
+        XCTAssertTrue(results.firstMatch.waitForHittable(timeout: 25),
+                      "Hidden-chrome search must query the same real TXT document")
+        XCTAssertEqual(field.value as? String, "Paragraph")
+        XCTAssertTrue(results.firstMatch.label.localizedCaseInsensitiveContains("Paragraph"))
         readrCapture(app, "txt-search-requested-with-hidden-chrome")
         readrTap("searchCancelButton", in: app)
         XCTAssertTrue(field.waitForDisappearance(timeout: 8))
         readrRevealChrome(in: app)
-        XCTAssertTrue(nativeText(document).contains("Paragraph 1:"))
+        renderedCheckpoints.append(try await readrRequestTXTRenderProof(
+            in: app, runID: proofRunID, phase: "after-hidden-chrome", ordinal: 3
+        ))
+        // The host must verify all three actual Paragraph 1 payloads before
+        // this official XCTest result is accepted as a completed content gate.
+        try readrAttachTXTRenderProof(runID: proofRunID, checkpoints: renderedCheckpoints)
     }
 
     func testEPUBFilteredContentsHandsOffToSearchAndNavigatesRealResult() async throws {
-        app = readrLaunch(seed: .epubFixture)
+        app = readrLaunch(seed: .epubFixture, traceTOC: true)
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
         let reader = app.webViews["epubReaderContainer"]
@@ -128,6 +141,24 @@ final class ReadrInterfacePanelTests: XCTestCase {
         filter.typeText("qzxy-unmatched-chapter")
         let noMatch = app.descendants(matching: .any)["tocFilterNoMatchState"]
         XCTAssertTrue(noMatch.waitForExistence(timeout: 8))
+        readrCapture(app, "epub-no-match-before-pin-readiness")
+        let pinnedRows = app.buttons.matching(identifier: "tocPinnedCurrentRow")
+        let pinWaitStarted = Date()
+        let pinReady = await readrWaitUntil(timeout: 8) {
+            pinnedRows.count == 1 && pinnedRows.firstMatch.exists
+                && pinnedRows.firstMatch.label == "Reading: Chapter Two"
+        }
+        let pinObservation = XCTAttachment(string:
+            "elapsedSeconds=\(Date().timeIntervalSince(pinWaitStarted))\n"
+                + "count=\(pinnedRows.count)\n"
+                + "label=\(pinnedRows.firstMatch.exists ? pinnedRows.firstMatch.label : "<absent>")\n"
+        )
+        pinObservation.name = "epub-pinned-current-readiness"
+        pinObservation.lifetime = .keepAlways
+        add(pinObservation)
+        readrCapture(app, "epub-no-match-before-strict-pin-assertion")
+        XCTAssertTrue(pinReady, "The real current-chapter pin must become Reading: Chapter Two")
+        XCTAssertEqual(pinnedRows.count, 1)
         XCTAssertEqual(app.buttons["tocPinnedCurrentRow"].label, "Reading: Chapter Two")
         readrTap("tocFilterClear", in: app)
         XCTAssertTrue(noMatch.waitForDisappearance(timeout: 8))
@@ -169,10 +200,6 @@ final class ReadrInterfacePanelTests: XCTestCase {
 
     private func searchResults() -> XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'searchResult_'"))
-    }
-
-    private func nativeText(_ element: XCUIElement) -> String {
-        (element.value as? String) ?? element.label
     }
 
     private func tapUniqueButton(label: String) {

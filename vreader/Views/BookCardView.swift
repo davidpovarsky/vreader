@@ -1,6 +1,6 @@
 // Purpose: Grid card view for a book in the library.
-// Shows the generative cover (spine + page-edge accents), Source Serif 4
-// title, and author — re-skinned for feature #60 visual identity v2.
+// Readr grid cell: bottom-aligned jacket, reserved serif caption, external
+// progress hairline. VReader translation badges and accessibility remain.
 //
 // Key decisions:
 // - Visual tokens (palette, layout constants, serif title face) come
@@ -34,8 +34,7 @@ struct BookCardView: View {
     var translateProgress: BookTranslationProgress = .idle(total: 0)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: LibraryCardTokens.cardStackSpacing) {
-            // Cover: fixed 2:3 ratio container — uniform card height in grid
+        VStack(alignment: .leading, spacing: 10) {
             BookCoverArtView(
                 image: customCoverImage,
                 fingerprintKey: book.fingerprintKey,
@@ -43,35 +42,22 @@ struct BookCardView: View {
                 author: book.author,
                 cornerRadius: LibraryCardTokens.cardCoverCornerRadius
             )
-            // Per-book reading-progress accents (feature #60 WI-8) —
-            // the in-cover strip while reading, the checkmark when done.
-            .overlay { progressStrip }
+            .overlay(alignment: .topLeading) {
+                if book.format.lowercased() == "pdf" {
+                    Text("PDF")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.black.opacity(0.55), in: Capsule())
+                        .padding(6)
+                }
+            }
             .overlay(alignment: .topTrailing) { finishedBadge }
-            // Feature #56 WI-14 — translate-status badge. Two visual
-            // states: bottom running chip, top-right translated check
-            // (per the design). Hidden when phase is .idle.
             .overlay(alignment: .bottom) { translateRunningBadge }
             .overlay(alignment: .topTrailing) { translateDoneBadge }
 
-            // Title — Source Serif 4, 2-line clamp
-            Text(book.title)
-                .readrLibraryTitle(LibraryCardTokens.cardTitleFontSize)
-                .fontWeight(.semibold)
-                .lineLimit(2)
-                .foregroundStyle(LibraryCardTokens.ink)
-
-            // Author
-            if let author = book.author {
-                Text(author)
-                    .readrSans(LibraryCardTokens.cardAuthorFontSize, relativeTo: .caption)
-                    .foregroundStyle(LibraryCardTokens.subText)
-                    .lineLimit(1)
-            }
-
-            // Bug #177: pushes content to the top so shorter cards align
-            // top-edges with taller cards in the same LazyVGrid row —
-            // SwiftUI's default is vertical centering.
-            Spacer(minLength: 0)
+            ReadrBookCaption(title: book.title, author: book.author)
+            ReadrBookProgress(book: book)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -114,39 +100,6 @@ struct BookCardView: View {
     }
 
     // MARK: - Reading-progress accents (feature #60 WI-8)
-
-    /// In-cover progress strip — design `GridView`: a thin bar inset
-    /// from the cover's bottom edge, shown only while the book is
-    /// partially read. The fill spans `fraction` of the track width.
-    ///
-    /// The `GeometryReader` spans the whole cover (it is the overlay
-    /// content); the strip's width and position are computed inside
-    /// the measured space, so the 6pt horizontal inset and 4pt bottom
-    /// inset never depend on outer-`padding` proposal order.
-    @ViewBuilder
-    private var progressStrip: some View {
-        if case .inProgress(let fraction) = book.readingProgressState {
-            GeometryReader { geo in
-                let inset = LibraryCardTokens.coverProgressStripInset
-                let height = LibraryCardTokens.coverProgressStripHeight
-                let radius = LibraryCardTokens.coverProgressStripCornerRadius
-                let trackWidth = max(0, geo.size.width - inset * 2)
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: radius)
-                        .fill(LibraryCardTokens.coverProgressTrack)
-                    RoundedRectangle(cornerRadius: radius)
-                        .fill(LibraryCardTokens.coverProgressFill)
-                        .frame(width: trackWidth * CGFloat(fraction))
-                }
-                .frame(width: trackWidth, height: height)
-                .position(
-                    x: geo.size.width / 2,
-                    y: geo.size.height - height / 2
-                        - LibraryCardTokens.coverProgressStripBottomInset
-                )
-            }
-        }
-    }
 
     /// Feature #56 WI-14 — running translate-book chip pinned to the
     /// bottom of the cover. Only renders while a job is in flight.

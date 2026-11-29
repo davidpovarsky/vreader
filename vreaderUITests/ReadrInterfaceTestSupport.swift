@@ -79,6 +79,9 @@ extension XCTestCase {
     func readrOpenBook(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
+        if app.otherElements["readrHomeView"].exists {
+            readrShowAllBooks(in: app, file: file, line: line)
+        }
         let book = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH 'bookCard_' OR identifier BEGINSWITH 'bookRow_'")
         ).firstMatch
@@ -93,8 +96,8 @@ extension XCTestCase {
     ) {
         let back = app.buttons["readerBackButton"]
         let contents = app.buttons["readerContentsButton"]
-        // The shared top chrome directly reflects visibility. The engine's
-        // Contents footer may arrive later while a real document is loading.
+        // The shared native bar directly reflects visibility. Keep the
+        // Contents readiness assertion after a real document has loaded.
         if !back.waitForExistence(timeout: 3) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
@@ -121,31 +124,34 @@ extension XCTestCase {
     func readrDismissMoreUsingBackdrop(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
-        let matches = app.otherElements.matching(identifier: "readerMorePopoverBackdrop")
-        let backdrop = matches.firstMatch
-        XCTAssertTrue(backdrop.waitForExistence(timeout: 5), file: file, line: line)
+        let matches = readrMoreContainer(in: app)
+        let popover = matches.firstMatch
+        XCTAssertTrue(popover.waitForExistence(timeout: 5), file: file, line: line)
         XCTAssertEqual(matches.count, 1, file: file, line: line)
         let row = app.buttons["readerMoreReadAloud"]
         XCTAssertTrue(row.waitForHittable(timeout: 5), file: file, line: line)
-        let bounds = backdrop.frame
+        let window = app.windows.firstMatch
+        let bounds = window.frame
+        let card = popover.frame
         let rowFrame = row.frame
-        XCTAssertTrue(bounds.contains(rowFrame), file: file, line: line)
-        let leftGap = rowFrame.minX - bounds.minX
-        let rightGap = bounds.maxX - rowFrame.maxX
-        XCTAssertGreaterThan(max(leftGap, rightGap), 0,
-                             "A visible outside-card strip must remain", file: file, line: line)
-        let x = leftGap >= rightGap
-            ? bounds.minX + leftGap / 2
-            : rowFrame.maxX + rightGap / 2
-        let point = CGPoint(x: x, y: rowFrame.midY)
+        XCTAssertTrue(card.contains(rowFrame), file: file, line: line)
+        XCTAssertTrue(bounds.contains(card), file: file, line: line)
+        let regions = [
+            CGRect(x: bounds.minX, y: bounds.minY, width: card.minX - bounds.minX, height: bounds.height),
+            CGRect(x: card.maxX, y: bounds.minY, width: bounds.maxX - card.maxX, height: bounds.height),
+            CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: card.minY - bounds.minY),
+            CGRect(x: bounds.minX, y: card.maxY, width: bounds.width, height: bounds.maxY - card.maxY)
+        ].filter { $0.width > 0 && $0.height > 0 }
+        let outside = regions.max { $0.width * $0.height < $1.width * $1.height } ?? .zero
+        XCTAssertFalse(outside.isEmpty, "The native popover must leave a dismissal region",
+                       file: file, line: line)
+        let point = CGPoint(x: outside.midX, y: outside.midY)
         XCTAssertTrue(bounds.contains(point), file: file, line: line)
-        XCTAssertFalse(rowFrame.contains(point), file: file, line: line)
-        // Exercise the existing backdrop dismissal using its visible frame;
-        // this coordinate is outside the card and never activates a row.
-        backdrop.coordinate(withNormalizedOffset: CGVector(
-            dx: (point.x - bounds.minX) / bounds.width,
-            dy: (point.y - bounds.minY) / bounds.height
-        )).tap()
+        XCTAssertFalse(card.contains(point), file: file, line: line)
+        // Exercise native outside-popover dismissal, never a coordinate row tap.
+        window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: point.x - bounds.minX, dy: point.y - bounds.minY)).tap()
+        XCTAssertTrue(popover.waitForDisappearance(timeout: 5), file: file, line: line)
     }
 
     func readrSettingsDoneButton(
@@ -165,17 +171,30 @@ extension XCTestCase {
     func readrAssertToolbarControls(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
-        for identifier in ["settingsToolbarButton", "librarySearchToggleButton", "viewModeToggle",
-                           "collectionsToolbarButton", "opdsCatalogsToolbarButton",
-                           "aiChatToolbarButton", "importBooksToolbarButton"] {
+        for identifier in ["settingsToolbarButton", "importBooksToolbarButton", "libraryActionsMenu"] {
             let matches = app.buttons.matching(identifier: identifier)
             let control = matches.firstMatch
             XCTAssertTrue(control.waitForHittable(timeout: 8), identifier, file: file, line: line)
             XCTAssertEqual(matches.count, 1,
                            "Adaptive toolbar must expose exactly one action: \(identifier)",
                            file: file, line: line)
-            readrAssertInsideWindow(control, app: app, file: file, line: line)
+            readrAssertNativeControl(control, app: app, file: file, line: line)
         }
+        readrTap("libraryActionsMenu", in: app, file: file, line: line)
+        for identifier in ["librarySearchToggleButton", "viewModeToggle", "collectionsToolbarButton",
+                           "opdsCatalogsToolbarButton", "aiChatToolbarButton", "homeSourceMenu"] {
+            let matches = app.buttons.matching(identifier: identifier)
+            XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8), identifier, file: file, line: line)
+            XCTAssertEqual(matches.count, 1, "The native menu must preserve one action: " + identifier,
+                           file: file, line: line)
+            readrAssertNativeControl(matches.firstMatch, app: app, file: file, line: line)
+        }
+        // Dismiss by exercising Search and restore it through the same menu.
+        // This proves the secondary action route rather than checking labels only.
+        readrTap("librarySearchToggleButton", in: app, file: file, line: line)
+        XCTAssertTrue(app.textFields["librarySearchField"].waitForExistence(timeout: 5), file: file, line: line)
+        readrTapLibraryAction("librarySearchToggleButton", in: app, file: file, line: line)
+        XCTAssertTrue(app.textFields["librarySearchField"].waitForDisappearance(timeout: 5), file: file, line: line)
     }
 
     func readrAssertInsideWindow(

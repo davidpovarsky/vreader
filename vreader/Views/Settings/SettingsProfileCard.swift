@@ -1,43 +1,6 @@
-// Purpose: Feature #67 — the design's profile-header card,
-// `ProfileCardLibrary` (`vreader-profile-stats.jsx`). A self-contained
-// SwiftUI view: a 48pt three-book-spine glyph tile, the "Your library"
-// serif-italic header, the "N books · Nh read this month" subline, and
-// a trailing pill Stats button.
-//
-// Identity model: #862 resolved the Settings profile card to
-// "Library-as-identity" (Option A) — the card represents the LIBRARY,
-// not a person. The header is the fixed serif-italic "Your library";
-// the avatar slot is the three-book-spine glyph. No name, no account.
-//
-// Pinned to `dev-docs/designs/vreader-fidelity-v1/project/
-// vreader-profile-stats.jsx` (`ProfileCardLibrary`).
-//
-// Key decisions:
-// - **Pure presentation.** The card takes its two numbers as init
-//   values and a `onOpenStats` closure — it fetches nothing and posts
-//   nothing. WI-3's `SettingsHeaderViewModel` supplies the numbers;
-//   WI-4's `SettingsView` supplies the closure (which posts the Stats
-//   hand-off notification). Taking explicit values (not a hard-coded
-//   "Your library") also keeps the #862 Option-B forward path open.
-// - **Subline reuses `ReadingTimeFormatter.formatCompactHours`** (WI-1)
-//   for the hour token, so the "this month" copy is consistent with
-//   the rest of the app's reading-time formatting.
-// - **Singular/plural** — "1 book" vs "N books" with a simple English
-//   rule (the app is English-only per AGENTS.md).
-// - **Serif-italic header** uses `ReaderTypography.body(for:.sourceSerif4)`
-//   — the same Source Serif 4 path `ReaderSheetChrome`'s title uses.
-// - **Card / tile / pill fills mirror the JSX formulas verbatim**
-//   (`SettingsProfileCardColors`) rather than substituting repo theme
-//   tokens — `ProfileCardLibrary` specifies explicit fills (`#fff` /
-//   `rgba(255,255,255,0.04)` card, etc.), and rule 51 wants the
-//   designed values, not an approximation.
-// - `*ForTesting` seams (`statsActionForTesting`, `headerTextForTesting`,
-//   `sublineTextForTesting`) expose the closure + copy so the
-//   composition test asserts them without a render path.
-//
-// @coordinates-with: SettingsHeaderViewModel.swift, SettingsView.swift,
-//   ReadingTimeFormatter.swift, ReaderTypography.swift, ReaderThemeV2.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/vreader-profile-stats.jsx`
+// Library identity and reading statistics in Readr's compact settings-card
+// layout. Inputs, formatted copy, the Stats callback and testing seams remain
+// unchanged; this component performs no fetches or persistence mutations.
 
 import SwiftUI
 
@@ -56,7 +19,7 @@ struct SettingsProfileCard: View {
     private let onOpenStats: () -> Void
 
     /// - Parameters:
-    ///   - theme: the sheet theme (Settings is always `.paper`).
+    ///   - theme: the current sheet theme.
     ///   - bookCount: the library book count for the subline.
     ///   - monthReadingSeconds: this calendar month's reading seconds.
     ///   - onOpenStats: invoked when the Stats pill is tapped.
@@ -97,7 +60,7 @@ struct SettingsProfileCard: View {
                     statsButton
                 }
             } else {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     glyphTile
                     summary
                     Spacer(minLength: 8)
@@ -105,7 +68,7 @@ struct SettingsProfileCard: View {
                 }
             }
         }
-        .padding(16)
+        .padding(15)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(ReadrPalette(theme: theme).elevated)
@@ -121,7 +84,7 @@ struct SettingsProfileCard: View {
     private var summary: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(Self.headerText)
-                .readrSerif(20, weight: .semibold, relativeTo: .title3)
+                .readrSans(15, weight: .semibold, relativeTo: .subheadline)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text(sublineText)
                 .readrSans(12)
@@ -130,12 +93,13 @@ struct SettingsProfileCard: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The 48pt rounded tile holding the three-book-spine library glyph.
+    /// Readr's compact, unboxed icon column; the statistics are unchanged.
     private var glyphTile: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(ReadrPalette(theme: theme).paper)
-            .frame(width: 48, height: 48)
-            .overlay { ThreeBookSpineGlyph(theme: theme) }
+        Image(systemName: "books.vertical")
+            .font(.system(size: 13))
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
+            .frame(width: 18)
+            .accessibilityHidden(true)
     }
 
     /// The trailing pill-shaped Stats button.
@@ -146,14 +110,13 @@ struct SettingsProfileCard: View {
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .frame(minHeight: ReadrDesign.minimumTarget)
-                .background(
-                    RoundedRectangle(cornerRadius: 8).fill(ReadrPalette(theme: theme).paper)
-                )
+                .background(Capsule().fill(ReadrPalette(theme: theme).paper))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
+                    Capsule()
                         .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1)
                 )
+                .frame(minHeight: ReadrDesign.minimumTarget)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("settingsProfileStatsButton")

@@ -11,13 +11,20 @@ import SwiftUI
 struct AnnotationEditSheet: View {
     let initialContent: String
     let onSave: (String) -> Void
+    /// Optional library-review adapter. Existing synchronous callers retain
+    /// their behavior; async saves keep this editor/draft open until success.
+    var onSaveAsync: ((String) async throws -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var content: String = ""
+    @State private var isSaving = false
+    @State private var saveError: String?
 
     var body: some View {
         NavigationStack {
             TextEditor(text: $content)
+                .accessibilityIdentifier("annotationEditContent")
+                .disabled(isSaving)
                 .scrollContentBackground(.hidden)
                 .readrSans(16)
                 .padding()
@@ -29,20 +36,50 @@ struct AnnotationEditSheet: View {
                         Button("Cancel") {
                             dismiss()
                         }
+                        .disabled(isSaving)
                         .accessibilityIdentifier("annotationEditCancel")
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") {
-                            onSave(content)
-                            dismiss()
+                            save()
                         }
-                        .disabled(content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(isSaving || content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("annotationEditSave")
                     }
                 }
         }
         .onAppear {
             content = initialContent
+        }
+        .interactiveDismissDisabled(isSaving)
+        .overlay { if isSaving { ProgressView().accessibilityLabel("Saving annotation") } }
+        .alert("Couldn’t save annotation", isPresented: .init(
+            get: { saveError != nil }, set: { if !$0 { saveError = nil } }
+        )) {
+            Button("OK", role: .cancel) { saveError = nil }
+        } message: {
+            Text(saveError ?? "")
+        }
+    }
+
+    private func save() {
+        guard !isSaving else { return }
+        guard let onSaveAsync else {
+            onSave(content)
+            dismiss()
+            return
+        }
+        let draft = content
+        isSaving = true
+        Task { @MainActor in
+            do {
+                try await onSaveAsync(draft)
+                isSaving = false
+                dismiss()
+            } catch {
+                isSaving = false
+                saveError = "Your draft is still here. Please try saving again."
+            }
         }
     }
 }

@@ -1,35 +1,7 @@
-// Purpose: Custom typeface-preview pill toggle for the Reader Settings
-// panel (feature #66 WI-2). Replaces the native segmented `Picker` in
-// the panel's font-family section with the design bundle's segmented
-// pill (`dev-docs/designs/vreader-fidelity-v1/project/vreader-panels.jsx`,
-// "Font" section): a 12 pt-radius tinted track holding equal-width
-// 10 pt-radius option buttons, each rendered in its own typeface, with
-// the selected button raised on a white (light) / `#3a3530` (dark)
-// fill plus a soft shadow.
-//
-// Key decisions:
-// - **Behavior-preserving re-skin.** The pill presents *exactly* the
-//   option set the current `fontFamilySection` segmented picker
-//   presents — the three historical `ReaderFontFamily` cases
-//   (`.system` / `.serif` / `.monospace`). It does NOT reduce to the
-//   design's 2 options: a font-set reduction needs a legacy-value
-//   mapping + a persisted-value policy and is out of scope (feature
-//   #66 plan §2 / Gate-2 round-1 High finding 1).
-// - **Accessibility**: a custom pill carries no innate picker
-//   semantics, so the toggle is backed by
-//   `.accessibilityRepresentation { Picker(...) }` — VoiceOver / Switch
-//   Control see a genuine native picker. 44 pt minimum hit target
-//   (feature #66 plan risk 1).
-// - **Out-of-set tolerance**: the bound `TypographySettings.fontFamily`
-//   is the 5-case enum, so a persisted `.sourceSerif4` / `.inter` can
-//   arrive. `isSelected` simply returns false for every in-set pill in
-//   that case — no crash, no forced reset.
-// - Theme-tinted: the track / fill / ink read the active
-//   `ReaderThemeV2` so contrast holds across all 5 sheet surfaces
-//   (feature #66 plan risk 3).
-//
-// @coordinates-with: vreader/Views/Reader/ReaderSettingsPanel.swift,
-//   vreader/Models/TypographySettings.swift, vreader/Models/ReaderThemeV2.swift
+// Readr AppearancePopover's typeface menu, adapted to VReader's historical
+// three-option binding. The existing type/testing name is retained so no
+// settings or stored-value contract changes. Out-of-set values are displayed
+// without coercion; the menu writes only when the user chooses an option.
 
 import SwiftUI
 
@@ -96,61 +68,38 @@ struct TypefacePillToggle: View {
     // MARK: - Body
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Self.options, id: \.family) { option in
-                pill(for: option)
-            }
-        }
-        .padding(3)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(trackFill)
-        )
-        .accessibilityRepresentation {
+        Menu {
             Picker(accessibilityLabel, selection: $selection) {
                 ForEach(Self.options, id: \.family) { option in
                     Text(option.label).tag(option.family)
                 }
             }
-            .pickerStyle(.segmented)
-            .accessibilityLabel(accessibilityLabel)
-        }
-    }
-
-    @ViewBuilder
-    private func pill(for option: Option) -> some View {
-        let selected = isSelected(option.family)
-        Button {
-            select(option.family)
+            .pickerStyle(.inline)
         } label: {
-            Text(option.label)
-                .font(option.previewFont)
-                .fontWeight(selected ? .semibold : .medium)
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .frame(minHeight: 44)
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(selected ? selectedFill : Color.clear)
-                        .shadow(
-                            color: selected ? .black.opacity(0.08) : .clear,
-                            radius: 1, x: 0, y: 1
-                        )
-                )
+            HStack {
+                Text(selectedLabel)
+                    .font(Self.options.first { $0.family == selection }?.previewFont
+                          ?? .system(size: 15))
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+            }
+            .foregroundStyle(ReadrPalette(theme: theme).ink)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .overlay(RoundedRectangle(cornerRadius: 8)
+            .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1))
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(selectedLabel)
+        .accessibilityIdentifier("readrFontFamilyMenu")
     }
 
-    /// The track's subtle fill — the design's
-    /// `t.isDark ? rgba(255,255,255,0.06) : rgba(0,0,0,0.05)`.
-    private var trackFill: Color {
-        ReadrPalette(theme: theme).canvas
-    }
-
-    /// The selected pill's raised fill — the design's
-    /// `t.isDark ? '#3a3530' : '#fff'`.
-    private var selectedFill: Color {
-        ReadrPalette(theme: theme).elevated
+    private var selectedLabel: String {
+        Self.options.first { $0.family == selection }?.label
+            ?? selection.rawValue
     }
 }

@@ -1,57 +1,7 @@
-// Purpose: Main settings sheet presented from the library toolbar.
-// Re-skinned for feature #60 visual-identity v2 (WI-10): the design's
-// `Sheet` chrome (`ReaderSheetChrome`) with a centred "Settings" title
-// and a Done trailing slot, a paper surface, and the four design
-// section groups (Cloud & Sync / AI / Reading / About).
-//
-// Feature #67 WI-4: mounts the design's profile-header card
-// (`SettingsProfileCard`) as the first `Form` row, restyles the
-// Cloud & Sync / Reading / About rows to the design's colored-icon
-// `SettingsIconRow` (`SettingsRowPalette` data), and wires the Stats
-// pill to post `Notification.Name.openReadingStatsRequested` —
-// which the view itself observes to present `ReadingDashboardView`.
-//
-// Key decisions:
-// - Presented as a sheet from the gear icon in the LibraryView nav bar.
-// - The Library is not theme-switchable, so the sheet uses the `.paper`
-//   theme — matching the design `SettingsSheet`'s `THEMES.paper`
-//   default.
-// - An inner `NavigationStack` is kept (with its root nav bar hidden)
-//   so the row `NavigationLink`s still push their detail screens; the
-//   `ReaderSheetChrome` title bar sits above it. Pushed detail screens
-//   show their own nav bar for the back button.
-// - The `Form` keeps every existing `NavigationLink` destination; the
-//   AI group is the feature-#50 `AISettingsSection` composite (its
-//   restyle ships in feature #67 WI-5).
-// - The profile card is rendered as the FIRST row of the `Form`,
-//   inside its own header-less `Section` with `.listRowBackground(.clear)`,
-//   explicit insets, and a hidden separator — so it renders as the
-//   design's free-standing 14pt-radius card above the grouped sections
-//   while staying inside the single `Form` scroll region (no fixed
-//   header / no `ScrollView` rewrite).
-// - The header card's two numbers (`bookCount`, `monthReadingSeconds`)
-//   come from `SettingsHeaderViewModel` (`@State`), loaded in a `.task`
-//   from the optional `\.persistenceActor` Environment.
-// - Stats hand-off: the card's `onOpenStats` posts a notification; the
-//   view's own observer toggles `isShowingStats` and presents
-//   `ReadingDashboardView` over a freshly-built
-//   `ReadingDashboardViewModel(aggregator: ReadingStatsAggregator(...))`.
-//   Posting + observing the same notification keeps the architecture-bus
-//   contract intact while satisfying the design's "Settings → Stats"
-//   entry-point.
-// - AISettingsViewModel created once and owned by this view.
-// - About section shows app version from Bundle.
-//
-// @coordinates-with: LibraryView.swift, ReaderSheetChrome.swift,
-//   SheetSectionContract.swift, AISettingsSection.swift,
-//   AISettingsViewModel.swift, ReplacementRulesView.swift,
-//   BookSourceListView.swift, WebDAVSettingsView.swift,
-//   HTTPTTSSettingsView.swift, SettingsProfileCard.swift,
-//   SettingsHeaderViewModel.swift, SettingsRowStyle.swift,
-//   SettingsRowPalette.swift, SettingsNotifications.swift,
-//   ReadingDashboardView.swift, ReadingDashboardViewModel.swift,
-//   ReadingStatsAggregator.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/vreader-panels.jsx`
+// Readr's single native settings navigation surface, adapted to VReader's
+// complete settings routes. The scrolling card column follows
+// Readr/App/Settings/ProviderSettingsView.swift; state, statistics, consent,
+// provider ownership and all NavigationLink destinations remain VReader's.
 
 import SwiftUI
 import SwiftData
@@ -76,7 +26,7 @@ struct SettingsView: View {
     /// theme-switchable, so it uses the `.paper` light palette per the
     /// design `SettingsSheet` default.
     @Environment(\.colorScheme) private var colorScheme
-    private var theme: ReaderThemeV2 { colorScheme == .dark ? .dark : .paper }
+    var theme: ReaderThemeV2 { colorScheme == .dark ? .dark : .paper }
 
     /// The sheet's `.paper` theme — exposed to the
     /// `+StatsSheet.swift` extension so it can render the dashboard
@@ -134,24 +84,23 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        ReaderSheetChrome(
-            theme: theme,
-            title: ReaderSheetKind.appSettings.designTitle,
-            trailing: {
-                Button { dismiss() } label: {
-                    Text("Done")
-                        .readrSans(15, weight: .medium)
-                        .lineLimit(1)
-                        .foregroundStyle(ReadrPalette(theme: theme).ink)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+        NavigationStack {
+            settingsContent
+                .navigationTitle(ReaderSheetKind.appSettings.designTitle ?? "Settings")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button { dismiss() } label: {
+                            Text("Done")
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("settingsDoneButton")
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("settingsDoneButton")
-            }
-        ) {
-            settingsStack
         }
+        .tint(ReadrDesign.ink)
+        .presentationBackground(ReadrDesign.canvas)
         // Give the sheet its own identity without replacing the Done action's
         // identifier. This matches the reader settings and annotations sheets.
         .accessibilityElement(children: .contain)
@@ -179,187 +128,26 @@ struct SettingsView: View {
 
     // MARK: - Settings body
 
-    /// An inner `NavigationStack` so the row `NavigationLink`s still
-    /// push. Its root nav bar is hidden — the `ReaderSheetChrome` title
-    /// bar replaces it — but pushed detail screens keep their own nav
-    /// bar so the back button works.
-    private var settingsStack: some View {
-        NavigationStack {
-            Form {
-                profileCardSection
+    private var settingsContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                profileCardForTesting
                 cloudAndSyncSection
-                aiSection
+                AISettingsSection(viewModel: viewModel)
                 readingSection
                 supportSection
             }
-            .scrollContentBackground(.hidden)
-            .background(ReadrPalette(theme: theme).canvas)
-            .tint(ReadrPalette(theme: theme).ink)
-            .listRowSeparatorTint(ReadrPalette(theme: theme).line)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
+            .padding(20)
+            .padding(.bottom, 28)
+            .frame(maxWidth: 560, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-    }
-
-    // MARK: - Profile card (feature #67 WI-4)
-
-    /// The header-less section that renders the design's profile card
-    /// as the first `Form` row. The card carries its own card
-    /// background, so the list row background is hidden, the row
-    /// separator is suppressed, and the row's insets are the design's
-    /// 14pt edge.
-    @ViewBuilder
-    private var profileCardSection: some View {
-        Section {
-            SettingsProfileCard(
-                theme: theme,
-                bookCount: headerViewModel.bookCount,
-                monthReadingSeconds: headerViewModel.monthReadingSeconds,
-                onOpenStats: statsHandoffActionForTesting
-            )
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 16, leading: 18, bottom: 18, trailing: 18))
-            .listRowSeparator(.hidden)
-        }
-    }
-
-    // MARK: - Cloud & Sync (design `SettingsSheet` group 1)
-
-    /// Backup + content-source destinations — the design's "Cloud &
-    /// Sync" group. (The design's OPDS-catalogs row routes through the
-    /// Library nav bar, not this sheet, so it is not duplicated here.)
-    @ViewBuilder
-    private var cloudAndSyncSection: some View {
-        Section {
-            NavigationLink {
-                WebDAVSettingsView()
-            } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.webDAVBackup.symbolName),
-                    iconBackground: SettingsRowPalette.webDAVBackup.background.color,
-                    title: "WebDAV Backup",
-                    showsChevron: false
-                )
-            }
-            .accessibilityIdentifier("settingsWebDAV")
-
-            NavigationLink {
-                BookSourceListView()
-            } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.bookSources.symbolName),
-                    iconBackground: SettingsRowPalette.bookSources.background.color,
-                    title: "Book Sources",
-                    showsChevron: false
-                )
-            }
-            .accessibilityIdentifier("settingsBookSources")
-        } header: {
-            SettingsSectionHeader(theme: theme, title: "Cloud & Sync")
-        }
-        .listRowBackground(ReadrPalette(theme: theme).elevated)
-    }
-
-    // MARK: - AI (design `SettingsSheet` group 2)
-
-    private var aiSection: some View {
-        AISettingsSection(viewModel: viewModel)
-    }
-
-    // MARK: - Reading (design `SettingsSheet` group 3)
-
-    /// Reading-feature destinations — the design's "Reading" group.
-    @ViewBuilder
-    private var readingSection: some View {
-        Section {
-            NavigationLink {
-                ReplacementRulesView()
-            } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.replacementRules.symbolName),
-                    iconBackground: SettingsRowPalette.replacementRules.background.color,
-                    title: "Replacement Rules",
-                    showsChevron: false
-                )
-            }
-            .accessibilityIdentifier("settingsReplacementRules")
-
-            NavigationLink {
-                HTTPTTSSettingsView()
-            } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.httpTTS.symbolName),
-                    iconBackground: SettingsRowPalette.httpTTS.background.color,
-                    title: "HTTP TTS",
-                    showsChevron: false
-                )
-            }
-            .accessibilityIdentifier("settingsHTTPTTS")
-        } header: {
-            SettingsSectionHeader(theme: theme, title: "Reading")
-        }
-        .listRowBackground(ReadrPalette(theme: theme).elevated)
-    }
-
-    // MARK: - Support (design `DiagSupportGroup`, #1597 — feature #96 WI-2)
-
-    /// The Support group at the bottom of the sheet. Per the committed #1597
-    /// design (`design-notes/diagnostics-log-viewer.md`), the former "About"
-    /// group is REGROUPED under "Support" with the new Diagnostics row first —
-    /// so the scripted bug-report ask ("Settings → Diagnostics → tap share") is
-    /// one direct row. The existing Help & Feedback + Version rows are retained
-    /// (the design mock collapsed About to a single version row; this is a
-    /// non-destructive superset). Pinned to `vreader-diagnostics.jsx`
-    /// `DiagSupportGroup`.
-    @ViewBuilder
-    private var supportSection: some View {
-        Section {
-            NavigationLink {
-                DiagnosticsLogView(theme: theme)
-            } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.diagnostics.symbolName),
-                    iconBackground: SettingsRowPalette.diagnostics.background.color,
-                    title: "Diagnostics",
-                    detail: "View and export app logs",
-                    showsChevron: false
-                )
-            }
-            .accessibilityIdentifier("settingsDiagnostics")
-
-            SettingsIconRow(
-                theme: theme,
-                icon: Image(systemName: SettingsRowPalette.helpFeedback.symbolName),
-                iconBackground: SettingsRowPalette.helpFeedback.background.color,
-                title: "Help & Feedback",
-                showsChevron: false
-            )
-            .accessibilityIdentifier("settingsHelpFeedback")
-
-            SettingsIconRow(
-                theme: theme,
-                icon: Image(systemName: SettingsRowPalette.version.symbolName),
-                iconBackground: SettingsRowPalette.version.background.color,
-                title: "Version",
-                trailingValue: Self.appVersion,
-                showsChevron: false
-            )
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("settingsVersion")
-        } header: {
-            SettingsSectionHeader(theme: theme, title: "Support")
-        }
-        .listRowBackground(ReadrPalette(theme: theme).elevated)
+        .background(ReadrDesign.canvas)
     }
 
     // MARK: - Private
 
-    private static var appVersion: String {
+    static var appVersion: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
         return build.isEmpty ? version : "\(version) (\(build))"

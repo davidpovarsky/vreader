@@ -1,4 +1,4 @@
-// Purpose: Composition tests for SettingsIconRow — the design's 30pt
+// Purpose: Composition tests for SettingsIconRow — Readr's compact
 // colored-icon settings row (`vreader-panels.jsx` `SettingsSheet`
 // `Row`). Feature #67 WI-2.
 //
@@ -122,27 +122,26 @@ struct SettingsIconRowTests {
         _ = row.body
     }
 
-    // MARK: - Layout metrics (design `vreader-panels.jsx` `Row`)
+    // MARK: - Layout metrics (Readr ProviderSettingsView.helpRow)
 
     @Test func rowMetricsMatchTheDesignRow() {
-        // The design `Row`: 30pt tile, `borderRadius: 8`, `size={17}`
-        // glyph, `gap: 12` tile→title, `padding: '12px ...'`,
-        // `marginTop: 1` title→detail, `marginRight: 4` value→chevron.
-        #expect(SettingsRowMetrics.iconTileSize == 30)
-        #expect(SettingsRowMetrics.iconTileCornerRadius == 8)
-        #expect(SettingsRowMetrics.iconGlyphSize == 17)
-        #expect(SettingsRowMetrics.tileToTitleSpacing == 12)
-        #expect(SettingsRowMetrics.verticalPadding == 12)
-        #expect(SettingsRowMetrics.titleToDetailSpacing == 1)
+        // The actual row uses Readr's unboxed 13pt icon in an 18pt column,
+        // 10pt gap and 2pt label spacing. Card padding belongs to its parent;
+        // the row itself retains a 44pt minimum target in the builder.
+        #expect(SettingsRowMetrics.iconTileSize == 18)
+        #expect(SettingsRowMetrics.iconGlyphSize == 13)
+        #expect(SettingsRowMetrics.tileToTitleSpacing == 10)
+        #expect(SettingsRowMetrics.verticalPadding == 0)
+        #expect(SettingsRowMetrics.titleToDetailSpacing == 2)
         #expect(SettingsRowMetrics.trailingValueGap == 4)
     }
 
     @Test func rowFontMetricsMatchTheDesignRow() {
-        // Design font sizes: title 15, detail 11, value 14, chevron 13.
+        // Readr's subheadline/caption copy and quiet 11pt disclosure glyph.
         #expect(SettingsRowMetrics.titleFontSize == 15)
-        #expect(SettingsRowMetrics.detailFontSize == 11)
-        #expect(SettingsRowMetrics.trailingValueFontSize == 14)
-        #expect(SettingsRowMetrics.chevronSize == 13)
+        #expect(SettingsRowMetrics.detailFontSize == 12)
+        #expect(SettingsRowMetrics.trailingValueFontSize == 12)
+        #expect(SettingsRowMetrics.chevronSize == 11)
     }
 
     // MARK: - Every theme
@@ -166,8 +165,8 @@ struct SettingsIconRowTests {
 
 // MARK: - SettingsToggleRow (feature #67 WI-6 — design #1068 Variant A)
 
-/// Composition tests for `SettingsToggleRow` — the colored-tile peer of
-/// `SettingsIconRow` whose trailing slot is a `PillSwitch` instead of a
+/// Composition tests for `SettingsToggleRow` — the native-switch peer of
+/// `SettingsIconRow` whose trailing slot is a switch instead of a
 /// value+chevron (`vreader-ai-toggles.jsx` `SettingsToggleRow`).
 @Suite("SettingsToggleRow composition — feature #67 WI-6")
 @MainActor
@@ -238,13 +237,11 @@ struct SettingsToggleRowTests {
         #expect(SettingsToggleRow.detailFontSizeForTesting == SettingsRowMetrics.detailFontSize)
     }
 
-    /// The toggle row's detail subline uses the design's own spacing
-    /// (`vreader-ai-toggles.jsx` `SettingsToggleRow`: `marginTop: 2`,
-    /// `lineHeight: 1.35`) — distinct from `SettingsIconRow`'s
-    /// `marginTop: 1` (which sources `vreader-panels.jsx`).
+    /// Native toggles and links now share Readr's 2pt title/detail spacing.
+    /// The multiline explanatory text retains its additional line leading.
     @Test func detailSublineUsesToggleRowDesignSpacing() {
         #expect(SettingsToggleRowMetrics.titleToDetailSpacing == 2)
-        #expect(SettingsToggleRowMetrics.titleToDetailSpacing != SettingsRowMetrics.titleToDetailSpacing)
+        #expect(SettingsToggleRowMetrics.titleToDetailSpacing == SettingsRowMetrics.titleToDetailSpacing)
         #expect(SettingsToggleRowMetrics.detailLineSpacing > 0)
     }
 

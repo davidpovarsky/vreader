@@ -30,100 +30,35 @@ struct LibraryContinueCard: View {
     let onOpen: (LibraryBookItem) -> Void
 
     var body: some View {
-        Button {
-            onOpen(book)
-        } label: {
-            VStack(
-                alignment: .leading,
-                spacing: LibraryCardTokens.continueCardStackSpacing
-            ) {
-                cover
-                titleAndMeta
+        Button { onOpen(book) } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                BookCoverArtView(
+                    image: customCoverImage,
+                    fingerprintKey: book.fingerprintKey,
+                    title: book.title, author: book.author
+                )
+                ReadrBookCaption(title: book.title, author: book.author, spacing: 8)
+                ReadrBookProgress(book: book)
                 Text("Continue")
                     .readrSans(12, weight: .semibold, relativeTo: .callout)
                     .foregroundStyle(ReadrDesign.paper)
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 36)
+                    .padding(.horizontal, 14).padding(.vertical, 6)
                     .background(ReadrDesign.ink, in: Capsule())
+                    .padding(.top, 2)
+                Text(lastReadText ?? " ")
+                    .readrSans(11, relativeTo: .caption)
+                    .foregroundStyle(ReadrDesign.faint)
+                    .lineLimit(1)
+                    .frame(minHeight: 16)
+                    .accessibilityHidden(lastReadText == nil)
             }
-            .frame(width: LibraryCardTokens.continueCardCoverWidth)
+            .frame(width: 150)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint("Double tap to open")
         .accessibilityIdentifier("continueCard_\(book.fingerprintKey)")
-    }
-
-    // MARK: - Cover + progress strip
-
-    private var cover: some View {
-        BookCoverArtView(
-            image: customCoverImage,
-            fingerprintKey: book.fingerprintKey,
-            title: book.title,
-            author: book.author,
-            cornerRadius: LibraryCardTokens.continueCardCoverCornerRadius
-        )
-        .frame(
-            width: LibraryCardTokens.continueCardCoverWidth,
-            height: LibraryCardTokens.continueCardCoverHeight
-        )
-        .overlay { progressStrip }
-    }
-
-    /// In-cover progress strip — the design's white-on-image bar inset
-    /// from the cover's bottom edge. The fill spans `fraction` of the
-    /// track. Measured inside a `GeometryReader` so the 6pt horizontal
-    /// inset never depends on outer-padding proposal order.
-    @ViewBuilder
-    private var progressStrip: some View {
-        if case .inProgress(let fraction) = book.readingProgressState {
-            GeometryReader { geo in
-                let inset = LibraryCardTokens.coverProgressStripInset
-                let height = LibraryCardTokens.coverProgressStripHeight
-                let radius = LibraryCardTokens.coverProgressStripCornerRadius
-                let trackWidth = max(0, geo.size.width - inset * 2)
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: radius)
-                        .fill(LibraryCardTokens.coverProgressTrack)
-                    RoundedRectangle(cornerRadius: radius)
-                        .fill(LibraryCardTokens.coverProgressFill)
-                        .frame(width: trackWidth * CGFloat(fraction))
-                }
-                .frame(width: trackWidth, height: height)
-                .position(
-                    x: geo.size.width / 2,
-                    y: geo.size.height - height / 2
-                        - LibraryCardTokens.continueCardStripBottomInset
-                )
-            }
-        }
-    }
-
-    // MARK: - Title + meta
-
-    private var titleAndMeta: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(book.title)
-                .readrLibraryTitle(LibraryCardTokens.continueCardTitleFontSize)
-                .fontWeight(.semibold)
-                .lineLimit(2)
-                .foregroundStyle(LibraryCardTokens.ink)
-
-            HStack(spacing: 5) {
-                Text(percentText)
-                    .fontWeight(.medium)
-                if let lastRead = lastReadText {
-                    Text("·").foregroundStyle(
-                        LibraryCardTokens.subText.opacity(0.4)
-                    )
-                    Text(lastRead).lineLimit(1)
-                }
-            }
-            .readrSans(LibraryCardTokens.continueCardMetaFontSize, relativeTo: .caption)
-            .foregroundStyle(LibraryCardTokens.subText)
-        }
     }
 
     // MARK: - Testing surface

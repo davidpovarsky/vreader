@@ -1,43 +1,9 @@
-// Purpose: Feature #67 WI-6 — the design's colored-tile toggle row, a
-// peer of `SettingsIconRow` whose trailing control is a `PillSwitch`
-// instead of a value+chevron. Used for the AI Assistant master gate +
-// the Allow-AI-data-sharing consent rows in the Settings AI group.
-//
-// Pinned to the committed design bundle at
-// `dev-docs/designs/vreader-fidelity-v1/project/vreader-ai-toggles.jsx`
-// (`SettingsToggleRow`, Variant A).
-//
-// Key decisions:
-// - **Reuses `SettingsRowMetrics`** (from `SettingsRowStyle.swift`) for
-//   the 30pt tile + 15pt title vocabulary so the row is a visual peer of
-//   `SettingsIconRow` in the same AI group. The detail subline uses the
-//   design's own toggle-row spacing (`SettingsToggleRowMetrics`:
-//   `marginTop: 2` + `lineHeight: 1.35`), which differs slightly from
-//   `SettingsIconRow`'s `marginTop: 1` (the toggle row's design source is
-//   `vreader-ai-toggles.jsx`, not `vreader-panels.jsx`).
-// - **`Binding<Bool>` trailing `PillSwitch`.** The row owns no state;
-//   the on/off comes from the bound value (the view model's
-//   `isAIEnabled` / `hasConsent`).
-// - **`toggleAccessibilityIdentifier`** is applied to the `PillSwitch`'s
-//   underlying `Toggle` (the real actionable control), not the row
-//   container — so UI-test identifiers (`aiToggle` / `consentToggle`)
-//   land on the element a test actually taps (the feature #60 WI-9
-//   wiring-preservation lesson; Codex Gate-4 High finding).
-// - Static `*ForTesting` metric mirrors + a `toggleForTesting()` seam
-//   let the composition test pin design parity + the binding mutation
-//   without a render path (the `SettingsIconRow.resolvedTitleColorForTesting`
-//   precedent).
-//
-// @coordinates-with: SettingsRowStyle.swift, SettingsRowPalette.swift,
-//   PillSwitch.swift, AISettingsSection.swift, ReaderThemeV2.swift,
-//   SettingsIconRowTests.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/vreader-ai-toggles.jsx`
+// Native toggle with Readr's compact label column. The caller still owns
+// the binding and the original actionable accessibility identifier.
 
 import SwiftUI
 
-/// Detail-subline metrics specific to the design's `SettingsToggleRow`
-/// (`vreader-ai-toggles.jsx` `SettingsToggleRow`), which differs from
-/// `SettingsIconRow`'s detail spacing.
+/// Readr label spacing shared with the neighboring settings rows.
 enum SettingsToggleRowMetrics {
     /// Title→detail spacing — design `marginTop: 2`.
     static let titleToDetailSpacing: CGFloat = 2
@@ -46,7 +12,7 @@ enum SettingsToggleRowMetrics {
     static let detailLineSpacing: CGFloat = 4
 }
 
-/// The design's colored-tile toggle row.
+/// Native switch with a compact symbol and wrapping label.
 struct SettingsToggleRow: View {
 
     private let theme: ReaderThemeV2
@@ -58,14 +24,14 @@ struct SettingsToggleRow: View {
     @Binding private var isOn: Bool
 
     /// - Parameters:
-    ///   - theme: the sheet theme (Settings is always `.paper`).
-    ///   - icon: the SF Symbol image rendered inside the 30pt tile.
-    ///   - iconBackground: the tile fill — a per-row brand color.
+    ///   - theme: the current sheet theme.
+    ///   - icon: the SF Symbol in the compact leading column.
+    ///   - iconBackground: retained constructor input for existing callers.
     ///   - title: the 15pt row title.
-    ///   - detail: an optional 11pt subline under the title.
-    ///   - isOn: the bound on/off state driving the trailing `PillSwitch`.
-    ///   - toggleAccessibilityIdentifier: applied to the `PillSwitch`'s
-    ///     underlying `Toggle` (the actionable control) so UI tests can
+    ///   - detail: an optional caption under the title.
+    ///   - isOn: the bound on/off state driving the native switch.
+    ///   - toggleAccessibilityIdentifier: applied to the actionable native
+    ///     `Toggle` so UI tests can
     ///     target the switch directly.
     init(
         theme: ReaderThemeV2,
@@ -86,61 +52,52 @@ struct SettingsToggleRow: View {
     }
 
     /// Shared-metric mirrors exposed so the composition test can assert
-    /// the toggle row reuses `SettingsIconRow`'s tile/title vocabulary
+    /// the toggle row reuses `SettingsIconRow`'s symbol/title vocabulary
     /// without a render path.
     static var iconTileSizeForTesting: CGFloat { SettingsRowMetrics.iconTileSize }
     static var titleFontSizeForTesting: CGFloat { SettingsRowMetrics.titleFontSize }
     static var detailFontSizeForTesting: CGFloat { SettingsRowMetrics.detailFontSize }
 
     /// Flips the bound value — exposed so the binding test exercises the
-    /// same mutation the `PillSwitch` performs.
+    /// same mutation the native toggle performs.
     func toggleForTesting() {
         isOn.toggle()
     }
 
     var body: some View {
-        HStack(spacing: SettingsRowMetrics.tileToTitleSpacing) {
-            iconTile
-            VStack(alignment: .leading, spacing: SettingsToggleRowMetrics.titleToDetailSpacing) {
-                Text(title)
-                    .readrSans(SettingsRowMetrics.titleFontSize)
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                if let detail {
-                    Text(detail)
-                        .readrSans(SettingsRowMetrics.detailFontSize)
-                        .foregroundStyle(ReadrPalette(theme: theme).muted)
-                        .lineSpacing(SettingsToggleRowMetrics.detailLineSpacing)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 8)
-            pillSwitch
-        }
-        .padding(.vertical, SettingsRowMetrics.verticalPadding)
-    }
-
-    /// The trailing `PillSwitch`, carrying the caller's toggle
-    /// accessibility identifier on the actionable control.
-    @ViewBuilder
-    private var pillSwitch: some View {
         if let toggleAccessibilityIdentifier {
-            PillSwitch(isOn: $isOn, theme: theme)
-                .accessibilityIdentifier(toggleAccessibilityIdentifier)
+            nativeToggle.accessibilityIdentifier(toggleAccessibilityIdentifier)
         } else {
-            PillSwitch(isOn: $isOn, theme: theme)
+            nativeToggle
         }
     }
 
-    /// The 30pt rounded-square brand-colored icon tile — identical
-    /// vocabulary to `SettingsIconRow`'s tile.
-    private var iconTile: some View {
-        RoundedRectangle(cornerRadius: SettingsRowMetrics.iconTileCornerRadius, style: .continuous)
-            .fill(ReadrPalette(theme: theme).paper)
-            .frame(width: SettingsRowMetrics.iconTileSize, height: SettingsRowMetrics.iconTileSize)
-            .overlay {
+    private var nativeToggle: some View {
+        Toggle(isOn: $isOn) {
+            HStack(spacing: SettingsRowMetrics.tileToTitleSpacing) {
                 icon
-                    .readrSans(SettingsRowMetrics.iconGlyphSize, weight: .regular)
+                    .font(.system(size: SettingsRowMetrics.iconGlyphSize))
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    .frame(width: SettingsRowMetrics.iconTileSize)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: SettingsToggleRowMetrics.titleToDetailSpacing) {
+                    Text(title)
+                        .readrSans(SettingsRowMetrics.titleFontSize, weight: .semibold, relativeTo: .subheadline)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    if let detail {
+                        Text(detail)
+                            .readrSans(SettingsRowMetrics.detailFontSize, relativeTo: .caption)
+                            .foregroundStyle(ReadrPalette(theme: theme).muted)
+                            .lineSpacing(SettingsToggleRowMetrics.detailLineSpacing)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
+        }
+        .toggleStyle(.switch)
+        .tint(ReadrPalette(theme: theme).ink)
+        .padding(.vertical, SettingsRowMetrics.verticalPadding)
+        .frame(minHeight: 44)
     }
 }

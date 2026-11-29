@@ -99,6 +99,10 @@ extension HighlightsSheet {
     /// entry point yet).
     func edit(_ item: AnnotationStreamItem) {
         rowState = rowState.dismissed()
+        if let onEdit {
+            onEdit(item)
+            return
+        }
         // Navigate to the passage (the #1080 handoff) …
         switch item {
         case .highlight(let record):  onNavigate(record.locator)

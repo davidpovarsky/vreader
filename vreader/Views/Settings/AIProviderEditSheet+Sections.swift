@@ -15,7 +15,7 @@ extension AIProviderEditSheet {
     // MARK: - Provider kind picker
 
     var kindSection: some View {
-        Section("Provider Type") {
+        ReadrSettingsCard("Provider Type") {
             Picker("Kind", selection: $kind) {
                 ForEach(ProviderKind.allCases, id: \.self) { k in
                     Text(k.displayName).tag(k)
@@ -45,18 +45,17 @@ extension AIProviderEditSheet {
                 resetTestResult()  // Feature #80: kind changed → stale test invalid.
             }
         }
-        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - Name
 
     var nameSection: some View {
-        Section("Name") {
+        ReadrSettingsCard("Name") {
             TextField("e.g. \"ChatGPT\" or \"Local Llama\"", text: $name)
                 .autocorrectionDisabled()
+                .modifier(ReadrSettingsFieldStyle())
                 .accessibilityIdentifier("editProviderName")
         }
-        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - Endpoint + Sampling
@@ -75,22 +74,24 @@ extension AIProviderEditSheet {
 
     @ViewBuilder
     var providerSection: some View {
-        Section {
-            HStack {
-                Text("Base URL")
-                    .foregroundStyle(ReadrDesign.muted)
-                Spacer()
-                // Feature #79: "Default" tag shown only in add-mode while the
-                // field is empty (the kind default applies at Save).
-                if isAddMode && baseURLText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    defaultTag.accessibilityIdentifier("editProviderBaseURLDefaultTag")
+        ReadrSettingsCard("Endpoint") {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Base URL")
+                        .font(.caption)
+                        .foregroundStyle(ReadrDesign.muted)
+                    Spacer()
+                    // The same add-mode-only fallback remains visible.
+                    if isAddMode && baseURLText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        defaultTag.accessibilityIdentifier("editProviderBaseURLDefaultTag")
+                    }
                 }
                 // Add-mode → kind default as the placeholder; edit-mode → none.
                 TextField(
                     AIProviderEditSheet.placeholderBaseURL(isAddMode: isAddMode, kind: kind),
                     text: $baseURLText
                 )
-                    .multilineTextAlignment(.trailing)
+                    .modifier(ReadrSettingsFieldStyle())
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .keyboardType(.URL)
@@ -111,34 +112,36 @@ extension AIProviderEditSheet {
                     .accessibilityIdentifier("editProviderBaseURLError")
             }
 
-            HStack {
-                Text("Model")
-                    .foregroundStyle(ReadrDesign.muted)
-                Spacer()
-                if isAddMode && model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    defaultTag.accessibilityIdentifier("editProviderModelDefaultTag")
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Model")
+                        .font(.caption)
+                        .foregroundStyle(ReadrDesign.muted)
+                    Spacer()
+                    if isAddMode && model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        defaultTag.accessibilityIdentifier("editProviderModelDefaultTag")
+                    }
                 }
                 TextField(
                     AIProviderEditSheet.placeholderModel(isAddMode: isAddMode, kind: kind),
                     text: $model
                 )
-                    .multilineTextAlignment(.trailing)
+                    .modifier(ReadrSettingsFieldStyle())
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("editProviderModel")
                     .onChange(of: model) { _, _ in resetTestResult() }  // Feature #80
             }
-        } header: {
-            Text("Endpoint")
-        } footer: {
             // Bug #185: per-kind hint explaining what path the app appends.
             // Without this, users entering full endpoint URLs get silent
             // doubled paths (e.g. `…/v1/chat/completions/chat/completions`).
             Text(kind.endpointPathHint)
+                .font(.caption)
+                .foregroundStyle(ReadrDesign.faint)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("editProviderBaseURLHint")
         }
-        .listRowBackground(ReadrDesign.elevated)
 
-        Section("Sampling") {
+        ReadrSettingsCard("Sampling") {
             VStack(alignment: .leading) {
                 HStack {
                     Text("Temperature")
@@ -159,18 +162,18 @@ extension AIProviderEditSheet {
             .accessibilityIdentifier("editProviderMaxTokens")
             .onChange(of: maxTokens) { _, _ in resetTestResult() }  // Feature #80
         }
-        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - API key
 
     @ViewBuilder
     var apiKeySection: some View {
-        Section("API Key") {
+        ReadrSettingsCard("API Key") {
             HStack {
                 SecureField("Enter API Key", text: $apiKey)
                     .textContentType(.password)
                     .autocorrectionDisabled()
+                    .modifier(ReadrSettingsFieldStyle())
                     .accessibilityIdentifier("editProviderAPIKey")
                     .onChange(of: apiKey) { _, _ in resetTestResult() }  // Feature #80
                 if isAPIKeySaved {
@@ -191,6 +194,7 @@ extension AIProviderEditSheet {
                     Button("Save Key") {
                         Task { await saveKey() }
                     }
+                    .buttonStyle(ReadrSettingsActionStyle())
                     .disabled(apiKey.isEmpty)
                     .accessibilityIdentifier("editProviderSaveKeyButton")
 
@@ -198,6 +202,7 @@ extension AIProviderEditSheet {
                         Button("Delete Key", role: .destructive) {
                             Task { await deleteKey() }
                         }
+                        .buttonStyle(ReadrSettingsActionStyle())
                         .accessibilityIdentifier("editProviderDeleteKeyButton")
                     }
                 }
@@ -210,14 +215,13 @@ extension AIProviderEditSheet {
                     .accessibilityIdentifier("editProviderSaveKeyNote")
             }
         }
-        .listRowBackground(ReadrDesign.elevated)
     }
 
     // MARK: - Test Connection
 
     @ViewBuilder
     var testConnectionSection: some View {
-        Section("Connection") {
+        ReadrSettingsCard("Connection") {
             // Feature #80: Test Connection is available in BOTH modes, gated on
             // input completeness (`hasTestableKey` = a typed key OR a saved key),
             // running against the live form + the typed in-memory key — no
@@ -232,6 +236,7 @@ extension AIProviderEditSheet {
                     Text("Test Connection")
                 }
             }
+            .buttonStyle(ReadrSettingsActionStyle())
             .disabled(testInFlight || !hasTestableKey)
             .accessibilityIdentifier("editProviderTestConnection")
 
@@ -250,6 +255,5 @@ extension AIProviderEditSheet {
                     .accessibilityIdentifier("editProviderTestResult")
             }
         }
-        .listRowBackground(ReadrDesign.elevated)
     }
 }

@@ -335,18 +335,19 @@ extension ReaderContainerView {
 
     // MARK: - Custom Chrome Overlay (bug #62 v3, Feature #60 WI-6b/WI-6c)
 
-    /// Feature #60 WI-6b: the shared top reader chrome. The four shed
-    /// actions (Contents / Notes / Display / AI) now live in
-    /// `ReaderBottomChrome`, composed per-format inside each container.
-    /// WI-6c: `onMore` toggles the anchored `ReaderMorePopover` (the
-    /// WI-6b interim `⋯` → settings routing is removed); `moreActive`
-    /// draws the design's backdrop tint while the popover is open.
-    var readerChromeOverlay: some View {
+    /// Readr native toolbar groups, adapting every original VReader action.
+    /// The original callbacks below are retained; only their view composition
+    /// and native popover anchor changed. ReaderBottomChrome keeps progress.
+    var readerChromeOverlay: some ToolbarContent {
         ReaderTopChrome(
             theme: settingsStore.theme,
             title: book.title,
             bookmarked: false,
-            moreActive: showMorePopover,
+            moreActive: $showMorePopover,
+            appearanceActive: $showSettings,
+            isWide: readerChromeIsWide && chromeSizeClassIsRegular,
+            canListen: BookFormat(rawValue: book.format.lowercased())?.capabilities.contains(.tts) == true,
+            isListening: ttsService.state != .idle,
             // Feature #56 WI-10: thread the bilingual VM's `isEnabled` +
             // `targetLanguage` mirror through to the chrome so the
             // `BilingualPill` renders when bilingual is on for this
@@ -365,6 +366,16 @@ extension ReaderContainerView {
                         "bookTitle": book.title,
                     ])
             },
+            onCatalogSave: CatalogTransientStore.isMarked(book.fingerprintKey)
+                ? {
+                    CatalogTransientStore.unmark(book.fingerprintKey)
+                    NotificationCenter.default.post(
+                        name: .catalogBookSavedToLibrary,
+                        object: nil,
+                        userInfo: ["fingerprintKey": book.fingerprintKey]
+                    )
+                }
+                : nil,
             onBack: { dismiss() },
             onSearch: { showSearch = true },
             onBookmark: {
@@ -393,16 +404,15 @@ extension ReaderContainerView {
                     }
                 }
             },
-            onCatalogSave: CatalogTransientStore.isMarked(book.fingerprintKey)
-                ? {
-                    CatalogTransientStore.unmark(book.fingerprintKey)
-                    NotificationCenter.default.post(
-                        name: .catalogBookSavedToLibrary,
-                        object: nil,
-                        userInfo: ["fingerprintKey": book.fingerprintKey]
-                    )
-                }
-                : nil
+            onListen: { startTTS() },
+            moreMenu: readerMorePopoverOverlay,
+            appearancePanel: ReaderSettingsPanel(
+                store: settingsStore,
+                bookFingerprintKey: book.fingerprintKey,
+                perBookBaseURL: Self.perBookSettingsBaseURL,
+                formatCapabilities: BookFormat(rawValue: book.format.lowercased())?.capabilities,
+                bookFormat: BookFormat(rawValue: book.format.lowercased())
+            )
         )
     }
 
@@ -428,7 +438,7 @@ extension ReaderContainerView {
     /// The anchored More-menu popover, floating above the chrome.
     /// Presented while `showMorePopover` is set; the host's
     /// `.readerMoreMenuActionObservers` modifier handles row taps.
-    var readerMorePopoverOverlay: some View {
+    var readerMorePopoverOverlay: ReaderMorePopover {
         ReaderMorePopover(
             theme: settingsStore.theme,
             ttsPlaying: ttsService.state != .idle,
@@ -464,7 +474,8 @@ extension ReaderContainerView {
             // button row; add a small gap so the notch tucks under the
             // `⋯` button. The prototype's fixed `top: 92` is the
             // equivalent for its fixed-height chrome.
-            topInset: ReaderSafeAreaResolver.windowSafeAreaTop + 56,
+            topInset: 0,
+            isNativePresentation: true,
             onClose: {
                 withAnimation(.easeInOut(duration: 0.15)) {
                     showMorePopover = false
@@ -597,9 +608,9 @@ extension ReaderContainerView {
            let transVM = ai.translationViewModel,
            let chatVM = ai.chatViewModel,
            let fingerprint = DocumentFingerprint(canonicalKey: book.fingerprintKey) {
-            // Resolve the reading locator once — used both for the panel
-            // and for the feature-#69 Chapter-scope bounds. The AI sheet
-            // is modal, so this snapshot cannot go stale while it's open.
+            // Resolve the current locator for the panel and Chapter bounds.
+            // The inspector keeps the live document visible; its presentation
+            // re-evaluates with the existing coordinator's location updates.
             let resolvedLocator = ai.currentLocator ?? Locator(
                 bookFingerprint: fingerprint,
                 href: nil, progression: nil, totalProgression: nil, cfi: nil,
@@ -636,7 +647,6 @@ extension ReaderContainerView {
                 theme: settingsStore.theme,
                 initialTab: aiInitialTab
             )
-            .modifier(aiPanelDetentsModifier)
             .presentationDragIndicator(.visible)
         }
     }
@@ -651,7 +661,7 @@ extension ReaderContainerView {
     /// identical across both configurations, so the user-facing presentation
     /// is unchanged. The `#if DEBUG` lives here — not inside an argument list —
     /// because a preprocessor conditional cannot appear mid-call-argument.
-    private var aiPanelDetentsModifier: AIReaderPanelDetents {
+    var aiPanelDetentsModifier: some ViewModifier {
         #if DEBUG
         AIReaderPanelDetents(selection: $aiPanelDetent)
         #else

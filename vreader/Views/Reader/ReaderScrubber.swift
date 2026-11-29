@@ -1,12 +1,6 @@
-// Purpose: Feature #60 WI-6b — the bottom-chrome progress scrubber. A 3 pt
-// track with an accent fill and a 14 pt draggable thumb, matching the
-// design. Clamp + discrete-step snapping reuse `ReadingProgressBar`'s
-// tested statics so WI-6b does not re-derive that logic. Split out of
-// ReaderBottomChrome.swift for the ~300-line file budget (feature #101
-// Gate-4 r2).
-//
-// @coordinates-with: ReaderBottomChrome.swift, ReadingProgressBar.swift,
-//   ReaderThemeV2.swift
+// Readr's two-point progress hairline with VReader's existing interactive
+// seeking. A thumb appears during dragging; the full44pt touch target and
+// original clamping/discrete-step callbacks remain unchanged.
 
 import SwiftUI
 
@@ -17,6 +11,7 @@ struct ReaderScrubber: View {
     @Binding var progress: Double
     let onSeek: (Double) -> Void
     let discreteSteps: Int?
+    @State private var isDragging = false
 
     var body: some View {
         GeometryReader { geo in
@@ -33,6 +28,7 @@ struct ReaderScrubber: View {
                     .fill(ReadrPalette(theme: theme).ink)
                     .frame(width: 12, height: 12)
                     .offset(x: width * clamped - 6)
+                    .opacity(isDragging ? 1 : 0)
             }
             .frame(height: 44)
             .contentShape(Rectangle())
@@ -40,6 +36,7 @@ struct ReaderScrubber: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
                         guard width > 0 else { return }
+                        isDragging = true
                         let fraction = max(0, min(1, value.location.x / width))
                         let resolved = ReadingProgressBar.resolveSeekValue(
                             fraction, discreteSteps: discreteSteps
@@ -47,6 +44,7 @@ struct ReaderScrubber: View {
                         progress = resolved
                         onSeek(resolved)
                     }
+                    .onEnded { _ in isDragging = false }
             )
         }
         .frame(height: 44)

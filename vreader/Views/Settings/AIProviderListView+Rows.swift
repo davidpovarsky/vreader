@@ -31,12 +31,20 @@ extension AIProviderListView {
 
     var profileList: some View {
         List {
+            Text("MODEL")
+                .font(.caption2.weight(.semibold))
+                .tracking(1.5)
+                .foregroundStyle(ReadrDesign.faint)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             ForEach(viewModel.profiles) { profile in
                 profileRow(profile)
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
         .accessibilityIdentifier("aiProvidersList")
     }
 
@@ -52,17 +60,28 @@ extension AIProviderListView {
             Button {
                 handleRowActivation(profile)
             } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: viewModel.activeID == profile.id
-                          ? "largecircle.fill.circle"
-                          : "circle")
-                        .foregroundStyle(viewModel.activeID == profile.id ? ReadrDesign.iris : ReadrDesign.muted)
+                HStack(alignment: .top, spacing: 10) {
+                    Circle()
+                        .fill(viewModel.activeID == profile.id ? ReadrDesign.iris : ReadrDesign.faint.opacity(0.55))
+                        .frame(width: 8, height: 8)
+                        .padding(.top, 5)
                         .accessibilityHidden(true)
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(profile.name)
-                            .readrSerif(17, weight: .semibold, relativeTo: .headline)
-                            .foregroundStyle(ReadrDesign.ink)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 8) {
+                            Text(profile.name)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(ReadrDesign.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if viewModel.activeID == profile.id {
+                                Text("Active")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(ReadrDesign.iris)
+                                    .padding(.vertical, 2)
+                                    .padding(.horizontal, 7)
+                                    .overlay(Capsule().strokeBorder(ReadrDesign.iris, lineWidth: 1))
+                            }
+                        }
                         Text(profile.kind.displayName)
                             .font(.caption)
                             .foregroundStyle(ReadrDesign.muted)
@@ -74,6 +93,7 @@ extension AIProviderListView {
 
                     Spacer(minLength: 0)
                 }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
@@ -95,8 +115,10 @@ extension AIProviderListView {
             } label: {
                 Image(systemName: "pencil")
                     .font(.body)
-                    .foregroundStyle(ReadrDesign.iris)
+                    .foregroundStyle(ReadrDesign.ink)
                     .frame(width: 44, height: 44)
+                    .background(ReadrDesign.paper, in: Circle())
+                    .overlay(Circle().strokeBorder(ReadrDesign.line, lineWidth: 1))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
@@ -104,8 +126,16 @@ extension AIProviderListView {
             .accessibilityLabel("Edit \(profile.name)")
             .accessibilityHint("Opens the editor for this provider.")
         }
-        .listRowBackground(ReadrDesign.elevated)
-        .listRowSeparatorTint(ReadrDesign.line)
+        .padding(15)
+        .background(ReadrDesign.elevated, in: RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(ReadrDesign.line, lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .listRowInsets(EdgeInsets(top: 5, leading: 20, bottom: 5, trailing: 20))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 Task { await viewModel.deleteProfile(profile.id) }

@@ -1,0 +1,178 @@
+import XCTest
+
+/// Structural acceptance for the corrective Readr composition. These checks
+/// intentionally reject the earlier palette-only Library/reader arrangement.
+@MainActor
+final class ReadrInterfaceStructureTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    @MainActor
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    @MainActor
+    override func tearDown() async throws {
+        if (testRun?.failureCount ?? 0) == 0, let app, app.state == .runningForeground {
+            readrCapture(app, "structure-end")
+            app.terminate()
+            XCUIDevice.shared.orientation = .portrait
+        }
+        app = nil
+    }
+
+    func testHomeUsesSeparateHorizontalReadingShelves() async throws {
+        // Both books have real TXT backing files. No fabricated last-read state.
+        app = readrLaunch(seed: .twoBooks)
+        let home = exactElement("readrHomeView")
+        XCTAssertTrue(home.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["readrHomeTitle"].label, "Home")
+        XCTAssertTrue(app.staticTexts["Recently Added"].waitForExistence(timeout: 5))
+        let recent = exactElement("recentlyAddedRail")
+        let recentCards = recent.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'recentCard_'"))
+        XCTAssertTrue(recentCards.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(recentCards.count, 2)
+        assertHorizontal(recentCards)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'" )).count, 0,
+                       "Home shelves must not be the All Books grid with a different title")
+        let keys = recentCards.allElementsBoundByIndex.map { String($0.identifier.dropFirst("recentCard_".count)) }
+        XCTAssertEqual(Set(keys).count, 2)
+        readrCapture(app, "home-recently-added-real-books")
+
+        for key in keys {
+            let card = recent.buttons["recentCard_" + key]
+            for _ in 0..<5 where !recent.isHittable { home.swipeUp() }
+            for _ in 0..<4 where !card.isHittable { recent.swipeLeft() }
+            XCTAssertTrue(card.waitForHittable(timeout: 5))
+            card.tap()
+            readrRevealChrome(in: app)
+            XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 25),
+                          "Open the real TXT document before claiming it was read")
+            XCTAssertFalse(app.descendants(matching: .any)["txtReaderError"].exists)
+            readrTap("readerBackButton", in: app)
+            XCTAssertTrue(home.waitForExistence(timeout: 8))
+        }
+        let continuing = exactElement("continueReadingRail")
+        let continueCards = continuing.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'continueCard_'"))
+        let bothAppear = await readrWaitUntil { continueCards.count == 2 }
+        XCTAssertTrue(bothAppear, "Real open/Back must populate Continue Reading from existing state")
+        assertHorizontal(continueCards)
+        XCTAssertEqual(Set(continueCards.allElementsBoundByIndex.map {
+            String($0.identifier.dropFirst("continueCard_".count))
+        }), Set(keys))
+        XCTAssertEqual(continueCards.firstMatch.identifier, "continueCard_" + keys[1],
+                       "Continue Reading must put the most recently opened book first")
+        XCTAssertEqual(recentCards.count, 2,
+                       "The supplied Home reference retains Recently Added even when a book was opened")
+        for key in keys {
+            XCTAssertEqual(app.buttons.matching(identifier: "continueCard_" + key).count, 1)
+            XCTAssertEqual(app.buttons.matching(identifier: "recentCard_" + key).count, 1)
+        }
+        for _ in 0..<5 where !continueCards.firstMatch.isHittable { home.swipeDown() }
+        XCTAssertTrue(continueCards.firstMatch.waitForHittable(timeout: 5))
+        readrCapture(app, "home-continue-and-recently-added")
+    }
+
+    func testReaderUsesNativeGroupsSlimFooterAndRetainedSidebar() async throws {
+        app = readrLaunch(seed: .epubFixture)
+        let portrait = app.windows.firstMatch.frame.size
+        let isPad = portrait.width >= 700
+        if isPad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            XCTAssertTrue(app.windows.firstMatch.wait(
+                for: \.frame.size,
+                toEqual: CGSize(width: portrait.height, height: portrait.width), timeout: 8))
+        }
+        readrShowAllBooks(in: app)
+        let sidebar = exactElement("readrLibrarySidebar", requireExistence: isPad)
+        let sidebarBefore = isPad ? sidebar.frame : .zero
+        if isPad {
+            XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 8))
+        }
+        readrOpenBook(in: app)
+        readrRevealChrome(in: app)
+        let reader = app.webViews["epubReaderContainer"]
+        XCTAssertTrue(reader.staticTexts["Chapter One"].waitForExistence(timeout: 25))
+        XCTAssertFalse(app.descendants(matching: .any)["epubReaderError"].exists)
+
+        let allActions = ["readerBackButton", "readerContentsButton", "readerBookmarkButton",
+                          "readerSearchButton", "readerDisplayButton", "readerListenButton",
+                          "readerAIButton", "readerNotesButton", "readerMoreButton"]
+        for id in allActions { readrAssertNativeControl(app.buttons[id], app: app) }
+        let back = app.buttons["readerBackButton"].frame
+        let window = app.windows.firstMatch.frame
+        XCTAssertLessThan(back.midY, window.midY)
+        if isPad {
+            XCTAssertTrue(sidebar.waitForHittable(timeout: 8),
+                          "The native source sidebar must persist while a book is open")
+            XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).isHittable)
+            XCTAssertEqual(sidebar.frame.minX, sidebarBefore.minX, accuracy: 1)
+            XCTAssertEqual(sidebar.frame.width, sidebarBefore.width, accuracy: 1)
+            XCTAssertGreaterThanOrEqual(reader.frame.width, 700,
+                                        "This lane must actually exercise the wide reader composition")
+            for id in allActions { assertSameRow(app.buttons[id].frame, back, label: id) }
+            XCTAssertLessThanOrEqual(app.buttons["readerBookmarkButton"].frame.maxX,
+                                     app.buttons["readerSearchButton"].frame.minX,
+                                     "Leading navigation and trailing reading tools must be separate groups")
+        } else {
+            for id in ["readerDisplayButton", "readerNotesButton"] {
+                assertSameRow(app.buttons[id].frame, back, label: id)
+            }
+            let bottom = app.buttons["readerContentsButton"].frame
+            XCTAssertGreaterThan(bottom.midY, window.midY)
+            for id in ["readerBookmarkButton", "readerSearchButton", "readerListenButton",
+                       "readerAIButton", "readerMoreButton"] {
+                assertSameRow(app.buttons[id].frame, bottom, label: id)
+            }
+        }
+        let footer = exactElement("readrReaderProgressFooter")
+        XCTAssertFalse(footer.frame.isEmpty)
+        XCTAssertLessThanOrEqual(footer.frame.height, 72,
+                                "Normal text must use a slim progress footer rather than the old action dock")
+        XCTAssertGreaterThan(footer.frame.midY, window.midY)
+        XCTAssertTrue(window.insetBy(dx: -1, dy: -1).contains(footer.frame))
+        for id in allActions {
+            XCTAssertEqual(footer.buttons.matching(identifier: id).count, 0,
+                           "Reading actions belong to native bars, not the progress footer")
+        }
+        let scrubber = app.descendants(matching: .any).matching(identifier: "readingProgressScrubber").firstMatch
+        XCTAssertTrue(scrubber.waitForExistence(timeout: 5))
+        XCTAssertTrue(footer.frame.insetBy(dx: -1, dy: -1).contains(scrubber.frame))
+        XCTAssertTrue(app.descendants(matching: .any)["readerMetricsReadout"].exists)
+        if !isPad {
+            XCTAssertLessThanOrEqual(footer.frame.maxY, app.buttons["readerContentsButton"].frame.minY + 1,
+                                     "The progress strip must remain separate from the compact native bottom bar")
+        }
+        readrCapture(app, isPad ? "reader-native-wide-groups-with-sidebar" : "reader-native-compact-groups")
+        readrTap("readerBackButton", in: app)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'"))
+            .firstMatch.waitForHittable(timeout: 8), "Back must return to the same real library")
+    }
+
+    private func exactElement(_ identifier: String, requireExistence: Bool = true) -> XCUIElement {
+        let query = app.descendants(matching: .any).matching(identifier: identifier)
+        if requireExistence {
+            XCTAssertTrue(query.firstMatch.waitForExistence(timeout: 10), identifier)
+            XCTAssertEqual(query.count, 1, "One structural component: " + identifier)
+        }
+        return query.firstMatch
+    }
+
+    private func assertHorizontal(_ cards: XCUIElementQuery) {
+        XCTAssertGreaterThanOrEqual(cards.count, 2)
+        let first = cards.element(boundBy: 0).frame
+        let second = cards.element(boundBy: 1).frame
+        XCTAssertFalse(first.isEmpty)
+        XCTAssertFalse(second.isEmpty)
+        XCTAssertEqual(first.minY, second.minY, accuracy: 1,
+                       "Shelf cards must share a horizontal rail, not become vertical rows")
+        XCTAssertGreaterThanOrEqual(second.minX, first.maxX)
+    }
+
+    private func assertSameRow(_ actual: CGRect, _ row: CGRect, label: String) {
+        XCTAssertEqual(actual.midY, row.midY, accuracy: 4, label)
+        XCTAssertFalse(actual.isEmpty, label)
+    }
+}

@@ -83,6 +83,8 @@ struct ReaderMorePopover: View {
     /// the production chrome height varies with the Dynamic Island
     /// inset, so the host computes it.
     let topInset: CGFloat
+    var isNativePresentation: Bool = false
+    @State private var measuredContentHeight: CGFloat = 420
     /// Called when the user dismisses the popover — backdrop tap or
     /// after any row tap. The host clears its presentation flag.
     let onClose: () -> Void
@@ -108,6 +110,7 @@ struct ReaderMorePopover: View {
         bookFingerprintKey: String? = nil,
         bookTitle: String? = nil,
         topInset: CGFloat,
+        isNativePresentation: Bool = false,
         onClose: @escaping () -> Void
     ) {
         self.theme = theme
@@ -120,10 +123,32 @@ struct ReaderMorePopover: View {
         self.bookTitle = bookTitle
         self.bilingualState = bilingualState
         self.topInset = topInset
+        self.isNativePresentation = isNativePresentation
         self.onClose = onClose
     }
 
     var body: some View {
+        if isNativePresentation {
+            ScrollView {
+                popoverCard
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                        measuredContentHeight = $0
+                    }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: popoverWidth)
+            .frame(height: min(580, max(76, measuredContentHeight)))
+            .background(popoverBackground)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("readerMorePopover")
+            .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape, onClose)
+        } else {
+            legacyOverlay
+        }
+    }
+
+    private var legacyOverlay: some View {
         GeometryReader { geometry in
         ZStack(alignment: .topTrailing) {
             // Dim backdrop — near-transparent fill, taps anywhere
@@ -209,15 +234,15 @@ struct ReaderMorePopover: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(ReadrPalette(theme: theme).line, lineWidth: 1)
+                .stroke(isNativePresentation ? Color.clear : ReadrPalette(theme: theme).line, lineWidth: 1)
         )
         // Notch behind the card: a rotated square whose top half pokes
         // above the card edge as the pointer; the card's own surface +
         // border cover its bottom half, so the only visible notch
         // edges are the two pointing up — matching the design's
         // two-sided hairline (`box-shadow: -1px -1px`).
-        .background(alignment: .topTrailing) { notch }
-        .shadow(color: .black.opacity(0.14), radius: 14, x: 0, y: 6)
+        .background(alignment: .topTrailing) { if !isNativePresentation { notch } }
+        .shadow(color: .black.opacity(isNativePresentation ? 0 : 0.14), radius: 14, x: 0, y: 6)
     }
 
     /// The rotated-square notch that points up toward the `⋯` trigger.

@@ -1,4 +1,6 @@
-// Readr's restrained library chrome, retaining every VReader toolbar action.
+// Readr's in-content heading + gear/Import controls (LibraryHeaderButtons).
+// VReader's additional commands live in one native menu; their action IDs and
+// callbacks are retained. This is not the former separate full-width toolbar.
 import SwiftUI
 
 struct LibraryNavBar: View {
@@ -16,119 +18,181 @@ struct LibraryNavBar: View {
     let onOPDSCatalogs: () -> Void
     let onAIChat: () -> Void
     let onImport: () -> Void
+    var title = "Library"
+    var titleIdentifier = "readrLibraryTitle"
+    var horizontalInset: CGFloat = 36
+    var availableWidth: CGFloat = 800
+    var sortOrder: Binding<LibrarySortOrder>?
+    var sourceSelection: Binding<HomeSourceSelection>?
+    var catalogs: [OPDSSavedCatalog] = []
+
+    private var inlineSort: Bool {
+        availableWidth >= 600 && !dynamicTypeSize.isAccessibilitySize
+    }
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 8) {
             if dynamicTypeSize.isAccessibilitySize {
-                accessibilityLayout
+                heading
+                HStack(spacing: 10) {
+                    if inlineSort, let sortOrder { ReadrLibrarySortMenu(sortOrder: sortOrder) }
+                    Spacer(minLength: 0)
+                    headerButtons
+                }
             } else {
-                standardLayout
+                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    heading
+                    Spacer(minLength: 12)
+                    if inlineSort, let sortOrder { ReadrLibrarySortMenu(sortOrder: sortOrder) }
+                    headerButtons
+                }
+            }
+            if let syncMonitor {
+                SyncStatusView(monitor: syncMonitor)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .padding(windowBarInsets.horizontalPadding(
-            minimum: LibraryCardTokens.shellEdgePadding, layoutDirection: layoutDirection
+            minimum: horizontalInset, layoutDirection: layoutDirection
         ))
-        .padding(.vertical, 4)
-        .frame(maxWidth: .infinity)
+        .padding(.top, 26)
+        .padding(.bottom, 8)
         .background(ReadrDesign.canvas)
         .background {
+            // Preserve the tested own-window corner-control exclusion probe.
             ReadrWindowBarProbe { windowBarInsets = $0 }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("readrLibraryHeader")
     }
 
-    // Keep every action visible when text grows beyond the compact toolbar.
-    private var accessibilityLayout: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                settingsButton
-                Spacer(minLength: 8)
-                aiButton
-            }
-            HStack(spacing: 4) {
-                secondaryActions
-                Spacer(minLength: 0)
-            }
-            importButton
-            if let syncMonitor { SyncStatusView(monitor: syncMonitor) }
-        }
+    private var heading: some View {
+        Text(title)
+            .readrSerif(24, weight: .semibold, relativeTo: .title2)
+            .foregroundStyle(ReadrDesign.ink)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(titleIdentifier)
     }
 
-    private var standardLayout: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) {
-                settingsButton
-                if let syncMonitor { SyncStatusView(monitor: syncMonitor) }
-                Spacer(minLength: 12)
-                secondaryActions
-                aiButton
-                importButton
-            }
-            VStack(spacing: 0) {
-                HStack(spacing: 4) {
-                    settingsButton
-                    if let syncMonitor { SyncStatusView(monitor: syncMonitor) }
-                    Spacer(minLength: 8)
-                    aiButton
-                    importButton
-                }
-                HStack(spacing: 4) {
-                    secondaryActions
-                    Spacer(minLength: 0)
-                }
-            }
-        }
-    }
-
-    private var settingsButton: some View {
-        LibraryPillButton(systemImage: "gearshape", accessibilityLabel: "Settings",
-                          accessibilityIdentifier: "settingsToolbarButton", action: onSettings)
-    }
-
-    @ViewBuilder private var secondaryActions: some View {
-        if isSearchEnabled {
-            LibraryPillButton(systemImage: "magnifyingglass", accessibilityLabel: "Search",
-                             accessibilityIdentifier: "librarySearchToggleButton", action: onSearchToggle)
-        }
-        LibraryPillButton(systemImage: viewMode == .grid ? "list.bullet" : "square.grid.2x2",
-                         accessibilityLabel: viewMode == .grid ? "Switch to list view" : "Switch to grid view",
-                         accessibilityIdentifier: "viewModeToggle", action: onViewModeToggle)
-        LibraryPillButton(systemImage: "folder", accessibilityLabel: "Collections",
-                         accessibilityIdentifier: "collectionsToolbarButton", action: onCollections)
-        LibraryPillButton(systemImage: "globe", accessibilityLabel: "OPDS Catalogs",
-                         accessibilityIdentifier: "opdsCatalogsToolbarButton", action: onOPDSCatalogs)
-    }
-
-    @ViewBuilder private var aiButton: some View {
-        if isAIChatAvailable {
-            Button(action: onAIChat) {
-                Text(ReadrDesign.aiGlyph)
-                    // This is an icon with an accessible label, not body text.
-                    .font(.system(size: 21, design: .serif))
-                    .foregroundStyle(ReadrDesign.iris)
+    private var headerButtons: some View {
+        HStack(spacing: 10) {
+            Button(action: onSettings) {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(ReadrDesign.muted)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("AI Chat")
-            .accessibilityIdentifier("aiChatToolbarButton")
+            .accessibilityLabel("Settings")
+            .accessibilityIdentifier("settingsToolbarButton")
+            importButton
+            actionsMenu
         }
     }
 
     private var importButton: some View {
         Button(action: onImport) {
-            Label("Import", systemImage: "plus")
+            Text("Import…")
                 .readrSans(12, weight: .semibold, relativeTo: .callout)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 13)
-                .frame(minHeight: 44)
                 .foregroundStyle(ReadrDesign.ink)
-                .background(ReadrDesign.paper, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrDesign.line))
+                .padding(.horizontal, 13).padding(.vertical, 6)
+                .background(ReadrDesign.elevated, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrDesign.line, lineWidth: 1))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .keyboardShortcut("i", modifiers: .command)
         .accessibilityLabel("Import books")
         .accessibilityIdentifier("importBooksToolbarButton")
+    }
+
+    private var actionsMenu: some View {
+        Menu {
+            if isSearchEnabled {
+                Button(action: onSearchToggle) { Label("Search", systemImage: "magnifyingglass") }
+                    .accessibilityIdentifier("librarySearchToggleButton")
+            }
+            Button(action: onViewModeToggle) {
+                Label(viewMode == .grid ? "Switch to list view" : "Switch to grid view",
+                      systemImage: viewMode == .grid ? "list.bullet" : "square.grid.2x2")
+            }
+            .accessibilityIdentifier("viewModeToggle")
+            if !inlineSort, let sortOrder { ReadrLibrarySortMenu(sortOrder: sortOrder) }
+            Divider()
+            if let sourceSelection {
+                Menu {
+                    Button("Library", systemImage: sourceSelection.wrappedValue == .library ? "checkmark" : "books.vertical") {
+                        sourceSelection.wrappedValue = .library
+                    }
+                    Button("HebrewBooks", systemImage: sourceSelection.wrappedValue == .hebrewBooks ? "checkmark" : "book.closed") {
+                        sourceSelection.wrappedValue = .hebrewBooks
+                    }
+                    ForEach(catalogs) { catalog in
+                        Button(catalog.name, systemImage: sourceSelection.wrappedValue == .catalog(catalog.id) ? "checkmark" : "globe") {
+                            sourceSelection.wrappedValue = .catalog(catalog.id)
+                        }
+                    }
+                    Divider()
+                    Button("Manage Catalogs…", systemImage: "slider.horizontal.3", action: onOPDSCatalogs)
+                } label: {
+                    Label("Reading source", systemImage: "books.vertical")
+                }
+                .accessibilityLabel("Reading source")
+                .accessibilityValue(sourceTitle(for: sourceSelection.wrappedValue))
+                .accessibilityIdentifier("homeSourceMenu")
+            }
+            Button(action: onCollections) { Label("Collections", systemImage: "folder") }
+                .accessibilityIdentifier("collectionsToolbarButton")
+            Button(action: onOPDSCatalogs) { Label("OPDS Catalogs", systemImage: "globe") }
+                .accessibilityIdentifier("opdsCatalogsToolbarButton")
+            if isAIChatAvailable {
+                Button(action: onAIChat) { Label("AI Chat", systemImage: "sparkles") }
+                    .accessibilityIdentifier("aiChatToolbarButton")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(ReadrDesign.muted)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Library actions")
+        .accessibilityIdentifier("libraryActionsMenu")
+    }
+
+    private func sourceTitle(for source: HomeSourceSelection) -> String {
+        switch source {
+        case .library: return "Library"
+        case .hebrewBooks: return "HebrewBooks"
+        case .catalog(let id): return catalogs.first { $0.id == id }?.name ?? "Catalog"
+        }
+    }
+}
+
+struct ReadrLibrarySortMenu: View {
+    @Binding var sortOrder: LibrarySortOrder
+
+    var body: some View {
+        Menu {
+            Picker("Sort By", selection: $sortOrder) {
+                ForEach(LibrarySortOrder.allCases) { order in Text(order.label).tag(order) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(sortOrder.label).readrSans(12, weight: .medium)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+            }
+            .foregroundStyle(ReadrDesign.muted)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Sort books")
+        .accessibilityIdentifier("sortPicker")
     }
 }

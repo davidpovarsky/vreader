@@ -1,14 +1,6 @@
-// Purpose: Bottom sheet panel for AI summarization, translation, and chat in the reader.
-// Displays AI response text, loading state, and error messages.
-// Provides a tab picker to switch between Summarize, Translate, and Chat modes.
-//
-// Re-skinned for feature #60 visual-identity v2 (WI-10): wrapped in the
-// shared `ReaderSheetChrome` with `title: nil` (no standard title bar)
-// and the design `AISheet`'s custom header — a sparkle accent avatar,
-// the "AI Assistant" / "with this book's context" titles, and a close
-// button. The Summarize/Chat/Translate tab picker and every tab's
-// wiring (the real provider/streaming calls, the feature-#50 provider
-// picker, retry, consent) are preserved unchanged.
+// Reader AI modes inside Readr's native navigation container and principal
+// AI header. Provider selection, summary scopes, translation, chat sessions,
+// permissions and streaming remain owned by VReader's existing view models.
 //
 // Key decisions:
 // - Uses AIAssistantViewModel for summarization state management.
@@ -20,10 +12,9 @@
 //   `ShareActivityView` carrying the summary text.
 // - The Chat tab body is the re-skinned `AIChatView` (feature #65
 //   WI-2) — it takes the v2 `theme` for its bubble forms + pill input.
-// - Dismiss button always available (the header's close button).
+// - Done is a native confirmation toolbar action.
 // - The feature-#50 in-reader provider picker is preserved — it sits in
-//   the custom header next to the close button so a user can still flip
-//   providers without leaving the reader.
+//   the content row below the toolbar so provider names cannot displace Done.
 // - Locator and text content passed in from the reader container.
 //
 // @coordinates-with: AIAssistantViewModel.swift, AITranslationViewModel.swift,
@@ -112,13 +103,19 @@ struct AIReaderPanel: View {
     @State private var summaryShareItem: SummaryShareItem?
 
     var body: some View {
-        ReaderSheetChrome(theme: theme, title: nil) {
+        NavigationStack {
             VStack(spacing: 0) {
-                AIReaderPanelHeader(
-                    theme: theme,
-                    providerPickerViewModel: providerPickerViewModel,
-                    onDismiss: onDismiss
-                )
+                HStack(spacing: 12) {
+                    AIProviderPicker(viewModel: providerPickerViewModel)
+                        .font(.caption)
+                        .tint(ReadrPalette(theme: theme).iris)
+                    Spacer(minLength: 0)
+                    Text("with this book's context")
+                        .font(.caption2)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 16)
 
                 // Bug #315: the system `.segmented` Picker washed out on the
                 // cream sheet (same class as #298). Reuse the landed
@@ -165,7 +162,26 @@ struct AIReaderPanel: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(ReadrPalette(theme: theme).paper)
+            .navigationTitle("AI Assistant")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    AIReaderPanelHeader(theme: theme)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(action: onDismiss) {
+                        Text("Done")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Close")
+                    .accessibilityIdentifier("aiPanelDoneButton")
+                }
+            }
         }
+        .tint(ReadrPalette(theme: theme).ink)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("aiReaderPanel")
         .onAppear { selectedTab = initialTab } // bug #95
         .sheet(item: $summaryShareItem) { item in

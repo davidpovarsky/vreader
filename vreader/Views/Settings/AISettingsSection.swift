@@ -1,63 +1,20 @@
-// Purpose: SwiftUI Form section for AI assistant configuration. Wraps the
-// AI Assistant toggle, a navigation link to the provider list, and the
-// data-sharing consent toggle.
-//
-// Feature #50 WI-6a: previously held the single-profile UI (API key
-// SecureField, model/baseURL/temperature/maxTokens fields). Those move
-// to `AIProviderEditSheet.swift` in WI-6b. WI-6a keeps the section thin
-// and delegates the list management to `AIProviderListView`.
-//
-// Feature #67 WI-5: restyled the AI Provider `NavigationLink` row to the
-// design's colored-icon `SettingsIconRow` treatment
-// (`SettingsRowPalette.aiProvider`).
-//
-// Feature #67 WI-6 (design #1068 `vreader-ai-toggles.jsx`, Variant A —
-// the design's recommended variant): restyles the AI Assistant master
-// toggle + the Data & Privacy consent toggle to the design's
-// `SettingsToggleRow` (colored tile + `PillSwitch`), and merges the three
-// formerly-separate `Section`s into the design's single "AI" group so it
-// reads as one card. Render order (Variant A): AI Assistant (always
-// visible, master gate) → AI Provider (nav) → Allow AI data sharing
-// (consent) — the provider + consent rows are shown only when AI is on,
-// matching the design's `aiOn &&` gate.
-//
-// Key decisions:
-// - The section is just a wrapper now (~110 lines). Heavy lifting lives in
-//   the new list view and (WI-6b) the editor sheet.
-// - The provider list is reachable via a `NavigationLink` from the
-//   Settings form. We don't auto-load the list here — `AIProviderListView`
-//   calls `viewModel.loadProfiles()` on its own `.task`.
-// - All three AI rows live in one `Section` (the design's single AI card),
-//   matching Variant A. They are global, not per-profile.
-// - `rowPaletteKeysForTesting` mirrors `SettingsView.rowPaletteKeysForTesting`
-//   so `SheetReSkinSnapshotTests` / `AISettingsSectionRestyleTests`
-//   can pin the restyled rows without a render path: it returns
-//   `[aiAssistant]` when AI is off (master toggle only) and
-//   `[aiAssistant, aiProvider, aiDataSharing]` when AI is on.
-// - The `aiToggle` / `aiProvidersNavLink` / `consentToggle` accessibility
-//   identifiers + the `AIProviderListView` destination are preserved
-//   verbatim from the pre-restyle wiring (a re-skin must not drop wiring —
-//   the feature #60 WI-9 lesson).
-//
-// @coordinates-with: AISettingsViewModel.swift, AIProviderListView.swift,
-//   SettingsView.swift, SettingsRowStyle.swift, SettingsToggleRow.swift,
-//   SettingsRowPalette.swift, PillSwitch.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/vreader-ai-toggles.jsx`
+// Readr-style settings card for VReader's existing AI configuration.
+// The master availability gate, provider/agent routes and consent binding
+// retain their original order, identifiers and persistence owners.
+// Provider profiles load only when their existing destination appears.
 
 import SwiftUI
 
-/// Form section containing AI assistant settings.
+/// Settings card containing the existing AI controls.
 struct AISettingsSection: View {
     @Bindable var viewModel: AISettingsViewModel
 
-    /// The sheet theme — Settings is always `.paper`. Held as a
-    /// constant so the rows carry the same theme `SettingsView` uses;
-    /// matches the WI-4 precedent of `SettingsView.paperTheme`.
+    /// Follows the same light/dark presentation as the Settings destination.
     @Environment(\.colorScheme) private var colorScheme
     private var theme: ReaderThemeV2 { colorScheme == .dark ? .dark : .paper }
 
     var body: some View {
-        Section {
+        ReadrSettingsCard("AI") {
             // Master gate — always visible (Variant A). The
             // `aiToggle` identifier lands on the underlying `Toggle`
             // (the actionable switch), not the row container.
@@ -72,12 +29,16 @@ struct AISettingsSection: View {
             )
 
             if viewModel.isAIEnabled {
+                ReadrDesign.line.frame(height: 1)
+
                 NavigationLink {
                     AIProviderListView(viewModel: viewModel)
                 } label: {
                     providerRowForTesting
                 }
                 .accessibilityIdentifier("aiProvidersNavLink")
+
+                ReadrDesign.line.frame(height: 1)
 
                 NavigationLink {
                     AIAgentSettingsView()
@@ -88,10 +49,12 @@ struct AISettingsSection: View {
                         iconBackground: Color.accentColor,
                         title: String(localized: "AI Agent & Capabilities", defaultValue: "AI Agent & Capabilities"),
                         detail: String(localized: "Tools, permissions, retrieval and MCP", defaultValue: "Tools, permissions, retrieval and MCP"),
-                        showsChevron: false
+                        showsChevron: true
                     )
                 }
                 .accessibilityIdentifier("aiAgentSettingsNavLink")
+
+                ReadrDesign.line.frame(height: 1)
 
                 SettingsToggleRow(
                     theme: theme,
@@ -103,10 +66,8 @@ struct AISettingsSection: View {
                     toggleAccessibilityIdentifier: "consentToggle"
                 )
             }
-        } header: {
-            SettingsSectionHeader(theme: theme, title: "AI")
         }
-        .listRowBackground(ReadrPalette(theme: theme).elevated)
+        .buttonStyle(.plain)
     }
 
     // MARK: - Restyled provider row (feature #67 WI-5)
@@ -176,7 +137,7 @@ struct AISettingsProviderRow: View {
             iconBackground: spec.background.color,
             title: title,
             trailingValue: trailingValue.isEmpty ? nil : trailingValue,
-            showsChevron: false
+            showsChevron: true
         )
     }
 }

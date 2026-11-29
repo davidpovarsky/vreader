@@ -160,6 +160,10 @@ struct ReaderContainerView: View {
     @State private var dictionaryWord: String = ""
     /// Controls whether the navigation bar chrome is visible. Tap content to toggle.
     @State private var isChromeVisible = true
+    @Environment(\.horizontalSizeClass) private var chromeSizeClass
+    /// Actual detail width, not device width: a visible sidebar reduces the toolbar proposal.
+    @State var readerChromeIsWide = false
+    var chromeSizeClassIsRegular: Bool { chromeSizeClass == .regular }
     /// Computed TOC entries for the current book (format-specific).
     @State var tocEntries: [TOCEntry] = []
     /// Bug #313 r2: EPUB spine href order (empty for other formats) — feeds
@@ -284,12 +288,6 @@ struct ReaderContainerView: View {
             }
             .accessibilityHidden(showMorePopover && isChromeVisible)
 
-            // Custom chrome overlay — floats on top of content, never changes layout. (bug #62 v3)
-            if isChromeVisible {
-                readerChromeOverlay
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-
             // Feature #56 WI-14: reader-side translate-entire-book
             // banner — appears when a global translate job is in flight
             // for the open book. Tapping the banner body opens the
@@ -323,14 +321,6 @@ struct ReaderContainerView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            // Feature #60 WI-6c: the reader More-menu popover, anchored
-            // to the `⋯` button in the top chrome. Floats above all
-            // content + chrome; only present while the chrome is too,
-            // so hiding the chrome dismisses it.
-            if showMorePopover && isChromeVisible {
-                readerMorePopoverOverlay
-                    .transition(.opacity)
-            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerContentTapped)) { _ in
             // A content tap toggles the chrome. If the More popover is
@@ -386,7 +376,16 @@ struct ReaderContainerView: View {
         .accessibilityAction(named: isChromeVisible ? "Hide toolbar" : "Show toolbar") {
             toggleChrome()
         }
-        .toolbar(.hidden, for: .navigationBar)
+        .onGeometryChange(for: Bool.self) { geometry in
+            geometry.size.width >= 700
+        } action: { readerChromeIsWide = $0 }
+        .toolbar { readerChromeOverlay }
+        .toolbar(isChromeVisible ? .visible : .hidden, for: .navigationBar)
+        .toolbar(isChromeVisible && !(chromeSizeClass == .regular && readerChromeIsWide)
+                 ? .visible : .hidden, for: .bottomBar)
+        .navigationBarBackButtonHidden(true)
+        .navigationBarTitleDisplayMode(.inline)
+        .tint(ReadrPalette(theme: settingsStore.theme).ink)
         .statusBarHidden(!isChromeVisible)
         // Feature #60 WI-10: tint the status bar to match the reader
         // theme. `preferredColorScheme` resolves to `.dark` for the
@@ -396,17 +395,14 @@ struct ReaderContainerView: View {
         // `ReaderThemeV2`, so the token is read directly.
         .preferredColorScheme(settingsStore.theme.preferredColorScheme)
         .ignoresSafeArea(edges: .top)
-        .sheet(isPresented: $showAIPanel, onDismiss: {
-            aiInitialTab = .summarize
-            #if DEBUG
-            // Bug #256: reset the DebugBridge-driven detent to the production
-            // default on dismiss, so a prior `present?sheet=ai&detent=large`
-            // open never carries `.large` into a later default open (toolbar /
-            // selection-translate / readerOpenAITranslate). DEBUG-only — the
-            // binding only exists in DEBUG; Release has no detent state.
-            aiPanelDetent = .medium
-            #endif
-        }) { aiSheet }
+        .inspector(isPresented: readrInspectorIsPresented) {
+            readrInspectorContent
+        }
+        .onChange(of: annotationsRoute) { _, route in
+            // One native inspector column, exactly as in Readr. A request
+            // for Notes changes presentation, never the underlying AI VM.
+            if let route, case .highlights = route { showAIPanel = false }
+        }
         // Bug #308 (Feature #82): the readiness sheet for the unconfigured
         // AI-button tap. On the ready transition it dismisses + opens the AI
         // panel — the availability gate now mirrors the active-provider
@@ -496,6 +492,7 @@ struct ReaderContainerView: View {
         // AI setup + text loading deferred until AI/TTS is invoked (bug #64)
         .onChange(of: showAIPanel) { _, isShowing in
             if isShowing {
+                if readrHighlightsRoute != nil { annotationsRoute = nil }
                 ensureAIReady()
                 // Feature #78: drain a parked Ask-AI seed now that the panel is
                 // opening and `ensureAIReady()` has created the chat VM (fetched
@@ -814,22 +811,11 @@ struct ReaderContainerView: View {
                 await searchCoordinator.prepareEagerly(fingerprint: fp)
             }
         }
-        .sheet(isPresented: $showSettings) {
-            ReaderSettingsPanel(
-                store: settingsStore,
-                bookFingerprintKey: book.fingerprintKey,
-                perBookBaseURL: Self.perBookSettingsBaseURL,
-                formatCapabilities: BookFormat(rawValue: book.format.lowercased())?.capabilities,
-                bookFormat: BookFormat(rawValue: book.format.lowercased())
-            )
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
-        }
         // Feature #62: the annotations panel split — Contents/Bookmarks
         // present `TOCSheet`, the review filters present `HighlightsSheet`.
         // One `.sheet(item:)` over the `AnnotationsSheetRoute` replaces the
         // legacy `.sheet(isPresented:)` over the unified `AnnotationsPanelView`.
-        .sheet(item: $annotationsRoute, onDismiss: {
+        .sheet(item: readrContentsSheetRoute, onDismiss: {
             // The TOCSheet "Open Search" CTA defers the search sheet to
             // this dismiss handler — TOCSheet is itself a sheet, so
             // presenting `showSearch` while it is up risks the

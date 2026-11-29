@@ -46,6 +46,12 @@ struct HighlightsSheet: View {
     let theme: ReaderThemeV2
     let onNavigate: (Locator) -> Void
     let onDismiss: () -> Void
+    /// Library review can edit through the existing editors without assuming
+    /// a reader notification subscriber is already mounted. Nil keeps the
+    /// original in-reader navigation/edit handoff unchanged.
+    let onEdit: ((AnnotationStreamItem) -> Void)?
+    /// Full-window library review is not a dismissible sheet.
+    let showsCloseButton: Bool
 
     // `@State` kept `internal` so the `+Export` / `+Support` extensions
     // can read it (the `+Sheets.swift` cross-file pattern).
@@ -69,7 +75,9 @@ struct HighlightsSheet: View {
         theme: ReaderThemeV2,
         initialFilter: HighlightsSheetFilter = .all,
         onNavigate: @escaping (Locator) -> Void,
-        onDismiss: @escaping () -> Void
+        onDismiss: @escaping () -> Void,
+        onEdit: ((AnnotationStreamItem) -> Void)? = nil,
+        showsCloseButton: Bool = true
     ) {
         self.bookFingerprintKey = bookFingerprintKey
         self.modelContainer = modelContainer
@@ -77,6 +85,8 @@ struct HighlightsSheet: View {
         self.theme = theme
         self.onNavigate = onNavigate
         self.onDismiss = onDismiss
+        self.onEdit = onEdit
+        self.showsCloseButton = showsCloseButton
         self._activeFilter = State(initialValue: initialFilter)
     }
 
@@ -86,7 +96,7 @@ struct HighlightsSheet: View {
         ReaderSheetChrome(
             theme: theme,
             title: "Annotations",
-            onClose: onDismiss,
+            onClose: showsCloseButton ? onDismiss : nil,
             trailing: { exportButton }
         ) {
             VStack(spacing: 0) {

@@ -1,39 +1,7 @@
-// Purpose: Feature #60 visual-identity v2 (WI-10) — the reusable sheet
-// chrome shared by the 5 re-skinned app sheets (Display / TOC /
-// Annotations / AI / App Settings). Mirrors the design bundle's `Sheet`
-// wrapper component.
-//
-// Layout pinned to `dev-docs/designs/vreader-fidelity-v1/project/
-// vreader-panels.jsx` (`Sheet`):
-//   - 22pt rounded top corners.
-//   - theme-aware surface — `#222020` for dark-family themes, `#fcf8f0`
-//     for light-family themes (design's `t.isDark ? '#222020' :
-//     '#fcf8f0'`).
-//   - an optional title bar with a centred 17pt Source Serif 4 title
-//     and `leading` / `trailing` 50pt slots, divided from the body by
-//     a 0.5pt hairline.
-//   - a scrollable body region.
-//
-// Key decisions:
-// - **The slide-up + drag grabber come from SwiftUI's own `.sheet` +
-//   `.presentationDragIndicator(.visible)`.** The design's `Sheet`
-//   re-implements the platform sheet for the web; on iOS the platform
-//   already provides the slide-up animation, the dimmed backdrop, and
-//   the drag grabber. This component supplies only what the platform
-//   sheet does NOT: the design's title bar and theme-tinted surface.
-//   Re-drawing a grabber would double it against the system one.
-// - **Theme is an input.** Reader sheets pass the book's
-//   `ReaderThemeV2`; the App Settings sheet (presented from the
-//   non-theme-switchable Library) passes `.paper`, matching the
-//   design's `SettingsSheet` default (`theme || THEMES.paper`).
-// - **`titleBar` is optional** — the AI sheet draws its own custom
-//   header (sparkle avatar) so it omits the standard title bar, exactly
-//   as the design's `AISheet` does.
-//
-// @coordinates-with: ReaderSettingsPanel.swift, TOCSheet.swift,
-//   HighlightsSheet.swift, AIReaderPanel.swift, SettingsView.swift,
-//   ReaderThemeV2.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/vreader-panels.jsx`
+// Shared Readr panel surface: compact leading serif heading, trailing
+// actions/Done, hairline and a full-height theme-aware content surface.
+// No navigation stack is introduced here: owners with push destinations
+// retain their own stack. All supplied actions remain the original closures.
 
 import SwiftUI
 
@@ -96,27 +64,21 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
     /// Source Serif 4 title, a 50pt trailing slot, and a 0.5pt
     /// hairline beneath.
     private func titleBar(_ title: String) -> some View {
-        HStack(spacing: 0) {
-            leading
-                .frame(minWidth: 50, alignment: .leading)
-                .fixedSize(horizontal: true, vertical: false)
+        HStack(spacing: 12) {
+            if Leading.self != EmptyView.self { leading }
             Text(title)
-                .readrSerif(17, weight: .medium, relativeTo: .headline)
+                .readrSerif(17, weight: .semibold, relativeTo: .headline)
                 .foregroundStyle(palette.ink)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
             trailingSlot
-                .frame(minWidth: 50, alignment: .trailing)
                 .fixedSize(horizontal: true, vertical: false)
         }
         .frame(minHeight: 44)
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .padding(.vertical, 8)
-        .overlay(alignment: .bottom) {
-            palette.line.frame(height: 1)
-        }
+        .overlay(alignment: .bottom) { palette.line.frame(height: 0.5) }
     }
 
     /// The trailing title-bar slot. A caller-supplied `trailing` view
@@ -125,10 +87,9 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
     /// `Sheet`'s `trailing || <close button>` fallback).
     @ViewBuilder
     private var trailingSlot: some View {
-        if Trailing.self == EmptyView.self, let onClose {
-            closeButton(onClose)
-        } else {
-            trailing
+        HStack(spacing: 8) {
+            if Trailing.self != EmptyView.self { trailing }
+            if let onClose { closeButton(onClose) }
         }
     }
 

@@ -1,22 +1,8 @@
-// Purpose: Feature #60 WI-6b — re-skinned bottom reader chrome. A
-// shared overlay carrying the progress scrubber, the two end-aligned
-// position labels, and the 4-button toolbar (Contents / Notes /
-// Display / AI). Replaces the legacy `ReadingProgressBar` +
-// `ReaderBottomOverlay` pair inside each paginated format container
-// (TXT / MD / EPUB / PDF). Foliate (AZW3/MOBI) keeps its own bottom
-// overlay — plan #60 Risk (f).
-//
-// Layout mirrors `dev-docs/designs/vreader-fidelity-v1/project/vreader-reader.jsx`
-// `ReaderBottomChrome`. The toolbar buttons post the WI-6b reader
-// notifications (`.readerOpenContents` / `.readerOpenNotes` /
-// `.readerOpenDisplay` / `.readerOpenAI`) rather than taking handler
-// closures, so the chrome composes inside any container with no
-// closure plumbing through the per-format host views.
-//
-// @coordinates-with: ReaderTopChrome.swift, ReaderChromeButton.swift,
-//   ReaderThemeV2.swift, ReadingProgressBar.swift (reused clamp/snap
-//   statics), ReaderNotifications.swift, ReaderContainerView.swift
-//   (observes the toolbar notifications)
+// Readr's quiet progress footer, composed in each existing format host.
+// Source: readr-ai/readr acfa21a ReaderView.scrollFooter/ReaderProgressTrack.
+// VReader's progress binding, seek closure, discrete snapping and per-book
+// page/time readout remain owned by the same host/store. Reading actions
+// now live in ReaderTopChrome's native top/bottom toolbar groups.
 
 import SwiftUI
 
@@ -60,24 +46,31 @@ struct ReaderBottomChrome: View {
     /// per-book choice on appear; toggled by tapping the trailing label.
     @State private var metricsReadout: ReaderMetricsReadout = .pages
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-
-            VStack(spacing: 6) {
-                scrubberSection
-                toolbar
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(spacing: 0) {
+                        scrubber
+                        positionLabels
+                    }
+                } else {
+                    HStack(spacing: 14) {
+                        scrubber
+                        positionLabels
+                    }
+                }
             }
-            .padding(.top, 6)
-            // Design baseline is 28pt (`vreader-reader.jsx` paddingBottom).
-            // On home-indicator devices the real inset (~34) is larger and
-            // wins; on zero-inset layouts we keep the 28pt design baseline
-            // rather than collapsing to a too-low value.
-            .padding(.bottom, max(ReaderSafeAreaResolver.windowSafeAreaBottom, 28))
+            .padding(.horizontal, 20)
+            .frame(minHeight: 44)
+            .padding(.bottom, max(ReaderSafeAreaResolver.windowSafeAreaBottom, 8))
             .background(chromeBackground)
-            .overlay(alignment: .top) {
-                palette.line.frame(height: 1)
-            }
+            .overlay(alignment: .top) { palette.line.frame(height: 0.5) }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("readrReaderProgressFooter")
         }
     }
 
@@ -93,51 +86,44 @@ struct ReaderBottomChrome: View {
 
     // MARK: - Scrubber + labels
 
-    private var scrubberSection: some View {
-        VStack(spacing: 4) {
-            ReaderScrubber(
-                theme: theme,
-                progress: $progress,
-                onSeek: onSeek,
-                discreteSteps: discreteSteps
-            )
-            HStack {
+    private var scrubber: some View {
+        ReaderScrubber(
+            theme: theme, progress: $progress,
+            onSeek: onSeek, discreteSteps: discreteSteps
+        )
+        .frame(minWidth: 44)
+    }
+
+    private var positionLabels: some View {
+        Button {
+            let next = metricsReadout.toggled(
+                hasTimeReadout: timeTrailingLabel != nil)
+            guard next != metricsReadout else { return }
+            metricsReadout = next
+            persistReadoutChoice(next)
+        } label: {
+            VStack(alignment: .trailing, spacing: 2) {
                 Text(leadingLabel)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Spacer(minLength: 8)
-                // Feature #101: the trailing label is a tap target cycling
-                // page ↔ time readouts (design RTMetricsLine). It never
-                // wraps; the leading label truncates instead.
-                Button {
-                    let next = metricsReadout.toggled(
-                        hasTimeReadout: timeTrailingLabel != nil)
-                    guard next != metricsReadout else { return }
-                    metricsReadout = next
-                    persistReadoutChoice(next)
-                } label: {
-                    Text(metricsReadout.displayLabel(
-                        pages: trailingLabel, time: timeTrailingLabel))
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-                // Gate-4 r1 Medium: with no time readout the tap is inert —
-                // suppress the pressed flash too, not just the cycle.
-                .buttonStyle(MetricsReadoutButtonStyle(
-                    theme: theme, showsPressedFill: timeTrailingLabel != nil))
-                .layoutPriority(1)
-                .accessibilityIdentifier("readerMetricsReadout")
+                Text(metricsReadout.displayLabel(
+                    pages: trailingLabel, time: timeTrailingLabel))
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .multilineTextAlignment(.trailing)
             }
             .readrSans(11, relativeTo: .caption)
             .monospacedDigit()
             .foregroundStyle(palette.muted)
-            .onAppear { resolvePersistedReadout() }
-            // Gate-4 r1 Medium: the chrome instance can be reused for a
-            // different book (host swap under the same container) — re-resolve
-            // the persisted choice when the book identity changes.
-            .onChange(of: bookFingerprintKey) { resolvePersistedReadout() }
+            .frame(minHeight: 44)
+            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 190,
+                   alignment: .trailing)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 22)
+        .buttonStyle(MetricsReadoutButtonStyle(
+            theme: theme, showsPressedFill: timeTrailingLabel != nil))
+        .accessibilityIdentifier("readerMetricsReadout")
+        .onAppear { resolvePersistedReadout() }
+        .onChange(of: bookFingerprintKey) { resolvePersistedReadout() }
     }
 
     /// Feature #101: seeds `metricsReadout` from the book's persisted choice
@@ -162,49 +148,6 @@ struct ReaderBottomChrome: View {
         ) { $0.metricsReadout = readout.rawValue }
     }
 
-    // MARK: - Toolbar
-
-    private var toolbar: some View {
-        HStack(spacing: 0) {
-            ForEach(ReaderBottomChromeButton.allCases, id: \.self) { button in
-                toolbarButton(button)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.horizontal, 12)
-    }
-
-    private func toolbarButton(_ button: ReaderBottomChromeButton) -> some View {
-        // Per the design, a non-accent button draws its icon in `ink`
-        // but its label in the dimmer `sub` token; the accent button
-        // (AI) draws both in `accent`.
-        let iconColor = button.isAccent ? palette.iris : palette.ink
-        let labelColor = button.isAccent ? palette.iris : palette.muted
-        return Button {
-            NotificationCenter.default.post(name: Self.notification(for: button), object: nil)
-        } label: {
-            VStack(spacing: 3) {
-                Group {
-                    if button == .ai {
-                        Text(ReadrDesign.aiGlyph)
-                    } else {
-                        Image(systemName: Self.symbol(for: button))
-                    }
-                }
-                .font(.system(size: 20, weight: .regular))
-                .foregroundStyle(iconColor)
-                Text(Self.label(for: button))
-                    .readrSans(10, weight: .medium, relativeTo: .caption2)
-                    .foregroundStyle(labelColor)
-            }
-            .padding(.vertical, 4)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(button.accessibilityIdentifier)
-    }
-
     // MARK: - Per-button mapping
 
     /// Toolbar notification posted on tap. `ReaderContainerView`
@@ -218,23 +161,7 @@ struct ReaderBottomChrome: View {
         }
     }
 
-    private static func symbol(for button: ReaderBottomChromeButton) -> String {
-        switch button {
-        case .contents: return "list.bullet"
-        case .notes:    return "highlighter"
-        case .display:  return "textformat.size"
-        case .ai:       return "sparkles"
-        }
-    }
 
-    private static func label(for button: ReaderBottomChromeButton) -> String {
-        switch button {
-        case .contents: return "Contents"
-        case .notes:    return "Notes"
-        case .display:  return "Display"
-        case .ai:       return "AI"
-        }
-    }
 }
 
 // (Feature #60 WI-6b `ReaderScrubber` and `ReaderToolbarActionObservers`

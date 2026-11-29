@@ -32,9 +32,9 @@ extension LibraryView {
     var gridBody: some View {
         LazyVGrid(
             columns: [GridItem(.adaptive(
-                minimum: dynamicTypeSize.isAccessibilitySize ? 220 : 140,
-                maximum: dynamicTypeSize.isAccessibilitySize ? 320 : 220
-            ), spacing: 24, alignment: .top)],
+                minimum: dynamicTypeSize.isAccessibilitySize ? 220 : (horizontalSizeClass == .compact ? 140 : 158),
+                maximum: dynamicTypeSize.isAccessibilitySize ? 320 : (horizontalSizeClass == .compact ? 200 : 220)
+            ), spacing: horizontalSizeClass == .compact ? 20 : 26, alignment: .top)],
             alignment: .leading,
             spacing: 30
         ) {
@@ -62,7 +62,7 @@ extension LibraryView {
                 .accessibilityHint("Double tap to open")
             }
         }
-        .padding(.horizontal, LibraryCardTokens.shellContentPadding)
+        .padding(.horizontal, contentInset)
     }
 
     // MARK: - List body
@@ -75,18 +75,6 @@ extension LibraryView {
     /// cannot nest inside a `ScrollView`.
     var listBody: some View {
         List {
-            if hasContinueReadingRail {
-                continueReadingRail
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            }
-
-            LibrarySectionHeader(sortOrder: $viewModel.sortOrder)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-
             Section {
                 ForEach(displayedBooks) { book in
                     listRow(for: book)
@@ -96,7 +84,7 @@ extension LibraryView {
             .listRowSeparatorTint(ReadrDesign.line)
         }
         .listStyle(.plain)
-        .contentMargins(.horizontal, 20, for: .scrollContent)
+        .contentMargins(.horizontal, contentInset, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
     }
@@ -131,46 +119,43 @@ extension LibraryView {
         .accessibilityHint("Double tap to open")
     }
 
-    /// Whether the Continue-reading rail should render — used by
-    /// `listBody` to decide whether to emit the rail row.
-    private var hasContinueReadingRail: Bool {
-        guard containerModel.showsContinueReadingRail else { return false }
-        return !containerModel.continueReadingBooks(in: viewModel.books).isEmpty
-    }
-
     // MARK: - Empty state
 
-    /// Empty-library onboarding CTA — re-skinned to the warm-paper
-    /// palette + Source Serif 4 headline.
     var emptyState: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "books.vertical")
-                .font(.system(size: 64))
-                .foregroundStyle(LibraryCardTokens.subText)
+        VStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(ReadrDesign.faint, lineWidth: 1.5)
+                .frame(width: 54, height: 70)
+                .overlay(alignment: .leading) {
+                    ReadrDesign.faint.frame(width: 1)
+                        .padding(.vertical, 1.5).padding(.leading, 7)
+                }
+                .overlay {
+                    Text(ReadrDesign.aiGlyph).font(.system(size: 15))
+                        .foregroundStyle(ReadrDesign.faint)
+                }
                 .accessibilityHidden(true)
-
-            Text("Your Library is Empty")
-                .readrLibraryTitle(22)
-                .fontWeight(.semibold)
-                .foregroundStyle(LibraryCardTokens.ink)
-
-            Text("Import books to start reading. Supports EPUB, PDF, TXT, Markdown, AZW3, and MOBI formats.")
-                .font(.body)
-                .foregroundStyle(LibraryCardTokens.subText)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-
-            Button {
-                isShowingImporter = true
-            } label: {
-                Label("Import Books", systemImage: "plus")
-                    .font(.headline)
+            Text("Your library is empty")
+                .readrSerif(19, weight: .semibold, relativeTo: .title3)
+                .foregroundStyle(ReadrDesign.ink)
+            Text("Import a file to start reading — EPUB, PDF, TXT, Markdown, AZW3, or MOBI.")
+                .readrSans(12.5)
+                .foregroundStyle(ReadrDesign.muted)
+                .multilineTextAlignment(.center).lineSpacing(3)
+                .frame(maxWidth: 340)
+            Button { isShowingImporter = true } label: {
+                Text("Import a book")
+                    .readrSans(13, weight: .semibold)
+                    .padding(.horizontal, 22).padding(.vertical, 10)
+                    .foregroundStyle(ReadrDesign.paper)
+                    .background(ReadrDesign.ink, in: Capsule())
                     .frame(minHeight: 44)
             }
-            .buttonStyle(ReadrPrimaryButtonStyle())
-            .tint(LibraryCardTokens.accent)
+            .buttonStyle(.plain)
+            .padding(.top, 6)
             .accessibilityIdentifier("importBooksButton")
         }
+        .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("emptyLibraryState")
@@ -201,6 +186,14 @@ extension LibraryView {
         }
 
         Divider()
+
+        Button {
+            selectedNotesBookKey = book.fingerprintKey
+            sidebarSelection = .notes
+        } label: {
+            Label("Highlights & Notes", systemImage: "highlighter")
+        }
+        .accessibilityIdentifier("bookNotes_\(book.fingerprintKey)")
 
         Button {
             coverPickCoordinator.present(for: book)

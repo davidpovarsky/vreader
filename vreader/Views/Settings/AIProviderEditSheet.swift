@@ -227,12 +227,18 @@ struct AIProviderEditSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                kindSection.listRowBackground(ReadrDesign.elevated)
-                nameSection.listRowBackground(ReadrDesign.elevated)
-                providerSection.listRowBackground(ReadrDesign.elevated)
-                apiKeySection.listRowBackground(ReadrDesign.elevated)
-                testConnectionSection.listRowBackground(ReadrDesign.elevated)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    kindSection
+                    nameSection
+                    providerSection
+                    apiKeySection
+                    testConnectionSection
+                }
+                .padding(20)
+                .padding(.bottom, 28)
+                .frame(maxWidth: 560, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
             .modifier(ReadrFormStyle())
             .navigationTitle(existing == nil ? "Add Provider" : "Edit Provider")

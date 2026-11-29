@@ -25,6 +25,9 @@ private struct HebrewBooksSearchTaskKey: Hashable {
 struct HebrewBooksBrowserView: View {
     let viewMode: LibraryViewMode
     let searchQuery: String
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 36 }
 
     @Environment(\.bookImporter) private var bookImporter
     @Environment(\.persistenceActor) private var persistenceActor
@@ -106,8 +109,10 @@ struct HebrewBooksBrowserView: View {
                     sourceHeader
 
                     LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 140, maximum: 220),
-                                           spacing: 24, alignment: .top)],
+                        columns: [GridItem(.adaptive(
+                            minimum: dynamicTypeSize.isAccessibilitySize ? 220 : (horizontalSizeClass == .compact ? 140 : 158),
+                            maximum: dynamicTypeSize.isAccessibilitySize ? 320 : (horizontalSizeClass == .compact ? 200 : 220)
+                        ), spacing: horizontalSizeClass == .compact ? 20 : 26, alignment: .top)],
                         alignment: .leading,
                         spacing: 30
                     ) {
@@ -118,7 +123,7 @@ struct HebrewBooksBrowserView: View {
 
                     loadMoreButton
                 }
-                .padding(.horizontal, LibraryCardTokens.shellContentPadding)
+                .padding(.horizontal, contentInset)
                 .padding(.bottom, 24)
             }
             .refreshable {
@@ -152,7 +157,7 @@ struct HebrewBooksBrowserView: View {
 
                     loadMoreButton
                 }
-                .padding(.horizontal, LibraryCardTokens.shellEdgePadding)
+                .padding(.horizontal, contentInset)
                 .padding(.bottom, 24)
             }
             .refreshable {
@@ -515,208 +520,6 @@ struct HebrewBooksBrowserView: View {
         if let downloadedURL {
             try? FileManager.default.removeItem(at: downloadedURL)
         }
-    }
-}
-
-// MARK: - Exact Library-card presentation
-
-private struct HebrewBooksBookCard: View {
-    let book: HebrewBooksCatalogBook
-    let isOpening: Bool
-
-    var body: some View {
-        VStack(
-            alignment: .leading,
-            spacing: LibraryCardTokens.cardStackSpacing
-        ) {
-            HebrewBooksGeneratedCover(
-                book: book,
-                cornerRadius: LibraryCardTokens.cardCoverCornerRadius
-            )
-            .overlay {
-                if isOpening {
-                    ZStack {
-                        Color.black.opacity(0.16)
-                        ProgressView()
-                            .tint(.white)
-                    }
-                    .clipShape(
-                        RoundedRectangle(
-                            cornerRadius: LibraryCardTokens.cardCoverCornerRadius
-                        )
-                    )
-                }
-            }
-
-            Text(book.title)
-                .readrLibraryTitle(LibraryCardTokens.cardTitleFontSize)
-                .fontWeight(.semibold)
-                .lineLimit(2)
-                .foregroundStyle(LibraryCardTokens.ink)
-
-            if let author = book.author {
-                Text(author)
-                    .font(
-                        .system(
-                            size: LibraryCardTokens.cardAuthorFontSize
-                        )
-                    )
-                    .foregroundStyle(LibraryCardTokens.subText)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct HebrewBooksBookRow: View {
-    let book: HebrewBooksCatalogBook
-    let isOpening: Bool
-
-    var body: some View {
-        HStack(spacing: LibraryCardTokens.rowContentSpacing) {
-            HebrewBooksGeneratedCover(
-                book: book,
-                cornerRadius: LibraryCardTokens.rowCoverCornerRadius
-            )
-            .frame(
-                width: LibraryCardTokens.rowCoverWidth,
-                height: LibraryCardTokens.rowCoverHeight
-            )
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(book.title)
-                    .readrLibraryTitle(LibraryCardTokens.rowTitleFontSize)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(LibraryCardTokens.ink)
-                    .lineLimit(1)
-
-                if let author = book.author {
-                    Text(author)
-                        .font(
-                            .system(
-                                size: LibraryCardTokens.rowAuthorFontSize
-                            )
-                        )
-                        .foregroundStyle(LibraryCardTokens.subText)
-                        .lineLimit(1)
-                }
-
-                HStack(spacing: 6) {
-                    Text("PDF")
-                        .font(
-                            .system(
-                                size: LibraryCardTokens.rowChipFontSize,
-                                weight: .semibold
-                            )
-                        )
-                        .tracking(0.5)
-                        .foregroundStyle(LibraryCardTokens.subText)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(LibraryCardTokens.chipBackground)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-
-                    if let detail = book.metadataLine {
-                        Text(detail)
-                            .font(
-                                .system(
-                                    size: LibraryCardTokens.rowAuthorFontSize
-                                )
-                            )
-                            .foregroundStyle(LibraryCardTokens.subText)
-                            .lineLimit(1)
-                    }
-                }
-                .padding(.top, 3)
-            }
-
-            Spacer(minLength: 0)
-
-            if isOpening {
-                ProgressView()
-                    .tint(LibraryCardTokens.accent)
-            } else {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(LibraryCardTokens.subText)
-            }
-        }
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
-    }
-}
-
-private struct HebrewBooksGeneratedCover: View {
-    let book: HebrewBooksCatalogBook
-    let cornerRadius: CGFloat
-
-    var body: some View {
-        Color(white: 0.92)
-            .aspectRatio(
-                LibraryCardTokens.coverAspectRatio,
-                contentMode: .fit
-            )
-            .overlay {
-                GenerativeCoverView(
-                    title: book.title,
-                    author: book.author,
-                    style: GenerativeCoverStyle.style(
-                        forFingerprintKey: book.stableCoverKey
-                    ),
-                    palette: GenerativeCoverPalette.palette(
-                        forFingerprintKey: book.stableCoverKey
-                    )
-                )
-            }
-            .overlay { spineShadow }
-            .overlay { pageEdge }
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(
-                        LibraryCardTokens.coverBorder,
-                        lineWidth: 0.5
-                    )
-            )
-            .shadow(
-                color: .black.opacity(0.18),
-                radius: 3,
-                y: 2
-            )
-    }
-
-    private var spineShadow: some View {
-        HStack(spacing: 0) {
-            LinearGradient(
-                colors: [.black.opacity(0.25), .clear],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .frame(width: 6)
-
-            Spacer(minLength: 0)
-        }
-        .allowsHitTesting(false)
-    }
-
-    private var pageEdge: some View {
-        HStack(spacing: 0) {
-            Spacer(minLength: 0)
-
-            LinearGradient(
-                colors: [
-                    .black.opacity(0.12),
-                    .white.opacity(0.18),
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .frame(width: 2)
-        }
-        .allowsHitTesting(false)
     }
 }
 

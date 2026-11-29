@@ -13,7 +13,7 @@
 // - Swipe-to-delete uses `.swipeActions(edge: .trailing)` with role
 //   `.destructive`. The actual delete is async; we wrap in a Task
 //   because SwiftUI's swipe action closure is synchronous.
-// - Empty state shows a globe icon + helper text + Add CTA. Mirrors
+// - Empty state shows a Readr model card + helper text + Add CTA. Preserves
 //   `OPDSCatalogListView.swift`'s empty-state pattern (project precedent).
 // - Row tap activates the profile — leading radio button shows the
 //   active state. We deliberately don't use SwiftUI's `Picker` here
@@ -65,10 +65,10 @@ struct AIEditorContext: Identifiable, Equatable, Sendable {
 struct AIProviderListView: View {
     @Bindable var viewModel: AISettingsViewModel
 
-    /// Feature #81 reader seam: when supplied, replaces the built-in globe
+    /// Feature #81 reader seam: when supplied, replaces the built-in model-card
     /// empty state. The builder RECEIVES this view's internal add action so
     /// its CTA still drives the canonical editor (`editorContext = .add()`).
-    /// Default nil → the Library globe empty state (byte-identical).
+    /// Default nil uses the Settings model-card empty state.
     let emptyState: ((@escaping () -> Void) -> AnyView)?
 
     /// Feature #81 reader seam: fired AFTER the editor sheet fully dismisses
@@ -124,7 +124,11 @@ struct AIProviderListView: View {
                 profileList
             }
         }
-        .modifier(ReadrFormStyle())
+        // Fill the navigation destination itself, including the empty case.
+        // A small centered VStack left the native sheet's canvas white.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(ReadrDesign.canvas)
+        .tint(ReadrDesign.ink)
         .navigationTitle("AI Providers")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -176,32 +180,40 @@ struct AIProviderListView: View {
 
     // MARK: - Empty State
 
-    /// The Library default empty state (globe icon + generic copy). The
-    /// feature-#81 reader flow overrides this via the `emptyState` builder
-    /// param. Renamed from `emptyState` to free that name for the param.
+    /// Readr's top-aligned provider card, with the existing VReader editor
+    /// action. Reader-scoped callers still supply their own empty state.
     private var defaultEmptyState: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "globe")
-                .readrSans(48)
-                .foregroundStyle(ReadrDesign.muted)
+        ScrollView {
+            ReadrSettingsCard("Model") {
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(ReadrDesign.faint.opacity(0.55))
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
+                    Text("No AI Providers")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ReadrDesign.ink)
+                }
 
-            Text("No AI Providers")
-                .readrSerif(22, weight: .semibold, relativeTo: .title2)
+                Text("Add an AI provider to use the assistant. You can save multiple providers and switch between them.")
+                    .font(.caption)
+                    .foregroundStyle(ReadrDesign.muted)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            Text("Add an AI provider to use the assistant. You can save multiple providers and switch between them.")
-                .font(.body)
-                .foregroundStyle(ReadrDesign.muted)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-
-            Button {
-                editorContext = .add()
-            } label: {
-                Label("Add Provider", systemImage: "plus.circle.fill")
+                Button {
+                    editorContext = .add()
+                } label: {
+                    Label("Add Provider", systemImage: "plus.circle.fill")
+                }
+                .buttonStyle(ReadrSettingsActionStyle(prominent: true))
+                .accessibilityIdentifier("emptyAddProviderButton")
             }
-            .buttonStyle(ReadrPrimaryButtonStyle())
-            .accessibilityIdentifier("emptyAddProviderButton")
+            .padding(20)
+            .padding(.bottom, 28)
+            .frame(maxWidth: 560, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("aiProvidersEmptyState")
     }
 

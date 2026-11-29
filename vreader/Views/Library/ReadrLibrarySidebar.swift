@@ -1,131 +1,138 @@
-// Wide-window navigation in Readr's quiet paper sidebar language.
-// Every destination delegates to the existing LibraryView state and actions.
+// Native iOS List(selection:) from Readr LibraryShellView (acfa21a).
+// VReader's extra source, collection and AI routes extend the same source list.
 import SwiftUI
 
+enum ReadrLibraryDestination: Hashable {
+    case home, allBooks, books, pdfs, finished, notes
+    case hebrewBooks, catalog(UUID), filter(LibraryFilter)
+
+    func includes(_ book: LibraryBookItem) -> Bool {
+        switch self {
+        case .books: return book.format.lowercased() != "pdf"
+        case .pdfs: return book.format.lowercased() == "pdf"
+        case .finished: return book.readingProgressState == .finished
+        default: return true
+        }
+    }
+}
+
 struct ReadrLibrarySidebar: View {
-    @Binding var source: HomeSourceSelection
-    @Binding var filter: LibraryFilter
+    @Binding var selection: ReadrLibraryDestination?
+    let books: [LibraryBookItem]
     let catalogs: [OPDSSavedCatalog]
     let collections: [CollectionRecord]
-    let bookCount: Int
-    let isAIAvailable: Bool
+    let annotationCount: Int?
+    let activeProvider: ProviderProfile?
     let onSettings: () -> Void
     let onCollections: () -> Void
     let onCatalogs: () -> Void
-    let onAI: () -> Void
+    let onAI: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 9) {
-                Image(systemName: "book.closed")
-                    .font(.system(size: 18, weight: .light))
-                Text("VReader")
-                    .readrSerif(20, weight: .semibold, relativeTo: .title3)
+        List(selection: $selection) {
+            Label("Home", systemImage: "house")
+                .tag(ReadrLibraryDestination.home)
+                .accessibilityIdentifier("readrSidebarHome")
+            Section("Library") {
+                Label("All Books", systemImage: "books.vertical")
+                    .badge(books.count)
+                    .tag(ReadrLibraryDestination.allBooks)
+                    .accessibilityIdentifier("readrSidebarLibrary")
+                Label("Books", systemImage: "book")
+                    .badge(books.filter { $0.format.lowercased() != "pdf" }.count)
+                    .tag(ReadrLibraryDestination.books)
+                    .accessibilityIdentifier("readrSidebarBooks")
+                Label("PDFs", systemImage: "doc.text")
+                    .badge(books.filter { $0.format.lowercased() == "pdf" }.count)
+                    .tag(ReadrLibraryDestination.pdfs)
+                    .accessibilityIdentifier("readrSidebarPDFs")
+                Label("Finished", systemImage: "checkmark.circle")
+                    .badge(books.filter { $0.readingProgressState == .finished }.count)
+                    .tag(ReadrLibraryDestination.finished)
+                    .accessibilityIdentifier("readrSidebarFinished")
             }
-            .foregroundStyle(ReadrDesign.ink)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 28)
-            .accessibilityAddTraits(.isHeader)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 4) {
-                    section("Library")
-                    row("All Books", icon: "books.vertical", count: bookCount,
-                        selected: source == .library && filter == .allBooks,
-                        id: "readrSidebarLibrary") {
-                        source = .library
-                        filter = .allBooks
-                    }
-                    row("HebrewBooks", icon: "book.closed", selected: source == .hebrewBooks,
-                        id: "readrSidebarHebrewBooks") { source = .hebrewBooks }
-
-                    if !catalogs.isEmpty {
-                        section("Catalogs")
-                        ForEach(catalogs) { catalog in
-                            row(catalog.name, icon: "globe", selected: source == .catalog(catalog.id),
-                                id: "readrSidebarCatalog_\(catalog.id)") {
-                                source = .catalog(catalog.id)
-                            }
-                        }
-                    }
-
-                    section("Collections")
-                    ForEach(collections, id: \.name) { collection in
-                        row(collection.name, icon: "folder",
-                            selected: source == .library && filter == .collection(collection.name),
-                            id: "readrSidebarCollection_\(collection.name)") {
-                            source = .library
-                            filter = .collection(collection.name)
-                        }
-                    }
-                    row("Manage Collections", icon: "folder.badge.gearshape",
-                        id: "readrSidebarManageCollections", action: onCollections)
-                    row("OPDS Catalogs", icon: "globe",
-                        id: "readrSidebarCatalogs", action: onCatalogs)
+            Section("Notes") {
+                Label("Highlights & Notes", systemImage: "highlighter")
+                    .badge(annotationCount.map { Text($0.formatted()) })
+                    .tag(ReadrLibraryDestination.notes)
+                    .accessibilityIdentifier("readrSidebarNotes")
+            }
+            Section("Sources") {
+                Label("HebrewBooks", systemImage: "book.closed")
+                    .tag(ReadrLibraryDestination.hebrewBooks)
+                    .accessibilityIdentifier("readrSidebarHebrewBooks")
+                ForEach(catalogs) { catalog in
+                    Label(catalog.name, systemImage: "globe")
+                        .tag(ReadrLibraryDestination.catalog(catalog.id))
+                        .accessibilityIdentifier("readrSidebarCatalog_\(catalog.id)")
                 }
-                .padding(.horizontal, 12)
+                Button(action: onCatalogs) {
+                    Label("OPDS Catalogs", systemImage: "globe")
+                }
+                .accessibilityIdentifier("readrSidebarCatalogs")
             }
-
-            VStack(spacing: 4) {
-                ReadrDesign.line.frame(height: 0.5).padding(.bottom, 8)
-                if isAIAvailable {
+            Section("Collections") {
+                ForEach(collections, id: \.name) { collection in
+                    Label(collection.name, systemImage: "folder")
+                        .badge(collection.bookCount)
+                        .tag(ReadrLibraryDestination.filter(.collection(collection.name)))
+                        .accessibilityIdentifier("readrSidebarCollection_\(collection.name)")
+                }
+                Button(action: onCollections) {
+                    Label("Manage Collections", systemImage: "folder.badge.gearshape")
+                }
+                .accessibilityIdentifier("readrSidebarManageCollections")
+            }
+            if let onAI {
+                Section {
                     Button(action: onAI) {
-                        HStack(spacing: 10) {
-                            Text(ReadrDesign.aiGlyph).readrSerif(19)
-                            Text("AI Chat").readrSans(13, weight: .medium)
-                            Spacer(minLength: 0)
+                        Label {
+                            Text("AI Chat")
+                        } icon: {
+                            Text(ReadrDesign.aiGlyph).font(.system(size: 19, design: .serif))
                         }
                         .foregroundStyle(ReadrDesign.iris)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
                     .accessibilityIdentifier("readrSidebarAI")
                 }
-                row("Settings", icon: "gearshape", id: "readrSidebarSettings", action: onSettings)
             }
-            .padding(12)
         }
-        .frame(width: 224)
-        .frame(maxHeight: .infinity)
-        .background(ReadrDesign.paper)
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .background(ReadrDesign.canvas)
+        .safeAreaInset(edge: .bottom, spacing: 0) { providerFooter }
+        .navigationTitle("VReader")
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("readrLibrarySidebar")
     }
 
-    private func section(_ title: String) -> some View {
-        Text(title.uppercased())
-            .readrSans(10, weight: .semibold, relativeTo: .caption2)
-            .tracking(1.3)
-            .foregroundStyle(ReadrDesign.muted)
-            .padding(.horizontal, 12)
-            .padding(.top, 18)
-            .padding(.bottom, 6)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func row(
-        _ title: String, icon: String, count: Int? = nil,
-        selected: Bool = false, id: String, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: icon).frame(width: 18)
-                Text(title).lineLimit(2).multilineTextAlignment(.leading)
+    private var providerFooter: some View {
+        Button(action: onSettings) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(activeProvider.map { $0.model.isEmpty ? $0.name : $0.model }
+                         ?? "No model connected")
+                        .foregroundStyle(ReadrDesign.muted)
+                    Text(activeProvider == nil ? "Set up in Settings" :
+                            (AIConsentManager().hasConsent ? "AI data sharing enabled" : "AI data sharing off"))
+                        .foregroundStyle(ReadrDesign.faint)
+                }
+                .readrSans(11, relativeTo: .caption)
+                .lineLimit(2)
                 Spacer(minLength: 0)
-                if let count { Text(count.formatted()).monospacedDigit() }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(ReadrDesign.faint)
             }
-            .readrSans(13, weight: selected ? .semibold : .regular)
-            .foregroundStyle(selected ? ReadrDesign.ink : ReadrDesign.muted)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(minHeight: 44)
-            .background(selected ? ReadrDesign.ink.opacity(0.07) : .clear,
-                        in: RoundedRectangle(cornerRadius: 8))
+            .padding(.horizontal, 22)
+            .padding(.top, 12).padding(.bottom, 10)
+            .frame(minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier(id)
+        .background(ReadrDesign.canvas)
+        .overlay(alignment: .top) { ReadrDesign.line.frame(height: 1) }
+        .accessibilityLabel("AI provider settings")
+        .accessibilityIdentifier("readrSidebarSettings")
     }
 }

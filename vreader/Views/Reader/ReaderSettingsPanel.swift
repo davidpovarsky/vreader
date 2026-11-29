@@ -1,4 +1,4 @@
-// Purpose: Slide-up settings panel for reader theme and typography controls.
+// Purpose: Readr-style appearance surface for VReader theme and typography.
 // Provides theme picker, font size slider, line spacing slider,
 // font family picker, CJK spacing toggle, Chinese-conversion picker, and
 // live-preview text.
@@ -13,12 +13,11 @@
 // are preserved unchanged.
 //
 // Key decisions:
-// - Presented as a sheet from the reader bottom chrome's Display button.
+// - Anchored to the native Display button: iPad popover, iPhone sheet.
 // - All changes apply immediately (no "save" button needed).
 // - Preview text updates live as settings change.
-// - Theme picker (feature #60 WI-11) shows all 5 `ReaderThemeV2`
-//   themes (Paper / Sepia / Dark / OLED / Photo) as rounded-square
-//   swatches per `vreader-panels.jsx`'s `ReaderSettingsSheet`.
+// - Readr's A/A stepper, theme dots and font menu retain all 5 VReader
+//   themes (Paper / Sepia / Dark / OLED / Photo) and typography limits.
 // - Compact layout suitable for half-sheet presentation.
 //
 // @coordinates-with: ReaderSettingsStore.swift, ReaderContainerView.swift,
@@ -126,10 +125,11 @@ struct ReaderSettingsPanel: View {
         ) {
             List {
                 displaySectionList
-                    .listRowBackground(Color(sheetTheme.sheetCardSurfaceColor))
+                    .listRowBackground(Color.clear)
                     .listRowSeparatorTint(ReadrPalette(theme: sheetTheme).line)
             }
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
+            .contentMargins(.horizontal, 20, for: .scrollContent)
             .readrSans(14, relativeTo: .body)
             // Hide the grouped-List backdrop so the design's sheet
             // surface tint (`ReaderSheetChrome`) shows through.
@@ -241,7 +241,9 @@ struct ReaderSettingsPanel: View {
     @ViewBuilder
     private var displaySectionList: some View {
         themeSection
-        themeBackgroundSection
+        fontFamilySection
+        fontSizeSection
+        lineSpacingSection
         epubLayoutSection
         if store.epubLayout == .paged {
             pageTurnAnimationSection
@@ -255,9 +257,7 @@ struct ReaderSettingsPanel: View {
                 autoPageTurnSection
             }
         }
-        fontSizeSection
-        lineSpacingSection
-        fontFamilySection
+        themeBackgroundSection
         cjkSection
         chineseConversionSection
         if bookFingerprintKey != nil { perBookSection }
@@ -289,117 +289,13 @@ struct ReaderSettingsPanel: View {
     @ViewBuilder
     private var themeSection: some View {
         Section {
-            HStack(spacing: 10) {
-                ForEach(Self.themePickerThemes, id: \.self) { theme in
-                    themeSwatch(theme)
-                }
-            }
-            .padding(.vertical, 8)
+            ReadrAppearanceControls(
+                fontSize: $store.typography.fontSize,
+                theme: $store.theme
+            )
         } header: {
-            sectionHeader("Theme")
+            sectionHeader("Text & theme")
         }
-    }
-
-    /// The Photo swatch's preview fill — the design renders the Photo
-    /// theme's chip as a 135° diagonal gradient (`vreader-panels.jsx`:
-    /// `linear-gradient(135deg, #3a2818, #1a1410)`) rather than a flat
-    /// color, since the real Photo theme shows a user image.
-    private static let photoSwatchGradient = LinearGradient(
-        colors: [
-            Color(red: 0x3a / 255, green: 0x28 / 255, blue: 0x18 / 255),
-            Color(red: 0x1a / 255, green: 0x14 / 255, blue: 0x10 / 255),
-        ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
-
-    /// One theme swatch — the design's rounded-square chip
-    /// (`vreader-panels.jsx` `ReaderSettingsSheet` theme selector):
-    /// a 12pt-radius tile filled with the theme background (a diagonal
-    /// gradient for the Photo theme), an `Aa` glyph (or a photo glyph
-    /// for the Photo theme), the theme name below, and — on the
-    /// selected tile — the design's two-ring treatment: a 2.5pt accent
-    /// ring hugging the tile plus a 1.5pt outer band in the sheet's
-    /// surface color (the design's `0 0 0 2.5px accent, 0 0 0 4px
-    /// surface` box-shadow). Per the design the selected ring uses the
-    /// *sheet's* accent (`t.accent`) and the caption colour uses the
-    /// sheet's `sub` token — consistent across all swatches regardless
-    /// of which theme each depicts.
-    @ViewBuilder
-    private func themeSwatch(_ theme: ReaderThemeV2) -> some View {
-        let isSelected = store.theme == theme
-        Button {
-            store.theme = theme
-        } label: {
-            VStack(spacing: 6) {
-                themeSwatchTile(theme)
-                    .aspectRatio(1, contentMode: .fit)
-                    // Outer band — the design's second box-shadow ring
-                    // in the sheet surface color (`0 0 0 4px surface`).
-                    // Only drawn when selected; the 1.5pt padding makes
-                    // room for it so the tile size stays constant.
-                    .padding(1.5)
-                    .overlay {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 13.5)
-                                .strokeBorder(
-                                    Color(sheetTheme.sheetSurfaceColor),
-                                    lineWidth: 1.5
-                                )
-                        }
-                    }
-
-                Text(Self.themeDisplayName(theme))
-                    .readrSans(11, relativeTo: .caption2)
-                    .fontWeight(isSelected ? .semibold : .regular)
-                    .foregroundStyle(secondaryLabelColor)
-            }
-            .frame(minHeight: 44)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(Self.themeDisplayName(theme)) theme")
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-    }
-
-    /// The inner tile of a theme swatch — the 12pt-radius filled chip
-    /// with the `Aa`/photo glyph and the selected/unselected hairline
-    /// ring (the design's first box-shadow: `0 0 0 2.5px accent` when
-    /// selected, `inset 0 0 0 0.5px rule` otherwise).
-    @ViewBuilder
-    private func themeSwatchTile(_ theme: ReaderThemeV2) -> some View {
-        let isSelected = store.theme == theme
-        RoundedRectangle(cornerRadius: 12)
-            .fill(swatchTileShading(theme))
-            .overlay {
-                if theme.usesBackgroundImage {
-                    Image(systemName: "photo")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(Color(theme.inkColor))
-                } else {
-                    Text("Aa")
-                        .font(Font(ReaderTypography.body(for: .sourceSerif4, size: 20)))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Color(theme.inkColor))
-                }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(
-                        isSelected
-                            ? ReadrPalette(theme: sheetTheme).ink
-                            : ReadrPalette(theme: sheetTheme).line,
-                        lineWidth: isSelected ? 2 : 1
-                    )
-            }
-    }
-
-    /// Fill for a swatch tile — the theme background for the four flat
-    /// themes; the design's 135° diagonal gradient for the Photo theme.
-    private func swatchTileShading(_ theme: ReaderThemeV2) -> AnyShapeStyle {
-        if theme.usesBackgroundImage {
-            return AnyShapeStyle(Self.photoSwatchGradient)
-        }
-        return AnyShapeStyle(Color(theme.backgroundColor))
     }
 
     // MARK: - Theme Background (A04, feature #32)

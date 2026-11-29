@@ -1,37 +1,6 @@
-// Purpose: Feature #67 — the design's `Row`, factored as a reusable
-// SwiftUI view so every Settings-sheet row renders one shape: a 30pt
-// rounded colored-icon tile, a 15pt title, an optional 11pt detail
-// subline, an optional trailing value string, and an optional chevron.
-//
-// Pinned to the committed design bundle at
-// `dev-docs/designs/vreader-fidelity-v1/project/vreader-panels.jsx`
-// (`SettingsSheet`'s `Row`).
-//
-// Key decisions:
-// - **Pure presentation.** The row fetches no data — its inputs are
-//   passed in. WI-3's `SettingsHeaderViewModel` / WI-4's `SettingsView`
-//   own the data; this view only draws.
-// - **Generic `Trailing` slot.** The common case is a value string +
-//   chevron; the generic slot lets a row carry an arbitrary trailing
-//   view (a `Toggle` for the AI group's rows in WI-5). A
-//   `where Trailing == EmptyView` convenience init covers the
-//   value-string-only case so callers don't write an empty closure.
-// - **No row divider.** The design's `Row` draws its own
-//   `borderBottom`; in a SwiftUI `Form` the enclosing `Section`
-//   provides the separators, so the row itself stays divider-free —
-//   WI-4's mount controls separator visibility.
-// - **`isDestructive` drives the title color** to the design's danger
-//   red (`#c44`); `resolvedTitleColorForTesting` exposes the resolved
-//   color so the composition test can assert it without a render path.
-// - The toggle-trailing peer of this row is `SettingsToggleRow`
-//   (`SettingsToggleRow.swift`, feature #67 WI-6) — same tile/title
-//   vocabulary via the shared `SettingsRowMetrics`, a `PillSwitch`
-//   trail instead of value+chevron.
-//
-// @coordinates-with: SettingsRowPalette.swift, SettingsView.swift,
-//   AISettingsSection.swift, ReaderThemeV2.swift, SettingsToggleRow.swift,
-//   SettingsIconRowTests.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/vreader-panels.jsx`
+// Readr's compact help-row structure, adapted to VReader settings links.
+// Reference: Readr/App/Settings/ProviderSettingsView.swift::helpRow.
+// The public row API and destructive semantics remain unchanged.
 
 import SwiftUI
 
@@ -45,42 +14,23 @@ enum SettingsRowColors {
     )
 }
 
-/// Layout metrics for `SettingsIconRow`, pinned to the design `Row`
-/// (`vreader-panels.jsx` `SettingsSheet`). Off the generic type so the
-/// composition test can assert them without binding `Trailing`.
-///
-/// Horizontal row padding (`14px` in the design) is intentionally NOT
-/// here — `SettingsIconRow` renders inside a `Form` `Section`, and the
-/// horizontal inset is supplied by WI-4's `.listRowInsets` so it is not
-/// double-applied. These metrics are the row's own intrinsic contract.
+/// Metrics used by the actual SettingsIconRow and SettingsToggleRow builders.
+/// Readr uses an unboxed 13pt symbol in an 18pt column and 10pt separation.
+/// The historical "tile" names stay source-compatible; no tile is drawn.
 enum SettingsRowMetrics {
-    /// The icon tile's edge length — the design's 30pt rounded square.
-    static let iconTileSize: CGFloat = 30
-    /// The icon tile's corner radius — design `borderRadius: 8`.
-    static let iconTileCornerRadius: CGFloat = 8
-    /// The icon glyph point size — design `size={17}`.
-    static let iconGlyphSize: CGFloat = 17
-    /// Spacing between the tile and the title block — design `gap: 12`.
-    static let tileToTitleSpacing: CGFloat = 12
-    /// Vertical row padding — design `Row` `padding: '12px ...'`.
-    static let verticalPadding: CGFloat = 12
-    /// Spacing between the title and its detail subline — design
-    /// `marginTop: 1`.
-    static let titleToDetailSpacing: CGFloat = 1
-    /// Gap before the chevron after a trailing value — design
-    /// `marginRight: 4`.
+    static let iconTileSize: CGFloat = 18
+    static let iconGlyphSize: CGFloat = 13
+    static let tileToTitleSpacing: CGFloat = 10
+    static let verticalPadding: CGFloat = 0
+    static let titleToDetailSpacing: CGFloat = 2
     static let trailingValueGap: CGFloat = 4
-    /// Title font size — design `fontSize: 15`.
     static let titleFontSize: CGFloat = 15
-    /// Detail-subline font size — design `fontSize: 11`.
-    static let detailFontSize: CGFloat = 11
-    /// Trailing-value font size — design `fontSize: 14`.
-    static let trailingValueFontSize: CGFloat = 14
-    /// Chevron point size — design `Icons.Chevron size={13}`.
-    static let chevronSize: CGFloat = 13
+    static let detailFontSize: CGFloat = 12
+    static let trailingValueFontSize: CGFloat = 12
+    static let chevronSize: CGFloat = 11
 }
 
-/// The design's 30pt colored-icon settings row.
+/// A compact Readr settings row with VReader's existing trailing slots.
 struct SettingsIconRow<Trailing: View>: View {
 
     private let theme: ReaderThemeV2
@@ -97,8 +47,8 @@ struct SettingsIconRow<Trailing: View>: View {
     /// - Parameters:
     ///   - theme: the sheet theme (Settings is always `.paper`, but the
     ///     row is theme-input for future-proofing).
-    ///   - icon: the SF Symbol image rendered inside the tile.
-    ///   - iconBackground: the tile fill — a per-row brand color.
+    ///   - icon: the SF Symbol in the compact leading column.
+    ///   - iconBackground: retained constructor input for existing callers.
     ///   - title: the 15pt row title.
     ///   - detail: an optional 11pt subline under the title.
     ///   - trailingValue: an optional value string before the chevron.
@@ -140,14 +90,16 @@ struct SettingsIconRow<Trailing: View>: View {
             iconTile
             VStack(alignment: .leading, spacing: SettingsRowMetrics.titleToDetailSpacing) {
                 Text(title)
-                    .readrSans(SettingsRowMetrics.titleFontSize)
+                    .readrSans(SettingsRowMetrics.titleFontSize, weight: .semibold, relativeTo: .subheadline)
                     .foregroundStyle(resolvedTitleColorForTesting)
                 if let detail {
                     Text(detail)
-                        .readrSans(SettingsRowMetrics.detailFontSize)
+                        .readrSans(SettingsRowMetrics.detailFontSize, relativeTo: .caption)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             trailing
             if let trailingValue {
@@ -164,23 +116,19 @@ struct SettingsIconRow<Trailing: View>: View {
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
         }
-        // Design `Row` `padding: '12px 14px'` — the 12pt vertical is the
-        // row's own contract; the 14pt horizontal is supplied by WI-4's
-        // `.listRowInsets` so it is not double-applied inside the `Form`.
         .padding(.vertical, SettingsRowMetrics.verticalPadding)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 
-    /// The 30pt rounded-square brand-colored icon tile.
     private var iconTile: some View {
-        RoundedRectangle(cornerRadius: SettingsRowMetrics.iconTileCornerRadius, style: .continuous)
-            .fill(ReadrPalette(theme: theme).paper)
-            .frame(width: SettingsRowMetrics.iconTileSize, height: SettingsRowMetrics.iconTileSize)
-            .overlay {
-                icon
-                    .font(.system(size: SettingsRowMetrics.iconGlyphSize, weight: .regular))
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-            }
+        icon
+            .font(.system(size: SettingsRowMetrics.iconGlyphSize))
+            .foregroundStyle(ReadrPalette(theme: theme).muted)
+            .frame(width: SettingsRowMetrics.iconTileSize)
+            .accessibilityHidden(true)
     }
+
 }
 
 // MARK: - Convenience init (value-string-only rows)

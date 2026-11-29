@@ -81,7 +81,8 @@ extension XCTestCase {
     func readrOpenBook(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
-        if app.otherElements["readrHomeView"].exists {
+        readrCapture(app, "library-before-opening-first-book")
+        if app.descendants(matching: .any).matching(identifier: "readrHomeView").firstMatch.exists {
             readrShowAllBooks(in: app, file: file, line: line)
         }
         let book = app.buttons.matching(

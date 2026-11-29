@@ -92,13 +92,15 @@ struct LibraryNavBar: View {
             importButton
             actionsMenu
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var importButton: some View {
         Button(action: onImport) {
             Text("Import…")
                 .readrSans(12, weight: .semibold, relativeTo: .callout)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .foregroundStyle(ReadrDesign.ink)
                 .padding(.horizontal, 13).padding(.vertical, 6)
                 .background(ReadrDesign.elevated, in: RoundedRectangle(cornerRadius: 8))

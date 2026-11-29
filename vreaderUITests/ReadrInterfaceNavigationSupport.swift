@@ -41,7 +41,7 @@ extension XCTestCase {
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
         readrSelectSidebarDestination("readrSidebarLibrary", in: app, file: file, line: line)
-        XCTAssertTrue(app.otherElements["readrHomeView"].waitForDisappearance(timeout: 5),
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "readrHomeView").firstMatch.waitForDisappearance(timeout: 5),
                       "All Books is a distinct destination from the Home shelves", file: file, line: line)
     }
 

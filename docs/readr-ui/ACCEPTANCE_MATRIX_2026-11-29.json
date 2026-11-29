@@ -1,0 +1,750 @@
+{
+  "schema_version": 1,
+  "acceptance": "Original final15 automated matrix passed; overall task acceptance remains pending the separately recorded genuine iPad window and same-position reader-overlay supplement.",
+  "matrix_result": "passed",
+  "overall_task_acceptance": "pending supplemental layout verification",
+  "supplemental_acceptance": {
+    "status": "pending",
+    "planned_gates": [
+      "genuine iPad app-window resize and restoration",
+      "same-position reader chrome visible-hidden-restored observation"
+    ],
+    "exploratory_probe_cases_included_in_matrix_count": false
+  },
+  "source": {
+    "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+    "source_tree": "b395b5a38174330004623d244f2ee5d0ef85162f",
+    "app_tree": "fc2df4fe628d2afe19288c0669b582a8ecb6751b",
+    "verified_utc": "2026-11-29T00:59:21.251728+00:00",
+    "app_swift_files": 954,
+    "published_source_sha256": "62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0",
+    "normalized_mac_source_sha256": "62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0",
+    "source_mismatches": [],
+    "only_eight_recorded_app_paths_modified": true,
+    "exact_ci_transformed_files": 8,
+    "exact_ci_transformation_patterns": 9,
+    "ci_transform_script_sha256": "48b517af334314c1db4009fa90e0ce2bcc1ed2166e3343e0277200e3230ac95e",
+    "zip_reader_sha256": "105d8d6e63ee314707d2a27a7f9e3ce65b2b30a38883b21cb65e80fcd4dec0a4",
+    "reader_container_sha256": "540af6be7efe670d2d8c0900438aabbaaae0536d809c710cc40f57ebc30c0791",
+    "smoke_tests_sha256": "c2be6a1fda0e51275e7cc6f582b4edd5cf12c22d20f7071418630b43777172a5",
+    "test_support_sha256": "1fde5885825714166cf0a2b5a0ae6026884c6c86b535c3c2e7091aa123c4a26b",
+    "normalization": "Reverse only the original eight exact CI compatibility files in memory; retain both atomic ZIP publication fixes and the one-line reader modal accessibility correction exactly."
+  },
+  "timestamps": {
+    "started_utc": "2026-11-29T00:59:04.345606+00:00",
+    "finished_utc": "2026-11-29T01:35:36.560904+00:00",
+    "finish_evidence": "completed watchdog exit record; each result bundle has its official Xcode timestamps"
+  },
+  "toolchain": {
+    "xcode": "Xcode 27.0",
+    "xcode_build": "Build version 27A266a",
+    "swift": "swift-driver version: 1.168.6 Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
+    "xcodegen": "Version: 2.48.0",
+    "iphoneos_sdk": "iphoneos27.0",
+    "build_host_os": "macOS27.0",
+    "toolchain_log_sha256": "8ac3d56581978aa137d96c103ec0e77e917363e1d657c6dc054e8570396607b4"
+  },
+  "actual_simulator_content_size_records": {
+    "iphone-remaining/hebrew": "extra-extra-extra-large",
+    "iphone-remaining/accessibility": "accessibility-extra-extra-extra-large",
+    "interface/ipad/hebrew": "extra-extra-extra-large",
+    "interface/ipad/accessibility": "accessibility-extra-extra-extra-large"
+  },
+  "validation_scope": {
+    "execution": "iPhone and iPad iOS Simulator; production arm64 build",
+    "physical_device_installation_tested": false,
+    "live_ai_provider_tested": false,
+    "ai_response_provider": "existing deterministic DEBUG mock; real UI composer/coordinator/render path",
+    "external_account_backend_tests": "No live WebDAV/cloud account sync, external MCP endpoint or paid AI service exercised; source contracts and selected unit tests are separate evidence",
+    "voiceover_focus_traversal_tested": false,
+    "accessibility_evidence": "XCTest hit-target reachability, real system AX5, RTL layout and independent screenshot review; no claim that raw XCUI descendants disappear while a modal is open"
+  },
+  "result_bundles": [
+    {
+      "result_bundle_summary": "completion-20261129-15/units/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "40 selected suites"
+      ],
+      "result": "Passed",
+      "total": 484,
+      "passed": 484,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:08:39.402000+00:00",
+      "finished_utc": "2026-11-29T01:08:53.550000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/fixtures/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "7 DEBUG fixture lifecycle regressions"
+      ],
+      "result": "Passed",
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:09:03.801000+00:00",
+      "finished_utc": "2026-11-29T01:09:09.796000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/iphone-epub-final/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "iPhone",
+        "real EPUB fixture",
+        "all shared reader routes",
+        "exact native Alert container and action IDs"
+      ],
+      "result": "Passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:00:51.037000+00:00",
+      "finished_utc": "2026-11-29T01:03:00.933000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/iphone-chat-final/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "iPhone",
+        "real EPUB fixture",
+        "explicit reader Dark theme",
+        "compact empty guidance",
+        "existing DEBUG mock AI answer"
+      ],
+      "result": "Passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:03:10.892000+00:00",
+      "finished_utc": "2026-11-29T01:04:05.419000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/iphone-remaining/standard/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "iPhone",
+        "normal size",
+        "light and dark library",
+        "settings"
+      ],
+      "result": "Passed",
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:04:14.948000+00:00",
+      "finished_utc": "2026-11-29T01:06:49.331000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/iphone-remaining/hebrew/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "iPhone",
+        "he_IL",
+        "system XXXL",
+        "portrait and landscape"
+      ],
+      "result": "Passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:07:00.497000+00:00",
+      "finished_utc": "2026-11-29T01:07:29.121000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/iphone-remaining/accessibility/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "iPhone",
+        "system AX5",
+        "sync toolbar",
+        "Settings profile"
+      ],
+      "result": "Passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:07:38.869000+00:00",
+      "finished_utc": "2026-11-29T01:08:28.474000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/interface/ipad/standard/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "iPad",
+        "normal size",
+        "light and dark",
+        "real EPUB fixture",
+        "reader Dark theme",
+        "mock AI"
+      ],
+      "result": "Passed",
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:10:27.963000+00:00",
+      "finished_utc": "2026-11-29T01:16:32.043000+00:00",
+      "devices": [
+        {
+          "modelName": "iPad Air 11-inch (M3)",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/interface/ipad/hebrew/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "iPad",
+        "he_IL",
+        "system XXXL",
+        "portrait and landscape"
+      ],
+      "result": "Passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:16:59.034000+00:00",
+      "finished_utc": "2026-11-29T01:17:48.360000+00:00",
+      "devices": [
+        {
+          "modelName": "iPad Air 11-inch (M3)",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/interface/ipad/accessibility/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "iPad",
+        "system AX5",
+        "sync toolbar",
+        "Settings profile"
+      ],
+      "result": "Passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:18:06.344000+00:00",
+      "finished_utc": "2026-11-29T01:19:08.086000+00:00",
+      "devices": [
+        {
+          "modelName": "iPad Air 11-inch (M3)",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/formats/txt/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "real bundled backing file",
+        "txt",
+        "reader chrome and Back"
+      ],
+      "result": "Passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:21:52.212000+00:00",
+      "finished_utc": "2026-11-29T01:22:32.783000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/formats/md/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "real bundled backing file",
+        "md",
+        "reader chrome and Back"
+      ],
+      "result": "Passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:23:02.640000+00:00",
+      "finished_utc": "2026-11-29T01:23:38.152000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/formats/pdf/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "real bundled backing file",
+        "pdf",
+        "reader chrome and Back"
+      ],
+      "result": "Passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:23:59.564000+00:00",
+      "finished_utc": "2026-11-29T01:24:34.266000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "completion-20261129-15/formats/azw3/test-summary.json",
+      "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "role": "current final acceptance",
+      "traits": [
+        "real bundled backing file",
+        "azw3",
+        "reader chrome and Back",
+        "native Kindle route",
+        "mini-azw3 fixture contains MOBI data; no KF8 claim"
+      ],
+      "result": "Passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T01:24:53.075000+00:00",
+      "finished_utc": "2026-11-29T01:25:24.560000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    }
+  ],
+  "atomic_publication_regression": [
+    {
+      "result_bundle_summary": "epub-atomic-regression-20261129-08/red-02/test-summary.json",
+      "source_commit": "98dff323064070d7d34fec7d8c339785257833b7",
+      "role": "observed negative regression; not a final acceptance pass",
+      "traits": [
+        "non-atomic baseline",
+        "controlled overlapping read",
+        "8 concurrent cold parsers"
+      ],
+      "result": "Failed",
+      "total": 15,
+      "passed": 14,
+      "failed": 1,
+      "skipped": 0,
+      "started_utc": "2026-11-28T23:59:44.691000+00:00",
+      "finished_utc": "2026-11-29T00:00:12.700000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "epub-atomic-regression-20261129-08/green/test-summary.json",
+      "source_commit": "71af273d15c761412a9cd964e92e989674256917",
+      "role": "intermediate single-entry correction regression; overlaps final unit selection",
+      "traits": [
+        "atomic entry publication",
+        "focused EPUB regression suites"
+      ],
+      "result": "Passed",
+      "total": 28,
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T00:04:31.675000+00:00",
+      "finished_utc": "2026-11-29T00:04:59.865000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "epub-bulk-atomic-regression-20261129-10/red/test-summary.json",
+      "source_commit": "1e1cbe933cdf551efaac5901018e8d61a7b131f3",
+      "role": "observed negative bulk-publication regression; not a final acceptance pass",
+      "traits": [
+        "bulk extraction publication",
+        "actual import/pre-extraction writer contract"
+      ],
+      "result": "Failed",
+      "total": 16,
+      "passed": 15,
+      "failed": 1,
+      "skipped": 0,
+      "started_utc": "2026-11-29T00:12:15.511000+00:00",
+      "finished_utc": "2026-11-29T00:12:42.776000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    },
+    {
+      "result_bundle_summary": "epub-bulk-atomic-regression-20261129-10/green/test-summary.json",
+      "source_commit": "e9cd2441fe5f3e83563b05e2674c794e0a943894",
+      "role": "final bulk-publication correction regression; overlaps final unit selection",
+      "traits": [
+        "bulk extraction publication",
+        "actual import/pre-extraction writer contract"
+      ],
+      "result": "Passed",
+      "total": 29,
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0,
+      "started_utc": "2026-11-29T00:17:49.207000+00:00",
+      "finished_utc": "2026-11-29T00:18:22.051000+00:00",
+      "devices": [
+        {
+          "modelName": "iPhone 17 Pro",
+          "osVersion": "27.2",
+          "osBuildNumber": "24B8117",
+          "architecture": "arm64",
+          "platform": "iOS Simulator"
+        }
+      ]
+    }
+  ],
+  "accepted_case_counts": {
+    "selected_unit_suites": 40,
+    "selected_unit_tests": 484,
+    "fixture_unit_tests": 7,
+    "iphone_unique_ui_cases": 8,
+    "ipad_unique_ui_cases": 8,
+    "format_ui_cases": 4,
+    "total_final_passed_cases": 511,
+    "current_run_passed_cases": 511,
+    "retained_final_app_passed_cases": 0,
+    "unresolved_test_failures": 0,
+    "skipped": 0
+  },
+  "evidence_policy": "All16 unique phone/iPad UI cases,40 selected unit suites,7 fixture lifecycle cases and4 format cases were executed afresh on this final published application revision. Historical diagnostic failures and controlled negative atomic regressions remain retained but are excluded from accepted totals. Focused regression results overlap main unit coverage and are not double-counted.",
+  "gates": {
+    "debug_build_for_testing": {
+      "exit_code": 0,
+      "evidence": "simulator-build.log"
+    },
+    "final_selected_units": {
+      "exit_code": 0
+    },
+    "final_fixture_units": {
+      "exit_code": 0
+    },
+    "phone_eight_cases": {
+      "result": "Passed",
+      "current_epub_exit_code": 0,
+      "current_chat_exit_code": 0,
+      "current_remaining_groups_exit_code": 0,
+      "current_unique_cases": 8
+    },
+    "ipad_eight_cases": {
+      "exit_code": 0
+    },
+    "four_real_file_formats": {
+      "exit_code": 0
+    },
+    "release_arm64_build": {
+      "exit_code": 0,
+      "evidence": "release/build.log"
+    },
+    "debugbridge_release_exclusion": {
+      "exit_code": 0,
+      "evidence": "release/exclusion-gate.log"
+    }
+  },
+  "unsigned_ipa": {
+    "filename": "vreader-readr-interface-ios27-unsigned.ipa",
+    "bytes": 36217378,
+    "sha256": "0f42c4bd8a1ed13ad328ab7eb888933316e3297e38ea1120b750fa8bab229286",
+    "bundle": {
+      "CFBundleIdentifier": "com.vreader.app",
+      "CFBundleShortVersionString": "3.67.7",
+      "CFBundleVersion": "1049",
+      "MinimumOSVersion": "27.0",
+      "CFBundleExecutable": "vreader",
+      "DTSDKName": "iphoneos27.0",
+      "DTXcode": "2700",
+      "DTXcodeBuild": "27A266a",
+      "UIDeviceFamily": [
+        1,
+        2
+      ]
+    },
+    "architectures": [
+      "arm64"
+    ],
+    "signing": "unsigned; CODE_SIGNING_ALLOWED=NO and CODE_SIGNING_REQUIRED=NO",
+    "debugbridge_exclusion": "passed",
+    "zip_integrity": "passed",
+    "payload_entry_count": 111,
+    "payload_manifest": "release/payload-manifest.json"
+  },
+  "payload_entry_paths": [
+    "Payload/",
+    "Payload/vreader.app/",
+    "Payload/vreader.app/CryptoSwift_CryptoSwiftResources.bundle/",
+    "Payload/vreader.app/CryptoSwift_CryptoSwiftResources.bundle/PrivacyInfo.xcprivacy",
+    "Payload/vreader.app/CryptoSwift_CryptoSwiftResources.bundle/Info.plist",
+    "Payload/vreader.app/foliate-bundle.js",
+    "Payload/vreader.app/he.lproj/",
+    "Payload/vreader.app/he.lproj/Localizable.strings",
+    "Payload/vreader.app/fflate.js",
+    "Payload/vreader.app/overlayer.js",
+    "Payload/vreader.app/fixed-layout.js",
+    "Payload/vreader.app/en.lproj/",
+    "Payload/vreader.app/en.lproj/Localizable.strings",
+    "Payload/vreader.app/Inter-Regular.otf",
+    "Payload/vreader.app/SourceSerif4-BoldIt.otf",
+    "Payload/vreader.app/tts.js",
+    "Payload/vreader.app/vreader",
+    "Payload/vreader.app/AppIcon60x60@2x.png",
+    "Payload/vreader.app/swift-transformers_Hub.bundle/",
+    "Payload/vreader.app/swift-transformers_Hub.bundle/gpt2_tokenizer_config.json",
+    "Payload/vreader.app/swift-transformers_Hub.bundle/t5_tokenizer_config.json",
+    "Payload/vreader.app/swift-transformers_Hub.bundle/Info.plist",
+    "Payload/vreader.app/epubcfi.js",
+    "Payload/vreader.app/foliate-reader.html",
+    "Payload/vreader.app/swift-crypto_Crypto.bundle/",
+    "Payload/vreader.app/swift-crypto_Crypto.bundle/PrivacyInfo.xcprivacy",
+    "Payload/vreader.app/swift-crypto_Crypto.bundle/Info.plist",
+    "Payload/vreader.app/Inter-Medium.otf",
+    "Payload/vreader.app/text-walker.js",
+    "Payload/vreader.app/foliate-bridge.js",
+    "Payload/vreader.app/foliate-host.js",
+    "Payload/vreader.app/SourceSerif4-It.otf",
+    "Payload/vreader.app/SourceSerif4-Bold.otf",
+    "Payload/vreader.app/Inter-LICENSE.txt",
+    "Payload/vreader.app/mobi.js",
+    "Payload/vreader.app/epub.js",
+    "Payload/vreader.app/Inter-SemiBold.otf",
+    "Payload/vreader.app/progress.js",
+    "Payload/vreader.app/Assets.car",
+    "Payload/vreader.app/SourceSerif4-Regular.otf",
+    "Payload/vreader.app/AppIcon76x76@2x~ipad.png",
+    "Payload/vreader.app/Readium_ReadiumStreamer.bundle/",
+    "Payload/vreader.app/Readium_ReadiumStreamer.bundle/Assets/",
+    "Payload/vreader.app/Readium_ReadiumStreamer.bundle/Assets/fonts/",
+    "Payload/vreader.app/Readium_ReadiumStreamer.bundle/Assets/fonts/OpenDyslexic-Regular.otf",
+    "Payload/vreader.app/Readium_ReadiumStreamer.bundle/Info.plist",
+    "Payload/vreader.app/footnotes.js",
+    "Payload/vreader.app/paginator.js",
+    "Payload/vreader.app/view.js",
+    "Payload/vreader.app/Readium_ReadiumShared.bundle/",
+    "Payload/vreader.app/Readium_ReadiumShared.bundle/en.lproj/",
+    "Payload/vreader.app/Readium_ReadiumShared.bundle/en.lproj/W3CAccessibilityMetadataDisplayGuide.strings",
+    "Payload/vreader.app/Readium_ReadiumShared.bundle/it.lproj/",
+    "Payload/vreader.app/Readium_ReadiumShared.bundle/it.lproj/W3CAccessibilityMetadataDisplayGuide.strings",
+    "Payload/vreader.app/Readium_ReadiumShared.bundle/fr.lproj/",
+    "Payload/vreader.app/Readium_ReadiumShared.bundle/fr.lproj/W3CAccessibilityMetadataDisplayGuide.strings",
+    "Payload/vreader.app/Readium_ReadiumShared.bundle/Info.plist",
+    "Payload/vreader.app/zip.js",
+    "Payload/vreader.app/mlx-swift_Cmlx.bundle/",
+    "Payload/vreader.app/mlx-swift_Cmlx.bundle/default.metallib",
+    "Payload/vreader.app/mlx-swift_Cmlx.bundle/Info.plist",
+    "Payload/vreader.app/search.js",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/en.lproj/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/en.lproj/Localizable.strings",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/fxl-spread-one.html",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/ReadiumCSS-before.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/ReadiumCSS-default.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/ReadiumCSS-ebpaj_fonts_patch.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-vertical/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-vertical/ReadiumCSS-before.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-vertical/ReadiumCSS-default.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-vertical/ReadiumCSS-after.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/ReadiumCSS-after.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/ReadMe.md",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/rtl/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/rtl/ReadiumCSS-before.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/rtl/ReadiumCSS-default.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/rtl/ReadiumCSS-after.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-horizontal/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-horizontal/ReadiumCSS-before.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-horizontal/ReadiumCSS-default.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-horizontal/ReadiumCSS-after.css",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/fonts/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/fonts/AccessibleDfA.otf",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/fonts/LICENSE-AccessibleDfa",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/fonts/iAWriterDuospace-Regular.ttf",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/fonts/LICENSE-IaWriterDuospace.md",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/readium-fixed-wrapper-two.js",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/readium-fixed-wrapper-one.js",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/readium-fixed.js",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/readium-reflowable.js",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/.gitignore",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/fonts/",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/fonts/OpenDyslexic-Italic.otf",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/fonts/OpenDyslexic-BoldItalic.otf",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/fonts/OpenDyslexic-Bold.otf",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/fonts/OpenDyslexic-Regular.otf",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/fxl-spread-two.html",
+    "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Info.plist",
+    "Payload/vreader.app/Info.plist",
+    "Payload/vreader.app/ReadiumZIPFoundation_ReadiumZIPFoundation.bundle/",
+    "Payload/vreader.app/ReadiumZIPFoundation_ReadiumZIPFoundation.bundle/PrivacyInfo.xcprivacy",
+    "Payload/vreader.app/ReadiumZIPFoundation_ReadiumZIPFoundation.bundle/Info.plist",
+    "Payload/vreader.app/PkgInfo",
+    "Payload/vreader.app/SPIKE_RESULTS.md",
+    "Payload/vreader.app/SourceSerif4-LICENSE.md"
+  ],
+  "resolved_lock_sha256": "2fcd5cc0c0fb524884f34196c6dad3b11feefd772ebe0819cf3b248edb46a7f0",
+  "dependency_lock_verification": {
+    "source_commit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+    "status": "passed",
+    "resolved_lock_sha256": "2fcd5cc0c0fb524884f34196c6dad3b11feefd772ebe0819cf3b248edb46a7f0",
+    "resolved_pin_count": 30,
+    "all_pin_identities_unique": true,
+    "published_working_prebuild_and_release_lock_bytes_identical": true,
+    "project_yml_sha256": "6da300223a4c195c2a2dd13a0d91dca27b80884df0efef3fdb9009d2d2e64633",
+    "published_project_yml_unchanged": true,
+    "direct_dependency_count": 8,
+    "direct_dependency_names": [
+      "Readium",
+      "MCP",
+      "MLXSwiftLM",
+      "SwiftHuggingFace",
+      "SwiftTransformers",
+      "USearch",
+      "NumKong",
+      "Zstd"
+    ],
+    "dependency_requirements_changed": false
+  }
+}

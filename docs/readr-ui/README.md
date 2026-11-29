@@ -9,14 +9,18 @@ permissions and backup paths.
 
 ## Verification checkpoint
 
-At 2026-11-29T01:26Z, the current app/test revision `666ee77b` passed all
-**511 selected acceptance tests**: 484 unit regressions across 40 suites,
-seven fixture cases, 16 iPhone/iPad UI cases and four real-file format cases.
-There were zero failures or skips in that matrix. The full unsigned arm64
-Release build is running. Genuine iPad window resizing, the final visual
-review and inspected artifact delivery remain open; this checkpoint is not
-a claim of completed Release or physical-device installation. See the
-[validation record](VALIDATION.md) for exact evidence and scope.
+The complete final15 matrix finished at 2026-11-29T01:35:36Z on app/test
+revision `666ee77b`: **511 selected acceptance tests passed**, with zero
+failures or skips. The full unsigned arm64 Release build, DebugBridge/fixture
+exclusion and packaged ZIP integrity gates also passed.
+
+The inspected `vreader-readr-interface-ios27-unsigned.ipa` is 36,217,378 bytes,
+`com.vreader.app`, version 3.67.7 (1049), minimum iOS/iPadOS 27.0, for iPhone
+and iPad. It remains unsigned and has not been installed on a physical device.
+The genuine iPad window/reader-overlay supplement, final visual review and
+artifact handoff are in progress. See the [validation record](VALIDATION.md)
+and immutable [511-case matrix](ACCEPTANCE_MATRIX_2026-11-29.json) for exact
+results, artifact SHA-256 and scope.
 
 ## Design and preservation
 

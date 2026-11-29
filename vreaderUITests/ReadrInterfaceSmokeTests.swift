@@ -418,6 +418,29 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Date Added"].waitForHittable(timeout: 5))
         app.buttons["Date Added"].tap()
         assertLibraryState(bookIdentifier)
+
+        // Observe the reported wide-reader restoration without changing its position.
+        readrOpenBook(in: app)
+        readrRevealChrome(in: app)
+        readrCapture(app, "window-wide-reader-visible")
+        let wideReader = app.webViews["epubReaderContainer"]
+        wideReader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["readerBackButton"].waitForDisappearance(timeout: 5))
+        readrCapture(app, "window-wide-reader-hidden")
+        let restoreStarted = Date()
+        wideReader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["readerBackButton"].waitForExistence(timeout: 5))
+        for (index, targetDelay) in [0.0, 1.0, 3.0].enumerated() {
+            let remaining = targetDelay - Date().timeIntervalSince(restoreStarted)
+            if remaining > 0 { try await Task.sleep(for: .seconds(remaining)) }
+            recordRestoredChrome("sample-\(index)", since: restoreStarted)
+            readrCapture(app, "window-wide-reader-restored-sample-\(index)")
+        }
+        readrRevealChrome(in: app)
+        readrTap("readerBackButton", in: app)
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 8))
+        assertLibraryState(bookIdentifier)
+
         recordWindow("wide-before-resize")
         readrCapture(app, "window-wide-before-resize")
 
@@ -426,7 +449,11 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         let window = app.windows.firstMatch
         let origin = window.coordinate(withNormalizedOffset: .zero)
         let start = origin.withOffset(CGVector(dx: wideFrame.width - 10, dy: wideFrame.height - 10))
-        let end = origin.withOffset(CGVector(dx: 520, dy: wideFrame.height - 30))
+        let targetNarrowWidth: CGFloat = 560
+        let end = origin.withOffset(CGVector(
+            dx: wideFrame.width / 2 + targetNarrowWidth / 2 - 10,
+            dy: wideFrame.height - 30
+        ))
         // Both endpoints use the observed landscape app-window coordinate basis.
         // The SpringBoard grabber's rotated raw frame is not used as a screen point.
         start.press(forDuration: 0.2, thenDragTo: end)
@@ -437,6 +464,8 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         recordWindow("after-native-narrow-drag")
         readrCapture(app, "window-after-native-narrow-drag")
         XCTAssertTrue(narrowed, "A real app-window width change must occur; host zoom is insufficient")
+        XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.width, 500)
+        XCTAssertLessThanOrEqual(app.windows.firstMatch.frame.width, 700)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
         XCTAssertFalse(app.buttons["readrSidebarLibrary"].exists)
         readrAssertToolbarControls(in: app)
@@ -484,6 +513,25 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrTap("readerDisplayButton", in: app)
         let display = app.otherElements["readerSettingsPanel"]
         XCTAssertTrue(display.waitForExistence(timeout: 5))
+        let displayClose = app.buttons["sheetCloseButton"]
+        let closeBefore = displayClose.exists ? String(describing: displayClose.frame) : "absent"
+        let sizeWaitStarted = Date()
+        let closeReady = await waitUntil(timeout: 5) {
+            guard displayClose.exists && displayClose.isHittable else { return false }
+            let frame = displayClose.frame
+            return frame.width >= 44 && frame.height >= 44
+        }
+        let closeAfter = displayClose.exists ? String(describing: displayClose.frame) : "absent"
+        let sizeObservation = XCTAttachment(string:
+            "elapsedSeconds=\(Date().timeIntervalSince(sizeWaitStarted))\n"
+                + "before=\(closeBefore)\nafter=\(closeAfter)\n"
+                + "sheet=\(display.frame)\nwindow=\(app.windows.firstMatch.frame)\n"
+        )
+        sizeObservation.name = "native-display-close-size-readiness"
+        sizeObservation.lifetime = .keepAlways
+        add(sizeObservation)
+        readrCapture(app, "window-narrow-display-size-observation")
+        XCTAssertTrue(closeReady, "Native Display Close must settle to a hittable target of at least 44 by 44 points")
         readrAssertInsideWindow(app.buttons["sheetCloseButton"], app: app)
         readrCapture(app, "window-narrow-display")
         readrTap("sheetCloseButton", in: app)
@@ -536,25 +584,6 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrAssertInsideWindow(try sidebarFooter("AI Chat"), app: app)
         readrAssertInsideWindow(try sidebarFooter("Settings"), app: app)
         readrCapture(app, "window-wide-restored-state")
-
-        // Observe the reported wide-reader restoration without changing its position.
-        readrOpenBook(in: app)
-        readrRevealChrome(in: app)
-        readrCapture(app, "window-wide-reader-visible")
-        let wideReader = app.webViews["epubReaderContainer"]
-        wideReader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(app.buttons["readerBackButton"].waitForDisappearance(timeout: 5))
-        readrCapture(app, "window-wide-reader-hidden")
-        let restoreStarted = Date()
-        wideReader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(app.buttons["readerBackButton"].waitForExistence(timeout: 5))
-        for (index, targetDelay) in [0.0, 1.0, 3.0].enumerated() {
-            let remaining = targetDelay - Date().timeIntervalSince(restoreStarted)
-            if remaining > 0 { try await Task.sleep(for: .seconds(remaining)) }
-            recordRestoredChrome("sample-\(index)", since: restoreStarted)
-            readrCapture(app, "window-wide-reader-restored-sample-\(index)")
-        }
-        readrRevealChrome(in: app)
     }
 
     private func sidebarFooter(_ title: String) throws -> XCUIElement {

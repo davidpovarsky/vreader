@@ -1,108 +1,223 @@
 # Readr interface — validation record
 
-Updated: 2026-11-29 (Asia/Hebron).
+Updated: 2026-11-29 03:56:38 (UTC).
 Baseline: `64bff5b4251c303b7718cbd4f025bf949a64070a` on `chatgpt/original-ui-ios26`.
-Initial interface snapshot: `cd6fad74d53b5de627e937c007b8d2370335d275`.
-Complete interface snapshot: `86c4f4d6abf61200fb559e9296c58b8a256241dc`.
-Complete-interface snapshot tree: `67fe29b40667a37e2f5853db68d4d55eebf82f54`.
+Implementation branch: `chatgpt/readr-interface`; default branch unchanged.
 
-## Current acceptance record
+## Completed current acceptance
 
-The complete interface, presentation corrections, dependency lock and generated
-Xcode project are published on `chatgpt/readr-interface`. The app/test revision
-for the original final15 matrix is
-`666ee77be0bace35842e2fb3e0b9e62f3d4eefde`, tree
-`b395b5a38174330004623d244f2ee5d0ef85162f`. Its app-fix parent
-`0b10515f7c201c3f83043b734ca7acb0da5487df` adds exactly one accessibility
-modifier to the existing reader-content Group while More is visible. The
-test-only child preserves every original assertion and adds durable restoration
-checks. Later documentation commits do not change these application/test bytes.
+**Completed: 512 selected acceptance cases passed across 13 official result
+bundles, with zero failures and zero skips.** The final run finished at
+`2026-11-29T03:50:14.726418Z`. Full Debug compilation, complete unsigned
+arm64 Release compilation, DEBUG bridge/fixture exclusion and ZIP integrity
+all passed. Runner, watchdog and every recorded lane exited 0.
 
-**Completed original matrix: 2026-11-29T00:59:04.345606Z to
-2026-11-29T01:35:36.560904Z.** The final15 runner and watchdog both exited 0.
-All **511 executed cases passed, with zero failures and zero skips**:
-484 cases in the selected 40-suite unit regression gate, seven fixture cases,
-eight iPhone interface cases, eight iPad interface cases, and four real-file
-format cases. The complete unsigned arm64 Release build, DebugBridge/fixture
-exclusion gate and packaged ZIP integrity check also passed.
+The final run is `completion-20261129-20`, started once at
+`2026-11-29T03:09:50.627246Z` on immutable source
+`b0e716dc214bda680f6053f7c312896ba7784250`, tree
+`9fc256872af0169250aba9ff8b2621258ca44f1e`.
+The application subtree is `578ad30e414e93834edef96cd359264df8455aa9`.
+Later closeout commits contain documentation only and do not replace the
+source actually compiled and tested.
 
-The immutable [machine-readable matrix record](ACCEPTANCE_MATRIX_2026-11-29.json)
-contains all 14 official result-bundle summaries, source/toolchain identities,
-actual device traits, gate exits, dependency-lock verification and 111 payload
-paths. Its own overall-task field remains pending because it records the state
-before the separately planned genuine iPad window/reader-overlay supplement.
-Do not rewrite that historical record or add exploratory probe cases to 511.
+The [final machine-readable record](FINAL_ACCEPTANCE_2026-11-29.json)
+contains official completed result-bundle summaries, actual process/gate
+exits, source/toolchain/lock identities and the inspected new Release package.
+All 954 application Swift files were independently compared: after reversing
+only eight baseline CI adapter files/nine exact patterns, zero mismatches
+remain. The normalized application SHA-256 is
+`ce0694bfa03307d782e249070ea6f749823638868475d4f801ee432280fa1eb4`.
+The comparison ran at `54174771`; the application subtree is identical at
+the tested harness commit `b0e716dc` and subsequent closeout documentation.
 
-Overall interface acceptance still requires that focused supplement, completion
-of visual review and artifact handoff. The eight full-screen iPad cases do not
-themselves establish Split View or Stage Manager behavior. The supplemental
-check must measure an actual app-window width change in the same orientation
-and session, exercise the narrow layout, and restore the wide sidebar.
-Simulator canvas zoom or an injected size-class override is not equivalent
-evidence. The initial control/overlay survey is diagnostic, not resize acceptance.
-
-| Gate | Observed result | Evidence and scope |
+| Gate | Observed result | Scope |
 | --- | --- | --- |
-| Complete Debug app and test build | **Passed on 666ee77b** | Full app, all production dependencies and strengthened durable UI tests |
-| Final selected unit regressions | **484/484 passed across 40 suites** | 481 Swift Testing cases in 39 suites plus three XCTest cases; zero failures/skips |
-| Final DEBUG fixture regressions | **7/7 passed** | Existing fixture lifecycle cases, zero failures/skips |
-| Final iPhone interface | **8/8 passed** | EPUB sheets, all six exact-ID More rows, native Book details and both dismissal/restoration paths; actual-Dark mock chat; library/settings routes; Hebrew/XXXL portrait/landscape and genuine system AX5 |
-| Final iPad interface | **8/8 passed** | Same complete cases on a fresh iPad Air 11-inch M3/iPadOS 27.2; full-screen portrait/landscape and actual system traits |
-| Final real-file formats | **4/4 passed** | Committed TXT, Markdown, PDF and native Kindle-route fixtures imported and rendered with shared chrome and Back to Library |
-| Genuine iPad window resize | Pending focused supplement | Actual width crossing the sidebar's 900 pt boundary; native controls, reader/settings routes and measured window geometry |
-| Reader overlay observation | Source comparison supports preserved behavior; runtime companion pending | Baseline 36 + 12 pt and current 44 + 4 pt toolbar both occupy 48 pt under the same safe-area filler; existing engine/CSS/scroll blobs are unchanged |
-| Focused EPUB cache regressions | **Both deterministic RED→GREEN contracts established; 29/29 passed** | Held-reader tests prove both active atomic writers; these overlap later suites and are not added to 511 |
-| Genuine cold EPUB first open | **Passed on e9cd2441; cache code unchanged afterward** | Cold11: cache count 0 before first open, no retry, clean first settle 00:20:36Z |
-| Focused More correction | **14b and both final15 device cases passed** | Exact app bytes published; no node-removal or manual VoiceOver claim |
-| Visual review | In progress; 57 current-source originals accepted | Two iPad EPUB/More frames await the overlay companion; tutorial-obscured phone Search excluded, clean iPad Search accepted |
-| Physical-device Release and exclusion gate | **Passed** | Complete arm64 target and DebugBridge/fixture exclusion both exit 0 |
-| Unsigned IPA identity and integrity | **Passed** | Actual built identity, architecture, ZIP integrity, 111 payload entries, size and SHA-256 inspected |
-| Artifact handoff | In progress | IPA and safe matrix JSON staged on Windows and size/SHA matched against Mac; final links/gallery follow the supplemental gate |
+| Full Debug app/test build | **Passed** | Complete production dependencies and durable tests; companion format build also passed |
+| Selected unit regression | **484/484 passed, 40 suites** | 0 failures/skips; selected gate, not all repository tests |
+| DEBUG fixture lifecycle | **7/7 passed** | Four AZW3 fixture cases and three Markdown fixture cases, invoked once separately |
+| iPhone interface | **8/8 passed** | Six standard cases, Hebrew/system XXXL/rotation, actual system AX5 |
+| iPad interface | **8/8 passed** | Same ordinary/trait matrix on a fresh iPad Air 11-inch M3 |
+| Native iPad window resizing | **1/1 passed** | Actual wide→572 pt→375 pt→1180 pt; same-session state, routes and loaded/restored chrome |
+| Real-file formats | **4/4 passed** | TXT, Markdown, PDF and native Kindle; original file hashes, real render and Back-to-Library path |
+| Independent source comparison | **Passed** | 954 Swift files; only documented baseline compiler adapter normalized |
+| Visual review | **Complete** | 76 fresh final20 originals; 25 directly inspected and 51 verified exact-pixel judgment carries, plus root spot-checks |
+| Full physical-device Release build | **Passed** | Full arm64 target, all production dependencies; no signing/physical-install claim |
+| DEBUG exclusion and IPA integrity | **Passed** | Verified exclusions, ZIP integrity and 111 Payload entries |
+| Artifact staging | **Verified; ready for handoff** | New IPA and safe matrix match Mac originals; all 79 gallery entries passed ZIP roundtrip checks |
 
-### Inspected Release artifact
+Each final20 case is counted once. Historical final15 (511), controlled
+focused19 (1), and overlapping focused ZIP regressions (29) are not added.
+The 484 cases belong to the selected 40-suite gate, not every repository test.
+
+### Current inspected Release artifact
 
 | Field | Observed value |
 | --- | --- |
 | Filename | `vreader-readr-interface-ios27-unsigned.ipa` |
-| Bytes | `36217378` |
-| SHA-256 | `0f42c4bd8a1ed13ad328ab7eb888933316e3297e38ea1120b750fa8bab229286` |
+| Bytes | `36230879` |
+| SHA-256 | `2e5c3893dc9da3492d292f7b37b160b616f01589fdbe3601ea238b53f28ede97` |
 | Bundle identifier | `com.vreader.app` |
 | Version/build | `3.67.7 (1049)` |
 | Minimum OS | `27.0` |
 | Architecture/device families | `arm64`; iPhone and iPad |
-| Device SDK/toolchain | `iphoneos27.0`; Xcode 27.0 / 27A266a |
-| Signing | Unsigned; `CODE_SIGNING_ALLOWED=NO`, `CODE_SIGNING_REQUIRED=NO` |
-| Payload/ZIP | 111 entries; integrity check passed |
-| Package lock | All 30 unique pins and 8 direct dependency declarations retained; published, working, pre-build and Release lock bytes identical |
+| SDK/toolchain | `iphoneos27.0`; Xcode 27.0 / 27A266a |
+| Signing | Unsigned, `CODE_SIGNING_ALLOWED=NO` |
+| Payload/ZIP | 111 entries; integrity passed |
+| Dependency lock | 30 resolved pins, 8 direct declarations; unchanged |
 | Lock SHA-256 | `2fcd5cc0c0fb524884f34196c6dad3b11feefd772ebe0819cf3b248edb46a7f0` |
 
-The inspected package is staged at
+The current package is staged at
 `C:\ProgramData\SentinelX\uploads\vreader-readr-delivery-20261129\artifacts\vreader-readr-interface-ios27-unsigned.ipa`.
-Its companion immutable matrix record is
-`acceptance-summary-matrix-511.json`, 29,439 bytes, SHA-256
-`12bb9510621065a6c62489efa74ef5f478e6e8949c55448e2dbe36277da3857d`.
-Both transfer checks matched their Mac originals. No physical-device
-installation or signing success is implied.
+Its bytes and SHA-256 match the Mac original. It is **unsigned**:
+this proves a completed device-target build and verified package, not
+signing or physical installation. The iOS/iPadOS 27 minimum and Xcode 27
+toolchain are inherited from the selected baseline; `project.yml` was not
+raised by this redesign.
 
-The four-format script imports backing files from committed deterministic
-fixtures and permits up to three settle attempts. The native Kindle case uses
-a `mini-azw3` fixture containing MOBI data; it is not a claim to have tested a
-separate KF8 sample. These results are not broad user-library coverage or
-generalized retry-free cold-open proof. The independently recorded cold11 EPUB
-result carries that specific absent-cache/no-retry evidence.
+### Visual acceptance and handoff
 
-All original final15 results remain bound to 666ee77b even if a later test-only
-supplement is published. The application-source digest remains
-`62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0`.
-The selected matrix uses a deterministic DEBUG AI provider through the real UI
-composer/coordinator/render path. Live external accounts/services, local model
-inference, manual VoiceOver traversal and physical-device installation are
-separate from this evidence.
+The offline gallery `VReader-Readr-Interface-2026-11-29.zip` contains
+**76 original PNGs and 79 total ZIP entries**: 28 iPhone interface captures,
+28 iPad standard/trait captures, 16 native-window captures and four format
+renders. Every selected capture belongs to final20 source `b0e716dc`.
 
-Historical results remain separate: the original 38 regression suites
-passed 468/468 in completions 03 and 04, seven fixture tests passed in
-completion 03, and six earlier library/settings/trait cases passed. Final15
-reran every required full-screen UI case on the current application.
+| Artifact | Bytes | SHA-256 |
+| --- | --- | --- |
+| Gallery ZIP | 44,117,886 | `eaaca6c6cbfadae6784911ad37796f8f8b985adb4c707617d7bb98822d5d0539` |
+| Complete image manifest | 229,501 | `7b762132332759258858b8cc7877d6d42b7b4bdac2b26ac63240b8c27168074b` |
+| Offline index | 81,944 | `f05ff92618eada47d3fa6d22a656b2f654fdd3991006a7dcd27a6a71b933072c` |
+| Published visual report | 43,362 | `1dd2f844048298c47f14ff7ec3bb1e76d45f14dc624764dac01c77f23e16d04b` |
+
+All archived originals and metadata files passed byte-count/SHA-256
+roundtrip verification. Static inspection checked every relative image
+reference, the absence of scripts/remote asset dependencies and original
+EXIF orientation. This is not a separate browser runtime-test claim.
+The complete primary manifest is marked `reviewStatus: "complete"`.
+Controlled19 and source666 image sets remain separately preserved;
+neither appears in the primary ZIP.
+
+The safe final matrix is 43,131 bytes, SHA-256
+`d702a1d733ce8c92646d9a25e7aef3a1ea821fcd85eddc8d7924ef296f73b380`.
+Mac→Windows verification passed at `2026-11-29T03:53:42.6290855Z`.
+Promotion of the new IPA to its generic filename was verified at
+`2026-11-29T03:54:11.6148553Z`, with the old source666 IPA preserved.
+Original gallery and package files are handed over through the user's
+connected host; expiring private download URLs are not committed to GitHub.
+
+Optional publication of binary screenshot previews to GitHub was stopped
+by automatic approval review, which required explicit authorization for
+exporting private-source images to that destination. No image commit or
+branch reference was published. The complete unchanged-image gallery is
+the separate handoff path; no alternate image-upload route was attempted.
+
+The [visual report](VISUAL_REVIEW_2026-11-29.md) records actual capture
+source, device traits, direct review or verified exact pixel matches and
+exclusions. Original PNG bytes are retained without editing or relabelling
+an older capture as a new source. The offline gallery opens from extracted
+`index.html`; it needs no server or network request.
+
+### Native windows, restored chrome and test contracts
+
+Runtime investigation found two presentation defects: a restored reader bar
+could sit at screen y=0, and native iPad window controls could cover
+Library Settings/Reader Back in a narrow window. Commit `2c0c1fa7` changes
+only `ReadrDesign.swift`, `ReaderTopChrome.swift` and `LibraryNavBar.swift`.
+The bar reads its attached window's public top safe area and horizontal
+margin geometry. Per-side maximum padding is applied once and respects RTL.
+No engine, web CSS, global inset resolver, scene behavior, model or
+reading-position callback was replaced.
+
+Controlled focused19 passed 1/1 with zero failures/skips before final20.
+It measured real windows of 1180×820, 572×800.5 and 375×800.5 points in one
+session and restored the wide sidebar. Book identity, list/sort choices,
+settings navigation, original More rows, reader tools and return paths
+remained usable. Loaded visible and four restored captures were byte-identical
+within that run, with Reader Back at y=32 points. The separate
+[controlled record](WINDOW_ACCEPTANCE_2026-11-29.json) retains its source541
+provenance, measurements, original images and review decisions.
+
+The same durable case passed inside final20 in **423.199 seconds**, official
+1 passed / 0 failed / 0 skipped. The published validation script exited 0
+at `2026-11-29T03:37:15Z`. All 26 named final20 window originals were verified.
+The fresh loaded-visible and four restored frames again have identical
+bytes within the run: 338,957 bytes each, SHA-256
+`dfcf03f69742f451f7fb0a5fa31d03d1c7eecd5552de93a038f5da3881cb6f82`.
+Root independently viewed the restored frame and checked those five metadata
+identities; the visual reviewer inspected changed states and verified the
+remaining selected narrow/minimum/widened frames against reviewed originals.
+
+The final20 AX records independently reproduce 572×800.5, 375×800.5 and
+1180×820-point windows. In the minimum window, Settings is [469,42,44,44]
+and Reader Back is [469,32,44,44] in screen coordinates. Loaded/restored
+wide Back frames are [14,32,62,44], and the Chapter One heading stays
+[16,119,190,40]. Root independently compared the four top-row frames
+and heading arrays before/after restoration: exact matches.
+The safe geometry record is 7,601 bytes, SHA-256
+`f5c9c9546b1fd9eade6eb2917621950cab14d1ddeaf0ea4db2a61f5074fd080f`,
+and is included in the final acceptance record.
+
+The small running chapter divider retains its baseline partial overlap
+under visible floating chrome. Hiding chrome exposes it. Main headings/body
+stay stable during the tested hide/restore sequence; this is not a claim
+that every document pixel is unobscured while overlay controls are visible.
+
+Failed diagnostics17/18 remain failures. Native-sheet frame checks reported
+42.1227 and 42.7692 screen-coordinate points for an authored 44-point control
+because the composited sheet used a scaled screen frame. The durable test
+corrects four supplemental native-sheet helper call sites to verify exact
+unique ID, enabled/hittable/nonempty frame inside the real window and actual
+destination/dismissal. App-bar and More-row 44-point checks remain, along with
+all 65 original Smoke assertions and the original unchanged test prefix.
+No native unscaled hit-region measurement or manual VoiceOver result is
+inferred from that corrected screen-coordinate predicate.
+
+### Scope and environment-dependent verification
+
+The required interface, build, test and visual gates are complete within
+the recorded scope. The evidence has the following boundaries:
+
+- AI presentation uses the existing deterministic DEBUG provider through
+  actual composer/coordinator/render paths. Live AI/MCP/WebDAV services and
+  local MLX inference were not exercised.
+- Actual Hebrew-locale RTL, rotation and system Dynamic Type/AX5 were tested.
+  Retained English labels are not a new Hebrew localization. Hebrew OCR
+  recognition and manual VoiceOver traversal were not established.
+- Same-session native window resizing covers the recorded geometries,
+  not every narrow RTL combination or every possible iPad window.
+- Real TXT, Markdown, PDF and native Kindle-route files were imported and
+  rendered. The `mini-azw3` fixture contains MOBI data, not a separate KF8
+  sample. Format cases permit up to three settling attempts; this is not
+  generalized retry-free cold-open proof.
+- The separate cold11 EPUB check confirmed absent cache and no-retry first
+  settle on the unchanged atomic-publication code; it remains distinct
+  from the final matrix.
+- No physical-device install or App Store distribution was performed.
+
+## Historical final15 acceptance
+
+Original final15 ran from `2026-11-29T00:59:04.345606Z` to
+`2026-11-29T01:35:36.560904Z` on
+`666ee77be0bace35842e2fb3e0b9e62f3d4eefde`, tree
+`b395b5a38174330004623d244f2ee5d0ef85162f`. Its 511 cases, 14 official bundles
+and Release gates passed. Application digest
+`62566b26c1a1afae9b5412c5101a1b8aa4fdaffee2ac0a2f79e16accedd6cbe0`
+and app subtree `fc2df4fe628d2afe19288c0669b582a8ecb6751b` identify that
+earlier source and must not replace final20. The immutable
+[511-case matrix](ACCEPTANCE_MATRIX_2026-11-29.json) retains its original
+checkpoint and pending supplement field as historical evidence.
+
+Its original IPA was 36,217,378 bytes, SHA-256
+`0f42c4bd8a1ed13ad328ab7eb888933316e3297e38ea1120b750fa8bab229286`.
+It is archived as
+`artifacts/vreader-readr-interface-ios27-unsigned-666ee77-matrix15.ipa`;
+the generic IPA filename now refers to the new final20 package above.
+The historical `acceptance-summary-matrix-511.json` remains 29,439 bytes,
+SHA-256 `12bb9510621065a6c62489efa74ef5f478e6e8949c55448e2dbe36277da3857d`.
+
+The investigations below retain original timing, source identities, failures
+and scope. References to then-current or pending work describe those historical
+checkpoints. Completed acceptance above supersedes pending status without
+relabelling any earlier failure as a pass.
 
 ### Cold EPUB investigation and test-transition corrections
 
@@ -439,7 +554,7 @@ with all 154 audited app files intact. The complete snapshot was published
 directly to GitHub in bounded batches; the resulting tree matches the audited
 local tree exactly. Earlier builds of the base branch do not validate this UI.
 
-## Completed checks
+## Earlier static and source checks
 
 | Check | Evidence / meaning |
 |---|---|
@@ -456,32 +571,34 @@ local tree exactly. Earlier builds of the base branch do not validate this UI.
 Source-level checks cannot establish tappability, actual typeface rendering,
 screen composition, running engine behavior or network-provider success.
 
-## Prepared executable verification
+## Reproduce the completed verification
 
-The workflow `.github/workflows/readr-interface-validation.yml` has two lanes:
+Use the [runbook](README.md#reproduce-verification-and-the-device-build)
+from a fresh checkout of the recorded source. The completed local sequence
+composes `scripts/readr-ui-validate.sh`, a separate once-only invocation
+of seven existing DEBUG fixture cases, `scripts/readr-ui-formats.sh` and
+`scripts/readr-ui-ipa.sh`. The runbook includes the owned-simulator guard,
+explicit Debug/test-without-building environment and official 7/0/0 count gate.
+Apply the baseline compiler adapter only once.
 
-1. Complete iOS 27 Release build, release-only resource check, unsigned IPA,
-   SHA-256, source SHA, dependency lockfile and compiler log.
-2. Complete Debug app/test build; 40 behavioral, appearance, contrast and EPUB cache regression suites;
-   eight new UI scenarios, run serially on fresh iPhone and iPad simulators;
-   screenshots/accessibility trees retained and exported from `.xcresult`.
-   A companion lane imports and checks real TXT, Markdown, PDF and native
-   Kindle backing files using the existing DEBUG bridge and a UI return path.
+The durable script builds the required app/test sources, selects 40 suites,
+runs eight standard/trait cases per owned device and then the exact iPad
+native-window case. It restores actual system Large before that case.
+Prior lane failures remain failures; both suite and exact-case pass lines
+are required, so missing/skipped/zero-test output cannot pass the window gate.
 
-The UI scenarios cover library routes/actions, all settings/advanced AI entry
-points, EPUB reading tools and sheets, dark mode, Hebrew, large text, AX5 with sync, landscape
-and a deterministic chat presentation path. The latter uses the existing
-DEBUG mock provider and is not evidence of a live AI service or local model.
-Bundled deterministic fixtures are used because real local book fixtures are
-not committed to GitHub.
+Results, original screenshots, source/lock identities and logs are retained
+outside disposable simulator directories. Teardown removes only simulators
+owned by the run. Do not drive the same simulator concurrently or substitute
+an earlier result bundle for the recorded source.
 
-## Remaining acceptance work
+## Completion and interpretation
 
-Complete the pending gates listed in the current acceptance table on the
-connected Mac. Inspect each result, review exported screenshots against the
-catalog and repeat affected checks after a correction. Do not mark the Asana
-validation or delivery milestone complete until its actual evidence exists.
+The required implementation, selected acceptance, native-window, visual
+review and current Release/package gates are complete as recorded
+above. Verified artifacts are staged for handoff. Original final15 and earlier investigations remain separate history.
 
-Live MLX model inference, Hebrew OCR recognition, external MCP/AI services and
-WebDAV backend operations need their real configured environments for runtime
-claims; visual route coverage and unchanged source are recorded separately.
+Live MLX inference, Hebrew OCR recognition, external MCP/AI/WebDAV services,
+manual VoiceOver traversal and physical installation retain their real
+environment prerequisites. Source preservation and route coverage do not
+establish an unexercised backend's runtime behavior.

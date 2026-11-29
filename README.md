@@ -23,7 +23,14 @@ to the existing VReader app. The complete design catalog, capability inventory,
 source audit, screenshots inventory and actual Mac verification results are in
 [`docs/readr-ui/`](docs/readr-ui/README.md). The preview keeps the existing
 engines, data and actions, and remains separate from the default branch.
-Its recorded build target uses iOS/iPadOS 27 and Xcode 27.
+The completed preview is tied to the recorded source and
+[final acceptance evidence](docs/readr-ui/FINAL_ACCEPTANCE_2026-11-29.json):
+**512 selected cases passed, zero failures/skips**, with a complete unsigned
+Release build and verified 76-image offline gallery.
+See the [visual review](docs/readr-ui/VISUAL_REVIEW_2026-11-29.md) for original
+iPhone/iPad captures, RTL, actual Dynamic Type and native iPad window resizing.
+The unsigned device package targets the unchanged iOS/iPadOS 27 baseline
+with Xcode 27.
 
 ### Previous VReader appearance
 

@@ -1,0 +1,1162 @@
+{
+  "schemaVersion": 1,
+  "verificationStatus": "passed",
+  "buildAcceptance": "passed",
+  "scope": "Completed simulator engineering validation and complete unsigned Release build; visual gallery and delivery have separate records.",
+  "source": {
+    "commit": "b0e716dc214bda680f6053f7c312896ba7784250",
+    "tree": "9fc256872af0169250aba9ff8b2621258ca44f1e",
+    "applicationSubtree": "578ad30e414e93834edef96cd359264df8455aa9",
+    "normalizedApplicationSHA256": "ce0694bfa03307d782e249070ea6f749823638868475d4f801ee432280fa1eb4",
+    "trackedApplicationSwiftFiles": 954,
+    "sourceAuditUTC": "2026-11-29T02:42:43.824421+00:00",
+    "sourceAuditEquivalence": "The audited 5417477 app subtree is identical to the b0e716d test revision, which changes only the validation script.",
+    "recordedLocalCICompatibilityPaths": [
+      "vreader/Services/Backup/WebDAVProviderFactory.swift",
+      "vreader/Services/TTS/HTTPSpeechSynthesizer.swift",
+      "vreader/Services/TTS/TTSService.swift",
+      "vreader/Views/Reader/Bilingual/ReaderAIProvidersFlow.swift",
+      "vreader/Views/Reader/FoliateHighlightMutator.swift",
+      "vreader/Views/Reader/HighlightPopoverModifierBody.swift",
+      "vreader/Views/Settings/Diagnostics/DiagnosticsLogView.swift",
+      "vreader/Views/Settings/Diagnostics/DiagnosticsLogViewModel.swift"
+    ],
+    "projectYAMLSHA256": "6da300223a4c195c2a2dd13a0d91dca27b80884df0efef3fdb9009d2d2e64633",
+    "generatedProjectSHA256": "03f4c800c44e5742c172537ed440d93c675922487e9ede35dbd0df348bccdd6b",
+    "smokeAndWindowTestsSHA256": "13f24bb48f5cc2811e63e0123b9963c1cfb6e74c8816e6bfdd12e6a90a2c5d04",
+    "testSupportSHA256": "1fde5885825714166cf0a2b5a0ae6026884c6c86b535c3c2e7091aa123c4a26b",
+    "publishedValidationScriptSHA256": "96f59ee29c317540cd018cd2c056ef6047860f80230cc0b351569af626005a5e"
+  },
+  "execution": {
+    "run": "completion-20261129-20",
+    "startedUTC": "2026-11-29T03:09:50.627246+00:00",
+    "finishedUTC": "2026-11-29T03:50:14.726418+00:00",
+    "runnerPID": 23541,
+    "watchdogPID": 23540,
+    "exits": {
+      "runner": 0,
+      "watchdog": 0,
+      "publishedValidation": 0,
+      "fixtureLifecycle": 0,
+      "formats": 0,
+      "release": 0,
+      "simulatorDebugBuild": 0,
+      "releaseDebugExclusion": 0
+    },
+    "runnerSHA256": "7b04acf0060fa620f7e3b96315aa7255e0e6eb7b0fa22f7fcd4145da442eb377",
+    "watchdogSHA256": "8ed37380236c730bdce74135c1efaeb65b6fcab7faf91dedb83747099e4bb281",
+    "toolchain": "Xcode 27.0\nBuild version 27A266a",
+    "iphoneOSSDK": "27.0",
+    "buildLogGates": {
+      "simulatorDebug": "TEST BUILD SUCCEEDED",
+      "formatCompanionDebug": "TEST BUILD SUCCEEDED"
+    }
+  },
+  "matrix": {
+    "officialResultBundleCount": 13,
+    "counts": {
+      "passed": 512,
+      "failed": 0,
+      "skipped": 0
+    },
+    "breakdown": {
+      "unitSuites": 40,
+      "unitCases": 484,
+      "fixtureLifecycleCases": 7,
+      "iPhoneUICases": 8,
+      "iPadUICases": 8,
+      "iPadNativeWindowCases": 1,
+      "realFormatCases": 4
+    },
+    "fixtureSelectors": [
+      "vreaderTests/TestSeederAZW3FixtureTests",
+      "vreaderTests/TestSeederMDMultiPageTests"
+    ],
+    "nativeWindowSelector": "vreaderUITests/ReadrInterfaceWindowTests/testNativeNarrowWindowRetainsLibraryReaderSettingsAndState",
+    "resultBundles": [
+      {
+        "kind": "40-selected-unit-suites",
+        "resultBundle": "ui/iphone/UnitTests.xcresult",
+        "officialSummary": "ui/iphone/UnitTests-official-summary.json",
+        "officialSummarySHA256": "c61a66accfbf7ea5de9b4a88f5a0a0dac15bbf6ae59a88d542db0c351181542d",
+        "counts": {
+          "passed": 484,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 484,
+        "startedUTC": "2026-11-29T03:11:17.600000+00:00",
+        "finishedUTC": "2026-11-29T03:11:43.348000+00:00",
+        "environment": {
+          "device": {
+            "udid": "867853F9-E398-442A-A51D-5BB2022B631C",
+            "name": "iPhone 17 Pro",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "large",
+            "appearance": "light or test-default",
+            "scope": "unit/fixture execution"
+          }
+        }
+      },
+      {
+        "kind": "iphone-standard",
+        "resultBundle": "ui/iphone/standard/InterfaceTests.xcresult",
+        "officialSummary": "ui/iphone/standard/InterfaceTests-official-summary.json",
+        "officialSummarySHA256": "d47ea58120e86037896f477f86167cb90d2c74b99532b4176a3fae89d4e4439e",
+        "counts": {
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 6,
+        "startedUTC": "2026-11-29T03:11:57.613000+00:00",
+        "finishedUTC": "2026-11-29T03:17:37.748000+00:00",
+        "environment": {
+          "device": {
+            "udid": "867853F9-E398-442A-A51D-5BB2022B631C",
+            "name": "iPhone 17 Pro",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "large",
+            "language": "en",
+            "locale": "en_US",
+            "orientations": [
+              "portrait"
+            ],
+            "appearance": "Case-specific light and dark; chat selects the exact Dark theme control and asserts selection.",
+            "ai_backend": "existing deterministic mock provider"
+          }
+        }
+      },
+      {
+        "kind": "iphone-hebrew",
+        "resultBundle": "ui/iphone/hebrew/InterfaceTests.xcresult",
+        "officialSummary": "ui/iphone/hebrew/InterfaceTests-official-summary.json",
+        "officialSummarySHA256": "fe910afa6b12a34f0eb752f3888cffe2d0fa4d97611b3d090395fe71f26afaf2",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 1,
+        "startedUTC": "2026-11-29T03:18:08.386000+00:00",
+        "finishedUTC": "2026-11-29T03:19:16.908000+00:00",
+        "environment": {
+          "device": {
+            "udid": "867853F9-E398-442A-A51D-5BB2022B631C",
+            "name": "iPhone 17 Pro",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "extra-extra-extra-large",
+            "language": "he",
+            "locale": "he_IL",
+            "orientations": [
+              "portrait",
+              "landscapeLeft"
+            ],
+            "layout": "actual Hebrew RTL"
+          }
+        }
+      },
+      {
+        "kind": "iphone-accessibility",
+        "resultBundle": "ui/iphone/accessibility/InterfaceTests.xcresult",
+        "officialSummary": "ui/iphone/accessibility/InterfaceTests-official-summary.json",
+        "officialSummarySHA256": "b5d18628e4d0ef5308f3da55faf49daf53222e7719f3e53ef536809752a73ce6",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 1,
+        "startedUTC": "2026-11-29T03:19:30.742000+00:00",
+        "finishedUTC": "2026-11-29T03:20:10.840000+00:00",
+        "environment": {
+          "device": {
+            "udid": "867853F9-E398-442A-A51D-5BB2022B631C",
+            "name": "iPhone 17 Pro",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "accessibility-extra-extra-extra-large",
+            "language": "en",
+            "locale": "en_US",
+            "orientations": [
+              "portrait"
+            ],
+            "appearance": "light"
+          }
+        }
+      },
+      {
+        "kind": "ipad-standard",
+        "resultBundle": "ui/ipad/standard/InterfaceTests.xcresult",
+        "officialSummary": "ui/ipad/standard/InterfaceTests-official-summary.json",
+        "officialSummarySHA256": "d74b0f960f674f4ba44781df1d070604417a81d6826634d16665feaffda9a0e8",
+        "counts": {
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 6,
+        "startedUTC": "2026-11-29T03:21:05.187000+00:00",
+        "finishedUTC": "2026-11-29T03:27:15.146000+00:00",
+        "environment": {
+          "device": {
+            "udid": "5F9AEEB2-8A88-48DA-AC32-535F6411A7DF",
+            "name": "iPad Air 11-inch (M3)",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "large",
+            "language": "en",
+            "locale": "en_US",
+            "orientations": [
+              "portrait"
+            ],
+            "appearance": "Case-specific light and dark; chat selects the exact Dark theme control and asserts selection.",
+            "ai_backend": "existing deterministic mock provider"
+          }
+        }
+      },
+      {
+        "kind": "ipad-hebrew",
+        "resultBundle": "ui/ipad/hebrew/InterfaceTests.xcresult",
+        "officialSummary": "ui/ipad/hebrew/InterfaceTests-official-summary.json",
+        "officialSummarySHA256": "98ca0c288eb6f117060a08b55160d12fa44432bae721417552de25500f2855b3",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 1,
+        "startedUTC": "2026-11-29T03:27:29.146000+00:00",
+        "finishedUTC": "2026-11-29T03:28:08.031000+00:00",
+        "environment": {
+          "device": {
+            "udid": "5F9AEEB2-8A88-48DA-AC32-535F6411A7DF",
+            "name": "iPad Air 11-inch (M3)",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "extra-extra-extra-large",
+            "language": "he",
+            "locale": "he_IL",
+            "orientations": [
+              "portrait",
+              "landscapeLeft"
+            ],
+            "layout": "actual Hebrew RTL"
+          }
+        }
+      },
+      {
+        "kind": "ipad-accessibility",
+        "resultBundle": "ui/ipad/accessibility/InterfaceTests.xcresult",
+        "officialSummary": "ui/ipad/accessibility/InterfaceTests-official-summary.json",
+        "officialSummarySHA256": "6bdb2c6debaadafaf2daf6a2e469c90fd0fa0eff27650559ef739b134a71f401",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 1,
+        "startedUTC": "2026-11-29T03:28:31.740000+00:00",
+        "finishedUTC": "2026-11-29T03:29:35.248000+00:00",
+        "environment": {
+          "device": {
+            "udid": "5F9AEEB2-8A88-48DA-AC32-535F6411A7DF",
+            "name": "iPad Air 11-inch (M3)",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "accessibility-extra-extra-extra-large",
+            "language": "en",
+            "locale": "en_US",
+            "orientations": [
+              "portrait"
+            ],
+            "appearance": "light"
+          }
+        }
+      },
+      {
+        "kind": "ipad-native-window",
+        "resultBundle": "ui/ipad/window/WindowTests.xcresult",
+        "officialSummary": "ui/ipad/window/WindowTests-official-summary.json",
+        "officialSummarySHA256": "202734e6a63c31785edaeb4f26fb355dfccbcf673e091c12661702451b322049",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 1,
+        "startedUTC": "2026-11-29T03:29:56.321000+00:00",
+        "finishedUTC": "2026-11-29T03:37:07.298000+00:00",
+        "environment": {
+          "device": {
+            "udid": "5F9AEEB2-8A88-48DA-AC32-535F6411A7DF",
+            "name": "iPad Air 11-inch (M3)",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "large",
+            "language": "en",
+            "locale": "en_US",
+            "orientation": "landscapeLeft",
+            "native_window_sizes": "wide >=900; intended narrow 500...700; native minimum <500; wide restored",
+            "session": "one launch, no post-baseline relaunch/reseed",
+            "appearance": "light"
+          }
+        }
+      },
+      {
+        "kind": "fixture-lifecycle",
+        "resultBundle": "fixtures/FixtureTests.xcresult",
+        "officialSummary": "fixtures/FixtureTests-official-summary.json",
+        "officialSummarySHA256": "9bd508c5183601c3fd02163e980cf66670c19cfc5f7fb1e7cc353b35dcfbd388",
+        "counts": {
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 7,
+        "startedUTC": "2026-11-29T03:38:30.049000+00:00",
+        "finishedUTC": "2026-11-29T03:38:42.518000+00:00",
+        "environment": {
+          "device": {
+            "udid": "8B7806E4-A16D-4C62-A99F-A235AB64CC77",
+            "name": "iPhone 17 Pro",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "large",
+            "appearance": "light or test-default",
+            "scope": "unit/fixture execution"
+          }
+        }
+      },
+      {
+        "kind": "real-file-txt",
+        "resultBundle": "formats/txt/FormatTests.xcresult",
+        "officialSummary": "formats/txt/FormatTests-official-summary.json",
+        "officialSummarySHA256": "b2199fd5c3e60e7728112fb40cfeadda39598cd6ee0e8a8a4313861c3b84fddb",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 1,
+        "startedUTC": "2026-11-29T03:40:35.788000+00:00",
+        "finishedUTC": "2026-11-29T03:41:09.472000+00:00",
+        "environment": {
+          "device": {
+            "udid": "F4801BCC-DE01-45F1-821A-AD14B66A0033",
+            "name": "iPhone 17 Pro",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "system default",
+            "language": "en",
+            "appearance": "DEBUG force-light",
+            "format": "txt",
+            "kindle_conversion": "disabled for native AZW3"
+          }
+        }
+      },
+      {
+        "kind": "real-file-md",
+        "resultBundle": "formats/md/FormatTests.xcresult",
+        "officialSummary": "formats/md/FormatTests-official-summary.json",
+        "officialSummarySHA256": "3db435325603edacba340154b0975607074c9d0aeb9e11d147777d49e1639454",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 1,
+        "startedUTC": "2026-11-29T03:41:26.075000+00:00",
+        "finishedUTC": "2026-11-29T03:41:54.102000+00:00",
+        "environment": {
+          "device": {
+            "udid": "F4801BCC-DE01-45F1-821A-AD14B66A0033",
+            "name": "iPhone 17 Pro",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "system default",
+            "language": "en",
+            "appearance": "DEBUG force-light",
+            "format": "md",
+            "kindle_conversion": "disabled for native AZW3"
+          }
+        }
+      },
+      {
+        "kind": "real-file-pdf",
+        "resultBundle": "formats/pdf/FormatTests.xcresult",
+        "officialSummary": "formats/pdf/FormatTests-official-summary.json",
+        "officialSummarySHA256": "22c63c2e1f773c14c5ba55b2720ff5a359f3d4501beddc15d40d21b6fe172990",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 1,
+        "startedUTC": "2026-11-29T03:42:11.275000+00:00",
+        "finishedUTC": "2026-11-29T03:42:41.207000+00:00",
+        "environment": {
+          "device": {
+            "udid": "F4801BCC-DE01-45F1-821A-AD14B66A0033",
+            "name": "iPhone 17 Pro",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "system default",
+            "language": "en",
+            "appearance": "DEBUG force-light",
+            "format": "pdf",
+            "kindle_conversion": "disabled for native AZW3"
+          }
+        }
+      },
+      {
+        "kind": "real-file-azw3",
+        "resultBundle": "formats/azw3/FormatTests.xcresult",
+        "officialSummary": "formats/azw3/FormatTests-official-summary.json",
+        "officialSummarySHA256": "815dfb0d713b4f5ddb816046efd4064feb1cb19490e94c66222762599f53cde0",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "totalTestCount": 1,
+        "startedUTC": "2026-11-29T03:42:59.122000+00:00",
+        "finishedUTC": "2026-11-29T03:43:27.288000+00:00",
+        "environment": {
+          "device": {
+            "udid": "F4801BCC-DE01-45F1-821A-AD14B66A0033",
+            "name": "iPhone 17 Pro",
+            "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+            "runtime_identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+            "runtime_name": "iOS 27.2",
+            "runtime_version": "27.2",
+            "runtime_build": "24B8117"
+          },
+          "traits": {
+            "system_content_size": "system default",
+            "language": "en",
+            "appearance": "DEBUG force-light",
+            "format": "azw3",
+            "kindle_conversion": "disabled for native AZW3"
+          }
+        }
+      }
+    ],
+    "historicalResultsNotAdded": [
+      "matrix15:511",
+      "focusedZIP:29",
+      "focused19:1"
+    ]
+  },
+  "nativeWindowGeometry": {
+    "relativePath": "ui/ipad/window/window20-settled-geometry.json",
+    "sha256": "f5c9c9546b1fd9eade6eb2917621950cab14d1ddeaf0ea4db2a61f5074fd080f",
+    "records": {
+      "window-narrow-library": {
+        "window_frames": [
+          [
+            304.0,
+            0.0,
+            572.0,
+            800.5
+          ],
+          [
+            304.0,
+            0.0,
+            572.0,
+            800.5
+          ]
+        ],
+        "control_frames": {
+          "settingsToolbarButton": [
+            [
+              370.0,
+              42.0,
+              44.0,
+              44.0
+            ]
+          ],
+          "readerBackButton": [],
+          "readerSearchButton": [],
+          "readerBookmarkButton": [],
+          "readerMoreButton": []
+        },
+        "chapter_one_heading_frames": [],
+        "running_divider_frames": [],
+        "source_ax_attachment": "ui/ipad/window/screenshots/2E40362C-DFC1-4C52-9A83-81121D5D8614.txt",
+        "source_ax_sha256": "cfe4038ccfd56f20fb7d65543b087db921dba301d81814ca8704d6df4e07fae5",
+        "captured_utc": "2026-11-29T03:32:55.173000+00:00"
+      },
+      "window-minimum-library-ready": {
+        "window_frames": [
+          [
+            403.0,
+            0.0,
+            375.0,
+            800.5
+          ],
+          [
+            403.0,
+            0.0,
+            375.0,
+            800.5
+          ]
+        ],
+        "control_frames": {
+          "settingsToolbarButton": [
+            [
+              469.0,
+              42.0,
+              44.0,
+              44.0
+            ]
+          ],
+          "readerBackButton": [],
+          "readerSearchButton": [],
+          "readerBookmarkButton": [],
+          "readerMoreButton": []
+        },
+        "chapter_one_heading_frames": [],
+        "running_divider_frames": [],
+        "source_ax_attachment": "ui/ipad/window/screenshots/E27DA945-6DE7-4737-B115-93C791089052.txt",
+        "source_ax_sha256": "9539e0898711ccfecb7d01fb8c568459db28e06d443a1732e20fc0c65173bcd8",
+        "captured_utc": "2026-11-29T03:35:47.074000+00:00"
+      },
+      "window-minimum-reader": {
+        "window_frames": [
+          [
+            403.0,
+            0.0,
+            375.0,
+            800.5
+          ],
+          [
+            403.0,
+            0.0,
+            375.0,
+            800.5
+          ]
+        ],
+        "control_frames": {
+          "settingsToolbarButton": [],
+          "readerBackButton": [
+            [
+              469.0,
+              32.0,
+              44.0,
+              44.0
+            ]
+          ],
+          "readerSearchButton": [
+            [
+              632.0,
+              32.0,
+              44.0,
+              44.0
+            ]
+          ],
+          "readerBookmarkButton": [
+            [
+              676.0,
+              32.0,
+              44.0,
+              44.0
+            ]
+          ],
+          "readerMoreButton": [
+            [
+              720.0,
+              32.0,
+              44.0,
+              44.0
+            ]
+          ]
+        },
+        "chapter_one_heading_frames": [
+          [
+            419.0,
+            119.0,
+            190.0,
+            40.0
+          ]
+        ],
+        "running_divider_frames": [
+          [
+            520.0,
+            69.0,
+            141.0,
+            21.0
+          ]
+        ],
+        "source_ax_attachment": "ui/ipad/window/screenshots/8EDBBBD7-F449-4A4F-963A-88876865DF0A.txt",
+        "source_ax_sha256": "2ff3dc59bac79e0ddd8177ec090ec8707f81cf51ac575ce6162cbbebdbb7f317",
+        "captured_utc": "2026-11-29T03:36:20.836000+00:00"
+      },
+      "window-wide-restored-after-minimum": {
+        "window_frames": [
+          [
+            0.0,
+            0.0,
+            1180.0,
+            820.0
+          ],
+          [
+            0.0,
+            0.0,
+            1180.0,
+            820.0
+          ]
+        ],
+        "control_frames": {
+          "settingsToolbarButton": [
+            [
+              244.5,
+              42.0,
+              44.0,
+              44.0
+            ]
+          ],
+          "readerBackButton": [],
+          "readerSearchButton": [],
+          "readerBookmarkButton": [],
+          "readerMoreButton": []
+        },
+        "chapter_one_heading_frames": [],
+        "running_divider_frames": [],
+        "source_ax_attachment": "ui/ipad/window/screenshots/11C033D6-C832-4E77-B056-18DC92B9EAAF.txt",
+        "source_ax_sha256": "37c0c30905c4000559c48e9af89c4eeb5ecccd32e7683104afecf23b12f45d76",
+        "captured_utc": "2026-11-29T03:37:04.779000+00:00"
+      },
+      "window-wide-reader-visible": {
+        "window_frames": [
+          [
+            0.0,
+            0.0,
+            1180.0,
+            820.0
+          ],
+          [
+            0.0,
+            0.0,
+            1180.0,
+            820.0
+          ]
+        ],
+        "control_frames": {
+          "settingsToolbarButton": [],
+          "readerBackButton": [
+            [
+              14.0,
+              32.0,
+              62.0,
+              44.0
+            ]
+          ],
+          "readerSearchButton": [
+            [
+              1034.0,
+              32.0,
+              44.0,
+              44.0
+            ]
+          ],
+          "readerBookmarkButton": [
+            [
+              1078.0,
+              32.0,
+              44.0,
+              44.0
+            ]
+          ],
+          "readerMoreButton": [
+            [
+              1122.0,
+              32.0,
+              44.0,
+              44.0
+            ]
+          ]
+        },
+        "chapter_one_heading_frames": [
+          [
+            16.0,
+            119.0,
+            190.0,
+            40.0
+          ]
+        ],
+        "running_divider_frames": [
+          [
+            520.0,
+            69.0,
+            140.0,
+            21.0
+          ]
+        ],
+        "source_ax_attachment": "ui/ipad/window/screenshots/EA78EF21-F27D-4270-A1FC-D67DB61B21CC.txt",
+        "source_ax_sha256": "651e7752a449bbab00def69251c89f5cd70895c6145af4e236d49b234f2b8cdf",
+        "captured_utc": "2026-11-29T03:31:47.369000+00:00"
+      },
+      "window-wide-reader-restored-settled": {
+        "window_frames": [
+          [
+            0.0,
+            0.0,
+            1180.0,
+            820.0
+          ],
+          [
+            0.0,
+            0.0,
+            1180.0,
+            820.0
+          ]
+        ],
+        "control_frames": {
+          "settingsToolbarButton": [],
+          "readerBackButton": [
+            [
+              14.0,
+              32.0,
+              62.0,
+              44.0
+            ]
+          ],
+          "readerSearchButton": [
+            [
+              1034.0,
+              32.0,
+              44.0,
+              44.0
+            ]
+          ],
+          "readerBookmarkButton": [
+            [
+              1078.0,
+              32.0,
+              44.0,
+              44.0
+            ]
+          ],
+          "readerMoreButton": [
+            [
+              1122.0,
+              32.0,
+              44.0,
+              44.0
+            ]
+          ]
+        },
+        "chapter_one_heading_frames": [
+          [
+            16.0,
+            119.0,
+            190.0,
+            40.0
+          ]
+        ],
+        "running_divider_frames": [
+          [
+            520.0,
+            69.0,
+            140.0,
+            21.0
+          ]
+        ],
+        "source_ax_attachment": "ui/ipad/window/screenshots/AC89A08D-E873-474B-92D0-845C490B15C3.txt",
+        "source_ax_sha256": "26c7db35b9350d28f8ea7cd22f84d2708ff903626d0ed4d19ac8d0b562b2c2c2",
+        "captured_utc": "2026-11-29T03:31:55.396000+00:00"
+      }
+    },
+    "restorationComparison": {
+      "body_heading_available": true,
+      "body_heading_unchanged": true,
+      "top_row_available": true,
+      "top_row_unchanged": true
+    }
+  },
+  "release": {
+    "buildExit": 0,
+    "debugExclusionExit": 0,
+    "ipa": {
+      "relativePath": "release/vreader-readr-interface-ios27-unsigned.ipa",
+      "filename": "vreader-readr-interface-ios27-unsigned.ipa",
+      "bytes": 36230879,
+      "sha256": "2e5c3893dc9da3492d292f7b37b160b616f01589fdbe3601ea238b53f28ede97",
+      "identity": {
+        "CFBundleIdentifier": "com.vreader.app",
+        "CFBundleName": "vreader",
+        "CFBundleExecutable": "vreader",
+        "CFBundleShortVersionString": "3.67.7",
+        "CFBundleVersion": "1049",
+        "MinimumOSVersion": "27.0",
+        "DTSDKName": "iphoneos27.0",
+        "DTXcode": "2700",
+        "DTXcodeBuild": "27A266a",
+        "DTPlatformBuild": "24A430",
+        "UIDeviceFamily": [
+          1,
+          2
+        ]
+      },
+      "architectures": [
+        "arm64"
+      ],
+      "signing": "unsigned CODE_SIGNING_ALLOWED=NO"
+    },
+    "zipIntegrity": "passed",
+    "payloadEntryCount": 111,
+    "payloadPaths": [
+      "Payload/",
+      "Payload/vreader.app/",
+      "Payload/vreader.app/CryptoSwift_CryptoSwiftResources.bundle/",
+      "Payload/vreader.app/CryptoSwift_CryptoSwiftResources.bundle/PrivacyInfo.xcprivacy",
+      "Payload/vreader.app/CryptoSwift_CryptoSwiftResources.bundle/Info.plist",
+      "Payload/vreader.app/foliate-bundle.js",
+      "Payload/vreader.app/he.lproj/",
+      "Payload/vreader.app/he.lproj/Localizable.strings",
+      "Payload/vreader.app/fflate.js",
+      "Payload/vreader.app/overlayer.js",
+      "Payload/vreader.app/fixed-layout.js",
+      "Payload/vreader.app/en.lproj/",
+      "Payload/vreader.app/en.lproj/Localizable.strings",
+      "Payload/vreader.app/Inter-Regular.otf",
+      "Payload/vreader.app/SourceSerif4-BoldIt.otf",
+      "Payload/vreader.app/tts.js",
+      "Payload/vreader.app/vreader",
+      "Payload/vreader.app/AppIcon60x60@2x.png",
+      "Payload/vreader.app/swift-transformers_Hub.bundle/",
+      "Payload/vreader.app/swift-transformers_Hub.bundle/gpt2_tokenizer_config.json",
+      "Payload/vreader.app/swift-transformers_Hub.bundle/t5_tokenizer_config.json",
+      "Payload/vreader.app/swift-transformers_Hub.bundle/Info.plist",
+      "Payload/vreader.app/epubcfi.js",
+      "Payload/vreader.app/foliate-reader.html",
+      "Payload/vreader.app/swift-crypto_Crypto.bundle/",
+      "Payload/vreader.app/swift-crypto_Crypto.bundle/PrivacyInfo.xcprivacy",
+      "Payload/vreader.app/swift-crypto_Crypto.bundle/Info.plist",
+      "Payload/vreader.app/Inter-Medium.otf",
+      "Payload/vreader.app/text-walker.js",
+      "Payload/vreader.app/foliate-bridge.js",
+      "Payload/vreader.app/foliate-host.js",
+      "Payload/vreader.app/SourceSerif4-It.otf",
+      "Payload/vreader.app/SourceSerif4-Bold.otf",
+      "Payload/vreader.app/Inter-LICENSE.txt",
+      "Payload/vreader.app/mobi.js",
+      "Payload/vreader.app/epub.js",
+      "Payload/vreader.app/Inter-SemiBold.otf",
+      "Payload/vreader.app/progress.js",
+      "Payload/vreader.app/Assets.car",
+      "Payload/vreader.app/SourceSerif4-Regular.otf",
+      "Payload/vreader.app/AppIcon76x76@2x~ipad.png",
+      "Payload/vreader.app/Readium_ReadiumStreamer.bundle/",
+      "Payload/vreader.app/Readium_ReadiumStreamer.bundle/Assets/",
+      "Payload/vreader.app/Readium_ReadiumStreamer.bundle/Assets/fonts/",
+      "Payload/vreader.app/Readium_ReadiumStreamer.bundle/Assets/fonts/OpenDyslexic-Regular.otf",
+      "Payload/vreader.app/Readium_ReadiumStreamer.bundle/Info.plist",
+      "Payload/vreader.app/footnotes.js",
+      "Payload/vreader.app/paginator.js",
+      "Payload/vreader.app/view.js",
+      "Payload/vreader.app/Readium_ReadiumShared.bundle/",
+      "Payload/vreader.app/Readium_ReadiumShared.bundle/en.lproj/",
+      "Payload/vreader.app/Readium_ReadiumShared.bundle/en.lproj/W3CAccessibilityMetadataDisplayGuide.strings",
+      "Payload/vreader.app/Readium_ReadiumShared.bundle/it.lproj/",
+      "Payload/vreader.app/Readium_ReadiumShared.bundle/it.lproj/W3CAccessibilityMetadataDisplayGuide.strings",
+      "Payload/vreader.app/Readium_ReadiumShared.bundle/fr.lproj/",
+      "Payload/vreader.app/Readium_ReadiumShared.bundle/fr.lproj/W3CAccessibilityMetadataDisplayGuide.strings",
+      "Payload/vreader.app/Readium_ReadiumShared.bundle/Info.plist",
+      "Payload/vreader.app/zip.js",
+      "Payload/vreader.app/mlx-swift_Cmlx.bundle/",
+      "Payload/vreader.app/mlx-swift_Cmlx.bundle/default.metallib",
+      "Payload/vreader.app/mlx-swift_Cmlx.bundle/Info.plist",
+      "Payload/vreader.app/search.js",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/en.lproj/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/en.lproj/Localizable.strings",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/fxl-spread-one.html",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/ReadiumCSS-before.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/ReadiumCSS-default.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/ReadiumCSS-ebpaj_fonts_patch.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-vertical/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-vertical/ReadiumCSS-before.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-vertical/ReadiumCSS-default.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-vertical/ReadiumCSS-after.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/ReadiumCSS-after.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/ReadMe.md",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/rtl/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/rtl/ReadiumCSS-before.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/rtl/ReadiumCSS-default.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/rtl/ReadiumCSS-after.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-horizontal/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-horizontal/ReadiumCSS-before.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-horizontal/ReadiumCSS-default.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/cjk-horizontal/ReadiumCSS-after.css",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/fonts/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/fonts/AccessibleDfA.otf",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/fonts/LICENSE-AccessibleDfa",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/fonts/iAWriterDuospace-Regular.ttf",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/readium-css/fonts/LICENSE-IaWriterDuospace.md",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/readium-fixed-wrapper-two.js",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/readium-fixed-wrapper-one.js",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/readium-fixed.js",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/readium-reflowable.js",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/scripts/.gitignore",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/fonts/",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/fonts/OpenDyslexic-Italic.otf",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/fonts/OpenDyslexic-BoldItalic.otf",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/fonts/OpenDyslexic-Bold.otf",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/Static/fonts/OpenDyslexic-Regular.otf",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Assets/fxl-spread-two.html",
+      "Payload/vreader.app/Readium_ReadiumNavigator.bundle/Info.plist",
+      "Payload/vreader.app/Info.plist",
+      "Payload/vreader.app/ReadiumZIPFoundation_ReadiumZIPFoundation.bundle/",
+      "Payload/vreader.app/ReadiumZIPFoundation_ReadiumZIPFoundation.bundle/PrivacyInfo.xcprivacy",
+      "Payload/vreader.app/ReadiumZIPFoundation_ReadiumZIPFoundation.bundle/Info.plist",
+      "Payload/vreader.app/PkgInfo",
+      "Payload/vreader.app/SPIKE_RESULTS.md",
+      "Payload/vreader.app/SourceSerif4-LICENSE.md"
+    ],
+    "dependencyLock": {
+      "pins": 30,
+      "sha256": "2fcd5cc0c0fb524884f34196c6dad3b11feefd772ebe0819cf3b248edb46a7f0",
+      "published_lock_unchanged": true,
+      "declared_direct_dependencies": 8,
+      "resolvedPinIdentities": [
+        {
+          "identity": "cryptoswift",
+          "version": "1.10.0",
+          "revision": "f2a627b84c1ff96f21ac2fcb623ab36142dd5512"
+        },
+        {
+          "identity": "differencekit",
+          "version": "1.3.0",
+          "revision": "073b9671ce2b9b5b96398611427a1f929927e428"
+        },
+        {
+          "identity": "eventsource",
+          "version": "1.6.1",
+          "revision": "c3c9534a38895f13a6fd929ea18619c97f889631"
+        },
+        {
+          "identity": "fuzi",
+          "version": "4.0.0",
+          "revision": "347aab158ff8894966ff80469b384bb5337928cd"
+        },
+        {
+          "identity": "gcdwebserver",
+          "version": "4.0.1",
+          "revision": "584db89a4c3c3be27206cce6afde037b2b6e38d8"
+        },
+        {
+          "identity": "mlx-swift",
+          "version": "0.31.6",
+          "revision": "0bb916c67f4b9e5c682cbe02a42c701c93ab5021"
+        },
+        {
+          "identity": "mlx-swift-lm",
+          "version": "3.31.4",
+          "revision": "bd4b7434e6bdb588c7ef55706ff8904cb7fd4c57"
+        },
+        {
+          "identity": "numkong",
+          "version": null,
+          "revision": "cb62f80c80e1a9357eda94e98c03db91a3e5e037"
+        },
+        {
+          "identity": "sqlite.swift",
+          "version": "0.16.0",
+          "revision": "964c300fb0736699ce945c9edb56ecd62eba27a3"
+        },
+        {
+          "identity": "swift-argument-parser",
+          "version": "1.8.2",
+          "revision": "6a52f3251125d74daf04fcbd5e6f08a75d074382"
+        },
+        {
+          "identity": "swift-asn1",
+          "version": "1.7.5",
+          "revision": "97fd57437fc94cfa6b62f2b8f84c50f433534e17"
+        },
+        {
+          "identity": "swift-atomics",
+          "version": "1.3.1",
+          "revision": "0442cb5a3f98ab802acb777929fdb446bda11a34"
+        },
+        {
+          "identity": "swift-collections",
+          "version": "1.7.6",
+          "revision": "88754449ab766a739610b660e117762115fabc9c"
+        },
+        {
+          "identity": "swift-crypto",
+          "version": "4.5.2",
+          "revision": "da9d28d69ebe3894b18376c8f2395c2f37b8448f"
+        },
+        {
+          "identity": "swift-huggingface",
+          "version": "0.11.0",
+          "revision": "f2f99991f2d7d8fdb3187e4fd539cd2facf5c13d"
+        },
+        {
+          "identity": "swift-jinja",
+          "version": "2.5.2",
+          "revision": "1e4d0dc69f7ec1277131fb3853808229c5991825"
+        },
+        {
+          "identity": "swift-log",
+          "version": "1.17.2",
+          "revision": "c7413d967b97aae67c46452bf7645bdb7b200e8e"
+        },
+        {
+          "identity": "swift-nio",
+          "version": "2.105.2",
+          "revision": "b003027fc38b649a43e9aad77c3d4e4a2c5b6997"
+        },
+        {
+          "identity": "swift-numerics",
+          "version": "1.1.1",
+          "revision": "0c0290ff6b24942dadb83a929ffaaa1481df04a2"
+        },
+        {
+          "identity": "swift-sdk",
+          "version": "0.12.1",
+          "revision": "a0ae212ebf6eab5f754c3129608bc5557637e605"
+        },
+        {
+          "identity": "swift-syntax",
+          "version": "603.0.2",
+          "revision": "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1"
+        },
+        {
+          "identity": "swift-system",
+          "version": "1.9.0",
+          "revision": "640e5755b5826f4437eaeedd366fd776737db62c"
+        },
+        {
+          "identity": "swift-toolkit",
+          "version": "3.11.0",
+          "revision": "d82f44f4f05d87add9e22a8b75abbd61dce745dd"
+        },
+        {
+          "identity": "swift-transformers",
+          "version": "1.3.4",
+          "revision": "c21fdcde390313a6d98d8e33a346f2c3486c3ab0"
+        },
+        {
+          "identity": "swiftsoup",
+          "version": "2.13.5",
+          "revision": "49dcadd93161f4a44b4994d3a3e8de9f085aface"
+        },
+        {
+          "identity": "usearch",
+          "version": "2.26.2",
+          "revision": "f91fe5bc000222aa1af6e91daf78c2bb20b0c90e"
+        },
+        {
+          "identity": "yyjson",
+          "version": "0.12.0",
+          "revision": "8b4a38dc994a110abaec8a400615567bd996105f"
+        },
+        {
+          "identity": "zip",
+          "version": "2.1.2",
+          "revision": "67fa55813b9e7b3b9acee9c0ae501def28746d76"
+        },
+        {
+          "identity": "zipfoundation",
+          "version": "3.0.1",
+          "revision": "adb49c8bfe060cc187370b12fa081012a6440b86"
+        },
+        {
+          "identity": "zstd",
+          "version": "1.5.7",
+          "revision": "f8745da6ff1ad1e7bab384bd1f9d742439278e99"
+        }
+      ]
+    },
+    "historicalIPA": {
+      "sourceCommit": "666ee77be0bace35842e2fb3e0b9e62f3d4eefde",
+      "bytes": 36217378,
+      "sha256": "0f42c4bd8a1ed13ad328ab7eb888933316e3297e38ea1120b750fa8bab229286",
+      "preserved": true,
+      "newIPADiffers": true
+    }
+  },
+  "evidence": {
+    "rootOnMac": "/Users/m1/builds/vreader-readr-interface-20261127/final-validation/completion-20261129-20",
+    "originalRunnerSummary": "acceptance-summary.json",
+    "originalRunnerSummarySHA256": "e435117438623e1d75325841056c93a25a25cee6232a7bb4e2d4d2ec94e8c0ee",
+    "fixtures": "Committed deterministic test fixtures and metadata, with no personal library corpus; AI responses use the existing DEBUG mock provider.",
+    "originalScreenshots": "Original XCUIScreen attachments; real-format host screenshots are separately labeled simctl captures."
+  },
+  "scopeExclusions": [
+    "Physical-device testing",
+    "Live third-party AI, WebDAV, OPDS and remote backend integration",
+    "VoiceOver focus traversal or complete screen-reader certification"
+  ]
+}

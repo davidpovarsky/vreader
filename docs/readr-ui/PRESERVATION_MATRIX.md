@@ -97,8 +97,52 @@ the final15 EPUB acceptance case passed native Book details navigation,
 native sheet dismissal, outside-card backdrop dismissal and reader restoration.
 The native XCTest hierarchy still contains the reader wrapper; no node-removal
 or manual VoiceOver claim is made. All original strict tests remain, with
-additional lifetime checks in test-only 666ee77b. The remaining full acceptance
-lanes are tracked separately.
+additional lifetime checks in test-only 666ee77b. The current full acceptance and its scope are recorded separately in
+[VALIDATION.md](VALIDATION.md).
+
+### Presentation boundary — current-window bar insets
+
+Commit `2c0c1fa7b9cfa8f5be722decde680e4144838299` changes exactly three
+existing presentation files: `ReadrDesign.swift`, `ReaderTopChrome.swift`
+and `LibraryNavBar.swift`. A transparent UIKit probe measures the specific
+bar's attached window top safe area and the system's horizontally adaptive
+layout margins. The bar uses the greater of those margins and its original
+design padding, mapped to leading/trailing in RTL. The reader's top filler
+receives the local window value after its first measurement. The library's
+existing top layout is unchanged.
+
+The probe is noninteractive and excluded from accessibility. Main-queue
+delivery is coalesced and guarded against detached/replaced windows. No global
+resolver, scene delegate, engine content inset, service, model, stored
+preference, callback, identifier or route changed. Both bar builders retain
+their original actions and availability conditions.
+
+The independent 2026-11-29T02:42:43.824421Z proof compares all **954** published
+app Swift files to the Mac build source at `5417477`, after the exact eight
+existing CI compatibility file rewrites. It reports **zero mismatches**, app
+tree `578ad30e414e93834edef96cd359264df8455aa9`, and published/normalized
+SHA-256 `ce0694bfa03307d782e249070ea6f749823638868475d4f801ee432280fa1eb4`.
+The subsequent harness-only `b0e716dc` retains that exact app subtree.
+The original 511-case matrix and earlier digest remain historical results for
+app `666ee77b`; current runtime evidence is in [VALIDATION.md](VALIDATION.md).
+
+The source classification still totals **157 changed app paths**:
+155 presentation files, the DEBUG fixture-bootstrap file, and the documented
+two-write ZIPReader correction. The native-window regression is additive in
+`ReadrInterfaceSmokeTests.swift`: the original 17,914-byte prefix and all 65
+original assertion sites are unchanged. Four native-sheet predicates in the
+new class were corrected for XCTest's screen-coordinate contract and require
+actual destination transitions. Existing and new app toolbar 44 pt assertions
+remain; no unscaled native-sheet hit region is claimed to have been measured.
+
+Focused19 passed 1/1 with zero failures/skips on that exact app, finishing
+2026-11-29T02:57:18Z. It proves loaded-document and restored-bar frame
+preservation, actual 572 pt and 375 pt native windows, real Settings/Back/More/
+Book details/Display routes, and restored wide-sidebar/list/sort/book state
+without relaunching or reseeding after the baseline. It remains a separate
+controlled case and is not added again to the final matrix's case count.
+The full current-source matrix, Release and artifact acceptance have their
+own recorded results.
 
 ## Library and source navigation
 

@@ -158,6 +158,55 @@ Readr offers New York, Charter, Georgia, Palatino, and San Francisco as reading 
 
 Surfaces are matte rather than a stack of glass panels. Empty space separates functional areas; rounded containers are reserved for actual grouped content. Honor Reduce Motion for loops/lifts and preserve touch target sizes (minimum 44 × 44 pt on touch) even when the visible icon or dot is smaller. At accessibility text sizes allow wrapping and vertical expansion instead of shrinking labels.
 
+### Native iPad window controls and stable reader chrome
+
+VReader retains its custom library and reader bars, so they must adapt to the
+system's window controls as well as Readr's visual spacing. Real landscape
+windows exposed leading-control overlap at 572 pt and the 375 pt minimum.
+Repeated reader chrome restoration also exposed a stale top inset. Those
+observations led to the isolated presentation correction `2c0c1fa7`,
+without changing any reader's document layout.
+
+`ReadrWindowBarProbe`, appended to the existing `ReadrDesign.swift`, observes
+a transparent, noninteractive, accessibility-hidden UIView attached to the
+specific bar. It samples the attached window's top safe area and
+[`edgeInsets(for:)`](https://developer.apple.com/documentation/uikit/uiview/edgeinsets(for:))
+using the public
+[`.margins(cornerAdaptation: .horizontal)`](https://developer.apple.com/documentation/uikit/uiview/layoutregion/margins(corneradaptation:)).
+Apple's [custom-bar guidance](https://developer.apple.com/videos/play/wwdc2025/282/)
+describes this system adaptation for iPad window controls. Mac Catalyst uses
+the existing layout-margin fallback because this API is unavailable there.
+
+| Placement rule | Implementation contract |
+| --- | --- |
+| Horizontal breathing room | Use the greater of the existing design padding and the measured system inset, once per side. Do not add both or hardcode the traffic-light width. |
+| RTL | Convert physical left/right measurements into semantic leading/trailing according to the actual layout direction. |
+| Reader top filler | Use the current bar's own attached-window top inset; use the existing resolver only before the first local measurement. |
+| Library top placement | Keep its existing top layout; apply only horizontal system avoidance. |
+| Measurement | Probe the full-width outer bar after control padding. Coalesce changed values onto the main queue; reject detached or replaced-window callbacks. |
+| Document and interaction | Preserve reader content insets, engine mount/lifecycle, callbacks, gates, identifiers and stored state. The probe receives no touch or accessibility focus. |
+| Runtime regression | Load actual chapter content, compare visible/hidden/restored body frames, then use the native resize handle, real destinations and widening in one session. |
+
+The controlled focused19 case passed on `5417477` at
+2026-11-29T02:57:18Z. Its settled native windows were 572 × 800.5 pt and
+375 × 800.5 pt; widening returned to 1180 × 820 pt. Before hiding and at
+1.529, 2.334, 3.291 and 4.758 seconds after restoring chrome, all top controls
+remained at y 32 and the Chapter One heading at (16, 119, 190, 40). The loaded
+visible and all restored original PNGs are byte-identical. This verifies
+stable document placement; the existing overlaid running chapter label
+remains partly beneath visible chrome, as in the baseline. It does not claim every line
+of document content is unobscured while controls are shown.
+
+The authored app toolbar targets remain at least 44 × 44 logical points.
+A system-composited sheet can have a smaller reported XCTest screen-coordinate
+frame: diagnostic runs measured 42.1227 and 42.7692 points while the source's
+minimum remained 44. Apple's [XCUIElement frame contract](https://developer.apple.com/documentation/xcuiautomation/xcuielementattributes/frame)
+uses screen coordinates. The new regression therefore checks native-sheet
+control identity, visibility, containment and real destination/dismissal
+behavior separately from retained app toolbar 44 pt assertions. The failed
+diagnostics remain recorded; their screenshots are not acceptance. The full
+current acceptance and visual evidence are recorded in [VALIDATION.md](VALIDATION.md).
+
 ## 6. Reusable component catalog
 
 ### Library and navigation

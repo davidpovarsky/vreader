@@ -1,0 +1,715 @@
+{
+  "schema_version": 1,
+  "scope": "Controlled native iPad window acceptance on the corrected app; not added to the later full-matrix case total",
+  "run": "narrow-ipad-20261129-19",
+  "source": {
+    "commit": "5417477156b00b5bf233416ffccd110c30bf8889",
+    "tree": "d735336ebefedbe9f25ce51eb0bd31a618a17a8e",
+    "application_commit": "2c0c1fa7b9cfa8f5be722decde680e4144838299",
+    "app_subtree": "578ad30e414e93834edef96cd359264df8455aa9",
+    "normalized_app_swift_count": 954,
+    "normalized_app_sha256": "ce0694bfa03307d782e249070ea6f749823638868475d4f801ee432280fa1eb4",
+    "smoke_sha256": "13f24bb48f5cc2811e63e0123b9963c1cfb6e74c8816e6bfdd12e6a90a2c5d04"
+  },
+  "test_selector": "vreaderUITests/ReadrInterfaceWindowTests/testNativeNarrowWindowRetainsLibraryReaderSettingsAndState",
+  "test_result": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "method_duration_seconds": 399.897,
+    "start_utc": "2026-11-29T02:50:28.149000+00:00",
+    "finish_utc": "2026-11-29T02:57:15.397000+00:00"
+  },
+  "gate_exits": {
+    "build": "0",
+    "test": "0",
+    "watchdog": "0"
+  },
+  "runner_exit": "0",
+  "finished_utc": "2026-11-29T02:57:18Z",
+  "device": {
+    "name": "ReadrUI-narrow-ipad19",
+    "udid": "206EC665-1461-474D-8A25-97DF30A9FA9F",
+    "device_type": "iPad Air 11-inch (M3)",
+    "device_type_identifier": "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3",
+    "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+    "fresh_device": true
+  },
+  "toolchain": "Xcode 27.0\nBuild version 27A266a",
+  "traits": {
+    "locale": "en_US",
+    "language": "English",
+    "orientation": "landscapeLeft",
+    "system_content_size": "large",
+    "appearance": "light",
+    "root_test_color_override": "force-light",
+    "physical_device": false,
+    "external_AI_requests": false
+  },
+  "native_window_contract": {
+    "same_app_session": true,
+    "orientation_unchanged": true,
+    "original_65_assertion_sites_preserved": true,
+    "original_smoke_prefix_bytes": 17914,
+    "app_toolbar_and_more_minimum_44_point_checks_retained": true,
+    "document_and_restored_chrome_tolerance_points": 1,
+    "real_settings_done_and_reader_back_destinations_passed": true
+  },
+  "geometry": [
+    {
+      "label": "native-display-close-size-readiness",
+      "text": "elapsedSeconds=0.2527120113372803\nbefore=(807.7342657342657, 397.3706293706294, 42.76923076923072, 42.769230769230774)\nafter=(807.7342657342657, 397.3706293706294, 42.76923076923072, 42.769230769230774)\nsheet=(312.0, 389.5944055944056, 556.0, 402.9055944055944)\nwindow=(304.0, 0.0, 572.0, 800.5)\n",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/5F2129ED-6771-477C-A7FA-E57FBCE611D1.txt"
+    },
+    {
+      "label": "native-window-after-native-minimum-drag",
+      "text": "orientation=3\nwindow=(404.4681944252012, 0.0, 372.0636111495975, 800.5)\nappState=4\n",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/F4C63033-0560-4164-9C87-7BFBB4F708B6.txt"
+    },
+    {
+      "label": "native-window-after-native-narrow-drag",
+      "text": "orientation=3\nwindow=(298.6486776174702, -0.12162096323936566, 582.7026447650596, 800.7432419264786)\nappState=4\n",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/5C8B0D1B-B53B-4FFD-99F7-4C73B61BB864.txt"
+    },
+    {
+      "label": "native-window-after-native-widen-drag",
+      "text": "orientation=3\nwindow=(13.0, 0.0, 1154.0, 819.0)\nappState=4\n",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/97F1EBF1-BF62-4B26-B215-CA7C3458D1CD.txt"
+    },
+    {
+      "label": "native-window-wide-after-minimum-drag",
+      "text": "orientation=3\nwindow=(8.654528178699707, 0.3606053407793297, 1162.6909436426004, 819.2787893184416)\nappState=4\n",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/2337F821-C880-4269-8AAE-09346FC13D67.txt"
+    },
+    {
+      "label": "native-window-wide-before-resize",
+      "text": "orientation=3\nwindow=(0.0, 0.0, 1180.0, 820.0)\nappState=4\n",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/97D102B7-0CBA-4D85-9AA8-D42AE31DE6C8.txt"
+    },
+    {
+      "label": "restored-chrome-geometry-before-hide",
+      "text": "elapsedSeconds=1.2993812561035156e-05\nreaderBackButton=(14.0, 32.0, 62.0, 44.0)\nreaderSearchButton=(1034.0, 32.0, 44.0, 44.0)\nreaderBookmarkButton=(1078.0, 32.0, 44.0, 44.0)\nreaderMoreButton=(1122.0, 32.0, 44.0, 44.0)\nCHAPTER ONE=(520.0, 69.0, 140.0, 21.0)\nChapter One=(16.0, 119.0, 190.0, 40.0)",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/88DBE1B6-CF7D-4BAD-AEB7-14622DB1F423.txt"
+    },
+    {
+      "label": "restored-chrome-geometry-sample-0",
+      "text": "elapsedSeconds=1.529263973236084\nreaderBackButton=(14.0, 32.0, 62.0, 44.0)\nreaderSearchButton=(1034.0, 32.0, 44.0, 44.0)\nreaderBookmarkButton=(1078.0, 32.0, 44.0, 44.0)\nreaderMoreButton=(1122.0, 32.0, 44.0, 44.0)\nCHAPTER ONE=(520.0, 69.0, 140.0, 21.0)\nChapter One=(16.0, 119.0, 190.0, 40.0)",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/2B3A3357-060C-43C8-890F-0F02DB1190C6.txt"
+    },
+    {
+      "label": "restored-chrome-geometry-sample-1",
+      "text": "elapsedSeconds=2.3340920209884644\nreaderBackButton=(14.0, 32.0, 62.0, 44.0)\nreaderSearchButton=(1034.0, 32.0, 44.0, 44.0)\nreaderBookmarkButton=(1078.0, 32.0, 44.0, 44.0)\nreaderMoreButton=(1122.0, 32.0, 44.0, 44.0)\nCHAPTER ONE=(520.0, 69.0, 140.0, 21.0)\nChapter One=(16.0, 119.0, 190.0, 40.0)",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/4D50EBAB-3646-4338-997D-A48BD15C2F3F.txt"
+    },
+    {
+      "label": "restored-chrome-geometry-sample-2",
+      "text": "elapsedSeconds=3.2906769514083862\nreaderBackButton=(14.0, 32.0, 62.0, 44.0)\nreaderSearchButton=(1034.0, 32.0, 44.0, 44.0)\nreaderBookmarkButton=(1078.0, 32.0, 44.0, 44.0)\nreaderMoreButton=(1122.0, 32.0, 44.0, 44.0)\nCHAPTER ONE=(520.0, 69.0, 140.0, 21.0)\nChapter One=(16.0, 119.0, 190.0, 40.0)",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/08407EA1-101B-47D9-90F6-CBEB01DAF954.txt"
+    },
+    {
+      "label": "restored-chrome-geometry-settled",
+      "text": "elapsedSeconds=4.758298993110657\nreaderBackButton=(14.0, 32.0, 62.0, 44.0)\nreaderSearchButton=(1034.0, 32.0, 44.0, 44.0)\nreaderBookmarkButton=(1078.0, 32.0, 44.0, 44.0)\nreaderMoreButton=(1122.0, 32.0, 44.0, 44.0)\nCHAPTER ONE=(520.0, 69.0, 140.0, 21.0)\nChapter One=(16.0, 119.0, 190.0, 40.0)",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/61AFE51C-A15A-4BD3-B284-B4A14C5CB7CA.txt"
+    }
+  ],
+  "settled_geometry": [
+    {
+      "capture_label": "window-wide-restored-after-minimum",
+      "window_frame_x_y_width_height": [
+        0,
+        0,
+        1180,
+        820
+      ],
+      "control_frames_x_y_width_height": {
+        "settingsToolbarButton": [
+          244.5,
+          42,
+          44,
+          44
+        ]
+      },
+      "capture_timestamp_utc": "2026-11-29T02:57:11.799000+00:00",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/503F8262-4BE5-485D-83F8-012EEE9CCD72.txt"
+    },
+    {
+      "capture_label": "window-minimum-reader",
+      "window_frame_x_y_width_height": [
+        403,
+        0,
+        375,
+        800.5
+      ],
+      "control_frames_x_y_width_height": {
+        "readerBackButton": [
+          469,
+          32,
+          44,
+          44
+        ]
+      },
+      "capture_timestamp_utc": "2026-11-29T02:56:27.929000+00:00",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/45EAC015-EB21-4238-9C17-361882CD621D.txt"
+    },
+    {
+      "capture_label": "window-minimum-library-ready",
+      "window_frame_x_y_width_height": [
+        403,
+        0,
+        375,
+        800.5
+      ],
+      "control_frames_x_y_width_height": {
+        "settingsToolbarButton": [
+          469,
+          42,
+          44,
+          44
+        ]
+      },
+      "capture_timestamp_utc": "2026-11-29T02:55:53.958000+00:00",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/DDB860F1-E88F-40AD-9881-3C467BB634A2.txt"
+    },
+    {
+      "capture_label": "window-narrow-library",
+      "window_frame_x_y_width_height": [
+        304,
+        0,
+        572,
+        800.5
+      ],
+      "control_frames_x_y_width_height": {
+        "settingsToolbarButton": [
+          370,
+          42,
+          44,
+          44
+        ]
+      },
+      "capture_timestamp_utc": "2026-11-29T02:53:17.619000+00:00",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/A9CBB414-2DCC-4C8C-A1B0-9A910718E6BE.txt"
+    }
+  ],
+  "screen_coordinate_note": "Four native-sheet predicate call sites in the new class were corrected to XCTest's screen-coordinate contract. The authored 44 pt minimum is unchanged; 17/18 remain failed diagnostics. Native sheets require exact unique identity, enabled/hittable state, nonempty contained frame and actual destination/dismissal. No independent measurement of an unscaled native hit region is claimed.",
+  "screenshots_scope": "All 27 original captures from the completed passing case; visual gallery selection and transitional-frame exclusions are recorded separately in the visual review.",
+  "screenshots": [
+    {
+      "label": "window-wide-sidebar-ai",
+      "staged_filename": "ipad-window19-wide-sidebar-ai.png",
+      "bytes": 271034,
+      "sha256": "6a5db796198272436c6ab433a32f624bc7f8c64bf12a09b323fd72040ad3f5ef",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:51:22.872000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/9313B219-EAD5-4968-8B69-17680E92764B.png"
+    },
+    {
+      "label": "window-wide-sidebar-settings",
+      "staged_filename": "ipad-window19-wide-sidebar-settings.png",
+      "bytes": 287892,
+      "sha256": "163b457d965cf55182c3891fe18916220c764cf124c98c8e2a2b060113b9807f",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:51:35.721000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/AC533D59-B1D4-4039-8ECC-560F3C061F0B.png"
+    },
+    {
+      "label": "window-wide-reader-visible",
+      "staged_filename": "ipad-window19-wide-reader-visible.png",
+      "bytes": 337980,
+      "sha256": "1dfbde33bd8d30d4e32b58dfe4b8a384b2dc4ba16429076d18e6653f26e85965",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:52:09.045000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/8EEEA00D-C667-495D-BBB7-1BE6E69A529B.png"
+    },
+    {
+      "label": "window-wide-reader-hidden",
+      "staged_filename": "ipad-window19-wide-reader-hidden.png",
+      "bytes": 298394,
+      "sha256": "84c3ca895640eedd7d0dadf3188dabfbf4dc2ed64def9d7c9bdd04e0b90ea961",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:52:11.215000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/3F76AC7F-5D39-4D12-B00A-DDF2BB01062C.png"
+    },
+    {
+      "label": "window-wide-reader-restored-sample-0",
+      "staged_filename": "ipad-window19-wide-reader-restored-sample-0.png",
+      "bytes": 337980,
+      "sha256": "1dfbde33bd8d30d4e32b58dfe4b8a384b2dc4ba16429076d18e6653f26e85965",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:52:14.602000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/53DF3C09-EA67-4BEF-A6DC-1B6EC9CE8D31.png"
+    },
+    {
+      "label": "window-wide-reader-restored-sample-1",
+      "staged_filename": "ipad-window19-wide-reader-restored-sample-1.png",
+      "bytes": 337980,
+      "sha256": "1dfbde33bd8d30d4e32b58dfe4b8a384b2dc4ba16429076d18e6653f26e85965",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:52:15.520000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/95BCE59A-B4DD-4EDB-80F4-BA8ACEF9C179.png"
+    },
+    {
+      "label": "window-wide-reader-restored-sample-2",
+      "staged_filename": "ipad-window19-wide-reader-restored-sample-2.png",
+      "bytes": 337980,
+      "sha256": "1dfbde33bd8d30d4e32b58dfe4b8a384b2dc4ba16429076d18e6653f26e85965",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:52:16.439000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/3538F42C-F136-47B4-AE5E-ECDF421C9485.png"
+    },
+    {
+      "label": "window-wide-reader-restored-settled",
+      "staged_filename": "ipad-window19-wide-reader-restored-settled.png",
+      "bytes": 337980,
+      "sha256": "1dfbde33bd8d30d4e32b58dfe4b8a384b2dc4ba16429076d18e6653f26e85965",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:52:17.875000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/FE428B2A-1B4B-40B5-8EF9-E765C3FEF418.png"
+    },
+    {
+      "label": "window-wide-before-resize",
+      "staged_filename": "ipad-window19-wide-before-resize.png",
+      "bytes": 179417,
+      "sha256": "762b52fb3af5b18c5629e9fd0ce9d8e499965684b7148704b003bdacb8993072",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:52:36.310000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/44F74418-7DAB-47B6-8788-E1F5B3E155F8.png"
+    },
+    {
+      "label": "window-after-native-narrow-drag",
+      "staged_filename": "ipad-window19-after-native-narrow-drag.png",
+      "bytes": 2171304,
+      "sha256": "28cf71a0374b7b56b70f713b93728225045203de106ee1a7c6c5f16ca5565d55",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:52:39.158000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/D51FE8C6-16CA-4783-BF6D-2352ABD02A31.png"
+    },
+    {
+      "label": "window-narrow-library",
+      "staged_filename": "ipad-window19-narrow-library.png",
+      "bytes": 2184133,
+      "sha256": "3b7f1958e052c015130c4d06246fdeda9ba66f37625303dc05cd59d4c7ecea49",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:53:17.475000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/47A18132-1CF3-4435-8A04-F8EE0C5462CF.png"
+    },
+    {
+      "label": "window-narrow-reader",
+      "staged_filename": "ipad-window19-narrow-reader.png",
+      "bytes": 2363967,
+      "sha256": "cb9e8bf16ff10a5ecb32be01802e893b2f67c4a61673b657c4551c17195a5d5d",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:53:34.117000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/43F700FB-F8A8-45CD-90B3-AE285B2F2C98.png"
+    },
+    {
+      "label": "window-narrow-more",
+      "staged_filename": "ipad-window19-narrow-more.png",
+      "bytes": 2605452,
+      "sha256": "e4af4ae15c407584861cda4ad7cf18a6fa0713e6ff2487e7d016f3a3bf5e2bd8",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:53:52.072000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/AE2A7A66-D2F8-4E05-8B15-6C2E9EE9D637.png"
+    },
+    {
+      "label": "window-narrow-book-details",
+      "staged_filename": "ipad-window19-narrow-book-details.png",
+      "bytes": 2290608,
+      "sha256": "cece888a5da40cb567aaf0aaaa6c3d82576cf864ddde3ce97218ca80ecbb0382",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:53:55.222000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/6AC0B843-FA02-42C0-BBC5-403898655367.png"
+    },
+    {
+      "label": "window-narrow-display-size-observation",
+      "staged_filename": "ipad-window19-narrow-display-size-observation.png",
+      "bytes": 2404398,
+      "sha256": "e47268b614f0f7cd39c010754d66d18ac6ece026ebd893730cbc81157a60aced",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:54:08.185000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/C07E3A4B-933A-40F5-B0E0-E553A93CB034.png"
+    },
+    {
+      "label": "window-narrow-display",
+      "staged_filename": "ipad-window19-narrow-display.png",
+      "bytes": 2404398,
+      "sha256": "e47268b614f0f7cd39c010754d66d18ac6ece026ebd893730cbc81157a60aced",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:54:10.032000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/8E390492-4385-4D40-A5CD-58EBF334C0F1.png"
+    },
+    {
+      "label": "window-narrow-settings",
+      "staged_filename": "ipad-window19-narrow-settings.png",
+      "bytes": 2224357,
+      "sha256": "0f06da707d3d37b17c35320d616f4787b31a08a4bb1733ce75a89fe3762a8473",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:54:32.923000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/8FCF068F-7945-4F09-ABD6-EDA5E75EA110.png"
+    },
+    {
+      "label": "window-narrow-replacement-rules",
+      "staged_filename": "ipad-window19-narrow-replacement-rules.png",
+      "bytes": 2256894,
+      "sha256": "0123922cfeafde630a53bfdfa8272f6899ea9ad9f6097be34fe99a5032f83f5e",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:54:38.861000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/AAA08B7D-A5EC-42F1-9A57-040831EE2538.png"
+    },
+    {
+      "label": "window-after-native-widen-drag",
+      "staged_filename": "ipad-window19-after-native-widen-drag.png",
+      "bytes": 286506,
+      "sha256": "24341a224b7c499ca029a5feca0544d16947110bbd68399f7a31b30854409b3f",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:54:54.525000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/9E00DBE6-8D72-4185-B064-D3C759AD1F21.png"
+    },
+    {
+      "label": "window-wide-restored-state",
+      "staged_filename": "ipad-window19-wide-restored-state.png",
+      "bytes": 179417,
+      "sha256": "762b52fb3af5b18c5629e9fd0ce9d8e499965684b7148704b003bdacb8993072",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:55:25.683000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/963F9FA4-11C8-4316-BF50-D000B315FCCE.png"
+    },
+    {
+      "label": "window-minimum-library",
+      "staged_filename": "ipad-window19-minimum-library.png",
+      "bytes": 2799582,
+      "sha256": "c36f74691cf501237d6710589ca7609dd87d2dd47afaf11a0464f72e298d7ed7",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:55:28.677000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/BD80B929-14C3-4FAE-BE7B-CF2747F1CE90.png"
+    },
+    {
+      "label": "window-minimum-library-ready",
+      "staged_filename": "ipad-window19-minimum-library-ready.png",
+      "bytes": 2785900,
+      "sha256": "e45f914be9b24c58fdcd95ad543f4c971353a767e39fc76c54f4873a91a0b41f",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:55:53.810000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/0606EA94-F6D8-4267-BEE7-50821533CE00.png"
+    },
+    {
+      "label": "window-minimum-settings",
+      "staged_filename": "ipad-window19-minimum-settings.png",
+      "bytes": 2812160,
+      "sha256": "e83159899e9918e7fe91443f8bfe954ab9630a0bd550e03f9f5f3bd2cd4f8d27",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:56:00.903000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/DA454D90-909A-40F5-9DF3-72780C28EB08.png"
+    },
+    {
+      "label": "window-minimum-reader",
+      "staged_filename": "ipad-window19-minimum-reader.png",
+      "bytes": 2914540,
+      "sha256": "11d4ba5b80238df984241bfb4c30bfa18bf1e7f4a002b56602f2d87bcfb4896a",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:56:27.731000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/0743328A-F595-4ACE-869C-E8B37A08EE4C.png"
+    },
+    {
+      "label": "window-wide-after-minimum-drag",
+      "staged_filename": "ipad-window19-wide-after-minimum-drag.png",
+      "bytes": 245974,
+      "sha256": "be3ce5e6c9221801c315c63162f5a41a56f0815e158adc1941a198b239589671",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:56:40.127000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/6A971EE8-1741-4A20-BEC5-A172F97BA1B3.png"
+    },
+    {
+      "label": "window-wide-restored-after-minimum",
+      "staged_filename": "ipad-window19-wide-restored-after-minimum.png",
+      "bytes": 179417,
+      "sha256": "762b52fb3af5b18c5629e9fd0ce9d8e499965684b7148704b003bdacb8993072",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:57:11.602000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/32C3FC31-3D9C-436B-B5DB-5181A9FC909A.png"
+    },
+    {
+      "label": "window-end",
+      "staged_filename": "ipad-window19-end.png",
+      "bytes": 179417,
+      "sha256": "762b52fb3af5b18c5629e9fd0ce9d8e499965684b7148704b003bdacb8993072",
+      "pixels": [
+        1640,
+        2360
+      ],
+      "captured_utc": "2026-11-29T02:57:11.944000+00:00",
+      "fixture": "Bundled Mini EPUB Fixture; one continuous library/book session",
+      "evidence_path": "narrow-ipad-20261129-19/screenshots/D017D0B0-575E-47A9-AD70-6258A77F2D8C.png"
+    }
+  ],
+  "visual_review": {
+    "root": {
+      "source": "5417477156b00b5bf233416ffccd110c30bf8889",
+      "appTree": "578ad30e414e93834edef96cd359264df8455aa9",
+      "stagingFilesMatched": 27,
+      "rootViewed": [
+        "ipad-window19-minimum-library-ready.png",
+        "ipad-window19-minimum-reader.png",
+        "ipad-window19-narrow-reader.png",
+        "ipad-window19-wide-restored-after-minimum.png",
+        "ipad-window19-wide-reader-restored-settled.png"
+      ],
+      "result": "No blocking visual finding in five independently viewed key originals.",
+      "observations": "Native Settings/Back clear of pill; top/footer controls readable; full-width sidebar/brand returned; restored reader chrome below status bar; baseline running chapter-label overlay retained."
+    },
+    "independent_designer": {
+      "result": "No blocking visual finding in the reviewed focused19 stable states.",
+      "scope": "focused case complete; final gallery partial",
+      "reviewed_stable_original_count": 16,
+      "preserved_capture_count": 27,
+      "directly_reviewed": [
+        "ipad-window19-wide-sidebar-ai.png",
+        "ipad-window19-wide-sidebar-settings.png",
+        "ipad-window19-wide-reader-visible.png",
+        "ipad-window19-wide-reader-hidden.png",
+        "ipad-window19-wide-reader-restored-settled.png",
+        "ipad-window19-narrow-library.png",
+        "ipad-window19-narrow-reader.png",
+        "ipad-window19-narrow-more.png",
+        "ipad-window19-narrow-book-details.png",
+        "ipad-window19-narrow-display.png",
+        "ipad-window19-narrow-settings.png",
+        "ipad-window19-narrow-replacement-rules.png",
+        "ipad-window19-minimum-library-ready.png",
+        "ipad-window19-minimum-settings.png",
+        "ipad-window19-minimum-reader.png",
+        "ipad-window19-wide-restored-after-minimum.png"
+      ],
+      "findings": [
+        "At settled 572 and 375 points, Settings and Back visibly clear the native traffic-light control pill. The completed case also verified their real destinations.",
+        "The 375-point library toolbar wraps without hiding actions; the 572-point toolbar remains one row.",
+        "Loaded wide reader baseline and restored capture have identical SHA-256 and bytes; top controls return below the status band. Main heading/body frames stay fixed.",
+        "The small uppercase running divider is partly under the existing floating chrome and fully exposed when chrome is hidden.",
+        "More, Book details, Display, Settings and Replacement Rules fit the selected narrow states; lower scrollable content is not claimed to be simultaneously visible.",
+        "Widening restores the sidebar, brand, toolbar and retained library state."
+      ],
+      "excluded_from_primary": [
+        {
+          "filename": "ipad-window19-wide-reader-restored-sample-0.png",
+          "label": "window-wide-reader-restored-sample-0",
+          "sha256": "1dfbde33bd8d30d4e32b58dfe4b8a384b2dc4ba16429076d18e6653f26e85965",
+          "reason": "Redundant state; selected stable companion preserves the relevant visual evidence."
+        },
+        {
+          "filename": "ipad-window19-wide-reader-restored-sample-1.png",
+          "label": "window-wide-reader-restored-sample-1",
+          "sha256": "1dfbde33bd8d30d4e32b58dfe4b8a384b2dc4ba16429076d18e6653f26e85965",
+          "reason": "Redundant state; selected stable companion preserves the relevant visual evidence."
+        },
+        {
+          "filename": "ipad-window19-wide-reader-restored-sample-2.png",
+          "label": "window-wide-reader-restored-sample-2",
+          "sha256": "1dfbde33bd8d30d4e32b58dfe4b8a384b2dc4ba16429076d18e6653f26e85965",
+          "reason": "Redundant state; selected stable companion preserves the relevant visual evidence."
+        },
+        {
+          "filename": "ipad-window19-wide-before-resize.png",
+          "label": "window-wide-before-resize",
+          "sha256": "762b52fb3af5b18c5629e9fd0ce9d8e499965684b7148704b003bdacb8993072",
+          "reason": "Redundant state; selected stable companion preserves the relevant visual evidence."
+        },
+        {
+          "filename": "ipad-window19-after-native-narrow-drag.png",
+          "label": "window-after-native-narrow-drag",
+          "sha256": "28cf71a0374b7b56b70f713b93728225045203de106ee1a7c6c5f16ca5565d55",
+          "reason": "Transition observation; settled companion selected."
+        },
+        {
+          "filename": "ipad-window19-narrow-display-size-observation.png",
+          "label": "window-narrow-display-size-observation",
+          "sha256": "e47268b614f0f7cd39c010754d66d18ac6ece026ebd893730cbc81157a60aced",
+          "reason": "Redundant state; selected stable companion preserves the relevant visual evidence."
+        },
+        {
+          "filename": "ipad-window19-after-native-widen-drag.png",
+          "label": "window-after-native-widen-drag",
+          "sha256": "24341a224b7c499ca029a5feca0544d16947110bbd68399f7a31b30854409b3f",
+          "reason": "Transition observation; settled companion selected."
+        },
+        {
+          "filename": "ipad-window19-wide-restored-state.png",
+          "label": "window-wide-restored-state",
+          "sha256": "762b52fb3af5b18c5629e9fd0ce9d8e499965684b7148704b003bdacb8993072",
+          "reason": "Redundant state; selected stable companion preserves the relevant visual evidence."
+        },
+        {
+          "filename": "ipad-window19-minimum-library.png",
+          "label": "window-minimum-library",
+          "sha256": "c36f74691cf501237d6710589ca7609dd87d2dd47afaf11a0464f72e298d7ed7",
+          "reason": "Transition observation; settled companion selected."
+        },
+        {
+          "filename": "ipad-window19-wide-after-minimum-drag.png",
+          "label": "window-wide-after-minimum-drag",
+          "sha256": "be3ce5e6c9221801c315c63162f5a41a56f0815e158adc1941a198b239589671",
+          "reason": "Transition observation; settled companion selected."
+        },
+        {
+          "filename": "ipad-window19-end.png",
+          "label": "window-end",
+          "sha256": "762b52fb3af5b18c5629e9fd0ce9d8e499965684b7148704b003bdacb8993072",
+          "reason": "Redundant state; selected stable companion preserves the relevant visual evidence."
+        }
+      ],
+      "artifact": "window19-visual-review.json",
+      "artifact_bytes": 16061,
+      "all_originals_verified": {
+        "count": 27,
+        "checks": [
+          "PNG signature",
+          "byte count",
+          "SHA256",
+          "stored dimensions",
+          "EXIF orientation and display dimensions"
+        ],
+        "stored_dimensions": [
+          1640,
+          2360
+        ],
+        "exif_orientation": 8,
+        "display_dimensions": [
+          2360,
+          1640
+        ]
+      }
+    }
+  },
+  "source_metadata": {
+    "original_safe_json": {
+      "filename": "window19-safe-artifacts.json",
+      "bytes": 22757,
+      "sha256": "7344f28949904653c85986917257e618ba29e4872dadbed55e5972c8f44cf1c3"
+    },
+    "settled_geometry_json": {
+      "filename": "window19-settled-geometry.json",
+      "bytes": 2984,
+      "sha256": "eca602b579ef6252a90dcf466139298053e8e084cd7b40d94acc4db7e314e160"
+    },
+    "staging": {
+      "verified_utc": "2026-11-29T03:00:08.2455576Z",
+      "original_pngs": 27,
+      "result": "passed; source and destination sizes and SHA256 matched"
+    }
+  },
+  "historical_evidence": "The original 511-case matrix on source666 and diagnostics 16–18 remain separately identified and are not overwritten. Diagnostics 17 and 18 failed. Diagnostic 16's exploratory pass did not perform actual window resizing.",
+  "followup_harness": {
+    "commit": "b0e716dc214bda680f6053f7c312896ba7784250",
+    "tree": "9fc256872af0169250aba9ff8b2621258ca44f1e",
+    "path": "scripts/readr-ui-validate.sh",
+    "bytes": 8574,
+    "sha256": "96f59ee29c317540cd018cd2c056ef6047860f80230cc0b351569af626005a5e",
+    "diff": "27 additions, 1 deletion; sole file; original 100644 mode retained",
+    "independent_source_review": "passed",
+    "mac_bash_syntax_check": "passed",
+    "app_subtree_unchanged": true,
+    "zero_test_guard": "Requires both exact suite-pass and case-pass log patterns; skip/no-case is failure"
+  }
+}

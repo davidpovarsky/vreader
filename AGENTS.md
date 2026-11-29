@@ -20,6 +20,22 @@ capability to match a smaller Readr menu. Keep independent writers in
 separate files. Record actual build and runtime evidence; approval does not
 waive verification or authorize changing host security/access controls.
 
+## Readr component correction (2026-11-29)
+
+The user rejected the token-only interpretation and explicitly authorized a
+complete structural correction on the same isolated branch. The supplied
+Readr Home/reader screenshots and the pinned Readr source are the approved
+component references. Native split navigation, toolbar groups, Home shelves,
+plain jackets and consistent settings/panels are in scope. All VReader-only
+actions remain reachable through those components. The requirement is visual
+and functional fidelity, not a colors-only restyle.
+
+Record visual acceptance separately from build/regression results. The old
+512-case run is historical evidence for its exact source and does not accept
+the corrected interface. Keep original evidence; never relabel an old IPA as
+a new build. Publication/access-control blocks remain binding; private images
+are not authorized for GitHub publication by this work instruction.
+
 ## Platforms (iOS + Android)
 
 vreader is a **native iOS app** (Swift, at the repo root: `vreader/` +

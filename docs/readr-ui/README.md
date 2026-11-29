@@ -1,11 +1,23 @@
 # Readr interface for VReader
 
-Branch: `chatgpt/readr-interface`. This is a completed presentation preview of
-the existing VReader app, based on Readr's implemented Marginalia design.
-It preserves VReader's engines, data, menus, settings and feature configuration.
-The default branch has not been merged or changed.
+Branch: `chatgpt/readr-interface`. **Component correction in progress.**
+The user rejected the previously delivered interface: the Home/reader layout,
+source-list navigation and several components did not match the requested
+Readr interface. Passing functional tests did not establish visual fidelity.
 
-## Completed acceptance
+The corrective implementation follows the actual Readr view structure and
+the supplied Home/reader references, while preserving VReader's engines,
+data, complete action set and stored settings. The default branch is unchanged.
+See [Component reconstruction](COMPONENT_PARITY_2026-11-29.md) for the actual
+six-image classification, source-to-component map and explicit version differences.
+Fresh runtime comparison, functional gates and a new IPA are required before
+this task can be marked complete.
+
+## Historical engineering acceptance — previous interface
+
+The following run and artifacts belong to the previous interface. They remain
+valid engineering evidence for their recorded source, **not acceptance of the
+corrected component implementation**. They must not be delivered as the new build.
 
 **Completed: 512 selected acceptance cases passed across 13 official result
 bundles, with zero failures and zero skips.** The final run finished at

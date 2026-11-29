@@ -4,7 +4,21 @@ Updated: 2026-11-29 03:56:38 (UTC).
 Baseline: `64bff5b4251c303b7718cbd4f025bf949a64070a` on `chatgpt/original-ui-ios26`.
 Implementation branch: `chatgpt/readr-interface`; default branch unchanged.
 
-## Completed current acceptance
+## Current corrective status — 29 November 2026
+
+**IN PROGRESS / NOT YET VISUALLY ACCEPTED.** The user rejected the earlier
+interface after comparing six original screenshots. The structural component
+correction is based on `6ed653de8c05f3a8f97424c7d7726f2c3555c8d4` and pinned
+Readr `acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef`. The source map is in
+[COMPONENT_PARITY_2026-11-29.md](COMPONENT_PARITY_2026-11-29.md).
+
+Acceptance now requires actual Home/shelf/sidebar/reader component comparison
+in addition to fresh functional validation. Native toolbar and split-view
+state preservation, compact adaptations, all five reader themes, all formats
+and the corrected provider screen need new runtime evidence. The previous
+512 results and IPA below are historical and do not satisfy this new gate.
+
+## Historical completed engineering acceptance (previous interface)
 
 **Completed: 512 selected acceptance cases passed across 13 official result
 bundles, with zero failures and zero skips.** The final run finished at

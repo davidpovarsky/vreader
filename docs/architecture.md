@@ -34,31 +34,37 @@ VReader is an iOS e-book reader built with SwiftUI + SwiftData. It supports TXT,
 
 ### Readr interface branch (`chatgpt/readr-interface`, 2026-11-27)
 
-The interface preview adopts Readr's Marginalia language while retaining the
-existing VReader application and every reader/service/persistence contract.
-The pinned reference and component inventory are in
-[`readr-ui/DESIGN_CATALOG.md`](readr-ui/DESIGN_CATALOG.md); the capability and
-action audit is in [`readr-ui/PRESERVATION_MATRIX.md`](readr-ui/PRESERVATION_MATRIX.md).
+The interface branch reconstructs Readr's implemented component hierarchy while
+retaining the existing VReader application and its reader/service/persistence
+contracts. The original theme-only interpretation was rejected; its functional
+results are historical. The corrective source-to-component mapping is in
+[`readr-ui/COMPONENT_PARITY_2026-11-29.md`](readr-ui/COMPONENT_PARITY_2026-11-29.md).
 
-- `Views/Shared/ReadrDesign.swift` owns adaptive library/form colors and quiet
-  button/form treatments. `ReadrTypographyStyle.swift` applies system serif/sans
-  fonts at the catalog's base sizes through environment-aware `@ScaledMetric`.
-- `Views/Shared/ReadrPalette.swift` adapts the five existing `ReaderThemeV2`
-  choices to interface chrome. It does not change the reader's page colors,
-  fonts, settings storage, engine preference mappings or theme raw values.
-- `LibraryCardTokens` keeps its public names and supplies the shared Readr
-  values. The grid adapts its column count to available width. Wide windows
-  add `ReadrLibrarySidebar`, which delegates to the existing source/filter
-  state and callbacks; compact windows retain the existing source menu and
-  all toolbar actions. Native list swipe and context menus are retained.
-- Reader chrome, shared sheets, annotations, search, AI, translation, settings,
-  catalog and backup presentation use the same language. Existing callbacks,
-  action identifiers, notification routing and data owners remain in place.
-- `readr-interface-validation.yml` builds the complete production app and
-  exercises existing regression suites plus `ReadrInterfaceSmokeTests` on
-  isolated iPhone/iPad simulators. Source inspection is not runtime proof;
-  current evidence and environment blockers are tracked in
-  [`readr-ui/VALIDATION.md`](readr-ui/VALIDATION.md).
+- `LibraryView` owns a native `NavigationSplitView`, a source-list sidebar and
+  one stable detail `NavigationStack`/`NavigationPath`. The reader is pushed
+  inside the detail so sidebar visibility never changes the reader's identity.
+  Existing library sheet/observer adapters, downloads and source selections
+  remain the behavioral owners. Home adds presentation shelves over the same
+  existing book records; no persisted schema or sort preference is replaced.
+- `ReadrCoverPlaceholder` and book captions adapt Readr's flat jacket and shelf
+  typography. Custom covers, cover replacement and book identity are retained.
+- `ReaderTopChrome` is native `ToolbarContent`: wide detail columns carry
+  navigation and tools above; columns below700pt use Readr's compact arrangement.
+  All original identifiers and notification routes remain. The More view is
+  presented by the actual native toolbar anchor and retains all capability-gated
+  actions, bilingual controls and existing state owners.
+- `ReaderBottomChrome` remains inside each format host with the same seek,
+  position-label and per-book metrics bindings. It now renders a slim progress
+  footer; action buttons moved to the native toolbar, rather than being removed.
+- Appearance uses Readr's serif size stepper, theme dots and typeface menu while
+  keeping all five themes, the original slider ranges and advanced controls.
+  Settings owns a single native navigation stack and Readr's content/card layout.
+- `ReadrDesign`, `ReadrPalette` and scaled typography continue to adapt interface
+  colors without changing renderer page colors, stored preferences or theme IDs.
+  Data models, engine dispatch and service logic are unchanged by this correction.
+- Build/regression evidence and visual comparison are separate acceptance gates.
+  The Mac validation lane owns simulators exclusively and captures the pinned
+  reference and candidate independently before the new IPA can be delivered.
 
 Older visual-identity-v2 descriptions below document the retained components
 and contracts; this section and the Readr catalog supersede their appearance

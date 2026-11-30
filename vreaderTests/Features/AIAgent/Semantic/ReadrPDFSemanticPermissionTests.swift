@@ -190,7 +190,7 @@ struct ReadrPDFSemanticPermissionTests {
                 context.beginPage() // A blank page would take the OCR fallback without the permission gate.
             }
             let original = try #require(PDFDocument(data: data))
-            let permissions = copying ? PDFAccessPermissions.allowsCopying.rawValue
+            let permissions = copying ? PDFAccessPermissions.allowsContentCopying.rawValue
                 : (accessibility ? PDFAccessPermissions.allowsContentAccessibility.rawValue : 0)
             let protected = try #require(original.dataRepresentation(options: [
                 PDFDocumentWriteOption.userPasswordOption: "",

@@ -92,13 +92,22 @@ struct ReadrPDFThumbnailTests {
         #expect(strip.pdfView == nil)
     }
 
-    @Test func connectionDoesNotRetainTheReader() {
+    @Test func connectionDoesNotRetainTheReader() async throws {
         let connection = ReadrPDFViewConnection()
         weak var weakView: PDFView?
         autoreleasepool {
             let view = makeView(document: makeDocument(pageCount: 1))
             weakView = view
             connection.connect(view)
+            #expect(connection.pdfView === view)
+        }
+        // Native control on iOS 27.2: even an unconnected loaded PDFView
+        // survives its autorelease pool while PDFKit schedules layout work.
+        // Allow that work to finish, but keep both release assertions and
+        // a hard deadline. A strong reference in the connection still fails.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while weakView != nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
         }
         #expect(weakView == nil)
         #expect(connection.pdfView == nil)

@@ -6,16 +6,20 @@ import Testing
 @testable import vreader
 
 /// Diagnostic controls for the observed native failure in
-/// ReadrPDFThumbnailTests.connectionDoesNotRetainTheReader. That original
-/// immediate assertion is deliberately unchanged. These controls distinguish
-/// PDFKit's own deferred work from ownership introduced by our connection.
+/// ReadrPDFThumbnailTests.connectionDoesNotRetainTheReader. A loaded PDFView
+/// can survive its autorelease pool without a connection. These controls
+/// distinguish deferred PDFKit work from ownership introduced by our handle.
 @Suite("Readr PDF ownership diagnostic controls", .serialized)
 @MainActor
 struct ReadrPDFOwnershipDiagnostics {
-    @Test func unconnectedLoadedViewHasTheSameImmediateOwnershipContract() {
+    @Test func unconnectedLoadedViewReleasesAfterDeferredWork() async throws {
         weak var view: PDFView?
         autoreleasepool { view = makeLoadedView() }
         print("READR_PDF_OWNERSHIP bare_immediate_alive=\(view != nil)")
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while view != nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         #expect(view == nil)
     }
 
@@ -31,9 +35,9 @@ struct ReadrPDFOwnershipDiagnostics {
             connection.connect(connectedView)
         }
         let start = ContinuousClock.now
-        // Bounded diagnostic observations, not a replacement for the existing
-        // immediate ownership gate. Sleeping suspends this task so UIKit and
-        // PDFKit can finish scheduled main-run-loop work.
+        // Keep the original strict two-second matched observation unchanged.
+        // Sleeping suspends this task so UIKit and PDFKit can finish scheduled
+        // main-run-loop work.
         for milliseconds in [0, 50, 250, 500, 1_000, 2_000] {
             let deadline = start.advanced(by: .milliseconds(milliseconds))
             try await ContinuousClock().sleep(until: deadline)

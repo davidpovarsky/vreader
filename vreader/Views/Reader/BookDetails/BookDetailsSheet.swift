@@ -161,6 +161,7 @@ struct BookDetailsSheet: View {
                 .padding(.bottom, 32)
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bookDetailsSheet")
         .coverPicker(coverPickCoordinator)
         .sheet(isPresented: $showShareSheet) {

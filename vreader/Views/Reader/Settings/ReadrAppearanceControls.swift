@@ -6,6 +6,7 @@ import SwiftUI
 struct ReadrAppearanceControls: View {
     @Binding var fontSize: CGFloat
     @Binding var theme: ReaderThemeV2
+    var allowsFontAdjustment = true
 
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
@@ -31,6 +32,7 @@ struct ReadrAppearanceControls: View {
         }
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.line, lineWidth: 1))
         .fixedSize(horizontal: true, vertical: false)
+        .disabled(!allowsFontAdjustment)
     }
 
     private func stepButton(delta: CGFloat, size: CGFloat, label: String) -> some View {

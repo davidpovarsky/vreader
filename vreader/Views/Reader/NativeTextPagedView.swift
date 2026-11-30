@@ -22,6 +22,9 @@ struct NativeTextPagedView: UIViewRepresentable {
     var highlightNonce = 0
     var onTemporaryHighlightCleared: (() -> Void)? = nil
     var sourceDocumentOffsetUTF16: Int? = nil
+    var readerToken: UUID? = nil
+    var allowsTextSelection = true
+    var onSelectionRequest: ((TextSelectionInfo, UUID) -> Void)? = nil
 
     func makeUIView(context: Context) -> NativePagedContainer {
         let container = NativePagedContainer()
@@ -53,6 +56,7 @@ struct NativeTextPagedView: UIViewRepresentable {
 
     private func update(_ container: NativePagedContainer, coordinator: Coordinator) {
         container.pagedLayout = layout
+        container.readerToken = readerToken
         container.columns = columns
         container.isRTL = coordinator.direction(for: fullText, attributed: fullAttributedText)
         container.spine.backgroundColor = UIColor(ReadrPalette(theme: theme).line).withAlphaComponent(0.5)
@@ -67,8 +71,11 @@ struct NativeTextPagedView: UIViewRepresentable {
             let validRange = range ?? NSRange(location: 0, length: 0)
             let selection = coordinator.selections[slot]
             let originChanged = selection.documentBaseOffsetUTF16 != sourceDocumentOffsetUTF16
+                || selection.readerToken != readerToken
             selection.configure(text: fullText, pageRange: validRange, map: bilingualSegmentMap,
-                documentBaseOffsetUTF16: sourceDocumentOffsetUTF16)
+                documentBaseOffsetUTF16: sourceDocumentOffsetUTF16, readerToken: readerToken,
+                allowsTextSelection: allowsTextSelection, onSelectionRequest: onSelectionRequest)
+            Self.applySelectionPolicy(allowsTextSelection, to: textView, selection: selection)
             if originChanged {
                 textView.isReplacingText = true
                 textView.selectedRange = NSRange(location: 0, length: 0)
@@ -108,6 +115,18 @@ struct NativeTextPagedView: UIViewRepresentable {
         }
         coordinator.lastPage = currentPage
         container.setNeedsLayout()
+    }
+
+    static func applySelectionPolicy(_ allowed: Bool, to view: HighlightableTextView,
+                                     selection: ReadrNativePageSelection) {
+        if !allowed {
+            selection.invalidate(deferPresentationDismissal: true)
+            let replacing = view.isReplacingText
+            view.isReplacingText = true
+            view.selectedRange = NSRange(location: 0, length: 0)
+            view.isReplacingText = replacing
+        }
+        view.isSelectable = allowed
     }
 
     /// The paginator flows one paragraph through several text containers.

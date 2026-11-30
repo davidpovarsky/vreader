@@ -4,11 +4,12 @@ import PDFKit
 
 extension PDFReaderContainerView {
     func handlePDFSelectionSettled(_ snapshot: ReadrPDFSelectionSnapshot?) {
+        guard !usesPDFReadingView else { return }
         invalidatePDFSelectionMenu()
         guard !showNoteSheet, !isSavingPDFHighlight,
               let snapshot, snapshot.belongs(to: pdfViewConnection.pdfView?.document) else { return }
         let token = selectionTokenCache.store(snapshot)
-        SelectionPopoverRequest.postTokenBacked(text: snapshot.selectedText, requestToken: token)
+        SelectionPopoverRequest.postTokenBacked(text: snapshot.selectedText, requestToken: token, readerToken: readerToken)
     }
 
     func invalidatePDFSelectionMenu() {
@@ -44,7 +45,13 @@ extension PDFReaderContainerView {
     }
 
     private func consumePDFSelection(_ notification: Notification) -> ReadrPDFSelectionSnapshot? {
-        selectionTokenCache.consume(
+        guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return nil }
+        guard pdfViewConnection.capabilities.canCreateAnnotations else {
+            pdfReadingSession.setStatus("This PDF does not permit annotations.")
+            invalidatePDFSelectionMenu()
+            return nil
+        }
+        return selectionTokenCache.consume(
             token: notification.userInfo?["selectionRequestToken"] as? UUID,
             document: pdfViewConnection.pdfView?.document
         )

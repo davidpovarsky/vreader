@@ -29,6 +29,9 @@ struct SearchHit: Sendable, Equatable {
     let matchStartOffsetUTF16: Int
     /// End offset of the match in UTF-16 code units within the source unit.
     let matchEndOffsetUTF16: Int
+    /// Raw source evidence; optional defaults preserve existing hit producers.
+    var matchedText: String? = nil
+    var sourceTextSHA256: String? = nil
 }
 
 /// Errors from SearchIndexStore operations.

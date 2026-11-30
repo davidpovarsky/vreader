@@ -91,7 +91,8 @@ extension TXTReaderContainerView {
                         temporaryHighlight: Self.routeNSRange(chapterHighlights.temp, map: bilingualSegmentMap),
                         highlightNonce: uiState.highlightNonce,
                         onTemporaryHighlightCleared: { [weak uiState] in uiState?.highlightRange = nil },
-                        sourceDocumentOffsetUTF16: narrationChapterOrigin
+                        sourceDocumentOffsetUTF16: narrationChapterOrigin,
+                        readerToken: readerToken
                     )
 
                     if nav.totalPages > 0 && !isChromeVisible {

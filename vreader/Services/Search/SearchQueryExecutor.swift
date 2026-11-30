@@ -56,6 +56,8 @@ final class SearchQueryExecutor: @unchecked Sendable {
                     fingerprintKey: row.fpKey,
                     sourceUnitId: row.unitId
                 )
+                let sourceDigest = row.unitId.hasPrefix("pdf:page:")
+                    ? originalText.map(ReadrPDFSourceDigest.sha256) : nil
 
                 for offsets in allOffsets {
                     let snippet = Self.extractSnippet(
@@ -69,7 +71,10 @@ final class SearchQueryExecutor: @unchecked Sendable {
                         sourceUnitId: row.unitId,
                         snippet: snippet,
                         matchStartOffsetUTF16: offsets.start,
-                        matchEndOffsetUTF16: offsets.end
+                        matchEndOffsetUTF16: offsets.end,
+                        matchedText: sourceDigest == nil ? nil : Self.literalMatch(
+                            in: originalText, start: offsets.start, end: offsets.end),
+                        sourceTextSHA256: sourceDigest
                     ))
                     if results.count >= safeLimit { break }
                 }
@@ -91,6 +96,13 @@ final class SearchQueryExecutor: @unchecked Sendable {
     }
 
     // MARK: - Snippet Extraction (Static)
+
+    /// Read directly from the stored original text, never from snippet markup
+    /// or the normalised query. This distinguishes repeated/diacritic matches.
+    private static func literalMatch(in text: String?, start: Int, end: Int) -> String? {
+        guard let text, start >= 0, end > start, end <= (text as NSString).length else { return nil }
+        return (text as NSString).substring(with: NSRange(location: start, length: end - start))
+    }
 
     /// Extracts a context snippet around match offsets in the original text.
     /// Returns `...prefix<b>match</b>suffix...` with ~contextChars on each side.

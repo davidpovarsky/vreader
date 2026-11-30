@@ -111,36 +111,35 @@ struct BilingualCachedLanguagesFetcherTests {
 
     private static let profile = UUID(uuidString: "AAAAAAAA-0000-0000-0000-00000000000A")!
 
-    private func makeStore(languages: [String], book: String) throws -> ChapterTranslationStore {
+    private func makeStore(languages: [String], book: String) async throws -> ChapterTranslationStore {
         let schema = Schema(SchemaV7.models)
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: schema, configurations: [config])
         let store = ChapterTranslationStore(modelContainer: container)
-        Task {
-            for (i, lang) in languages.enumerated() {
-                try? await store.upsert(ChapterTranslationRecord(
-                    bookFingerprintKey: book, unitStorageKey: "u\(i)",
-                    targetLanguage: lang, providerProfileID: Self.profile,
-                    promptVersion: "v1", translatedSegments: ["x"],
-                    sourceParagraphCount: 1))
-            }
+        for (i, lang) in languages.enumerated() {
+            try await store.upsert(ChapterTranslationRecord(
+                bookFingerprintKey: book, unitStorageKey: "u\(i)",
+                targetLanguage: lang, providerProfileID: Self.profile,
+                promptVersion: "v1", translatedSegments: ["x"],
+                sourceParagraphCount: 1))
         }
         return store
     }
 
     @Test func fetchAppliesTheResult() async throws {
-        let store = try makeStore(languages: ["Chinese", "French"], book: "fp1")
-        try await Task.sleep(for: .milliseconds(150))  // let the seed land
+        let store = try await makeStore(languages: ["Chinese", "French"], book: "fp1")
         let fetcher = BilingualCachedLanguagesFetcher()
+        defer { fetcher.invalidate() }
         var applied: Set<String>?
         fetcher.fetch(bookFingerprintKey: "fp1", store: store) { applied = $0 }
-        try await Task.sleep(for: .milliseconds(300))
+        await pollUntil { applied != nil }
         #expect(applied == ["Chinese", "French"])
     }
 
     @Test func invalidateDropsTheInFlightCompletion() async throws {
-        let store = try makeStore(languages: ["Chinese"], book: "fp1")
+        let store = try await makeStore(languages: ["Chinese"], book: "fp1")
         let fetcher = BilingualCachedLanguagesFetcher()
+        defer { fetcher.invalidate() }
         var applied = 0
         fetcher.fetch(bookFingerprintKey: "fp1", store: store) { _ in applied += 1 }
         fetcher.invalidate()   // sheet dismissed before the fetch landed
@@ -149,13 +148,13 @@ struct BilingualCachedLanguagesFetcherTests {
     }
 
     @Test func aNewerFetchSupersedesTheOlderOne() async throws {
-        let store = try makeStore(languages: ["Chinese"], book: "fp1")
-        try await Task.sleep(for: .milliseconds(150))
+        let store = try await makeStore(languages: ["Chinese"], book: "fp1")
         let fetcher = BilingualCachedLanguagesFetcher()
+        defer { fetcher.invalidate() }
         var applied: [String] = []
         fetcher.fetch(bookFingerprintKey: "fp1", store: store) { _ in applied.append("first") }
         fetcher.fetch(bookFingerprintKey: "fp1", store: store) { _ in applied.append("second") }
-        try await Task.sleep(for: .milliseconds(400))
+        await pollUntil { applied.contains("second") }
         #expect(applied == ["second"])
     }
 }

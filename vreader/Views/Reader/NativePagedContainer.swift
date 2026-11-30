@@ -12,6 +12,7 @@ final class NativePagedContainer: UIView {
     var columns = 1
     var isRTL = false
     var pagedLayout: EPUBLayoutPreference?
+    var readerToken: UUID?
     var highlightLookups: [[PersistedHighlightLookupEntry]] = [[], []]
     var onTemporaryHighlightCleared: (() -> Void)?
     private var fontSize: CGFloat = 18
@@ -88,7 +89,8 @@ final class NativePagedContainer: UIView {
             guard view.bounds.contains(point) else { continue }
             if let event = TXTTextViewBridge.Coordinator.resolveHighlightTap(
                 tapPoint: point, in: view, lookup: highlightLookups[index]) {
-                NotificationCenter.default.post(name: .readerHighlightTapped, object: event)
+                NotificationCenter.default.post(name: .readerHighlightTapped, object: event,
+                    userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken))
                 return
             }
         }

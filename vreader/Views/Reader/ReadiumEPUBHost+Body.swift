@@ -66,6 +66,7 @@ extension ReadiumEPUBHost {
             bookFingerprintKey: fingerprint.canonicalKey,
             mutating: highlightCoordinator,
             theme: settingsStore.theme,
+            readerToken: readerToken ?? aiDocumentFallbackToken,
             // Bug #316: supply the navigator's view as the popover host so a
             // tapped highlight (now carrying a non-zero point-derived anchor —
             // see `ReadiumDecorationHighlightAdapter.tapEvent`) opens as the
@@ -188,7 +189,7 @@ extension ReadiumEPUBHost {
                         // relocate (whose href the normalizer left raw) map by index
                         // to its OPF spine href instead of being skipped.
                         readingOrderHrefs: publication.readingOrder.map(\.href)
-                    )
+                    ), readerToken: readerToken ?? aiDocumentFallbackToken
                 )
             },
             // WI-8 (new-highlight): cache the finalized selection + surface the

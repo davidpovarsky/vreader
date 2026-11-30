@@ -144,7 +144,8 @@ struct ReadiumNavigatorRepresentable: UIViewControllerRepresentable {
             // mounted), so `attach` re-submits it with resolved hrefs.
             highlightAdapter.attach(
                 navigator: navigator,
-                spineHrefs: publication.readingOrder.map(\.href)
+                spineHrefs: publication.readingOrder.map(\.href),
+                readerToken: readerToken
             )
             // WI-7: make the navigator container transparent so a composited
             // ThemeBackgroundView shows through. Internal spine WebViews are

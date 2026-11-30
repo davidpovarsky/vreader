@@ -52,6 +52,12 @@ struct PDFReaderContainerView: View {
     /// Mirrors ReaderContainerView's chrome toggle so the bottom overlay hides with the nav bar.
     @State var isChromeVisible = true
     @State var pdfViewConnection = ReadrPDFViewConnection()
+    @State var pdfReadingSession = ReadrPDFReadingSession()
+    @State var pdfNativeNavigation = ReadrPDFNativeNavigation()
+    @State var pdfAnnotationMirror = ReadrPDFAnnotationMirror()
+    @State var didRestorePDFPosition = false
+    @State var pdfSelectionRevision = 0
+    @AppStorage(ReadrPDFPreferences.readingModeKey) var pdfReadingModeRaw = ReadrPDFReadingMode.originalPages.rawValue
     @AppStorage(ReadrPDFPreferences.thumbnailsKey) var showsPDFThumbnails = false
     @AppStorage(ReadrPDFPreferences.progressKey) var showsPDFProgress = false
     @State var selectionTokenCache = ReadrPDFSelectionCache()
@@ -100,6 +106,9 @@ struct PDFReaderContainerView: View {
     // composition live in `PDFReaderContainerView+Bilingual.swift`.
 
     @State var bilingualViewModel: BilingualReadingViewModel?
+    @State var bilingualPDFTextProvider: ReadrPDFLiveChapterTextProvider?
+    @State var bilingualPDFDocumentIdentity: UUID?
+    @State var pdfBilingualSourceMessage: String?
     @State var showBilingualSetupSheet: Bool = false
     @State var bilingualSetupState: BilingualSetupSheetState = .defaultValue
     /// Feature #99 WI-4: the setup sheet's frame (first-enable vs
@@ -118,7 +127,7 @@ struct PDFReaderContainerView: View {
     private var pdfContent: some View {
         VStack(spacing: 0) {
             pdfSurface
-            if showsPDFThumbnails && isChromeVisible && viewModel.isDocumentLoaded {
+            if showsPDFThumbnails && !usesPDFReadingView && isChromeVisible && viewModel.isDocumentLoaded {
                 ReadrPDFThumbnailStrip(pdfView: pdfViewConnection.pdfView)
                     .frame(height: 116)
                     .background(ReadrPalette(theme: settingsStore?.theme ?? .paper).elevated)
@@ -129,6 +138,8 @@ struct PDFReaderContainerView: View {
         }
         .selectionPopoverPresenter(
             theme: settingsStore?.theme ?? .paper,
+            resetID: pdfSelectionRevision,
+            readerToken: readerToken,
             onDismiss: { selectionTokenCache.clear() }
         )
         // Feature #64 WI-7: a tap on a persisted PDF highlight annotation
@@ -140,7 +151,8 @@ struct PDFReaderContainerView: View {
             modelContainer: modelContainer,
             bookFingerprintKey: viewModel.bookFingerprintKey,
             mutating: highlightCoordinator,
-            theme: settingsStore?.theme ?? .paper
+            theme: settingsStore?.theme ?? .paper,
+            readerToken: readerToken
         )
     }
 
@@ -153,6 +165,9 @@ struct PDFReaderContainerView: View {
         .onDisappear {
             onPDFConnectionChange?(nil)
             invalidatePDFSelectionMenu()
+            pdfNativeNavigation.clear()
+            pdfReadingSession.invalidate()
+            stopPDFBilingualSource()
             let bgTaskID = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
             Task {
                 await viewModel.close()
@@ -164,6 +179,7 @@ struct PDFReaderContainerView: View {
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
             case .background, .inactive:
+                pdfReadingSession.flushResume()
                 let bgTaskID = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
                 Task {
                     await viewModel.onBackground()
@@ -185,6 +201,9 @@ struct PDFReaderContainerView: View {
                 if let page = restoredPage {
                     pageNavigator.syncCurrentPage(page)
                 }
+                didRestorePDFPosition = true
+                updatePDFReadingMode(allowResume: true)
+                ensureBilingualViewModel()
                 // Defer: session, lastOpened, highlights — don't block content
                 Task {
                     try? viewModel.startSession()
@@ -193,7 +212,7 @@ struct PDFReaderContainerView: View {
                         let persistence = PersistenceActor(modelContainer: container)
                         if highlightCoordinator == nil {
                             highlightCoordinator = HighlightCoordinator(
-                                renderer: highlightRenderer,
+                                renderer: ReadrPDFMirroredHighlightRenderer(native: highlightRenderer, mirror: pdfAnnotationMirror),
                                 persistence: persistence,
                                 bookFingerprintKey: viewModel.bookFingerprintKey
                             )
@@ -201,8 +220,9 @@ struct PDFReaderContainerView: View {
                         let records = try? await persistence.fetchHighlights(
                             forBookWithKey: viewModel.bookFingerprintKey
                         )
-                        if let records, !records.isEmpty {
+                        if let records {
                             savedHighlightRecords = records
+                            pdfAnnotationMirror.records = records
                         }
                     }
                 }
@@ -210,7 +230,7 @@ struct PDFReaderContainerView: View {
         }
     }
 
-    private var navigationContent: some View {
+    var navigationContent: some View {
         lifecycleContent
         .onReceive(NotificationCenter.default.publisher(for: .readerBookmarkRequested)) { _ in
             guard let container = modelContainer, viewModel.isDocumentLoaded else { return }
@@ -232,6 +252,7 @@ struct PDFReaderContainerView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerNextPage)) { _ in
             guard viewModel.isDocumentLoaded else { return }
+            if usesPDFReadingView { turnPDFReadingPage(forward: true); return }
             pageNavigator.nextPage()
             let page = pageNavigator.currentPage
             restoredPage = page
@@ -239,23 +260,14 @@ struct PDFReaderContainerView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerPreviousPage)) { _ in
             guard viewModel.isDocumentLoaded else { return }
+            if usesPDFReadingView { turnPDFReadingPage(forward: false); return }
             pageNavigator.previousPage()
             let page = pageNavigator.currentPage
             restoredPage = page
             viewModel.pageDidChange(to: page)
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerNavigateToLocator)) { notification in
-            guard AIReaderNavigationTarget.accepts(
-                notification, readerToken: readerToken
-            ), let locator = notification.object as? Locator,
-                  let page = locator.page else { return }
-            restoredPage = page
-            viewModel.pageDidChange(to: page)
-            // Show search highlight at the match location (bug #43)
-            if let textQuote = locator.textQuote,
-               !textQuote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                searchHighlightText = textQuote
-            }
+            navigatePDF(notification)
         }
         .onChange(of: viewModel.currentPageIndex) { _, newPage in
             readingProgress = PDFProgressHelper.progressForPage(
@@ -264,16 +276,17 @@ struct PDFReaderContainerView: View {
             )
             // Keep page navigator in sync with PDFView scroll (WI-B09)
             pageNavigator.syncCurrentPage(newPage)
+            if usesPDFReadingView, pdfReadingSession.source?.pageIndex != newPage {
+                _ = pdfReadingSession.moveToPage(newPage, offsetUTF16: 0)
+            }
             // Notify ReaderContainerView of the live position for AI panel.
             let locator = viewModel.makeCurrentLocator()
-            NotificationCenter.default.post(
-                name: .readerPositionDidChange, object: locator
-            )
+            ReadrReaderPositionBroadcast.post(locator, readerToken: readerToken)
         }
     }
 
     var body: some View {
-        navigationContent
+        readingModeContent
         .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { notification in
             handlePDFHighlightRequest(notification)
         }
@@ -297,6 +310,7 @@ struct PDFReaderContainerView: View {
                 highlightRenderer.remove(id: highlightId)
             }
             savedHighlightRecords?.removeAll { $0.highlightId == highlightId }
+            pdfAnnotationMirror.records.removeAll { $0.highlightId == highlightId }
         }
         .alert("Couldn't save highlights", isPresented: $showHighlightSaveError) {
             Button("Retry") {
@@ -314,11 +328,8 @@ struct PDFReaderContainerView: View {
         // toggle observer, retry / open-AI-tab observers, setup-sheet
         // presentation. See `PDFReaderContainerView+Bilingual.swift`.
         .modifier(bilingualSurfacesModifier)
-        // Feature #99 WI-4: keyed re-entry — present the edit-framed
-        // translation-settings sheet.
-        .bilingualTranslationSettingsObserver(
-            bookFingerprintKey: viewModel.bookFingerprintKey
-        ) { handleTranslationSettingsRequest(bookTitle: $0) }
+        // Translation Settings is observed inside the PDF modifier above,
+        // scoped to both this reader token and the book fingerprint.
         // Feature #17: DEBUG-only `pdf-highlight` verification-harness observer.
         // Release builds get an `EmptyModifier` stub (see
         // `PDFReaderContainerView+DebugBridgePDFHighlight.swift`).

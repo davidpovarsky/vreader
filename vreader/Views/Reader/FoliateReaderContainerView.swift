@@ -32,6 +32,7 @@ struct FoliateReaderContainerView: View {
     var ttsService: TTSService?
     /// Saved CFI to restore on book-ready. Passed from FoliateReaderHost after loading position.
     var lastLocationCFI: String?
+    var readerToken: UUID? = nil
 
     @State private var showError = false
     /// Controls whether the bottom overlay is visible (mirrors chrome toggle).
@@ -86,7 +87,7 @@ struct FoliateReaderContainerView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerNavigateToLocator)) { notification in
             guard AIReaderNavigationTarget.accepts(
-                notification, readerToken: nil
+                notification, readerToken: readerToken
             ), let locator = notification.object as? Locator,
                   let cfi = locator.cfi else { return }
             navigateToSearchResult(cfi: cfi)
@@ -177,7 +178,7 @@ struct FoliateReaderContainerView: View {
             bookURL: fileURL,
             bookFormat: viewModel.bookFingerprint.format.rawValue,
             fingerprintKey: viewModel.bookFingerprintKey,
-            readerToken: nil,
+            readerToken: readerToken,
             lastLocationCFI: lastLocationCFI,
             themeCSS: settingsStore.map { store in
                 FoliateStyleMapper.themeCSS(

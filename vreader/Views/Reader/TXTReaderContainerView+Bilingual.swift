@@ -417,7 +417,8 @@ extension TXTReaderContainerView {
             },
             showSetupSheet: $showBilingualSetupSheet,
             sheetView: { AnyView(bilingualSetupSheetView) },
-            onSheetDismiss: { handleBilingualSheetDismiss() }
+            onSheetDismiss: { handleBilingualSheetDismiss() },
+            readerToken: readerToken
         )
     }
 
@@ -480,6 +481,7 @@ struct TXTBilingualSurfacesModifier: ViewModifier {
     /// Feature #99 WI-4 (Gate-4 r1 High): every dismissal path — incl.
     /// swipe-down — funnels through the host's mode-aware teardown.
     let onSheetDismiss: () -> Void
+    var readerToken: UUID? = nil
 
     func body(content: Content) -> some View {
         content
@@ -488,14 +490,26 @@ struct TXTBilingualSurfacesModifier: ViewModifier {
             .onChange(of: currentChapterIdxNonce) { _, _ in onPositionChanged() }
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerMoreBilingual)
-            ) { _ in onMoreBilingualToggle() }
+            ) { notification in
+                let key = notification.userInfo?["fingerprintKey"] as? String
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+                      key == bookFingerprintKey || (readerToken == nil && key == nil)
+                else { return }
+                onMoreBilingualToggle()
+            }
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerPositionDidChange)
-            ) { _ in onPositionChanged() }
+            ) { notification in
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+                      let locator = notification.object as? Locator,
+                      locator.bookFingerprint.canonicalKey == bookFingerprintKey else { return }
+                onPositionChanged()
+            }
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerBilingualReTranslateApplied)
             ) { notification in
-                guard let info = notification.userInfo,
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+                      let info = notification.userInfo,
                       info["fingerprintKey"] as? String == bookFingerprintKey,
                       let unit = info["unit"] as? TranslationUnitID,
                       let segments = info["segments"] as? [String]

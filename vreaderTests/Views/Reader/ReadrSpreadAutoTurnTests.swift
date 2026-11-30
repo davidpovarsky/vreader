@@ -20,7 +20,9 @@ struct ReadrSpreadAutoTurnTests {
         turner.start(navigator: navigator)
         defer { turner.stop() }
 
-        try await Task.sleep(for: .milliseconds(1250))
+        // Wait for the actual timer outcome. A fixed delay can expire before
+        // the new MainActor timer task even begins under a loaded suite.
+        await pollUntil { turner.state == .idle }
 
         #expect(turner.state == .idle)
         #expect(advances == 0)
@@ -40,7 +42,7 @@ struct ReadrSpreadAutoTurnTests {
         turner.start(navigator: navigator)
         defer { turner.stop() }
 
-        try await Task.sleep(for: .milliseconds(2250))
+        await pollUntil { turner.state == .idle }
 
         #expect(turner.state == .idle)
         #expect(advances == 1)

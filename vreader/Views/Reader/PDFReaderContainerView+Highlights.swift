@@ -41,58 +41,24 @@ extension PDFReaderContainerView {
     private func pdfHighlightCoordinator(container: ModelContainer) -> HighlightCoordinator {
         if let highlightCoordinator { return highlightCoordinator }
         let coordinator = HighlightCoordinator(
-            renderer: highlightRenderer, persistence: PersistenceActor(modelContainer: container),
+            renderer: ReadrPDFMirroredHighlightRenderer(native: highlightRenderer, mirror: pdfAnnotationMirror),
+            persistence: PersistenceActor(modelContainer: container),
             bookFingerprintKey: viewModel.bookFingerprintKey
         )
         highlightCoordinator = coordinator
         return coordinator
     }
 
-    @ViewBuilder
     var pdfNoteInputSheet: some View {
-        NavigationStack {
-            VStack(spacing: 16) {
-                if let event = pendingSelectionEvent {
-                    Text(event.selectedText)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal)
-                }
-                TextEditor(text: $noteText)
-                    .frame(minHeight: 100)
-                    .padding(.horizontal)
-                    .disabled(isSavingPDFNote)
-                    .accessibilityIdentifier("pdfNoteTextEditor")
-                if let noteSaveError {
-                    Text(noteSaveError)
-                        .font(.callout)
-                        .foregroundStyle(.red)
-                        .padding(.horizontal)
-                        .accessibilityIdentifier("pdfNoteSaveError")
-                }
-                Spacer()
-            }
-            .padding(.top)
-            .navigationTitle("Add Note")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { showNoteSheet = false }
-                        .disabled(isSavingPDFNote)
-                        .accessibilityIdentifier("pdfNoteCancelButton")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save") { savePDFNoteDraft() }
-                        .disabled(isSavingPDFNote || pendingNoteEvents.isEmpty)
-                        .accessibilityIdentifier("pdfNoteSaveButton")
-                }
-            }
-        }
-        .interactiveDismissDisabled(isSavingPDFNote)
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
+        ReadrNoteEditorSurface(title: "Add Note", quotedText: pendingSelectionEvent?.selectedText ?? "",
+            text: $noteText, theme: settingsStore?.theme ?? .paper,
+            editorID: "pdfNoteTextEditor", cancelID: "pdfNoteCancelButton", saveID: "pdfNoteSaveButton",
+            isSaving: isSavingPDFNote, allowsEmptyText: true, isSaveEnabled: !pendingNoteEvents.isEmpty,
+            errorMessage: noteSaveError, errorID: "pdfNoteSaveError",
+            onSave: savePDFNoteDraft, onCancel: { showNoteSheet = false })
+            .interactiveDismissDisabled(isSavingPDFNote)
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
     }
 
     func savePDFNoteDraft() {

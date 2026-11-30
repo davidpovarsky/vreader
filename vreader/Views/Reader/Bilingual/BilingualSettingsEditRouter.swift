@@ -18,21 +18,25 @@
 import SwiftUI
 
 /// The keyed re-entry observer (feature #99). Every bilingual host
-/// attaches one; the payload's `fingerprintKey` must match this book.
+/// attaches one; the payload must match this reader session and book.
 struct BilingualTranslationSettingsObserver: ViewModifier {
     let bookFingerprintKey: String
     /// Fired with the book title carried in the notification (the
     /// container posts it from `book.title`; "" when absent).
     let onRequest: (_ bookTitle: String) -> Void
+    var readerToken: UUID? = nil
 
     func body(content: Content) -> some View {
         content.onReceive(
             NotificationCenter.default.publisher(for: .readerMoreTranslationSettings)
-        ) { notification in
-            guard notification.userInfo?["fingerprintKey"] as? String
+        ) { receive($0) }
+    }
+
+    func receive(_ notification: Notification) {
+        guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+              notification.userInfo?["fingerprintKey"] as? String
                 == bookFingerprintKey else { return }
-            onRequest((notification.userInfo?["bookTitle"] as? String) ?? "")
-        }
+        onRequest((notification.userInfo?["bookTitle"] as? String) ?? "")
     }
 }
 
@@ -40,10 +44,12 @@ extension View {
     /// Attaches the feature-#99 translation-settings re-entry observer.
     func bilingualTranslationSettingsObserver(
         bookFingerprintKey: String,
+        readerToken: UUID? = nil,
         onRequest: @escaping (_ bookTitle: String) -> Void
     ) -> some View {
         modifier(BilingualTranslationSettingsObserver(
-            bookFingerprintKey: bookFingerprintKey, onRequest: onRequest))
+            bookFingerprintKey: bookFingerprintKey, onRequest: onRequest,
+            readerToken: readerToken))
     }
 }
 

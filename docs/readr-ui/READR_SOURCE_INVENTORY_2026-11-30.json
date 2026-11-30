@@ -1,0 +1,1134 @@
+{
+  "reference_repository": "readr-ai/readr",
+  "reference_commit": "acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef",
+  "app_swift_count": 59,
+  "app_swiftui_import_count": 35,
+  "app_files": [
+    {
+      "path": "App/AppModel.swift",
+      "sha256": "a701c22d2656add32d14ddd2aaad5445ffcfaec4427aa025ad7870b39e068988",
+      "bytes": 55211,
+      "imports_swiftui": false,
+      "asana_area": "UI-SHELL-01",
+      "vreader_adapter": "LibraryViewModel; PersistenceActor; BookImporter",
+      "source_disposition": "Existing owner retained",
+      "decision": "Readr application state is not a replacement for VReader library, cloud or migration contracts.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Article/ArticleStudioView.swift",
+      "sha256": "c5132b022ff3a15943cbe079bf9d91f4d50942e1060584270c71989fb8a16f22",
+      "bytes": 19806,
+      "imports_swiftui": true,
+      "asana_area": "UI-AI-01",
+      "vreader_adapter": "HANLIN_ADAPTER_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Separate plan reviewed",
+      "decision": "Checked visible annotation IDs, article draft, sources, streaming, export and rollback are mapped; no studio implementation is claimed.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Article/ArticleViewModel.swift",
+      "sha256": "cfb25be4642d7166d61438babba5c0c2f25b4055157250d85aa0abfe459025ae",
+      "bytes": 3586,
+      "imports_swiftui": false,
+      "asana_area": "UI-AI-01",
+      "vreader_adapter": "HANLIN_ADAPTER_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Separate plan reviewed",
+      "decision": "VReader permission/history/provider ownership stays authoritative; failed generation must retain a recoverable draft.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Article/MarkdownDocument.swift",
+      "sha256": "6c7f6740662b5d21f2baee78ac3d74991bfc5ce5c81e9aff08a59d4816f1d022",
+      "bytes": 992,
+      "imports_swiftui": true,
+      "asana_area": "UI-AI-01",
+      "vreader_adapter": "HANLIN_ADAPTER_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Separate plan reviewed",
+      "decision": "FileDocument is an export helper, not a missing reader view; source-aware Markdown export is part of the adapter plan.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Ask/AnswerMarkdownView.swift",
+      "sha256": "71fcbda81311e6fbc424a0a5683c322a2fdb0c6eeb95e05a6d4987881eb29f0f",
+      "bytes": 5517,
+      "imports_swiftui": true,
+      "asana_area": "UI-READER-01 / UI-AI-01",
+      "vreader_adapter": "ChatMarkdownRenderer; AIChatMessageRow; ChatCitationRow",
+      "source_disposition": "Existing richer content retained",
+      "decision": "Keep citation, tool and rich-text routes; Hanlin rich parts are assessed separately.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Ask/AskPanelView.swift",
+      "sha256": "8518ae1fd094e3e967f3d3af276e3a0a5da6879fbc32f097417de526d97bfe4c",
+      "bytes": 33203,
+      "imports_swiftui": true,
+      "asana_area": "UI-READER-01",
+      "vreader_adapter": "ReaderContainerView+ReadrInspector; AIReaderPanel",
+      "source_disposition": "Adapted native inspector",
+      "decision": "One inspector and stable chat model; keep Summary, Translate, Chat, consent and provider readiness.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Ask/AskViewModel.swift",
+      "sha256": "e984b4e7fb2ed994324f57ffe41d4a4c509e2b2cbd6fcb050a27b1b46077c8d1",
+      "bytes": 15325,
+      "imports_swiftui": false,
+      "asana_area": "UI-AI-01",
+      "vreader_adapter": "ReaderAICoordinator; AIChatViewModel",
+      "source_disposition": "Existing owner retained",
+      "decision": "Do not replace persisted chat/history, retrieval, permissions or tools with Readr session state.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Auth/LoopbackHTTPServer.swift",
+      "sha256": "be053b8905e1d48a0300e8cf929e4719f6adab6e2c0dfc5b3c872a1b590ae8ae",
+      "bytes": 7998,
+      "imports_swiftui": false,
+      "asana_area": "UI-AI-01",
+      "vreader_adapter": "MCPOAuthCoordinator; existing provider authorization",
+      "source_disposition": "Existing owner retained",
+      "decision": "Readr OAuth/loopback implementation does not replace VReader permissions, credential storage or callback validation.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Auth/OAuthCoordinator.swift",
+      "sha256": "92ea2d640db2f6b3c025ac4bd193624a6f6d620bd3cbf5d19e73b6989dd4a44b",
+      "bytes": 6836,
+      "imports_swiftui": false,
+      "asana_area": "UI-AI-01",
+      "vreader_adapter": "MCPOAuthCoordinator; existing provider authorization",
+      "source_disposition": "Existing owner retained",
+      "decision": "Readr OAuth/loopback implementation does not replace VReader permissions, credential storage or callback validation.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Design/SheetHeader.swift",
+      "sha256": "6e98cf6669d08254453566bd62ab804f0a0cc74d998b08be7df6ef759c0e2d64",
+      "bytes": 871,
+      "imports_swiftui": true,
+      "asana_area": "UI-READER-01 / UI-SETTINGS-01",
+      "vreader_adapter": "AIReaderPanelHeader; ReaderSheetChrome",
+      "source_disposition": "Adapted component",
+      "decision": "One native navigation owner; close remains reachable and unique.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Design/Theme.swift",
+      "sha256": "972ca1dd290614abafb338296be5ffa66d6ba121a49c6783b63ceda3e1855e3e",
+      "bytes": 22730,
+      "imports_swiftui": true,
+      "asana_area": "UI-READER-01",
+      "vreader_adapter": "ReadrDesign; ReadrPalette; ReadrTypographyStyle; ReaderThemeV2",
+      "source_disposition": "Adapted component",
+      "decision": "Retain all five VReader themes and persisted raw values; page rendering and photo settings keep their native owners.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/LLM/AppProviderFactory.swift",
+      "sha256": "f01d2ac4ca35df102e2c6c41af6f55c479f05d578d40e85990d421e8c812008b",
+      "bytes": 1315,
+      "imports_swiftui": false,
+      "asana_area": "UI-AI-01",
+      "vreader_adapter": "AI provider/backend factories; AppleFoundationModelsBackend; HANLIN_ADAPTER_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Existing owner retained",
+      "decision": "Keep Apple tool/PCC path and provider contracts; pinned Hanlin public Apple provider lacks tools and is not a drop-in replacement.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/LLM/FoundationModelsProvider.swift",
+      "sha256": "4c2417b7836d7b2d2869e4724634e40fc9a1dbeec8b9a6d14917d5aaf2054902",
+      "bytes": 13799,
+      "imports_swiftui": false,
+      "asana_area": "UI-AI-01",
+      "vreader_adapter": "AI provider/backend factories; AppleFoundationModelsBackend; HANLIN_ADAPTER_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Existing owner retained",
+      "decision": "Keep Apple tool/PCC path and provider contracts; pinned Hanlin public Apple provider lacks tools and is not a drop-in replacement.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Parsers/EPUBFileParser.swift",
+      "sha256": "ced0a57a93dee12687e522c4fa97605d174fe632be91a356a733f026af9a4375",
+      "bytes": 2620,
+      "imports_swiftui": false,
+      "asana_area": "UI-SHELL-01 / UI-READER-01",
+      "vreader_adapter": "BookImporter; EPUBParser; PDFViewBridge; existing cover extraction",
+      "source_disposition": "Existing owner retained",
+      "decision": "Keep VReader format coverage, fingerprints, DRM/permissions and source files. A presentation port does not replace parsers.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Parsers/PDFCoverRenderer.swift",
+      "sha256": "93037c7017de65c771a9f0fe793c7e382cd0d5b0e0c4f878a798b9c510899efc",
+      "bytes": 1022,
+      "imports_swiftui": false,
+      "asana_area": "UI-SHELL-01 / UI-READER-01",
+      "vreader_adapter": "BookImporter; EPUBParser; PDFViewBridge; existing cover extraction",
+      "source_disposition": "Existing owner retained",
+      "decision": "Keep VReader format coverage, fingerprints, DRM/permissions and source files. A presentation port does not replace parsers.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Parsers/PDFKitBookParser.swift",
+      "sha256": "ab4c4dd60c7702920fbc66546d712b47929b670de16e9b506eae190d121aa898",
+      "bytes": 2762,
+      "imports_swiftui": false,
+      "asana_area": "UI-SHELL-01 / UI-READER-01",
+      "vreader_adapter": "BookImporter; EPUBParser; PDFViewBridge; existing cover extraction",
+      "source_disposition": "Existing owner retained",
+      "decision": "Keep VReader format coverage, fingerprints, DRM/permissions and source files. A presentation port does not replace parsers.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/ReadrApp.swift",
+      "sha256": "ba5e8cc48e548917a356a6f172584d655ec2c14f0e89ea537ace1e11cded5aa0",
+      "bytes": 4334,
+      "imports_swiftui": true,
+      "asana_area": "UI-SHELL-01",
+      "vreader_adapter": "VReaderApp; LibraryView; stable detail NavigationStack",
+      "source_disposition": "Adapted native shell",
+      "decision": "Keep com.vreader.app, SchemaV10, existing import/deep-link and scene lifecycles.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Settings/FeedbackView.swift",
+      "sha256": "722cfd166aed41aacd155e10aded53098d0952b8e02b0d1301bf7bddda540f9d",
+      "bytes": 12929,
+      "imports_swiftui": true,
+      "asana_area": "UI-SETTINGS-01",
+      "vreader_adapter": "DiagnosticsLogView; DiagnosticsRedactor; ShareSheet",
+      "source_disposition": "Intentional host difference",
+      "decision": "Use VReader diagnostics and explicit user export. Do not copy the Readr beta URL or publish reports to its tracker.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Settings/OpenRouterModelPickerView.swift",
+      "sha256": "ae0afdcd53eb5bd1ce9da65e52bb69f2e56467374d528dde36dff942839c88f5",
+      "bytes": 8281,
+      "imports_swiftui": true,
+      "asana_area": "UI-SETTINGS-01",
+      "vreader_adapter": "AIProviderEditSheet+Sections; AIProviderPicker",
+      "source_disposition": "Intentional host difference",
+      "decision": "VReader retains provider-neutral custom model entry and its supported provider contracts. Upstream OpenRouter catalog fetching is not claimed as implemented.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Settings/ProviderSettingsView.swift",
+      "sha256": "57c6483c4895d78957a07de20fa37ac043be3af462412fcb49e01150e8f02816",
+      "bytes": 37587,
+      "imports_swiftui": true,
+      "asana_area": "UI-SETTINGS-01",
+      "vreader_adapter": "SettingsView; AIProviderListView; AIProviderEditSheet; ReadrSettingsCard",
+      "source_disposition": "Adapted component",
+      "decision": "Single native stack, compact forms; retain draft/test/save/activate/delete, readiness, errors and all original destinations.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Settings/SettingsModel.swift",
+      "sha256": "bc3c363e321f5b9e1699417979e6274ce8ab3310ae178e99826b1b56b6c14b3a",
+      "bytes": 18721,
+      "imports_swiftui": false,
+      "asana_area": "UI-SETTINGS-01",
+      "vreader_adapter": "ReaderSettingsStore; ProviderProfileStore; KeychainService",
+      "source_disposition": "Existing owner retained",
+      "decision": "No credential migration, preference reset or replacement settings database.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Speech/AVSpeechEngine.swift",
+      "sha256": "42d99a95ef8413fea42bcac0b87906c13a151da910b50356dbdc68155f6237cb",
+      "bytes": 10532,
+      "imports_swiftui": false,
+      "asana_area": "UI-LISTEN-01",
+      "vreader_adapter": "TTSService; ReadrNarrationController; ReadrMediaPlayerAdapter; NARRATION_RUNTIME_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Existing System/HTTP owner extended",
+      "decision": "Readr speech contracts are mapped; Kokoro is not installed or silently selected. Keep explicit voice/rate capabilities, audio ownership and source provenance.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Speech/KokoroSpeechEngine.swift",
+      "sha256": "e8c432d7a014f268c79e3bb672645f342439998d9b7ebe8c8a681db05e34105e",
+      "bytes": 10752,
+      "imports_swiftui": false,
+      "asana_area": "UI-LISTEN-01",
+      "vreader_adapter": "TTSService; ReadrNarrationController; ReadrMediaPlayerAdapter; NARRATION_RUNTIME_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Optional engine assessment",
+      "decision": "Readr speech contracts are mapped; Kokoro is not installed or silently selected. Keep explicit voice/rate capabilities, audio ownership and source provenance.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Speech/MLXKokoroSpeechEngine.swift",
+      "sha256": "db91eb4c9cf2d8799ae59e0088960d60746d6fb2d6a9f1eace8af477a3d52839",
+      "bytes": 71625,
+      "imports_swiftui": false,
+      "asana_area": "UI-LISTEN-01",
+      "vreader_adapter": "TTSService; ReadrNarrationController; ReadrMediaPlayerAdapter; NARRATION_RUNTIME_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Optional engine assessment",
+      "decision": "Readr speech contracts are mapped; Kokoro is not installed or silently selected. Keep explicit voice/rate capabilities, audio ownership and source provenance.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Speech/NarrationAudioSession.swift",
+      "sha256": "dcb6a4328d735ac54e9f492c95114e50008ed7883ef545ac385429bf1c9ff184",
+      "bytes": 3509,
+      "imports_swiftui": false,
+      "asana_area": "UI-LISTEN-01",
+      "vreader_adapter": "TTSService; ReadrNarrationController; ReadrMediaPlayerAdapter; NARRATION_RUNTIME_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Existing System/HTTP owner extended",
+      "decision": "Readr speech contracts are mapped; Kokoro is not installed or silently selected. Keep explicit voice/rate capabilities, audio ownership and source provenance.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Speech/NarrationModel.swift",
+      "sha256": "4b2d125dd433ff64a415d6ddb80e376fea9a07b1ba7b7370690860a229a3f1b9",
+      "bytes": 31355,
+      "imports_swiftui": false,
+      "asana_area": "UI-LISTEN-01",
+      "vreader_adapter": "TTSService; ReadrNarrationController; ReadrMediaPlayerAdapter; NARRATION_RUNTIME_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Existing System/HTTP owner extended",
+      "decision": "Readr speech contracts are mapped; Kokoro is not installed or silently selected. Keep explicit voice/rate capabilities, audio ownership and source provenance.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Speech/ReadrVoiceAudioCache.swift",
+      "sha256": "7f61c8fa80f0b35c18479357bfc0253942f247d8b40ebb99b6cdd6ec731adf18",
+      "bytes": 13335,
+      "imports_swiftui": false,
+      "asana_area": "UI-LISTEN-01",
+      "vreader_adapter": "TTSService; ReadrNarrationController; ReadrMediaPlayerAdapter; NARRATION_RUNTIME_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Optional engine assessment",
+      "decision": "Readr speech contracts are mapped; Kokoro is not installed or silently selected. Keep explicit voice/rate capabilities, audio ownership and source provenance.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Speech/ReadrVoiceEngine.swift",
+      "sha256": "be7eb67434ad80d7a0da3c1214a46e7c9f15ddcd87b89cf2a4fa70c825063575",
+      "bytes": 1703,
+      "imports_swiftui": false,
+      "asana_area": "UI-LISTEN-01",
+      "vreader_adapter": "TTSService; ReadrNarrationController; ReadrMediaPlayerAdapter; NARRATION_RUNTIME_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Optional engine assessment",
+      "decision": "Readr speech contracts are mapped; Kokoro is not installed or silently selected. Keep explicit voice/rate capabilities, audio ownership and source provenance.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Speech/RoutingSpeechEngine.swift",
+      "sha256": "533d4d9f5c0bfa231f878ec2d297f24f4cca8ca73b7cf67484bfd83d6ce8cc79",
+      "bytes": 11856,
+      "imports_swiftui": false,
+      "asana_area": "UI-LISTEN-01",
+      "vreader_adapter": "TTSService; ReadrNarrationController; ReadrMediaPlayerAdapter; NARRATION_RUNTIME_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Existing System/HTTP owner extended",
+      "decision": "Readr speech contracts are mapped; Kokoro is not installed or silently selected. Keep explicit voice/rate capabilities, audio ownership and source provenance.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Speech/SentenceAudioPlayer.swift",
+      "sha256": "44ac84a26144a9e6f5cb33ff895f0059fa886ccc3d4f03d7d2e458a5eac3c5c5",
+      "bytes": 9744,
+      "imports_swiftui": false,
+      "asana_area": "UI-LISTEN-01",
+      "vreader_adapter": "TTSService; ReadrNarrationController; ReadrMediaPlayerAdapter; NARRATION_RUNTIME_ASSESSMENT_2026-11-30.md",
+      "source_disposition": "Existing System/HTTP owner extended",
+      "decision": "Readr speech contracts are mapped; Kokoro is not installed or silently selected. Keep explicit voice/rate capabilities, audio ownership and source provenance.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Testing/UITestStubProvider.swift",
+      "sha256": "dc48f453f9a25377e2ab7416efbf562dee4cff5622a065555bf7af48d7ecb079",
+      "bytes": 3610,
+      "imports_swiftui": false,
+      "asana_area": "UI-QA-01",
+      "vreader_adapter": "Existing DEBUG fixtures; XCUITestMockSpeechSynthesizer; native tests",
+      "source_disposition": "Test-only reference",
+      "decision": "Reference mocks are not production functionality or evidence of real provider/audio success; release excludes test activation.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Testing/UITestStubSpeechEngine.swift",
+      "sha256": "168f978309d0eeaa84e7b1d5460f2821414aee0e768206271897008f00431624",
+      "bytes": 2780,
+      "imports_swiftui": false,
+      "asana_area": "UI-QA-01",
+      "vreader_adapter": "Existing DEBUG fixtures; XCUITestMockSpeechSynthesizer; native tests",
+      "source_disposition": "Test-only reference",
+      "decision": "Reference mocks are not production functionality or evidence of real provider/audio success; release excludes test activation.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/BookCoverView.swift",
+      "sha256": "ab6c36103b1ff2aa3374f7f7c8d444b65ae09938d46be24e32660deff6274791",
+      "bytes": 6838,
+      "imports_swiftui": true,
+      "asana_area": "UI-SHELL-01",
+      "vreader_adapter": "BookCoverArtView; ReadrCoverPlaceholder",
+      "source_disposition": "Adapted component",
+      "decision": "Plain jackets and actual cover art, unchanged custom-cover and identity contracts.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/LayoutPaginator.swift",
+      "sha256": "ae8b39c3ab9085f041b0eb67d7493d5fd55cce8265eece777558571b10a148f7",
+      "bytes": 15017,
+      "imports_swiftui": true,
+      "asana_area": "UI-READING-02",
+      "vreader_adapter": "NativeTextPaginator; NativeTextPageNavigator; Readium navigator",
+      "source_disposition": "Existing renderer adapted",
+      "decision": "Keep TextKit 1 and Readium ownership; matching layout metrics and exact UTF16 ranges, no hidden second reader.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Library/HomeView.swift",
+      "sha256": "09ef065e0d3d50b041df89d2b56a7706896429c34590ca005657f083f8139727",
+      "bytes": 16896,
+      "imports_swiftui": true,
+      "asana_area": "UI-SHELL-01",
+      "vreader_adapter": "LibraryView+Home; ReadrBookCaption",
+      "source_disposition": "Adapted component",
+      "decision": "Continue Reading / Recently Added over real records; stable library and catalog routes.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Library/LibraryGridView.swift",
+      "sha256": "ac71e4c5aadd1be633adc218eb2b2e0dc9b64d5526c05aaf56343f6178519399",
+      "bytes": 15266,
+      "imports_swiftui": true,
+      "asana_area": "UI-SHELL-01",
+      "vreader_adapter": "LibraryView+Body; BookCoverArtView",
+      "source_disposition": "Adapted component",
+      "decision": "Retain grid/list, sorting, context menu, swipe delete, collections, sources and custom covers.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Library/LibraryShellView.swift",
+      "sha256": "f36fb00e30e8aad3397940b73fe541a00f4bf35241d9dbbedb1a3065bb7d54e9",
+      "bytes": 16266,
+      "imports_swiftui": true,
+      "asana_area": "UI-SHELL-01",
+      "vreader_adapter": "LibraryView; ReadrLibrarySidebar",
+      "source_disposition": "Adapted component",
+      "decision": "Native split navigation with stable detail path and all VReader source extensions.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Library/LibrarySupport.swift",
+      "sha256": "0988b8e1c8c33134b458317589111b0f14d8941a290f6d77a0fb68ab88644b08",
+      "bytes": 10842,
+      "imports_swiftui": true,
+      "asana_area": "UI-SHELL-01",
+      "vreader_adapter": "LibraryNavBar; ReadrBookCaption; ReadrBookProgress",
+      "source_disposition": "Adapted component",
+      "decision": "Measured headings, import/settings controls, caption/progress; existing import and book-open callbacks.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Notes/AnnotationListView.swift",
+      "sha256": "8e29f77fc7d9b58e740ebb66b4af6c31b206fbb5e1d5d23398a60312ca45fc7d",
+      "bytes": 18078,
+      "imports_swiftui": true,
+      "asana_area": "UI-SEL-02 / UI-READER-01",
+      "vreader_adapter": "HighlightCardV3; StandaloneNoteCard; ReadrAnnotationCardFooter",
+      "source_disposition": "Adapted component",
+      "decision": "Quotation, note, metadata, explicit navigation and every existing edit/copy/export/delete action.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Notes/LibraryNotesView.swift",
+      "sha256": "46253cd0188505c233570bd9f45b00be1186634d606fe885b589f94a93e22af2",
+      "bytes": 8757,
+      "imports_swiftui": true,
+      "asana_area": "UI-SHELL-01 / UI-SEL-02",
+      "vreader_adapter": "ReadrLibraryNotesView; ReadrLibraryAnnotationEditor",
+      "source_disposition": "Adapted component",
+      "decision": "Actual annotated-book picker, existing stores, awaited library saves with retained error drafts.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Notes/NotesPanel.swift",
+      "sha256": "ff60f13011561389e2286f462f035c4297ad9c99506cc8cac4fac6b03bf4ff64",
+      "bytes": 6538,
+      "imports_swiftui": true,
+      "asana_area": "UI-READER-01",
+      "vreader_adapter": "ReaderContainerView+ReadrInspector; HighlightsSheet",
+      "source_disposition": "Adapted component",
+      "decision": "Preserve All/Highlights/Notes/Bookmarks filters and existing annotation export.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/PDF/PDFKitContainerView.swift",
+      "sha256": "e5c56728514e69f7e35a9ddc093664ccae8bb6f686f8830b66a535b3d5e74d2a",
+      "bytes": 3814,
+      "imports_swiftui": true,
+      "asana_area": "UI-PDF-01 / UI-PDF-02",
+      "vreader_adapter": "PDFViewBridge; ReadrPDFViewConnection; ReadrPDFThumbnailStrip",
+      "source_disposition": "Adapted native component",
+      "decision": "One live PDFView/PDFDocument; public horizontal 116pt PDFThumbnailView; preserve page, zoom, metrics and permissions.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/PDF/PDFOutlineList.swift",
+      "sha256": "728ccbe46f30f5a3076c6465dee7a3ffb949274d54fdc51b6f78dc9ffe4f52da",
+      "bytes": 4534,
+      "imports_swiftui": true,
+      "asana_area": "UI-PDF-04",
+      "vreader_adapter": "ReadrPDFContentsPanel; ReadrPDFOutlineList; ReadrPDFOutlineSnapshot",
+      "source_disposition": "Implementation under validation",
+      "decision": "Actual native outline destinations, grouping rows, hierarchy and original bookmark persistence/filters/retry.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/PDF/PDFReaderController.swift",
+      "sha256": "9c7c08b1be5f11d11e00479893505e33d6194c0ea909a0b8f7e465f8d092525c",
+      "bytes": 40508,
+      "imports_swiftui": true,
+      "asana_area": "UI-PDF-01 / UI-PDF-03 / UI-PDF-04 / UI-SEL-01",
+      "vreader_adapter": "PDFReaderViewModel; ReadrPDFNavigationResolver; ReadrPDFSelectionSnapshot",
+      "source_disposition": "Adapted source boundaries",
+      "decision": "Controller responsibilities are split over existing native owners. Exact page text+SHA and document identity protect navigation; no private UIKit menu replacement.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/PDF/PDFSearchView.swift",
+      "sha256": "eb294df0d3b35e8a0981304890027d816097a82cba7dc12266c8b3e4b4366d6d",
+      "bytes": 5000,
+      "imports_swiftui": true,
+      "asana_area": "UI-PDF-04",
+      "vreader_adapter": "SearchView; ReaderSearchCoordinator; ReadrPDFSearchIndexSession",
+      "source_disposition": "Implementation under validation",
+      "decision": "250ms PDF debounce, native 360x420 regular panel, current-query Return, cancellation, FTS pagination without upstream 200-result cap.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/PDF/ScannedPDFCopy.swift",
+      "sha256": "e67d8b2769378ae56276332a27991a2fd1c679668c1879983d1988d1d6f57f68",
+      "bytes": 2195,
+      "imports_swiftui": false,
+      "asana_area": "UI-PDF-03 / UI-SEL-01",
+      "vreader_adapter": "PDFOCRService; AI document consent and source provenance",
+      "source_disposition": "Intentional permission boundary",
+      "decision": "Keep blank/scanned page identities and explicit OCR consent. Do not invent source text, trigger OCR automatically or rewrite the original PDF.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/PDFReaderView.swift",
+      "sha256": "6a866d0b884c8eeafccbb237f54e2308e8233b9e5855d291f4ac741fc91c452e",
+      "bytes": 17597,
+      "imports_swiftui": true,
+      "asana_area": "UI-PDF-01 / UI-PDF-02 / UI-PDF-03",
+      "vreader_adapter": "PDFReaderContainerView; ReaderTopChrome; ReadrPDFPageIndicator; ReadrPDFDisplayControl",
+      "source_disposition": "Implementation under validation",
+      "decision": "Original pages and extracted reading view share one live native document and canonical PDF page locators; thumbnails/metrics remain optional.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/PagedChapterView.swift",
+      "sha256": "296bf4e213245faa74834d0da24b171b96e6acbefe08a71f5739faa96aee4944",
+      "bytes": 40029,
+      "imports_swiftui": true,
+      "asana_area": "UI-READING-02",
+      "vreader_adapter": "NativeTextPagedView; ReadrPageSpread; ReadiumEPUBHost",
+      "source_disposition": "Adapted native component",
+      "decision": "Real narrow/wide spread, source anchor and RTL order; one UITextView selection per column, no claimed cross-gutter drag.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/PaginationCache.swift",
+      "sha256": "183440309bc16fb84e41b77afa6c985c40cfe1d4285bc40572449249a4005345",
+      "bytes": 2733,
+      "imports_swiftui": false,
+      "asana_area": "UI-READING-02",
+      "vreader_adapter": "Existing native paginator/session cache owners",
+      "source_disposition": "Existing owner retained",
+      "decision": "No Readr pagination database is imported and no VReader saved position/schema is replaced.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Reader/AnnotationMenuView.swift",
+      "sha256": "c804d1c6a5a1ab68859d9d75292ec56d6dd1e76285ce16dad43259cb26fe4b45",
+      "bytes": 5965,
+      "imports_swiftui": true,
+      "asana_area": "UI-SEL-01 / UI-SEL-02",
+      "vreader_adapter": "ReadrAnnotationMenu; SelectionPopoverPresenter; HighlightActionCardView",
+      "source_disposition": "Adapted component",
+      "decision": "Compact create/edit menu, 19pt color dots inside44pt targets, Note/Ask/Listen/Copy, overflow Translate/Define/metadata; preserve token/anchor/draft semantics.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Reader/AppearancePopover.swift",
+      "sha256": "5264ffe767d09d3445822a1bff0ff1f97bf629c42cb72a8a963b0c13551460c5",
+      "bytes": 15460,
+      "imports_swiftui": true,
+      "asana_area": "UI-READER-01 / UI-PDF-03 / UI-READING-02 / UI-LISTEN-01",
+      "vreader_adapter": "ReaderSettingsPanel; ReadrAppearanceControls; ReadrPDFDisplayControl; ReadrNarrationVoicePicker",
+      "source_disposition": "Adapted component",
+      "decision": "Native Aa anchor, type/theme/layout/voice/PDF sections; five themes and all VReader advanced/per-book controls remain.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Reader/ContentsPopover.swift",
+      "sha256": "dc82926433b539a9e057605af8486c94f88d7f36f21e9b390142e33a06c716c5",
+      "bytes": 5618,
+      "imports_swiftui": true,
+      "asana_area": "UI-READER-01 / UI-PDF-04",
+      "vreader_adapter": "ReadrContentsPanelPresentation; TOCSheet; ReadrPDFContentsPanel",
+      "source_disposition": "Adapted component",
+      "decision": "Native Contents anchor, existing count/filter/current-entry/bookmark behavior, actual completion-based Search handoff.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Reader/ListenBar.swift",
+      "sha256": "2888d47110ce4629cd6ee1b7094b2438745f1f64cac92bafe6a3fa9f9333d697",
+      "bytes": 17872,
+      "imports_swiftui": true,
+      "asana_area": "UI-LISTEN-01",
+      "vreader_adapter": "TTSControlBar; ReadrListenBarMenus; ReaderContainerView+Narration",
+      "source_disposition": "Implementation under validation",
+      "decision": "Real sentence/transport/speed/sleep/voice presentation and source-aware follow over existing System/HTTP engines; physical audio/energy not accepted yet.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Reader/MacPopover.swift",
+      "sha256": "c57a5672a2fb58b0426e390057047c554097773ccba54ce78ebc0c916fcba9e0",
+      "bytes": 3019,
+      "imports_swiftui": true,
+      "asana_area": "UI-READER-01",
+      "vreader_adapter": "SwiftUI native popover/sheet presenters",
+      "source_disposition": "Different by platform",
+      "decision": "Upstream NSView/NSPopover wrapper is macOS-only. iOS uses the public native popover and compact sheet adaptation.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Reader/NoteEditor.swift",
+      "sha256": "61e007b811992a3cbc36633f8499ceaa365238e8f596ba3182290298d0c00b58",
+      "bytes": 4278,
+      "imports_swiftui": true,
+      "asana_area": "UI-SEL-02 / UI-READER-01",
+      "vreader_adapter": "ReadrNoteEditorSurface; AddNoteSheet; AnnotationEditSheet",
+      "source_disposition": "Implementation under validation",
+      "decision": "Compact NOTE card, muted quote rule, paper editor, Cancel/Save; preserve six IDs, callback ordering, blank guard and async error drafts.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Reader/PopGestureDisabler.swift",
+      "sha256": "c103df861a98deb0b05fcdc29980d5b7167f328b4a6b60a8c9bc02e007d8afb4",
+      "bytes": 1763,
+      "imports_swiftui": true,
+      "asana_area": "UI-SHELL-01 / UI-READING-02",
+      "vreader_adapter": "Existing native detail navigation and per-engine gestures",
+      "source_disposition": "Intentional interaction difference",
+      "decision": "Do not globally disable an existing VReader navigation gesture to imitate Readr. Verify page gestures and explicit Back on the actual native host.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/Reader/ReaderSearchPopover.swift",
+      "sha256": "0977820a6934e2deb8101613e14566a0a79664f533c5f40313aff997a0aecad9",
+      "bytes": 5668,
+      "imports_swiftui": true,
+      "asana_area": "UI-READER-01",
+      "vreader_adapter": "ReadrSearchPanelPresentation; SearchView; SearchBar; SearchResultRow",
+      "source_disposition": "Adapted component",
+      "decision": "Existing FTS/retrieval owners, flat result rows and native toolbar anchoring; preserve non-PDF debounce and pagination.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/ReaderView.swift",
+      "sha256": "81142e2e2b1c8265cd0e43b53f31da4c201e6a992537e349786c4f0660c00b5f",
+      "bytes": 109419,
+      "imports_swiftui": true,
+      "asana_area": "UI-READER-01 / UI-READING-02",
+      "vreader_adapter": "ReaderContainerView; ReaderTopChrome; ReaderBottomChrome; ReadrInspector",
+      "source_disposition": "Adapted component",
+      "decision": "Keep engine dispatch, annotation/AI coordinators, metrics, bilingual/OCR and stable reader lifetime; native groups adapt to actual detail width.",
+      "native_acceptance": "pending exact final candidate evidence"
+    },
+    {
+      "path": "App/Views/SelectableTextView.swift",
+      "sha256": "dda4e74f721ecbe12d8423c32d8287a8bc624978e85fbabafac340309b6bd7ef",
+      "bytes": 70057,
+      "imports_swiftui": true,
+      "asana_area": "UI-SEL-01 / UI-READING-02",
+      "vreader_adapter": "TXTTextViewBridge; TXTChunkedReaderBridge; NativeTextPagedView; Readium/Foliate adapters",
+      "source_disposition": "Adapted source boundaries",
+      "decision": "Exact source selection through public text/PDF/DOM/CFI adapters; source token cancellation and shared presentation, no private selection-handle manipulation.",
+      "native_acceptance": "pending exact final candidate evidence"
+    }
+  ],
+  "readrkit": {
+    "source_commit": "acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef",
+    "file_count": 78,
+    "ui_import_file_count": 0,
+    "ui_declaration_file_count": 0,
+    "files": [
+      {
+        "path": "Sources/ReadrKit/Article/ArticleComposer.swift",
+        "sha256": "821d6b1cd2a740cb848140eb9b70f357b76e14c1aa8e74d7e9cc056a1cf009f4",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Ask/AnswerMarkdown.swift",
+        "sha256": "e06753472ac45d4e91197a6fa95008262214827d6afdf6866b105a4e4fa0eb74",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Ask/AskService.swift",
+        "sha256": "51fb33c4e21e659a3c4fa322aaaeb94dac600078806a7d721f354a48338687e7",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Ask/Conversation.swift",
+        "sha256": "a6abb1da58940c483843855d3034f0a96e4a43861f13369ed78629695324b9f4",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Auth/InMemoryCredentialStore.swift",
+        "sha256": "298e69ae18919f53291378300c45e400cffd980cdc422caea9193e1dd9b2d77c",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Auth/KeychainCredentialStore.swift",
+        "sha256": "81f739300cac936cc0908e5e0fa33c22a8db23ec2976d75345bed2b2aacfa56c",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Auth/OAuthClient.swift",
+        "sha256": "9aace12e110ef9a70502a1e6e7afc3d4c78c22ad95a3e224685b07d2be5cb91c",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Auth/PKCE.swift",
+        "sha256": "0c26cb74dd0e8d782a7b8fd58d209c14ddd8db8fa774920786793591063181be",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Concurrency/RaceAgainstDeadline.swift",
+        "sha256": "bf5253252e0fcaeb376d7b516b86cb8bcfb71e99ea4a2df223838b576b4bbde5",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Context/ContextStrategy.swift",
+        "sha256": "cb7cb5fcc2580bd6af132d6acdebc10bc9a6061ebeb2641c3a289c4fb1b7b9f4",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Context/ReadingFrontier.swift",
+        "sha256": "8454fb8db46b7388a6de1de0820ae1d3477a9ab39183b3b713f3ba578718dcea",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Context/ReadingLengthTable.swift",
+        "sha256": "42fc72698b330bfb71c07ae0b0ad9f6dcfd531847573ca45e3bf95a872c04d2c",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Context/ReadingPositionSummary.swift",
+        "sha256": "77643c3eaabe35dd531842ac6a03200f494896ca1ee90e1e96ba586a6e354d25",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Context/RetrievalPromptTrimmer.swift",
+        "sha256": "6af3691ac4a49c917032918b160ea8df4c4c942b0a16b01b1d707de8a806c32c",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Context/WelcomeBack.swift",
+        "sha256": "d1952496d10317bc3e80e0b02d4219299e8af3604a7224a56ef5d01babe5c75e",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Diagnostics/BugReport.swift",
+        "sha256": "8b67b300c4efd00be53061eb025af50cbd1bb0f098a85acfcd47014241f55164",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Diagnostics/DiagnosticsFileSink.swift",
+        "sha256": "a50e169259faf4eb0061e193b7dd4249b568673353cc5ed6358f2075f62de9d6",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Diagnostics/DiagnosticsLog.swift",
+        "sha256": "bc53987d697b0bb229cbf0bef2df70bdbce41908b79ea584e1686ea312fea6eb",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Diagnostics/ErrorPresentation.swift",
+        "sha256": "5b0968067d214c44850e1c3729345463c88e7715db12fa3d3a44fb9d955de741",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Highlights/AnnotationMarkdownExporter.swift",
+        "sha256": "8e1902e094e08a8add5f1b2f28fc44424e4971906147a14c8cc0bc705cdbcb65",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Highlights/HighlightService.swift",
+        "sha256": "41502bb9ea6a5007351c26226d3391b4008ec6194b2fc5bc5e0608d41d90d381",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/Auth.swift",
+        "sha256": "8c2c0e53012da4307d14831ef16d1970407d4264c3f66925373b217a82045a52",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/DefaultProviderFactory.swift",
+        "sha256": "3171560a7650db624472ccec0bcd4c895850ecb04f172c1dea34cfbab87c9202",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/KeychainReadCache.swift",
+        "sha256": "0b39c8159ac7352dc0f567847d04b90236f7137c72355934ff8f572492fb7d70",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/LLMProvider.swift",
+        "sha256": "cec21f71458ee992c0e19bfa39fb644a9b1f91cdafdc680654b6aacbdaef36f7",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/ModelDisplayName.swift",
+        "sha256": "e1c7df16ae2030703bbd21662520163986954f449b1117eff770a2d76249402c",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/OnDevice/SmallModelPrompt.swift",
+        "sha256": "fbdf61e83c85cce678f84c40bfc0587dcf8d413a2b0fbeb5700b64be15a381a4",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/OnDevice/SnapshotAnswerStream.swift",
+        "sha256": "2f47b50411aa901bb108da13856c576518a59bfe2d5bb3ce4e7955ff50bd6d98",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/OpenRouterModelCatalog.swift",
+        "sha256": "f2307d1fd73eefaf7139442ee31a5144dfabbddaa2e62b20aaa89097716ead6a",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/ProviderCatalog.swift",
+        "sha256": "9938df265e15fd6ea87705715c180eb4fd317082cb87abb85f940b33521e9daa",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/ProviderManager.swift",
+        "sha256": "034cd22f7e25348f8ee45fb5c021a9549d8b60d9c4208fdf76f77468ad414a02",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/ProviderVendor.swift",
+        "sha256": "0fab9757f9ae1eba9557d510e90d21a029bc3d9742c77a1caebffdc60868c3e5",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/Providers/AnthropicProvider.swift",
+        "sha256": "65a7accb0210b3eda5788a2842e030cde92588e31378510f3f49efe796a9ef0e",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/Providers/ChatGPTSubscriptionProvider.swift",
+        "sha256": "2a2003f136a39c6c8034934bc352f1f2048f30b594fa12fcc6e3b07a9d04aebf",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/Providers/LocalLLMProvider.swift",
+        "sha256": "1032c2212b0999cbc2c9e39fd12acc39a2c1cb2b83bfc4f846f4e6dfdb5abe5b",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/Providers/OpenAIProvider.swift",
+        "sha256": "c3fcdd21cb39e19c28d59d944306c258cec0cf3fd0da0535dbb6e33ca6a56a86",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/RepetitionGuard.swift",
+        "sha256": "71edb18e90b8670ece3187c6863df2329c7954f34e9800881522f3f6c006f4f3",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/SSEParser.swift",
+        "sha256": "613f67280901d26ae2f486c6a0bb1528f9c590c7387f31fcaec655d276f3e8aa",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/LLM/TokenCounter.swift",
+        "sha256": "0f0efdd25611277c1ace1d9a3237b9b06fbce6e4193957383566155d5a836ee2",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Library/FileLibraryStore.swift",
+        "sha256": "b4b75a1a8801c4af773f39272107d55c6af7ffdd4b3136ac725cbdd5b483bcb1",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Library/LibraryStore.swift",
+        "sha256": "ab0969adb42712dfe8c1474d74a9f5438c3980f789112b7a7d8ab329d0ccaed6",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Library/SampleBookSeeder.swift",
+        "sha256": "3d974d2796f545d8d2a712e9f2ac2061605c0f6e014d586c20218b68f2327f45",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Models/Annotations.swift",
+        "sha256": "df5c51f4a1fcf2caaba9388531c969e9aa2ec4ba84787fff7a56fdfccb22ff2a",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Models/Book.swift",
+        "sha256": "f402a052687f7dab314977d09381c3ab7a936dd9d46e02e328883938ea34b4a4",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Networking/HTTPClient.swift",
+        "sha256": "75ae9234c49bdbc1c9b961c0b7634216152daf2016f91bc70712e61268c84117",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Networking/LineSplitter.swift",
+        "sha256": "81ac7075349e21111c7655000d8eb2f16638c949a2ed2751d2a011c98dfa81d6",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Networking/StreamingLineDelegate.swift",
+        "sha256": "e1b04c3a5ab6696f95c884ad29473170b57da18e2371055559f64d834b90c9be",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Networking/StreamingSession.swift",
+        "sha256": "69f6f3291e6a85aaa27d59c6cbe795a5b365c7380cf7013de9ce20f2d2820fe9",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Privacy/Telemetry.swift",
+        "sha256": "28ffaf30473f46089b73e579b8c4d20b8d89071a8b33beeff052d7318c2a8a5d",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/RAG/Chunker.swift",
+        "sha256": "7640dc8dbd352e981f9acecafc5280d4161c7648223f5b346ecf4d93bf3fab13",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/RAG/HybridRAGIndex.swift",
+        "sha256": "28bf97beb1bb832e91be3937b61b082749cc2c1bc8d9fea83bb36ca0061c6ba9",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/RAG/LocalEmbeddingProvider.swift",
+        "sha256": "84ae4f73f36fa8c316602520a5a95cf11f63e88ed47e7c50793038449394abbd",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/RAG/RAGIndex.swift",
+        "sha256": "2b6991cf1db5935d6c81431aaef240dd02648af5e8e6597782ea55707ca4def1",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/BookParser.swift",
+        "sha256": "e93d80a7c607be5efb5b3b30cd33be230482275ca75e50a327cb4bc14f375e20",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/BookParserRegistry.swift",
+        "sha256": "3f24ea61d4a4fd5fd90bcc0be10e205fccbf117a03a9c9d1ee4b9a687572faa3",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/BookSearcher.swift",
+        "sha256": "76297a358d73566a53f5bb76d6dd6a410564a6ecd682b3cad2222f9d7cef3f48",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/EPUB/CSSStyleResolver.swift",
+        "sha256": "ed192c992ce878f08043cdb25d7e31781388bd398a0dd7e05676f4e87d15dc64",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/EPUB/EPUBBookParser.swift",
+        "sha256": "b81d23fbbd0ab3e9b34662c8cd0f576fef27174229ed4996a4a7ae2ac976af0b",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/EPUB/EPUBContainer.swift",
+        "sha256": "647ad392ef7ae90b3de6c69c8d54e20524ab264352c042548850627636537731",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/EPUB/XHTMLTextExtractor.swift",
+        "sha256": "95b01855199ea9ca868426be414e18977159fdfe988830cf88f3edc3d847a043",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/PDFPageChapters.swift",
+        "sha256": "38b3b14f7d13fdf9eb5ef3e6d96c38a4f9e609690cbf8c21f3c6b3abfa776153",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/Paginator.swift",
+        "sha256": "b1f3ed74637e080e65afe33477bdc390c6c6d18e19af0b9d52175f39a36e98b9",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/PlainTextBookParser.swift",
+        "sha256": "7454244f23222764d6c6d1ddebc763b0bfd7c2564304f2c71bf3531494ae3027",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Reader/ReadingTimeEstimator.swift",
+        "sha256": "7134553add64331dc54a6b81ee7b9629cba58da11f75f1318ef8c49918e033bd",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/ClauseSplitter.swift",
+        "sha256": "b525adb559bfa2aa5dd9338494387fc2b425a90cd583ecac0140338cf22dbe46",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/NarrationController.swift",
+        "sha256": "647550a6ca67654f36ff64f729cbd7aba0eda2d25f8a2e83000816cfa4ead817",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/NarrationEnginePolicy.swift",
+        "sha256": "cc1694c3da454f2e13d846888785ad61651ba1c8483d12df7de337ed924979d2",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/NeuralVoiceAvailability.swift",
+        "sha256": "551d852004faa5ffd167a0e2a48b72799c947d0d13f28b717119aef872c04ed1",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/PCMWAVEncoder.swift",
+        "sha256": "18ed4fecb8b3f9034a69ce8ce12fe432fbb69a625bf51d2ecd91fce1281beb56",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/ReadrVoiceReadiness.swift",
+        "sha256": "8d11f4b8371e157ad1bacd92d9f6d0c8a3b776d736861f515e14d94ab493b199",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/SleepTimer.swift",
+        "sha256": "1a30c154c64137aef96ff60e5adf13cc4c67606a5f4508d1f0fafea90a796534",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/SpeechEngine.swift",
+        "sha256": "ca98ca45d32f58cbe5859ec3542fe7abe113279a8bd0ebe5d28d3e7144bf9a5b",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/SpeechPlaylist.swift",
+        "sha256": "8df8636055641250650185eb9b1d34d2d08ef73e72c37eed78f8097a837d4faa",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/SpeechPrefetchWindow.swift",
+        "sha256": "48b86acffa9c791296f97932374421f1f2570bd260778a4aefbf6645a439c630",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/SpeechSegment.swift",
+        "sha256": "0e80fa5930049d341f7a66b9d2a5619cbdf75ceef79103f3aa2a5366fdf57330",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/SpeechSegmenter.swift",
+        "sha256": "9f626e0258386c717015c51fd2112d346a3d145ba5bf38e155e2bbcff9d24124",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/SpeechSettings.swift",
+        "sha256": "655ffd36488ade7bb237170c30ebddf69340a5d298ff62946c56268614b04abe",
+        "ui_imports": [],
+        "ui_declarations": []
+      },
+      {
+        "path": "Sources/ReadrKit/Speech/SpeechVoice.swift",
+        "sha256": "f06f245c433da0056458658dc6f23330eea36bb237ee7c9a0e9210c8a28c5569",
+        "ui_imports": [],
+        "ui_declarations": []
+      }
+    ]
+  },
+  "acceptance": "Source inventory and ownership map only; no final runtime pass inferred."
+}

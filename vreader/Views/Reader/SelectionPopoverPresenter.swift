@@ -56,6 +56,13 @@ import SwiftUI
 struct SelectionPopoverRequestPayload: Equatable, Sendable {
     let selection: TextSelectionInfo
     let requestToken: UUID?
+    let readerToken: UUID?
+
+    init(selection: TextSelectionInfo, requestToken: UUID?, readerToken: UUID? = nil) {
+        self.selection = selection
+        self.requestToken = requestToken
+        self.readerToken = readerToken
+    }
 }
 
 // MARK: - Request helper (wire format)
@@ -77,15 +84,18 @@ enum SelectionPopoverRequest {
     static func post(
         selection: TextSelectionInfo,
         on notificationCenter: NotificationCenter = .default,
-        requestToken: UUID? = nil
+        requestToken: UUID? = nil,
+        readerToken: UUID? = nil
     ) {
         let payload = SelectionPopoverRequestPayload(
             selection: selection,
-            requestToken: requestToken
+            requestToken: requestToken,
+            readerToken: readerToken
         )
         notificationCenter.post(
             name: .readerSelectionPopoverRequested,
-            object: payload
+            object: payload,
+            userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken)
         )
     }
 
@@ -108,7 +118,8 @@ enum SelectionPopoverRequest {
             return payload
         }
         if let selection = notification.object as? TextSelectionInfo {
-            return SelectionPopoverRequestPayload(selection: selection, requestToken: nil)
+            return SelectionPopoverRequestPayload(selection: selection, requestToken: nil,
+                readerToken: notification.userInfo?["readerToken"] as? UUID)
         }
         return nil
     }
@@ -197,6 +208,7 @@ enum SelectionPopoverOutsideTapPolicy {
 private struct SelectionPopoverPresenterModifier: ViewModifier {
     let theme: ReaderThemeV2
     let resetID: Int
+    let readerToken: UUID?
     /// Called when the sheet closes by any means (close button,
     /// drag-down, tap-outside, or after a dispatched action). WI-7c5b:
     /// the EPUB container uses this to `clear()` its
@@ -247,7 +259,8 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerSelectionPopoverRequested)
             ) { note in
-                guard let payload = SelectionPopoverRequest.payload(from: note) else {
+                guard let payload = SelectionPopoverRequest.payload(from: note),
+                      payload.readerToken == readerToken else {
                     return
                 }
                 pending = payload
@@ -267,6 +280,9 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
                 if SelectionPopoverRequest.shouldDismiss(note, pending: pending) { dismiss() }
             }
             .onChange(of: resetID) { _, _ in
+                if pending != nil { dismiss() }
+            }
+            .onChange(of: readerToken) { _, _ in
                 if pending != nil { dismiss() }
             }
             // Bug #317: present the designed FLOATING inset card — `left`/`right`
@@ -380,9 +396,11 @@ extension View {
     func selectionPopoverPresenter(
         theme: ReaderThemeV2,
         resetID: Int = 0,
+        readerToken: UUID? = nil,
         onDismiss: (() -> Void)? = nil
     ) -> some View {
-        modifier(SelectionPopoverPresenterModifier(theme: theme, resetID: resetID, onDismiss: onDismiss))
+        modifier(SelectionPopoverPresenterModifier(theme: theme, resetID: resetID,
+            readerToken: readerToken, onDismiss: onDismiss))
     }
 }
 

@@ -24,6 +24,7 @@ import SwiftUI
 /// SwiftUI's type-inference budget (WI-13's
 /// `ReaderOpenAITranslateObserver` precedent).
 struct ReaderReTranslateObserver<SheetBody: View>: ViewModifier {
+    let readerToken: UUID
     let isPresented: Binding<Bool>
     let sheetContent: () -> SheetBody
     let onTrigger: () -> Void
@@ -31,7 +32,8 @@ struct ReaderReTranslateObserver<SheetBody: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(
-                for: .readerMoreReTranslateChapter)) { _ in
+                for: .readerMoreReTranslateChapter)) { notification in
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return }
                 onTrigger()
             }
             .sheet(isPresented: isPresented, content: sheetContent)
@@ -193,15 +195,16 @@ extension ReaderContainerView {
 
         // Apply translations back to the chrome notification so the active
         // per-format container can re-render with the fresh segments.
-        vm.onTranslationApplied = { [bookKey = book.fingerprintKey] unit, segments in
+        vm.onTranslationApplied = { [bookKey = book.fingerprintKey,
+            readerToken = resolvedAICoordinator.session.readerToken] unit, segments in
             NotificationCenter.default.post(
                 name: .readerBilingualReTranslateApplied,
                 object: nil,
-                userInfo: [
+                userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken, merging: [
                     "fingerprintKey": bookKey,
                     "unit": unit,
                     "segments": segments
-                ])
+                ]))
         }
         reTranslateVM = vm
         return vm

@@ -94,11 +94,14 @@ struct TXTTextViewBridge: UIViewRepresentable {
     /// Origin of the configured source string in the native document domain.
     /// Nil means the producer cannot supply a verified document position.
     var sourceDocumentOffsetUTF16: Int? = nil
+    var readerToken: UUID? = nil
+    var allowsTextSelection: Bool = true
+    var onSelectionRequest: ((TextSelectionInfo, UUID) -> Void)? = nil
 
     func makeUIView(context: Context) -> UITextView {
         let textView = HighlightableTextView()
         textView.isEditable = false
-        textView.isSelectable = true
+        textView.isSelectable = allowsTextSelection
         // Bug #348: no system scroll indicator on the reading surface —
         // the bottom scrubber is the designed progress affordance.
         textView.showsVerticalScrollIndicator = false
@@ -150,6 +153,9 @@ struct TXTTextViewBridge: UIViewRepresentable {
         // first-creation; updateUIView keeps it in sync afterwards.
         context.coordinator.bilingualSegmentMap = bilingualSegmentMap
         context.coordinator.documentBaseOffsetUTF16 = sourceDocumentOffsetUTF16
+        context.coordinator.readerToken = readerToken
+        context.coordinator.updateSelectionPolicy(allowsTextSelection: allowsTextSelection,
+            onSelectionRequest: onSelectionRequest, in: textView)
         // Bug #239 — initialize the coordinator's layout snapshot so the
         // very first tap honors the current paged/scroll mode without
         // needing a SwiftUI update pass.
@@ -199,10 +205,12 @@ struct TXTTextViewBridge: UIViewRepresentable {
     func updateUIView(_ textView: UITextView, context: Context) {
         // Keep delegate reference in sync (SwiftUI may recreate the struct)
         context.coordinator.delegate = delegate
+        context.coordinator.updateSelectionPolicy(allowsTextSelection: allowsTextSelection,
+            onSelectionRequest: onSelectionRequest, in: textView)
         // Feature #56 WI-12b: sync the bilingual segment map so the
         // coordinator's selection-notification helpers route through it.
         context.coordinator.bilingualSegmentMap = bilingualSegmentMap
-        context.coordinator.updateDocumentSelectionOrigin(sourceDocumentOffsetUTF16, in: textView)
+        context.coordinator.updateDocumentSelectionOrigin(sourceDocumentOffsetUTF16, readerToken: readerToken, in: textView)
         // Bug #239 — keep the coordinator's layout snapshot current so a
         // user toggling Paged ↔ Scroll mid-session immediately changes the
         // tap-routing behavior on the next tap (without rebuilding the
@@ -375,6 +383,11 @@ struct TXTTextViewBridge: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ uiView: UITextView, coordinator: Coordinator) {
+        // A delayed restore on a removed text surface must not publish an old
+        // source offset into the replacement scrolling/paged presentation.
+        uiView.delegate = nil
+        coordinator.delegate = nil
+        coordinator.activeTextView = nil
         // Feature #74 WI-2 (Gate-4 Medium): cancel any pending/active locate bloom
         // (and its CADisplayLink) when the reader tears down, so nothing animates
         // against a detached view.
@@ -382,6 +395,7 @@ struct TXTTextViewBridge: UIViewRepresentable {
         // Bug #350 (Codex round 1, Medium): drop any pending fallback card
         // post + dedup state so nothing fires against a detached view.
         coordinator.selectionCardFallback.cancel()
+        coordinator.invalidateAdaptedSelection(deferred: true)
     }
 
     // MARK: - Static seams (testable)

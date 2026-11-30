@@ -41,6 +41,7 @@ import UIKit
 /// Extracted so the host view body stays small.
 struct FoliateHighlightTapHandlerModifier: ViewModifier {
     let fingerprintKey: String?
+    let readerToken: UUID?
     @Environment(\.modelContext) private var modelContext
 
     func body(content: Content) -> some View {
@@ -52,7 +53,8 @@ struct FoliateHighlightTapHandlerModifier: ViewModifier {
     }
 
     private func handle(_ notification: Notification) {
-        guard let info = notification.userInfo,
+        guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+              let info = notification.userInfo,
               let cfi = info["cfi"] as? String,
               let key = info["fingerprintKey"] as? String,
               key == fingerprintKey else { return }
@@ -69,7 +71,8 @@ struct FoliateHighlightTapHandlerModifier: ViewModifier {
                 // (no anchor needed). Rect-forwarding for an anchored-card
                 // popover is a deferred follow-up.
                 let event = ReaderHighlightTapEvent(highlightID: highlightID, sourceRect: .zero)
-                NotificationCenter.default.post(name: .readerHighlightTapped, object: event)
+                NotificationCenter.default.post(name: .readerHighlightTapped, object: event,
+                    userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken))
             } catch {
                 let log = Logger(subsystem: "com.vreader.app", category: "FoliateSpikeView")
                 log.error("annotation-tap resolver fetch failed: \(String(describing: error), privacy: .public)")
@@ -79,7 +82,7 @@ struct FoliateHighlightTapHandlerModifier: ViewModifier {
 }
 
 extension View {
-    func foliateHighlightTapHandler(fingerprintKey: String?) -> some View {
-        modifier(FoliateHighlightTapHandlerModifier(fingerprintKey: fingerprintKey))
+    func foliateHighlightTapHandler(fingerprintKey: String?, readerToken: UUID? = nil) -> some View {
+        modifier(FoliateHighlightTapHandlerModifier(fingerprintKey: fingerprintKey, readerToken: readerToken))
     }
 }

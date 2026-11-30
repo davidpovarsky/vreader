@@ -59,13 +59,7 @@ extension ReaderMorePopover {
             // closing. Legacy callers still post immediately, then close.
             // Feature #99: the book key rides every row post so keyed
             // observers (`.readerMoreTranslationSettings`) can filter.
-            let userInfo: [String: Any]? = bookFingerprintKey.map { key in
-                var info: [String: Any] = ["fingerprintKey": key]
-                if let bookTitle { info["bookTitle"] = bookTitle }
-                return info
-            }
-            let notification = Notification(
-                name: row.notification, object: nil, userInfo: userInfo)
+            let notification = self.notification(for: row)
             if let onSelectNotification {
                 onSelectNotification(notification)
             } else {
@@ -98,6 +92,16 @@ extension ReaderMorePopover {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(row.accessibilityIdentifier)
+    }
+
+    func notification(for row: ReaderMoreMenuRow) -> Notification {
+        let info: [AnyHashable: Any]? = bookFingerprintKey.map { key in
+            var values: [AnyHashable: Any] = ["fingerprintKey": key]
+            if let bookTitle { values["bookTitle"] = bookTitle }
+            return values
+        }
+        return Notification(name: row.notification, object: nil,
+            userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken, merging: info))
     }
 
     /// Whether the row renders with reduced opacity — design §2.3:

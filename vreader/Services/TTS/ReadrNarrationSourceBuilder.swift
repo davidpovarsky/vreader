@@ -167,6 +167,7 @@ enum ReadrNarrationSourceBuilder {
         let chapters = pdfChapters(spans: spans, toc: toc, fingerprint: provider.bookFingerprint, length: length)
         return .init(text: pieces.joined(separator: "\n\n"), fromOffset: 0, context: .init(bookKey: provider.bookFingerprint.canonicalKey,
             title: title, chapters: chapters, navigationSpans: spans,
+            positionNotice: "Reading from the beginning of PDF page \(current + 1)",
             initialLocator: .init(bookFingerprint: provider.bookFingerprint, page: current)))
     }
 

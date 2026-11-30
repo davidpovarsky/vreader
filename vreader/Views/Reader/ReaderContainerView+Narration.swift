@@ -7,9 +7,9 @@ extension ReaderContainerView {
     @MainActor
     func startTTS() {
         if narrationStart.isPreparing { narrationStart.cancel(); return }
-        if ttsService.state != .idle { ttsService.stop(); return }
+        if ttsService.state != .idle { narrationStart.cancel(); ttsService.stop(); return }
         let ai = resolvedAICoordinator
-        if resolvedBookFormat == .azw3 {
+        if resolvedFingerprintFormat == .azw3 {
             startFoliateNarration(ai: ai)
             return
         }
@@ -22,15 +22,25 @@ extension ReaderContainerView {
         narrationStart.start(service: ttsService, isCurrent: {
             readerPresentationIsMounted && AIDocumentProviderRegistry.shared.resolve(session: session)
                 .map { ObjectIdentifier($0) == identity } == true
-        }) {
+        }, session: session, provider: provider) {
             try await ReadrNarrationSourceBuilder.build(provider: provider, title: book.title, toc: tocEntries)
         }
     }
 
     @MainActor
     func speakNarrationSelection(_ selection: TextSelectionInfo) {
+        guard readerPresentationIsMounted else { return }
         narrationStart.cancel()
-        let plan = ReadrNarrationSourceBuilder.selection(selection, format: resolvedBookFormat,
+        let session = resolvedAICoordinator.documentSessionID
+        if let provider = AIDocumentProviderRegistry.shared.resolve(session: session) {
+            guard narrationStart.retainSource(session: session, provider: provider,
+                service: ttsService) else { return }
+        } else if resolvedFingerprintFormat != .azw3 {
+            ttsService.stop()
+            narrationStart.errorMessage = ReadrNarrationSourceError.documentUnavailable.localizedDescription
+            return
+        }
+        let plan = ReadrNarrationSourceBuilder.selection(selection, format: resolvedFingerprintFormat,
             bookKey: book.fingerprintKey, title: book.title)
         ttsService.startSpeaking(text: plan.text, fromOffset: plan.fromOffset, context: plan.context)
     }
@@ -39,7 +49,10 @@ extension ReaderContainerView {
     /// UTF16 mapping, so its real start is labelled and never drives a fake 0.
     @MainActor
     private func startFoliateNarration(ai: ReaderAICoordinator) {
-        narrationStart.start(service: ttsService, isCurrent: { readerPresentationIsMounted }) {
+        let session = ai.documentSessionID
+        let provider = AIDocumentProviderRegistry.shared.resolve(session: session)
+        narrationStart.start(service: ttsService, isCurrent: { readerPresentationIsMounted },
+            session: provider == nil ? nil : session, provider: provider) {
             let text: String
             if let cached = foliateNarrationText { text = cached }
             else {

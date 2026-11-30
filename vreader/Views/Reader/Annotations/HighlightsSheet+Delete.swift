@@ -120,7 +120,8 @@ extension HighlightsSheet {
         ) {
         case .requestHighlightEdit(let request):
             NotificationCenter.default.post(
-                name: .readerHighlightEditRequested, object: request
+                name: .readerHighlightEditRequested, object: request,
+                userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken)
             )
         case .openStandaloneNote:
             break // WI-3

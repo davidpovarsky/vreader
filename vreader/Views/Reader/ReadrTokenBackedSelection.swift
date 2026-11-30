@@ -13,11 +13,12 @@ extension SelectionPopoverRequest {
     /// highlight and note consumers must resolve the mandatory token to the
     /// native geometry/CFI captured by their own engine.
     static func postTokenBacked(
-        text: String, requestToken: UUID, on notificationCenter: NotificationCenter = .default
+        text: String, requestToken: UUID, on notificationCenter: NotificationCenter = .default,
+        readerToken: UUID? = nil
     ) {
         post(selection: TextSelectionInfo(selectedText: text,
             startUTF16: NSNotFound, endUTF16: NSNotFound),
-            on: notificationCenter, requestToken: requestToken)
+            on: notificationCenter, requestToken: requestToken, readerToken: readerToken)
     }
 
     /// Native selection invalidation only closes that selection's card. A

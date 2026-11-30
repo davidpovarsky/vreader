@@ -1,5 +1,11 @@
 # Readr component reconstruction — 29 November 2026
 
+The complete 30 November source inventory and living-master extension are in
+[`COMPONENT_CATALOG_2026-11-30.md`](COMPONENT_CATALOG_2026-11-30.md) and
+[`MASTER_EXECUTION_2026-11-30.md`](MASTER_EXECUTION_2026-11-30.md). This document
+preserves the original corrective checkpoint and its historical evidence;
+its candidate identifiers are not the current integrated build identity.
+
 **Status: IMPLEMENTATION IN PROGRESS. Runtime comparison pending.**
 
 This corrective work addresses the rejected layout/navigation interpretation.

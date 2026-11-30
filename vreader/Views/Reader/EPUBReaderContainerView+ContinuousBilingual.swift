@@ -299,13 +299,20 @@ struct EPUBBilingualSurfacesModifier: ViewModifier {
     /// Feature #99 WI-4 (Gate-4 r1 High): every dismissal path — incl.
     /// swipe-down — funnels through the host's mode-aware teardown.
     let onSheetDismiss: () -> Void
+    var readerToken: UUID? = nil
 
     func body(content: Content) -> some View {
         content
             .onChange(of: spineCount) { _, _ in ensureViewModel() }
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerMoreBilingual)
-            ) { _ in onMoreBilingualToggle() }
+            ) { notification in
+                let key = notification.userInfo?["fingerprintKey"] as? String
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+                      key == bookFingerprintKey || (readerToken == nil && key == nil)
+                else { return }
+                onMoreBilingualToggle()
+            }
             .onReceive(
                 NotificationCenter.default.publisher(
                     for: .readerBilingualSectionMaterialized)
@@ -347,7 +354,8 @@ struct EPUBBilingualSurfacesModifier: ViewModifier {
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerBilingualReTranslateApplied)
             ) { notification in
-                guard let info = notification.userInfo,
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+                      let info = notification.userInfo,
                       info["fingerprintKey"] as? String == bookFingerprintKey,
                       let unit = info["unit"] as? TranslationUnitID,
                       let segments = info["segments"] as? [String]

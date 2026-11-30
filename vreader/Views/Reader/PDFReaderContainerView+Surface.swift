@@ -41,17 +41,29 @@ extension PDFReaderContainerView {
                     // (PDFPageNavigator's observer turns the PDFKit page).
                     layout: settingsStore?.epubLayout,
                     viewConnection: pdfViewConnection,
-                    onSelectionSettled: handlePDFSelectionSettled
+                    onSelectionSettled: handlePDFSelectionSettled,
+                    reportsPageChanges: !usesPDFReadingView
                 )
                 .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
                 .accessibilityIdentifier("pdfReaderContent")
             }
             .accessibilityIdentifier("pdfReaderContainer")
-            // Feature #56 WI-13: PDF below-page bilingual translation panel.
-            // PDFKit's `autoScales = true` reflows the page rendering for
-            // the new available height automatically.
-            .safeAreaInset(edge: .bottom) {
-                bilingualPanelInset
+            .opacity(usesPDFReadingView ? 0 : 1)
+            .allowsHitTesting(!usesPDFReadingView)
+            .accessibilityHidden(usesPDFReadingView)
+
+            if usesPDFReadingView {
+                readingViewSurface
+            } else if let status = pdfReadingSession.status {
+                VStack {
+                    Text(status).readrSans(11, relativeTo: .caption)
+                        .foregroundStyle(ReadrPalette(theme: settingsStore?.theme ?? .paper).ink)
+                        .padding(12)
+                        .background(ReadrPalette(theme: settingsStore?.theme ?? .paper).elevated)
+                        .accessibilityIdentifier("pdfNavigationStatus")
+                    Spacer()
+                }
+                .allowsHitTesting(false)
             }
 
             // Overlays on top of the bridge — separate ZStack siblings so
@@ -72,11 +84,12 @@ extension PDFReaderContainerView {
             // Feature #60 WI-6b: shared bottom chrome (scrubber +
             // labels + toolbar). Hidden when TTS is active to avoid
             // overlap (bug #97).
-            if viewModel.isDocumentLoaded && isChromeVisible
+            if viewModel.isDocumentLoaded && isChromeVisible && !usesPDFReadingView
                 && (ttsService?.state ?? .idle) == .idle {
                 bottomOverlay
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bilingualPanelInset }
     }
 }
 #endif

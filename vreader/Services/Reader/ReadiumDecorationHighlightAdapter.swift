@@ -75,7 +75,7 @@ final class ReadiumDecorationHighlightAdapter: HighlightRenderer {
     /// Binds the adapter to the live navigator + the publication's spine hrefs
     /// and submits the current set. Called from the host's representable once
     /// the navigator is built (the publication is in scope there).
-    func attach(navigator: any DecorableNavigator, spineHrefs: [String]) {
+    func attach(navigator: any DecorableNavigator, spineHrefs: [String], readerToken: UUID? = nil) {
         self.navigator = navigator
         self.spineHrefs = spineHrefs
         rebuildAndApply()
@@ -92,7 +92,8 @@ final class ReadiumDecorationHighlightAdapter: HighlightRenderer {
                 forDecorationId: event.decoration.id, rect: event.rect, point: event.point
             ) else { return }
             NotificationCenter.default.post(
-                name: .readerHighlightTapped, object: tapEvent
+                name: .readerHighlightTapped, object: tapEvent,
+                userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken)
             )
         }
     }

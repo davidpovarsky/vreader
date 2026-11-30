@@ -13,6 +13,9 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
     private var pageRange = NSRange(location: 0, length: 0)
     private var map = BilingualDisplaySegmentMap.identity(sourceLength: 0)
     private(set) var documentBaseOffsetUTF16: Int?
+    private(set) var readerToken: UUID?
+    private var allowsTextSelection = true
+    private var onSelectionRequest: ((TextSelectionInfo, UUID) -> Void)?
 
     init(notificationCenter: NotificationCenter = .default) {
         self.notificationCenter = notificationCenter
@@ -20,17 +23,23 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
     }
 
     func configure(text: String, pageRange: NSRange, map: BilingualDisplaySegmentMap,
-                   documentBaseOffsetUTF16: Int? = nil) {
+                   documentBaseOffsetUTF16: Int? = nil, readerToken: UUID? = nil,
+                   allowsTextSelection: Bool = true,
+                   onSelectionRequest: ((TextSelectionInfo, UUID) -> Void)? = nil) {
         // A resize may replace the glyph slice, but must not dismiss another
         // column's newer selection. The token-scoped dismiss handles that.
         if self.pageRange != pageRange || fullText != text || self.map != map
-            || self.documentBaseOffsetUTF16 != documentBaseOffsetUTF16 {
+            || self.documentBaseOffsetUTF16 != documentBaseOffsetUTF16 || self.readerToken != readerToken
+            || self.allowsTextSelection != allowsTextSelection {
             invalidate(deferPresentationDismissal: true)
         }
         self.fullText = text
         self.pageRange = pageRange
         self.map = map
         self.documentBaseOffsetUTF16 = documentBaseOffsetUTF16
+        self.readerToken = readerToken
+        self.allowsTextSelection = allowsTextSelection
+        self.onSelectionRequest = onSelectionRequest
     }
 
     func invalidate(deferPresentationDismissal: Bool = false) {
@@ -51,7 +60,7 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
 
     func textView(_ textView: UITextView, editMenuForTextIn range: NSRange,
                   suggestedActions: [UIMenuElement]) -> UIMenu? {
-        if range.length > 0, fallback.shouldMenuPathPost(range: range) {
+        if allowsTextSelection, textView.isSelectable, range.length > 0, fallback.shouldMenuPathPost(range: range) {
             if postedRange != range { invalidate() }
             fallback.recordMenuPathPost(range: range)
             post(range: range)
@@ -60,7 +69,8 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) {
-        guard (textView as? HighlightableTextView)?.isReplacingText != true else { return }
+        guard allowsTextSelection, textView.isSelectable,
+              (textView as? HighlightableTextView)?.isReplacingText != true else { return }
         let range = textView.selectedRange
         if range.length == 0 { invalidate(); return }
         // A live nonempty A→B handle change revokes A immediately. Retain
@@ -74,7 +84,7 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
 
     /// Testable mapping uses the same real selection path as the delegate.
     func selectionInfo(for range: NSRange) -> TextSelectionInfo? {
-        guard range.location != NSNotFound, range.location >= 0, range.length > 0,
+        guard allowsTextSelection, range.location != NSNotFound, range.location >= 0, range.length > 0,
               range.location <= pageRange.length,
               range.length <= pageRange.length - range.location else { return nil }
         let wholeRange = NSRange(location: pageRange.location + range.location, length: range.length)
@@ -87,7 +97,11 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
         let token = UUID()
         requestToken = token
         postedRange = range
-        SelectionPopoverRequest.post(selection: info, on: notificationCenter, requestToken: token)
+        if let onSelectionRequest { onSelectionRequest(info, token) }
+        else {
+            SelectionPopoverRequest.post(selection: info, on: notificationCenter, requestToken: token,
+                readerToken: readerToken)
+        }
     }
 }
 #endif

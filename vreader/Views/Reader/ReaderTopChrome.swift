@@ -18,6 +18,7 @@ struct ReaderTopChrome: ToolbarContent {
     @Binding var contentsRoute: AnnotationsSheetRoute?
     let isWide: Bool
     var isPDF: Bool = false
+    var pdfShowsOriginalPages = true
     @AppStorage(ReadrPDFPreferences.thumbnailsKey) private var showsPDFThumbnails = false
     let canListen: Bool
     let isListening: Bool
@@ -50,7 +51,7 @@ struct ReaderTopChrome: ToolbarContent {
         if isWide {
             ToolbarItemGroup(placement: .topBarLeading) {
                 contentsButton
-                if isPDF { thumbnailsButton }
+                if isPDF && pdfShowsOriginalPages { thumbnailsButton }
                 bookmarkButton
             }
         }
@@ -75,7 +76,7 @@ struct ReaderTopChrome: ToolbarContent {
             }
             ToolbarItemGroup(placement: .bottomBar) {
                 contentsButton
-                if isPDF { thumbnailsButton }
+                if isPDF && pdfShowsOriginalPages { thumbnailsButton }
                 bookmarkButton
                 Spacer()
                 searchButton
@@ -139,7 +140,7 @@ struct ReaderTopChrome: ToolbarContent {
                identifier: ReaderTopChromeSlot.search.accessibilityIdentifier,
                perform: onSearch)
             .modifier(ReadrSearchPanelPresentation(
-                isPresented: $searchActive, theme: theme, panel: searchPanel))
+                isPresented: $searchActive, theme: theme, panel: searchPanel, isPDF: isPDF))
     }
 
     private var contentsButton: some View {

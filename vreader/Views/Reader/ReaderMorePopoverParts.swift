@@ -66,6 +66,7 @@ struct ReaderMoreToggle: View {
 /// same funnel as the legacy five.
 struct ReaderMoreMenuActionObservers: ViewModifier {
     let onAction: (ReaderMoreMenuRow) -> Void
+    var readerToken: UUID? = nil
 
     func body(content: Content) -> some View {
         // SwiftUI `.onReceive` needs one publisher per concrete name —
@@ -87,7 +88,8 @@ struct ReaderMoreMenuActionObservers: ViewModifier {
     /// the action funnel. An unrecognised name (no matching row) is
     /// ignored.
     private func dispatch(_ notification: Notification) {
-        guard let row = ReaderMoreMenuRow(notification: notification.name) else { return }
+        guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+              let row = ReaderMoreMenuRow(notification: notification.name) else { return }
         onAction(row)
     }
 }
@@ -96,9 +98,10 @@ extension View {
     /// Attaches the More-menu action observers (Feature #60 WI-6c /
     /// Feature #56 WI-8). See `ReaderMoreMenuActionObservers`.
     func readerMoreMenuActionObservers(
+        readerToken: UUID? = nil,
         onAction: @escaping (ReaderMoreMenuRow) -> Void
     ) -> some View {
-        modifier(ReaderMoreMenuActionObservers(onAction: onAction))
+        modifier(ReaderMoreMenuActionObservers(onAction: onAction, readerToken: readerToken))
     }
 }
 #endif

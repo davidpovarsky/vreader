@@ -8,10 +8,12 @@ import PDFKit
 final class AIPDFKitDocumentFacade: AIPDFDocumentFacading {
     private weak var document: PDFDocument?
     private weak var pdfView: PDFView?
+    private let currentPageIndexProvider: (() -> Int?)?
 
-    init(document: PDFDocument, pdfView: PDFView) {
+    init(document: PDFDocument, pdfView: PDFView, currentPageIndexProvider: (() -> Int?)? = nil) {
         self.document = document
         self.pdfView = pdfView
+        self.currentPageIndexProvider = currentPageIndexProvider
     }
 
     var pageCount: Int {
@@ -19,15 +21,29 @@ final class AIPDFKitDocumentFacade: AIPDFDocumentFacading {
     }
 
     var currentPageIndex: Int? {
-        guard let document,
-              let currentPage = pdfView?.currentPage else { return nil }
+        guard let document, pdfView?.document === document, !document.isLocked else { return nil }
+        // Reading view keeps PDFKit mounted at its original viewport. The
+        // canonical host page is authoritative for narration and AI context.
+        if let currentPageIndexProvider {
+            guard let index = currentPageIndexProvider(), index >= 0, index < document.pageCount else { return nil }
+            return index
+        }
+        guard let currentPage = pdfView?.currentPage else { return nil }
         let index = document.index(for: currentPage)
         return index == NSNotFound ? nil : index
     }
 
+    var textExtractionUnavailableReason: String? {
+        guard let document, pdfView?.document === document else { return "Open this PDF to use AI text tools." }
+        if document.isLocked { return "Unlock this PDF to use AI text tools." }
+        if !document.allowsCopying { return "This PDF does not allow text extraction for AI." }
+        return nil
+    }
+
     func text(forPage index: Int) async throws -> String {
         try Task.checkCancellation()
-        guard let document, !document.isLocked else {
+        guard let document, pdfView?.document === document, !document.isLocked,
+              document.allowsCopying || document.allowsContentAccessibility else {
             throw AIDocumentProviderError.documentUnavailable
         }
         guard index >= 0, index < document.pageCount else { return "" }

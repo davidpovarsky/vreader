@@ -56,6 +56,8 @@ struct BilingualReadingViewModelBehaviorTests {
     private actor SuspendingNextProvider: ChapterTextProviding {
         nonisolated let units: [TranslationUnitID]
         private var waiter: CheckedContinuation<Void, Never>?
+        private var suspensionWaiters: [CheckedContinuation<Void, Never>] = []
+        private var hasSuspended = false
         private var released = false
         private var firstCallSeen = false
         private(set) var unitAfterCallCount = 0
@@ -83,12 +85,25 @@ struct BilingualReadingViewModelBehaviorTests {
                 if !released {
                     await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
                         waiter = cont
+                        hasSuspended = true
+                        let ready = suspensionWaiters
+                        suspensionWaiters.removeAll()
+                        for observer in ready { observer.resume() }
                     }
                 }
             }
             guard let index = units.firstIndex(of: unit), index + 1 < units.count
             else { return nil }
             return units[index + 1]
+        }
+
+        /// Wait for the actual first suspension before issuing the competing
+        /// action. A scheduler yield or elapsed time does not establish this order.
+        func waitUntilFirstSuspension() async {
+            guard !hasSuspended else { return }
+            await withCheckedContinuation { continuation in
+                suspensionWaiters.append(continuation)
+            }
         }
 
         /// Releases the pending first `unit(after:)` call.
@@ -472,9 +487,7 @@ struct BilingualReadingViewModelBehaviorTests {
 
         // Launch handlePositionChange; it will suspend inside `unit(after:)`.
         let handling = Task { await vm.handlePositionChange(Self.locator(charOffset: 0)) }
-        // Give the task a moment to reach the suspension, then disable.
-        await Task.yield()
-        try await Task.sleep(nanoseconds: 20_000_000)
+        await slowProvider.waitUntilFirstSuspension()
         vm.setEnabled(false)
         // Release `unit(after:)` so the stale invocation resumes.
         await slowProvider.release()
@@ -506,8 +519,7 @@ struct BilingualReadingViewModelBehaviorTests {
 
         // Call A — position inside ch0. Suspends in the first `unit(after:)`.
         let callA = Task { await vm.handlePositionChange(Self.locator(charOffset: 0)) }
-        await Task.yield()
-        try await Task.sleep(nanoseconds: 20_000_000)
+        await slowProvider.waitUntilFirstSuspension()
         // Call B — position inside ch2. Its `unit(after:)` does not block.
         await vm.handlePositionChange(Self.locator(charOffset: 250))
         // Release A's suspended `unit(after:)`; A resumes — and must stop.

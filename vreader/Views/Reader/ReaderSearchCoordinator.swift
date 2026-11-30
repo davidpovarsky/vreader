@@ -30,6 +30,7 @@ final class ReaderSearchCoordinator {
     /// (reader-open `prepareEagerly` racing the search-sheet `setup`) share ONE
     /// cold SQLite open instead of racing two. (Codex Gate-4 Medium, bug #79)
     private var prepareTask: Task<Void, Never>?
+    private let pdfIndexSession = ReadrPDFSearchIndexSession()
 
     /// Eager-prepare entry point called on reader open (bug #79).
     ///
@@ -103,12 +104,24 @@ final class ReaderSearchCoordinator {
         persistentStore = store
         searchViewModel = SearchViewModel(
             searchService: service,
-            bookFingerprint: fingerprint
+            bookFingerprint: fingerprint,
+            debounceInterval: fingerprint.format == .pdf ? .milliseconds(250) : .milliseconds(300),
+            sourceUnavailableReason: fingerprint.format == .pdf ? "Open this PDF to search." : nil
         )
     }
 
     /// Persistent store reference for deferred indexing. (bug #79)
     private var persistentStore: SearchIndexStore?
+
+    /// The reader's PDF path never opens another document from a URL. The live
+    /// connection carries its actual unlock state and current permissions.
+    func setupPDF(fingerprint: DocumentFingerprint, connection: ReadrPDFViewConnection?) async {
+        await prepareService(fingerprint: fingerprint)
+        guard let service = searchService, let store = persistentStore,
+              let viewModel = searchViewModel else { return }
+        await pdfIndexSession.prepare(fingerprint: fingerprint, connection: connection,
+            service: service, store: store, viewModel: viewModel)
+    }
 
     func setup(
         fingerprint: DocumentFingerprint,

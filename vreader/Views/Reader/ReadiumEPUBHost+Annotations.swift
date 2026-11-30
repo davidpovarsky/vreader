@@ -83,6 +83,8 @@ extension ReadiumEPUBHost {
     /// selection with no highlight text no-ops — nothing to annotate.
     @MainActor
     func handleReadiumAnnotationRequested(_ note: Notification) {
+        guard ReadrReaderEventTarget.accepts(note,
+            readerToken: readerToken ?? aiDocumentFallbackToken) else { return }
         let token = note.userInfo?["selectionRequestToken"] as? UUID
         guard let selection = readiumSelectionTokenCache.resolve(token: token) else { return }
         let highlight = selection.locator.text.highlight ?? ""

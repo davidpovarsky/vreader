@@ -9,6 +9,7 @@ struct ReadrSearchPanelPresentation: ViewModifier {
     @Binding var isPresented: Bool
     let theme: ReaderThemeV2
     let panel: AnyView
+    var isPDF = false
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -16,10 +17,16 @@ struct ReadrSearchPanelPresentation: ViewModifier {
     func body(content: Content) -> some View {
         if sizeClass == .regular {
             content.popover(isPresented: $isPresented) {
-                panel
-                    .frame(minWidth: 320, idealWidth: 360,
-                           minHeight: 320, idealHeight: typeSize.isAccessibilitySize ? 560 : 400)
-                    .presentationBackground(ReadrPalette(theme: theme).elevated)
+                if isPDF {
+                    panel
+                        .frame(width: 360, height: typeSize.isAccessibilitySize ? 560 : 420)
+                        .presentationBackground(ReadrPalette(theme: theme).elevated)
+                } else {
+                    panel
+                        .frame(minWidth: 320, idealWidth: 360,
+                               minHeight: 320, idealHeight: typeSize.isAccessibilitySize ? 560 : 400)
+                        .presentationBackground(ReadrPalette(theme: theme).elevated)
+                }
             }
         } else {
             content.sheet(isPresented: $isPresented) {

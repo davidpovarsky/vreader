@@ -59,6 +59,7 @@ struct PDFReaderHost: View {
     let modelContainer: ModelContainer
     let ttsService: TTSService
     var readerToken: UUID? = nil
+    var onPDFConnectionChange: ((ReadrPDFViewConnection?) -> Void)? = nil
     /// Bug #198: settingsStore threaded so the PDF reader can theme the
     /// PDFView gutter on Light / Sepia / Dark switches. Optional to keep
     /// previews and ad-hoc test harnesses source-compatible.
@@ -69,7 +70,9 @@ struct PDFReaderHost: View {
     var body: some View {
         Group {
             if let viewModel {
-                PDFReaderContainerView(fileURL: fileURL, viewModel: viewModel, readerToken: readerToken, modelContainer: modelContainer, ttsService: ttsService, settingsStore: settingsStore)
+                PDFReaderContainerView(fileURL: fileURL, viewModel: viewModel,
+                    readerToken: readerToken, onPDFConnectionChange: onPDFConnectionChange,
+                    modelContainer: modelContainer, ttsService: ttsService, settingsStore: settingsStore)
             } else {
                 ProgressView()
             }

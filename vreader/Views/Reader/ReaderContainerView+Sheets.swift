@@ -72,6 +72,10 @@ extension ReaderContainerView {
     func ensureSearchReady() {
         guard let fingerprint = DocumentFingerprint(canonicalKey: book.fingerprintKey) else { return }
         Task {
+            if fingerprint.format == .pdf {
+                await searchCoordinator.setupPDF(fingerprint: fingerprint, connection: pdfConnection)
+                return
+            }
             await searchCoordinator.setup(
                 fingerprint: fingerprint,
                 fileURL: resolvedFileURL,
@@ -85,6 +89,10 @@ extension ReaderContainerView {
     /// the build resolves so `TOCSheet` can tell "this book ships no
     /// TOC" apart from "the TOC is still loading".
     func ensureTOCReady() {
+        if resolvedFingerprintFormat == .pdf {
+            refreshPDFPanelSources()
+            return
+        }
         guard tocEntries.isEmpty else {
             // TOC already built (e.g. by an earlier call) — the load is
             // logically complete; mark it so `TOCSheet` won't withhold
@@ -121,16 +129,18 @@ extension ReaderContainerView {
                 viewModel: searchViewModel,
                 theme: settingsStore.theme,
                 onNavigate: { locator in
-                    NotificationCenter.default.post(
-                        name: .readerNavigateToLocator,
-                        object: locator
-                    )
+                    postReaderNavigation(locator)
                     showSearch = false
                 },
                 onDismiss: {
                     showSearch = false
                 },
-                bookTitle: book.title
+                bookTitle: book.title,
+                onNavigateResult: { result in
+                    postReaderSearchNavigation(result)
+                    showSearch = false
+                },
+                onRetrySource: resolvedFingerprintFormat == .pdf ? { ensureSearchReady() } : nil
             )
             .accessibilityIdentifier("searchSheet")
         } else {
@@ -229,8 +239,9 @@ extension ReaderContainerView {
             contentsRoute: readrContentsSheetRoute,
             isWide: readerChromeIsWide && chromeSizeClassIsRegular,
             isPDF: DocumentFingerprint(canonicalKey: book.fingerprintKey)?.format == .pdf,
-            canListen: BookFormat(rawValue: book.format.lowercased())?.capabilities.contains(.tts) == true,
-            isListening: ttsService.state != .idle,
+            pdfShowsOriginalPages: !readrPDFReadingViewActive,
+            canListen: readrShowsNarrationControl,
+            isListening: ttsService.state != .idle || narrationStart.isPreparing,
             // Feature #56 WI-10: thread the bilingual VM's `isEnabled` +
             // `targetLanguage` mirror through to the chrome so the
             // `BilingualPill` renders when bilingual is on for this
@@ -244,10 +255,11 @@ extension ReaderContainerView {
             onBilingualPillTap: {
                 NotificationCenter.default.post(
                     name: .readerMoreTranslationSettings, object: nil,
-                    userInfo: [
+                    userInfo: ReadrReaderEventTarget.userInfo(
+                        readerToken: resolvedAICoordinator.session.readerToken, merging: [
                         "fingerprintKey": book.fingerprintKey,
                         "bookTitle": book.title,
-                    ])
+                    ]))
             },
             onCatalogSave: CatalogTransientStore.isMarked(book.fingerprintKey)
                 ? {
@@ -298,10 +310,12 @@ extension ReaderContainerView {
                 store: settingsStore,
                 bookFingerprintKey: book.fingerprintKey,
                 perBookBaseURL: Self.perBookSettingsBaseURL,
-                formatCapabilities: BookFormat(rawValue: book.format.lowercased())?.capabilities,
-                bookFormat: BookFormat(rawValue: book.format.lowercased()),
-                nativePagingAvailable: resolvedBookFormat == .txt ? nativeTextPagingAvailable : nil,
-                narrationService: ttsService
+                formatCapabilities: readrFormatCapabilities,
+                bookFormat: resolvedFingerprintFormat,
+                nativePagingAvailable: resolvedFingerprintFormat == .txt ? nativeTextPagingAvailable : nil,
+                narrationService: ttsService,
+                pdfReadingViewActive: readrPDFReadingViewActive,
+                pdfCapabilities: readrPDFCapabilities
             ),
             searchPanel: AnyView(searchSheet),
             contentsPanel: { AnyView(annotationsSheet(for: $0)) },
@@ -335,15 +349,10 @@ extension ReaderContainerView {
     func readerMorePopoverOverlay(presentationGeneration: UInt64) -> ReaderMorePopover {
         ReaderMorePopover(
             theme: settingsStore.theme,
-            ttsPlaying: ttsService.state != .idle,
+            ttsPlaying: ttsService.state != .idle || narrationStart.isPreparing,
             autoTurnOn: settingsStore.autoPageTurn,
             autoTurnInterval: settingsStore.autoPageTurnInterval,
-            // Gate the `Read aloud` row by the book format's `.tts`
-            // capability — the row drops for formats without a wired
-            // TTS path (PDF). AZW3/MOBI regained `.tts` in feature #57,
-            // so they show the row. Same `BookFormat(...).capabilities`
-            // lookup the reader settings panel uses (`ReaderContainerView`).
-            formatCapabilities: BookFormat(rawValue: book.format.lowercased())?.capabilities,
+            formatCapabilities: readrMenuCapabilities,
             // Feature #56 WI-10: the bilingual row's 3-way presentation
             // and the conditional re-translate row both depend on the
             // open book's bilingual state. The mirror `bilingualActive`
@@ -363,6 +372,7 @@ extension ReaderContainerView {
             bilingualContext: moreMenuBilingualContext,
             bookFingerprintKey: book.fingerprintKey,
             bookTitle: book.title,
+            readerToken: resolvedAICoordinator.session.readerToken,
             // The design anchors the popover just below the top chrome.
             // Chrome height = the Dynamic-Island inset + the ~52pt
             // button row; add a small gap so the notch tucks under the
@@ -458,6 +468,9 @@ extension ReaderContainerView {
     func annotationsSheet(for route: AnnotationsSheetRoute) -> some View {
         switch route {
         case .toc(let initialTab):
+            if resolvedFingerprintFormat == .pdf {
+                readrPDFContents(initialTab: initialTab)
+            } else {
             TOCSheet(
                 bookTitle: book.title,
                 bookFingerprintKey: book.fingerprintKey,
@@ -469,9 +482,7 @@ extension ReaderContainerView {
                 theme: settingsStore.theme,
                 initialTab: initialTab,
                 onNavigate: { locator in
-                    NotificationCenter.default.post(
-                        name: .readerNavigateToLocator, object: locator
-                    )
+                    postReaderNavigation(locator)
                 },
                 onOpenSearch: {
                     // Both native presentation forms drain this request from
@@ -481,6 +492,7 @@ extension ReaderContainerView {
                 onDismiss: { annotationsRoute = nil },
                 presentationStyle: .readrPanel
             )
+            }
         case .highlights(let initialFilter):
             HighlightsSheet(
                 bookFingerprintKey: book.fingerprintKey,
@@ -489,11 +501,10 @@ extension ReaderContainerView {
                 theme: settingsStore.theme,
                 initialFilter: initialFilter,
                 onNavigate: { locator in
-                    NotificationCenter.default.post(
-                        name: .readerNavigateToLocator, object: locator
-                    )
+                    postReaderNavigation(locator)
                 },
-                onDismiss: { annotationsRoute = nil }
+                onDismiss: { annotationsRoute = nil },
+                readerToken: resolvedAICoordinator.documentSessionID.readerToken
             )
         }
     }
@@ -545,7 +556,9 @@ extension ReaderContainerView {
                 onDismiss: { showAIPanel = false },
                 theme: settingsStore.theme,
                 initialTab: aiInitialTab,
-                isEmbeddedInInspector: chromeSizeClassIsRegular
+                isEmbeddedInInspector: chromeSizeClassIsRegular,
+                sourceUnavailableReason: resolvedFingerprintFormat == .pdf
+                    ? readrPDFCapabilities.aiTextExtractionUnavailableReason : nil
             )
             .presentationDragIndicator(.visible)
         }

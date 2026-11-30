@@ -1,5 +1,6 @@
 // Purpose: Highlight action handling, note input sheet, and highlight restoration
-// for EPUBReaderContainerView. Pure code extraction — no logic changes.
+// for EPUBReaderContainerView. Note presentation shares the Readr surface;
+// existing save/cancel callbacks and the blank-note contract remain unchanged.
 //
 // @coordinates-with: EPUBReaderContainerView.swift, EPUBHighlightActions.swift,
 //   EPUBHighlightBridge.swift, EPUBHighlightRenderer.swift, HighlightCoordinator.swift
@@ -61,51 +62,29 @@ extension EPUBReaderContainerView {
 
     @ViewBuilder
     var noteInputSheet: some View {
-        NavigationStack {
-            VStack(spacing: 16) {
-                if let event = pendingSelectionEvent {
-                    Text(event.selectedText)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal)
+        ReadrNoteEditorSurface(
+            title: "Add Note", quotedText: pendingSelectionEvent?.selectedText ?? "",
+            text: $noteText, theme: settingsStore?.theme ?? .paper,
+            editorID: "epubNoteTextEditor", cancelID: "epubNoteCancelButton",
+            saveID: "epubNoteSaveButton", allowsEmptyText: true,
+            onSave: {
+                guard let event = pendingSelectionEvent,
+                      let container = modelContainer else {
+                    showNoteSheet = false
+                    return
                 }
-                TextEditor(text: $noteText)
-                    .frame(minHeight: 100)
-                    .padding(.horizontal)
-                    .accessibilityIdentifier("epubNoteTextEditor")
-                Spacer()
+                handleHighlightWithNote(
+                    event: event,
+                    container: container,
+                    note: noteText.isEmpty ? nil : noteText
+                )
+                showNoteSheet = false
+            },
+            onCancel: {
+                showNoteSheet = false
+                pendingSelectionEvent = nil
             }
-            .padding(.top)
-            .navigationTitle("Add Note")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") {
-                        showNoteSheet = false
-                        pendingSelectionEvent = nil
-                    }
-                    .accessibilityIdentifier("epubNoteCancelButton")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save") {
-                        guard let event = pendingSelectionEvent,
-                              let container = modelContainer else {
-                            showNoteSheet = false
-                            return
-                        }
-                        handleHighlightWithNote(
-                            event: event,
-                            container: container,
-                            note: noteText.isEmpty ? nil : noteText
-                        )
-                        showNoteSheet = false
-                    }
-                    .accessibilityIdentifier("epubNoteSaveButton")
-                }
-            }
-        }
+        )
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
     }

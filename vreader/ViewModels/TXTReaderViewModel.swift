@@ -26,6 +26,9 @@ import Foundation
 @Observable
 @MainActor
 final class TXTReaderViewModel {
+    /// Set by the owning reader before open; broadcast suppression and position
+    /// calculations remain in their existing single-owner path.
+    var readerToken: UUID? = nil
 
     // MARK: - Published State
 
@@ -813,9 +816,7 @@ final class TXTReaderViewModel {
     /// nav) post unconditionally so the restored or jumped-to offset reaches
     /// AI/TTS even before the first user-driven scroll.
     private func broadcastPosition(_ locator: Locator) {
-        NotificationCenter.default.post(
-            name: .readerPositionDidChange, object: locator
-        )
+        ReadrReaderPositionBroadcast.post(locator, readerToken: readerToken)
     }
 
     // MARK: - Selection

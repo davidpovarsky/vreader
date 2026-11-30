@@ -13,46 +13,12 @@ struct AddNoteSheet: View {
     let onCancel: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.readrAnnotationTheme) private var theme
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                if !selectedText.isEmpty {
-                    Text("\"\(selectedText.prefix(200))\"")
-                        .readrSerif(15, relativeTo: .subheadline)
-                        .italic()
-                        .foregroundStyle(ReadrDesign.muted)
-                        .lineLimit(4)
-                        .padding(.horizontal)
-                        .padding(.top, 8)
-                }
-
-                TextEditor(text: $noteText)
-                    .scrollContentBackground(.hidden)
-                    .readrSans(16)
-                    .padding(.horizontal, 12)
-                    .accessibilityIdentifier("addNoteTextEditor")
-            }
-            .modifier(ReadrFormStyle())
-            .navigationTitle("Add Note")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        onCancel()
-                        dismiss()
-                    }
-                    .accessibilityIdentifier("addNoteCancel")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        onSave()
-                        dismiss()
-                    }
-                    .disabled(noteText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityIdentifier("addNoteSave")
-                }
-            }
-        }
+        ReadrNoteEditorSurface(title: "Add Note", quotedText: String(selectedText.prefix(200)),
+            text: $noteText, theme: theme, editorID: "addNoteTextEditor",
+            cancelID: "addNoteCancel", saveID: "addNoteSave",
+            onSave: { onSave(); dismiss() }, onCancel: { onCancel(); dismiss() })
     }
 }

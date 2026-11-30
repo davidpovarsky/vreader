@@ -183,6 +183,9 @@ struct ReaderContainerView: View {
     /// for bookmarks (`bookmarksDidLoad`).
     @State var tocDidLoad = false
     @State var nativeTextPagingAvailable = false
+    @State var pdfConnection: ReadrPDFViewConnection?
+    @AppStorage(ReadrPDFPreferences.readingModeKey)
+    var readrPDFModeRaw = ReadrPDFReadingMode.originalPages.rawValue
     /// TTS service for read-aloud feature (WI-B03).
     @State var ttsService = TTSService(preferences: .standard, enableRemoteControls: true)
     @State var narrationStart = ReadrNarrationStartCoordinator()
@@ -307,6 +310,7 @@ struct ReaderContainerView: View {
             }
         }
         .modifier(narrationPresentation)
+        .modifier(pdfPanelSourceObserver)
         .onReceive(NotificationCenter.default.publisher(for: .readerContentTapped)) { _ in
             // A content tap toggles the chrome. If the More popover is
             // open, the tap should dismiss it rather than (also)
@@ -352,7 +356,7 @@ struct ReaderContainerView: View {
         // stays inside the type-checker's complexity budget (same
         // reason as the WI-6b toolbar observers above). Action
         // semantics live in `handleMoreMenuAction(_:)`.
-        .readerMoreMenuActionObservers { row in
+        .readerMoreMenuActionObservers(readerToken: resolvedAICoordinator.session.readerToken) { row in
             handleMoreMenuAction(row)
         }
         // Page turn from tap zones — handled by unified renderer directly.
@@ -416,6 +420,7 @@ struct ReaderContainerView: View {
             )
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerDefineRequested)) { notification in
+            guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return }
             guard let info = notification.object as? TextSelectionInfo else { return }
             if let word = DictionaryLookup.extractWord(from: info.selectedText) {
                 dictionaryWord = word
@@ -423,6 +428,7 @@ struct ReaderContainerView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerTranslateRequested)) { notification in
+            guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return }
             guard let info = notification.object as? TextSelectionInfo else { return }
             // Bug #90: even if a stale UI path or out-of-tree caller posts the
             // notification, refuse to open the panel when AI consent isn't
@@ -452,6 +458,7 @@ struct ReaderContainerView: View {
         // (which fetches the chat VM AFTER ensureAIReady), so no stale-VM capture.
         .modifier(ReaderAskAIReadObserver(
             isAIAvailable: resolvedAICoordinator.isAIAvailable,
+            readerToken: readerToken,
             setPendingAskAIText: { pendingAskAIText = $0 },
             setInitialTab: { aiInitialTab = $0 },
             setShowAIPanel: { showAIPanel = $0 },
@@ -469,6 +476,7 @@ struct ReaderContainerView: View {
         // type-inference budget after WI-14's additions.
         .modifier(ReaderOpenAITranslateObserver(
             isAIAvailable: resolvedAICoordinator.isAIAvailable,
+            readerToken: resolvedAICoordinator.session.readerToken,
             translationViewModel: resolvedAICoordinator.translationViewModel,
             ensureAIReady: { ensureAIReady() },
             setInitialTab: { aiInitialTab = $0 },
@@ -538,6 +546,16 @@ struct ReaderContainerView: View {
             // moment they commit (Codex Gate-4 medium-finding follow-up).
             let key = notification.userInfo?["fingerprintKey"] as? String
             guard key == book.fingerprintKey else { return }
+            if resolvedFingerprintFormat == .pdf {
+                guard ReadrReaderEventTarget.accepts(notification,
+                    readerToken: resolvedAICoordinator.session.readerToken) else { return }
+                if notification.userInfo?["sourceUnavailable"] as? Bool == true {
+                    translateBookTextProvider = nil
+                    reTranslateVM?.dismiss()
+                    reTranslateVM = nil
+                    return
+                }
+            }
             guard let provider = notification.object as? (any ChapterTextProviding) else { return }
             translateBookTextProvider = provider
             if translateBookVM == nil {
@@ -587,6 +605,8 @@ struct ReaderContainerView: View {
             readerToken: readerToken
         ))
         .onReceive(NotificationCenter.default.publisher(for: .readerPositionDidChange)) { notification in
+            guard ReadrReaderEventTarget.acceptsPosition(notification,
+                session: resolvedAICoordinator.documentSessionID) else { return }
             guard let locator = notification.object as? Locator else { return }
             currentLocator = locator
             resolvedAICoordinator.currentLocator = locator
@@ -608,6 +628,7 @@ struct ReaderContainerView: View {
         // Factored into `ReaderReTranslateObserver` so the body stays under
         // SwiftUI's type-inference budget (WI-13 / WI-14 precedent).
         .modifier(ReaderReTranslateObserver(
+            readerToken: resolvedAICoordinator.session.readerToken,
             isPresented: reTranslatePickerBinding,
             sheetContent: { reTranslateSheetContent },
             onTrigger: { handleReTranslateChapterRequested() }
@@ -769,12 +790,7 @@ struct ReaderContainerView: View {
                 for: book.fingerprintKey,
                 baseURL: Self.perBookSettingsBaseURL
             )
-            if perBook != nil {
-                let resolved = PerBookSettingsStore.resolve(
-                    perBook: perBook, global: settingsStore
-                )
-                settingsStore.applyResolvedSettings(resolved)
-            }
+            settingsStore.applyPerBookOverrides(perBook)
             // Feature #62: build the TOC eagerly on reader load — for
             // TXT it feeds the chapter progress bar (bug #31), and for
             // every format it gets `tocEntries` populated before the
@@ -868,6 +884,7 @@ struct ReaderContainerView: View {
             unregisterDebugProbe()
         }
         #endif
+        .environment(\.readrAnnotationTheme, settingsStore.theme)
     }
 
     #if DEBUG
@@ -1171,6 +1188,10 @@ struct ReaderContainerView: View {
                 modelContainer: modelContext.container,
                 ttsService: ttsService,
                 readerToken: readerToken,
+                onPDFConnectionChange: { connection in
+                    pdfConnection = connection
+                    refreshPDFPanelSources()
+                },
                 settingsStore: settingsStore
             )
         case .textNative:
@@ -1248,6 +1269,7 @@ struct ReaderContainerView: View {
 /// type-inference budget after WI-14's translate-book additions.
 private struct ReaderOpenAITranslateObserver: ViewModifier {
     let isAIAvailable: Bool
+    let readerToken: UUID
     let translationViewModel: AITranslationViewModel?
     let ensureAIReady: () -> Void
     let setInitialTab: (AIReaderTab) -> Void
@@ -1256,10 +1278,11 @@ private struct ReaderOpenAITranslateObserver: ViewModifier {
     func body(content: Content) -> some View {
         content.onReceive(
             NotificationCenter.default.publisher(for: .readerOpenAITranslate)
-        ) { _ in
+        ) { notification in
             // Gated on AI availability (matches the
             // `.readerTranslateRequested` defense-in-depth precedent).
-            guard isAIAvailable else { return }
+            guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+                  isAIAvailable else { return }
             ensureAIReady()
             // Gate-4 round-1 M1: clear stale Translate-tab state
             // before opening cold — `.readerTranslateRequested`
@@ -1284,6 +1307,7 @@ private struct ReaderOpenAITranslateObserver: ViewModifier {
 /// "Read" speaks the selection via TTS (preempts the book session, no resume).
 private struct ReaderAskAIReadObserver: ViewModifier {
     let isAIAvailable: Bool
+    let readerToken: UUID
     let setPendingAskAIText: (String?) -> Void
     let setInitialTab: (AIReaderTab) -> Void
     let setShowAIPanel: (Bool) -> Void
@@ -1293,6 +1317,7 @@ private struct ReaderAskAIReadObserver: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .readerAskAIRequested)) { notification in
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return }
                 guard let info = notification.object as? TextSelectionInfo else { return }
                 let text = info.selectedText
                 guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
@@ -1305,6 +1330,7 @@ private struct ReaderAskAIReadObserver: ViewModifier {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .readerReadAloudRequested)) { notification in
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return }
                 guard let info = notification.object as? TextSelectionInfo else { return }
                 let text = info.selectedText
                 guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }

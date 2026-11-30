@@ -22,7 +22,8 @@ struct ReadrFoliateSelectionTests {
             object: nil, queue: nil) { repaint = $0 }
         defer { center.removeObserver(observer) }
 
-        try await session.save(selection, color: .blue, note: "  Exact note  ",
+        let draft = "  Exact note  "
+        try await session.save(selection, color: .blue, note: draft,
             persistence: persistence, on: center)
 
         let record = try #require(await persistence.saved)
@@ -33,10 +34,26 @@ struct ReadrFoliateSelectionTests {
         #expect(record.locator.charRangeEndUTF16 == nil)
         #expect(record.anchor == selection.anchor)
         #expect(record.color == "blue")
-        #expect(record.note == "Exact note")
+        // The shared note contract preserves nonblank drafts verbatim.
+        #expect(record.note == draft)
         #expect(repaint?.userInfo?["cfi"] as? String == selection.cfi)
         #expect(repaint?.userInfo?["color"] as? String == "blue")
         #expect(repaint?.userInfo?["fingerprintKey"] as? String == fingerprint.canonicalKey)
+    }
+
+    @Test(arguments: [nil, "", "   ", "\n\n", "\t \n"])
+    func blankOrMissingNotesPersistAsAbsent(draft: String?) async throws {
+        let session = ReadrFoliateSelectionSession()
+        let selection = try #require(ReadrFoliateSelection(userInfo: [
+            "fingerprintKey": fingerprint.canonicalKey, "cfi": "epubcfi(/6/4)", "text": "Exact quote"
+        ], bookKey: fingerprint.canonicalKey))
+        let persistence = FoliateSelectionPersistence()
+        try await session.save(selection, color: .yellow, note: draft,
+            persistence: persistence, on: NotificationCenter())
+        let record = try #require(await persistence.saved)
+        #expect(record.note == nil)
+        #expect(record.selectedText == selection.text)
+        #expect(record.anchor == selection.anchor)
     }
 
     @Test func staleAndReplayedTokensCannotCreateOrEditAnotherSelection() throws {

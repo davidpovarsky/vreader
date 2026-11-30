@@ -77,6 +77,7 @@ struct ReaderMorePopover: View {
     /// `.readerMoreTranslationSettings` payload so the edit sheet's
     /// context strip can name the book without a host-side lookup.
     let bookTitle: String?
+    let readerToken: UUID?
     /// Top inset (points) at which the popover floats — passed from
     /// the host so the popover clears the top chrome. The design's
     /// `top: 92` baseline is for the prototype's fixed-height chrome;
@@ -114,6 +115,7 @@ struct ReaderMorePopover: View {
         bilingualContext: ReaderMoreMenuBilingualContext? = nil,
         bookFingerprintKey: String? = nil,
         bookTitle: String? = nil,
+        readerToken: UUID? = nil,
         topInset: CGFloat,
         isNativePresentation: Bool = false,
         isPDF: Bool = false,
@@ -128,6 +130,7 @@ struct ReaderMorePopover: View {
         self.bilingualContext = bilingualContext
         self.bookFingerprintKey = bookFingerprintKey
         self.bookTitle = bookTitle
+        self.readerToken = readerToken
         self.bilingualState = bilingualState
         self.topInset = topInset
         self.isNativePresentation = isNativePresentation

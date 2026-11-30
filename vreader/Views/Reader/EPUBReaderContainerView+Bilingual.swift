@@ -556,7 +556,8 @@ extension EPUBReaderContainerView {
             },
             showSetupSheet: $showBilingualSetupSheet,
             sheetView: { AnyView(bilingualSetupSheetView) },
-            onSheetDismiss: { handleBilingualSheetDismiss() }
+            onSheetDismiss: { handleBilingualSheetDismiss() },
+            readerToken: readerToken
         )
     }
 

@@ -318,7 +318,8 @@ extension EPUBWebViewBridge {
             else { return }
             Task { @MainActor in
                 NotificationCenter.default.post(
-                    name: .readerHighlightTapped, object: event
+                    name: .readerHighlightTapped, object: event,
+                    userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken)
                 )
             }
         }

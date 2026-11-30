@@ -63,6 +63,7 @@ struct HighlightPopoverModifier: ViewModifier {
     let theme: ReaderThemeV2
     /// Optional chapter/location string for the meta row.
     let chapter: String?
+    let readerToken: UUID?
     /// Resolves the reader's content `UIView` — the anchored card's
     /// `sourceView`. `nil` (or a `{ nil }` provider) ⇒ the sheet form.
     let hostViewProvider: () -> UIView?
@@ -73,6 +74,7 @@ struct HighlightPopoverModifier: ViewModifier {
         cardPresenter: any HighlightPopoverPresenting,
         theme: ReaderThemeV2,
         chapter: String?,
+        readerToken: UUID? = nil,
         hostViewProvider: @escaping () -> UIView?
     ) {
         _viewModel = State(initialValue: viewModel)
@@ -80,6 +82,7 @@ struct HighlightPopoverModifier: ViewModifier {
         _cardPresenter = State(initialValue: cardPresenter)
         self.theme = theme
         self.chapter = chapter
+        self.readerToken = readerToken
         self.hostViewProvider = hostViewProvider
     }
 
@@ -88,7 +91,8 @@ struct HighlightPopoverModifier: ViewModifier {
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerHighlightTapped)
             ) { note in
-                guard let event = HighlightPopoverRequest.event(from: note) else { return }
+                guard ReadrReaderEventTarget.accepts(note, readerToken: readerToken),
+                      let event = HighlightPopoverRequest.event(from: note) else { return }
                 // A real tap supersedes any pending Edit-handoff auto-open (audit High).
                 pendingEditTask?.cancel(); pendingEditTask = nil; latestEditToken = nil
                 Task { await viewModel.handleTap(event, chapter: chapter) }
@@ -104,7 +108,8 @@ struct HighlightPopoverModifier: ViewModifier {
                 // needed) → format-agnostic. A short settle lets the navigation
                 // land; the task is cancellable + token-guarded so a stale edit
                 // never wins over a newer edit or a real tap (audit High).
-                guard let request = HighlightPopoverRequest.editRequest(from: note),
+                guard ReadrReaderEventTarget.accepts(note, readerToken: readerToken),
+                      let request = HighlightPopoverRequest.editRequest(from: note),
                       request.bookFingerprintKey == viewModel.bookFingerprintKey
                 else { return }
                 pendingEditTask?.cancel()
@@ -123,6 +128,16 @@ struct HighlightPopoverModifier: ViewModifier {
                 }
             }
             .onAppear { isMounted = true }
+            .onChange(of: readerToken) { _, _ in
+                // A retained modifier cannot hand an old reader's asynchronous
+                // lookup or dismissal action to a newly bound reader session.
+                pendingEditTask?.cancel(); pendingEditTask = nil; latestEditToken = nil
+                pendingPostSheetDismiss = nil
+                shareItem = nil
+                sheets.cancelAll()
+                router.dismiss()
+                viewModel.dismiss()
+            }
             .onDisappear {
                 isMounted = false
                 pendingEditTask?.cancel(); pendingEditTask = nil
@@ -136,7 +151,7 @@ struct HighlightPopoverModifier: ViewModifier {
                 if let content = newValue.content {
                     // Feature #1121: open in `.editing` for an Edit-handoff
                     // auto-open; `.reading` for a normal tap.
-                    router.present(content, initialMode: viewModel.presentedInitialMode)
+                    router.present(content, initialMode: viewModel.presentedInitialMode, readerToken: readerToken)
                 } else {
                     router.dismiss()
                 }
@@ -333,6 +348,7 @@ extension View {
         cardPresenter: any HighlightPopoverPresenting = UIKitHighlightPopoverPresenter(),
         theme: ReaderThemeV2,
         chapter: String? = nil,
+        readerToken: UUID? = nil,
         hostViewProvider: @escaping () -> UIView?
     ) -> some View {
         modifier(
@@ -342,6 +358,7 @@ extension View {
                 cardPresenter: cardPresenter,
                 theme: theme,
                 chapter: chapter,
+                readerToken: readerToken,
                 hostViewProvider: hostViewProvider
             )
         )
@@ -365,6 +382,7 @@ extension View {
         mutating: (any HighlightMutating)?,
         theme: ReaderThemeV2,
         chapter: String? = nil,
+        readerToken: UUID? = nil,
         hostViewProvider: @escaping () -> UIView? = { nil }
     ) -> some View {
         if let modelContainer, let mutating {
@@ -376,6 +394,7 @@ extension View {
                 router: HighlightPopoverActionRouter(mutating: mutating),
                 theme: theme,
                 chapter: chapter,
+                readerToken: readerToken,
                 hostViewProvider: hostViewProvider
             )
         } else {

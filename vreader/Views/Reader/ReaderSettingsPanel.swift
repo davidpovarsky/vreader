@@ -48,8 +48,11 @@ struct ReaderSettingsPanel: View {
     /// A large chunked book keeps the user's preference for other books intact.
     var nativePagingAvailable: Bool? = nil
     var narrationService: TTSService? = nil
+    var pdfReadingViewActive = false
+    var pdfCapabilities: ReadrPDFCapabilities = .unavailable
     /// Whether per-book settings are currently enabled for this book.
     @State private var isPerBookEnabled = false
+    @State private var perBookErrorMessage: String?
     /// Photo picker state for theme background (feature #32).
     @State private var backgroundPickerItem: PhotosPickerItem?
     /// Bug #134: surface theme-background load/save/remove failures.
@@ -256,10 +259,13 @@ struct ReaderSettingsPanel: View {
     @ViewBuilder
     private var displaySectionList: some View {
         themeSection
-        fontFamilySection
-        fontSizeSection
-        lineSpacingSection
+        fontFamilySection.disabled(!typographyControlsEnabled)
+        fontSizeSection.disabled(!typographyControlsEnabled)
+        lineSpacingSection.disabled(!typographyControlsEnabled)
         epubLayoutSection
+        if bookFormat == .pdf {
+            ReadrPDFDisplayControl(capabilities: pdfCapabilities, theme: sheetTheme)
+        }
         if let narrationService {
             ReadrAppearanceSection {
                 ReadrNarrationVoicePicker(service: narrationService, theme: sheetTheme)
@@ -293,7 +299,7 @@ struct ReaderSettingsPanel: View {
             }
         }
         themeBackgroundSection
-        cjkSection
+        cjkSection.disabled(!typographyControlsEnabled)
         chineseConversionSection
         if bookFingerprintKey != nil { perBookSection }
         previewSection
@@ -326,7 +332,8 @@ struct ReaderSettingsPanel: View {
         ReadrAppearanceSection {
             ReadrAppearanceControls(
                 fontSize: $store.typography.fontSize,
-                theme: $store.theme
+                theme: $store.theme,
+                allowsFontAdjustment: typographyControlsEnabled
             )
         } header: {
             sectionHeader("Text & theme")
@@ -402,6 +409,10 @@ struct ReaderSettingsPanel: View {
         return supportsFacingPages ? [.scroll, .singlePage, .twoPages] : [.scroll, .singlePage]
     }
 
+    var typographyControlsEnabled: Bool {
+        bookFormat != .pdf || (pdfReadingViewActive && pdfCapabilities.canReadText)
+    }
+
     /// Exposed to composition tests: reading a fallback never rewrites defaults.
     var readingLayoutBinding: Binding<ReadrReadingLayout> {
         Binding(get: {
@@ -418,7 +429,9 @@ struct ReaderSettingsPanel: View {
     }
 
     private var supportsFacingPages: Bool {
-        nativePagingAvailable != false && ReadrReadingLayout.supportsFacingPages(format: bookFormat,
+        guard nativePagingAvailable != false else { return false }
+        if bookFormat == .pdf { return pdfReadingViewActive && pdfCapabilities.canReadText }
+        return ReadrReadingLayout.supportsFacingPages(format: bookFormat,
             readium: FeatureFlags.shared.isEnabled(.readiumEPUBEngine))
     }
 
@@ -649,11 +662,13 @@ struct ReaderSettingsPanel: View {
     @ViewBuilder
     private var perBookSection: some View {
         ReadrAppearanceSection {
-            Toggle("Custom settings for this book", isOn: $isPerBookEnabled)
+            Toggle("Custom settings for this book", isOn: Binding(
+                get: { isPerBookEnabled }, set: { setPerBookEnabled($0) }))
                 .accessibilityLabel("Custom settings for this book")
-                .onChange(of: isPerBookEnabled) { _, newValue in
-                    if newValue { savePerBookSnapshot() } else { deletePerBookOverride() }
-                }
+            if let perBookErrorMessage {
+                Text(perBookErrorMessage).foregroundStyle(.red)
+                    .accessibilityIdentifier("perBookAppearanceSaveError")
+            }
         } footer: {
             sectionFooter(isPerBookEnabled
                 ? "Font, spacing, and theme changes apply only to this book."
@@ -663,37 +678,59 @@ struct ReaderSettingsPanel: View {
 
     private func loadPerBookState() {
         guard let key = bookFingerprintKey, let baseURL = perBookBaseURL else { return }
-        isPerBookEnabled = PerBookSettingsStore.settings(for: key, baseURL: baseURL) != nil
+        isPerBookEnabled = PerBookSettingsStore.settings(for: key, baseURL: baseURL)?.hasAppearanceOverride == true
+        if isPerBookEnabled { store.enablePerBookOverrides() }
     }
 
-    private func savePerBookSnapshot() {
+    private func setPerBookEnabled(_ enabled: Bool) {
+        do {
+            if enabled {
+                try savePerBookSnapshot()
+                store.enablePerBookOverrides()
+            } else {
+                try deletePerBookOverride()
+            }
+            isPerBookEnabled = enabled
+            perBookErrorMessage = nil
+        } catch {
+            perBookErrorMessage = "Could not save this book's settings: \(error.localizedDescription)"
+        }
+    }
+
+    private func savePerBookSnapshot() throws {
         guard let key = bookFingerprintKey, let baseURL = perBookBaseURL else { return }
         // `readingMode` is intentionally omitted (feature #54 removed the
         // picker); the `PerBookSettingsOverride.readingMode` field is
         // removed entirely in WI-5.
-        let override = PerBookSettingsOverride(
-            fontSize: store.typography.fontSize,
-            fontName: store.typography.fontFamily.rawValue,
-            lineSpacing: store.typography.lineSpacing,
-            letterSpacing: store.typography.cjkSpacing ? store.typography.fontSize * 0.05 : 0,
-            themeName: store.theme.rawValue
-        )
-        try? PerBookSettingsStore.save(override, for: key, baseURL: baseURL)
+        // Preserve sibling per-book fields such as bilingual language and mode.
+        try PerBookSettingsStore.update(for: key, baseURL: baseURL) { override in
+            override.fontSize = store.typography.fontSize
+            override.fontName = store.typography.fontFamily.rawValue
+            override.lineSpacing = store.typography.lineSpacing
+            override.letterSpacing = store.typography.cjkSpacing ? store.typography.fontSize * 0.05 : 0
+            override.themeName = store.theme.rawValue
+        }
     }
 
-    private func deletePerBookOverride() {
+    private func deletePerBookOverride() throws {
         guard let key = bookFingerprintKey, let baseURL = perBookBaseURL else { return }
-        PerBookSettingsStore.delete(for: key, baseURL: baseURL)
+        try PerBookSettingsStore.clearAppearance(for: key, baseURL: baseURL)
         // Bug #147: re-resolve from globals so the live reader reflects
         // the new state immediately. Without this, the live store keeps
-        // whatever values were applied while the override was active
-        // until the user closes and reopens the reader.
+        // whatever appearance values were applied while the override was
+        // active until the user closes and reopens the reader. Other per-book
+        // fields remain in the same file.
         store.reconcileFromDefaults()
     }
 
     private func syncPerBookIfEnabled() {
         guard isPerBookEnabled else { return }
-        savePerBookSnapshot()
+        do {
+            try savePerBookSnapshot()
+            perBookErrorMessage = nil
+        } catch {
+            perBookErrorMessage = "Could not save this book's settings: \(error.localizedDescription)"
+        }
     }
 
     // MARK: - Preview

@@ -286,12 +286,16 @@ extension ReadiumEPUBHost {
     /// `BilingualSetupSheet` (rule 51).
     func bilingualSurfaces<Content: View>(_ content: Content) -> some View {
         content
-            .onReceive(NotificationCenter.default.publisher(for: .readerMoreBilingual)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .readerMoreBilingual)) { notification in
+                let key = notification.userInfo?["fingerprintKey"] as? String
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+                      key == fingerprint.canonicalKey || (readerToken == nil && key == nil)
+                else { return }
                 handleMoreBilingualToggle()
             }
             // Feature #99 WI-4: keyed re-entry — the edit-framed sheet.
             .bilingualTranslationSettingsObserver(
-                bookFingerprintKey: fingerprint.canonicalKey
+                bookFingerprintKey: fingerprint.canonicalKey, readerToken: readerToken
             ) { handleTranslationSettingsRequest(bookTitle: $0) }
             .onReceive(NotificationCenter.default.publisher(for: .readerBilingualDidChange)) { notification in
                 let key = notification.userInfo?["fingerprintKey"] as? String

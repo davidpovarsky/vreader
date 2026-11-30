@@ -28,6 +28,7 @@ import ReadiumNavigator
 /// coordinator); this modifier only owns the SwiftUI wiring.
 struct ReadiumHighlightObservers: ViewModifier {
     let theme: ReaderThemeV2
+    let readerToken: UUID?
     let onDismiss: () -> Void
     let onHighlightRequested: (Notification) -> Void
     let onHighlightRemoved: (UUID) -> Void
@@ -37,10 +38,11 @@ struct ReadiumHighlightObservers: ViewModifier {
         content
             // Present the designed color-picker popover on a finalized selection
             // (rule 51 — reuse, no new UI). Close/dismiss drops the cached selection.
-            .selectionPopoverPresenter(theme: theme, onDismiss: onDismiss)
+            .selectionPopoverPresenter(theme: theme, readerToken: readerToken, onDismiss: onDismiss)
             // The popover's color tap → `.readerHighlightRequested` (token + color);
             // the host resolves the token to the cached selection and creates.
             .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { note in
+                guard ReadrReaderEventTarget.accepts(note, readerToken: readerToken) else { return }
                 onHighlightRequested(note)
             }
             // Clear a removed highlight's decoration (cross-format Bug #78 pipeline).
@@ -67,6 +69,7 @@ extension ReadiumEPUBHost {
     var highlightObservers: ReadiumHighlightObservers {
         ReadiumHighlightObservers(
             theme: settingsStore.theme,
+            readerToken: readerToken ?? aiDocumentFallbackToken,
             onDismiss: { readiumSelectionTokenCache.clear() },
             onHighlightRequested: { handleReadiumHighlightRequested($0) },
             onHighlightRemoved: { id in highlightAdapter.remove(id: id) },
@@ -95,7 +98,8 @@ extension ReadiumEPUBHost {
             startUTF16: 0,
             endUTF16: highlight.utf16.count
         )
-        SelectionPopoverRequest.post(selection: info, requestToken: token)
+        SelectionPopoverRequest.post(selection: info, requestToken: token,
+            readerToken: readerToken ?? aiDocumentFallbackToken)
     }
 
     /// Called from the `.readerHighlightRequested` observer. Resolves the token

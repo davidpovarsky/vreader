@@ -183,6 +183,23 @@ actor AIAgentSemanticLibraryIndexer {
                 continue
             }
 
+            let fileURL = ImportedBookFileURL.resolveExisting(fingerprintKey: book.fingerprintKey, format: book.format)
+            var pdfFacade: (any AIPDFDocumentFacading)? = nil
+            #if canImport(PDFKit)
+            if fingerprint.format == .pdf {
+                let facade = await MainActor.run { LocalPDFDocumentFacade(url: fileURL) }
+                // An empty user password can open a PDF while copying is forbidden.
+                // Check the actual file before the compatible-cache fast path, and
+                // retire derived snippets/vectors from older releases on denial.
+                if let reason = await facade.textExtractionUnavailableReason {
+                    try await coordinator.removeBookIndex(fingerprintKey: book.fingerprintKey)
+                    Self.log.info("Skipping semantic PDF extraction for \(book.fingerprintKey): \(reason)")
+                    continue
+                }
+                pdfFacade = facade
+            }
+            #endif
+
             // Check if existing index is compatible AND has valid canonical locators
             let existingMeta = await metadataStore.fetchMetadata(forBook: book.fingerprintKey)
             let existingChunks = await metadataStore.allChunks(for: book.fingerprintKey)
@@ -200,14 +217,17 @@ actor AIAgentSemanticLibraryIndexer {
                 try? await coordinator.removeBookIndex(fingerprintKey: book.fingerprintKey)
             }
 
-            let fileURL = ImportedBookFileURL.resolveExisting(fingerprintKey: book.fingerprintKey, format: book.format)
             guard FileManager.default.fileExists(atPath: fileURL.path) else {
                 Self.log.warning("Could not resolve local file for book \(book.fingerprintKey)")
                 continue
             }
 
             do {
-                let chunks = try await extractChunks(for: book, fingerprint: fingerprint, fileURL: fileURL)
+                let chunks = try await extractChunks(for: book, fingerprint: fingerprint, fileURL: fileURL, pdfFacade: pdfFacade)
+                try Task.checkCancellation()
+                if let pdfFacade, let reason = await pdfFacade.textExtractionUnavailableReason {
+                    throw AIPDFTextExtractionError.unavailable(reason)
+                }
                 if deletedDuringRun.contains(book.fingerprintKey) {
                     try? await coordinator.removeBookIndex(fingerprintKey: book.fingerprintKey)
                     continue
@@ -224,6 +244,11 @@ actor AIAgentSemanticLibraryIndexer {
                         processedCount += 1
                     }
                 }
+            } catch let error as AIPDFTextExtractionError {
+                // Do not swallow a failed retirement and report a successful batch
+                // with protected metadata still on disk.
+                try await coordinator.removeBookIndex(fingerprintKey: book.fingerprintKey)
+                Self.log.info("Skipping semantic PDF extraction for \(book.fingerprintKey): \(error.localizedDescription)")
             } catch is CancellationError {
                 if deletedDuringRun.contains(book.fingerprintKey) {
                     try? await coordinator.removeBookIndex(fingerprintKey: book.fingerprintKey)
@@ -242,13 +267,14 @@ actor AIAgentSemanticLibraryIndexer {
     private func extractChunks(
         for book: LibraryBookItem,
         fingerprint: DocumentFingerprint,
-        fileURL: URL
+        fileURL: URL,
+        pdfFacade: (any AIPDFDocumentFacading)?
     ) async throws -> [AIDocumentChunk] {
         switch book.format.lowercased() {
         case "epub":
             return try await extractEPUBChunks(for: book, fingerprint: fingerprint, fileURL: fileURL)
         case "pdf":
-            return try await extractPDFChunks(for: book, fingerprint: fingerprint, fileURL: fileURL)
+            return try await extractPDFChunks(for: book, fingerprint: fingerprint, fileURL: fileURL, facade: pdfFacade)
         case "txt", "md":
             return try extractPlainTextChunks(for: book, fingerprint: fingerprint, fileURL: fileURL)
         default:
@@ -308,16 +334,32 @@ actor AIAgentSemanticLibraryIndexer {
 #if canImport(PDFKit)
 @MainActor
 private final class LocalPDFDocumentFacade: AIPDFDocumentFacading {
-    let doc: PDFKit.PDFDocument?
-    var isLocked: Bool { doc?.isLocked ?? false }
+    private let doc: PDFKit.PDFDocument?
     init(url: URL) { self.doc = PDFKit.PDFDocument(url: url) }
     var pageCount: Int { doc?.pageCount ?? 0 }
     var currentPageIndex: Int? { nil }
+    var textExtractionUnavailableReason: String? {
+        guard let doc else { return "This PDF is unavailable for semantic indexing." }
+        guard !doc.isLocked else { return "Unlock this PDF before semantic indexing." }
+        guard doc.allowsCopying else { return "This PDF does not allow text extraction for AI." }
+        return nil
+    }
+    private func requireTextExtraction() throws {
+        try Task.checkCancellation()
+        if let reason = textExtractionUnavailableReason {
+            throw AIPDFTextExtractionError.unavailable(reason)
+        }
+    }
     func text(forPage index: Int) async throws -> String {
-        doc?.page(at: index)?.string ?? ""
+        try requireTextExtraction()
+        guard let doc, index >= 0, index < doc.pageCount else { return "" }
+        return doc.page(at: index)?.string ?? ""
     }
     func renderPageForOCR(index: Int, maxDimension: CGFloat) async throws -> CGImage? {
-        guard let page = doc?.page(at: index) else { return nil }
+        try requireTextExtraction()
+        guard let doc, index >= 0, index < doc.pageCount,
+              maxDimension.isFinite, maxDimension > 0,
+              let page = doc.page(at: index) else { return nil }
         let bounds = page.bounds(for: .mediaBox)
         let maxDim = max(bounds.width, bounds.height, 1)
         let scale = min(1.5, maxDimension / maxDim)
@@ -345,26 +387,25 @@ private final class LocalPDFDocumentFacade: AIPDFDocumentFacading {
     private func extractPDFChunks(
         for book: LibraryBookItem,
         fingerprint: DocumentFingerprint,
-        fileURL: URL
+        fileURL: URL,
+        facade: (any AIPDFDocumentFacading)?
     ) async throws -> [AIDocumentChunk] {
         #if canImport(PDFKit)
-        let facade = await MainActor.run { LocalPDFDocumentFacade(url: fileURL) }
-        let (pageCount, isLocked) = await MainActor.run { (facade.pageCount, facade.isLocked) }
+        guard let facade else { return [] }
+        if let reason = await facade.textExtractionUnavailableReason {
+            throw AIPDFTextExtractionError.unavailable(reason)
+        }
+        let pageCount = await facade.pageCount
         guard pageCount > 0 else {
             throw NSError(domain: "vreader.semantic.indexer", code: 404, userInfo: [
                 NSLocalizedDescriptionKey: "Failed to open PDF document: \(fileURL.lastPathComponent)"
             ])
         }
-        guard !isLocked else {
-            Self.log.info("Skipping locked PDF book: \(book.fingerprintKey)")
-            return []
-        }
-
         var chunks: [AIDocumentChunk] = []
         for pageIndex in 0..<pageCount {
             try Task.checkCancellation()
 
-            var pageText = (try? await facade.text(forPage: pageIndex))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            var pageText = try await facade.text(forPage: pageIndex).trimmingCharacters(in: .whitespacesAndNewlines)
             var isOCR = false
 
             if pageText.count < 30, let ocrService {
@@ -375,6 +416,11 @@ private final class LocalPDFDocumentFacade: AIPDFDocumentFacading {
                         isOCR = true
                     }
                 }
+            }
+
+            try Task.checkCancellation()
+            if let reason = await facade.textExtractionUnavailableReason {
+                throw AIPDFTextExtractionError.unavailable(reason)
             }
 
             guard !pageText.isEmpty else { continue }

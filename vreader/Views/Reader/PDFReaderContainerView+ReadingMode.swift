@@ -1,0 +1,134 @@
+#if canImport(UIKit)
+import SwiftUI
+import PDFKit
+
+extension PDFReaderContainerView {
+    var usesPDFReadingView: Bool {
+        ReadrPDFReadingMode(rawValue: pdfReadingModeRaw) == .readingView
+            && pdfViewConnection.capabilities.canReadText && viewModel.isDocumentLoaded && didRestorePDFPosition
+    }
+
+    var readingModeContent: some View {
+        navigationContent
+            .onChange(of: pdfReadingModeRaw) { _, _ in updatePDFReadingMode() }
+            .onChange(of: pdfViewConnection.generation) { _, _ in
+                updatePDFReadingMode(allowResume: !pdfReadingSession.isActive)
+                ensureBilingualViewModel()
+            }
+            .onChange(of: settingsStore?.epubLayout) { _, _ in invalidatePDFReadingSelection() }
+            .onChange(of: settingsStore?.prefersFacingPages) { _, _ in invalidatePDFReadingSelection() }
+            .onChange(of: settingsStore?.typography) { _, _ in invalidatePDFReadingSelection() }
+            .onReceive(NotificationCenter.default.publisher(for: .searchHighlightClear)) { _ in
+                pdfNativeNavigation.clear()
+                pdfReadingSession.clearTemporaryHighlight()
+            }
+    }
+
+    @ViewBuilder
+    var readingViewSurface: some View {
+        if let source = pdfReadingSession.source {
+            ReadrPDFReadingView(session: pdfReadingSession, source: source,
+                connection: pdfViewConnection, settingsStore: settingsStore,
+                records: pdfAnnotationMirror.records, readerToken: readerToken,
+                onTurn: { turnPDFReadingPage(forward: $0) },
+                onSelection: handlePDFReadingSelection,
+                onShowOriginal: { pdfReadingModeRaw = ReadrPDFReadingMode.originalPages.rawValue })
+                .id(source.id)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if showsPDFProgress && isChromeVisible && (ttsService?.state ?? .idle) == .idle {
+                        progressOverlay
+                    }
+                }
+        }
+    }
+
+    func updatePDFReadingMode(allowResume: Bool = false) {
+        guard didRestorePDFPosition, viewModel.isDocumentLoaded else { return }
+        invalidatePDFReadingSelection()
+        pdfNativeNavigation.clear()
+        if usesPDFReadingView {
+            restoredPage = nil
+            _ = pdfReadingSession.activate(connection: pdfViewConnection,
+                fingerprint: viewModel.bookFingerprintKey, pageIndex: viewModel.currentPageIndex,
+                allowResume: allowResume)
+        } else if pdfReadingSession.isActive {
+            pdfReadingSession.deactivate()
+            restoredPage = nil
+            if let view = pdfViewConnection.pdfView, let page = view.currentPage, let document = view.document {
+                let index = document.index(for: page)
+                if index != NSNotFound { viewModel.pageDidChange(to: index) }
+            }
+            if !pdfViewConnection.capabilities.canReadText { pdfReadingSession.invalidate() }
+        } else if !pdfViewConnection.capabilities.canReadText {
+            pdfReadingSession.invalidate()
+        }
+    }
+
+    func invalidatePDFReadingSelection() {
+        invalidatePDFSelectionMenu()
+        pdfSelectionRevision &+= 1
+        pdfViewConnection.pdfView?.clearSelection()
+    }
+
+    func turnPDFReadingPage(forward: Bool) {
+        guard usesPDFReadingView else { return }
+        invalidatePDFReadingSelection()
+        if pdfReadingSession.turn(forward: forward, layout: settingsStore?.epubLayout ?? .scroll),
+           let page = pdfReadingSession.source?.pageIndex {
+            viewModel.pageDidChange(to: page)
+        }
+    }
+
+    func handlePDFReadingSelection(_ info: TextSelectionInfo, token: UUID, source: ReadrPDFPageSource) {
+        guard usesPDFReadingView, source.id == pdfReadingSession.source?.id,
+              !showNoteSheet, !isSavingPDFHighlight,
+              let snapshot = ReadrPDFReflowSelection.capture(info, source: source, connection: pdfViewConnection) else { return }
+        invalidatePDFSelectionMenu()
+        _ = selectionTokenCache.store(snapshot, token: token)
+        SelectionPopoverRequest.postTokenBacked(text: snapshot.selectedText, requestToken: token, readerToken: readerToken)
+    }
+
+    func navigatePDF(_ notification: Notification) {
+        guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+              let locator = notification.object as? Locator,
+              locator.bookFingerprint.canonicalKey == viewModel.bookFingerprintKey,
+              let page = locator.page, page >= 0, page < viewModel.totalPages,
+              let view = pdfViewConnection.pdfView, let document = view.document else { return }
+        invalidatePDFReadingSelection()
+        restoredPage = nil
+        searchHighlightText = nil // The legacy first-quote bridge path is never used by this host.
+        var exact = false
+        var attemptedExact = false
+        if let target = ReadrPDFNavigationRequest.destinationTarget(from: notification) {
+            attemptedExact = true
+            if target.pageIndex == page {
+                exact = usesPDFReadingView ? pdfReadingSession.navigate(to: target)
+                    : pdfNativeNavigation.navigate(to: target, connection: pdfViewConnection)
+            }
+        } else if let target = ReadrPDFNavigationRequest.textTarget(from: notification) {
+            attemptedExact = true
+            if target.pageIndex == page { exact = navigatePDFText(target) }
+        } else if let quote = locator.textQuote, !quote.isEmpty {
+            attemptedExact = true
+            if let source = ReadrPDFPageSource.capture(pageIndex: page, connection: pdfViewConnection),
+               let range = ReadrPDFQuoteResolver.uniqueRange(of: quote, in: source.text,
+                   before: locator.textContextBefore, after: locator.textContextAfter),
+               let target = source.target(for: range) { exact = navigatePDFText(target) }
+        }
+        if !exact {
+            pdfNativeNavigation.clear()
+            if usesPDFReadingView { _ = pdfReadingSession.moveToPage(page, offsetUTF16: 0) }
+            else if let nativePage = document.page(at: page) { view.go(to: nativePage) }
+            pdfReadingSession.setStatus(attemptedExact
+                ? "Showing PDF page \(page + 1). An exact text position is unavailable; search again to locate a current match."
+                : nil)
+        } else if !usesPDFReadingView { pdfReadingSession.setStatus(nil) }
+        viewModel.pageDidChange(to: page)
+    }
+
+    private func navigatePDFText(_ target: ReadrPDFTextTarget) -> Bool {
+        usesPDFReadingView ? pdfReadingSession.navigate(to: target)
+            : pdfNativeNavigation.navigate(to: target, connection: pdfViewConnection)
+    }
+}
+#endif

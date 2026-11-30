@@ -8,13 +8,23 @@ import CoreGraphics
 protocol AIPDFDocumentFacading: AnyObject, Sendable {
     var pageCount: Int { get }
     var currentPageIndex: Int? { get }
+    /// Copy/export permission is distinct from accessibility narration.
+    var textExtractionUnavailableReason: String? { get }
     func text(forPage index: Int) async throws -> String
     func renderPageForOCR(index: Int, maxDimension: CGFloat) async throws -> CGImage?
 }
 
 extension AIPDFDocumentFacading {
+    var textExtractionUnavailableReason: String? { nil }
     func renderPageForOCR(index: Int, maxDimension: CGFloat) async throws -> CGImage? {
         nil
+    }
+}
+
+enum AIPDFTextExtractionError: Error, LocalizedError, Equatable, Sendable {
+    case unavailable(String)
+    var errorDescription: String? {
+        switch self { case .unavailable(let reason): reason }
     }
 }
 
@@ -39,20 +49,21 @@ final class AIPDFDocumentProvider: AIDocumentProvider, AIPDFOCRSourceProviding {
     }
 
     func chunks() async throws -> [AIDocumentChunk] {
+        try requireTextExtraction()
         let count = max(0, facade.pageCount)
         var result: [AIDocumentChunk] = []
         result.reserveCapacity(count)
         for index in 0..<count {
-            try Task.checkCancellation()
+            try requireTextExtraction()
             let text = try await facade.text(forPage: index)
-            try Task.checkCancellation()
+            try requireTextExtraction()
             result.append(makeChunk(pageIndex: index, text: text))
         }
         return result
     }
 
     func snapshot() async throws -> AIDocumentSnapshot {
-        try Task.checkCancellation()
+        try requireTextExtraction()
         let count = max(0, facade.pageCount)
         let pageIndex: Int?
         if count > 0 {
@@ -64,7 +75,7 @@ final class AIPDFDocumentProvider: AIDocumentProvider, AIPDFOCRSourceProviding {
         let currentChunk: AIDocumentChunk?
         if let pageIndex {
             let text = try await facade.text(forPage: pageIndex)
-            try Task.checkCancellation()
+            try requireTextExtraction()
             currentChunk = makeChunk(pageIndex: pageIndex, text: text)
         } else {
             currentChunk = nil
@@ -101,14 +112,16 @@ final class AIPDFDocumentProvider: AIDocumentProvider, AIPDFOCRSourceProviding {
     }
 
     func wholeBookManifest() async throws -> AIWholeBookSourceManifest {
+        try requireTextExtraction()
         let count = max(0, facade.pageCount)
         var units: [AIWholeBookSourceUnit] = []
         units.reserveCapacity(count)
         for index in 0..<count {
-            try Task.checkCancellation()
+            try requireTextExtraction()
             let id = "pdf:page:\(index)"
             do {
                 let text = try await facade.text(forPage: index)
+                try requireTextExtraction()
                 units.append(AIWholeBookSourceUnit(
                     sourceUnitID: id, sourceUnitIndex: index,
                     availability: .available,
@@ -116,6 +129,8 @@ final class AIPDFDocumentProvider: AIDocumentProvider, AIPDFOCRSourceProviding {
                 ))
             } catch is CancellationError {
                 throw CancellationError()
+            } catch let error as AIPDFTextExtractionError {
+                throw error
             } catch {
                 units.append(AIWholeBookSourceUnit(
                     sourceUnitID: id, sourceUnitIndex: index,
@@ -128,6 +143,13 @@ final class AIPDFDocumentProvider: AIDocumentProvider, AIPDFOCRSourceProviding {
             enumerationCompleteness: .complete,
             units: units
         )
+    }
+
+    private func requireTextExtraction() throws {
+        try Task.checkCancellation()
+        if let reason = facade.textExtractionUnavailableReason {
+            throw AIPDFTextExtractionError.unavailable(reason)
+        }
     }
 
     private func makeChunk(pageIndex: Int, text: String) -> AIDocumentChunk {

@@ -10,11 +10,27 @@ final class ReadrNarrationStartCoordinator {
     var errorMessage: String?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private let sourceLease: ReadrNarrationSourceLease
+
+    init(documentResolver: (any AIDocumentProviderResolving)? = nil,
+         notificationCenter: NotificationCenter = .default) {
+        sourceLease = ReadrNarrationSourceLease(resolver: documentResolver,
+            notificationCenter: notificationCenter)
+    }
 
     func start(service: TTSService, isCurrent: @escaping @MainActor () -> Bool,
+               session: AIDocumentSessionID? = nil, provider: (any AIDocumentProvider)? = nil,
                load: @escaping @MainActor () async throws -> ReadrNarrationSourcePlan) {
         guard !isPreparing else { return }
         cancel()
+        switch (session, provider) {
+        case let (session?, provider?):
+            guard retainSource(session: session, provider: provider, service: service) else { return }
+        case (nil, nil): break
+        default:
+            errorMessage = ReadrNarrationSourceError.documentUnavailable.localizedDescription
+            return
+        }
         let expected = generation
         let intent = service.playbackIntentRevision
         isPreparing = true
@@ -39,7 +55,26 @@ final class ReadrNarrationStartCoordinator {
         }
     }
 
+    /// A selected-text action binds its source after canceling any pending
+    /// whole-document load, then starts the existing TTS service normally.
+    @discardableResult
+    func retainSource(session: AIDocumentSessionID, provider: any AIDocumentProvider,
+                      service: TTSService) -> Bool {
+        let expected = generation
+        let retained = sourceLease.bind(session: session, provider: provider) { [weak self, weak service] in
+            guard let self, self.generation == expected else { return }
+            self.cancel()
+            service?.stop()
+        }
+        if !retained {
+            errorMessage = ReadrNarrationSourceError.documentUnavailable.localizedDescription
+            service.stop()
+        }
+        return retained
+    }
+
     func cancel() {
+        sourceLease.release()
         generation = UUID()
         task?.cancel()
         task = nil

@@ -62,6 +62,7 @@ struct PDFViewBridge: UIViewRepresentable {
     var viewConnection: ReadrPDFViewConnection? = nil
     /// Direct, reader-scoped capture; no global unlocated PDF selection event.
     var onSelectionSettled: ((ReadrPDFSelectionSnapshot?) -> Void)? = nil
+    var reportsPageChanges = true
 
     func makeUIView(context: Context) -> PDFView {
         let pdfView = PDFView()
@@ -90,6 +91,7 @@ struct PDFViewBridge: UIViewRepresentable {
         context.coordinator.highlightRenderer = highlightRenderer
         context.coordinator.viewConnection = viewConnection
         context.coordinator.onSelectionSettled = onSelectionSettled
+        context.coordinator.reportsPageChanges = reportsPageChanges
         // Bug #239 — seed the layout snapshot so the first tap honors the
         // current paged/scroll mode.
         context.coordinator.pagedLayout = layout
@@ -144,6 +146,7 @@ struct PDFViewBridge: UIViewRepresentable {
         // tap hit-test (`resolveHighlightTapEvent`).
         context.coordinator.highlightRenderer = highlightRenderer
         context.coordinator.onSelectionSettled = onSelectionSettled
+        context.coordinator.reportsPageChanges = reportsPageChanges
         // Bug #239 — keep the layout snapshot current so a user toggling
         // Paged ↔ Scroll mid-session re-routes the next tap immediately.
         context.coordinator.pagedLayout = layout
@@ -154,18 +157,20 @@ struct PDFViewBridge: UIViewRepresentable {
            let document = pdfView.document, document.isLocked {
             context.coordinator.lastPasswordAttemptId = passwordAttemptId
             let unlocked = document.unlock(withPassword: password)
-            if unlocked {
-                let totalPages = document.pageCount
-                viewModel.passwordAccepted(totalPages: totalPages)
-                context.coordinator.viewConnection?.connect(pdfView)
-                // Restore page after unlock
-                if let page = restorePage,
-                   page < document.pageCount,
-                   let pdfPage = document.page(at: page) {
-                    pdfView.go(to: pdfPage)
-                }
-            } else {
-                viewModel.passwordRejected()
+            let coordinator = context.coordinator
+            let attempt = passwordAttemptId
+            // PDFKit unlock is synchronous, but observable publication must
+            // happen after updateUIView and still belong to this live bridge.
+            Task { @MainActor [weak pdfView, weak coordinator, weak document] in
+                guard let pdfView, let coordinator, let document,
+                      !coordinator.isDismantled, coordinator.lastPasswordAttemptId == attempt,
+                      pdfView.document === document else { return }
+                if unlocked {
+                    viewModel.passwordAccepted(totalPages: document.pageCount)
+                    coordinator.viewConnection?.connect(pdfView)
+                    if let page = restorePage, page >= 0, page < document.pageCount,
+                       let pdfPage = document.page(at: page) { pdfView.go(to: pdfPage) }
+                } else { viewModel.passwordRejected() }
             }
         }
 
@@ -175,7 +180,7 @@ struct PDFViewBridge: UIViewRepresentable {
            let document = pdfView.document,
            !document.isLocked {
             context.coordinator.lastRestoredPage = page
-            if page < document.pageCount, let pdfPage = document.page(at: page) {
+            if page >= 0, page < document.pageCount, let pdfPage = document.page(at: page) {
                 pdfView.go(to: pdfPage)
             }
         }
@@ -238,7 +243,7 @@ struct PDFViewBridge: UIViewRepresentable {
         if let searchText = searchHighlightText,
            searchText != context.coordinator.lastSearchHighlightText,
            let document = pdfView.document,
-           !document.isLocked {
+           !document.isLocked, document.allowsCopying {
             context.coordinator.lastSearchHighlightText = searchText
             // Issue 7: Cancel any previous clear timer to prevent stale timer
             // from clearing the wrong selection during fast navigation.
@@ -250,19 +255,22 @@ struct PDFViewBridge: UIViewRepresentable {
             // Delay slightly to allow page navigation to complete before searching
             let pdfViewRef = pdfView
             let coordinator = context.coordinator
+            let targetPage = pdfView.currentPage
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 guard !coordinator.isDismantled, pdfViewRef.document === document,
-                      coordinator.lastSearchHighlightText == searchText else { return }
-                let selections = document.findString(searchText, withOptions: .caseInsensitive)
-                // Issue 1: Filter selections to the current (target) page.
-                // findString returns matches across the entire document. For duplicate
-                // quotes, pick the match on the page we just navigated to.
-                let targetPage = pdfViewRef.currentPage
-                let match = selections.first(where: { sel in
-                    guard let targetPage else { return true }
-                    return sel.pages.contains(targetPage)
-                }) ?? selections.first
-                if let match, let paint = ReadrPDFSearchPaint.show(match, in: pdfViewRef) {
+                      coordinator.lastSearchHighlightText == searchText,
+                      document.allowsCopying, let targetPage,
+                      pdfViewRef.currentPage === targetPage,
+                      let text = targetPage.string,
+                      let range = ReadrPDFQuoteResolver.uniqueRange(of: searchText, in: text),
+                      range.length > 0, range.location >= 0,
+                      range.location < targetPage.numberOfCharacters,
+                      range.length <= targetPage.numberOfCharacters - range.location,
+                      let match = targetPage.selection(for: range),
+                      match.string?.utf16.elementsEqual(searchText.utf16) == true else { return }
+                // Legacy quotes have no occurrence identity. Paint only one
+                // verified literal match on the actual target page.
+                if let paint = ReadrPDFSearchPaint.show(match, in: pdfViewRef) {
                     coordinator.searchPaint = paint
                     let clearItem = DispatchWorkItem { [weak pdfViewRef, weak coordinator] in
                         if let pdfViewRef { ReadrPDFSearchPaint.clear(paint, from: pdfViewRef) }
@@ -317,6 +325,7 @@ struct PDFViewBridge: UIViewRepresentable {
                 // has closed or its bridge has been replaced.
                 guard !coordinator.isDismantled, coordinator.pdfView === pdfView else { return }
                 pdfView.document = document
+                coordinator.viewConnection?.connect(pdfView)
 
                 if document.isLocked {
                     if let pwd, document.unlock(withPassword: pwd) {
@@ -335,7 +344,7 @@ struct PDFViewBridge: UIViewRepresentable {
                         fingerprint: viewModel.bookFingerprint
                     )
 
-                    if let page = restorePage, page < totalPages,
+                    if let page = restorePage, page >= 0, page < totalPages,
                        let pdfPage = document.page(at: page) {
                         coordinator.lastRestoredPage = page
                         pdfView.go(to: pdfPage)
@@ -386,6 +395,7 @@ struct PDFViewBridge: UIViewRepresentable {
         weak var pdfView: PDFView?
         weak var viewConnection: ReadrPDFViewConnection?
         var isDismantled = false
+        var reportsPageChanges = true
         var onSelectionSettled: ((ReadrPDFSelectionSnapshot?) -> Void)?
         lazy var selectionObserver = ReadrPDFSelectionObserver { [weak self] snapshot in
             self?.onSelectionSettled?(snapshot)
@@ -446,7 +456,11 @@ struct PDFViewBridge: UIViewRepresentable {
             guard !document.isLocked else { return }
             if aiDocumentFacade?.isAttached(to: document) == true { return }
             detachAIDocument()
-            let facade = AIPDFKitDocumentFacade(document: document, pdfView: pdfView)
+            let facade = AIPDFKitDocumentFacade(document: document, pdfView: pdfView,
+                currentPageIndexProvider: { [weak viewModel = self.viewModel] in
+                    guard let viewModel, viewModel.isDocumentLoaded else { return nil }
+                    return viewModel.currentPageIndex
+                })
             let provider = AIPDFDocumentProvider(
                 fingerprint: fingerprint,
                 facade: facade
@@ -472,17 +486,26 @@ struct PDFViewBridge: UIViewRepresentable {
         }
 
         @objc func pageDidChange(_ notification: Notification) {
-            guard let pdfView,
+            guard reportsPageChanges, let pdfView,
                   let currentPage = pdfView.currentPage,
                   let document = pdfView.document else {
                 return
             }
             let pageIndex = document.index(for: currentPage)
+            guard pageIndex != NSNotFound else { return }
             viewModel?.pageDidChange(to: pageIndex)
         }
 
         @objc func selectionDidChange(_ notification: Notification) {
             guard !isDismantled, !isSearchHighlighting, let pdfView else { return }
+            if pdfView.document?.allowsCopying != true {
+                // Revoke native handles immediately so the system Copy path
+                // cannot expose text from an accessibility-only PDF.
+                if pdfView.currentSelection != nil { pdfView.clearSelection() }
+                selectionObserver.invalidate(notify: false)
+                Task { @MainActor [weak self] in self?.onSelectionSettled?(nil) }
+                return
+            }
             // PDFKit can emit this synchronously during updateUIView's page
             // navigation. Deliver after that pass before touching SwiftUI's
             // menu/cache state; the observer reads the latest native range.
@@ -506,9 +529,11 @@ struct PDFViewBridge: UIViewRepresentable {
             // `.readerContentTapped`. WI-7 removed feature #53's long-press
             // delete `UIMenu` and feature #55's read-only note preview — a tap
             // now opens the unified popover.
-            if let event = resolveHighlightTapEvent(at: gesture.location(in: pdfView ?? UIView())) {
+            if pdfView?.document?.allowsCopying == true, pdfView?.document?.allowsCommenting == true,
+               let event = resolveHighlightTapEvent(at: gesture.location(in: pdfView ?? UIView())) {
                 NotificationCenter.default.post(
-                    name: .readerHighlightTapped, object: event
+                    name: .readerHighlightTapped, object: event,
+                    userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken)
                 )
                 return
             }

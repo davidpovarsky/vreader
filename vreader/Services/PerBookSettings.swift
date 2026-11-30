@@ -28,6 +28,13 @@ struct PerBookSettingsOverride: Codable, Sendable, Equatable {
     var letterSpacing: CGFloat?
     var themeName: String?
 
+    /// Other per-book choices share this file but do not enable appearance
+    /// overrides. A single explicit appearance field is sufficient.
+    var hasAppearanceOverride: Bool {
+        fontSize != nil || fontName != nil || lineSpacing != nil
+            || letterSpacing != nil || themeName != nil
+    }
+
     /// Feature #56 — whether bilingual reading mode is on for this book.
     /// `nil` (a pre-#56 file or a never-toggled book) means bilingual off.
     var bilingualEnabled: Bool?
@@ -120,6 +127,18 @@ enum PerBookSettingsStore {
     static func delete(for fingerprintKey: String, baseURL: URL) {
         let fileURL = fileURL(for: fingerprintKey, baseURL: baseURL)
         try? FileManager.default.removeItem(at: fileURL)
+    }
+
+    /// Disabling custom appearance must preserve translation and metrics.
+    /// Keep the JSON even when empty; presence is not an enabled-state flag.
+    static func clearAppearance(for fingerprintKey: String, baseURL: URL) throws {
+        guard var current = settings(for: fingerprintKey, baseURL: baseURL) else { return }
+        current.fontSize = nil
+        current.fontName = nil
+        current.lineSpacing = nil
+        current.letterSpacing = nil
+        current.themeName = nil
+        try save(current, for: fingerprintKey, baseURL: baseURL)
     }
 
     // MARK: - Resolution

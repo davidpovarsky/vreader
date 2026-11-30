@@ -261,6 +261,7 @@ struct TXTReaderContainerView: View {
     private var contentWithLifecycle: some View {
         decoratedContentStack
             .onAppear {
+                viewModel.readerToken = readerToken
                 initializeReadingLayoutIfReady()
                 onNativePagingCapabilityChange?(canUseNativePagedLayout)
             }
@@ -390,21 +391,22 @@ struct TXTReaderContainerView: View {
         // long-press selection finishes. Theme falls back to `.paper` when no
         // settings store is wired (preview / tests).
         .selectionPopoverPresenter(theme: settingsStore?.theme ?? .paper,
-            resetID: layoutHandoff.selectionRevision)
+            resetID: layoutHandoff.selectionRevision, readerToken: readerToken)
         // Feature #64 WI-6: a tap on a highlight opens the unified
         // highlight-action popover. `mutating` is the TXT `HighlightCoordinator`.
         .unifiedHighlightPopoverPresenterIfAvailable(
             modelContainer: modelContainer,
             bookFingerprintKey: viewModel.bookFingerprintKey,
             mutating: highlightCoordinator,
-            theme: settingsStore?.theme ?? .paper
+            theme: settingsStore?.theme ?? .paper,
+            readerToken: readerToken
         )
         // Feature #56 WI-12: bilingual reading surfaces (separate extension).
         .modifier(bilingualSurfacesModifier)
         // Feature #99 WI-4: keyed re-entry — present the edit-framed
         // translation-settings sheet.
         .bilingualTranslationSettingsObserver(
-            bookFingerprintKey: viewModel.bookFingerprintKey
+            bookFingerprintKey: viewModel.bookFingerprintKey, readerToken: readerToken
         ) { handleTranslationSettingsRequest(bookTitle: $0) }
         // Bug #237 — DebugBridge highlight-driver observer (DEBUG-only).
         .modifier(debugBridgeHighlightObserverModifier)
@@ -575,6 +577,7 @@ struct TXTReaderContainerView: View {
     /// Behavior is unchanged.
     @MainActor
     private func openAndWireOnAppear() async {
+        viewModel.readerToken = readerToken
         // Bug #258 / GH #1125: install the auto-page-turn position-persist
         // side-effect before pagination creates the turner.
         uiState.onAutoAdvancePersist = { [weak viewModel, weak uiState] offset in
@@ -1006,7 +1009,8 @@ struct TXTReaderContainerView: View {
                 // for left/right zones; scroll surfaces collapse every tap
                 // to the legacy `.readerContentTapped` chrome toggle.
                 layout: settingsStore?.epubLayout,
-                sourceDocumentOffsetUTF16: 0
+                sourceDocumentOffsetUTF16: 0,
+                readerToken: readerToken
             )
         }
         .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
@@ -1095,7 +1099,8 @@ struct TXTReaderContainerView: View {
                 // Bug #239 — see readerContent: gate side-tap → page-turn
                 // dispatch on the current paged/scroll layout.
                 layout: settingsStore?.epubLayout,
-                sourceDocumentOffsetUTF16: narrationChapterOrigin
+                sourceDocumentOffsetUTF16: narrationChapterOrigin,
+                readerToken: readerToken
             )
         }
         .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
@@ -1150,7 +1155,8 @@ struct TXTReaderContainerView: View {
                 safeAreaTopInset: ReaderSafeAreaResolver.topInsetWithFallback(proxy.safeAreaInsets.top),
                 // Bug #239 — gate side-tap → page-turn dispatch in the
                 // chunked bridge's tap recognizer on the current layout.
-                layout: settingsStore?.epubLayout
+                layout: settingsStore?.epubLayout,
+                readerToken: readerToken
             )
         }
         .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
@@ -1202,7 +1208,8 @@ struct TXTReaderContainerView: View {
                 // current paged/scroll layout (continuous chaptered TXT
                 // ships in scroll mode, so this collapses to chrome-toggle,
                 // but plumb it through for completeness).
-                layout: settingsStore?.epubLayout
+                layout: settingsStore?.epubLayout,
+                readerToken: readerToken
             )
         }
         .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])

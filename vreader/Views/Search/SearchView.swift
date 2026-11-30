@@ -44,10 +44,13 @@ struct SearchView: View {
     /// The book title for the search-bar placeholder ("Search {title}").
     /// Defaults to a neutral phrase when the host omits it.
     var bookTitle: String = "this book"
+    var onNavigateResult: ((SearchResult) -> Void)? = nil
+    var onRetrySource: (() -> Void)? = nil
 
     /// Bundles the host callbacks for testable wiring (WI-1).
     private var actions: SearchViewActions {
-        Self.makeActions(onCancel: onDismiss, onNavigate: onNavigate)
+        Self.makeActions(onCancel: onDismiss, onNavigate: onNavigate,
+            onNavigateResult: onNavigateResult)
     }
 
     var body: some View {
@@ -56,7 +59,15 @@ struct SearchView: View {
                 viewModel: viewModel,
                 theme: theme,
                 placeholder: "Search \(bookTitle)",
-                onCancel: { actions.cancel() }
+                onCancel: {
+                    viewModel.cancelPendingSearch()
+                    actions.cancel()
+                },
+                onSubmit: {
+                    Task {
+                        if let result = await viewModel.submitFirstResult() { actions.navigate(to: result) }
+                    }
+                }
             )
             searchContent
         }
@@ -81,6 +92,8 @@ struct SearchView: View {
         // and the reader annotations sheets.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("searchView")
+        .onAppear { if viewModel.results.isEmpty { viewModel.retriggerIfNeeded() } }
+        .onDisappear { viewModel.cancelPendingSearch() }
     }
 
     // MARK: - Testable wiring
@@ -89,15 +102,25 @@ struct SearchView: View {
     /// wiring is verifiable without rendering the SwiftUI view.
     static func makeActions(
         onCancel: @escaping () -> Void,
-        onNavigate: @escaping (Locator) -> Void
+        onNavigate: @escaping (Locator) -> Void,
+        onNavigateResult: ((SearchResult) -> Void)? = nil
     ) -> SearchViewActions {
-        SearchViewActions(onCancel: onCancel, onNavigate: onNavigate)
+        SearchViewActions(onCancel: onCancel, onNavigate: onNavigate, onNavigateResult: onNavigateResult)
     }
 
     // MARK: - Content
 
     @ViewBuilder
     private var searchContent: some View {
+        if let reason = viewModel.sourceUnavailableReason {
+            unavailableSource(reason)
+        } else {
+            availableContent
+        }
+    }
+
+    @ViewBuilder
+    private var availableContent: some View {
         switch Self.contentState(
             isSearching: viewModel.isSearching,
             resultsEmpty: viewModel.results.isEmpty,
@@ -113,6 +136,29 @@ struct SearchView: View {
         case .results:
             resultsList
         }
+    }
+
+    private func unavailableSource(_ reason: String) -> some View {
+        VStack(spacing: 12) {
+            Spacer()
+            Image(systemName: "doc.text.magnifyingglass")
+                .font(.title2)
+                .accessibilityHidden(true)
+            Text(reason)
+                .readrSans(12.5, relativeTo: .body)
+                .multilineTextAlignment(.center)
+            if let onRetrySource {
+                Button("Retry", action: onRetrySource)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("pdfSearchRetryButton")
+            }
+            Spacer()
+        }
+        .foregroundStyle(ReadrPalette(theme: theme).muted)
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("pdfSearchUnavailable")
     }
 
     /// The four mutually-exclusive content states the sheet body shows.

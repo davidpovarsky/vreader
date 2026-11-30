@@ -89,6 +89,10 @@ struct AIReaderPanel: View {
     /// across width changes so the selected mode and an active chat draft stay.
     var isEmbeddedInInspector: Bool = false
 
+    /// The mounted source may be readable for accessibility without permission
+    /// to extract book text for AI. Keep the native panel and explicit Close.
+    var sourceUnavailableReason: String? = nil
+
     /// The currently selected tab. `internal` (not `private`) so the Bug
     /// #255 DebugBridge AI-action observer (a sibling-file extension) can
     /// switch the tab to match the fired action before invoking the
@@ -113,60 +117,20 @@ struct AIReaderPanel: View {
                 if isEmbeddedInInspector {
                     AIReaderInspectorHeader(theme: theme, onClose: onDismiss)
                 }
-                HStack(spacing: 12) {
-                    AIProviderPicker(viewModel: providerPickerViewModel)
-                        .font(.caption)
-                        .tint(ReadrPalette(theme: theme).iris)
-                    Spacer(minLength: 0)
-                    Text("with this book's context")
-                        .font(.caption2)
-                        .foregroundStyle(ReadrPalette(theme: theme).muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 16)
-
-                // Bug #315: the system `.segmented` Picker washed out on the
-                // cream sheet (same class as #298). Reuse the landed
-                // `ThemedSegmentedPicker` (controlTrack trough + legible elevated
-                // pill, per-theme) so active/inactive tabs read on
-                // Paper/Sepia/Dark/OLED. Rule-51-exempt (reuses the #298/#1329
-                // token + component).
-                ThemedSegmentedPicker(
-                    options: AIReaderTab.allCases.map { (title: $0.rawValue, value: $0) },
-                    selection: $selectedTab,
-                    theme: theme,
-                    accessibilityLabel: "Mode",
-                    accessibilityIdentifier: "aiReaderTabPicker"
-                )
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-
-                ReadrPalette(theme: theme).line.frame(height: 0.5)
-
-                switch selectedTab {
-                case .summarize:
-                    AISummaryTabView(
-                        viewModel: viewModel,
-                        locator: locator,
-                        // Feature #69: the Summarize tab scopes its
-                        // summary over the FULL book text (required).
-                        fullTextContent: fullTextContent,
-                        chapterBounds: chapterBounds,
-                        format: format,
-                        resolveStructuredContext: resolveStructuredSummaryContext,
-                        theme: theme,
-                        onShare: { summaryShareItem = SummaryShareItem(text: $0) }
-                    )
-                case .translate:
-                    TranslationPanel(
-                        viewModel: translationViewModel,
-                        locator: locator,
-                        textContent: textContent,
-                        format: format,
-                        theme: theme
-                    )
-                case .chat:
-                    AIChatView(viewModel: chatViewModel, theme: theme)
+                if let sourceUnavailableReason {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(sourceUnavailableReason)
+                            .readrSans(14, relativeTo: .body)
+                            .accessibilityIdentifier("pdfAITextUnavailable")
+                        Text("You can continue viewing the original PDF pages.")
+                            .readrSans(12, relativeTo: .caption)
+                            .foregroundStyle(ReadrPalette(theme: theme).muted)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                } else {
+                    availableContent
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -204,6 +168,66 @@ struct AIReaderPanel: View {
         .modifier(debugAIActionObserver)
     }
 
+    private var availableContent: some View {
+        VStack(spacing: 0) {
+        HStack(spacing: 12) {
+            AIProviderPicker(viewModel: providerPickerViewModel)
+                .font(.caption)
+                .tint(ReadrPalette(theme: theme).iris)
+            Spacer(minLength: 0)
+            Text("with this book's context")
+                .font(.caption2)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 16)
+
+        // Bug #315: the system `.segmented` Picker washed out on the
+        // cream sheet (same class as #298). Reuse the landed
+        // `ThemedSegmentedPicker` (controlTrack trough + legible elevated
+        // pill, per-theme) so active/inactive tabs read on
+        // Paper/Sepia/Dark/OLED. Rule-51-exempt (reuses the #298/#1329
+        // token + component).
+        ThemedSegmentedPicker(
+            options: AIReaderTab.allCases.map { (title: $0.rawValue, value: $0) },
+            selection: $selectedTab,
+            theme: theme,
+            accessibilityLabel: "Mode",
+            accessibilityIdentifier: "aiReaderTabPicker"
+        )
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+
+        ReadrPalette(theme: theme).line.frame(height: 0.5)
+
+        switch selectedTab {
+        case .summarize:
+            AISummaryTabView(
+                viewModel: viewModel,
+                locator: locator,
+                // Feature #69: the Summarize tab scopes its
+                // summary over the FULL book text (required).
+                fullTextContent: fullTextContent,
+                chapterBounds: chapterBounds,
+                format: format,
+                resolveStructuredContext: resolveStructuredSummaryContext,
+                theme: theme,
+                onShare: { summaryShareItem = SummaryShareItem(text: $0) }
+            )
+        case .translate:
+            TranslationPanel(
+                viewModel: translationViewModel,
+                locator: locator,
+                textContent: textContent,
+                format: format,
+                theme: theme
+            )
+        case .chat:
+            AIChatView(viewModel: chatViewModel, theme: theme)
+        }
+        }
+    }
+
     /// Bug #255 — the DebugBridge AI-action observer. In Release this is an
     /// identity modifier (no observer); in DEBUG it attaches the
     /// `.debugBridgeAIAction` `.onReceive` that fires the SAME view-model
@@ -213,6 +237,7 @@ struct AIReaderPanel: View {
     private var debugAIActionObserver: some ViewModifier {
         #if DEBUG
         return ReaderDebugBridgeAIActionObserver { action, scope, text in
+            guard sourceUnavailableReason == nil else { return }
             handleDebugAIAction(action: action, scope: scope, text: text)
         }
         #else

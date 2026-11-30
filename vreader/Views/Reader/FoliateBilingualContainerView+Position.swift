@@ -181,7 +181,9 @@ extension FoliateBilingualContainerView {
     /// Forward a live position change to the controller (which filters by
     /// fingerprint + gates the pre-restore relocate).
     func handlePositionDidChange(_ notification: Notification) {
-        guard let locator = notification.object as? Locator else { return }
+        guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+              let locator = notification.object as? Locator,
+              locator.bookFingerprint.canonicalKey == fingerprintKey else { return }
         ensurePositionController()
         positionController?.handlePositionChange(locator)
     }

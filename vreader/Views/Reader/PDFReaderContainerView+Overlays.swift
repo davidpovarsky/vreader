@@ -96,7 +96,10 @@ extension PDFReaderContainerView {
                 let targetPage = PDFProgressHelper.pageForSeekValue(
                     seekValue: seekValue, totalPages: viewModel.totalPages
                 )
-                restoredPage = targetPage
+                if usesPDFReadingView {
+                    invalidatePDFReadingSelection()
+                    _ = pdfReadingSession.moveToPage(targetPage, offsetUTF16: 0)
+                } else { restoredPage = targetPage }
                 viewModel.pageDidChange(to: targetPage)
             },
             discreteSteps: PDFProgressHelper.discreteSteps(totalPages: viewModel.totalPages),

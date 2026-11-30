@@ -49,7 +49,8 @@ enum TXTBridgeShared {
         chunkOffset: Int = 0,
         isAITranslateAvailable: Bool = true,
         bilingualSegmentMap: BilingualDisplaySegmentMap =
-            BilingualDisplaySegmentMap.identity(sourceLength: 0)
+            BilingualDisplaySegmentMap.identity(sourceLength: 0),
+        readerToken: UUID? = nil
     ) -> UIMenu? {
         guard range.length > 0 else { return UIMenu(children: suggestedActions) }
 
@@ -60,7 +61,7 @@ enum TXTBridgeShared {
             guard let textView else { return }
             postSelectionNotification(
                 .readerHighlightRequested, from: textView, range: range,
-                chunkOffset: chunkOffset, bilingualSegmentMap: bilingualSegmentMap
+                chunkOffset: chunkOffset, bilingualSegmentMap: bilingualSegmentMap, readerToken: readerToken
             )
         }
 
@@ -71,7 +72,7 @@ enum TXTBridgeShared {
             guard let textView else { return }
             postSelectionNotification(
                 .readerAnnotationRequested, from: textView, range: range,
-                chunkOffset: chunkOffset, bilingualSegmentMap: bilingualSegmentMap
+                chunkOffset: chunkOffset, bilingualSegmentMap: bilingualSegmentMap, readerToken: readerToken
             )
         }
 
@@ -82,7 +83,7 @@ enum TXTBridgeShared {
             guard let textView else { return }
             postSelectionNotification(
                 .readerDefineRequested, from: textView, range: range,
-                chunkOffset: chunkOffset, bilingualSegmentMap: bilingualSegmentMap
+                chunkOffset: chunkOffset, bilingualSegmentMap: bilingualSegmentMap, readerToken: readerToken
             )
         }
 
@@ -95,7 +96,7 @@ enum TXTBridgeShared {
                 guard let textView else { return }
                 postSelectionNotification(
                     .readerTranslateRequested, from: textView, range: range,
-                    chunkOffset: chunkOffset, bilingualSegmentMap: bilingualSegmentMap
+                    chunkOffset: chunkOffset, bilingualSegmentMap: bilingualSegmentMap, readerToken: readerToken
                 )
             }
             lookupChildren.append(translateAction)

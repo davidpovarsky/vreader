@@ -7,6 +7,7 @@ import SwiftData
 private struct FoliateSelectionHandlerModifier: ViewModifier {
     let fingerprintKey: String?
     let theme: ReaderThemeV2
+    let readerToken: UUID?
     let clearNativeSelection: () -> Void
     @Environment(\.modelContext) private var modelContext
     @State private var session = ReadrFoliateSelectionSession()
@@ -16,32 +17,36 @@ private struct FoliateSelectionHandlerModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .selectionPopoverPresenter(theme: theme, onDismiss: {
+            .selectionPopoverPresenter(theme: theme, readerToken: readerToken, onDismiss: {
                 session.clear()
                 clearNativeSelection()
             })
             .onReceive(NotificationCenter.default.publisher(for: .foliateSelectionDetected)) { note in
-                guard noteSheets.active == nil,
+                guard ReadrReaderEventTarget.accepts(note, readerToken: readerToken), noteSheets.active == nil,
                       let selection = ReadrFoliateSelection(userInfo: note.userInfo,
                         bookKey: fingerprintKey) else { return }
                 saveState.cancel()
                 saveFailed = false
                 let token = session.store(selection)
-                SelectionPopoverRequest.postTokenBacked(text: selection.text, requestToken: token)
+                SelectionPopoverRequest.postTokenBacked(text: selection.text, requestToken: token,
+                    readerToken: readerToken)
             }
             .onReceive(NotificationCenter.default.publisher(for: .foliateSelectionCleared)) { note in
-                guard let key = note.userInfo?["fingerprintKey"] as? String,
+                guard ReadrReaderEventTarget.accepts(note, readerToken: readerToken),
+                      let key = note.userInfo?["fingerprintKey"] as? String,
                       key == fingerprintKey else { return }
                 invalidateSelection()
             }
             .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { note in
-                guard let selection = session.consume(
+                guard ReadrReaderEventTarget.accepts(note, readerToken: readerToken),
+                      let selection = session.consume(
                     token: note.userInfo?["selectionRequestToken"] as? UUID) else { return }
                 let color = NamedHighlightColor(rawValue: resolveHighlightColor(from: note)) ?? .yellow
                 save(ReadrFoliateSaveRequest(selection: selection, color: color, note: nil))
             }
             .onReceive(NotificationCenter.default.publisher(for: .readerAnnotationRequested)) { note in
-                guard let selection = session.consume(
+                guard ReadrReaderEventTarget.accepts(note, readerToken: readerToken),
+                      let selection = session.consume(
                     token: note.userInfo?["selectionRequestToken"] as? UUID) else { return }
                 noteSheets.present(ReadrFoliateNotePresentation(selection: selection,
                     color: .yellow, draft: "", retryRequestID: nil))
@@ -120,10 +125,11 @@ private struct FoliateSelectionHandlerModifier: ViewModifier {
 extension View {
     func foliateSelectionHandler(
         fingerprintKey: String?, theme: ReaderThemeV2 = .paper,
+        readerToken: UUID? = nil,
         clearNativeSelection: @escaping () -> Void = {}
     ) -> some View {
         modifier(FoliateSelectionHandlerModifier(fingerprintKey: fingerprintKey, theme: theme,
-            clearNativeSelection: clearNativeSelection))
+            readerToken: readerToken, clearNativeSelection: clearNativeSelection))
     }
 }
 #endif

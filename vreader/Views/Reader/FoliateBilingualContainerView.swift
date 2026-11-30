@@ -224,10 +224,16 @@ struct FoliateBilingualContainerView: View {
         )
         .onReceive(
             NotificationCenter.default.publisher(for: .readerMoreBilingual)
-        ) { _ in handleMoreBilingualToggle() }
+        ) { notification in
+            let key = notification.userInfo?["fingerprintKey"] as? String
+            guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+                  key == fingerprintKey || (readerToken == nil && key == nil)
+            else { return }
+            handleMoreBilingualToggle()
+        }
         // Feature #99 WI-4: keyed re-entry — the edit-framed sheet.
         .bilingualTranslationSettingsObserver(
-            bookFingerprintKey: fingerprintKey
+            bookFingerprintKey: fingerprintKey, readerToken: readerToken
         ) { handleTranslationSettingsRequest(bookTitle: $0) }
         .onReceive(
             NotificationCenter.default.publisher(for: .readerBilingualDidChange)
@@ -254,7 +260,8 @@ struct FoliateBilingualContainerView: View {
         .onReceive(
             NotificationCenter.default.publisher(for: .readerBilingualReTranslateApplied)
         ) { notification in
-            guard let info = notification.userInfo,
+            guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+                  let info = notification.userInfo,
                   info["fingerprintKey"] as? String == fingerprintKey,
                   let unit = info["unit"] as? TranslationUnitID,
                   let segments = info["segments"] as? [String]

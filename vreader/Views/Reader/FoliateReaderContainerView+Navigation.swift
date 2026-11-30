@@ -38,10 +38,7 @@ extension FoliateReaderContainerView {
     /// Posts the current reading position for AI panel context.
     func notifyPositionChanged() {
         guard let locator = viewModel.currentLocator() else { return }
-        NotificationCenter.default.post(
-            name: .readerPositionDidChange,
-            object: locator
-        )
+        ReadrReaderPositionBroadcast.post(locator, readerToken: readerToken)
     }
 }
 

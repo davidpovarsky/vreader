@@ -47,7 +47,8 @@ struct ReaderNotificationModifier: ViewModifier {
                 )
             }
             .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { notification in
-                guard let info = notification.object as? TextSelectionInfo else { return }
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: deps.readerToken),
+                      let info = notification.object as? TextSelectionInfo else { return }
                 guard info.endUTF16 > info.startUTF16 else { return } // audit fix: validate range
                 guard let locator = deps.locatorFactory(
                     deps.bookFingerprint, info.startUTF16, info.endUTF16, deps.sourceText()
@@ -73,7 +74,8 @@ struct ReaderNotificationModifier: ViewModifier {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .readerAnnotationRequested)) { notification in
-                guard let info = notification.object as? TextSelectionInfo else { return }
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: deps.readerToken),
+                      let info = notification.object as? TextSelectionInfo else { return }
                 uiState.pendingAnnotationInfo = info
                 uiState.annotationNoteText = ""
             }

@@ -15,6 +15,7 @@ struct ReadrLibraryAnnotationEditor: View {
                 let persistence = PersistenceActor(modelContainer: modelContainer)
                 try await persistence.updateAnnotation(annotationId: record.annotationId, content: draft)
             })
+            .environment(\.readrAnnotationTheme, theme)
         case .highlight(let record):
             ReadrLibraryHighlightEditor(record: record, modelContainer: modelContainer, theme: theme)
         }

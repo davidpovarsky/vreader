@@ -28,8 +28,19 @@ struct SearchResultRow: View {
     var theme: ReaderThemeV2 = .paper
 
     var body: some View {
-        Text(snippetText)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if result.locator.bookFingerprint.format == .pdf, let page = result.locator.page {
+                Text("p. \(page + 1)")
+                    .readrSans(11, weight: .semibold, relativeTo: .caption)
+                    .monospacedDigit()
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    .frame(minWidth: 44, alignment: .leading)
+                    .accessibilityHidden(true)
+            }
+            Text(snippetText)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
             .padding(.vertical, 12)

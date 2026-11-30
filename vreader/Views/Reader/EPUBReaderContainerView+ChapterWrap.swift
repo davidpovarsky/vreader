@@ -126,9 +126,7 @@ extension EPUBReaderContainerView {
         )
         viewModel.updatePosition(newPosition)
         if let locator = viewModel.makeCurrentLocator() {
-            NotificationCenter.default.post(
-                name: .readerPositionDidChange, object: locator
-            )
+            ReadrReaderPositionBroadcast.post(locator, readerToken: readerToken)
         }
     }
 

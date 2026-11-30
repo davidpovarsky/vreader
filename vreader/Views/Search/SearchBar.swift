@@ -34,6 +34,7 @@ struct SearchBar: View {
     let placeholder: String
     /// Runs when the "Cancel" button is tapped (dismisses the sheet).
     let onCancel: () -> Void
+    var onSubmit: (() -> Void)? = nil
 
     /// Drives auto-focus on appear — replicates the system search bar.
     @FocusState private var fieldFocused: Bool
@@ -59,6 +60,7 @@ struct SearchBar: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
+                .onSubmit { onSubmit?() }
                 .focused($fieldFocused)
                 // Bug #224: SwiftUI sizes a `TextField`'s accessibility
                 // element to its ~19 pt text line — below the 44 pt HIG
@@ -95,7 +97,11 @@ struct SearchBar: View {
                 .fill(ReadrPalette(theme: theme).paper)
         )
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
-        .onAppear { fieldFocused = true }
+        .disabled(viewModel.sourceUnavailableReason != nil)
+        .onAppear { fieldFocused = viewModel.sourceUnavailableReason == nil }
+        .onChange(of: viewModel.sourceUnavailableReason) { _, reason in
+            fieldFocused = reason == nil
+        }
     }
 
     /// The plain trailing Cancel action closes the native presentation.

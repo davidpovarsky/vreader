@@ -361,6 +361,7 @@ struct EPUBReaderContainerView: View {
         // their empty `UIMenu` returned).
         .selectionPopoverPresenter(
             theme: settingsStore?.theme ?? .paper,
+            readerToken: readerToken,
             // WI-7c5b: drop the cached selection when the popover
             // closes without an action — keeps the single-entry
             // cache from holding a stale `ReaderSelectionEvent`
@@ -369,9 +370,11 @@ struct EPUBReaderContainerView: View {
             onDismiss: { selectionTokenCache.clear() }
         )
         .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { note in
+            guard ReadrReaderEventTarget.accepts(note, readerToken: readerToken) else { return }
             handleHighlightRequest(note)
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerAnnotationRequested)) { note in
+            guard ReadrReaderEventTarget.accepts(note, readerToken: readerToken) else { return }
             handleAnnotationRequest(note)
         }
         .sheet(isPresented: $showNoteSheet) {
@@ -390,7 +393,8 @@ struct EPUBReaderContainerView: View {
             modelContainer: modelContainer,
             bookFingerprintKey: viewModel.bookFingerprintKey,
             mutating: highlightCoordinator,
-            theme: settingsStore?.theme ?? .paper
+            theme: settingsStore?.theme ?? .paper,
+            readerToken: readerToken
         )
         // Feature #60 WI-12 (#795): keep the Photo background-image data
         // URL fresh. Driven by theme + custom-background changes — never
@@ -422,7 +426,7 @@ struct EPUBReaderContainerView: View {
         // Feature #99 WI-4: keyed re-entry — present the edit-framed
         // translation-settings sheet.
         .bilingualTranslationSettingsObserver(
-            bookFingerprintKey: viewModel.bookFingerprintKey
+            bookFingerprintKey: viewModel.bookFingerprintKey, readerToken: readerToken
         ) { handleTranslationSettingsRequest(bookTitle: $0) }
         #if DEBUG
         // Feature #77 — DebugBridge bilingual-driver observer (enable/disable/
@@ -709,9 +713,7 @@ struct EPUBReaderContainerView: View {
                     // scroll→paged toggle/reopen restores it in the Readium host
                     // (the in-session handoff; persistence is the durable copy).
                     ReaderPositionHandoff.shared.record(locator, forKey: fpKey ?? "")
-                    NotificationCenter.default.post(
-                        name: .readerPositionDidChange, object: locator
-                    )
+                    ReadrReaderPositionBroadcast.post(locator, readerToken: readerToken)
                 }
             },
             // WI-6b-ii: a chapter section was stitched in. Appended sections
@@ -829,9 +831,7 @@ struct EPUBReaderContainerView: View {
                 viewModel.updatePosition(newPosition)
                 // Notify ReaderContainerView of the live position for AI panel.
                 if let locator = viewModel.makeCurrentLocator() {
-                    NotificationCenter.default.post(
-                        name: .readerPositionDidChange, object: locator
-                    )
+                    ReadrReaderPositionBroadcast.post(locator, readerToken: readerToken)
                 }
             },
             onLoadError: { error in
@@ -852,7 +852,7 @@ struct EPUBReaderContainerView: View {
                     startUTF16: 0,
                     endUTF16: event.selectedText.utf16.count
                 )
-                SelectionPopoverRequest.post(selection: info, requestToken: token)
+                SelectionPopoverRequest.post(selection: info, requestToken: token, readerToken: readerToken)
             },
             // Feature #56 WI-10: the bridge posts blocks parsed from
             // the JS `bilingualEnumerate` channel. The orchestrator

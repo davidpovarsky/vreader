@@ -8,8 +8,9 @@ struct ReadrAnnotationReaderAction: Equatable, Sendable {
     let highlightID: UUID
     let selection: TextSelectionInfo
     let anchor: AnnotationAnchor?
+    let readerToken: UUID?
 
-    init?(action: HighlightPopoverAction, content: HighlightPopoverContent) {
+    init?(action: HighlightPopoverAction, content: HighlightPopoverContent, readerToken: UUID? = nil) {
         switch action {
         case .askAI: notificationName = .readerAskAIRequested
         case .read: notificationName = .readerReadAloudRequested
@@ -20,6 +21,7 @@ struct ReadrAnnotationReaderAction: Equatable, Sendable {
         }
         highlightID = content.id
         anchor = content.anchor
+        self.readerToken = readerToken
         let offsets: (Int, Int)
         if let anchor = content.anchor, case let .text(_, start, end) = anchor {
             offsets = (start, end)
@@ -32,9 +34,10 @@ struct ReadrAnnotationReaderAction: Equatable, Sendable {
 
     /// Called only from the real popover/sheet dismissal completion.
     @MainActor
-    func post(on center: NotificationCenter = .default) {
+    func post(on center: NotificationCenter = .default, readerToken: UUID? = nil) {
         var info: [AnyHashable: Any] = ["highlightID": highlightID]
         if let anchor { info["highlightAnchor"] = anchor }
-        center.post(name: notificationName, object: selection, userInfo: info)
+        center.post(name: notificationName, object: selection,
+            userInfo: ReadrReaderEventTarget.userInfo(readerToken: self.readerToken ?? readerToken, merging: info))
     }
 }

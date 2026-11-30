@@ -103,6 +103,90 @@ Older visual-identity-v2 descriptions below document the retained components
 and contracts; this section and the Readr catalog supersede their appearance
 values on this preview branch.
 
+### Readr living master additions (`chatgpt/readr-master-20261130`, 2026-11-30)
+
+The living master extends the component correction with reader behavior. Its
+complete source inventory is
+[`COMPONENT_CATALOG_2026-11-30.md`](readr-ui/COMPONENT_CATALOG_2026-11-30.md):
+59 App Swift files and 78 ReadrKit Swift files at the same pinned reference.
+The per-file hashes and explicit adaptation/retention decisions are recorded
+separately from runtime acceptance in the accompanying JSON inventory. The
+execution ledger records source identity, compiler adapters and actual tests;
+an implemented row is not an accepted visual comparison.
+
+- **Live PDF boundary.** `ReadrPDFViewConnection` retains the existing bridge's
+  view and document weakly. A generation and document identity invalidate
+  stale panels without opening another `PDFDocument`. `ReadrPDFCapabilities`
+  distinguishes unlocking, copying, accessibility reading and commenting.
+  Native thumbnails are a horizontal 116 pt `PDFThumbnailView`; their stored
+  toggle, the floating page capsule and the original optional metrics share
+  the same canonical page and native zoom.
+- **PDF text and navigation.** `ReadrPDFPageSource` captures one original page's
+  unmodified text and SHA-256. `ReadrPDFTextTarget` carries the real page and
+  UTF-16 range, expected literal text and page digest. The resolver validates
+  those against the live document before requesting a native selection;
+  it never substitutes the first matching quote. Native outline targets also
+  retain document identity, destination point and zoom. `ReadrPDFReadingSession`
+  uses the existing TextKit bridge and paginator with page-local source anchors;
+  original PDF page locators, bookmarks and persisted highlights keep their
+  existing owners. A device-local resume sidecar stores only fingerprint/page/
+  digest/offset and is subordinate to the canonical saved page. Blank/scanned
+  pages stay in the sequence and offer Original pages without starting OCR.
+- **PDF panels and indexing.** `ReadrPDFSearchIndexSession` extracts from the
+  connected permission-checked document and serializes persistent FTS index
+  replacement. Existing FTS pagination remains; there is no 200-result cap.
+  PDF search debounces 250 ms, Return submits the current field, and cancellation
+  invalidates outstanding results. Other formats keep their prior behavior.
+  `ReadrPDFContentsPanel` combines real outline destinations with the existing
+  bookmarks view model, counts, current-entry filters, retry and navigation.
+  Regular PDF Search uses a 360×420 native popover, enlarged for accessibility.
+- **Selection and note ownership.** The shared create/edit components retain
+  VReader's Copy/Note/Ask/Listen/colors/Translate/Define, metadata, share and
+  removal actions. Text, PDF and EPUB adapters keep native source ranges,
+  PDF geometry or CFI; selection request tokens revoke obsolete cards and
+  asynchronous actions. `ReadrReaderEventTarget` routes selection/highlight
+  reader actions by the originating reader token. More/Bilingual commands and
+  translation-settings/retranslate handoffs also require their original session. Position broadcasts require
+  both that token and the document fingerprint. Bound readers reject unscoped
+  actions; nil/nil remains only for isolated legacy/test callers. The
+  `readrAnnotationTheme` environment value and `ReadrNoteEditorSurface` share
+  presentation across the existing note drafts, validation and persistence.
+- **Reflow and facing pages.** `ReadrReadingLayout` adapts the existing scroll/
+  paged preference plus an additive facing preference. The native TextKit
+  navigator keeps an independent exact source anchor across column-count,
+  font, size and layout changes. Readium uses its public column preference;
+  unsupported or narrow hosts retain the preference while showing one column.
+  Large chunked TXT remains on its actual supported scrolling source.
+- **Narration.** The existing `TTSService` keeps System and HTTP synthesizers.
+  `ReadrNarrationSourceBuilder` reads the registered live document source,
+  preserving literal Unicode and truthful PDF/EPUB/TXT/MD provenance. The
+  session/provider lease cancels preparation and stops playback when that
+  source detaches or is replaced. `ReadrNarrationController` and the owned
+  MediaPlayer adapter provide sentence/chapter transport, sleep, interruption
+  handling and available voice/rate controls; reader closure stops its session.
+  A selection-relative position never becomes a fabricated document offset.
+  Kokoro and physical Hebrew/energy results remain an explicit assessment.
+- **Per-book appearance.** The five optional appearance fields, rather than
+  JSON-file presence, determine whether appearance is local. Edits stay out of
+  global UserDefaults for that reader session. Disabling clears only those five
+  fields and restores globals; bilingual and metrics choices share the same
+  existing file and survive. CJK spacing round-trips through letterSpacing.
+  Failed writes keep the old scope and expose the persistence error.
+- **Bilingual and AI boundaries.** Initial bilingual setup stages edits without
+  enabling translation, persistence or prefetch until confirmation. Cancel
+  restores the prior settings. PDF bilingual/retranslation text comes from the
+  already-open, copying-permitted document, and detaching/replacing it revokes
+  the source without rewriting the enabled preference. Accessibility-only PDF
+  text can serve Reading/Listen, while AI snapshot/chunks/manifests reject it
+  before and after awaited extraction. The native AI panel explains the actual
+  permission reason and does not offer extraction actions. The semantic library
+  indexer checks actual PDF copying rights before cache reuse, removes denied
+  derived indexes, and blocks OCR/embedding without changing other formats. Existing AI
+  providers, tools, PCC/consent gates,
+  MCP/OAuth and migrations are retained. The pinned Hanlin/Article Studio work
+  is a separate adapter assessment with rollout/rollback gates, not a linked
+  replacement SDK or an already implemented Article Studio feature.
+
 ### 1. App Layer (`vreader/App/`)
 
 - `VReaderApp.swift` — SwiftData `ModelContainer` init (SchemaV10), migration plan (V1→…→V9→V10, all lightweight; V9→V10 adds the additive `Book.sourceCanonicalKey: String?` for feature #108's converted-Kindle cross-platform identity). Also runs the feature #109 one-shot `LocatorKeyBackfillMigration` synchronously at launch (flag-gated; recomputes derived locator keys under NFC canonicalization + repairs non-finite locators — a launch backfill, NOT a migration stage, since the transform changes no entity shape). Plus test seeding, error handling. Injects the live `PersistenceActor` into the SwiftUI environment via `\.persistenceActor` so settings sub-screens can construct backup providers without rewriting every parent's signature. Adopts `@UIApplicationDelegateAdaptor(VReaderAppDelegate.self)` for background-URLSession completion-handler delivery (feature #47).

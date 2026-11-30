@@ -175,7 +175,8 @@ final class SearchService: SearchProviding, @unchecked Sendable {
                 id: "\(hit.fingerprintKey):\(hit.sourceUnitId):\(hit.matchStartOffsetUTF16)",
                 snippet: hit.snippet ?? "",
                 locator: locator,
-                sourceContext: context
+                sourceContext: context,
+                pdfTextTarget: Self.pdfTextTarget(for: hit)
             )
         }
 
@@ -205,6 +206,17 @@ final class SearchService: SearchProviding, @unchecked Sendable {
     }
 
     // MARK: - Private
+
+    private static func pdfTextTarget(for hit: SearchHit) -> ReadrPDFTextTarget? {
+        guard hit.sourceUnitId.hasPrefix("pdf:page:"),
+              let page = Int(hit.sourceUnitId.dropFirst("pdf:page:".count)), page >= 0,
+              hit.matchStartOffsetUTF16 >= 0, hit.matchEndOffsetUTF16 > hit.matchStartOffsetUTF16,
+              let text = hit.matchedText, !text.isEmpty,
+              let digest = hit.sourceTextSHA256, !digest.isEmpty else { return nil }
+        return ReadrPDFTextTarget(pageIndex: page,
+            range: UTF16Range(startUTF16: hit.matchStartOffsetUTF16, endUTF16: hit.matchEndOffsetUTF16),
+            expectedText: text, pageTextSHA256: digest)
+    }
 
     /// Formats a human-readable source context from a sourceUnitId.
     static func formatSourceContext(sourceUnitId: String) -> String {

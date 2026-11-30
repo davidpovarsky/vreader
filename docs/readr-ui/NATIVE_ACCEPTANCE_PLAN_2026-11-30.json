@@ -1,0 +1,516 @@
+{
+  "status": "PLAN ONLY — candidate native execution and official counts pending",
+  "preparedAgainstSource": "Pending exact Windows source; local synthetic 9f19300f95146268cf5fa657b8f107fc954e4df8",
+  "historicalController": {
+    "path": "/Users/m1/builds/vreader-readr-interface-20261127/corrective-validation-20261129/acceptance-70f476f-verified-release.py",
+    "sha256": "77fa6573d6fe47c49cc93a8da7d97b45bedd7c7a655eabed718f7edbf3593efa",
+    "source": "70f476f72257b79f617597d1b8ec46669c109248",
+    "officialBundles": 19,
+    "historicalMethods": 524
+  },
+  "currentUnitUnion": {
+    "suiteCount": 142,
+    "historicalAndPriorFocusedSuiteCount": 118,
+    "addedChangedSourceSuites": [
+      "vreaderTests/ReadrBilingualSettingsScopeTests",
+      "vreaderTests/ReadrNarrationSourceLeaseTests",
+      "vreaderTests/ReadrPDFAIExtractionPermissionTests",
+      "vreaderTests/ReadrPDFAppearanceTests",
+      "vreaderTests/ReadrPDFBilingualEventScopeTests",
+      "vreaderTests/ReadrPDFContentsTests",
+      "vreaderTests/ReadrPDFLiveSearchTests",
+      "vreaderTests/ReadrPDFLiveTextProviderTests",
+      "vreaderTests/ReadrPDFNativeNavigationTests",
+      "vreaderTests/ReadrPDFOwnershipDiagnostics",
+      "vreaderTests/ReadrPDFReadingSelectionPolicyTests",
+      "vreaderTests/ReadrPDFReadingSessionTests",
+      "vreaderTests/ReadrPDFReadingSourceTests",
+      "vreaderTests/ReadrPDFReflowAnnotationTests",
+      "vreaderTests/ReadrPDFSearchMetadataTests",
+      "vreaderTests/ReadrPerBookAppearanceTests",
+      "vreaderTests/ReadrReaderCapabilitiesTests",
+      "vreaderTests/ReadrReaderEventScopeTests",
+      "vreaderTests/ReadrSearchRequestGenerationTests",
+      "vreaderTests/ReadrPDFSemanticPermissionTests"
+    ],
+    "explicitAffectedPreservationSuites": [
+      "vreaderTests/PerBookSettingsMetricsReadoutTests",
+      "vreaderTests/AIPagedAndResourceDocumentProviderTests",
+      "vreaderTests/AIRegistryLegacyAndCancellationTests",
+      "vreaderTests/AIAgentSemanticLibraryIndexerTests"
+    ]
+  },
+  "baselineBundles": [
+    {
+      "id": "iphone/units",
+      "family": "iphone",
+      "kind": "unit",
+      "selectors": [
+        "vreaderTests/AIAgentSemanticLibraryIndexerTests",
+        "vreaderTests/AIAnnotationMutationToolsTests",
+        "vreaderTests/AIChatViewContrastTests",
+        "vreaderTests/AIExactSessionConfirmationIsolationTests",
+        "vreaderTests/AINavigationToolsTests",
+        "vreaderTests/AIPagedAndResourceDocumentProviderTests",
+        "vreaderTests/AIReadingBoundaryPolicyTests",
+        "vreaderTests/AIRegistryLegacyAndCancellationTests",
+        "vreaderTests/AISettingsViewModelTests",
+        "vreaderTests/BilingualCachedLanguagesFetcherTests",
+        "vreaderTests/BilingualReadingViewModelBehaviorTests",
+        "vreaderTests/BilingualReadingViewModelCoreTests",
+        "vreaderTests/BilingualReadingViewModelPrefetchUnitTests",
+        "vreaderTests/BilingualReadingViewModelRetryUnitTests",
+        "vreaderTests/BilingualSettingsEditRouterTests",
+        "vreaderTests/BookCardViewVisualTests",
+        "vreaderTests/BookDetailsActionsTests",
+        "vreaderTests/BookDetailsReadingTimeTests",
+        "vreaderTests/BookDetailsRouteTests",
+        "vreaderTests/BookRowViewVisualTests",
+        "vreaderTests/EPUBParserURLPrefixTests",
+        "vreaderTests/Feature72CloudTTSIntegrationTests",
+        "vreaderTests/HTTPSpeechSynthesizerTests",
+        "vreaderTests/HighlightActionCardViewTests",
+        "vreaderTests/HighlightMutationOutcomeTests",
+        "vreaderTests/HighlightPopoverActionRouterTests",
+        "vreaderTests/HighlightPopoverActionTests",
+        "vreaderTests/HighlightPopoverContentTests",
+        "vreaderTests/HighlightPopoverModeTests",
+        "vreaderTests/HighlightPopoverPresenterTests",
+        "vreaderTests/HighlightPopoverViewModelTests",
+        "vreaderTests/LibraryContainerCompositionTests",
+        "vreaderTests/LibraryContainerModelTests",
+        "vreaderTests/LibraryShellTokensTests",
+        "vreaderTests/MCPOAuthHostIsolationTests",
+        "vreaderTests/MDTextExtractorTests",
+        "vreaderTests/NativeTextPaginatorTests",
+        "vreaderTests/PDFHighlightIntegrationTests",
+        "vreaderTests/PDFHighlightTapResolverTests",
+        "vreaderTests/PDFReaderViewModelLocatorTests",
+        "vreaderTests/PerBookSettingsMetricsReadoutTests",
+        "vreaderTests/PerBookSettingsTests",
+        "vreaderTests/ReaderAICoordinatorChatContextTests",
+        "vreaderTests/ReaderBottomChromeTests",
+        "vreaderTests/ReaderChromeButtonContractTests",
+        "vreaderTests/ReaderMoreMenuBilingualTests",
+        "vreaderTests/ReaderMoreMenuRowTests",
+        "vreaderTests/ReaderMoreMenuTranslationSettingsTests",
+        "vreaderTests/ReaderMorePopoverTTSGateTests",
+        "vreaderTests/ReaderSettingsPanelContrastTests",
+        "vreaderTests/ReaderSettingsStoreTests",
+        "vreaderTests/ReadiumEPUBNavigationMappingTests",
+        "vreaderTests/ReadiumEPUBPreferencesMappingTests",
+        "vreaderTests/ReadrAnnotationHighlightActionTests",
+        "vreaderTests/ReadrAnnotationMutationIsolationTests",
+        "vreaderTests/ReadrAnnotationSelectionActionTests",
+        "vreaderTests/ReadrAnnotationShareIsolationTests",
+        "vreaderTests/ReadrBilingualInitialSetupTests",
+        "vreaderTests/ReadrBilingualSettingsScopeTests",
+        "vreaderTests/ReadrFacingPagesTests",
+        "vreaderTests/ReadrFoliateSaveStateTests",
+        "vreaderTests/ReadrFoliateSelectionTests",
+        "vreaderTests/ReadrHighlightDismissalGenerationTests",
+        "vreaderTests/ReadrHighlightPresenterCallbackTests",
+        "vreaderTests/ReadrLayoutCapabilityTests",
+        "vreaderTests/ReadrLegacyEPUBNarrationTests",
+        "vreaderTests/ReadrListenRateTests",
+        "vreaderTests/ReadrNarrationCallbackTests",
+        "vreaderTests/ReadrNarrationCancellationTests",
+        "vreaderTests/ReadrNarrationControlsTests",
+        "vreaderTests/ReadrNarrationCursorTests",
+        "vreaderTests/ReadrNarrationHighlightDomainTests",
+        "vreaderTests/ReadrNarrationInterruptionTests",
+        "vreaderTests/ReadrNarrationNormalizationTests",
+        "vreaderTests/ReadrNarrationQuoteTests",
+        "vreaderTests/ReadrNarrationRemoteTests",
+        "vreaderTests/ReadrNarrationSelectionOriginTests",
+        "vreaderTests/ReadrNarrationSourceLeaseTests",
+        "vreaderTests/ReadrNarrationSourceTests",
+        "vreaderTests/ReadrNarrationStartTests",
+        "vreaderTests/ReadrNativePageContinuationTests",
+        "vreaderTests/ReadrNativePageEOFTests",
+        "vreaderTests/ReadrNativePageSelectionTests",
+        "vreaderTests/ReadrNativeSheetLifecycleTests",
+        "vreaderTests/ReadrNativeTextRestoreTests",
+        "vreaderTests/ReadrPDFAIExtractionPermissionTests",
+        "vreaderTests/ReadrPDFAppearanceTests",
+        "vreaderTests/ReadrPDFBilingualEventScopeTests",
+        "vreaderTests/ReadrPDFContentsTests",
+        "vreaderTests/ReadrPDFExactNavigationTests",
+        "vreaderTests/ReadrPDFHighlightWriterTests",
+        "vreaderTests/ReadrPDFLiveSearchTests",
+        "vreaderTests/ReadrPDFLiveTextProviderTests",
+        "vreaderTests/ReadrPDFNativeNavigationTests",
+        "vreaderTests/ReadrPDFNavigationContractTests",
+        "vreaderTests/ReadrPDFOwnershipDiagnostics",
+        "vreaderTests/ReadrPDFReadingSelectionPolicyTests",
+        "vreaderTests/ReadrPDFReadingSessionTests",
+        "vreaderTests/ReadrPDFReadingSourceTests",
+        "vreaderTests/ReadrPDFReflowAnnotationTests",
+        "vreaderTests/ReadrPDFSearchMetadataTests",
+        "vreaderTests/ReadrPDFSearchPaintTests",
+        "vreaderTests/ReadrPDFSelectionObserverTests",
+        "vreaderTests/ReadrPDFSelectionSnapshotTests",
+        "vreaderTests/ReadrPDFSemanticPermissionTests",
+        "vreaderTests/ReadrPDFThumbnailTests",
+        "vreaderTests/ReadrPerBookAppearanceTests",
+        "vreaderTests/ReadrReaderCapabilitiesTests",
+        "vreaderTests/ReadrReaderEventScopeTests",
+        "vreaderTests/ReadrReadiumNarrationLocatorTests",
+        "vreaderTests/ReadrSearchRequestGenerationTests",
+        "vreaderTests/ReadrSpreadAutoTurnTests",
+        "vreaderTests/ReadrTXTChapterNavigationCancellationTests",
+        "vreaderTests/ReadrTXTLayoutCancellationTests",
+        "vreaderTests/ReadrTXTLayoutTransitionTests",
+        "vreaderTests/ReadrTextLayoutHandoffTests",
+        "vreaderTests/ReadrTokenBackedSelectionTests",
+        "vreaderTests/SearchResultsGroupedListTests",
+        "vreaderTests/SearchViewReskinTests",
+        "vreaderTests/SelectionPopoverActionRouterTests",
+        "vreaderTests/SelectionPopoverActionRowTests",
+        "vreaderTests/SelectionPopoverActionTests",
+        "vreaderTests/SelectionPopoverDismissPolicyTests",
+        "vreaderTests/SelectionPopoverOutsideTapPolicyTests",
+        "vreaderTests/SelectionPopoverPresenterTests",
+        "vreaderTests/SelectionPopoverRequestPayloadTests",
+        "vreaderTests/SemanticRobustnessTests",
+        "vreaderTests/SettingsIconRowTests",
+        "vreaderTests/SettingsSectionHeaderTests",
+        "vreaderTests/SettingsViewStatsHandoffTests",
+        "vreaderTests/SheetReSkinSnapshotTests",
+        "vreaderTests/TOCSheetTests",
+        "vreaderTests/TTSHighlightCoordinatorTests",
+        "vreaderTests/TTSServiceEdgeCaseTests",
+        "vreaderTests/TTSServicePositionTrackingTests",
+        "vreaderTests/TTSServiceSpeedControlTests",
+        "vreaderTests/TTSServiceStateTransitionTests",
+        "vreaderTests/TTSServiceTextExtractionTests",
+        "vreaderTests/TXTTextExtractorTests",
+        "vreaderTests/UIKitHighlightPopoverPresenterTests",
+        "vreaderTests/XCUITestMockSpeechSynthesizerTests",
+        "vreaderTests/ZIPReaderTests"
+      ],
+      "expectedCount": "Determine from final exact xcresult; historical484 is not current"
+    },
+    {
+      "id": "iphone/fixtures",
+      "family": "iphone",
+      "kind": "fixture",
+      "selectors": [
+        "vreaderTests/TestSeederAZW3FixtureTests",
+        "vreaderTests/TestSeederMDMultiPageTests"
+      ],
+      "historicalMethodCount": 7
+    },
+    {
+      "id": "iphone/standard",
+      "family": "iphone",
+      "kind": "ui",
+      "contentSize": "large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceSmokeTests/testLibraryLightKeepsSearchSortingSourcesAndActions",
+        "vreaderUITests/ReadrInterfaceSmokeTests/testEmptyLibraryRetainsImport",
+        "vreaderUITests/ReadrInterfaceSmokeTests/testDarkLibraryListPreservesBookContextMenu",
+        "vreaderUITests/ReadrInterfaceSmokeTests/testSettingsRetainsStorageReadingAndAIEntries",
+        "vreaderUITests/ReadrInterfaceSmokeTests/testEPUBReaderRetainsAllChromeAndSheetRoutes",
+        "vreaderUITests/ReadrInterfaceSmokeTests/testChatPresentationWithExistingDebugProvider"
+      ],
+      "expectedMethods": 6
+    },
+    {
+      "id": "iphone/structure",
+      "family": "iphone",
+      "kind": "ui",
+      "contentSize": "large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceStructureTests/testHomeUsesSeparateHorizontalReadingShelves",
+        "vreaderUITests/ReadrInterfaceStructureTests/testReaderUsesNativeGroupsSlimFooterAndRetainedSidebar"
+      ],
+      "expectedMethods": 2
+    },
+    {
+      "id": "iphone/notes",
+      "family": "iphone",
+      "kind": "ui",
+      "contentSize": "large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceNotesTests/testGlobalNotesEditingClearingExportAndLocatorPreserveRecords",
+        "vreaderUITests/ReadrInterfaceNotesTests/testGlobalNotesRemovalPreservesTheBookAndOtherRecord"
+      ],
+      "expectedMethods": 2
+    },
+    {
+      "id": "iphone/panels",
+      "family": "iphone",
+      "kind": "ui",
+      "contentSize": "large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfacePanelTests/testTXTEmptyContentsHandsOffToRealSearchAndRetainsReader",
+        "vreaderUITests/ReadrInterfacePanelTests/testEPUBFilteredContentsHandsOffToSearchAndNavigatesRealResult"
+      ],
+      "expectedMethods": 2
+    },
+    {
+      "id": "iphone/hebrew",
+      "family": "iphone",
+      "kind": "ui",
+      "contentSize": "extra-extra-extra-large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceSmokeTests/testHebrewLargeTypeAndLandscapeKeepsControlsReachable"
+      ],
+      "expectedMethods": 1
+    },
+    {
+      "id": "iphone/accessibility",
+      "family": "iphone",
+      "kind": "ui",
+      "contentSize": "accessibility-extra-extra-extra-large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceSmokeTests/testAccessibilityTypeKeepsEveryLibraryToolbarActionReachable"
+      ],
+      "expectedMethods": 1
+    },
+    {
+      "id": "ipad/standard",
+      "family": "ipad",
+      "kind": "ui",
+      "contentSize": "large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceSmokeTests/testLibraryLightKeepsSearchSortingSourcesAndActions",
+        "vreaderUITests/ReadrInterfaceSmokeTests/testEmptyLibraryRetainsImport",
+        "vreaderUITests/ReadrInterfaceSmokeTests/testDarkLibraryListPreservesBookContextMenu",
+        "vreaderUITests/ReadrInterfaceSmokeTests/testSettingsRetainsStorageReadingAndAIEntries",
+        "vreaderUITests/ReadrInterfaceSmokeTests/testEPUBReaderRetainsAllChromeAndSheetRoutes",
+        "vreaderUITests/ReadrInterfaceSmokeTests/testChatPresentationWithExistingDebugProvider"
+      ],
+      "expectedMethods": 6
+    },
+    {
+      "id": "ipad/structure",
+      "family": "ipad",
+      "kind": "ui",
+      "contentSize": "large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceStructureTests/testHomeUsesSeparateHorizontalReadingShelves",
+        "vreaderUITests/ReadrInterfaceStructureTests/testReaderUsesNativeGroupsSlimFooterAndRetainedSidebar"
+      ],
+      "expectedMethods": 2
+    },
+    {
+      "id": "ipad/notes",
+      "family": "ipad",
+      "kind": "ui",
+      "contentSize": "large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceNotesTests/testGlobalNotesEditingClearingExportAndLocatorPreserveRecords",
+        "vreaderUITests/ReadrInterfaceNotesTests/testGlobalNotesRemovalPreservesTheBookAndOtherRecord"
+      ],
+      "expectedMethods": 2
+    },
+    {
+      "id": "ipad/panels",
+      "family": "ipad",
+      "kind": "ui",
+      "contentSize": "large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfacePanelTests/testTXTEmptyContentsHandsOffToRealSearchAndRetainsReader",
+        "vreaderUITests/ReadrInterfacePanelTests/testEPUBFilteredContentsHandsOffToSearchAndNavigatesRealResult"
+      ],
+      "expectedMethods": 2
+    },
+    {
+      "id": "ipad/hebrew",
+      "family": "ipad",
+      "kind": "ui",
+      "contentSize": "extra-extra-extra-large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceSmokeTests/testHebrewLargeTypeAndLandscapeKeepsControlsReachable"
+      ],
+      "expectedMethods": 1
+    },
+    {
+      "id": "ipad/accessibility",
+      "family": "ipad",
+      "kind": "ui",
+      "contentSize": "accessibility-extra-extra-extra-large",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceSmokeTests/testAccessibilityTypeKeepsEveryLibraryToolbarActionReachable"
+      ],
+      "expectedMethods": 1
+    },
+    {
+      "id": "ipad/window",
+      "family": "ipad",
+      "kind": "native-window-ui",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceWindowTests/testNativeNarrowWindowRetainsLibraryReaderSettingsAndState"
+      ],
+      "expectedMethods": 1
+    },
+    {
+      "id": "format/txt",
+      "family": "iphone",
+      "kind": "real-import-ui",
+      "format": "txt",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceFormatTests/testPreimportedFormatRendersChromeAndReturnsToLibrary"
+      ],
+      "expectedMethods": 1,
+      "precondition": "Real file import with matching content fingerprint; no fake database"
+    },
+    {
+      "id": "format/md",
+      "family": "iphone",
+      "kind": "real-import-ui",
+      "format": "md",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceFormatTests/testPreimportedFormatRendersChromeAndReturnsToLibrary"
+      ],
+      "expectedMethods": 1,
+      "precondition": "Real file import with matching content fingerprint; no fake database"
+    },
+    {
+      "id": "format/pdf",
+      "family": "iphone",
+      "kind": "real-import-ui",
+      "format": "pdf",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceFormatTests/testPreimportedFormatRendersChromeAndReturnsToLibrary"
+      ],
+      "expectedMethods": 1,
+      "precondition": "Real file import with matching content fingerprint; no fake database"
+    },
+    {
+      "id": "format/azw3",
+      "family": "iphone",
+      "kind": "real-import-ui",
+      "format": "azw3",
+      "selectors": [
+        "vreaderUITests/ReadrInterfaceFormatTests/testPreimportedFormatRendersChromeAndReturnsToLibrary"
+      ],
+      "expectedMethods": 1,
+      "precondition": "Real file import with matching content fingerprint; no fake database"
+    }
+  ],
+  "additionalCurrentAcceptance": {
+    "facing": [
+      "vreaderUITests/ReadrFacingPageInterfaceTests/testTabletTXTSelectionAndPlaceSurviveRealNarrowAndWideWindow",
+      "vreaderUITests/ReadrFacingPageInterfaceTests/testTabletMarkdownLayoutAndRealTextSurviveScrollAndProcessReopen",
+      "vreaderUITests/ReadrFacingPageInterfaceTests/testPhoneTwoPagePreferenceShowsOneRealColumn"
+    ],
+    "pdfLifecycleSelector": "vreaderUITests/ReadrPDFInterfaceTests/testPreimportedPDFThumbnailProgressAndReopenLifecycle",
+    "pdfFixtures": [
+      "readr-text-40-pages.pdf",
+      "readr-text-501-pages.pdf",
+      "readr-hebrew-12-pages.pdf",
+      "readr-scanned-12-pages.pdf",
+      "readr-protected-40-pages.pdf"
+    ],
+    "narration": [
+      "vreaderUITests/ReadrNarrationInterfaceTests/testTXTListenCardUsesRealSourceAndRetainsAllTransportControls",
+      "vreaderUITests/ReadrNarrationInterfaceTests/testMarkdownListenCardFitsHebrewAccessibilityLayout"
+    ],
+    "appearance": [
+      "vreaderUITests/ReadrAppearancePersistenceTests/testAllFiveThemesFontFamiliesAndFontLimitsPreserveTheLoadedBook",
+      "vreaderUITests/ReadrAppearancePersistenceTests/testPerBookThemeFontAndCJKPersistWithoutChangingAnotherBook"
+    ],
+    "pdfReading": [
+      {
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testTextPDFSearchSelectionAndReadingModeRetainOriginalPageThroughReopen",
+        "fixture": "readr-text-40-pages.pdf"
+      },
+      {
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testImageOnlyPDFReadingViewExplainsMissingTextAndReturnsToSameOriginalPage",
+        "fixture": "readr-scanned-12-pages.pdf"
+      },
+      {
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testAccessibilityOnlyPDFKeepsReadingAndListenWithoutCopySelection",
+        "fixture": "readr-accessibility-only-40-pages.pdf",
+        "password": "readr-fixture-only"
+      },
+      {
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testCopyAndAccessibilityDeniedPDFRetainsOriginalNavigationAndDisablesReading",
+        "fixture": "readr-no-text-extraction-40-pages.pdf",
+        "password": "readr-fixture-only"
+      }
+    ],
+    "providerCatalog": {
+      "selectors": [
+        "vreaderUITests/ReadrProviderLifecycleInterfaceTests/testProviderDraftFailureRetrySaveActivationAndReopen",
+        "vreaderUITests/ReadrCatalogLifecycleInterfaceTests/testTransientCatalogSaveAndUnsavedCleanupUseRealPersistentPDFImport"
+      ],
+      "server": "scripts/readr-ui-fixture-server.py",
+      "environment": [
+        "READR_UI_FIXTURE_ISOLATED=1",
+        "READR_UI_FIXTURE_URL=<exact ready.json baseURL>"
+      ],
+      "requirements": [
+        "Separate task-owned server run per test",
+        "Actual isolated persistent app container; no pre-existing library/profile store",
+        "Retain requests.jsonl, ready.json, receipt.json and exact PID cleanup",
+        "Inspect physical sandbox cleanup after the unsaved catalog stage; UI absence alone is insufficient"
+      ]
+    },
+    "hebrewFacing": {
+      "selector": "vreaderUITests/ReadrHebrewFacingInterfaceTests/testHebrewSourceUsesRightFirstFacingPagesAndPreservesPassageOnRealResize",
+      "family": "ipad",
+      "fixture": "scripts/fixtures/readr-hebrew-facing.txt",
+      "bytes": 56675,
+      "sha256": "c3de7378754d7e1befeb53af647dee1d5db435cb7f869b953a275b7dee2837f4",
+      "environment": [
+        "READR_UI_FIXTURE_ISOLATED=1",
+        "READR_HEBREW_TXT_FIXTURE_PATH=<staged exact file absolute path>"
+      ],
+      "hardwareKeyboard": "Not claimed; await native public SDK availability and physical device gate"
+    },
+    "familyCoverage": {
+      "narration": [
+        "TXT phone",
+        "Markdown Hebrew accessibility iPad"
+      ],
+      "appearance": [
+        "all-five-themes phone",
+        "per-book persistence iPad"
+      ],
+      "pdfReading": [
+        "40-page text iPad",
+        "scanned phone",
+        "accessibility-only phone",
+        "no-text-extraction iPad"
+      ],
+      "providerCatalog": [
+        "provider lifecycle phone",
+        "catalog lifecycle iPad"
+      ],
+      "pdfLifecycle": [
+        "40-page text phone",
+        "501-page text iPad",
+        "Hebrew iPad",
+        "scanned iPad",
+        "protected phone"
+      ]
+    }
+  },
+  "pendingSourceAdditions": [],
+  "acceptanceConditions": [
+    "Freeze final private source commit and verify exact native adapter/product manifests",
+    "No missing requested suites, no skipped tests or weakened assertions",
+    "Separate official method counts from parameterized invocation counts",
+    "Archive all xcresults, original screenshots, logs, fixtures and restoration receipts",
+    "Use the same fixture bytes/geometry/settings for reference comparison",
+    "Physical speech/energy/background/lockscreen gate blocked until a device exists on the authorized Mac route"
+  ],
+  "firstDiagnosticSelectors": [
+    "vreaderTests/ReadrPDFOwnershipDiagnostics",
+    "vreaderTests/ReadrPDFThumbnailTests",
+    "vreaderTests/ReadrFoliateSelectionTests",
+    "vreaderTests/ReadrPerBookAppearanceTests",
+    "vreaderTests/ReadrPDFAIExtractionPermissionTests",
+    "vreaderTests/ReadrPDFLiveTextProviderTests",
+    "vreaderTests/ReadrPDFSemanticPermissionTests"
+  ],
+  "versionIntent": {
+    "marketingVersion": "3.68.0",
+    "build": "1051",
+    "built": false
+  }
+}

@@ -36,6 +36,7 @@ struct ReadrNarrationSourceTests {
         #expect(plan.fromOffset == 0)
         #expect(plan.context.documentOffsetUTF16 == nil)
         #expect(plan.context.navigationSpans.map(\.locator.page) == [1, 3])
+        #expect(plan.context.positionNotice == "Reading from the beginning of PDF page 2")
         let cursor = ReadrNarrationCursor(text: plan.text, context: plan.context)
         let last = (plan.text as NSString).range(of: "Last").location
         #expect(cursor.navigationLocator(at: last)?.page == 3)

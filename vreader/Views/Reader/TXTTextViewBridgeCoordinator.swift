@@ -85,18 +85,25 @@ extension TXTTextViewBridge {
         var bilingualSegmentMap: BilingualDisplaySegmentMap =
             BilingualDisplaySegmentMap.identity(sourceLength: 0)
         var documentBaseOffsetUTF16: Int?
+        var readerToken: UUID?
+        var allowsTextSelection = true
+        var onSelectionRequest: ((TextSelectionInfo, UUID) -> Void)?
+        var adaptedSelectionToken: UUID?
+        var adaptedSelectionRange: NSRange?
 
         /// A chapter swap can keep identical text while changing its origin.
         /// Clear the old handles and debounce before accepting the new source.
-        func updateDocumentSelectionOrigin(_ origin: Int?, in textView: UITextView) {
-            guard documentBaseOffsetUTF16 != origin else { return }
+        func updateDocumentSelectionOrigin(_ origin: Int?, readerToken: UUID? = nil, in textView: UITextView) {
+            guard documentBaseOffsetUTF16 != origin || self.readerToken != readerToken else { return }
             selectionCardFallback.cancel()
+            invalidateAdaptedSelection(deferred: true)
             let highlightView = textView as? HighlightableTextView
             let wasReplacing = highlightView?.isReplacingText ?? false
             highlightView?.isReplacingText = true
             textView.selectedRange = NSRange(location: 0, length: 0)
             highlightView?.isReplacingText = wasReplacing
             documentBaseOffsetUTF16 = origin
+            self.readerToken = readerToken
         }
 
         /// Bug #239 — current layout preference, mirrored from the bridge's
@@ -282,7 +289,8 @@ extension TXTTextViewBridge {
                 cancelLandingBloom()
                 NotificationCenter.default.post(
                     name: .readerHighlightTapped,
-                    object: event
+                    object: event,
+                    userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken)
                 )
                 return
             }
@@ -434,23 +442,22 @@ extension TXTTextViewBridge {
             // SelectionPopoverRequest.payload(from:).
             // Bug #350: dedup against the debounced selection fallback —
             // whichever path fires first posts; the other skips.
-            if range.length > 0, selectionCardFallback.shouldMenuPathPost(range: range) {
+            if allowsTextSelection, textView.isSelectable, range.length > 0,
+               selectionCardFallback.shouldMenuPathPost(range: range) {
                 selectionCardFallback.recordMenuPathPost(range: range)
-                TXTBridgeShared.postSelectionNotification(
-                    .readerSelectionPopoverRequested,
-                    from: textView,
-                    range: range,
-                    bilingualSegmentMap: bilingualSegmentMap,
-                    documentBaseOffsetUTF16: documentBaseOffsetUTF16
-                )
+                postSelectionRequest(from: textView, range: range)
             }
             return UIMenu(children: [])
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
+            guard allowsTextSelection, textView.isSelectable else { return }
             // Suppress during text replacement to prevent crash (bug #47 v11)
             if let htv = textView as? HighlightableTextView, htv.isReplacingText { return }
             let nsRange = textView.selectedRange
+            if onSelectionRequest != nil, adaptedSelectionRange != nsRange {
+                invalidateAdaptedSelection()
+            }
             if let utf16Range = TXTOffsetMapper.selectionToUTF16Range(
                 nsRange: nsRange,
                 text: textView.text ?? ""
@@ -462,15 +469,9 @@ extension TXTTextViewBridge {
             // posts the card via the debounced fallback (deduped against
             // the editMenuForTextIn fast path below).
             selectionCardFallback.selectionChanged(range: nsRange) { [weak self, weak textView] armed in
-                guard let self, let textView,
+                guard let self, let textView, self.allowsTextSelection, textView.isSelectable,
                       textView.selectedRange == armed else { return }
-                TXTBridgeShared.postSelectionNotification(
-                    .readerSelectionPopoverRequested,
-                    from: textView,
-                    range: armed,
-                    bilingualSegmentMap: self.bilingualSegmentMap,
-                    documentBaseOffsetUTF16: self.documentBaseOffsetUTF16
-                )
+                self.postSelectionRequest(from: textView, range: armed)
             }
         }
 

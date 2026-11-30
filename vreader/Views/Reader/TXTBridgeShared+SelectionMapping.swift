@@ -55,17 +55,19 @@ extension TXTBridgeShared {
         requestToken: UUID? = nil,
         bilingualSegmentMap: BilingualDisplaySegmentMap =
             BilingualDisplaySegmentMap.identity(sourceLength: 0),
-        documentBaseOffsetUTF16: Int? = nil
+        documentBaseOffsetUTF16: Int? = nil,
+        readerToken: UUID? = nil
     ) {
         guard let info = selectionInfo(
             text: textView.text ?? "", range: range, chunkOffset: chunkOffset,
             bilingualSegmentMap: bilingualSegmentMap, documentBaseOffsetUTF16: documentBaseOffsetUTF16
         ) else { return }
         if name == .readerSelectionPopoverRequested {
-            SelectionPopoverRequest.post(selection: info, requestToken: requestToken)
+            SelectionPopoverRequest.post(selection: info, requestToken: requestToken, readerToken: readerToken)
         } else {
             NotificationCenter.default.post(name: name, object: info,
-                userInfo: requestToken.map { ["selectionRequestToken": $0] })
+                userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken,
+                    merging: requestToken.map { ["selectionRequestToken": $0] }))
         }
     }
 

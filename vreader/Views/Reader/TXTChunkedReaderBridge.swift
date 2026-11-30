@@ -102,6 +102,7 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
     /// renderer's natural mode) every tap collapses to
     /// `.readerContentTapped` per the legacy chrome-toggle contract.
     var layout: EPUBLayoutPreference?
+    var readerToken: UUID? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(delegate: delegate)
@@ -241,6 +242,7 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
         tableView.contentInsetAdjustmentBehavior = .never
 
         context.coordinator.chunks = chunks
+        context.coordinator.readerToken = readerToken
         context.coordinator.config = config
         context.coordinator.chineseConversion = chineseConversion
         context.coordinator.chunkStartOffsets = chunkStartOffsets
@@ -327,6 +329,15 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
 
     func updateUIView(_ tableView: UITableView, context: Context) {
         context.coordinator.delegate = delegate
+        if context.coordinator.readerToken != readerToken {
+            context.coordinator.selectionCardFallback.cancel()
+            for case let cell as ChunkedTextCell in tableView.visibleCells {
+                cell.textContentView.isReplacingText = true
+                cell.textContentView.selectedRange = NSRange(location: 0, length: 0)
+                cell.textContentView.isReplacingText = false
+            }
+            context.coordinator.readerToken = readerToken
+        }
         // Feature #64 WI-6: refresh tap-on-highlight inputs every update so
         // late-arriving highlights (created after the bridge was first
         // installed) become tap-targetable as soon as the lookup grows. The
@@ -516,6 +527,7 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITableViewDataSource, UITableViewDelegate, UIGestureRecognizerDelegate, UITextViewDelegate {
         var chunks: [String] = []
+        var readerToken: UUID?
         var config = TXTViewConfig()
         /// Bug #1230 / GH #1230: conversion direction applied to RENDERED chunk
         /// text in `attributedString(forChunk:)`. Source coordinates unchanged.
@@ -920,7 +932,8 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
                    lookup: persistedHighlightLookup
                ) {
                 NotificationCenter.default.post(
-                    name: .readerHighlightTapped, object: event
+                    name: .readerHighlightTapped, object: event,
+                    userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken)
                 )
                 return
             }
@@ -1154,7 +1167,8 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
                     from: textView,
                     range: local,
                     chunkOffset: offset,
-                    documentBaseOffsetUTF16: self.chunkStartOffsets.indices.contains(idx) ? 0 : nil
+                    documentBaseOffsetUTF16: self.chunkStartOffsets.indices.contains(idx) ? 0 : nil,
+                    readerToken: self.readerToken
                 )
             }
         }
@@ -1211,7 +1225,8 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
                         from: textView,
                         range: range,
                         chunkOffset: chunkOffset,
-                        documentBaseOffsetUTF16: chunkStartOffsets.indices.contains(chunkIndex) ? 0 : nil
+                        documentBaseOffsetUTF16: chunkStartOffsets.indices.contains(chunkIndex) ? 0 : nil,
+                        readerToken: readerToken
                     )
                 }
             }

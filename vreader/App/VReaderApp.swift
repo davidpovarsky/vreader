@@ -102,6 +102,7 @@ struct VReaderApp: App {
             let isInMemoryStore: Bool
             if config.isUITesting {
                 let needsDiskBackedStore = config.seedPositionTest
+                    || config.seedTwoBooks
                     || config.seedWarAndPeace
                     || config.seedMDTOC
                     || config.seedMDMultiPage

@@ -15,41 +15,24 @@ struct AnnotationEditSheet: View {
     var onSaveAsync: ((String) async throws -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.readrAnnotationTheme) private var theme
     @State private var content: String = ""
     @State private var isSaving = false
     @State private var saveError: String?
 
+    init(initialContent: String, onSave: @escaping (String) -> Void,
+         onSaveAsync: ((String) async throws -> Void)? = nil) {
+        self.initialContent = initialContent
+        self.onSave = onSave
+        self.onSaveAsync = onSaveAsync
+        _content = State(initialValue: initialContent)
+    }
+
     var body: some View {
-        NavigationStack {
-            TextEditor(text: $content)
-                .accessibilityIdentifier("annotationEditContent")
-                .disabled(isSaving)
-                .scrollContentBackground(.hidden)
-                .readrSans(16)
-                .padding()
-                .modifier(ReadrFormStyle())
-                .navigationTitle("Edit Annotation")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") {
-                            dismiss()
-                        }
-                        .disabled(isSaving)
-                        .accessibilityIdentifier("annotationEditCancel")
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") {
-                            save()
-                        }
-                        .disabled(isSaving || content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        .accessibilityIdentifier("annotationEditSave")
-                    }
-                }
-        }
-        .onAppear {
-            content = initialContent
-        }
+        ReadrNoteEditorSurface(title: "Edit Annotation", quotedText: "", text: $content,
+            theme: theme, editorID: "annotationEditContent", cancelID: "annotationEditCancel",
+            saveID: "annotationEditSave", isSaving: isSaving,
+            onSave: save, onCancel: { dismiss() })
         .interactiveDismissDisabled(isSaving)
         .overlay { if isSaving { ProgressView().accessibilityLabel("Saving annotation") } }
         .alert("Couldn’t save annotation", isPresented: .init(

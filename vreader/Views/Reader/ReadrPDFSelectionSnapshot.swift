@@ -81,8 +81,7 @@ struct ReadrPDFSelectionCache {
     private var entry: (token: UUID, snapshot: ReadrPDFSelectionSnapshot)?
     var token: UUID? { entry?.token }
 
-    mutating func store(_ snapshot: ReadrPDFSelectionSnapshot) -> UUID {
-        let token = UUID()
+    mutating func store(_ snapshot: ReadrPDFSelectionSnapshot, token: UUID = UUID()) -> UUID {
         entry = (token, snapshot)
         return token
     }

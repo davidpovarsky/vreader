@@ -34,7 +34,7 @@ final class ReaderSettingsStore {
     /// user-selectable. Persisted as the V2 rawValue; legacy values
     /// (`light` / `sepia` / `dark`) still decode via
     /// `ReaderThemeV2(legacyOrNew:)`.
-    var theme: ReaderThemeV2 { didSet { guard !suppressPersistence else { return }; defaults.set(theme.rawValue, forKey: Self.themeKey) } }
+    var theme: ReaderThemeV2 { didSet { guard !suppressPersistence, !usesPerBookOverrides else { return }; defaults.set(theme.rawValue, forKey: Self.themeKey) } }
     var epubLayout: EPUBLayoutPreference { didSet { guard !suppressPersistence else { return }; defaults.set(epubLayout.rawValue, forKey: Self.epubLayoutKey) } }
     var prefersFacingPages: Bool {
         didSet {
@@ -71,7 +71,7 @@ final class ReaderSettingsStore {
         didSet { guard !suppressPersistence else { return }; defaults.set(chineseConversion.rawValue, forKey: Self.chineseConversionKey) }
     }
     var typography: TypographySettings {
-        didSet { guard !suppressPersistence else { return }; if let data = try? JSONEncoder().encode(typography) { defaults.set(data, forKey: Self.typographyKey) } }
+        didSet { guard !suppressPersistence, !usesPerBookOverrides else { return }; if let data = try? JSONEncoder().encode(typography) { defaults.set(data, forKey: Self.typographyKey) } }
     }
     var useCustomBackground: Bool { didSet { guard !suppressPersistence else { return }; defaults.set(useCustomBackground, forKey: Self.useCustomBackgroundKey) } }
     var backgroundOpacity: Double {
@@ -89,7 +89,15 @@ final class ReaderSettingsStore {
     /// When true, property mutations do NOT write to UserDefaults (bug #84 audit fix).
     /// Used by `applyResolvedSettings` to avoid leaking per-book overrides into global defaults.
     private var suppressPersistence = false
+    /// Theme and typography stay local for the entire override session,
+    /// including later user edits. Layout and the other global settings retain
+    /// their existing persistence contract.
+    private var usesPerBookOverrides = false
     private let defaults: UserDefaults
+
+    func enablePerBookOverrides() {
+        usesPerBookOverrides = true
+    }
 
     /// Feature #70: maps the stored unified `typography.fontSize` to a
     /// per-renderer concrete value so the same slider number renders at a
@@ -153,14 +161,15 @@ final class ReaderSettingsStore {
     }
     /// Bug #147: re-reads every key from UserDefaults and mirrors the
     /// values into this store. Used by `ReaderSettingsPanel` after
-    /// disabling a per-book override — the override file is deleted but
-    /// the live store still holds the per-book values until reopen.
+    /// disabling per-book appearance — its five fields are cleared while
+    /// translation/metrics remain, but the live store still needs global values.
     /// This method recomputes from the global defaults so the live
     /// reader reflects the new state immediately.
     /// Idempotent — when defaults already match, no writes happen.
     /// Suppresses persistence (defaults are the source of truth here;
     /// double-writing the same value is harmless but wasteful).
     func reconcileFromDefaults() {
+        usesPerBookOverrides = false
         suppressPersistence = true
         defer { suppressPersistence = false }
         let newTheme = Self.loadTheme(defaults)
@@ -190,9 +199,17 @@ final class ReaderSettingsStore {
         if backgroundOpacity != newOpacity { backgroundOpacity = newOpacity }
     }
 
+    /// Apply only this book's appearance fields. Bilingual/metrics-only files
+    /// must leave subsequent appearance edits connected to global defaults.
+    func applyPerBookOverrides(_ perBook: PerBookSettingsOverride?) {
+        guard perBook?.hasAppearanceOverride == true else { return }
+        applyResolvedSettings(PerBookSettingsStore.resolve(perBook: perBook, global: self))
+    }
+
     /// Applies resolved per-book settings onto this store instance (bug #84).
     /// Suppresses UserDefaults persistence so per-book overrides don't leak into global defaults.
     func applyResolvedSettings(_ resolved: ResolvedSettings) {
+        enablePerBookOverrides()
         suppressPersistence = true
         defer { suppressPersistence = false }
         // Feature #60 WI-11: decode the per-book `themeName` via the
@@ -205,6 +222,8 @@ final class ReaderSettingsStore {
         if let f = ReaderFontFamily(rawValue: resolved.fontName), f != typography.fontFamily {
             typography.fontFamily = f
         }
+        let cjkSpacing = resolved.letterSpacing > 0
+        if typography.cjkSpacing != cjkSpacing { typography.cjkSpacing = cjkSpacing }
     }
 
     #if canImport(UIKit)

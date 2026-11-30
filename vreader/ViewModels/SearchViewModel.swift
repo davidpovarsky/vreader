@@ -40,9 +40,13 @@ final class SearchViewModel {
     /// Error message from the last failed search, if any.
     var errorMessage: String?
 
+    /// A live source must authorize access before persisted search rows can be read.
+    private(set) var sourceUnavailableReason: String?
+
     /// Whether no results were found for a non-empty query.
     var noResultsFound: Bool {
-        !query.isEmpty && results.isEmpty && !isSearching && errorMessage == nil && hasSearched
+        sourceUnavailableReason == nil && !query.isEmpty && results.isEmpty
+            && !isSearching && errorMessage == nil && hasSearched
     }
 
     // MARK: - Private
@@ -55,6 +59,7 @@ final class SearchViewModel {
     private var currentPage = 0
     private var searchTask: Task<Void, Never>?
     private var hasSearched = false
+    private var requestGeneration: UInt64 = 0
 
     // MARK: - Init
 
@@ -62,26 +67,52 @@ final class SearchViewModel {
         searchService: any SearchProviding,
         bookFingerprint: DocumentFingerprint,
         pageSize: Int = 20,
-        debounceInterval: Duration = .milliseconds(300)
+        debounceInterval: Duration = .milliseconds(300),
+        sourceUnavailableReason: String? = nil
     ) {
         self.searchService = searchService
         self.bookFingerprint = bookFingerprint
         self.pageSize = pageSize
         self.debounceInterval = debounceInterval
+        self.sourceUnavailableReason = sourceUnavailableReason
     }
 
     // MARK: - Actions
 
     /// Loads the next page of results.
     func loadMore() async {
-        guard hasMore, !isSearching else { return }
-        let previousPage = currentPage
-        currentPage += 1
-        await performSearch(appendResults: true)
-        // Rollback page on failure so retry doesn't skip results
-        if errorMessage != nil {
-            currentPage = previousPage
-        }
+        guard sourceUnavailableReason == nil, hasMore, !isSearching else { return }
+        // Advance only after this request succeeds. A stale failed append
+        // cannot roll back a newer query's page or make retry skip results.
+        _ = await performSearch(query: trimmedQuery, page: currentPage + 1,
+            appendResults: true, generation: requestGeneration)
+    }
+
+    /// Return submits the current field immediately, independent of debounce
+    /// or cached rows. Only the still-current request can return a destination.
+    func submitFirstResult() async -> SearchResult? {
+        let request = beginRequest()
+        let query = trimmedQuery
+        guard sourceUnavailableReason == nil, !query.isEmpty else { return nil }
+        let published = await performSearch(query: query, page: 0,
+            appendResults: false, generation: request)
+        return published ? results.first : nil
+    }
+
+    /// Teardown invalidates even services that do not observe Task cancellation.
+    func cancelPendingSearch() {
+        requestGeneration &+= 1
+        searchTask?.cancel()
+        searchTask = nil
+        isSearching = false
+    }
+
+    /// Invalidation clears both visible rows and non-cancellable service responses.
+    /// The query is retained so a successful unlock/retry can run it again.
+    func setSourceUnavailableReason(_ reason: String?) {
+        guard sourceUnavailableReason != reason else { return }
+        sourceUnavailableReason = reason
+        _ = beginRequest()
     }
 
     /// Clears the current error message.
@@ -93,31 +124,25 @@ final class SearchViewModel {
     /// Called after the search index finishes building so results appear
     /// without the user needing to retype.
     func retriggerIfNeeded() {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        searchTask?.cancel()
-        searchTask = Task { await resetAndSearch() }
+        let query = trimmedQuery
+        guard sourceUnavailableReason == nil, !query.isEmpty else { return }
+        let request = beginRequest()
+        searchTask = Task { [weak self] in
+            _ = await self?.performSearch(query: query, page: 0,
+                appendResults: false, generation: request)
+        }
     }
 
     // MARK: - Private
 
     private func onQueryChanged() {
-        // Cancel any pending search
-        searchTask?.cancel()
+        let request = beginRequest()
 
         // Clear any temporary search highlight in the reader bridge
         NotificationCenter.default.post(name: .searchHighlightClear, object: nil)
 
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            results = []
-            hasMore = false
-            currentPage = 0
-            isSearching = false
-            errorMessage = nil
-            hasSearched = false
-            return
-        }
+        let query = trimmedQuery
+        guard sourceUnavailableReason == nil, !query.isEmpty else { return }
 
         // Debounced search
         searchTask = Task { [weak self, debounceInterval] in
@@ -126,37 +151,42 @@ final class SearchViewModel {
             } catch {
                 return // Cancelled
             }
-            await self?.resetAndSearch()
+            _ = await self?.performSearch(query: query, page: 0,
+                appendResults: false, generation: request)
         }
     }
 
-    private func resetAndSearch() async {
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func beginRequest() -> UInt64 {
+        cancelPendingSearch()
         currentPage = 0
         results = []
         hasMore = false
-        await performSearch(appendResults: false)
+        errorMessage = nil
+        hasSearched = false
+        return requestGeneration
     }
 
-    private func performSearch(appendResults: Bool) async {
-        let currentQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !currentQuery.isEmpty else { return }
+    private func performSearch(query: String, page requestedPage: Int,
+                               appendResults: Bool, generation: UInt64) async -> Bool {
+        guard sourceUnavailableReason == nil, !Task.isCancelled, generation == requestGeneration,
+              !query.isEmpty, trimmedQuery == query else { return false }
 
         isSearching = true
         errorMessage = nil
-        defer { isSearching = false }
+        defer { if generation == requestGeneration { isSearching = false } }
 
         do {
             let page = try await searchService.search(
-                query: currentQuery,
+                query: query,
                 bookFingerprint: bookFingerprint,
-                page: currentPage,
+                page: requestedPage,
                 pageSize: pageSize
             )
 
-            // Check if query changed while we were searching
-            guard query.trimmingCharacters(in: .whitespacesAndNewlines) == currentQuery else {
-                return
-            }
+            guard sourceUnavailableReason == nil, !Task.isCancelled, generation == requestGeneration,
+                  trimmedQuery == query else { return false }
 
             if appendResults {
                 results.append(contentsOf: page.results)
@@ -165,11 +195,16 @@ final class SearchViewModel {
             }
             hasMore = page.hasMore
             hasSearched = true
+            currentPage = requestedPage
+            return true
         } catch {
+            guard sourceUnavailableReason == nil, !Task.isCancelled, generation == requestGeneration,
+                  trimmedQuery == query else { return false }
             if !(error is CancellationError) {
                 errorMessage = (error as? LocalizedError)?.errorDescription
                     ?? error.localizedDescription
             }
+            return false
         }
     }
 }

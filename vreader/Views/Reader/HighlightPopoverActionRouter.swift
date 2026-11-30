@@ -57,6 +57,7 @@ final class HighlightPopoverActionRouter {
     private(set) var pendingReaderAction: ReadrAnnotationReaderAction?
     /// Discards late mutation completions after a new highlight/action wins.
     private var activeMutationID: UUID?
+    private var readerToken: UUID?
 
     /// True while a popover is presented.
     var isPresented: Bool { content != nil }
@@ -75,12 +76,14 @@ final class HighlightPopoverActionRouter {
     /// sub-state: `.reading` for a normal tap (default); Feature #1121 passes
     /// `.editing` for the "Edit handoff" auto-open, seeding `noteDraft` from the
     /// content's note so the editor opens ready to type.
-    func present(_ content: HighlightPopoverContent, initialMode: HighlightPopoverMode = .reading) {
+    func present(_ content: HighlightPopoverContent, initialMode: HighlightPopoverMode = .reading,
+                 readerToken: UUID? = nil) {
         presentationGeneration = UUID()
         pendingShareText = nil
         pendingReaderAction = nil
         activeMutationID = nil
         self.content = content
+        self.readerToken = readerToken
         mode = initialMode
         noteDraft = initialMode == .editing ? (content.note ?? "") : ""
         pressedColor = nil
@@ -92,6 +95,7 @@ final class HighlightPopoverActionRouter {
         pendingReaderAction = nil
         activeMutationID = nil
         content = nil
+        readerToken = nil
         mode = .reading
         noteDraft = ""
         pressedColor = nil
@@ -135,7 +139,8 @@ final class HighlightPopoverActionRouter {
             UIPasteboard.general.string = current.highlightedText
             dismiss()
         case .askAI, .read:
-            guard let pending = ReadrAnnotationReaderAction(action: action, content: current) else { return }
+            guard let pending = ReadrAnnotationReaderAction(action: action, content: current,
+                readerToken: readerToken) else { return }
             dismiss()
             pendingReaderAction = pending
         case .share:

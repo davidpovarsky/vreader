@@ -101,28 +101,28 @@ enum SelectionPopoverActionRouter {
         case .define:
             notificationCenter.post(
                 name: .readerDefineRequested, object: selection,
-                userInfo: makeUserInfo(token: payload.requestToken, color: nil)
+                userInfo: makeUserInfo(token: payload.requestToken, readerToken: payload.readerToken, color: nil)
             )
             return .dispatched(.readerDefineRequested)
         case .highlight(let color):
             notificationCenter.post(
                 name: .readerHighlightRequested,
                 object: selection,
-                userInfo: makeUserInfo(token: payload.requestToken, color: color.rawValue)
+                userInfo: makeUserInfo(token: payload.requestToken, readerToken: payload.readerToken, color: color.rawValue)
             )
             return .dispatched(.readerHighlightRequested)
         case .note:
             notificationCenter.post(
                 name: .readerAnnotationRequested,
                 object: selection,
-                userInfo: makeUserInfo(token: payload.requestToken, color: nil)
+                userInfo: makeUserInfo(token: payload.requestToken, readerToken: payload.readerToken, color: nil)
             )
             return .dispatched(.readerAnnotationRequested)
         case .translate:
             notificationCenter.post(
                 name: .readerTranslateRequested,
                 object: selection,
-                userInfo: makeUserInfo(token: payload.requestToken, color: nil)
+                userInfo: makeUserInfo(token: payload.requestToken, readerToken: payload.readerToken, color: nil)
             )
             return .dispatched(.readerTranslateRequested)
         case .askAI:
@@ -133,7 +133,7 @@ enum SelectionPopoverActionRouter {
             notificationCenter.post(
                 name: .readerAskAIRequested,
                 object: selection,
-                userInfo: makeUserInfo(token: payload.requestToken, color: nil)
+                userInfo: makeUserInfo(token: payload.requestToken, readerToken: payload.readerToken, color: nil)
             )
             return .dispatched(.readerAskAIRequested)
         case .read:
@@ -143,7 +143,7 @@ enum SelectionPopoverActionRouter {
             notificationCenter.post(
                 name: .readerReadAloudRequested,
                 object: selection,
-                userInfo: makeUserInfo(token: payload.requestToken, color: nil)
+                userInfo: makeUserInfo(token: payload.requestToken, readerToken: payload.readerToken, color: nil)
             )
             return .dispatched(.readerReadAloudRequested)
         }
@@ -156,11 +156,12 @@ enum SelectionPopoverActionRouter {
     /// at all.
     private static func makeUserInfo(
         token: UUID?,
+        readerToken: UUID?,
         color: String?
     ) -> [AnyHashable: Any]? {
         var info: [AnyHashable: Any] = [:]
         if let token { info["selectionRequestToken"] = token }
         if let color { info["color"] = color }
-        return info.isEmpty ? nil : info
+        return ReadrReaderEventTarget.userInfo(readerToken: readerToken, merging: info)
     }
 }

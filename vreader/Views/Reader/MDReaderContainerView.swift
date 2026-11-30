@@ -143,7 +143,8 @@ struct MDReaderContainerView: View {
         // currently absent in paged MD and the iOS system edit menu shows
         // instead. Tracked as the open paged-mode selection-popover facet
         // on Bug #215 — separate fix scope.
-        .selectionPopoverPresenter(theme: settingsStore?.theme ?? .paper, resetID: layoutHandoff.revision)
+        .selectionPopoverPresenter(theme: settingsStore?.theme ?? .paper,
+            resetID: layoutHandoff.revision, readerToken: readerToken)
         // Feature #64 WI-6: a tap on a highlight opens the unified
         // highlight-action popover — superseding feature #55's note preview
         // and feature #53's long-press delete `UIMenu`. MD's SCROLL mode
@@ -157,7 +158,8 @@ struct MDReaderContainerView: View {
             modelContainer: modelContainer,
             bookFingerprintKey: viewModel.bookFingerprintKey,
             mutating: highlightCoordinator,
-            theme: settingsStore?.theme ?? .paper
+            theme: settingsStore?.theme ?? .paper,
+            readerToken: readerToken
         )
         // Feature #56 WI-12: bilingual reading wiring lives in a
         // separate extension to keep this file under the file-size
@@ -166,7 +168,7 @@ struct MDReaderContainerView: View {
         // Feature #99 WI-4: keyed re-entry — present the edit-framed
         // translation-settings sheet.
         .bilingualTranslationSettingsObserver(
-            bookFingerprintKey: viewModel.bookFingerprintKey
+            bookFingerprintKey: viewModel.bookFingerprintKey, readerToken: readerToken
         ) { handleTranslationSettingsRequest(bookTitle: $0) }
         // Bug #237 — DebugBridge highlight-driver observer. DEBUG-only;
         // attached inside the MD host so the helper can build MD-shaped
@@ -276,9 +278,7 @@ struct MDReaderContainerView: View {
             uiState.readingProgress = newValue ?? 0
             // Notify ReaderContainerView of the live position for AI panel.
             let locator = viewModel.makeLocator()
-            NotificationCenter.default.post(
-                name: .readerPositionDidChange, object: locator
-            )
+            ReadrReaderPositionBroadcast.post(locator, readerToken: readerToken)
             aiDocumentRegistration?.update(
                 locator: locator,
                 chapterBounds: currentAIChapterBounds
@@ -465,7 +465,8 @@ struct MDReaderContainerView: View {
                     temporaryHighlight: uiState.highlightRange,
                     highlightNonce: uiState.highlightNonce,
                     onTemporaryHighlightCleared: { [weak uiState] in uiState?.highlightRange = nil },
-                    sourceDocumentOffsetUTF16: 0
+                    sourceDocumentOffsetUTF16: 0,
+                    readerToken: readerToken
                 )
 
                 if navigator.totalPages > 0 && !isChromeVisible {
@@ -620,7 +621,8 @@ struct MDReaderContainerView: View {
                 // (when wired) produces `.readerNextPage` /
                 // `.readerPreviousPage`.
                 layout: settingsStore?.epubLayout,
-                sourceDocumentOffsetUTF16: 0
+                sourceDocumentOffsetUTF16: 0,
+                readerToken: readerToken
             )
         }
         .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])

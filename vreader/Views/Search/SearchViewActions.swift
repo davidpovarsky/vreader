@@ -23,6 +23,9 @@ struct SearchViewActions {
     let onCancel: () -> Void
     /// Navigates the reader to a tapped result's position.
     let onNavigate: (Locator) -> Void
+    /// Additive rich-result path for exact PDF targets. Old callers retain the
+    /// original Locator-only callback and all existing action semantics.
+    var onNavigateResult: ((SearchResult) -> Void)? = nil
 
     /// Runs the dismiss closure — wired to the custom bar's "Cancel".
     func cancel() {
@@ -32,6 +35,7 @@ struct SearchViewActions {
     /// Forwards the tapped result's `Locator` to the navigation closure.
     /// Preserves the v1 result-tap → reader-navigation behavior exactly.
     func navigate(to result: SearchResult) {
-        onNavigate(result.locator)
+        if let onNavigateResult { onNavigateResult(result) }
+        else { onNavigate(result.locator) }
     }
 }

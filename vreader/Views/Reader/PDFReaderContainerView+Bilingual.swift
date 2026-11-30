@@ -1,5 +1,5 @@
 // Purpose: Feature #56 WI-13 — PDF bilingual host wiring. Owns the
-// `BilingualReadingViewModel` lifecycle, the `PDFChapterTextProvider`
+// `BilingualReadingViewModel` lifecycle, the live PDF text provider
 // + `ChapterTranslationPrefetcher` build, the first-enable setup
 // sheet, the More-menu toggle observer, the retry / open-AI-tab
 // observers, the position-driven prefetch trigger, and the
@@ -69,18 +69,15 @@ extension PDFReaderContainerView {
         )
     }
 
-    /// Build the PDF chapter-text adapter. Returns `nil` until the
-    /// document has loaded (`isDocumentLoaded` + `totalPages > 0`).
+    /// Bilingual translation may export text, so it requires actual copying
+    /// permission. Accessibility-only extraction is reserved for Reading/Listen.
     static func makeTextProvider(
-        viewModel: PDFReaderViewModel, fileURL: URL
-    ) -> PDFChapterTextProvider? {
-        guard viewModel.isDocumentLoaded, viewModel.totalPages > 0 else {
-            return nil
-        }
-        return PDFChapterTextProvider(
-            fingerprint: viewModel.bookFingerprint,
-            fileURL: fileURL
-        )
+        viewModel: PDFReaderViewModel, connection: ReadrPDFViewConnection
+    ) -> ReadrPDFLiveChapterTextProvider? {
+        guard viewModel.isDocumentLoaded, viewModel.totalPages > 0,
+              connection.capabilities.canSelectText else { return nil }
+        let provider = ReadrPDFLiveChapterTextProvider(fingerprint: viewModel.bookFingerprint, connection: connection)
+        return provider.isAvailable ? provider : nil
     }
 
     // MARK: - Lifecycle helpers
@@ -97,50 +94,88 @@ extension PDFReaderContainerView {
     /// first-enable), kick the initial `handlePositionChange` to warm
     /// the cache for the open page.
     func ensureBilingualViewModel() {
-        guard bilingualViewModel == nil else { return }
-        guard let textProvider = Self.makeTextProvider(
-            viewModel: viewModel, fileURL: fileURL) else { return }
-        let vm = BilingualReadingViewModel(
-            bookFingerprintKey: viewModel.bookFingerprintKey,
-            perBookBaseURL: ReaderContainerView.perBookSettingsBaseURL
-        )
-        vm.attachProvider(textProvider)
-        vm.attachPrefetcher(
-            Self.makePrefetcher(
-                bookFingerprintKey: viewModel.bookFingerprintKey,
-                textProvider: textProvider
-            )
-        )
-        bilingualViewModel = vm
-        // Bug #301: resolve the LIVE AI-readiness so the setup-sheet
-        // engineDescriptor (`configured`) is truthful, not hardcoded.
-        Task { await vm.refreshAIConfigured() }
-        if vm.needsSetupSheet {
-            showBilingualSetupSheet = true
-            bilingualSetupState = BilingualSetupSheetState(
-                languageKey: vm.targetLanguage,
-                granularity: vm.granularity
-            )
+        guard viewModel.isDocumentLoaded, viewModel.totalPages > 0 else {
+            stopPDFBilingualSource()
+            return
         }
-        // Mirror the loaded-from-persistence state to the parent
-        // container's chrome — `.readerBilingualDidChange` is the
-        // notification the parent observes to repaint the pill /
-        // More-menu row.
-        vm.postDidChange()
-        // Gate-4 round-1 H1: kick the initial prefetch for the open
-        // page on a re-open (already-configured book). A first-enable
-        // defers this to `confirmBilingualSetup()`.
-        if vm.isEnabled && !vm.needsSetupSheet {
+        let vm: BilingualReadingViewModel
+        if let existing = bilingualViewModel { vm = existing }
+        else {
+            vm = BilingualReadingViewModel(
+                bookFingerprintKey: viewModel.bookFingerprintKey,
+                perBookBaseURL: ReaderContainerView.perBookSettingsBaseURL
+            )
+            bilingualViewModel = vm
+            Task { await vm.refreshAIConfigured() }
+            vm.postDidChange()
+        }
+        guard ReadrPDFLiveChapterTextProvider.unavailableReason(connection: pdfViewConnection) == nil else {
+            // A temporary lock/permission/source change never rewrites the
+            // persisted bilingual choice. It cancels tasks and hides old text.
+            stopPDFBilingualSource()
+            return
+        }
+        if bilingualPDFDocumentIdentity != pdfViewConnection.documentIdentity
+            || bilingualPDFTextProvider?.isAvailable != true {
+            stopPDFBilingualSource()
+            guard let provider = Self.makeTextProvider(viewModel: viewModel, connection: pdfViewConnection) else { return }
+            bilingualPDFTextProvider = provider
+            bilingualPDFDocumentIdentity = pdfViewConnection.documentIdentity
+            vm.attachProvider(provider)
+            vm.attachPrefetcher(Self.makePrefetcher(
+                bookFingerprintKey: viewModel.bookFingerprintKey, textProvider: provider))
+            NotificationCenter.default.post(name: .readerBookTranslationTextProviderAvailable,
+                object: provider, userInfo: ReadrPDFBilingualEventTarget.userInfo(
+                    readerToken: readerToken, fingerprintKey: viewModel.bookFingerprintKey))
+        }
+        if let message = pdfBilingualSourceMessage, pdfReadingSession.status == message {
+            pdfReadingSession.setStatus(nil)
+        }
+        pdfBilingualSourceMessage = nil
+        if vm.isEnabled && !vm.needsSetupSheet && didRestorePDFPosition {
             triggerBilingualPositionChange()
         }
+    }
+
+    func stopPDFBilingualSource() {
+        let hadProvider = bilingualPDFTextProvider != nil
+        bilingualPDFTextProvider?.invalidate()
+        bilingualPDFTextProvider = nil
+        bilingualPDFDocumentIdentity = nil
+        if let vm = bilingualViewModel {
+            // A pending unit-resolution call also needs invalidation; this
+            // teardown deliberately keeps the persisted enabled preference.
+            vm.triggerRequestSeq &+= 1
+            vm.resetTriggerState()
+            vm.textProvider = nil
+            vm.prefetcher = nil
+        }
+        if hadProvider {
+            var info = ReadrPDFBilingualEventTarget.userInfo(readerToken: readerToken,
+                fingerprintKey: viewModel.bookFingerprintKey)
+            info["sourceUnavailable"] = true
+            NotificationCenter.default.post(name: .readerBookTranslationTextProviderAvailable,
+                object: nil, userInfo: info)
+        }
+    }
+
+    @discardableResult
+    func requirePDFBilingualSource() -> Bool {
+        if bilingualPDFTextProvider?.isAvailable == true { return true }
+        let reason = ReadrPDFLiveChapterTextProvider.unavailableReason(connection: pdfViewConnection)
+            ?? "Open this PDF to use bilingual reading."
+        pdfBilingualSourceMessage = reason
+        pdfReadingSession.setStatus(reason)
+        return false
     }
 
     /// Handle a `.readerMoreBilingual` notification — toggle the
     /// bilingual VM's `isEnabled` state. Construct the VM lazily.
     func handleMoreBilingualToggle() {
         ensureBilingualViewModel()
-        guard let vm = bilingualViewModel else { return }
+        guard let vm = bilingualViewModel else { _ = requirePDFBilingualSource(); return }
         let nextEnabled = !vm.isEnabled
+        guard !nextEnabled || requirePDFBilingualSource() else { return }
         vm.requestEnabled(nextEnabled)
         if !nextEnabled {
             // Disabling clears the panel via state derivation (.off);
@@ -169,7 +204,7 @@ extension PDFReaderContainerView {
     /// (generation-stamped — a dismissed presentation's result is dropped).
     func handleTranslationSettingsRequest(bookTitle: String) {
         ensureBilingualViewModel()
-        guard let vm = bilingualViewModel, vm.isEnabled else { return }
+        guard requirePDFBilingualSource(), let vm = bilingualViewModel, vm.isEnabled else { return }
         bilingualSetupState = BilingualSettingsEditRouter.prefillState(vm: vm)
         bilingualSetupMode = .edit(bookTitle: bookTitle)
         bilingualCachedLanguages = []
@@ -180,7 +215,7 @@ extension PDFReaderContainerView {
     }
 
     func confirmBilingualSetup() {
-        guard let vm = bilingualViewModel else { return }
+        guard requirePDFBilingualSource(), let vm = bilingualViewModel else { return }
         // Feature #99 WI-4: the edit frame routes through the shared
         // router (dirty BEFORE apply; banner only for a new language);
         // it never touches needsSetupSheet/setEnabled.
@@ -246,7 +281,8 @@ extension PDFReaderContainerView {
     /// the notification — the host does, to keep observation
     /// concentrated).
     func triggerBilingualPositionChange() {
-        guard let vm = bilingualViewModel, vm.isEnabled else { return }
+        guard didRestorePDFPosition, bilingualPDFTextProvider?.isAvailable == true,
+              let vm = bilingualViewModel, vm.isEnabled else { return }
         let locator = viewModel.makeCurrentLocator()
         Task { await vm.handlePositionChange(locator) }
     }
@@ -255,7 +291,8 @@ extension PDFReaderContainerView {
     /// panel's offline-state Retry button — re-fetches the current
     /// unit only (NOT the whole-book cache).
     func handleBilingualRetry() {
-        guard let vm = bilingualViewModel, vm.isEnabled else { return }
+        ensureBilingualViewModel()
+        guard requirePDFBilingualSource(), let vm = bilingualViewModel, vm.isEnabled else { return }
         let unit = currentBilingualUnit()
         vm.retryUnit(unit)
     }
@@ -285,7 +322,18 @@ extension PDFReaderContainerView {
             pagesPerUnit: 1,
             totalPages: totalPages
         )
-        if state != .off {
+        if bilingualViewModel?.isEnabled == true,
+           let reason = ReadrPDFLiveChapterTextProvider.unavailableReason(connection: pdfViewConnection) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(reason).readrSans(12, relativeTo: .body)
+                    .accessibilityIdentifier("pdfBilingualSourceUnavailable")
+                Button("Retry") { postPDFBilingualCommand(.readerBilingualRetry) }
+                    .frame(minHeight: 44).accessibilityIdentifier("pdfBilingualSourceRetry")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+            .foregroundStyle(ReadrPalette(theme: settingsStore?.theme ?? .paper).ink)
+            .background(ReadrPalette(theme: settingsStore?.theme ?? .paper).elevated)
+        } else if state != .off {
             PDFBilingualPanel(
                 state: state,
                 theme: settingsStore?.theme ?? .paper,
@@ -298,9 +346,10 @@ extension PDFReaderContainerView {
                 ),
                 isCollapsed: bilingualPanelCollapsed,
                 onToggleCollapsed: { bilingualPanelCollapsed.toggle() },
-                onRetry: { NotificationCenter.default.post(name: .readerBilingualRetry, object: nil) },
+                onRetry: { postPDFBilingualCommand(.readerBilingualRetry) },
                 onOpenAITab: {
-                    NotificationCenter.default.post(name: .readerOpenAITranslate, object: nil)
+                    guard requirePDFBilingualSource() else { return }
+                    postPDFBilingualCommand(.readerOpenAITranslate)
                 }
             )
             .frame(
@@ -312,6 +361,12 @@ extension PDFReaderContainerView {
         } else {
             EmptyView()
         }
+    }
+
+    private func postPDFBilingualCommand(_ name: Notification.Name) {
+        NotificationCenter.default.post(name: name, object: nil,
+            userInfo: ReadrPDFBilingualEventTarget.userInfo(readerToken: readerToken,
+                fingerprintKey: viewModel.bookFingerprintKey))
     }
 
     // MARK: - SwiftUI modifier bundle
@@ -330,11 +385,14 @@ extension PDFReaderContainerView {
             onPositionChanged: { triggerBilingualPositionChange() },
             onRetry: { handleBilingualRetry() },
             onReTranslateApplied: { unit, segments in
+                guard bilingualPDFTextProvider?.isAvailable == true else { return }
                 bilingualViewModel?.applyReTranslateResult(segments, for: unit)
             },
             showSetupSheet: $showBilingualSetupSheet,
             sheetView: { AnyView(bilingualSetupSheetView) },
-            onSheetDismiss: { handleBilingualSheetDismiss() }
+            onSheetDismiss: { handleBilingualSheetDismiss() },
+            readerToken: readerToken,
+            onTranslationSettings: { handleTranslationSettingsRequest(bookTitle: $0) }
         )
     }
 
@@ -390,6 +448,8 @@ struct PDFBilingualSurfacesModifier: ViewModifier {
     /// Feature #99 WI-4 (Gate-4 r1 High): every dismissal path — incl.
     /// swipe-down — funnels through the host's mode-aware teardown.
     let onSheetDismiss: () -> Void
+    var readerToken: UUID? = nil
+    var onTranslationSettings: ((String) -> Void)? = nil
 
     func body(content: Content) -> some View {
         content
@@ -397,15 +457,26 @@ struct PDFBilingualSurfacesModifier: ViewModifier {
             .onChange(of: currentPageIndexNonce) { _, _ in onPositionChanged() }
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerMoreBilingual)
-            ) { _ in onMoreBilingualToggle() }
+            ) { notification in
+                guard accepts(notification) else { return }
+                onMoreBilingualToggle()
+            }
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerBilingualRetry)
-            ) { _ in onRetry() }
+            ) { notification in
+                guard accepts(notification) else { return }
+                onRetry()
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(for: .readerMoreTranslationSettings)
+            ) { notification in
+                guard accepts(notification) else { return }
+                onTranslationSettings?(notification.userInfo?["bookTitle"] as? String ?? "")
+            }
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerBilingualReTranslateApplied)
             ) { notification in
-                guard let info = notification.userInfo,
-                      info["fingerprintKey"] as? String == bookFingerprintKey,
+                guard accepts(notification), let info = notification.userInfo,
                       let unit = info["unit"] as? TranslationUnitID,
                       let segments = info["segments"] as? [String]
                 else { return }
@@ -413,6 +484,11 @@ struct PDFBilingualSurfacesModifier: ViewModifier {
             }
             .sheet(isPresented: $showSetupSheet,
                    onDismiss: onSheetDismiss) { sheetView() }
+    }
+
+    private func accepts(_ notification: Notification) -> Bool {
+        ReadrPDFBilingualEventTarget.accepts(notification, readerToken: readerToken,
+            fingerprintKey: bookFingerprintKey)
     }
 }
 #endif

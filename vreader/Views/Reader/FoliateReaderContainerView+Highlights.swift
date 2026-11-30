@@ -69,7 +69,8 @@ extension FoliateReaderContainerView {
                     sourceRect: .zero
                 )
                 NotificationCenter.default.post(
-                    name: .readerHighlightTapped, object: event
+                    name: .readerHighlightTapped, object: event,
+                    userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken)
                 )
             } catch {
                 // Surfacing the error to the user would be noisy and

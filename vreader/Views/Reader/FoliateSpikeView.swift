@@ -146,8 +146,9 @@ struct FoliateSpikeView: View {
                 }
             }
         }
-        .foliateHighlightTapHandler(fingerprintKey: fingerprintKey)
+        .foliateHighlightTapHandler(fingerprintKey: fingerprintKey, readerToken: readerToken)
         .foliateSelectionHandler(fingerprintKey: fingerprintKey, theme: settingsStore?.theme ?? .paper,
+            readerToken: readerToken,
             clearNativeSelection: {
                 coordinatorBox?.coordinator?.webView?.evaluateJavaScript(
                     "window.readerAPI?.clearSelection?.()", completionHandler: nil)
@@ -167,7 +168,8 @@ struct FoliateSpikeView: View {
             modelContainer: modelContext.container,
             bookFingerprintKey: fingerprintKey ?? "",
             mutating: highlightMutator,
-            theme: settingsStore?.theme ?? .paper
+            theme: settingsStore?.theme ?? .paper,
+            readerToken: readerToken
         )
         .task {
             // Build the Foliate highlight-mutation boundary once. The
@@ -902,7 +904,8 @@ extension FoliateSpikeView {
                 if (body as? [String: Any])?["collapsed"] as? Bool == true,
                    let key = fingerprintKey {
                     NotificationCenter.default.post(name: .foliateSelectionCleared, object: nil,
-                        userInfo: ["fingerprintKey": key])
+                        userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken,
+                            merging: ["fingerprintKey": key]))
                     return
                 }
                 // Bug #201 / GH #739: user finished a long-press selection
@@ -923,7 +926,7 @@ extension FoliateSpikeView {
                     NotificationCenter.default.post(
                         name: .foliateSelectionDetected,
                         object: nil,
-                        userInfo: info
+                        userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken, merging: info)
                     )
                 }
 
@@ -980,7 +983,8 @@ extension FoliateSpikeView {
                     NotificationCenter.default.post(
                         name: .foliateAnnotationTapRequested,
                         object: nil,
-                        userInfo: ["cfi": value, "fingerprintKey": key]
+                        userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken,
+                            merging: ["cfi": value, "fingerprintKey": key])
                     )
                 }
 
@@ -1066,10 +1070,7 @@ extension FoliateSpikeView {
                     // updated `ReaderContainerView.currentLocator`. The
                     // section href (`tocHref`) + `cfi` anchor the locator.
                     if let locator {
-                        NotificationCenter.default.post(
-                            name: .readerPositionDidChange,
-                            object: locator
-                        )
+                        ReadrReaderPositionBroadcast.post(locator, readerToken: readerToken)
                     }
                 }
 

@@ -52,6 +52,7 @@ struct HighlightsSheet: View {
     let onEdit: ((AnnotationStreamItem) -> Void)?
     /// Full-window library review is not a dismissible sheet.
     let showsCloseButton: Bool
+    let readerToken: UUID?
 
     // `@State` kept `internal` so the `+Export` / `+Support` extensions
     // can read it (the `+Sheets.swift` cross-file pattern).
@@ -77,7 +78,8 @@ struct HighlightsSheet: View {
         onNavigate: @escaping (Locator) -> Void,
         onDismiss: @escaping () -> Void,
         onEdit: ((AnnotationStreamItem) -> Void)? = nil,
-        showsCloseButton: Bool = true
+        showsCloseButton: Bool = true,
+        readerToken: UUID? = nil
     ) {
         self.bookFingerprintKey = bookFingerprintKey
         self.modelContainer = modelContainer
@@ -87,6 +89,7 @@ struct HighlightsSheet: View {
         self.onDismiss = onDismiss
         self.onEdit = onEdit
         self.showsCloseButton = showsCloseButton
+        self.readerToken = readerToken
         self._activeFilter = State(initialValue: initialFilter)
     }
 

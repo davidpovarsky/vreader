@@ -196,7 +196,7 @@ extension ReaderContainerView {
         // Apply translations back to the chrome notification so the active
         // per-format container can re-render with the fresh segments.
         vm.onTranslationApplied = { [bookKey = book.fingerprintKey,
-            readerToken = resolvedAICoordinator.session.readerToken] unit, segments in
+            readerToken = resolvedAICoordinator.readerToken] unit, segments in
             NotificationCenter.default.post(
                 name: .readerBilingualReTranslateApplied,
                 object: nil,

@@ -356,7 +356,7 @@ struct ReaderContainerView: View {
         // stays inside the type-checker's complexity budget (same
         // reason as the WI-6b toolbar observers above). Action
         // semantics live in `handleMoreMenuAction(_:)`.
-        .readerMoreMenuActionObservers(readerToken: resolvedAICoordinator.session.readerToken) { row in
+        .readerMoreMenuActionObservers(readerToken: resolvedAICoordinator.readerToken) { row in
             handleMoreMenuAction(row)
         }
         // Page turn from tap zones — handled by unified renderer directly.
@@ -476,7 +476,7 @@ struct ReaderContainerView: View {
         // type-inference budget after WI-14's additions.
         .modifier(ReaderOpenAITranslateObserver(
             isAIAvailable: resolvedAICoordinator.isAIAvailable,
-            readerToken: resolvedAICoordinator.session.readerToken,
+            readerToken: resolvedAICoordinator.readerToken,
             translationViewModel: resolvedAICoordinator.translationViewModel,
             ensureAIReady: { ensureAIReady() },
             setInitialTab: { aiInitialTab = $0 },
@@ -548,7 +548,7 @@ struct ReaderContainerView: View {
             guard key == book.fingerprintKey else { return }
             if resolvedFingerprintFormat == .pdf {
                 guard ReadrReaderEventTarget.accepts(notification,
-                    readerToken: resolvedAICoordinator.session.readerToken) else { return }
+                    readerToken: resolvedAICoordinator.readerToken) else { return }
                 if notification.userInfo?["sourceUnavailable"] as? Bool == true {
                     translateBookTextProvider = nil
                     reTranslateVM?.dismiss()
@@ -628,7 +628,7 @@ struct ReaderContainerView: View {
         // Factored into `ReaderReTranslateObserver` so the body stays under
         // SwiftUI's type-inference budget (WI-13 / WI-14 precedent).
         .modifier(ReaderReTranslateObserver(
-            readerToken: resolvedAICoordinator.session.readerToken,
+            readerToken: resolvedAICoordinator.readerToken,
             isPresented: reTranslatePickerBinding,
             sheetContent: { reTranslateSheetContent },
             onTrigger: { handleReTranslateChapterRequested() }

@@ -256,7 +256,7 @@ extension ReaderContainerView {
                 NotificationCenter.default.post(
                     name: .readerMoreTranslationSettings, object: nil,
                     userInfo: ReadrReaderEventTarget.userInfo(
-                        readerToken: resolvedAICoordinator.session.readerToken, merging: [
+                        readerToken: resolvedAICoordinator.readerToken, merging: [
                         "fingerprintKey": book.fingerprintKey,
                         "bookTitle": book.title,
                     ]))
@@ -372,7 +372,7 @@ extension ReaderContainerView {
             bilingualContext: moreMenuBilingualContext,
             bookFingerprintKey: book.fingerprintKey,
             bookTitle: book.title,
-            readerToken: resolvedAICoordinator.session.readerToken,
+            readerToken: resolvedAICoordinator.readerToken,
             // The design anchors the popover just below the top chrome.
             // Chrome height = the Dynamic-Island inset + the ~52pt
             // button row; add a small gap so the notch tucks under the

@@ -116,7 +116,9 @@ extension ReadiumEPUBReaderViewModel {
         layout: EPUBLayoutPreference,
         calibratedFontSizePt: CGFloat,
         transparentBackground: Bool = false,
-        isCJKContent: Bool = false
+        isCJKContent: Bool = false,
+        prefersFacingPages: Bool = false,
+        viewportWidth: CGFloat = 0
     ) -> EPUBPreferences {
         let bg: ReadiumNavigator.Color? = transparentBackground
             ? nil
@@ -130,6 +132,8 @@ extension ReadiumEPUBReaderViewModel {
         // selection/link tinting + image handling and the explicit theme ink.
         return EPUBPreferences(
             backgroundColor: bg,
+            columnCount: ReadrPageSpread.columns(requested: prefersFacingPages,
+                layout: layout, width: viewportWidth) == 2 ? .two : .one,
             fontFamily: readiumFontFamily(for: typography.fontFamily),
             fontSize: Double(calibratedFontSizePt / fontSizeBasePt),
             // Bug #336: enable hyphenation explicitly. Feature #95 assumed

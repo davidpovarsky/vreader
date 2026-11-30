@@ -374,19 +374,34 @@ struct ReaderSettingsPanel: View {
     @ViewBuilder
     private var epubLayoutSection: some View {
         ReadrAppearanceSection {
-            ThemedSegmentedPicker(
-                options: [("Scroll", EPUBLayoutPreference.scroll),
-                          ("Paged", EPUBLayoutPreference.paged)],
-                selection: $store.epubLayout,
-                theme: sheetTheme,
-                accessibilityLabel: "EPUB layout"
-            )
-            .frame(minHeight: 44)
+            ReadrReadingLayoutControl(selection: readingLayoutBinding,
+                supportsFacingPages: supportsFacingPages,
+                theme: sheetTheme, onSelection: { dismiss() })
         } header: {
             sectionHeader("Layout")
         } footer: {
-            sectionFooter("Scroll uses continuous vertical scrolling. Paged uses horizontal page turns.")
+            if supportsFacingPages && store.prefersFacingPages && store.epubLayout == .paged {
+                sectionFooter("Two pages in wide windows. A narrow window shows one page and keeps your place.")
+            }
         }
+    }
+
+    private var readingLayoutBinding: Binding<ReadrReadingLayout> {
+        Binding(get: {
+            store.epubLayout == .scroll ? .scroll
+                : (supportsFacingPages && store.prefersFacingPages ? .twoPages : .singlePage)
+        }, set: { layout in
+            switch layout {
+            case .scroll: store.epubLayout = .scroll
+            case .singlePage: store.prefersFacingPages = false; store.epubLayout = .paged
+            case .twoPages: store.prefersFacingPages = true; store.epubLayout = .paged
+            }
+        })
+    }
+
+    private var supportsFacingPages: Bool {
+        ReadrReadingLayout.supportsFacingPages(format: bookFormat,
+            readium: FeatureFlags.shared.isEnabled(.readiumEPUBEngine))
     }
 
     // MARK: - Page Turn Animation (B11)

@@ -41,6 +41,7 @@ final class HighlightPopoverActionRouter {
 
     /// The popover content currently on screen, or `nil` when dismissed.
     private(set) var content: HighlightPopoverContent?
+    private(set) var presentationGeneration = UUID()
     /// The card's interaction sub-state.
     private(set) var mode: HighlightPopoverMode = .reading
     /// The router-owned note-editor draft (R1-6 — a controlled value).
@@ -75,6 +76,7 @@ final class HighlightPopoverActionRouter {
     /// `.editing` for the "Edit handoff" auto-open, seeding `noteDraft` from the
     /// content's note so the editor opens ready to type.
     func present(_ content: HighlightPopoverContent, initialMode: HighlightPopoverMode = .reading) {
+        presentationGeneration = UUID()
         pendingShareText = nil
         pendingReaderAction = nil
         activeMutationID = nil
@@ -93,6 +95,13 @@ final class HighlightPopoverActionRouter {
         mode = .reading
         noteDraft = ""
         pressedColor = nil
+    }
+
+    @discardableResult
+    func dismiss(ifPresentationGeneration generation: UUID) -> Bool {
+        guard presentationGeneration == generation else { return false }
+        dismiss()
+        return true
     }
 
     /// Updates the router-owned draft as the user types — the modifier's

@@ -62,7 +62,17 @@ extension TXTReaderContainerView {
         text: String,
         attributedText: NSAttributedString
     ) -> some View {
+        let chapterHighlights = Self.chapterLocalHighlightRanges(
+            persistedGlobalRanges: uiState.persistedHighlightRanges,
+            tempGlobalRange: uiState.highlightRange,
+            chapterIndex: viewModel.currentChapterIdx,
+            chapters: viewModel.chapterIndex?.chapters ?? [])
+        let chapterLookup = TXTChapterHighlightHelper.lookupForChapter(
+            chapterIndex: viewModel.currentChapterIdx, chapters: viewModel.chapterIndex?.chapters ?? [],
+            globalLookup: uiState.persistedHighlightLookup)
         GeometryReader { proxy in
+            let columns = ReadrPageSpread.columns(requested: settingsStore?.prefersFacingPages ?? false,
+                layout: settingsStore?.epubLayout, width: proxy.size.width)
             VStack(spacing: 0) {
                 if let nav = uiState.pageNavigator {
                     NativeTextPagedView(
@@ -72,11 +82,19 @@ extension TXTReaderContainerView {
                         config: settingsStore?.txtViewConfig ?? TXTViewConfig(),
                         currentPage: uiState.pagedCurrentPage,
                         pageTurnAnimation: settingsStore?.pageTurnAnimation ?? .none,
-                        layout: settingsStore?.epubLayout
+                        layout: settingsStore?.epubLayout,
+                        columns: columns,
+                        theme: settingsStore?.theme ?? .paper,
+                        bilingualSegmentMap: bilingualSegmentMap,
+                        persistedHighlights: Self.routePersisted(chapterHighlights.persisted, map: bilingualSegmentMap),
+                        highlightLookup: Self.routeLookup(chapterLookup, map: bilingualSegmentMap),
+                        temporaryHighlight: Self.routeNSRange(chapterHighlights.temp, map: bilingualSegmentMap),
+                        highlightNonce: uiState.highlightNonce,
+                        onTemporaryHighlightCleared: { [weak uiState] in uiState?.highlightRange = nil }
                     )
 
                     if nav.totalPages > 0 && !isChromeVisible {
-                        Text("\(uiState.pagedCurrentPage + 1) / \(nav.totalPages)")
+                        Text(nav.pageDisplayLabel)
                             .font(.caption)
                             .foregroundStyle(.secondary.opacity(0.6))
                             .padding(.bottom, 4)
@@ -91,15 +109,17 @@ extension TXTReaderContainerView {
             .onAppear {
                 repaginatePagedChapter(
                     viewportSize: Self.paginatorViewportSize(
-                        proxy: proxy.size, chromeVisible: isChromeVisible
-                    )
+                        proxy: proxy.size, chromeVisible: isChromeVisible, columns: columns,
+                        fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
+                    ), columns: columns
                 )
             }
             .onChange(of: proxy.size) { _, newSize in
                 repaginatePagedChapter(
                     viewportSize: Self.paginatorViewportSize(
-                        proxy: newSize, chromeVisible: isChromeVisible
-                    )
+                        proxy: newSize, chromeVisible: isChromeVisible, columns: columns,
+                        fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
+                    ), columns: columns
                 )
             }
             // Chrome toggle changes the usable height (bottom padding + the
@@ -108,8 +128,9 @@ extension TXTReaderContainerView {
             .onChange(of: isChromeVisible) { _, newValue in
                 repaginatePagedChapter(
                     viewportSize: Self.paginatorViewportSize(
-                        proxy: proxy.size, chromeVisible: newValue
-                    )
+                        proxy: proxy.size, chromeVisible: newValue, columns: columns,
+                        fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
+                    ), columns: columns
                 )
             }
             // Bug #284 / GH #1261: re-paginate when the chapter's attributed
@@ -122,9 +143,23 @@ extension TXTReaderContainerView {
             .onChange(of: attributedText) { _, _ in
                 repaginatePagedChapter(
                     viewportSize: Self.paginatorViewportSize(
-                        proxy: proxy.size, chromeVisible: isChromeVisible
-                    )
+                        proxy: proxy.size, chromeVisible: isChromeVisible, columns: columns,
+                        fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
+                    ), columns: columns
                 )
+            }
+            .onChange(of: columns) { _, count in
+                repaginatePagedChapter(viewportSize: Self.paginatorViewportSize(
+                    proxy: proxy.size, chromeVisible: isChromeVisible, columns: count,
+                    fontSize: settingsStore?.txtViewConfig.fontSize ?? 18), columns: count)
+            }
+            .onChange(of: uiState.scrollToOffset) { _, globalOffset in
+                guard let local = Self.chapterLocalScrollOffset(globalOffset: globalOffset,
+                    chapterIndex: viewModel.currentChapterIdx,
+                    chapters: viewModel.chapterIndex?.chapters ?? []) else { return }
+                let display = pagedDisplayOffset(sourceOffset: local)
+                uiState.pageNavigator?.jumpToOffset(utf16Offset: display)
+                syncPagedSourcePosition()
             }
         }
         .accessibilityIdentifier("txtReaderPagedChapterContent")
@@ -143,21 +178,27 @@ extension TXTReaderContainerView {
     /// current chapter (a failed/aborted load, or an intermediate chapter from
     /// a rapid double-tap) is left queued — it is never mis-applied to the
     /// wrong chapter, and the matching rebuild consumes it when it arrives.
-    func repaginatePagedChapter(viewportSize: CGSize) {
+    func repaginatePagedChapter(viewportSize: CGSize, columns: Int = 1) {
         guard isPagedChapterMode, let attrStr = chapterAttrString else { return }
 
         let landingMatchesCurrentChapter =
             pendingPagedLanding?.targetChapterIndex == viewModel.currentChapterIdx
 
         let nav = uiState.pageNavigator ?? NativeTextPageNavigator()
+        uiState.pagedSourceMap = bilingualSegmentMap
+        let sourceAnchor = uiState.pageNavigator == nil
+            ? (initialRestoreOffset ?? viewModel.currentChapterLocalUTF16)
+            : viewModel.currentChapterLocalUTF16
+        nav.configureSpread(columns: columns)
         nav.paginateAttributed(attributedText: attrStr, viewportSize: viewportSize)
+        nav.jumpToOffset(utf16Offset: pagedDisplayOffset(sourceOffset: sourceAnchor))
 
         // First-paginate of the INITIAL chapter restores the saved local
         // offset. Gated on no pending cross-chapter landing so a queued cross
         // never also applies the restore offset.
         if uiState.pageNavigator == nil, pendingPagedLanding == nil,
            let offset = initialRestoreOffset {
-            nav.jumpToOffset(utf16Offset: offset)
+            nav.jumpToOffset(utf16Offset: pagedDisplayOffset(sourceOffset: offset))
         }
         uiState.pageNavigator = nav
 
@@ -174,9 +215,22 @@ extension TXTReaderContainerView {
             pendingPagedLanding = nil
         }
 
-        if let offset = uiState.syncPagedState() {
-            viewModel.updateScrollPosition(charOffsetUTF16: offset)
-        }
+        syncPagedSourcePosition()
+    }
+
+    /// Pagination uses the composed display; persistence remains in source
+    /// chapter coordinates, just like the scrolling bridge's existing adapter.
+    private func pagedDisplayOffset(sourceOffset: Int) -> Int {
+        guard bilingualSegmentMap.sourceLength != bilingualSegmentMap.displayLength else { return sourceOffset }
+        return BilingualOffsetRouter.displayOffset(forSourceOffset: sourceOffset, map: bilingualSegmentMap)
+    }
+
+    func syncPagedSourcePosition() {
+        guard let display = uiState.syncPagedState() else { return }
+        let source = bilingualSegmentMap.sourceLength == bilingualSegmentMap.displayLength ? display
+            : BilingualTXTBridgeDelegateAdapter.routeDisplayPositionToSource(
+                displayOffset: display, map: bilingualSegmentMap)
+        viewModel.updateScrollPosition(charOffsetUTF16: source)
     }
 
     // MARK: - Cross-chapter advance
@@ -199,16 +253,14 @@ extension TXTReaderContainerView {
         guard isPagedChapterMode else { return }
         let nav = uiState.pageNavigator
         let decision = TXTPagedChapterAdvance.next(
-            currentPage: nav?.currentPage ?? 0,
+            currentPage: nav?.visiblePageIndices.last ?? 0,
             totalPages: nav?.totalPages ?? 0,
             hasNextChapter: viewModel.hasNextChapter
         )
         switch decision {
         case .withinChapter:
             nav?.nextPage()
-            if let offset = uiState.syncPagedState() {
-                viewModel.updateScrollPosition(charOffsetUTF16: offset)
-            }
+            syncPagedSourcePosition()
         case .crossToNextChapter:
             pendingPagedLanding = TXTPagedLanding(
                 targetChapterIndex: viewModel.currentChapterIdx + 1, edge: .firstPage
@@ -229,16 +281,14 @@ extension TXTReaderContainerView {
         guard isPagedChapterMode else { return }
         let nav = uiState.pageNavigator
         let decision = TXTPagedChapterAdvance.previous(
-            currentPage: nav?.currentPage ?? 0,
+            currentPage: nav?.visiblePageIndices.first ?? 0,
             totalPages: nav?.totalPages ?? 0,
             hasPreviousChapter: viewModel.hasPreviousChapter
         )
         switch decision {
         case .withinChapter:
             nav?.previousPage()
-            if let offset = uiState.syncPagedState() {
-                viewModel.updateScrollPosition(charOffsetUTF16: offset)
-            }
+            syncPagedSourcePosition()
         case .crossToPreviousChapter:
             pendingPagedLanding = TXTPagedLanding(
                 targetChapterIndex: viewModel.currentChapterIdx - 1, edge: .lastPage
@@ -269,12 +319,14 @@ extension TXTReaderContainerView {
     /// Effective per-page viewport: proxy minus the chrome-aware bottom
     /// padding, the page-indicator reservation (chrome-hidden only), and the
     /// paged textView's `textContainerInset` on both axes. Clamped positive.
-    static func paginatorViewportSize(proxy: CGSize, chromeVisible: Bool) -> CGSize {
+    static func paginatorViewportSize(proxy: CGSize, chromeVisible: Bool,
+                                     columns: Int = 1, fontSize: CGFloat = 18) -> CGSize {
         let bottomPad = pagedBottomPadding(chromeVisible: chromeVisible)
         let indicatorHeight: CGFloat = chromeVisible ? 0 : 24
-        let inset = NativePagedContainer.textInset
-        let width = max(proxy.width - 2 * inset, 1)
-        let height = max(proxy.height - bottomPad - indicatorHeight - 2 * inset, 1)
+        let width = ReadrPageSpread.textWidth(available: proxy.width, columns: columns, fontSize: fontSize)
+        let height = max(proxy.height - bottomPad - indicatorHeight
+                         - ReadrPageSpread.topInset(columns: columns)
+                         - ReadrPageSpread.bottomInset(columns: columns), 1)
         return CGSize(width: width, height: height)
     }
 }

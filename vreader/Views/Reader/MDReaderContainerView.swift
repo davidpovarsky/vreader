@@ -299,6 +299,13 @@ struct MDReaderContainerView: View {
         .onChange(of: settingsStore?.epubLayout) { _, _ in
             updatePaginationIfNeeded()
         }
+        .onChange(of: uiState.scrollToOffset) { _, offset in
+            guard isPagedMode, let offset else { return }
+            uiState.pageNavigator?.jumpToOffset(utf16Offset: offset)
+            if let sourceOffset = uiState.syncPagedState() {
+                viewModel.updateScrollPosition(charOffsetUTF16: sourceOffset)
+            }
+        }
         .onChange(of: settingsStore?.typography.fontSize) { _, _ in
             updatePaginationIfNeeded()
         }
@@ -422,6 +429,8 @@ struct MDReaderContainerView: View {
         // packed too many glyphs per page; mis-sized pages truncated
         // mid-line).
         GeometryReader { proxy in
+            let columns = ReadrPageSpread.columns(requested: settingsStore?.prefersFacingPages ?? false,
+                layout: settingsStore?.epubLayout, width: proxy.size.width)
             VStack(spacing: 0) {
                 NativeTextPagedView(
                     navigator: navigator,
@@ -430,11 +439,18 @@ struct MDReaderContainerView: View {
                     config: settingsStore?.txtViewConfig ?? TXTViewConfig(),
                     currentPage: uiState.pagedCurrentPage,
                     pageTurnAnimation: settingsStore?.pageTurnAnimation ?? .none,
-                    layout: settingsStore?.epubLayout
+                    layout: settingsStore?.epubLayout,
+                    columns: columns,
+                    theme: settingsStore?.theme ?? .paper,
+                    persistedHighlights: uiState.persistedHighlightRanges,
+                    highlightLookup: uiState.persistedHighlightLookup,
+                    temporaryHighlight: uiState.highlightRange,
+                    highlightNonce: uiState.highlightNonce,
+                    onTemporaryHighlightCleared: { [weak uiState] in uiState?.highlightRange = nil }
                 )
 
                 if navigator.totalPages > 0 && !isChromeVisible {
-                    Text("\(uiState.pagedCurrentPage + 1) / \(navigator.totalPages)")
+                    Text(navigator.pageDisplayLabel)
                         .font(.caption)
                         .foregroundStyle(.secondary.opacity(0.6))
                         .padding(.bottom, 4)
@@ -445,15 +461,17 @@ struct MDReaderContainerView: View {
             .onAppear {
                 updatePaginationIfNeeded(
                     viewportSize: Self.paginatorViewportSize(
-                        proxy: proxy.size, chromeVisible: isChromeVisible
-                    )
+                        proxy: proxy.size, chromeVisible: isChromeVisible, columns: columns,
+                        fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
+                    ), columns: columns
                 )
             }
             .onChange(of: proxy.size) { _, newSize in
                 updatePaginationIfNeeded(
                     viewportSize: Self.paginatorViewportSize(
-                        proxy: newSize, chromeVisible: isChromeVisible
-                    )
+                        proxy: newSize, chromeVisible: isChromeVisible, columns: columns,
+                        fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
+                    ), columns: columns
                 )
             }
             // Codex audit Round-1 High #2: chrome toggle changes the
@@ -465,9 +483,20 @@ struct MDReaderContainerView: View {
             .onChange(of: isChromeVisible) { _, newValue in
                 updatePaginationIfNeeded(
                     viewportSize: Self.paginatorViewportSize(
-                        proxy: proxy.size, chromeVisible: newValue
-                    )
+                        proxy: proxy.size, chromeVisible: newValue, columns: columns,
+                        fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
+                    ), columns: columns
                 )
+            }
+            .onChange(of: columns) { _, count in
+                updatePaginationIfNeeded(viewportSize: Self.paginatorViewportSize(
+                    proxy: proxy.size, chromeVisible: isChromeVisible, columns: count,
+                    fontSize: settingsStore?.txtViewConfig.fontSize ?? 18), columns: count)
+            }
+            .onChange(of: attributedString) { _, _ in
+                updatePaginationIfNeeded(viewportSize: Self.paginatorViewportSize(
+                    proxy: proxy.size, chromeVisible: isChromeVisible, columns: columns,
+                    fontSize: settingsStore?.txtViewConfig.fontSize ?? 18), columns: columns)
             }
         }
         .accessibilityIdentifier("mdReaderPagedContent")
@@ -493,13 +522,16 @@ struct MDReaderContainerView: View {
     /// degenerate size.
     static func paginatorViewportSize(
         proxy: CGSize,
-        chromeVisible: Bool
+        chromeVisible: Bool,
+        columns: Int = 1,
+        fontSize: CGFloat = 18
     ) -> CGSize {
         let bottomPad = pagedBottomPadding(chromeVisible: chromeVisible)
         let indicatorHeight: CGFloat = chromeVisible ? 0 : 24
-        let inset = NativePagedContainer.textInset
-        let width = max(proxy.width - 2 * inset, 1)
-        let height = max(proxy.height - bottomPad - indicatorHeight - 2 * inset, 1)
+        let width = ReadrPageSpread.textWidth(available: proxy.width, columns: columns, fontSize: fontSize)
+        let height = max(proxy.height - bottomPad - indicatorHeight
+                         - ReadrPageSpread.topInset(columns: columns)
+                         - ReadrPageSpread.bottomInset(columns: columns), 1)
         return CGSize(width: width, height: height)
     }
 
@@ -512,7 +544,7 @@ struct MDReaderContainerView: View {
     /// a spurious "Page 1 of 0".
     private func pagedLeadingLabel() -> String {
         if isPagedMode, let nav = uiState.pageNavigator, nav.totalPages > 0 {
-            return "Page \(uiState.pagedCurrentPage + 1) of \(nav.totalPages)"
+            return nav.pageAccessibilityLabel
         }
         return ScrollProgressHelper.percentageLabel(uiState.readingProgress)
     }
@@ -623,8 +655,11 @@ struct MDReaderContainerView: View {
     /// `pagedReaderContent`'s `.onAppear` / `.onChange(of: proxy.size)`
     /// the moment the GeometryReader measures, so the wrong-size paginate
     /// is corrected within the same render cycle.
-    private func updatePaginationIfNeeded(viewportSize: CGSize? = nil) {
-        if let viewportSize {
+    private func updatePaginationIfNeeded(viewportSize: CGSize? = nil, columns: Int? = nil) {
+        if let viewportSize { uiState.pagedViewportSize = viewportSize }
+        if let columns { uiState.pagedColumnCount = columns }
+        uiState.pageNavigator?.configureSpread(columns: uiState.pagedColumnCount)
+        if let viewportSize = uiState.pagedViewportSize {
             uiState.updatePagination(
                 isPagedMode: isPagedMode,
                 attributedText: viewModel.renderedAttributedString,
@@ -642,6 +677,7 @@ struct MDReaderContainerView: View {
                 autoPageTurnInterval: settingsStore?.autoPageTurnInterval ?? 5.0
             )
         }
+        uiState.pageNavigator?.configureSpread(columns: uiState.pagedColumnCount)
         if let offset = uiState.syncPagedState() {
             viewModel.updateScrollPosition(charOffsetUTF16: offset)
         }

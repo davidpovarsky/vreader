@@ -21,6 +21,20 @@ import ReadiumNavigator
 @Suite("ReadiumEPUBReaderViewModel preferences mapping (WI-7)")
 struct ReadiumEPUBPreferencesMappingTests {
 
+    @Test func facingColumnsFollowRealViewportWithoutChangingStoredLayout() {
+        let typography = TypographySettings()
+        let wide = ReadiumEPUBReaderViewModel.epubPreferences(theme: .paper, typography: typography,
+            layout: .paged, calibratedFontSizePt: 18, prefersFacingPages: true, viewportWidth: 900)
+        let narrow = ReadiumEPUBReaderViewModel.epubPreferences(theme: .paper, typography: typography,
+            layout: .paged, calibratedFontSizePt: 18, prefersFacingPages: true, viewportWidth: 500)
+        let scrolling = ReadiumEPUBReaderViewModel.epubPreferences(theme: .paper, typography: typography,
+            layout: .scroll, calibratedFontSizePt: 18, prefersFacingPages: true, viewportWidth: 900)
+        #expect(wide.columnCount == .two)
+        #expect(narrow.columnCount == .one)
+        #expect(scrolling.columnCount == .one)
+        #expect(wide.scroll == false && narrow.scroll == false && scrolling.scroll == true)
+    }
+
     // MARK: - Helpers
 
     /// Drives the pure mapping. `calibratedFontSizePt` defaults to the raw

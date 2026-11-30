@@ -1,0 +1,88 @@
+// Real UITextView selection for a TextKit page. The displayed slice is mapped
+// back to the existing source domain before posting the shared action payload.
+#if canImport(UIKit)
+import UIKit
+
+@MainActor
+final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
+    private let fallback = SelectionCardFallback()
+    private let notificationCenter: NotificationCenter
+    private var requestToken: UUID?
+    private var postedRange: NSRange?
+    private var fullText = ""
+    private var pageRange = NSRange(location: 0, length: 0)
+    private var map = BilingualDisplaySegmentMap.identity(sourceLength: 0)
+
+    init(notificationCenter: NotificationCenter = .default) {
+        self.notificationCenter = notificationCenter
+        super.init()
+    }
+
+    func configure(text: String, pageRange: NSRange, map: BilingualDisplaySegmentMap) {
+        // A resize may replace the glyph slice, but must not dismiss another
+        // column's newer selection. The token-scoped dismiss handles that.
+        if self.pageRange != pageRange || fullText != text || self.map != map {
+            invalidate(deferPresentationDismissal: true)
+        }
+        self.fullText = text
+        self.pageRange = pageRange
+        self.map = map
+    }
+
+    func invalidate(deferPresentationDismissal: Bool = false) {
+        fallback.cancel()
+        if let requestToken {
+            if deferPresentationDismissal {
+                // updateUIView must not mutate its enclosing SwiftUI state.
+                // The old token cannot dismiss a newer column's selection.
+                let center = notificationCenter
+                Task { @MainActor in SelectionPopoverRequest.dismiss(requestToken: requestToken, on: center) }
+            } else {
+                SelectionPopoverRequest.dismiss(requestToken: requestToken, on: notificationCenter)
+            }
+        }
+        requestToken = nil
+        postedRange = nil
+    }
+
+    func textView(_ textView: UITextView, editMenuForTextIn range: NSRange,
+                  suggestedActions: [UIMenuElement]) -> UIMenu? {
+        if range.length > 0, fallback.shouldMenuPathPost(range: range) {
+            if postedRange != range { invalidate() }
+            fallback.recordMenuPathPost(range: range)
+            post(range: range)
+        }
+        return UIMenu(children: [])
+    }
+
+    func textViewDidChangeSelection(_ textView: UITextView) {
+        guard (textView as? HighlightableTextView)?.isReplacingText != true else { return }
+        let range = textView.selectedRange
+        if range.length == 0 { invalidate(); return }
+        // A live nonempty A→B handle change revokes A immediately. Retain
+        // same-range fast-path dedup when UIKit repeats its callback.
+        if let postedRange, postedRange != range { invalidate() }
+        fallback.selectionChanged(range: range) { [weak self, weak textView] armed in
+            guard let self, let textView, textView.selectedRange == armed else { return }
+            self.post(range: armed)
+        }
+    }
+
+    /// Testable mapping uses the same real selection path as the delegate.
+    func selectionInfo(for range: NSRange) -> TextSelectionInfo? {
+        guard range.location != NSNotFound, range.location >= 0, range.length > 0,
+              range.location <= pageRange.length,
+              range.length <= pageRange.length - range.location else { return nil }
+        let wholeRange = NSRange(location: pageRange.location + range.location, length: range.length)
+        return TXTBridgeShared.selectionInfo(text: fullText, range: wholeRange, bilingualSegmentMap: map)
+    }
+
+    private func post(range: NSRange) {
+        guard let info = selectionInfo(for: range) else { return }
+        let token = UUID()
+        requestToken = token
+        postedRange = range
+        SelectionPopoverRequest.post(selection: info, on: notificationCenter, requestToken: token)
+    }
+}
+#endif

@@ -143,8 +143,8 @@ view.addEventListener('external-link', e => {
                 return
             }
             const range = sel.getRangeAt(0)
-            const text = sel.toString().trim()
-            if (!text) return
+            const text = sel.toString()
+            if (!text.trim()) return
             const cfi = view.getCFI(index, range)
             const rect = range.getBoundingClientRect()
             post('selection', {
@@ -323,6 +323,11 @@ window.readerAPI = {
     // Annotations
     addAnnotation(annotation) { view.addAnnotation(annotation) },
     deleteAnnotation(annotation) { view.deleteAnnotation(annotation) },
+    clearSelection() {
+        for (const content of view.renderer?.getContents?.() ?? []) {
+            content.doc?.getSelection?.()?.removeAllRanges()
+        }
+    },
     showAnnotation(annotation) { view.showAnnotation(annotation) },
 
     // Selection

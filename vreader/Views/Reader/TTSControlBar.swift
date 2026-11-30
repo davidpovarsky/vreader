@@ -1,39 +1,98 @@
-// Purpose: SwiftUI control bar for TTS playback controls.
-// Shows play/pause/stop buttons and a speed slider. Appears at the bottom
-// of the reader when TTS is active.
-//
-// Key decisions:
-// - Accepts TTSService as Bindable for two-way rate binding.
-// - Only visible when TTS state is not idle.
-// - Speed slider range 0.0–1.0 matching AVSpeechUtterance rate range.
-// - Displays human-readable speed labels (0.5x, 1x, 2x mapped from rate).
-// - Compact horizontal layout matching ReaderBottomOverlay style.
-//
-// @coordinates-with: TTSService.swift, ReaderContainerView.swift
-
+// Readr ListenBar presentation over VReader's existing System/HTTP speech
+// service. The parent places this in a safe-area inset so it covers no words.
 import SwiftUI
 
-/// Bottom bar with TTS playback controls (play/pause, stop, speed).
 struct TTSControlBar: View {
-
     @Bindable var ttsService: TTSService
     let settingsStore: ReaderSettingsStore?
-    private var palette: ReadrPalette {
-        ReadrPalette(theme: settingsStore?.theme ?? .default)
-    }
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var theme: ReaderThemeV2 { settingsStore?.theme ?? .default }
+    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
     var body: some View {
-        HStack(spacing: 8) {
-            // Play/Pause button
-            Button {
-                switch ttsService.state {
-                case .speaking:
-                    ttsService.pause()
-                case .paused:
-                    ttsService.resume()
-                case .idle:
-                    break  // Should not be visible when idle
+        card
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
+            .padding(.bottom, 10)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
+            .background(palette.canvas)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Narration controls")
+            .accessibilityIdentifier("ttsControlBar")
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                if let title = ttsService.currentChapterTitle ?? ttsService.sourceContext.title,
+                   !title.isEmpty {
+                    Text(title.uppercased())
+                        .readrSans(10, weight: .semibold, relativeTo: .caption2)
+                        .kerning(1.5)
+                        .foregroundStyle(palette.faint)
+                        .lineLimit(1)
+                        .accessibilityHidden(true)
                 }
+                if ttsService.isPreparingSpeech {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small).tint(palette.muted)
+                        Text("Preparing speech…").readrSans(13, relativeTo: .caption)
+                    }
+                    .foregroundStyle(palette.muted)
+                    .accessibilityIdentifier("ttsPreparingSpeech")
+                } else {
+                    Text(ttsService.currentSentence)
+                        .readrSerif(14, relativeTo: .subheadline)
+                        .italic()
+                        .foregroundStyle(palette.ink)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel("Now reading: \(ttsService.currentSentence)")
+                        .accessibilityIdentifier("ttsCurrentSentence")
+                }
+            }
+            .padding(.trailing, 36)
+            progressTrack.padding(.top, 10).padding(.bottom, 2)
+            if dynamicTypeSize.isAccessibilitySize {
+                stackedControls
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        speedMenu
+                        Spacer(minLength: 0)
+                        transport
+                        Spacer(minLength: 0)
+                        sleepMenu
+                    }
+                    stackedControls
+                }
+            }
+        }
+        .padding(.top, 12)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 6)
+        .background(palette.elevated, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.line, lineWidth: 1))
+        .overlay(alignment: .topTrailing) { closeButton }
+        .shadow(color: .black.opacity(0.1), radius: 12, y: 4)
+    }
+
+    private var stackedControls: some View {
+        VStack(spacing: 2) {
+            transport.frame(maxWidth: .infinity)
+            HStack { speedMenu; Spacer(); sleepMenu }
+        }
+    }
+    private var speedMenu: some View { ReadrListenSpeedMenu(service: ttsService, theme: theme) }
+    private var sleepMenu: some View { ReadrListenSleepMenu(service: ttsService, theme: theme) }
+
+    private var transport: some View {
+        HStack(spacing: 6) {
+            sentenceButton(forward: false)
+            Button {
+                if ttsService.state == .speaking { ttsService.pause() }
+                else if ttsService.state == .paused { ttsService.resume() }
             } label: {
                 Image(systemName: ttsService.state == .speaking ? "pause.fill" : "play.fill")
                     .font(.system(size: 16))
@@ -42,75 +101,55 @@ struct TTSControlBar: View {
                     .background(palette.ink, in: Circle())
             }
             .buttonStyle(.plain)
+            .padding(.horizontal, 6)
             .accessibilityLabel(ttsService.state == .speaking ? "Pause" : "Resume")
             .accessibilityIdentifier("ttsPlayPauseButton")
+            sentenceButton(forward: true)
+        }
+        .fixedSize(horizontal: true, vertical: false)
+    }
 
-            // Stop button
-            Button {
-                ttsService.stop()
-            } label: {
-                Image(systemName: "stop.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(palette.ink)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+    private func sentenceButton(forward: Bool) -> some View {
+        Button { ttsService.skipSentence(forward: forward) } label: {
+            Image(systemName: forward ? "forward.fill" : "backward.fill")
+                .font(.system(size: 14))
+                .foregroundStyle(palette.ink)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(forward ? !ttsService.canSkipForward : !ttsService.canSkipBackward)
+        .accessibilityLabel(forward ? "Next sentence" : "Previous sentence")
+        .accessibilityIdentifier(forward ? "ttsNextSentenceButton" : "ttsPreviousSentenceButton")
+    }
+
+    private var progressTrack: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(palette.line)
+                Capsule().fill(palette.iris).frame(width: geometry.size.width * ttsService.narrationProgress)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Stop reading")
-            .accessibilityIdentifier("ttsStopButton")
-
-            Spacer()
-
-            // Speed label
-            Text(Self.speedLabel(for: ttsService.rate))
-                .readrSans(12, relativeTo: .caption)
-                .monospacedDigit()
-                .lineLimit(1)
-                .foregroundColor(secondaryColor)
-                .accessibilityIdentifier("ttsSpeedLabel")
-
-            // Speed slider
-            Slider(value: $ttsService.rate, in: 0.0...1.0, step: 0.05)
-                .frame(minWidth: 64, maxWidth: 100)
-                .tint(palette.ink)
-                .accessibilityLabel("Speech speed")
-                .accessibilityIdentifier("ttsSpeedSlider")
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(maxWidth: 620)
-        .background(palette.elevated, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.line, lineWidth: 1))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity)
-        .background(backgroundColor)
-        .accessibilityIdentifier("ttsControlBar")
+        .frame(height: 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Text progress")
+        .accessibilityValue("\(Int(ttsService.narrationProgress * 100)) percent")
+        .accessibilityIdentifier("ttsNarrationProgress")
     }
 
-    // MARK: - Theme Colors
-
-    // Feature #60 WI-11: `theme` is `ReaderThemeV2`; `subColor` is the
-    // V2 token for secondary text. Fallback uses `ReaderThemeV2.default`.
-    private var secondaryColor: Color {
-        palette.muted
-    }
-
-    private var backgroundColor: Color {
-        palette.canvas
-    }
-
-    // MARK: - Speed Label
-
-    /// Converts AVSpeechUtterance rate (0.0–1.0) to a human-readable speed label.
-    /// AVSpeechUtteranceDefaultSpeechRate is 0.5, which we label "1x".
-    /// 0.0 = "0.5x" (slowest), 0.25 = "0.75x", 0.5 = "1x" (normal), 0.75 = "1.5x", 1.0 = "2x".
-    static func speedLabel(for rate: Float) -> String {
-        // Linear mapping: rate 0.0 → 0.5x, rate 0.5 → 1.0x, rate 1.0 → 2.0x
-        let displaySpeed = 0.5 + Double(rate) * 1.5
-        if displaySpeed == Double(Int(displaySpeed)) {
-            return "\(Int(displaySpeed))x"
+    private var closeButton: some View {
+        Button { ttsService.stop() } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(palette.muted)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
-        return String(format: "%.1fx", displaySpeed)
+        .buttonStyle(.plain)
+        .padding(2)
+        .accessibilityLabel("Stop reading")
+        .accessibilityIdentifier("ttsStopButton")
     }
+
+    static func speedLabel(for rate: Float) -> String { ReadrSpeechRate.label(for: rate) }
 }

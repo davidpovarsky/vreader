@@ -29,6 +29,10 @@ final class TTSService: NSObject {
 
     private(set) var state: State = .idle
     private(set) var currentOffsetUTF16: Int = 0
+    private(set) var hasStartedSpeech = false
+    var isPreparingSpeech: Bool { state == .speaking && !hasStartedSpeech }
+    let narration: ReadrNarrationController
+    private(set) var playbackIntentRevision: UInt64 = 0
 
     /// Speech rate in AVSpeechUtterance range (0.0–1.0). Clamped on set.
     ///
@@ -42,7 +46,13 @@ final class TTSService: NSObject {
     /// and the Bug #222 fix for `ReaderSettingsStore.autoPageTurnInterval`.
     var rate: Float {
         get { _rate }
-        set { _rate = min(max(newValue, 0.0), 1.0) }
+        set {
+            let next = newValue.isFinite ? min(max(newValue, 0), 1) : 0.5
+            guard next != _rate else { return }
+            _rate = next
+            narration.storeRate(next)
+            if narration.supportsRateControl { restartNarrationAtCursor() }
+        }
     }
     private var _rate: Float = 0.5
 
@@ -50,6 +60,8 @@ final class TTSService: NSObject {
 
     private let synthesizer: SpeechSynthesizing
     private var baseOffsetUTF16: Int = 0
+    private var activeUtteranceID: ObjectIdentifier?
+    private var utteranceEndUTF16 = 0
     /// Generation counter to prevent stale didCancel callbacks from clearing state
     /// during a stop→restart sequence. Incremented on each startSpeaking() call.
     private(set) var currentGeneration: Int = 0
@@ -76,9 +88,17 @@ final class TTSService: NSObject {
     /// returns `XCUITestMockSpeechSynthesizer()` when DEBUG-only
     /// `TTSTestOverride.useMockSynthesizer` is true (feature #45 WI-4e),
     /// otherwise the real `SystemSpeechSynthesizer`.
-    init(synthesizerFactory: () -> SpeechSynthesizing = { TTSService.defaultSynthesizer() }) {
+    init(
+        synthesizerFactory: () -> SpeechSynthesizing = { TTSService.defaultSynthesizer() },
+        preferences: UserDefaults? = nil, now: @escaping () -> Date = Date.init
+    ) {
         self.synthesizer = synthesizerFactory()
+        let http = synthesizer as? HTTPSpeechSynthesizer
+        narration = ReadrNarrationController(isHTTP: http != nil,
+            httpVoice: http?.configuredVoiceIdentifier, preferences: preferences, now: now)
         super.init()
+        narration.service = self
+        if let saved = narration.restoredRate, saved.isFinite { _rate = min(max(saved, 0), 1) }
 
         // Feature #72 WI-0: wire the delegate generically via the protocol's
         // `delegateTarget` — works for ANY `SpeechSynthesizing` (on-device,
@@ -116,9 +136,53 @@ final class TTSService: NSObject {
     /// Offset beyond text length is a no-op.
     /// If the offset lands inside a surrogate pair, it is aligned forward to the
     /// next valid character boundary to prevent crashes.
-    func startSpeaking(text: String, fromOffset: Int = 0) {
+    func startSpeaking(text: String, fromOffset: Int = 0,
+                       context: ReadrNarrationSourceContext = .unlocated) {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              max(fromOffset, 0) < text.utf16.count else { return }
+        playbackIntentRevision &+= 1
+        narration.configure(text: text, context: context)
+        enqueueSpeech(text: text, fromOffset: fromOffset)
+    }
+
+    func restartNarrationAtCursor() { restartNarration(fromOffset: currentOffsetUTF16) }
+
+    func restartNarration(fromOffset: Int) {
+        guard state != .idle, let cursor = narration.cursor else { return }
+        let wasPaused = state == .paused
+        enqueueSpeech(text: cursor.text, fromOffset: fromOffset)
+        if wasPaused { pause() }
+    }
+
+    private func enqueueSpeech(text: String, fromOffset: Int) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+
+        let clampedOffset = max(fromOffset, 0)
+
+        // Validate offset is within text
+        let utf16Count = text.utf16.count
+        guard clampedOffset < utf16Count else { return }
+
+        // Safely convert UTF-16 offset to String.Index, aligning to character boundary.
+        // If the offset lands inside a surrogate pair, align forward to the next valid boundary.
+        let utf16View = text.utf16
+        var safeOffset = clampedOffset
+        var startIndex = utf16View.index(utf16View.startIndex, offsetBy: safeOffset)
+
+        // Check if we landed inside a surrogate pair (low surrogate without preceding high)
+        // by attempting to create a valid String from this position onward.
+        // If String() returns nil, advance past the partial surrogate.
+        if String(utf16View[startIndex...]) == nil {
+            safeOffset = min(safeOffset + 1, utf16Count)
+            if safeOffset >= utf16Count { return }
+            startIndex = utf16View.index(utf16View.startIndex, offsetBy: safeOffset)
+        }
+
+        let endOffset = min(narration.sleepBoundaryUTF16 ?? utf16Count, utf16Count)
+        guard endOffset > safeOffset else { return }
+        let endIndex = utf16View.index(utf16View.startIndex, offsetBy: endOffset)
+        guard let substring = String(utf16View[startIndex..<endIndex]), !substring.isEmpty else { return }
 
         // Configure audio session for TTS playback (bug #96)
         #if canImport(AVFoundation)
@@ -130,12 +194,6 @@ final class TTSService: NSObject {
             // Non-fatal: TTS may still work on some devices without explicit session
         }
         #endif
-
-        let clampedOffset = max(fromOffset, 0)
-
-        // Validate offset is within text
-        let utf16Count = text.utf16.count
-        guard clampedOffset < utf16Count else { return }
 
         // Increment generation to invalidate any pending didCancel from old utterance
         currentGeneration += 1
@@ -156,35 +214,25 @@ final class TTSService: NSObject {
             pendingRestartCancels += 1
         }
 
-        // Safely convert UTF-16 offset to String.Index, aligning to character boundary.
-        // If the offset lands inside a surrogate pair, align forward to the next valid boundary.
-        let utf16View = text.utf16
-        var safeOffset = clampedOffset
-        var startIndex = utf16View.index(utf16View.startIndex, offsetBy: safeOffset)
-
-        // Check if we landed inside a surrogate pair (low surrogate without preceding high)
-        // by attempting to create a valid String from this position onward.
-        // If String() returns nil, advance past the partial surrogate.
-        if String(utf16View[startIndex...]) == nil {
-            safeOffset = min(safeOffset + 1, utf16Count)
-            if safeOffset >= utf16Count { return }
-            startIndex = utf16View.index(utf16View.startIndex, offsetBy: safeOffset)
-        }
-
-        guard let substring = String(utf16View[startIndex...]), !substring.isEmpty else { return }
-
         baseOffsetUTF16 = safeOffset
         currentOffsetUTF16 = safeOffset
 
         // Create utterance
         let utterance = AVSpeechUtterance(string: substring)
         utterance.rate = rate
+        if narration.supportsVoiceSelection, let identifier = narration.selectedVoiceIdentifier {
+            utterance.voice = AVSpeechSynthesisVoice(identifier: identifier)
+        }
+        activeUtteranceID = ObjectIdentifier(utterance)
+        utteranceEndUTF16 = endOffset
+        hasStartedSpeech = false
         synthesizer.speak(utterance)
         state = .speaking
     }
 
     /// Pauses speech. No-op if not currently speaking.
     func pause() {
+        playbackIntentRevision &+= 1
         guard state == .speaking else { return }
         synthesizer.pauseSpeaking()
         state = .paused
@@ -192,15 +240,25 @@ final class TTSService: NSObject {
 
     /// Resumes paused speech. No-op if not currently paused.
     func resume() {
+        playbackIntentRevision &+= 1
         guard state == .paused else { return }
-        synthesizer.continueSpeaking()
-        state = .speaking
+        if synthesizer.isPaused {
+            synthesizer.continueSpeaking()
+            state = .speaking
+        } else if let cursor = narration.cursor {
+            // End-of-chapter sleep finished its bounded utterance. Resume from
+            // the retained next-chapter cursor instead of resuming dead audio.
+            enqueueSpeech(text: cursor.text, fromOffset: currentOffsetUTF16)
+        }
     }
 
     /// Stops speech and returns to idle. No-op if already idle.
     func stop() {
+        playbackIntentRevision &+= 1
+        narration.stop()
         guard state != .idle else { return }
         synthesizer.stopSpeaking()
+        activeUtteranceID = nil
         state = .idle
         currentOffsetUTF16 = 0
         baseOffsetUTF16 = 0
@@ -217,7 +275,9 @@ final class TTSService: NSObject {
     /// `location` and `length` are relative to the utterance text.
     /// `fromOffset` is the base offset to add (= baseOffsetUTF16 in production).
     func simulateWillSpeakRange(location: Int, length: Int, fromOffset: Int) {
+        hasStartedSpeech = true
         currentOffsetUTF16 = fromOffset + location
+        narration.refreshSleepTimer()
     }
 
     // MARK: - Cancel Handling
@@ -228,6 +288,21 @@ final class TTSService: NSObject {
     func handleCancelledUtterance(generation: Int) {
         guard generation == currentGeneration else { return }
         state = .idle
+        narration.stop()
+        activeUtteranceID = nil
+    }
+
+    private func finishUtterance(id: ObjectIdentifier) {
+        guard activeUtteranceID == id else { return }
+        activeUtteranceID = nil
+        if narration.consumeChapterBoundary(utteranceEndUTF16) {
+            currentOffsetUTF16 = utteranceEndUTF16
+            state = .paused
+        } else {
+            state = .idle
+            narration.stop()
+        }
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     // MARK: - Text Extraction
@@ -267,7 +342,9 @@ extension TTSService: AVSpeechSynthesizerDelegate {
     ) {
         let location = characterRange.location
         let length = characterRange.length
+        let id = ObjectIdentifier(utterance)
         Task { @MainActor in
+            guard self.activeUtteranceID == id else { return }
             self.simulateWillSpeakRange(
                 location: location,
                 length: length,
@@ -280,8 +357,9 @@ extension TTSService: AVSpeechSynthesizerDelegate {
         _ synthesizer: AVSpeechSynthesizer,
         didFinish utterance: AVSpeechUtterance
     ) {
+        let id = ObjectIdentifier(utterance)
         Task { @MainActor in
-            self.state = .idle
+            self.finishUtterance(id: id)
         }
     }
 
@@ -303,6 +381,9 @@ extension TTSService: AVSpeechSynthesizerDelegate {
                 return
             }
             self.state = .idle
+            self.activeUtteranceID = nil
+            self.narration.stop()
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
 }

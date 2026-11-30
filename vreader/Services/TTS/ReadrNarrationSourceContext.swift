@@ -1,0 +1,27 @@
+import Foundation
+
+struct ReadrNarrationChapter: Equatable, Sendable {
+    let title: String
+    /// Actual chapter bounds in the exact text supplied to startSpeaking.
+    let rangeUTF16: Range<Int>
+}
+
+struct ReadrNarrationSourceContext: Equatable, Sendable {
+    var bookKey: String? = nil
+    var title: String? = nil
+    /// Book-global origin of the supplied text, only when the engine knows it.
+    /// Nil means text-only selection; zero is not a substitute for unknown.
+    var documentOffsetUTF16: Int? = nil
+    var chapters: [ReadrNarrationChapter] = []
+    var isSelection = false
+
+    static let unlocated = ReadrNarrationSourceContext()
+}
+
+enum ReadrNarrationSleepMode: Equatable, Sendable {
+    case off
+    case after(minutes: Int)
+    case endOfChapter
+
+    static let minuteOptions = [5, 10, 15, 30, 45, 60]
+}

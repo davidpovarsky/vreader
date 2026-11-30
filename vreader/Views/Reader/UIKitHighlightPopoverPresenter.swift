@@ -86,6 +86,8 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
         // Idempotent: a present for the already-live highlight is an update,
         // not a dismiss-re-present (R2-F6 — no flicker, keyboard preserved).
         if phase == .presenting, presentedContentID == content.id {
+            liveCallbacks = (onAction, onDraftChange, onDismiss)
+            liveTheme = theme
             updateCard(
                 content: content, mode: mode, noteDraft: noteDraft,
                 pressedColor: pressedColor
@@ -212,6 +214,7 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
 
         let delegate = HighlightPopoverDelegate(onDismiss: { [weak self] in
             guard let self else { return }
+            let onDismiss = self.liveCallbacks?.onDismiss ?? request.onDismiss
             if self.phase != .dismissing {
                 self.presentedHost = nil
                 self.presentedContentID = nil
@@ -221,7 +224,7 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
                 self.phase = .idle
                 self.drainPipeline()
             }
-            request.onDismiss()
+            onDismiss()
         })
         popover.delegate = delegate
 

@@ -11,6 +11,7 @@ final class ReaderSettingsStore {
     static let useCustomBackgroundKey = "readerUseCustomBackground"
     static let backgroundOpacityKey = "readerBackgroundOpacity"
     static let epubLayoutKey = "readerEPUBLayout"
+    static let prefersFacingPagesKey = "readerPrefersFacingPages"
     static let autoPageTurnKey = "readerAutoPageTurn"
     static let autoPageTurnIntervalKey = "readerAutoPageTurnInterval"
     static let pageTurnAnimationKey = "readerPageTurnAnimation"
@@ -23,7 +24,7 @@ final class ReaderSettingsStore {
     /// this matches the individual `*Key` constants.
     static let allPersistedDefaultsKeys: [String] = [
         themeKey, typographyKey, useCustomBackgroundKey, backgroundOpacityKey,
-        epubLayoutKey, autoPageTurnKey, autoPageTurnIntervalKey,
+        epubLayoutKey, prefersFacingPagesKey, autoPageTurnKey, autoPageTurnIntervalKey,
         pageTurnAnimationKey, chineseConversionKey,
     ]
 
@@ -35,6 +36,12 @@ final class ReaderSettingsStore {
     /// `ReaderThemeV2(legacyOrNew:)`.
     var theme: ReaderThemeV2 { didSet { guard !suppressPersistence else { return }; defaults.set(theme.rawValue, forKey: Self.themeKey) } }
     var epubLayout: EPUBLayoutPreference { didSet { guard !suppressPersistence else { return }; defaults.set(epubLayout.rawValue, forKey: Self.epubLayoutKey) } }
+    var prefersFacingPages: Bool {
+        didSet {
+            guard !suppressPersistence else { return }
+            defaults.set(prefersFacingPages, forKey: Self.prefersFacingPagesKey)
+        }
+    }
     /// Whether auto page turning is enabled (Issue 9).
     var autoPageTurn: Bool { didSet { guard !suppressPersistence else { return }; defaults.set(autoPageTurn, forKey: Self.autoPageTurnKey) } }
     /// Page turn animation style (B11).
@@ -98,6 +105,7 @@ final class ReaderSettingsStore {
         self.theme = Self.loadTheme(defaults)
         self.typography = Self.loadTypography(defaults)
         self.epubLayout = Self.loadEPUBLayout(defaults)
+        self.prefersFacingPages = defaults.bool(forKey: Self.prefersFacingPagesKey)
         self.pageTurnAnimation = Self.loadPageTurnAnimation(defaults)
         self.chineseConversion = Self.loadChineseConversion(defaults)
         self.autoPageTurn = defaults.bool(forKey: Self.autoPageTurnKey)
@@ -166,6 +174,8 @@ final class ReaderSettingsStore {
         if typography != newTypography { typography = newTypography }
         let newEPUBLayout = Self.loadEPUBLayout(defaults)
         if epubLayout != newEPUBLayout { epubLayout = newEPUBLayout }
+        let newFacingPages = defaults.bool(forKey: Self.prefersFacingPagesKey)
+        if prefersFacingPages != newFacingPages { prefersFacingPages = newFacingPages }
         let newPageTurn = Self.loadPageTurnAnimation(defaults)
         if pageTurnAnimation != newPageTurn { pageTurnAnimation = newPageTurn }
         let newChinese = Self.loadChineseConversion(defaults)

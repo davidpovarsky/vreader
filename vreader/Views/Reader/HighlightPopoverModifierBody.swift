@@ -40,7 +40,9 @@ struct HighlightPopoverModifier: ViewModifier {
     /// The anchored-card presenter (the `.card` form). Injected for testing.
     @State private var cardPresenter: any HighlightPopoverPresenting
     /// Drives the SwiftUI `.sheet` form (the `.sheet` form). `nil` ⇒ no sheet.
-    @State private var sheetContent: HighlightPopoverContent?
+    @State private var sheets = ReadrNativeSheetLifecycle<ReadrHighlightSheetPresentation>()
+    @State private var routerLookupRevision: UInt64 = 0
+    @State private var isMounted = false
     /// Drives the share `.sheet(item:)`. Modifier-owned (NOT router-owned) and
     /// set only AFTER the popover surface has finished dismissing, so the
     /// share sheet never collides with the popover's own dismissal (R2-F7).
@@ -120,12 +122,21 @@ struct HighlightPopoverModifier: ViewModifier {
                     )
                 }
             }
-            .onDisappear { pendingEditTask?.cancel(); pendingEditTask = nil }
-            .onChange(of: viewModel.presented) { _, newValue in
-                if let newValue {
+            .onAppear { isMounted = true }
+            .onDisappear {
+                isMounted = false
+                pendingEditTask?.cancel(); pendingEditTask = nil
+                pendingPostSheetDismiss = nil
+                sheets.cancelAll()
+                router.dismiss()
+                viewModel.dismiss()
+            }
+            .onChange(of: viewModel.presentationSnapshot) { _, newValue in
+                routerLookupRevision = newValue.revision
+                if let content = newValue.content {
                     // Feature #1121: open in `.editing` for an Edit-handoff
                     // auto-open; `.reading` for a normal tap.
-                    router.present(newValue, initialMode: viewModel.presentedInitialMode)
+                    router.present(content, initialMode: viewModel.presentedInitialMode)
                 } else {
                     router.dismiss()
                 }
@@ -134,17 +145,20 @@ struct HighlightPopoverModifier: ViewModifier {
             .onChange(of: router.mode) { _, _ in syncLiveCard() }
             .onChange(of: router.noteDraft) { _, _ in syncLiveCard() }
             .onChange(of: router.pressedColor) { _, _ in syncLiveCard() }
-            .sheet(item: $sheetContent, onDismiss: { sheetDidDismiss() }) { content in
+            .sheet(item: sheetBinding, onDismiss: { sheetDidDismiss() }) { presentation in
                 HighlightActionCardView(
-                    content: content,
+                    content: presentation.content,
                     theme: theme,
                     mode: router.mode,
                     form: .sheet,
                     noteDraft: router.noteDraft,
                     pressedColor: router.pressedColor,
-                    onAction: { action in Task { await dispatch(action) } },
-                    onDraftChange: { router.updateDraft($0) },
-                    onDismiss: { dismissEverything() }
+                    onAction: { action in Task { await dispatch(action, generation: presentation.id) } },
+                    onDraftChange: {
+                        if router.presentationGeneration == presentation.id { router.updateDraft($0) }
+                    },
+                    onDismiss: { dismissEverything(generation: presentation.id,
+                        lookupRevision: presentation.lookupRevision) }
                 )
                 .presentationDetents(router.mode == .reading
                     ? [.height(220), .medium, .large] : [.medium, .large])
@@ -162,12 +176,11 @@ struct HighlightPopoverModifier: ViewModifier {
     /// pending, presents the share sheet only from the surface's REAL
     /// dismissal completion so two modals never stack (R2-F7).
     private func routePresentation() {
+        let generation = router.presentationGeneration
+        let lookupRevision = routerLookupRevision
         guard let content = router.content else {
             tearDownSurfaces {
-                if let text = router.takePendingShareText() {
-                    shareItem = HighlightShareItem(text: text)
-                }
-                router.takePendingReaderAction()?.post()
+                finishSurfaceDismissal(generation: generation, lookupRevision: lookupRevision)
             }
             return
         }
@@ -182,15 +195,23 @@ struct HighlightPopoverModifier: ViewModifier {
         )
         switch form {
         case .sheet:
-            cardPresenter.dismissCard()
-            sheetContent = content
+            cardPresenter.dismissCard {
+                guard isMounted, router.presentationGeneration == generation,
+                      router.content != nil else { return }
+                sheets.present(ReadrHighlightSheetPresentation(id: generation,
+                    content: content, lookupRevision: lookupRevision))
+            }
         case .card:
-            guard let host else {
-                // resolvedForm returns .card only when hasHostView — defensive.
-                sheetContent = content
+            if let active = sheets.active {
+                sheets.dismiss(id: active.id)
                 return
             }
-            sheetContent = nil
+            guard let host else {
+                // resolvedForm returns .card only when hasHostView — defensive.
+                sheets.present(ReadrHighlightSheetPresentation(id: generation,
+                    content: content, lookupRevision: lookupRevision))
+                return
+            }
             cardPresenter.presentCard(
                 content,
                 theme: theme,
@@ -198,9 +219,11 @@ struct HighlightPopoverModifier: ViewModifier {
                 noteDraft: router.noteDraft,
                 pressedColor: router.pressedColor,
                 in: host,
-                onAction: { action in Task { await dispatch(action) } },
-                onDraftChange: { router.updateDraft($0) },
-                onDismiss: { dismissEverything() }
+                onAction: { action in Task { await dispatch(action, generation: generation) } },
+                onDraftChange: {
+                    if router.presentationGeneration == generation { router.updateDraft($0) }
+                },
+                onDismiss: { dismissEverything(generation: generation, lookupRevision: lookupRevision) }
             )
         }
     }
@@ -211,7 +234,7 @@ struct HighlightPopoverModifier: ViewModifier {
     /// `.sheet` form re-renders itself from the `@State`, so no explicit hook
     /// is needed there.
     private func syncLiveCard() {
-        guard let content = router.content, sheetContent == nil else { return }
+        guard let content = router.content, sheets.active == nil else { return }
         cardPresenter.updateCard(
             content: content, mode: router.mode, noteDraft: router.noteDraft,
             pressedColor: router.pressedColor
@@ -232,9 +255,9 @@ struct HighlightPopoverModifier: ViewModifier {
     ///   completion from the popover's real dismiss completion — or
     ///   synchronously when nothing is presented.
     private func tearDownSurfaces(then completion: @escaping @MainActor () -> Void) {
-        if sheetContent != nil {
+        if sheets.active != nil {
             pendingPostSheetDismiss = completion
-            sheetContent = nil
+            sheets.cancelAll()
         } else {
             cardPresenter.dismissCard(completion: completion)
         }
@@ -244,30 +267,38 @@ struct HighlightPopoverModifier: ViewModifier {
     /// Runs any stashed post-dismiss action (share follow-up); otherwise it is
     /// a plain dismissal.
     private func sheetDidDismiss() {
+        let outgoing = sheets.didDismiss()
         let action = pendingPostSheetDismiss
         pendingPostSheetDismiss = nil
         action?()
-        // Bug #302 re-arm: only the in-card close button routes dismissal through
-        // `dismissEverything` (which resets the view model). An INTERACTIVE
-        // swipe-down lands here instead, leaving `viewModel.presented` /
-        // `router.content` at the just-dismissed highlight — so a same-highlight
-        // re-tap produces an unchanged `presented`, the `.onChange` is a no-op, and
-        // the popover never re-opens. (Readium highlights resolve to `.zero` rect →
-        // the sheet form, so the swipe-down path is their normal dismissal.) Reset
-        // here when stale so every dismissal re-arms. Ordering is safe for the
-        // share follow-up: `action?()` (which presents the share sheet) runs
-        // FIRST, so the share is already on screen before this cleanup; the reset
-        // is then a harmless idempotent state-clear regardless of whether the
-        // teardown originated from a share or a plain swipe-down.
-        if viewModel.presented != nil {
-            router.dismiss()
-            viewModel.dismiss()
+        if let outgoing {
+            finishSurfaceDismissal(generation: outgoing.id, lookupRevision: outgoing.lookupRevision)
+        }
+        if isMounted, sheets.active == nil, router.content != nil {
+            routePresentation()
+        }
+    }
+
+    private var sheetBinding: Binding<ReadrHighlightSheetPresentation?> {
+        Binding(get: { sheets.item }, set: { if $0 == nil { sheets.beginInteractiveDismissal() } })
+    }
+
+    /// The old sheet/card may finish after another tap's lookup or presentation.
+    /// Only its own generation can consume a handoff or re-arm the view model.
+    private func finishSurfaceDismissal(generation: UUID, lookupRevision: UInt64) {
+        guard isMounted, viewModel.currentLookupRevision == lookupRevision,
+              router.presentationGeneration == generation else { return }
+        if let text = router.takePendingShareText() { shareItem = HighlightShareItem(text: text) }
+        router.takePendingReaderAction()?.post()
+        if router.dismiss(ifPresentationGeneration: generation) {
+            _ = viewModel.dismiss(ifLookupRevision: lookupRevision)
         }
     }
 
     // MARK: - Action dispatch
 
-    private func dispatch(_ action: HighlightPopoverAction) async {
+    private func dispatch(_ action: HighlightPopoverAction, generation: UUID) async {
+        guard isMounted, router.presentationGeneration == generation else { return }
         await router.route(action)
         // A `.success` recolor / save rebuilt `router.content`; the live card
         // refresh rides `onChange(of: router.content)` → `routePresentation`.
@@ -278,12 +309,14 @@ struct HighlightPopoverModifier: ViewModifier {
 
     /// Tears down every popover surface and the view-model + router state.
     /// Used by plain-dismiss paths (× button, scrim tap, sheet drag-down).
-    private func dismissEverything() {
-        sheetContent = nil
+    private func dismissEverything(generation: UUID, lookupRevision: UInt64) {
+        guard router.presentationGeneration == generation,
+              viewModel.currentLookupRevision == lookupRevision else { return }
+        sheets.cancelAll()
         pendingPostSheetDismiss = nil
         cardPresenter.dismissCard()
         router.dismiss()
-        viewModel.dismiss()
+        _ = viewModel.dismiss(ifLookupRevision: lookupRevision)
     }
 }
 

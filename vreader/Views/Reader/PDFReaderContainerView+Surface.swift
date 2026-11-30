@@ -40,7 +40,8 @@ extension PDFReaderContainerView {
                     // zones produce `.readerNextPage` / `.readerPreviousPage`
                     // (PDFPageNavigator's observer turns the PDFKit page).
                     layout: settingsStore?.epubLayout,
-                    viewConnection: pdfViewConnection
+                    viewConnection: pdfViewConnection,
+                    onSelectionSettled: handlePDFSelectionSettled
                 )
                 .ignoresSafeArea(edges: .bottom)
                 .accessibilityIdentifier("pdfReaderContent")

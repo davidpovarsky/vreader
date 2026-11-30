@@ -243,6 +243,7 @@ import UIKit
             ReaderSettingsStore.useCustomBackgroundKey,
             ReaderSettingsStore.backgroundOpacityKey,
             ReaderSettingsStore.epubLayoutKey,
+            ReaderSettingsStore.prefersFacingPagesKey,
             ReaderSettingsStore.autoPageTurnKey,
             ReaderSettingsStore.autoPageTurnIntervalKey,
             ReaderSettingsStore.pageTurnAnimationKey,

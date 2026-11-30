@@ -9,8 +9,8 @@
 // - Shows password prompt overlay for encrypted PDFs.
 // - ReadingProgressBar wired via PDFProgressHelper for page-level scrubbing.
 // - Page indicator and session time overlay at bottom.
-// - Observes .readerTextSelected for PDF annotation creation via PDFAnnotationBridge.
-// - Text selection triggers confirmationDialog with Highlight/Note/Copy actions.
+// - Captures settled native PDF selections with per-page annotation geometry.
+// - Uses the shared compact Readr selection menu with reader-scoped tokens.
 // - "Add Note" opens a TextEditor sheet and persists highlight with note text.
 // - Highlights stored in SwiftData (non-destructive — not written into the PDF file).
 // - After persisting a highlight, passes anchor to bridge for visible annotation creation.
@@ -53,10 +53,16 @@ struct PDFReaderContainerView: View {
     @State var pdfViewConnection = ReadrPDFViewConnection()
     @AppStorage(ReadrPDFPreferences.thumbnailsKey) var showsPDFThumbnails = false
     @AppStorage(ReadrPDFPreferences.progressKey) var showsPDFProgress = false
-    /// Pending PDF text selection event for highlight action menu.
+    @State var selectionTokenCache = ReadrPDFSelectionCache()
+    /// First source-page event for a note draft and the existing debug harness.
     @State var pendingSelectionEvent: ReaderSelectionEvent?
-    /// Whether the highlight action sheet is visible.
-    @State private var showHighlightSheet = false
+    @State var pendingNoteEvents: [ReaderSelectionEvent] = []
+    @State var isSavingPDFNote = false
+    @State var noteSaveError: String?
+    @State var isSavingPDFHighlight = false
+    @State var failedHighlightEvents: [ReaderSelectionEvent] = []
+    @State var failedHighlightColor = "yellow"
+    @State var showHighlightSaveError = false
     /// Saved highlights to restore as visible annotations when the document loads.
     @State var savedHighlightRecords: [HighlightRecord]?
     /// Pending highlight to create as a visible annotation after persist.
@@ -118,6 +124,10 @@ struct PDFReaderContainerView: View {
                     }
             }
         }
+        .selectionPopoverPresenter(
+            theme: settingsStore?.theme ?? .paper,
+            onDismiss: { selectionTokenCache.clear() }
+        )
         // Feature #64 WI-7: a tap on a persisted PDF highlight annotation
         // opens the unified cross-format highlight-action popover (color /
         // note / copy / share / delete) — superseding feature #55's note
@@ -133,6 +143,7 @@ struct PDFReaderContainerView: View {
             viewModel.beginLoading()
         }
         .onDisappear {
+            invalidatePDFSelectionMenu()
             let bgTaskID = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
             Task {
                 await viewModel.close()
@@ -171,11 +182,13 @@ struct PDFReaderContainerView: View {
                     await viewModel.updateLastOpened()
                     if let container = modelContainer {
                         let persistence = PersistenceActor(modelContainer: container)
-                        highlightCoordinator = HighlightCoordinator(
-                            renderer: highlightRenderer,
-                            persistence: persistence,
-                            bookFingerprintKey: viewModel.bookFingerprintKey
-                        )
+                        if highlightCoordinator == nil {
+                            highlightCoordinator = HighlightCoordinator(
+                                renderer: highlightRenderer,
+                                persistence: persistence,
+                                bookFingerprintKey: viewModel.bookFingerprintKey
+                            )
+                        }
                         let records = try? await persistence.fetchHighlights(
                             forBookWithKey: viewModel.bookFingerprintKey
                         )
@@ -244,10 +257,11 @@ struct PDFReaderContainerView: View {
                 name: .readerPositionDidChange, object: locator
             )
         }
-        .onReceive(NotificationCenter.default.publisher(for: .readerTextSelected)) { notification in
-            guard let event = notification.object as? ReaderSelectionEvent else { return }
-            pendingSelectionEvent = event
-            showHighlightSheet = true
+        .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { notification in
+            handlePDFHighlightRequest(notification)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .readerAnnotationRequested)) { notification in
+            handlePDFNoteRequest(notification)
         }
         // Bug #88: re-render highlights after annotation import
         .onReceive(NotificationCenter.default.publisher(for: .readerHighlightsDidImport)) { _ in
@@ -267,29 +281,16 @@ struct PDFReaderContainerView: View {
             }
             savedHighlightRecords?.removeAll { $0.highlightId == highlightId }
         }
-        .confirmationDialog(
-            "Text Selection",
-            isPresented: $showHighlightSheet,
-            titleVisibility: .visible
-        ) {
-            Button("Highlight") {
-                guard let event = pendingSelectionEvent,
-                      let container = modelContainer else { return }
-                handleHighlightAction(event: event, container: container)
+        .alert("Couldn't save highlights", isPresented: $showHighlightSaveError) {
+            Button("Retry") {
+                guard let container = modelContainer else { return }
+                savePDFHighlightEvents(failedHighlightEvents, container: container, color: failedHighlightColor)
             }
-            Button("Add Note") {
-                noteText = ""
-                showNoteSheet = true
-            }
-            Button("Copy") {
-                guard let event = pendingSelectionEvent else { return }
-                UIPasteboard.general.string = event.selectedText
-            }
-            Button("Cancel", role: .cancel) {
-                pendingSelectionEvent = nil
-            }
+            Button("Cancel", role: .cancel) { failedHighlightEvents = [] }
+        } message: {
+            Text("Some page highlights couldn't be saved. Retry saves only the remaining pages.")
         }
-        .sheet(isPresented: $showNoteSheet) {
+        .sheet(isPresented: $showNoteSheet, onDismiss: clearPDFNoteDraft) {
             pdfNoteInputSheet
         }
         // Feature #56 WI-13: lazy bilingual VM construction, More-menu

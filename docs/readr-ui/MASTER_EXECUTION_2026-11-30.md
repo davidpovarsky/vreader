@@ -105,3 +105,30 @@ share completion arriving after a replacement highlight.
 
 All rows remain in progress until their native evidence and independent audit
 are complete. Source implementation alone is not a pass.
+
+### Facing-page plan — independent review conditions
+
+The PDF/source-mapping owner approved the plan conditionally on 30 November:
+persist a `prefersFacingPages` Boolean beside the unchanged scroll/paged raw
+values, and use each existing engine's capability. Readium receives its public
+column-count preference only from the live navigator's measured width.
+TextKit uses its existing paginator and one native text view per visible page.
+
+- Preserve an independent UTF-16 source anchor, including when it lies in the
+  second column. Normalizing a displayed spread must never replace that anchor.
+- Both columns use one range adapter composed as page-local → chapter/rendered
+  text → original source. MD and bilingual mappings remain authoritative.
+- A readonly page-range accessor reads the second page without navigating the
+  shared navigator. Pagination and rendering use identical gutter, per-column
+  insets, text styles, safe areas and chrome deductions.
+- Test odd final spreads, chapter boundaries, logical forward/backward,
+  RTL visual order, rotation/resize, Unicode and rapid layout changes.
+- Native UITextView selections are within one column; a drag cannot cross two
+  independent views. Do not claim cross-gutter selection. Preserve the active
+  source selection/draft or dismiss only its matching token during relayout.
+- The two-page option is enabled only for a proven active-engine capability;
+  a narrow window uses one page without erasing the preference.
+
+Appearance independent source audit accepted the retained bindings and native
+presentation. Its requested explicit heading traits were applied to the
+captioned section wrapper; native accessibility/size checks remain pending.

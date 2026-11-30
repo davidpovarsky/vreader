@@ -109,7 +109,9 @@ extension ReadiumEPUBHost {
                 // Bug #336 reopen: flush-justify only for CJK publications.
                 isCJKContent: ReadiumEPUBReaderViewModel.isCJKLanguage(
                     publication.metadata.languages.first
-                )
+                ),
+                prefersFacingPages: settingsStore.prefersFacingPages,
+                viewportWidth: readrViewportWidth
             ),
             fingerprintKey: fingerprint.canonicalKey,
             readerToken: readerToken ?? aiDocumentFallbackToken,
@@ -209,6 +211,9 @@ extension ReadiumEPUBHost {
             selectionTextCSS: settingsStore.theme.selectionCSSColors.text,
             selectionTintColor: settingsStore.theme.accentColor
         )
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) {
+            readrViewportWidth = $0
+        }
         .ignoresSafeArea()
         // WI-9a: the jump observer resolves a (legacy, OPF-relative) vreader
         // `Locator` href against the publication's reading-order.

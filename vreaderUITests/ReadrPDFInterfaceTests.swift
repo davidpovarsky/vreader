@@ -24,6 +24,7 @@ final class ReadrPDFInterfaceTests: XCTestCase {
 
     func testPreimportedPDFThumbnailProgressAndReopenLifecycle() async throws {
         app = launchPDFApp()
+        await importFixtureIfRequested()
         let bookID = try openOnlyPDF()
         let indicator = unique("pdfPageIndicator")
         let totalPages = try pageNumbers(indicator.label).total
@@ -109,6 +110,25 @@ final class ReadrPDFInterfaceTests: XCTestCase {
                                          "-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
     }
 
+    private func importFixtureIfRequested() async {
+        guard let path = ProcessInfo.processInfo.environment["READR_PDF_FIXTURE_PATH"] else { return }
+        XCTAssertTrue(path.hasPrefix("/"), "The runner must provide an absolute task-owned fixture path")
+        let url = URL(fileURLWithPath: path)
+        XCTAssertEqual(url.pathExtension.lowercased(), "pdf")
+        // This optional initial staging deliberately uses the real file-URL
+        // importer. XCUIApplication.open may relaunch; every retained-session
+        // assertion starts after this import, and this path never runs again.
+        app.open(url)
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        readrShowAllBooks(in: app)
+        let books = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'bookCard_' OR identifier BEGINSWITH 'bookRow_'"
+        ))
+        let imported = await readrWaitUntil(timeout: 30) { books.count == 1 }
+        XCTAssertTrue(imported, "Real file-URL import must create exactly one book in the isolated fixture library")
+        readrCapture(app, "pdf-fixture-imported-through-file-url")
+    }
+
     private func openOnlyPDF() throws -> String {
         readrShowAllBooks(in: app)
         let books = app.buttons.matching(NSPredicate(
@@ -121,12 +141,29 @@ final class ReadrPDFInterfaceTests: XCTestCase {
         XCTAssertTrue(identifier.hasPrefix("bookCard_pdf:") || identifier.hasPrefix("bookRow_pdf:"),
                       "The fixture must open the existing PDF host: \(identifier)")
         book.tap()
+        unlockFixtureIfRequested()
         _ = unique("pdfPageIndicator", timeout: 30)
         for id in ["pdfReaderError", "pdfPasswordField", "fingerprintErrorView", "unsupportedFormatView"] {
             XCTAssertFalse(app.descendants(matching: .any).matching(identifier: id).element.exists, id)
         }
         _ = uniqueButton("readerPDFThumbnailsButton")
         return identifier
+    }
+
+    private func unlockFixtureIfRequested() {
+        guard let password = ProcessInfo.processInfo.environment["READR_PDF_FIXTURE_PASSWORD"] else { return }
+        XCTAssertFalse(password.isEmpty, "Use only the synthetic fixture's documented password")
+        let fields = app.secureTextFields.matching(identifier: "pdfPasswordField")
+        XCTAssertTrue(fields.element.waitForHittable(timeout: 20),
+                      "The protected fixture must reach the real PDF password prompt")
+        XCTAssertEqual(fields.count, 1)
+        let field = fields.element
+        field.tap()
+        field.typeText(password)
+        uniqueButton("pdfPasswordSubmit").tap()
+        XCTAssertTrue(field.waitForDisappearance(timeout: 20),
+                      "The synthetic password must unlock the same live PDF")
+        XCTAssertFalse(app.staticTexts["pdfPasswordError"].exists)
     }
 
     private func setThumbnails(visible: Bool) async {

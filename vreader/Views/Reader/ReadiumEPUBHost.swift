@@ -63,6 +63,7 @@ struct ReadiumEPUBHost: View {
     /// write it (a `private` @State is file-scoped, invisible to an extension in
     /// another file).
     @State var viewModel: ReadiumEPUBReaderViewModel?
+    @State var readrViewportWidth: CGFloat = 0
     /// Feature #177 WI-3: exact live-document registration state. The fallback
     /// token keeps preview/test mounts isolated when no dispatcher token exists.
     @State var aiDocumentFallbackToken = UUID()

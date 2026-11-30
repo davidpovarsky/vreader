@@ -60,6 +60,12 @@ final class HighlightPopoverViewModel {
     /// captured before its `await` is still the latest — guards out-of-order
     /// async lookups so the newest tap always wins.
     private var latestTapToken: UInt64 = 0
+    private var presentedRevision: UInt64 = 0
+
+    var currentLookupRevision: UInt64 { latestTapToken }
+    var presentationSnapshot: ReadrHighlightLookupSnapshot {
+        ReadrHighlightLookupSnapshot(content: presented, revision: presentedRevision)
+    }
 
     init(persistence: any HighlightLookup, bookFingerprintKey: String) {
         self.persistence = persistence
@@ -86,7 +92,7 @@ final class HighlightPopoverViewModel {
             log.error("highlight lookup failed: \(String(describing: error), privacy: .public)")
             // A failed lookup behaves like a not-found: only clear if this is
             // still the latest tap, so it cannot wipe a newer tap's result.
-            if myToken == latestTapToken { presented = nil }
+            if myToken == latestTapToken { presented = nil; presentedRevision = myToken }
             return
         }
 
@@ -96,11 +102,13 @@ final class HighlightPopoverViewModel {
         guard let record else {
             // Deleted-race: the highlight was removed between paint and tap.
             presented = nil
+            presentedRevision = myToken
             return
         }
         presented = HighlightPopoverPresenter.content(
             for: record, sourceRect: event.sourceRect, chapter: chapter
         )
+        presentedRevision = myToken
     }
 
     /// Dismisses the popover. Bumps the tap token so a lookup that is still in
@@ -108,6 +116,14 @@ final class HighlightPopoverViewModel {
     func dismiss() {
         latestTapToken &+= 1
         presented = nil
+        presentedRevision = latestTapToken
+    }
+
+    @discardableResult
+    func dismiss(ifLookupRevision revision: UInt64) -> Bool {
+        guard latestTapToken == revision else { return false }
+        dismiss()
+        return true
     }
 
     /// Rebuilds `presented` from a mutated record after a `.success` outcome

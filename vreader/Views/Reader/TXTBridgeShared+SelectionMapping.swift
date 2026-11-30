@@ -56,24 +56,40 @@ extension TXTBridgeShared {
         bilingualSegmentMap: BilingualDisplaySegmentMap =
             BilingualDisplaySegmentMap.identity(sourceLength: 0)
     ) {
+        guard let info = selectionInfo(
+            text: textView.text ?? "", range: range, chunkOffset: chunkOffset,
+            bilingualSegmentMap: bilingualSegmentMap
+        ) else { return }
+        if name == .readerSelectionPopoverRequested {
+            SelectionPopoverRequest.post(selection: info, requestToken: requestToken)
+        } else {
+            NotificationCenter.default.post(name: name, object: info,
+                userInfo: requestToken.map { ["selectionRequestToken": $0] })
+        }
+    }
+
+    /// Same source mapping for a full/chapter text view and a paged slice.
+    /// A paged caller composes its local range with the page's display start
+    /// before calling this; bilingual projection therefore sees the whole map.
+    @MainActor
+    static func selectionInfo(
+        text: String, range: NSRange, chunkOffset: Int = 0,
+        bilingualSegmentMap: BilingualDisplaySegmentMap = .identity(sourceLength: 0)
+    ) -> TextSelectionInfo? {
         guard range.location != NSNotFound,
               range.location >= 0,
-              range.length >= 0 else { return }
-        let text = textView.text ?? ""
+              range.length >= 0 else { return nil }
         let nsText = text as NSString
         guard range.location <= nsText.length,
-              range.length <= nsText.length - range.location else { return }
+              range.length <= nsText.length - range.location else { return nil }
         // Feature #56 WI-12b: route the display-domain range back to
         // source-domain when bilingual is on. Identity-map fast path
         // returns the input verbatim.
         if bilingualSegmentMap.sourceLength == bilingualSegmentMap.displayLength {
             // Identity (off-mode) — no routing.
-            postInfo(
-                name, selectedText: nsText.substring(with: range),
-                sourceRange: range, chunkOffset: chunkOffset,
-                requestToken: requestToken
-            )
-            return
+            return TextSelectionInfo(selectedText: nsText.substring(with: range),
+                startUTF16: chunkOffset + range.location,
+                endUTF16: chunkOffset + NSMaxRange(range))
         }
         // Bilingual on — map display range back to source range, then
         // rebuild the text from that FINAL source span. Codex rounds 2+3
@@ -84,17 +100,16 @@ extension TXTBridgeShared {
         // highlight/note/define/translate flows).
         guard let sourceRange = mapDisplayToSource(
             range: range, map: bilingualSegmentMap
-        ) else { return }
+        ) else { return nil }
         let sourceText = displayText(
             forSourceRange: sourceRange.location
                 ..< (sourceRange.location + sourceRange.length),
             map: bilingualSegmentMap,
             displayText: nsText
         )
-        postInfo(
-            name, selectedText: sourceText, sourceRange: sourceRange,
-            chunkOffset: chunkOffset, requestToken: requestToken
-        )
+        return TextSelectionInfo(selectedText: sourceText,
+            startUTF16: chunkOffset + sourceRange.location,
+            endUTF16: chunkOffset + NSMaxRange(sourceRange))
     }
 
     /// Maps a display-domain selection to its source-domain span.
@@ -131,28 +146,6 @@ extension TXTBridgeShared {
             }
         }
         return NSRange(location: start, length: max(0, endSource - start))
-    }
-
-    /// Shared notification tail — builds the `TextSelectionInfo` from a
-    /// source-domain range and posts on the right wire format.
-    @MainActor
-    private static func postInfo(
-        _ name: Notification.Name,
-        selectedText: String,
-        sourceRange: NSRange,
-        chunkOffset: Int,
-        requestToken: UUID?
-    ) {
-        let info = TextSelectionInfo(
-            selectedText: selectedText,
-            startUTF16: chunkOffset + sourceRange.location,
-            endUTF16: chunkOffset + sourceRange.location + sourceRange.length
-        )
-        if name == .readerSelectionPopoverRequested {
-            SelectionPopoverRequest.post(selection: info, requestToken: requestToken)
-        } else {
-            NotificationCenter.default.post(name: name, object: info)
-        }
     }
 
     /// Bug #350: projects a selection that STARTS inside a synthetic

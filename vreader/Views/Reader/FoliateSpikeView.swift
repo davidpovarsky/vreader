@@ -147,7 +147,11 @@ struct FoliateSpikeView: View {
             }
         }
         .foliateHighlightTapHandler(fingerprintKey: fingerprintKey)
-        .foliateSelectionHandler(fingerprintKey: fingerprintKey)
+        .foliateSelectionHandler(fingerprintKey: fingerprintKey, theme: settingsStore?.theme ?? .paper,
+            clearNativeSelection: {
+                coordinatorBox?.coordinator?.webView?.evaluateJavaScript(
+                    "window.readerAPI?.clearSelection?.()", completionHandler: nil)
+            })
         .foliateHighlightRestoreHandler(fingerprintKey: fingerprintKey)
         // Feature #64 WI-9: a tap on a persisted AZW3/MOBI highlight opens the
         // unified cross-format highlight-action popover (color / note / copy /
@@ -895,6 +899,12 @@ extension FoliateSpikeView {
                 }
 
             case "selection":
+                if (body as? [String: Any])?["collapsed"] as? Bool == true,
+                   let key = fingerprintKey {
+                    NotificationCenter.default.post(name: .foliateSelectionCleared, object: nil,
+                        userInfo: ["fingerprintKey": key])
+                    return
+                }
                 // Bug #201 / GH #739: user finished a long-press selection
                 // in AZW3/MOBI. Parse via FoliateMessageParser (rejects
                 // collapsed selections, validates the rect dict), then

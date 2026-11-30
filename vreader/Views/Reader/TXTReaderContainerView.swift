@@ -531,7 +531,7 @@ struct TXTReaderContainerView: View {
     /// same guard as MD's `pagedLeadingLabel()`.
     private var chapterPagesReadout: String {
         if isPagedMode, let nav = uiState.pageNavigator, nav.totalPages > 0 {
-            return "Page \(uiState.pagedCurrentPage + 1) of \(nav.totalPages)"
+            return nav.pageAccessibilityLabel
         }
         return ScrollProgressHelper.percentageLabel(chapterScrollFraction)
     }
@@ -547,9 +547,12 @@ struct TXTReaderContainerView: View {
     private func openAndWireOnAppear() async {
         // Bug #258 / GH #1125: install the auto-page-turn position-persist
         // side-effect before pagination creates the turner.
-        uiState.onAutoAdvancePersist = { [weak viewModel] offset in
-            guard let offset, let viewModel else { return }
-            viewModel.updateScrollPosition(charOffsetUTF16: offset)
+        uiState.onAutoAdvancePersist = { [weak viewModel, weak uiState] offset in
+            guard let offset, let viewModel, let uiState else { return }
+            let map = uiState.pagedSourceMap
+            let source = map.sourceLength == map.displayLength ? offset
+                : BilingualTXTBridgeDelegateAdapter.routeDisplayPositionToSource(displayOffset: offset, map: map)
+            viewModel.updateScrollPosition(charOffsetUTF16: source)
         }
         // PERF: open already called by TXTReaderHost — skip if content loaded.
         if viewModel.textContent == nil && viewModel.currentChapterText == nil {

@@ -49,6 +49,7 @@ final class HTTPSpeechSynthesizer: NSObject, SpeechSynthesizing, @unchecked Send
     var isPaused: Bool { MainActor.assumeIsolated { wantsPaused } }
 
     private let config: HTTPTTSConfig
+    var configuredVoiceIdentifier: String { config.voice }
     private let player: HTTPTTSChunkPlayer
     private let makeProvider: (HTTPTTSConfig) -> TTSProvider
     /// A throwaway `AVSpeechSynthesizer` used only as the `sender` argument the
@@ -87,13 +88,15 @@ final class HTTPSpeechSynthesizer: NSObject, SpeechSynthesizing, @unchecked Send
     // MARK: - SpeechSynthesizing (main-actor-bridged)
 
     func speak(_ utterance: SpeechUtteranceProtocol) {
-        // Pass only the Sendable speech string across the isolation bridge
-        // (AVSpeechUtterance / SpeechUtteranceProtocol are not Sendable); the
-        // @MainActor side reconstructs an AVSpeechUtterance for the delegate
-        // (identity isn't required — TTSService's handlers use the range/state,
-        // mirroring XCUITestMockSpeechSynthesizer's own utterance captures).
+        // The adapter is synchronously called on MainActor by TTSService.
+        // Keep the native utterance identity across this checked isolation
+        // bridge so cancelled/replaced speech cannot advance a newer cursor.
         let text = utterance.speechString
-        MainActor.assumeIsolated { performSpeak(text: text) }
+        // TTSService supplies an AVSpeechUtterance. Preserve that identity for
+        // its stale progress/finish guards; direct protocol-only callers still
+        // receive the existing reconstructed-utterance behavior.
+        nonisolated(unsafe) let original = utterance as? AVSpeechUtterance
+        MainActor.assumeIsolated { performSpeak(text: text, original: original) }
     }
 
     @discardableResult
@@ -108,8 +111,8 @@ final class HTTPSpeechSynthesizer: NSObject, SpeechSynthesizing, @unchecked Send
     // MARK: - @MainActor implementations
 
     @MainActor
-    private func performSpeak(text: String) {
-        let av = AVSpeechUtterance(string: text)
+    private func performSpeak(text: String, original: AVSpeechUtterance?) {
+        let av = original ?? AVSpeechUtterance(string: text)
         // Cancel any in-flight utterance first (fires didCancel for the outgoing
         // one), then begin the new one.
         _ = performStop()

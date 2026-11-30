@@ -1,196 +1,129 @@
-// Purpose: Bug #201 / GH #739 — new-selection action-sheet handler for
-// `FoliateSpikeView` (AZW3/MOBI). Sibling of `+HighlightTap.swift`
-// (Bug #199's tap-on-existing-highlight flow).
-//
-// Flow:
-//   1. Foliate-js fires `selection` when the user finishes a long-press
-//      selection (caught by the Coordinator in FoliateSpikeView.swift,
-//      which posts `.foliateSelectionDetected` via the dispatcher).
-//   2. The view-modifier here observes that notification (filtered by
-//      `fingerprintKey`), stashes the event in local state, and
-//      presents a `confirmationDialog` with "Highlight" / "Cancel".
-//   3. On Highlight: build a `Locator` carrying the selection's CFI,
-//      build an `AnnotationAnchor.epub(href:"", cfi:cfi, …)` (the
-//      Foliate-side serializedRange placeholder mirrors how the
-//      existing `FoliateHighlightTapResolver` reads only CFI back),
-//      call `PersistenceActor.addHighlight`, then evaluate
-//      `FoliateHighlightRenderer.addAnnotationJS(cfi:color:)` on the
-//      live WKWebView so the highlight paints immediately instead of
-//      waiting for a reload.
-//
-// Why this lives in its own file (not inline in FoliateSpikeView.swift):
-// the spike view is already at 470+ lines after Bug #189 + Feature #53
-// WI-5 + Bug #199. The 300-line guideline (`50-codebase-conventions.md`)
-// is binding for fresh additions; keeping each handler in its own
-// modifier file mirrors the +HighlightTap pattern.
-//
-// @coordinates-with: FoliateSpikeView.swift, FoliateSelectionDispatcher.swift,
-//   FoliateMessageParser.swift, FoliateHighlightRenderer.swift,
-//   PersistenceActor+Highlights.swift, AnnotationAnchor.swift,
-//   ReaderNotifications.swift (`.foliateSelectionDetected`)
-
+// AZW3/MOBI uses the same Readr selection menu as the native readers. The
+// native CFI is cached under a once-only token; the menu never makes a locator.
 #if canImport(UIKit)
 import SwiftUI
 import SwiftData
-import OSLog
 
-// MARK: - View modifier
-
-/// SwiftUI view modifier applied to `FoliateSpikeView.body`. Owns the
-/// observer + dialog state independent of the host view's body so the
-/// host stays small.
 private struct FoliateSelectionHandlerModifier: ViewModifier {
     let fingerprintKey: String?
+    let theme: ReaderThemeV2
+    let clearNativeSelection: () -> Void
     @Environment(\.modelContext) private var modelContext
-    @State private var pending: PendingSelection?
-
-    /// Local-only DTO carrying everything the action-sheet handler
-    /// needs. Avoids touching the production-level `FoliateSelectionEvent`
-    /// struct (which lives in the cross-format parser layer).
-    private struct PendingSelection: Equatable {
-        let cfi: String
-        let text: String
-        let fingerprintKey: String
-    }
+    @State private var session = ReadrFoliateSelectionSession()
+    @State private var noteSheets = ReadrNativeSheetLifecycle<ReadrFoliateNotePresentation>()
+    @State private var saveFailed = false
+    @State private var saveState = ReadrFoliateSaveState()
 
     func body(content: Content) -> some View {
         content
-            .onReceive(
-                NotificationCenter.default.publisher(for: .foliateSelectionDetected)
-            ) { note in
-                guard let key = fingerprintKey,
-                      let info = note.userInfo,
-                      let receivedKey = info["fingerprintKey"] as? String,
-                      receivedKey == key,
-                      let cfi = info["cfi"] as? String,
-                      let text = info["text"] as? String,
-                      !text.isEmpty else { return }
-                pending = PendingSelection(
-                    cfi: cfi,
-                    text: text,
-                    fingerprintKey: key
-                )
+            .selectionPopoverPresenter(theme: theme, onDismiss: {
+                session.clear()
+                clearNativeSelection()
+            })
+            .onReceive(NotificationCenter.default.publisher(for: .foliateSelectionDetected)) { note in
+                guard noteSheets.active == nil,
+                      let selection = ReadrFoliateSelection(userInfo: note.userInfo,
+                        bookKey: fingerprintKey) else { return }
+                saveState.cancel()
+                saveFailed = false
+                let token = session.store(selection)
+                SelectionPopoverRequest.postTokenBacked(text: selection.text, requestToken: token)
             }
-            .confirmationDialog(
-                "Text Selection",
-                isPresented: pendingBinding,
-                titleVisibility: .visible,
-                presenting: pending
-            ) { selection in
-                Button("Highlight") {
-                    handleHighlight(selection)
-                }
-                .accessibilityIdentifier("foliateSelectionHighlightButton")
-                Button("Cancel", role: .cancel) {
-                    pending = nil
-                }
-                .accessibilityIdentifier("foliateSelectionCancelButton")
-            } message: { selection in
-                Text(selection.text)
+            .onReceive(NotificationCenter.default.publisher(for: .foliateSelectionCleared)) { note in
+                guard let key = note.userInfo?["fingerprintKey"] as? String,
+                      key == fingerprintKey else { return }
+                invalidateSelection()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { note in
+                guard let selection = session.consume(
+                    token: note.userInfo?["selectionRequestToken"] as? UUID) else { return }
+                let color = NamedHighlightColor(rawValue: resolveHighlightColor(from: note)) ?? .yellow
+                save(ReadrFoliateSaveRequest(selection: selection, color: color, note: nil))
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .readerAnnotationRequested)) { note in
+                guard let selection = session.consume(
+                    token: note.userInfo?["selectionRequestToken"] as? UUID) else { return }
+                noteSheets.present(ReadrFoliateNotePresentation(selection: selection,
+                    color: .yellow, draft: "", retryRequestID: nil))
+            }
+            .sheet(item: noteBinding, onDismiss: noteDidDismiss) { presentation in
+                ReadrFoliateNoteSheet(presentation: presentation,
+                    onSave: { draft in
+                        guard noteSheets.active?.id == presentation.id else { return }
+                        save(ReadrFoliateSaveRequest(selection: presentation.selection,
+                            color: presentation.color, note: draft))
+                        noteSheets.dismiss(id: presentation.id)
+                    },
+                    onCancel: { noteSheets.dismiss(id: presentation.id) })
+            }
+            .alert("Couldn’t save highlight", isPresented: $saveFailed) {
+                Button("Retry") { retrySave() }
+                Button("Cancel", role: .cancel) { saveState.cancel() }
+            } message: {
+                Text("Your selected passage and note are kept for another attempt.")
+            }
+            .onDisappear {
+                invalidateSelection(); noteSheets.cancelAll()
+                saveState.cancel(); saveFailed = false
             }
     }
 
-    /// Custom Bool binding that mirrors `pending != nil` for the
-    /// confirmation dialog. SwiftUI's `confirmationDialog(_:isPresented:
-    /// titleVisibility:presenting:)` requires a Bool binding; the data
-    /// (`pending`) drives presentation.
-    private var pendingBinding: Binding<Bool> {
-        Binding(
-            get: { pending != nil },
-            set: { presenting in
-                if !presenting { pending = nil }
-            }
-        )
+    private var noteBinding: Binding<ReadrFoliateNotePresentation?> {
+        Binding(get: { noteSheets.item }, set: { if $0 == nil { noteSheets.beginInteractiveDismissal() } })
     }
 
-    @MainActor
-    private func handleHighlight(_ selection: PendingSelection) {
-        defer { pending = nil }
+    private func invalidateSelection() {
+        guard let token = session.token else { return }
+        session.clear()
+        SelectionPopoverRequest.dismiss(requestToken: token)
+    }
 
-        guard let fp = DocumentFingerprint(canonicalKey: selection.fingerprintKey) else { return }
+    private func noteDidDismiss() {
+        let outgoing = noteSheets.didDismiss()
+        // A retry editor cancelled without saving still owns its old request.
+        // A save has already captured a NEW request, which this cannot clear.
+        if let retryID = outgoing?.retryRequestID, saveState.request?.id == retryID {
+            saveState.cancel()
+        }
+        if noteSheets.active == nil, saveState.failed { saveFailed = true }
+    }
 
-        // Foliate-js exposes a CFI but no DOM-range XPath; use a
-        // placeholder `serializedRange` (mirrors what the existing
-        // `FoliateHighlightTapResolver` round-trips — it reads only
-        // `cfi` from the anchor). `href` empty for the same reason:
-        // Foliate-js does not expose a stable href per section in
-        // the selection event.
-        let placeholderRange = EPUBSerializedRange(
-            startContainerPath: "",
-            startOffset: 0,
-            endContainerPath: "",
-            endOffset: 0
-        )
-        let anchor = AnnotationAnchor.epub(
-            href: "",
-            cfi: selection.cfi,
-            serializedRange: placeholderRange
-        )
-        let locator = Locator(
-            bookFingerprint: fp,
-            href: nil,
-            progression: nil,
-            totalProgression: nil,
-            cfi: selection.cfi,
-            page: nil,
-            charOffsetUTF16: nil,
-            charRangeStartUTF16: nil,
-            charRangeEndUTF16: nil,
-            textQuote: selection.text,
-            textContextBefore: nil,
-            textContextAfter: nil
-        )
+    private func retrySave() {
+        guard let request = saveState.request else { return }
+        if let note = request.note {
+            noteSheets.present(ReadrFoliateNotePresentation(selection: request.selection,
+                color: request.color, draft: note, retryRequestID: request.id))
+        } else {
+            save(request)
+        }
+    }
 
+    private func save(_ request: ReadrFoliateSaveRequest) {
+        saveState.begin(request)
         let persistence = PersistenceActor(modelContainer: modelContext.container)
-        let bookKey = selection.fingerprintKey
-        let cfi = selection.cfi
-        let text = selection.text
-
         Task { @MainActor in
             do {
-                _ = try await persistence.addHighlight(
-                    locator: locator,
-                    anchor: anchor,
-                    selectedText: text,
-                    color: "yellow",
-                    note: nil,
-                    toBookWithKey: bookKey
-                )
-                // Paint the highlight on the live Foliate overlay so
-                // the user sees feedback immediately rather than on
-                // next reopen. Post a notification the Coordinator
-                // (which holds `webView`) picks up and evaluates.
-                NotificationCenter.default.post(
-                    name: .foliateRequestAnnotationJSCreate,
-                    object: nil,
-                    userInfo: [
-                        "cfi": cfi,
-                        "color": "yellow",
-                        "fingerprintKey": bookKey,
-                    ]
-                )
+                try await session.save(request.selection, color: request.color,
+                    note: request.note, persistence: persistence)
+                guard saveState.finish(id: request.id, succeeded: true) else { return }
                 HapticFeedbackProvider().triggerLightImpact()
             } catch {
-                let log = Logger(
-                    subsystem: "com.vreader.app",
-                    category: "FoliateSpikeView+Selection"
-                )
-                log.error(
-                    "addHighlight failed: \(String(describing: error), privacy: .public)"
-                )
+                guard saveState.finish(id: request.id, succeeded: false) else { return }
+                // Never present an error/Retry editor over a sheet that has
+                // not finished its native dismissal yet.
+                if noteSheets.active == nil { saveFailed = true }
             }
         }
     }
 }
 
 extension View {
-    /// Bug #201 / GH #739: attach the new-selection action-sheet
-    /// handler to a `FoliateSpikeView.body`. Filters incoming
-    /// `.foliateSelectionDetected` notifications by `fingerprintKey` so
-    /// concurrent Foliate readers don't cross-fire.
-    func foliateSelectionHandler(fingerprintKey: String?) -> some View {
-        modifier(FoliateSelectionHandlerModifier(fingerprintKey: fingerprintKey))
+    func foliateSelectionHandler(
+        fingerprintKey: String?, theme: ReaderThemeV2 = .paper,
+        clearNativeSelection: @escaping () -> Void = {}
+    ) -> some View {
+        modifier(FoliateSelectionHandlerModifier(fingerprintKey: fingerprintKey, theme: theme,
+            clearNativeSelection: clearNativeSelection))
     }
 }
-
 #endif

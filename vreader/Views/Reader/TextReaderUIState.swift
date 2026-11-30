@@ -71,6 +71,12 @@ final class TextReaderUIState: ReaderNotificationHandlerStateProtocol {
     var pageNavigator: NativeTextPageNavigator?
     /// Tracks the current page for SwiftUI reactivity.
     var pagedCurrentPage: Int = 0
+    /// Last real page interior measurement; a font update must not briefly
+    /// repaginate against UIScreen and persist a transient wrong position.
+    var pagedViewportSize: CGSize?
+    var pagedColumnCount = 1
+    /// Current composed chapter map, also read by the auto-turn callback.
+    var pagedSourceMap: BilingualDisplaySegmentMap = .identity(sourceLength: 0)
     /// Auto page turner instance (B10). Created when autoPageTurn is enabled.
     var autoPageTurner: AutoPageTurner?
     /// Side-effect run after the auto-page-turn timer advances a page and the
@@ -94,7 +100,7 @@ final class TextReaderUIState: ReaderNotificationHandlerStateProtocol {
         if nav.totalPages > 1 {
             readingProgress = nav.progression
         }
-        return nav.currentPageCharRange?.location
+        return nav.currentAnchorUTF16
     }
 
     /// Creates or updates the page navigator when entering paged mode.

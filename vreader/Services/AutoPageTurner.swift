@@ -152,7 +152,16 @@ final class AutoPageTurner {
                     return
                 }
 
+                let previousPage = nav.currentPage
                 nav.nextPage()
+                // A navigator may show more than one page. On a final even
+                // spread, its anchor page precedes totalPages - 1 even though
+                // the last page is already visible. No progress means stop,
+                // without emitting a false position/persistence callback.
+                guard nav.currentPage != previousPage else {
+                    self.stop()
+                    return
+                }
                 // Bug #258 / GH #1125: bridge the timer's advance into the
                 // host's observable view state. Fires only after a real
                 // advance (the last-page guard above already returned),

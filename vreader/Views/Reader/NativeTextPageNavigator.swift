@@ -4,7 +4,8 @@
 //
 // Key decisions:
 // - Composes NativeTextPaginator (TextKit 1 layout) + BasePageNavigator (navigation logic).
-// - Re-pagination preserves approximate reading position via progression fraction.
+// - Re-pagination preserves the exact source UTF-16 anchor independently of
+//   the visible spread's first page (including an anchor in its second column).
 // - currentPageText() and currentPageAttributedText() extract content for the active page.
 // - pageContainingOffset() maps a UTF-16 offset to a page index for position restore.
 //
@@ -23,6 +24,8 @@ final class NativeTextPageNavigator: PageNavigator {
 
     private let paginator = NativeTextPaginator()
     private let base = BasePageNavigator()
+    private(set) var currentAnchorUTF16: Int?
+    private(set) var visiblePageCount = 1
 
     // MARK: - PageNavigator Conformance
 
@@ -40,26 +43,59 @@ final class NativeTextPageNavigator: PageNavigator {
 
     var progression: Double { base.progression }
 
-    func nextPage() { base.nextPage() }
-    func previousPage() { base.previousPage() }
-    func jumpToPage(_ page: Int) { base.jumpToPage(page) }
+    var visiblePageIndices: [Int] {
+        ReadrPageSpread.indices(containing: currentPage, total: totalPages, columns: visiblePageCount)
+    }
+
+    var isOnLastSpread: Bool { (visiblePageIndices.last ?? 0) >= totalPages - 1 }
+
+    var pageDisplayLabel: String {
+        guard let first = visiblePageIndices.first, let last = visiblePageIndices.last else { return "0 / 0" }
+        return first == last ? "\(first + 1) / \(totalPages)"
+            : "\(first + 1)–\(last + 1) / \(totalPages)"
+    }
+
+    var pageAccessibilityLabel: String {
+        guard let first = visiblePageIndices.first, let last = visiblePageIndices.last else { return "Page 0 of 0" }
+        return first == last ? "Page \(first + 1) of \(totalPages)"
+            : "Pages \(first + 1)–\(last + 1) of \(totalPages)"
+    }
+
+    func configureSpread(columns: Int) {
+        visiblePageCount = columns == 2 ? 2 : 1
+    }
+
+    func nextPage() {
+        guard let last = visiblePageIndices.last, last + 1 < totalPages else { return }
+        jumpToPage(last + 1)
+    }
+
+    func previousPage() {
+        guard let first = visiblePageIndices.first, first > 0 else { return }
+        jumpToPage(max(first - visiblePageCount, 0))
+    }
+
+    func jumpToPage(_ page: Int) {
+        base.jumpToPage(page)
+        currentAnchorUTF16 = currentPageCharRange?.location
+    }
 
     // MARK: - Pagination
 
-    /// Paginate plain text. Preserves approximate reading position.
+    /// Paginate plain text. Preserve the actual source offset.
     func paginate(text: String, font: UIFont, viewportSize: CGSize) {
-        let previousProgression = progression
+        let previousAnchor = currentAnchorUTF16
         paginator.paginate(text: text, font: font, viewportSize: viewportSize)
         base.totalPages = paginator.totalPages
-        restorePosition(from: previousProgression)
+        restorePosition(from: previousAnchor)
     }
 
-    /// Paginate attributed text. Preserves approximate reading position.
+    /// Paginate attributed text. Preserve the actual source offset.
     func paginateAttributed(attributedText: NSAttributedString, viewportSize: CGSize) {
-        let previousProgression = progression
+        let previousAnchor = currentAnchorUTF16
         paginator.paginateAttributed(attributedText: attributedText, viewportSize: viewportSize)
         base.totalPages = paginator.totalPages
-        restorePosition(from: previousProgression)
+        restorePosition(from: previousAnchor)
     }
 
     // MARK: - Page Content
@@ -92,22 +128,32 @@ final class NativeTextPageNavigator: PageNavigator {
     /// No-op if offset is out of range.
     func jumpToOffset(utf16Offset: Int) {
         if let page = pageContainingOffset(utf16Offset: utf16Offset) {
-            jumpToPage(page)
+            base.jumpToPage(page)
+            currentAnchorUTF16 = utf16Offset
         }
     }
 
     /// Returns the UTF-16 character range for the current page, or nil.
     var currentPageCharRange: NSRange? {
-        guard currentPage < paginator.pages.count else { return nil }
-        return paginator.pages[currentPage].charRange
+        charRange(at: currentPage)
+    }
+
+    /// Read a second column without mutating navigation/delegate state.
+    func charRange(at page: Int) -> NSRange? {
+        guard page >= 0, page < paginator.pages.count else { return nil }
+        return paginator.pages[page].charRange
     }
 
     // MARK: - Private
 
-    private func restorePosition(from previousProgression: Double) {
-        guard totalPages > 1, previousProgression > 0 else { return }
-        let targetPage = Int((previousProgression * Double(totalPages - 1)).rounded())
-        base.jumpToPage(targetPage)
+    private func restorePosition(from previousAnchor: Int?) {
+        guard let last = paginator.pages.last else {
+            currentAnchorUTF16 = nil
+            return
+        }
+        let maximum = max(NSMaxRange(last.charRange) - 1, 0)
+        let target = min(max(previousAnchor ?? 0, 0), maximum)
+        jumpToOffset(utf16Offset: target)
     }
 }
 #endif

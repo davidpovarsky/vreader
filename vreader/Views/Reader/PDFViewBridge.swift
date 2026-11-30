@@ -7,7 +7,7 @@
 // - Uses PDFKit (system framework) for rendering — no third-party dependencies.
 // - Coordinator calls ViewModel directly (avoids protocol conformance issues on struct).
 // - Page change notification via NotificationCenter (PDFViewPageChanged).
-// - Selection change notification via PDFViewSelectionChanged — posts ReaderSelectionEvent.
+// - Settled native selection is captured per page for the shared selection menu.
 // - Zoom level configurable; defaults to autoScale for fit-width.
 // - Non-editable: read-only display mode.
 // - restorePage applied once after document loads.
@@ -38,8 +38,7 @@ struct PDFViewBridge: UIViewRepresentable {
     var pendingHighlight: PDFHighlightNotificationPayload?
     /// Incremented each time a new highlight is created, to trigger processing in updateUIView.
     var pendingHighlightId: Int = 0
-    /// Temporary search highlight text to find and select on the current page (bug #43).
-    /// When set, updateUIView uses PDFDocument.findString to locate and select the text.
+    /// Temporary search quote. PDFKit paints it separately from currentSelection.
     var searchHighlightText: String?
     /// Phase R4: renderer for managing highlight annotations with ID tracking.
     var highlightRenderer: PDFHighlightRenderer?
@@ -61,6 +60,8 @@ struct PDFViewBridge: UIViewRepresentable {
     var layout: EPUBLayoutPreference?
     /// Weak native-view binding for PDF thumbnails; never loads a document.
     var viewConnection: ReadrPDFViewConnection? = nil
+    /// Direct, reader-scoped capture; no global unlocated PDF selection event.
+    var onSelectionSettled: ((ReadrPDFSelectionSnapshot?) -> Void)? = nil
 
     func makeUIView(context: Context) -> PDFView {
         let pdfView = PDFView()
@@ -88,6 +89,7 @@ struct PDFViewBridge: UIViewRepresentable {
         context.coordinator.viewModel = viewModel
         context.coordinator.highlightRenderer = highlightRenderer
         context.coordinator.viewConnection = viewConnection
+        context.coordinator.onSelectionSettled = onSelectionSettled
         // Bug #239 — seed the layout snapshot so the first tap honors the
         // current paged/scroll mode.
         context.coordinator.pagedLayout = layout
@@ -141,6 +143,7 @@ struct PDFViewBridge: UIViewRepresentable {
         // by `PDFReaderContainerView` as `@State` and feeds the coordinator's
         // tap hit-test (`resolveHighlightTapEvent`).
         context.coordinator.highlightRenderer = highlightRenderer
+        context.coordinator.onSelectionSettled = onSelectionSettled
         // Bug #239 — keep the layout snapshot current so a user toggling
         // Paged ↔ Scroll mid-session re-routes the next tap immediately.
         context.coordinator.pagedLayout = layout
@@ -231,7 +234,7 @@ struct PDFViewBridge: UIViewRepresentable {
             )
         }
 
-        // Temporary search highlight via text selection (bug #43)
+        // Temporary search paint never replaces the user's editable selection.
         if let searchText = searchHighlightText,
            searchText != context.coordinator.lastSearchHighlightText,
            let document = pdfView.document,
@@ -240,10 +243,16 @@ struct PDFViewBridge: UIViewRepresentable {
             // Issue 7: Cancel any previous clear timer to prevent stale timer
             // from clearing the wrong selection during fast navigation.
             context.coordinator.clearSearchWorkItem?.cancel()
+            if let previous = context.coordinator.searchPaint {
+                ReadrPDFSearchPaint.clear(previous, from: pdfView)
+                context.coordinator.searchPaint = nil
+            }
             // Delay slightly to allow page navigation to complete before searching
             let pdfViewRef = pdfView
             let coordinator = context.coordinator
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                guard !coordinator.isDismantled, pdfViewRef.document === document,
+                      coordinator.lastSearchHighlightText == searchText else { return }
                 let selections = document.findString(searchText, withOptions: .caseInsensitive)
                 // Issue 1: Filter selections to the current (target) page.
                 // findString returns matches across the entire document. For duplicate
@@ -253,18 +262,16 @@ struct PDFViewBridge: UIViewRepresentable {
                     guard let targetPage else { return true }
                     return sel.pages.contains(targetPage)
                 }) ?? selections.first
-                if let match {
-                    // Issue 2: Suppress selectionDidChange while setting search selection.
-                    coordinator.isSearchHighlighting = true
-                    pdfViewRef.setCurrentSelection(match, animate: true)
-                    coordinator.isSearchHighlighting = false
-                    // Issue 7: Use cancellable DispatchWorkItem for auto-clear.
+                if let match, let paint = ReadrPDFSearchPaint.show(match, in: pdfViewRef) {
+                    coordinator.searchPaint = paint
                     let clearItem = DispatchWorkItem { [weak pdfViewRef, weak coordinator] in
-                        pdfViewRef?.clearSelection()
-                        // Issue 6: Reset lastSearchHighlightText so the same quote
-                        // can be navigated to again after the highlight clears.
-                        coordinator?.lastSearchHighlightText = nil
-                        coordinator?.clearSearchWorkItem = nil
+                        if let pdfViewRef { ReadrPDFSearchPaint.clear(paint, from: pdfViewRef) }
+                        // A stale timer owns only its paint and cannot reset a newer query.
+                        if coordinator?.searchPaint === paint {
+                            coordinator?.searchPaint = nil
+                            coordinator?.lastSearchHighlightText = nil
+                            coordinator?.clearSearchWorkItem = nil
+                        }
                     }
                     coordinator.clearSearchWorkItem = clearItem
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: clearItem)
@@ -279,6 +286,9 @@ struct PDFViewBridge: UIViewRepresentable {
 
     static func dismantleUIView(_ pdfView: PDFView, coordinator: Coordinator) {
         coordinator.isDismantled = true
+        coordinator.selectionObserver.invalidate(notify: false)
+        if let paint = coordinator.searchPaint { ReadrPDFSearchPaint.clear(paint, from: pdfView) }
+        coordinator.searchPaint = nil
         coordinator.viewConnection?.disconnect(pdfView)
         coordinator.clearSearchWorkItem?.cancel()
         coordinator.clearSearchWorkItem = nil
@@ -376,6 +386,10 @@ struct PDFViewBridge: UIViewRepresentable {
         weak var pdfView: PDFView?
         weak var viewConnection: ReadrPDFViewConnection?
         var isDismantled = false
+        var onSelectionSettled: ((ReadrPDFSelectionSnapshot?) -> Void)?
+        lazy var selectionObserver = ReadrPDFSelectionObserver { [weak self] snapshot in
+            self?.onSelectionSettled?(snapshot)
+        }
         /// Tracks the last restored page to avoid re-applying on every updateUIView.
         var lastRestoredPage: Int?
         /// Tracks the last password attempt ID to detect retries (including same password).
@@ -388,9 +402,10 @@ struct PDFViewBridge: UIViewRepresentable {
         /// Reset to nil when the auto-clear timer fires so the same quote can be
         /// navigated to again (Issue 6).
         var lastSearchHighlightText: String?
-        /// When true, suppresses selectionDidChange from posting .readerTextSelected
-        /// (prevents search highlight from opening the highlight action sheet).
+        /// Retained guard for programmatic selection changes. Transient search
+        /// feedback uses highlightedSelections and no longer changes currentSelection.
         var isSearchHighlighting: Bool = false
+        var searchPaint: PDFSelection?
         /// Bug #198: tracks the last applied reader theme so updateUIView only
         /// re-applies `applyThemeBackground` when the user actually switched.
         /// Feature #60 WI-11: migrated from the legacy `ReaderTheme`.
@@ -467,64 +482,15 @@ struct PDFViewBridge: UIViewRepresentable {
         }
 
         @objc func selectionDidChange(_ notification: Notification) {
-            // Skip posting the text selection notification when a search highlight
-            // is being programmatically applied (Issue 2 — avoids opening highlight sheet).
-            guard !isSearchHighlighting else { return }
-
-            guard let pdfView,
-                  let selection = pdfView.currentSelection,
-                  let selectedText = selection.string,
-                  !selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  let document = pdfView.document else {
-                return
+            guard !isDismantled, !isSearchHighlighting, let pdfView else { return }
+            // PDFKit can emit this synchronously during updateUIView's page
+            // navigation. Deliver after that pass before touching SwiftUI's
+            // menu/cache state; the observer reads the latest native range.
+            Task { @MainActor [weak self, weak pdfView] in
+                guard let self, let pdfView, !isDismantled,
+                      self.pdfView === pdfView else { return }
+                selectionObserver.selectionDidChange(in: pdfView)
             }
-
-            // Get selection pages and rects
-            let selectionPages = selection.selectionsByLine()
-            var allRects: [CGRect] = []
-            var firstPageIndex: Int?
-
-            for lineSelection in selectionPages {
-                guard let pages = lineSelection.pages as? [PDFPage] else { continue }
-                for page in pages {
-                    let pageIndex = document.index(for: page)
-                    if firstPageIndex == nil { firstPageIndex = pageIndex }
-                    let bounds = lineSelection.bounds(for: page)
-                    if bounds != .zero {
-                        allRects.append(bounds)
-                    }
-                }
-            }
-
-            guard let pageIndex = firstPageIndex,
-                  let page = document.page(at: pageIndex),
-                  !allRects.isEmpty else {
-                return
-            }
-
-            let pageBounds = page.bounds(for: .mediaBox)
-
-            // Convert first rect to screen coordinates for popup positioning
-            let firstRect = allRects[0]
-            let screenRect: CGRect
-            if let convertedRect = pdfView.convert(firstRect, from: page) as CGRect? {
-                screenRect = pdfView.convert(convertedRect, to: nil)
-            } else {
-                screenRect = firstRect
-            }
-
-            let event = PDFAnnotationBridge.makeSelectionEvent(
-                selectedText: selectedText,
-                pageIndex: pageIndex,
-                viewRects: allRects,
-                pageBounds: pageBounds,
-                sourceRect: screenRect
-            )
-
-            NotificationCenter.default.post(
-                name: .readerTextSelected,
-                object: event
-            )
         }
 
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {

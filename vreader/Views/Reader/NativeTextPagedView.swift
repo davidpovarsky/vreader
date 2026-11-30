@@ -1,233 +1,175 @@
-// Purpose: SwiftUI view that renders one page at a time using NativeTextPageNavigator.
-// Used by TXT/MD containers when layout is set to paged mode.
-//
-// Key decisions:
-// - Renders the current page's text in a non-scrollable UITextView.
-// - Listens for .readerNextPage/.readerPreviousPage notifications for tap zone navigation.
-// - Shows page indicator ("Page X of Y") at the bottom.
-// - Supports both plain text and attributed text.
-// - Posts .readerPositionDidChange after page changes for AI panel context.
-// - Bug #215 / GH #837: container owns a single-tap recognizer that routes
-//   through `ReaderTapZoneRouter` (paged layout → side-tap page-turn,
-//   center-tap chrome-toggle; scroll / nil layout → chrome-toggle for every
-//   tap). The textView keeps `isSelectable = true` so long-press selection
-//   still produces a `SelectionPopover`; the tap recognizer requires that
-//   the long-press gesture failed, so single-tap and selection do not
-//   conflict.
-//
-// @coordinates-with: NativeTextPageNavigator.swift, TXTReaderContainerView.swift,
-//   MDReaderContainerView.swift, ReaderTapZoneRouter.swift, PageTurnAnimator.swift
-
+// Existing TextKit pages, presented as one page or a native facing spread.
+// Page-local selection is composed through the same TXT/MD source map.
 #if canImport(UIKit)
 import SwiftUI
 import UIKit
+import NaturalLanguage
 
-/// Single-page text view for native TXT/MD paged mode.
 struct NativeTextPagedView: UIViewRepresentable {
     let navigator: NativeTextPageNavigator
-    /// The full plain text (for extracting current page content).
     let fullText: String
-    /// The full attributed text (for MD rich formatting). Nil for plain TXT.
     let fullAttributedText: NSAttributedString?
-    /// Theme-aware text view configuration.
     let config: TXTViewConfig
-    /// Explicit page index so SwiftUI detects page changes and triggers updateUIView.
     let currentPage: Int
-    /// Page turn animation style.
     let pageTurnAnimation: PageTurnAnimation
-    /// Bug #215 / GH #837: the active layout preference. Threaded into the
-    /// container so its tap recognizer routes via `ReaderTapZoneRouter`. In
-    /// `.paged` left/right zones produce `.readerNextPage` /
-    /// `.readerPreviousPage`; in `.scroll` (and the safe `nil` default) every
-    /// tap collapses to `.readerContentTapped` — matching the bridge tap
-    /// router added in PR #1098 (Bug #239).
     var layout: EPUBLayoutPreference? = nil
+    var columns: Int = 1
+    var theme: ReaderThemeV2 = .paper
+    var bilingualSegmentMap: BilingualDisplaySegmentMap = .identity(sourceLength: 0)
+    var persistedHighlights: [PaintedHighlight] = []
+    var highlightLookup: [PersistedHighlightLookupEntry] = []
+    var temporaryHighlight: NSRange? = nil
+    var highlightNonce = 0
+    var onTemporaryHighlightCleared: (() -> Void)? = nil
 
     func makeUIView(context: Context) -> NativePagedContainer {
         let container = NativePagedContainer()
-        container.applyConfig(config)
-        container.pagedLayout = layout
-        applyContent(to: container.textView)
         container.accessibilityIdentifier = "nativeTextPagedView"
+        update(container, coordinator: context.coordinator)
         return container
     }
 
     func updateUIView(_ container: NativePagedContainer, context: Context) {
-        container.applyConfig(config)
+        let coordinator = context.coordinator
+        if coordinator.lastPage >= 0, coordinator.lastPage != currentPage {
+            container.animatePageChange(animation: pageTurnAnimation,
+                direction: currentPage > coordinator.lastPage ? .forward : .backward) {
+                    update(container, coordinator: coordinator)
+                }
+        } else {
+            update(container, coordinator: coordinator)
+        }
+    }
+
+    static func dismantleUIView(_ container: NativePagedContainer, coordinator: Coordinator) {
+        coordinator.selections.forEach { $0.invalidate(deferPresentationDismissal: true) }
+        coordinator.cancelTransient()
+        container.textView.delegate = nil
+        container.secondTextView.delegate = nil
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    private func update(_ container: NativePagedContainer, coordinator: Coordinator) {
         container.pagedLayout = layout
-
-        // Animate page transition if needed
-        let oldPage = context.coordinator.lastPage
-        if oldPage != currentPage && oldPage >= 0 {
-            let direction: PageTurnAnimator.Direction = currentPage > oldPage ? .forward : .backward
-            container.animatePageChange(
-                animation: pageTurnAnimation,
-                direction: direction
-            ) {
-                self.applyContent(to: container.textView)
+        container.columns = columns
+        container.isRTL = coordinator.direction(for: fullText, attributed: fullAttributedText)
+        container.spine.backgroundColor = UIColor(ReadrPalette(theme: theme).line).withAlphaComponent(0.5)
+        container.applyConfig(config)
+        container.onTemporaryHighlightCleared = onTemporaryHighlightCleared
+        coordinator.updateTransient(range: temporaryHighlight, nonce: highlightNonce,
+            container: container, onClear: onTemporaryHighlightCleared)
+        let indices = ReadrPageSpread.indices(containing: currentPage,
+            total: navigator.totalPages, columns: columns)
+        for (slot, textView) in [container.textView, container.secondTextView].enumerated() {
+            let range = slot < indices.count ? navigator.charRange(at: indices[slot]) : nil
+            let validRange = range ?? NSRange(location: 0, length: 0)
+            let selection = coordinator.selections[slot]
+            selection.configure(text: fullText, pageRange: validRange, map: bilingualSegmentMap)
+            textView.delegate = selection
+            let pageText: NSAttributedString
+            if let range, NSMaxRange(range) <= (fullText as NSString).length {
+                if let fullAttributedText, NSMaxRange(range) <= fullAttributedText.length {
+                    pageText = Self.pageSlice(fullAttributedText, range: range)
+                } else {
+                    let font = config.fontName.flatMap { UIFont(name: $0, size: config.fontSize) }
+                        ?? .systemFont(ofSize: config.fontSize)
+                    pageText = NSAttributedString(string: (fullText as NSString).substring(with: range),
+                        attributes: [.font: font, .foregroundColor: config.textColor])
+                }
+            } else {
+                pageText = NSAttributedString(string: "")
             }
-        } else {
-            applyContent(to: container.textView)
+            // Highlight-only updates never mutate text storage or native selection.
+            if textView.attributedText?.isEqual(to: pageText) != true {
+                selection.invalidate(deferPresentationDismissal: true)
+                textView.setSourceText(pageText)
+            }
+            textView.accessibilityElementsHidden = range == nil
+            let painted = persistedHighlights.compactMap { item -> PaintedHighlight? in
+                guard let local = Self.localIntersection(item.range, page: validRange) else { return nil }
+                return PaintedHighlight(range: local, colorName: item.colorName)
+            }
+            let lookup = highlightLookup.compactMap { item -> PersistedHighlightLookupEntry? in
+                guard let local = Self.localIntersection(item.range, page: validRange) else { return nil }
+                return PersistedHighlightLookupEntry(id: item.id, range: local, hasNote: item.hasNote)
+            }
+            container.highlightLookups[slot] = lookup
+            textView.setHighlightRanges(persisted: painted,
+                active: temporaryHighlight.flatMap { Self.localIntersection($0, page: validRange) })
         }
-        context.coordinator.lastPage = currentPage
+        coordinator.lastPage = currentPage
+        container.setNeedsLayout()
     }
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator()
+    /// The paginator flows one paragraph through several text containers.
+    /// A standalone UITextView slice must not re-apply its opening drop-cap
+    /// indent or paragraph spacing before a continuation. Keep all characters,
+    /// offsets and later paragraph styles exactly as they are in the source.
+    static func pageSlice(_ attributed: NSAttributedString, range: NSRange) -> NSAttributedString {
+        let slice = NSMutableAttributedString(attributedString: attributed.attributedSubstring(from: range))
+        guard range.length > 0, range.location > 0 else { return slice }
+        let source = attributed.string as NSString
+        let paragraph = source.paragraphRange(for: NSRange(location: range.location, length: 0))
+        guard paragraph.location < range.location,
+              let original = slice.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle,
+              let continuation = original.mutableCopy() as? NSMutableParagraphStyle else { return slice }
+        continuation.firstLineHeadIndent = continuation.headIndent
+        continuation.paragraphSpacingBefore = 0
+        let firstParagraph = (slice.string as NSString).paragraphRange(for: NSRange(location: 0, length: 0))
+        slice.addAttribute(.paragraphStyle, value: continuation, range: firstParagraph)
+        return slice
     }
 
-    // MARK: - Private
-
-    private func applyContent(to textView: UITextView) {
-        if let attrText = fullAttributedText,
-           let pageAttr = navigator.currentPageAttributedText(from: attrText) {
-            textView.attributedText = pageAttr
-        } else if let pageText = navigator.currentPageText(from: fullText) {
-            textView.text = pageText
-        } else {
-            textView.text = ""
-        }
+    static func localIntersection(_ range: NSRange, page: NSRange) -> NSRange? {
+        guard range.location != NSNotFound, range.location >= 0, range.length > 0,
+              page.location >= 0, page.length > 0 else { return nil }
+        let intersection = NSIntersectionRange(range, page)
+        guard intersection.length > 0 else { return nil }
+        return NSRange(location: intersection.location - page.location, length: intersection.length)
     }
 
-    final class Coordinator {
-        var lastPage: Int = -1
-    }
-}
+    @MainActor final class Coordinator {
+        var lastPage = -1
+        let selections = [ReadrNativePageSelection(), ReadrNativePageSelection()]
+        private var directionText: String?
+        private var rightToLeft = false
+        private var transientTask: Task<Void, Never>?
+        private var lastTemporaryRange: NSRange?
+        private var lastTemporaryNonce = Int.min
 
-/// Container UIView that holds a UITextView and supports page turn animations.
-@MainActor
-final class NativePagedContainer: UIView {
-    /// Bug #215 / GH #837: per-side `textContainerInset` on the paged
-    /// `UITextView`. Exposed as a static constant so the MD container can
-    /// subtract `2 × textInset` from the measured GeometryReader proxy
-    /// before paginating — pagination must compute pages for the textView's
-    /// usable interior (proxy − textContainerInset on both axes), not the
-    /// raw container size. Without parity the paginator packs more glyphs
-    /// per page than the renderer can display, and the last 1–2 lines get
-    /// clipped (Cause 1 in the bug doc).
-    static let textInset: CGFloat = 16
+        func cancelTransient() { transientTask?.cancel(); transientTask = nil }
 
-    let textView: UITextView = {
-        let tv = UITextView()
-        tv.isEditable = false
-        tv.isSelectable = true
-        tv.isScrollEnabled = false
-        tv.textContainerInset = UIEdgeInsets(
-            top: NativePagedContainer.textInset,
-            left: NativePagedContainer.textInset,
-            bottom: NativePagedContainer.textInset,
-            right: NativePagedContainer.textInset
-        )
-        // Bug #215 / GH #837: match NativeTextPaginator's
-        // `lineFragmentPadding = 0` (NativeTextPaginator.swift:102). Without
-        // this parity each rendered line costs an extra ~5pt of horizontal
-        // padding the paginator does not account for; long lines reflow
-        // differently between paginator and renderer, drifting page
-        // boundaries.
-        tv.textContainer.lineFragmentPadding = 0
-        tv.translatesAutoresizingMaskIntoConstraints = false
-        return tv
-    }()
-
-    /// Snapshot view used during page turn animations.
-    private var snapshotView: UIView?
-
-    /// Bug #215 / GH #837: current layout preference; consulted by the tap
-    /// recognizer to decide between page-turn (paged) and chrome-toggle
-    /// (scroll / nil). Defaults to nil so a freshly-instantiated container
-    /// (e.g. in a unit test or a pre-wiring path) is scroll-equivalent.
-    var pagedLayout: EPUBLayoutPreference?
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        addSubview(textView)
-        NSLayoutConstraint.activate([
-            textView.topAnchor.constraint(equalTo: topAnchor),
-            textView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            textView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            textView.bottomAnchor.constraint(equalTo: bottomAnchor),
-        ])
-
-        // Bug #215 — install a single-tap recognizer that routes through
-        // `ReaderTapZoneRouter`. The textView keeps `isSelectable = true`
-        // so long-press selection still works; the long-press recognizer
-        // resolves first because UIKit's default disambiguation lets the
-        // long-press hold defer the single tap, and a quick single tap
-        // (which doesn't transition the long-press to "began") fires this
-        // handler.
-        let tap = UITapGestureRecognizer(target: self, action: #selector(handleContentTap(_:)))
-        tap.numberOfTapsRequired = 1
-        tap.cancelsTouchesInView = false
-        addGestureRecognizer(tap)
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) not implemented") }
-
-    func applyConfig(_ config: TXTViewConfig) {
-        textView.backgroundColor = config.backgroundColor
-        textView.textColor = config.textColor
-        backgroundColor = config.backgroundColor
-        // Bug #324 / GH #1546: tint the selection (caret, grab handles,
-        // selection-highlight) with the reader theme accent instead of the
-        // system default blue. `applyConfig` runs on every theme change, so the
-        // refresh path is covered. Only assign when changed (mirrors the other
-        // color props' implicit no-op-on-equal behaviour).
-        if textView.tintColor != config.accentColor {
-            textView.tintColor = config.accentColor
-        }
-    }
-
-    // MARK: - Content Tap
-
-    /// Bug #215 / GH #837: route a content tap through `ReaderTapZoneRouter`.
-    /// `.paged` layout: left zone → `.readerPreviousPage`, right zone →
-    /// `.readerNextPage`, center zone → `.readerContentTapped`. `.scroll` or
-    /// nil layout: every tap → `.readerContentTapped`. Mirrors
-    /// `TXTTextViewBridgeCoordinator.handleContentTap` (PR #1098 / Bug #239).
-    /// `@objc` so a `UITapGestureRecognizer` selector can target it; visible
-    /// to tests for unit-driven coverage (UIKit's gesture system does not
-    /// fire recognizers in an XCTest harness).
-    @objc func handleContentTap(_ gesture: UITapGestureRecognizer) {
-        let location = gesture.location(in: self)
-        ReaderTapZoneRouter.dispatch(
-            x: location.x,
-            totalWidth: bounds.width,
-            layout: pagedLayout
-        )
-    }
-
-    /// Performs page turn animation: snapshots current content, applies new content,
-    /// then animates the transition.
-    func animatePageChange(
-        animation: PageTurnAnimation,
-        direction: PageTurnAnimator.Direction,
-        applyContent: () -> Void
-    ) {
-        guard animation != .none else {
-            applyContent()
-            return
-        }
-
-        // Snapshot current state
-        let snapshot = textView.snapshotView(afterScreenUpdates: false) ?? UIView()
-        snapshot.frame = textView.frame
-        addSubview(snapshot)
-
-        // Apply new content
-        applyContent()
-
-        // Animate: snapshot is "from", textView is "to"
-        PageTurnAnimator.transition(
-            from: snapshot,
-            to: textView,
-            animation: animation,
-            direction: direction
-        ) {
-            Task { @MainActor in
-                snapshot.removeFromSuperview()
+        func updateTransient(range: NSRange?, nonce: Int, container: NativePagedContainer,
+                             onClear: (() -> Void)?) {
+            guard range != lastTemporaryRange || nonce != lastTemporaryNonce else { return }
+            cancelTransient()
+            lastTemporaryRange = range
+            lastTemporaryNonce = nonce
+            guard range != nil else { return }
+            transientTask = Task { @MainActor [weak container] in
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                guard !Task.isCancelled else { return }
+                container?.textView.clearSearchHighlight()
+                container?.secondTextView.clearSearchHighlight()
+                onClear?()
             }
         }
-        snapshotView = snapshot
+
+        func direction(for text: String, attributed: NSAttributedString?) -> Bool {
+            if let attributed, attributed.length > 0,
+               let paragraph = attributed.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle,
+               paragraph.baseWritingDirection != .natural {
+                return paragraph.baseWritingDirection == .rightToLeft
+            }
+            if directionText != text {
+                directionText = text
+                let language = NLLanguageRecognizer.dominantLanguage(for: String(text.prefix(2048)))?.rawValue
+                rightToLeft = PageAxisResolver.resolve(writingMode: "", direction: "", dir: nil,
+                    lang: language, readingDirectionHint: .auto) == .horizontalRTL
+            }
+            return rightToLeft
+        }
     }
 }
 #endif

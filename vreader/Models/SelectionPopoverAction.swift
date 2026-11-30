@@ -28,4 +28,8 @@ enum SelectionPopoverAction: Equatable, Sendable {
     case translate
     case askAI
     case read
+    /// Copy the captured selection verbatim; no locator mutation.
+    case copy
+    /// Open the existing system dictionary path.
+    case define
 }

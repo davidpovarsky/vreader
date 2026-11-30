@@ -146,7 +146,8 @@ struct HighlightPopoverModifier: ViewModifier {
                     onDraftChange: { router.updateDraft($0) },
                     onDismiss: { dismissEverything() }
                 )
-                .presentationDetents([.fraction(0.5), .large])
+                .presentationDetents(router.mode == .reading
+                    ? [.height(220), .medium, .large] : [.medium, .large])
                 .presentationDragIndicator(.visible)
             }
             .sheet(item: $shareItem) { item in
@@ -163,10 +164,10 @@ struct HighlightPopoverModifier: ViewModifier {
     private func routePresentation() {
         guard let content = router.content else {
             tearDownSurfaces {
-                if let text = router.pendingShareText {
-                    router.clearPendingShare()
+                if let text = router.takePendingShareText() {
                     shareItem = HighlightShareItem(text: text)
                 }
+                router.takePendingReaderAction()?.post()
             }
             return
         }

@@ -32,13 +32,13 @@ struct SheetReSkinSnapshotTests {
     @Test("Display sheet sections match the design order")
     func displaySheetSections() {
         #expect(ReaderSheetKind.display.sections
-            == ["Brightness", "Theme", "Font", "Size",
-                "Line spacing", "Margin"])
+            == ["Text & theme", "Font", "Font Size", "Line Spacing",
+                "Layout", "More appearance settings"])
     }
 
-    @Test("Display sheet title is the design 'Display'")
+    @Test("Appearance uses the pinned Readr heading")
     func displaySheetTitle() {
-        #expect(ReaderSheetKind.display.designTitle == "Display")
+        #expect(ReaderSheetKind.display.designTitle == "Appearance")
     }
 
     @Test("TOC sheet sections are the Contents / Bookmarks tabs")
@@ -180,8 +180,7 @@ struct SheetReSkinSnapshotTests {
     func displayPanelStillBuilds() {
         let panel = ReaderSettingsPanel(store: ReaderSettingsStore())
         _ = panel.body
-        // The re-skinned panel wraps its content in ReaderSheetChrome
-        // with the design's "Display" title.
+        // The native Aa panel uses the pinned Readr Appearance heading.
         #expect(panel.sheetChromeTitleForTesting
             == ReaderSheetKind.display.designTitle)
     }

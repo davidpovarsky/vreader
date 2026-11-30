@@ -1,7 +1,7 @@
 // Purpose: Feature #64 WI-4 — `HighlightActionCardView`, the SwiftUI
-// realization of the unified highlight-action popover. One view, two outer
-// shells: the anchored card (`.card`) and the bottom sheet (`.sheet`); the
-// shared content subviews live in `HighlightActionCardSubviews.swift`.
+// realization of the unified highlight-action popover. ReadrAnnotationMenu
+// supplies the shared create/edit strip. Metadata and excerpt live behind
+// Details; the existing native card/sheet and controlled editor are retained.
 //
 // Presentation follows the Readr catalog; the controlled draft and all
 // highlight actions retain the existing VReader contracts.
@@ -39,83 +39,99 @@ struct HighlightActionCardView: View {
     let onDraftChange: (String) -> Void
     let onDismiss: () -> Void
 
+    @State private var showsDetails = false
+
     var body: some View {
-        switch form {
-        case .card:
-            cardShell
-        case .sheet:
-            sheetShell
+        Group {
+            switch form {
+            case .card:
+                cardContent
+                    .frame(width: 320)
+                    .fixedSize(horizontal: false, vertical: true)
+            case .sheet:
+                ScrollView {
+                    cardContent
+                        .frame(maxWidth: 640)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                }
+                .scrollDismissesKeyboard(.interactively)
+            }
         }
+        .background(palette.elevated, in: RoundedRectangle(cornerRadius: 28))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(form == .card ? "highlightPopoverCard" : "highlightPopoverSheet")
+        .onChange(of: content.id) { _, _ in showsDetails = false }
     }
 
-    // MARK: - Outer shells
-
-    private var cardShell: some View {
-        cardContent
-            .frame(width: 320)
-            .background(
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(surfaceColor)
-                    .shadow(color: .black.opacity(0.14), radius: 14, x: 0, y: 6)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(palette.line, lineWidth: 1)
-            )
-            .accessibilityIdentifier("highlightPopoverCard")
-    }
-
-    private var sheetShell: some View {
-        VStack(spacing: 0) {
-            // Drag handle.
-            RoundedRectangle(cornerRadius: 3)
-                .fill(palette.line)
-                .frame(width: 36, height: 5)
-                .padding(.top, 6)
-            cardContent
-        }
-        .background(
-            RoundedRectangle(cornerRadius: 18)
-                .fill(surfaceColor)
-        )
-        .accessibilityIdentifier("highlightPopoverSheet")
-    }
-
-    // MARK: - Shared content
-
+    // Create and edit share Readr's annotation strip. Details remain reachable
+    // without turning every highlight tap into the old metadata/excerpt card.
     @ViewBuilder
     private var cardContent: some View {
-        VStack(spacing: 0) {
-            HighlightPopoverMetaRow(content: content, theme: theme, onDismiss: onDismiss)
-            HighlightPopoverExcerpt(content: content, theme: theme)
-
-            if mode == .confirmingDelete {
+        VStack(spacing: 8) {
+            switch mode {
+            case .reading:
+                annotationMenu
+                if showsDetails { details }
+            case .editing:
+                HighlightPopoverMetaRow(content: content, theme: theme, onDismiss: onDismiss)
+                HighlightPopoverExcerpt(content: content, theme: theme)
+                editingNote
+            case .confirmingDelete:
+                HighlightPopoverMetaRow(content: content, theme: theme, onDismiss: onDismiss)
+                HighlightPopoverExcerpt(content: content, theme: theme)
                 HighlightPopoverDeleteConfirm(theme: theme, onAction: onAction)
-            } else {
-                noteRegion
-                if mode != .editing {
-                    HighlightPopoverColorRow(
-                        content: content, theme: theme,
-                        pressedColor: pressedColor, onAction: onAction
-                    )
-                    HighlightPopoverActionRow(theme: theme, onAction: onAction)
-                }
             }
         }
     }
 
-    // MARK: - Note region (reading / empty / editing)
+    private var annotationMenu: some View {
+        ReadrAnnotationMenu(
+            mode: .edit(currentColor: NamedHighlightColor.from(storageString: content.colorName) ?? .yellow,
+                        hasNote: !content.isEmpty),
+            theme: theme, colorIdentifierPrefix: "highlightPopoverColor-",
+            noteIdentifier: content.isEmpty ? "highlightPopoverAddNote" : "highlightPopoverReadingNote",
+            askIdentifier: "highlightPopoverAskAI", listenIdentifier: "highlightPopoverRead",
+            copyIdentifier: "highlightPopoverCopy", moreIdentifier: "highlightPopoverMore",
+            removeIdentifier: "highlightPopoverDelete", pressedColor: pressedColor,
+            onHighlight: { onAction(.changeColor($0)) }, onNote: { onAction(.beginEdit) },
+            onAsk: hasText ? { onAction(.askAI) } : nil,
+            onListen: hasText ? { onAction(.read) } : nil,
+            onCopy: { onAction(.copy) }, onRemove: { onAction(.requestDelete) },
+            additionalItems: overflowItems
+        )
+    }
 
-    @ViewBuilder
-    private var noteRegion: some View {
-        switch mode {
-        case .editing:
-            editingNote
-        case .reading, .confirmingDelete:
-            if content.isEmpty {
-                emptyNote
-            } else {
-                readingNote
+    private var hasText: Bool {
+        !content.highlightedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var overflowItems: [ReadrAnnotationMenuItem] {
+        var items: [ReadrAnnotationMenuItem] = [
+            .init(id: "highlightPopoverShare", title: "Share", systemImage: "square.and.arrow.up",
+                  action: { onAction(.share) }),
+            .init(id: "highlightPopoverDetails", title: showsDetails ? "Hide details" : "Highlight details",
+                  systemImage: "info.circle", action: { showsDetails.toggle() })
+        ]
+        if !showsDetails {
+            items.append(.init(id: "highlightPopoverClose", title: "Close",
+                               systemImage: "xmark", action: onDismiss))
+        }
+        return items
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HighlightPopoverMetaRow(content: content, theme: theme, onDismiss: onDismiss)
+            HighlightPopoverExcerpt(content: content, theme: theme)
+            if !content.isEmpty {
+                Text(content.note ?? "")
+                    .readrSans(13, relativeTo: .callout)
+                    .foregroundStyle(palette.ink)
+                    .lineSpacing(4)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("highlightPopoverNotePreview")
             }
         }
     }
@@ -162,73 +178,7 @@ struct HighlightActionCardView: View {
         .padding(EdgeInsets(top: 0, leading: 12, bottom: 10, trailing: 12))
     }
 
-    private var emptyNote: some View {
-        Button {
-            onAction(.beginEdit)
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "plus")
-                    .font(.system(size: 11, weight: .medium))
-                Text("Add a note…")
-                    .readrSans(13, relativeTo: .callout)
-            }
-            .foregroundColor(palette.muted)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
-            .frame(minHeight: 44)
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(style: StrokeStyle(lineWidth: 1, dash: [3]))
-                    .foregroundColor(palette.line)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(EdgeInsets(top: 0, leading: 12, bottom: 10, trailing: 12))
-        .accessibilityIdentifier("highlightPopoverAddNote")
-    }
 
-    private var readingNote: some View {
-        Button {
-            onAction(.beginEdit)
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(content.note ?? "")
-                    .readrSans(13, relativeTo: .callout)
-                    .foregroundColor(palette.ink)
-                    .lineSpacing(4)
-                    .lineLimit(6)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack {
-                    Text("Tap to edit")
-                        .readrSans(10.5, weight: .semibold, relativeTo: .caption2)
-                        .tracking(1.2)
-                        .textCase(.uppercase)
-                        .foregroundColor(palette.muted)
-                    Spacer(minLength: 0)
-                    Image(systemName: "pencil")
-                        .font(.system(size: 11))
-                        .foregroundColor(palette.muted)
-                }
-            }
-            .padding(EdgeInsets(top: 8, leading: 12, bottom: 10, trailing: 12))
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(palette.paper)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(EdgeInsets(top: 0, leading: 12, bottom: 10, trailing: 12))
-        .accessibilityIdentifier("highlightPopoverReadingNote")
-    }
-
-    // MARK: - Colors
-
-    private var surfaceColor: Color {
-        palette.elevated
-    }
 }
 
 /// The inline note-editor textarea — a controlled `TextEditor`. The draft is
@@ -240,6 +190,7 @@ struct HighlightNoteDraftEditor: View {
     let draft: String
     let theme: ReaderThemeV2
     let onDraftChange: (String) -> Void
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         TextEditor(text: Binding(
@@ -260,6 +211,8 @@ struct HighlightNoteDraftEditor: View {
                 .stroke(palette.line, lineWidth: 1)
         )
         .accessibilityIdentifier("highlightPopoverNoteEditor")
+        .focused($isFocused)
+        .task { isFocused = true }
     }
 }
 #endif

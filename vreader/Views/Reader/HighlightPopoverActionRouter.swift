@@ -52,6 +52,10 @@ final class HighlightPopoverActionRouter {
     /// and only THEN presents the system share sheet (so two modals never
     /// stack — R2-F7). `nil` ⇒ no share pending.
     private(set) var pendingShareText: String?
+    /// Captured before dismissal; consumed once after the native surface closes.
+    private(set) var pendingReaderAction: ReadrAnnotationReaderAction?
+    /// Discards late mutation completions after a new highlight/action wins.
+    private var activeMutationID: UUID?
 
     /// True while a popover is presented.
     var isPresented: Bool { content != nil }
@@ -71,6 +75,9 @@ final class HighlightPopoverActionRouter {
     /// `.editing` for the "Edit handoff" auto-open, seeding `noteDraft` from the
     /// content's note so the editor opens ready to type.
     func present(_ content: HighlightPopoverContent, initialMode: HighlightPopoverMode = .reading) {
+        pendingShareText = nil
+        pendingReaderAction = nil
+        activeMutationID = nil
         self.content = content
         mode = initialMode
         noteDraft = initialMode == .editing ? (content.note ?? "") : ""
@@ -79,6 +86,9 @@ final class HighlightPopoverActionRouter {
 
     /// Dismisses the popover and resets the interaction state.
     func dismiss() {
+        pendingShareText = nil
+        pendingReaderAction = nil
+        activeMutationID = nil
         content = nil
         mode = .reading
         noteDraft = ""
@@ -115,6 +125,10 @@ final class HighlightPopoverActionRouter {
         case .copy:
             UIPasteboard.general.string = current.highlightedText
             dismiss()
+        case .askAI, .read:
+            guard let pending = ReadrAnnotationReaderAction(action: action, content: current) else { return }
+            dismiss()
+            pendingReaderAction = pending
         case .share:
             // Record the share text and tear the popover content down. The
             // modifier observes `pendingShareText`, dismisses the popover
@@ -125,6 +139,21 @@ final class HighlightPopoverActionRouter {
             dismiss()
             pendingShareText = text
         }
+    }
+
+    /// Drains once, and refuses a stale handoff if another highlight is open.
+    func takePendingReaderAction() -> ReadrAnnotationReaderAction? {
+        let pending = content == nil ? pendingReaderAction : nil
+        pendingReaderAction = nil
+        return pending
+    }
+
+    /// Drains the share captured by the dismissed highlight exactly once.
+    /// A replacement highlight cancels the outgoing highlight's handoff.
+    func takePendingShareText() -> String? {
+        let text = content == nil ? pendingShareText : nil
+        pendingShareText = nil
+        return text
     }
 
     /// Clears the pending-share text. The modifier calls this once it has
@@ -139,10 +168,14 @@ final class HighlightPopoverActionRouter {
     private func handleChangeColor(
         _ color: NamedHighlightColor, current: HighlightPopoverContent
     ) async {
+        let mutationID = UUID()
+        activeMutationID = mutationID
         pressedColor = color
         let outcome = await mutating.changeColor(
             highlightID: current.id, to: color.rawValue
         )
+        guard activeMutationID == mutationID, content?.id == current.id else { return }
+        activeMutationID = nil
         pressedColor = nil
         applyOutcome(outcome)
     }
@@ -150,7 +183,12 @@ final class HighlightPopoverActionRouter {
     private func handleSaveNote(
         _ draft: String, current: HighlightPopoverContent
     ) async {
+        let mutationID = UUID()
+        activeMutationID = mutationID
+        pressedColor = nil
         let outcome = await mutating.updateNote(highlightID: current.id, note: draft)
+        guard activeMutationID == mutationID, content?.id == current.id else { return }
+        activeMutationID = nil
         switch outcome {
         case let .success(record):
             refreshContent(from: record)
@@ -164,7 +202,12 @@ final class HighlightPopoverActionRouter {
     }
 
     private func handleConfirmDelete(current: HighlightPopoverContent) async {
+        let mutationID = UUID()
+        activeMutationID = mutationID
+        pressedColor = nil
         let outcome = await mutating.deleteHighlight(highlightID: current.id)
+        guard activeMutationID == mutationID, content?.id == current.id else { return }
+        activeMutationID = nil
         switch outcome {
         case .success, .notFound:
             // `.success` — deleted; `.notFound` — already gone (a concurrent-

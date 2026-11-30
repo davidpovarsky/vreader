@@ -1,0 +1,36 @@
+// Non-text engines carry their real native anchor in a token cache. Their
+// shared menu payload must never pretend to have book-global UTF-16 offsets.
+#if canImport(UIKit)
+import Foundation
+
+extension Notification.Name {
+    static let readerSelectionPopoverDismissRequested = Notification.Name(
+        "vreader.readerSelectionPopoverDismissRequested")
+}
+
+extension SelectionPopoverRequest {
+    /// A PDF/CFI-backed selection. Only text actions consume this payload;
+    /// highlight and note consumers must resolve the mandatory token to the
+    /// native geometry/CFI captured by their own engine.
+    static func postTokenBacked(
+        text: String, requestToken: UUID, on notificationCenter: NotificationCenter = .default
+    ) {
+        post(selection: TextSelectionInfo(selectedText: text,
+            startUTF16: NSNotFound, endUTF16: NSNotFound),
+            on: notificationCenter, requestToken: requestToken)
+    }
+
+    /// Native selection invalidation only closes that selection's card. A
+    /// delayed clear from selection A cannot dismiss a newer selection B.
+    static func dismiss(requestToken: UUID, on notificationCenter: NotificationCenter = .default) {
+        notificationCenter.post(name: .readerSelectionPopoverDismissRequested, object: requestToken)
+    }
+
+    nonisolated static func shouldDismiss(
+        _ notification: Notification?, pending: SelectionPopoverRequestPayload?
+    ) -> Bool {
+        guard let token = notification?.object as? UUID else { return false }
+        return pending?.requestToken == token
+    }
+}
+#endif

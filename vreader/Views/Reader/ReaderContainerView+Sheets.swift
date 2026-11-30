@@ -349,6 +349,7 @@ extension ReaderContainerView {
             searchActive: $showSearch,
             contentsRoute: readrContentsSheetRoute,
             isWide: readerChromeIsWide && chromeSizeClassIsRegular,
+            isPDF: DocumentFingerprint(canonicalKey: book.fingerprintKey)?.format == .pdf,
             canListen: BookFormat(rawValue: book.format.lowercased())?.capabilities.contains(.tts) == true,
             isListening: ttsService.state != .idle,
             // Feature #56 WI-10: thread the bilingual VM's `isEnabled` +
@@ -488,6 +489,7 @@ extension ReaderContainerView {
             // equivalent for its fixed-height chrome.
             topInset: 0,
             isNativePresentation: true,
+            isPDF: DocumentFingerprint(canonicalKey: book.fingerprintKey)?.format == .pdf,
             onSelectNotification: { notification in
                 queueReadrMoreNotification(notification, generation: presentationGeneration)
             },

@@ -133,7 +133,7 @@ enum SelectionPopoverDismissPolicy {
         currentPayload: SelectionPopoverRequestPayload
     ) -> SelectionPopoverRequestPayload? {
         switch result {
-        case .dispatched:
+        case .dispatched, .completed:
             return nil
         case .deferredNotYetWired:
             return currentPayload
@@ -260,6 +260,11 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
                 // PURE dismissal (no page-turn away from the selected text).
                 ReaderTapZoneRouter.selectionPopoverVisible = true
             }
+            .onReceive(
+                NotificationCenter.default.publisher(for: .readerSelectionPopoverDismissRequested)
+            ) { note in
+                if SelectionPopoverRequest.shouldDismiss(note, pending: pending) { dismiss() }
+            }
             // Bug #317: present the designed FLOATING inset card — `left`/`right`
             // 18, ~100pt above the bottom, rounded (the card chrome lives in
             // `SelectionPopoverView`) — as an overlay, NOT a system `.sheet` with
@@ -293,10 +298,14 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
             selectionText: payload.selection.selectedText,
             theme: theme,
             onAction: { action in
+                guard pending == payload else { return }
                 let result = SelectionPopoverActionRouter.route(
                     action: action,
                     payload: payload
                 )
+                // A synchronous native-selection clear or a newer selection
+                // may have arrived during dispatch. Never overwrite it here.
+                guard pending == payload else { return }
                 let next = SelectionPopoverDismissPolicy.nextPending(
                     after: result,
                     currentPayload: payload

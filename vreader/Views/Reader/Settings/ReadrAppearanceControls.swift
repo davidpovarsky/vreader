@@ -25,9 +25,9 @@ struct ReadrAppearanceControls: View {
 
     private var fontStepper: some View {
         HStack(spacing: 0) {
-            stepButton(delta: -1, size: 14, label: "Smaller text")
+            stepButton(delta: -1, size: 11, label: "Smaller text")
             palette.line.frame(width: 1, height: 30)
-            stepButton(delta: 1, size: 20, label: "Larger text")
+            stepButton(delta: 1, size: 15, label: "Larger text")
         }
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.line, lineWidth: 1))
         .fixedSize(horizontal: true, vertical: false)

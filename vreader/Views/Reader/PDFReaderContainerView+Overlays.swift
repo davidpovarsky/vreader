@@ -60,13 +60,27 @@ extension PDFReaderContainerView {
         }
     }
 
-    /// Feature #60 WI-6b: shared bottom chrome (scrubber + labels +
-    /// Contents/Notes/Display/AI toolbar) replaces the legacy PDF
-    /// progress bar + page-indicator overlay. Page-snap seek and the
-    /// "Page X of Y" label are preserved; the pages/hour stat is
-    /// dropped — the v2 design's two-label row has no slot for it.
+    /// Readr's passive PDF page capsule floats above the retained optional
+    /// progress controls. It cannot steal selection or page gestures.
     @ViewBuilder
     var bottomOverlay: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            ReadrPDFPageIndicator(
+                theme: settingsStore?.theme ?? .paper,
+                currentPageIndex: viewModel.currentPageIndex,
+                totalPages: viewModel.totalPages
+            )
+            .padding(.bottom, 14)
+            if showsPDFProgress {
+                progressOverlay.fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Original seek/metrics controls remain available through the PDF
+    /// toolbar's Reading progress toggle, with the same state and callbacks.
+    var progressOverlay: some View {
         // Bug #214 / GH #834: do NOT apply a container `.accessibilityIdentifier`
         // here. A container identifier on `ReaderBottomChrome` propagates
         // onto every descendant accessibility element, overriding the

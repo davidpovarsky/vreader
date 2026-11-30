@@ -194,7 +194,10 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
         )
         let host = UIHostingController(rootView: card)
         host.modalPresentationStyle = .popover
-        host.preferredContentSize = Self.cardContentSize
+        // Readr's compact strip and the controlled note editor have different
+        // ideal heights. Public hosting sizing tracks that change without
+        // rebuilding the controller or its serialized presentation pipeline.
+        host.sizingOptions = [.preferredContentSize]
         host.view.backgroundColor = .clear
 
         guard let popover = host.popoverPresentationController else {
@@ -231,10 +234,6 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
         presenter.present(host, animated: true)
     }
 
-    /// The anchored card's preferred content size. Width matches the design's
-    /// `cardW` (320pt); height is a comfortable cap — the card's note body
-    /// clamps inside `HighlightActionCardView`.
-    private static let cardContentSize = CGSize(width: 320, height: 380)
 }
 
 /// `UIPopoverPresentationControllerDelegate` keeping the popover anchored even

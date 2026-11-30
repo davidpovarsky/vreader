@@ -27,6 +27,8 @@ struct SelectionPopoverActionTests {
             .translate,
             .askAI,
             .read,
+            .copy,
+            .define,
         ]
         // Each case equals itself.
         for c in cases {
@@ -55,10 +57,12 @@ struct SelectionPopoverActionTests {
             case .translate: return "translate"
             case .askAI: return "askAI"
             case .read: return "read"
+            case .copy: return "copy"
+            case .define: return "define"
             }
         }
         let samples: [SelectionPopoverAction] = [
-            .highlight(.yellow), .note, .translate, .askAI, .read,
+            .highlight(.yellow), .note, .translate, .askAI, .read, .copy, .define,
         ]
         for action in samples {
             #expect(!label(for: action).isEmpty)

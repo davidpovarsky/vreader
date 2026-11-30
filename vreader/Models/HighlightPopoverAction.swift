@@ -42,6 +42,10 @@ enum HighlightPopoverAction: Equatable, Sendable {
     case copy
     /// User tapped Share — open the system share sheet.
     case share
+    /// Seed the existing AI chat with this stored excerpt after dismissal.
+    case askAI
+    /// Read this stored excerpt using the existing narration provider.
+    case read
     /// User tapped Delete — enter the `confirmingDelete` sub-state.
     case requestDelete
     /// User confirmed deletion in the confirm sub-state — actually delete.

@@ -17,6 +17,8 @@ struct ReaderTopChrome: ToolbarContent {
     @Binding var searchActive: Bool
     @Binding var contentsRoute: AnnotationsSheetRoute?
     let isWide: Bool
+    var isPDF: Bool = false
+    @AppStorage(ReadrPDFPreferences.thumbnailsKey) private var showsPDFThumbnails = false
     let canListen: Bool
     let isListening: Bool
     let bilingualActive: Bool
@@ -48,6 +50,7 @@ struct ReaderTopChrome: ToolbarContent {
         if isWide {
             ToolbarItemGroup(placement: .topBarLeading) {
                 contentsButton
+                if isPDF { thumbnailsButton }
                 bookmarkButton
             }
         }
@@ -72,6 +75,7 @@ struct ReaderTopChrome: ToolbarContent {
             }
             ToolbarItemGroup(placement: .bottomBar) {
                 contentsButton
+                if isPDF { thumbnailsButton }
                 bookmarkButton
                 Spacer()
                 searchButton
@@ -152,6 +156,15 @@ struct ReaderTopChrome: ToolbarContent {
                perform: onBookmark)
     }
 
+    private var thumbnailsButton: some View {
+        action(showsPDFThumbnails ? "Hide page thumbnails" : "Show page thumbnails",
+               symbol: showsPDFThumbnails ? "square.grid.2x2.fill" : "square.grid.2x2",
+               identifier: "readerPDFThumbnailsButton") {
+            showsPDFThumbnails.toggle()
+        }
+        .accessibilityValue(showsPDFThumbnails ? "Shown" : "Hidden")
+    }
+
     private var listenButton: some View {
         action(isListening ? "Stop listening" : "Read aloud",
                symbol: isListening ? "headphones.circle.fill" : "headphones",
@@ -175,11 +188,7 @@ struct ReaderTopChrome: ToolbarContent {
                     // Readr anchors Appearance to Aa on iPad; iPhone adapts
                     // it to a sheet. VReader's additional controls scroll
                     // inside the same surface and remain fully available.
-                    .frame(width: UIDevice.current.userInterfaceIdiom == .pad ? 320 : nil,
-                           height: UIDevice.current.userInterfaceIdiom == .pad ? 600 : nil)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-                    .presentationBackground(palette.paper)
+                    .frame(width: UIDevice.current.userInterfaceIdiom == .pad ? 320 : nil)
             }
     }
 

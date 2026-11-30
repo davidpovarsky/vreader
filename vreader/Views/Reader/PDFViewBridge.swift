@@ -59,6 +59,8 @@ struct PDFViewBridge: UIViewRepresentable {
     /// the safe `nil` default (the PDF default mode), every tap collapses
     /// to `.readerContentTapped` — the legacy chrome-toggle behavior.
     var layout: EPUBLayoutPreference?
+    /// Weak native-view binding for PDF thumbnails; never loads a document.
+    var viewConnection: ReadrPDFViewConnection? = nil
 
     func makeUIView(context: Context) -> PDFView {
         let pdfView = PDFView()
@@ -85,6 +87,7 @@ struct PDFViewBridge: UIViewRepresentable {
         context.coordinator.pdfView = pdfView
         context.coordinator.viewModel = viewModel
         context.coordinator.highlightRenderer = highlightRenderer
+        context.coordinator.viewConnection = viewConnection
         // Bug #239 — seed the layout snapshot so the first tap honors the
         // current paged/scroll mode.
         context.coordinator.pagedLayout = layout
@@ -151,6 +154,7 @@ struct PDFViewBridge: UIViewRepresentable {
             if unlocked {
                 let totalPages = document.pageCount
                 viewModel.passwordAccepted(totalPages: totalPages)
+                context.coordinator.viewConnection?.connect(pdfView)
                 // Restore page after unlock
                 if let page = restorePage,
                    page < document.pageCount,
@@ -274,6 +278,11 @@ struct PDFViewBridge: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ pdfView: PDFView, coordinator: Coordinator) {
+        coordinator.isDismantled = true
+        coordinator.viewConnection?.disconnect(pdfView)
+        coordinator.clearSearchWorkItem?.cancel()
+        coordinator.clearSearchWorkItem = nil
+        NotificationCenter.default.removeObserver(coordinator)
         coordinator.detachAIDocument()
     }
 
@@ -294,17 +303,22 @@ struct PDFViewBridge: UIViewRepresentable {
             }
 
             await MainActor.run {
+                // A late load must not reconnect thumbnails after this reader
+                // has closed or its bridge has been replaced.
+                guard !coordinator.isDismantled, coordinator.pdfView === pdfView else { return }
                 pdfView.document = document
 
                 if document.isLocked {
                     if let pwd, document.unlock(withPassword: pwd) {
                         viewModel.documentDidLoad(totalPages: document.pageCount)
+                        coordinator.viewConnection?.connect(pdfView)
                     } else {
                         viewModel.documentNeedsPassword()
                     }
                 } else {
                     let totalPages = document.pageCount
                     viewModel.documentDidLoad(totalPages: totalPages)
+                    coordinator.viewConnection?.connect(pdfView)
                     coordinator.attachAIDocument(
                         document: document,
                         pdfView: pdfView,
@@ -360,6 +374,8 @@ struct PDFViewBridge: UIViewRepresentable {
         private let readerToken: UUID
         var viewModel: PDFReaderViewModel?
         weak var pdfView: PDFView?
+        weak var viewConnection: ReadrPDFViewConnection?
+        var isDismantled = false
         /// Tracks the last restored page to avoid re-applying on every updateUIView.
         var lastRestoredPage: Int?
         /// Tracks the last password attempt ID to detect retries (including same password).

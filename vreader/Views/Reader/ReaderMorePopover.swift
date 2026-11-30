@@ -84,6 +84,8 @@ struct ReaderMorePopover: View {
     /// inset, so the host computes it.
     let topInset: CGFloat
     var isNativePresentation: Bool = false
+    var isPDF: Bool = false
+    @AppStorage(ReadrPDFPreferences.progressKey) private var showsPDFProgress = false
     @State private var measuredContentHeight: CGFloat = 420
     /// Called when the user dismisses the popover — backdrop tap or
     /// after any row tap. The host clears its presentation flag.
@@ -114,6 +116,7 @@ struct ReaderMorePopover: View {
         bookTitle: String? = nil,
         topInset: CGFloat,
         isNativePresentation: Bool = false,
+        isPDF: Bool = false,
         onSelectNotification: ((Notification) -> Void)? = nil,
         onClose: @escaping () -> Void
     ) {
@@ -128,6 +131,7 @@ struct ReaderMorePopover: View {
         self.bilingualState = bilingualState
         self.topInset = topInset
         self.isNativePresentation = isNativePresentation
+        self.isPDF = isPDF
         self.onSelectNotification = onSelectNotification
         self.onClose = onClose
     }
@@ -214,6 +218,18 @@ struct ReaderMorePopover: View {
         let rows = resolvedRows
         let dividerAnchor = ReaderMoreMenuRow.dividerAnchor(in: rows)
         return VStack(spacing: 0) {
+            if isPDF {
+                Toggle(isOn: $showsPDFProgress) {
+                    Label("Reading progress", systemImage: "slider.horizontal.3")
+                        .readrSans(14)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
+                }
+                .padding(.horizontal, 14)
+                .frame(minHeight: ReadrDesign.minimumTarget)
+                .tint(ReadrPalette(theme: theme).iris)
+                .accessibilityIdentifier("readerPDFProgressButton")
+                divider
+            }
             ForEach(rows, id: \.self) { row in
                 // Feature #99: when the settings row is visible, it and
                 // the bilingual toggle render inside ONE accent-tinted

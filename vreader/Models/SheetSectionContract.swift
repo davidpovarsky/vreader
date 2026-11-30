@@ -49,7 +49,7 @@ enum ReaderSheetKind: String, CaseIterable, Sendable {
     /// chrome title is `nil`.
     var designTitle: String? {
         switch self {
-        case .display:         return "Display"
+        case .display:         return "Appearance"
         case .tableOfContents: return nil    // runtime: the book title
         case .annotations:     return "Annotations"
         case .aiAssistant:     return nil    // custom sparkle header
@@ -63,11 +63,10 @@ enum ReaderSheetKind: String, CaseIterable, Sendable {
     var sections: [String] {
         switch self {
         case .display:
-            // `ReaderSettingsSheet`: a brightness slider, then the
-            // labelled Theme / Font / Size / Line spacing / Margin
-            // sections (`SectionLabel`s).
-            return ["Brightness", "Theme", "Font", "Size",
-                    "Line spacing", "Margin"]
+            // Pinned Readr AppearancePopover plus retained VReader slider
+            // and advanced controls. This is the actual primary order.
+            return ["Text & theme", "Font", "Font Size", "Line Spacing",
+                    "Layout", "More appearance settings"]
         case .tableOfContents:
             // `TOCSheet`: a Contents / Bookmarks tab pair.
             return ["Contents", "Bookmarks"]

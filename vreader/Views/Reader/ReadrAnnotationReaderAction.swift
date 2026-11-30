@@ -1,0 +1,40 @@
+// Readr edit-menu handoff into VReader's existing text-only Ask/Listen paths.
+// No format locator is invented: non-text anchors carry unavailable UTF16
+// offsets and preserve the original highlight identity/anchor as metadata.
+import Foundation
+
+struct ReadrAnnotationReaderAction: Equatable, Sendable {
+    let notificationName: Notification.Name
+    let highlightID: UUID
+    let selection: TextSelectionInfo
+    let anchor: AnnotationAnchor?
+
+    init?(action: HighlightPopoverAction, content: HighlightPopoverContent) {
+        switch action {
+        case .askAI: notificationName = .readerAskAIRequested
+        case .read: notificationName = .readerReadAloudRequested
+        default: return nil
+        }
+        guard !content.highlightedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        highlightID = content.id
+        anchor = content.anchor
+        let offsets: (Int, Int)
+        if let anchor = content.anchor, case let .text(_, start, end) = anchor {
+            offsets = (start, end)
+        } else {
+            offsets = (NSNotFound, NSNotFound)
+        }
+        selection = TextSelectionInfo(selectedText: content.highlightedText,
+            startUTF16: offsets.0, endUTF16: offsets.1)
+    }
+
+    /// Called only from the real popover/sheet dismissal completion.
+    @MainActor
+    func post(on center: NotificationCenter = .default) {
+        var info: [AnyHashable: Any] = ["highlightID": highlightID]
+        if let anchor { info["highlightAnchor"] = anchor }
+        center.post(name: notificationName, object: selection, userInfo: info)
+    }
+}

@@ -4,13 +4,10 @@
 // live-preview text.
 // When paged layout is selected, shows page turn animation picker and auto page turn toggle.
 //
-// Re-skinned for feature #60 visual-identity v2 (WI-10): wrapped in the
-// shared `ReaderSheetChrome` ("Display" title bar + theme-tinted
-// surface) instead of a `NavigationStack`. The panel has no push
-// destinations — every control is inline — so the design's `Sheet`
-// title bar cleanly replaces the nav bar. Every existing section,
-// control, binding, gate, `.onChange`, and the background-picker alert
-// are preserved unchanged.
+// The pinned Readr AppearancePopover uses a captioned VStack, a measured
+// native sheet/popover and compact controls. All original bindings, capability
+// gates and background-picker errors remain; VReader-only controls live in
+// the same surface's explicit advanced disclosure.
 //
 // Key decisions:
 // - Anchored to the native Display button: iPad popover, iPhone sheet.
@@ -53,6 +50,8 @@ struct ReaderSettingsPanel: View {
     @State private var backgroundPickerItem: PhotosPickerItem?
     /// Bug #134: surface theme-background load/save/remove failures.
     @State private var backgroundErrorMessage: String?
+    @State private var showsAdvancedSettings = false
+    @State private var measuredContentHeight: CGFloat = 0
 
     /// The design theme for the sheet chrome — the reader's current
     /// `ReaderThemeV2` so the Display sheet's surface tint follows the
@@ -111,45 +110,13 @@ struct ReaderSettingsPanel: View {
     /// `.foregroundStyle` (Gate-4 round-1 Medium; design's `#c44`).
     private var destructiveLabelColor: Color { Color(chromePalette.destructive) }
 
-    /// The re-skinned panel's `ReaderSheetChrome` title — exposed for
-    /// the WI-10 composition test.
+    /// The actual Appearance heading, exposed for the composition test.
     var sheetChromeTitleForTesting: String? {
         ReaderSheetKind.display.designTitle
     }
 
     var body: some View {
-        ReaderSheetChrome(
-            theme: sheetTheme,
-            title: ReaderSheetKind.display.designTitle,
-            onClose: { dismiss() }
-        ) {
-            List {
-                displaySectionList
-                    .listRowBackground(Color.clear)
-                    .listRowSeparatorTint(ReadrPalette(theme: sheetTheme).line)
-            }
-            .listStyle(.plain)
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .readrSans(14, relativeTo: .body)
-            // Hide the grouped-List backdrop so the design's sheet
-            // surface tint (`ReaderSheetChrome`) shows through.
-            .scrollContentBackground(.hidden)
-            // Bug #285 / GH #1265: tint the native List chrome from the
-            // theme tokens (the design colours every label from
-            // `vreader-panels.jsx`). The list-wide `.foregroundStyle`
-            // sets primary row labels (Toggle / Picker / plain-Text) to
-            // the `ink` token; Section headers and footers carry an
-            // explicit `secondaryLabelColor` (`sub`) at their declaration
-            // sites. `.tint` carries the theme accent onto the control
-            // glyphs (Toggle knobs, selected segmented-Picker fill).
-            .foregroundStyle(primaryLabelColor)
-            .tint(ReadrPalette(theme: sheetTheme).ink)
-            // OFF toggle tracks (and the segmented troughs below) use the
-            // `controlTrack` token (Bug #298 / GH #1329): the accent `.tint`
-            // only colors the ON / selected state, so the OFF surface fell
-            // through to the near-invisible system `.systemFill`.
-            .toggleStyle(ControlTrackToggleStyle(theme: sheetTheme))
-        }
+        appearanceSurface
         .onAppear { loadPerBookState() }
         .onChange(of: store.typography.fontSize) { _, _ in syncPerBookIfEnabled() }
         .onChange(of: store.typography.lineSpacing) { _, _ in syncPerBookIfEnabled() }
@@ -213,6 +180,50 @@ struct ReaderSettingsPanel: View {
         .accessibilityIdentifier("readerSettingsPanel")
     }
 
+    /// The reference uses a compact captioned stack, with no List row chrome.
+    /// The original slider stays beside the font controls; VReader's additional
+    /// options stay in the same native surface under an explicit disclosure.
+    /// The pinned close action remains reachable while long settings scroll.
+    private var appearanceSurface: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Text(ReaderSheetKind.display.designTitle ?? "Appearance")
+                    .readrSerif(17, weight: .semibold, relativeTo: .headline)
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Done") { dismiss() }
+                    .readrSans(14, weight: .medium, relativeTo: .callout)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityLabel("Close")
+                    .accessibilityIdentifier("sheetCloseButton")
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    displaySectionList
+                }
+                .padding(20)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
+                    measuredContentHeight = $0 + 52
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .readrSans(14, relativeTo: .body)
+        .foregroundStyle(primaryLabelColor)
+        .tint(ReadrPalette(theme: sheetTheme).ink)
+        .toggleStyle(ControlTrackToggleStyle(theme: sheetTheme))
+        .background(ReadrPalette(theme: sheetTheme).elevated)
+        .frame(height: UIDevice.current.userInterfaceIdiom == .pad
+               ? min(max(measuredContentHeight, 360), 600) : nil)
+        .presentationDetents(measuredContentHeight > 0
+                             ? [.height(measuredContentHeight), .large] : [.medium, .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(ReadrPalette(theme: sheetTheme).elevated)
+    }
+
     // MARK: - Theme
 
     /// The themes the picker offers — Feature #60 WI-11: all 5
@@ -245,6 +256,21 @@ struct ReaderSettingsPanel: View {
         fontSizeSection
         lineSpacingSection
         epubLayoutSection
+        DisclosureGroup(isExpanded: $showsAdvancedSettings) {
+            VStack(alignment: .leading, spacing: 18) {
+                advancedSectionList
+            }
+            .padding(.top, 12)
+        } label: {
+            Text("More appearance settings")
+                .frame(minHeight: 44)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("readerAdvancedAppearance")
+    }
+
+    @ViewBuilder
+    private var advancedSectionList: some View {
         if store.epubLayout == .paged {
             pageTurnAnimationSection
             // Bug #156 / GH #456: only render the Auto Page Turn toggle for
@@ -288,7 +314,7 @@ struct ReaderSettingsPanel: View {
 
     @ViewBuilder
     private var themeSection: some View {
-        Section {
+        ReadrAppearanceSection {
             ReadrAppearanceControls(
                 fontSize: $store.typography.fontSize,
                 theme: $store.theme
@@ -302,7 +328,7 @@ struct ReaderSettingsPanel: View {
 
     @ViewBuilder
     private var themeBackgroundSection: some View {
-        Section {
+        ReadrAppearanceSection {
             Toggle("Custom Background", isOn: $store.useCustomBackground)
                 .accessibilityLabel("Custom background")
 
@@ -347,7 +373,7 @@ struct ReaderSettingsPanel: View {
 
     @ViewBuilder
     private var epubLayoutSection: some View {
-        Section {
+        ReadrAppearanceSection {
             ThemedSegmentedPicker(
                 options: [("Scroll", EPUBLayoutPreference.scroll),
                           ("Paged", EPUBLayoutPreference.paged)],
@@ -356,6 +382,8 @@ struct ReaderSettingsPanel: View {
                 accessibilityLabel: "EPUB layout"
             )
             .frame(minHeight: 44)
+        } header: {
+            sectionHeader("Layout")
         } footer: {
             sectionFooter("Scroll uses continuous vertical scrolling. Paged uses horizontal page turns.")
         }
@@ -365,7 +393,7 @@ struct ReaderSettingsPanel: View {
 
     @ViewBuilder
     private var pageTurnAnimationSection: some View {
-        Section {
+        ReadrAppearanceSection {
             ThemedSegmentedPicker(
                 options: [("None", PageTurnAnimation.none),
                           ("Slide", PageTurnAnimation.slide),
@@ -382,7 +410,7 @@ struct ReaderSettingsPanel: View {
 
     @ViewBuilder
     private var autoPageTurnSection: some View {
-        Section {
+        ReadrAppearanceSection {
             Toggle("Auto Page Turn", isOn: $store.autoPageTurn)
                 .accessibilityLabel("Auto page turn")
                 .accessibilityIdentifier("autoPageTurnToggle")
@@ -417,7 +445,7 @@ struct ReaderSettingsPanel: View {
     /// (`vreader-panels.jsx` `SliderRow`) replaces the native `Slider`.
     @ViewBuilder
     private var fontSizeSection: some View {
-        Section {
+        ReadrAppearanceSection {
             SettingsSliderRow(
                 value: Binding(
                     get: { store.typography.fontSize },
@@ -444,7 +472,7 @@ struct ReaderSettingsPanel: View {
     /// the closest stable SF Symbols (dense block vs three spaced lines).
     @ViewBuilder
     private var lineSpacingSection: some View {
-        Section {
+        ReadrAppearanceSection {
             SettingsSliderRow(
                 value: Binding(
                     get: { store.typography.lineSpacing },
@@ -473,7 +501,7 @@ struct ReaderSettingsPanel: View {
     /// Monospace), not the design's 2-option reduction (plan §2).
     @ViewBuilder
     private var fontFamilySection: some View {
-        Section {
+        ReadrAppearanceSection {
             TypefacePillToggle(
                 selection: $store.typography.fontFamily,
                 accessibilityLabel: "Font family",
@@ -490,7 +518,7 @@ struct ReaderSettingsPanel: View {
 
     @ViewBuilder
     private var cjkSection: some View {
-        Section {
+        ReadrAppearanceSection {
             Toggle("CJK Character Spacing", isOn: $store.typography.cjkSpacing)
                 .accessibilityLabel("CJK character spacing")
         } footer: {
@@ -542,7 +570,7 @@ struct ReaderSettingsPanel: View {
 
     @ViewBuilder
     private var chineseConversionSection: some View {
-        Section {
+        ReadrAppearanceSection {
             ThemedSegmentedPicker(
                 options: [("None", ChineseConversionDirection.none),
                           ("Simp \u{2192} Trad", ChineseConversionDirection.simpToTrad),
@@ -587,7 +615,7 @@ struct ReaderSettingsPanel: View {
 
     @ViewBuilder
     private var perBookSection: some View {
-        Section {
+        ReadrAppearanceSection {
             Toggle("Custom settings for this book", isOn: $isPerBookEnabled)
                 .accessibilityLabel("Custom settings for this book")
                 .onChange(of: isPerBookEnabled) { _, newValue in
@@ -639,7 +667,7 @@ struct ReaderSettingsPanel: View {
 
     @ViewBuilder
     private var previewSection: some View {
-        Section {
+        ReadrAppearanceSection {
             Text(previewText)
                 .font(previewFont)
                 .tracking(store.cjkLetterSpacing)

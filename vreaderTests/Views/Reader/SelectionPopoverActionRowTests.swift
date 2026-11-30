@@ -1,20 +1,6 @@
-// Purpose: Feature #60 WI-7a — pins the visible-action contract for
-// the new `SelectionPopoverView` against the committed design bundle.
-//
-// The popover's bottom toolbar in `vreader-reader.jsx:475-491` lays
-// out four actions in a fixed order: Note / Translate / Ask AI /
-// Read. "Ask AI" carries the `primary: true` flag — it's the only
-// accent slot in the toolbar.
-//
-// `SelectionPopoverActionRow` is a UI-presentation enum that
-// declaratively lists those four slots. It maps each to:
-// - the corresponding `SelectionPopoverAction` dispatch case (WI-3),
-// - a localized label string,
-// - a SF Symbol name,
-// - an `isAccent: Bool` predicate.
-//
-// A regression that reorders, drops, or adds a slot — or that flips
-// the accent target — fails here before any SwiftUI render runs.
+// Readr annotation action availability: original Note/Translate/Ask/Read
+// remain reachable, direct Copy and overflow Define are added. Pin the exact
+// primary/overflow partition, dispatch cases, identifiers and accent target.
 
 import Testing
 @testable import vreader
@@ -24,14 +10,14 @@ struct SelectionPopoverActionRowTests {
 
     // MARK: - Cardinality + order
 
-    @Test("Action row has exactly 4 entries")
+    @Test("Readr action surface has exactly 6 entries")
     func actionRowCount() {
-        #expect(SelectionPopoverActionRow.allCases.count == 4)
+        #expect(SelectionPopoverActionRow.allCases.count == 6)
     }
 
-    @Test("Action row order matches design bundle (Note / Translate / Ask AI / Read)")
+    @Test("Readr primary actions precede preserved overflow actions")
     func actionRowOrder() {
-        #expect(SelectionPopoverActionRow.allCases == [.note, .translate, .askAI, .read])
+        #expect(SelectionPopoverActionRow.allCases == [.note, .askAI, .read, .copy, .translate, .define])
     }
 
     // MARK: - Mapping to dispatch action (WI-3 enum)
@@ -42,6 +28,8 @@ struct SelectionPopoverActionRowTests {
         #expect(SelectionPopoverActionRow.translate.dispatchAction == .translate)
         #expect(SelectionPopoverActionRow.askAI.dispatchAction == .askAI)
         #expect(SelectionPopoverActionRow.read.dispatchAction == .read)
+        #expect(SelectionPopoverActionRow.copy.dispatchAction == .copy)
+        #expect(SelectionPopoverActionRow.define.dispatchAction == .define)
     }
 
     // MARK: - Accent slot (one and only one)
@@ -55,6 +43,8 @@ struct SelectionPopoverActionRowTests {
         #expect(!SelectionPopoverActionRow.note.isAccent)
         #expect(!SelectionPopoverActionRow.translate.isAccent)
         #expect(!SelectionPopoverActionRow.read.isAccent)
+        #expect(!SelectionPopoverActionRow.copy.isAccent)
+        #expect(!SelectionPopoverActionRow.define.isAccent)
         #expect(SelectionPopoverActionRow.allCases.filter(\.isAccent).count == 1)
     }
 
@@ -92,5 +82,16 @@ struct SelectionPopoverActionRowTests {
         #expect(SelectionPopoverActionRow.translate.accessibilityIdentifier == "selectionPopoverTranslate")
         #expect(SelectionPopoverActionRow.askAI.accessibilityIdentifier == "selectionPopoverAskAI")
         #expect(SelectionPopoverActionRow.read.accessibilityIdentifier == "selectionPopoverRead")
+        #expect(SelectionPopoverActionRow.copy.accessibilityIdentifier == "selectionPopoverCopy")
+        #expect(SelectionPopoverActionRow.define.accessibilityIdentifier == "selectionPopoverDefine")
+        #expect(Set(SelectionPopoverActionRow.allCases.map(\.accessibilityIdentifier)).count == 6)
     }
+    @Test("Every action is reachable exactly once through primary or overflow")
+    func allActionsReachableOnce() {
+        #expect(SelectionPopoverActionRow.primaryActions == [.note, .askAI, .read, .copy])
+        #expect(SelectionPopoverActionRow.overflowActions == [.translate, .define])
+        #expect(SelectionPopoverActionRow.primaryActions + SelectionPopoverActionRow.overflowActions
+            == SelectionPopoverActionRow.allCases)
+    }
+
 }

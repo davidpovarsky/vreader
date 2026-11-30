@@ -12,126 +12,6 @@ import SwiftUI
 
 extension ReaderContainerView {
 
-    // MARK: - TTS Integration (WI-B03)
-
-    /// Starts or stops TTS read-aloud. If currently speaking, stops.
-    /// Otherwise sources the book text and starts speaking.
-    ///
-    /// `@MainActor` (feature #57): explicit so the AZW3/MOBI branch's
-    /// WKWebView touch (`extractPlainText()`, itself `@MainActor`) has
-    /// a stated, checkable isolation contract rather than relying on
-    /// SwiftUI `View` inference. Both call sites — the More-menu
-    /// "Read aloud" row and the DEBUG `.debugBridgeTTSCommand`
-    /// observer — are already main-actor contexts.
-    @MainActor
-    func startTTS() {
-        ensureAIReady()
-        let ai = resolvedAICoordinator
-        if ttsService.state != .idle {
-            ttsService.stop()
-            return
-        }
-
-        // Use already-loaded text content if available (any format).
-        if let text = ai.loadedTextContent, !text.isEmpty {
-            speakLoadedText(ai: ai)
-            return
-        }
-
-        switch TTSTextSource.source(for: resolvedBookFormat) {
-        case .foliateExtraction:
-            // Feature #57: AZW3/MOBI text comes from the Foliate
-            // WKWebView, not loadBookTextContent (which has no azw3
-            // case and returns nil).
-            startAZW3TTS(ai: ai)
-        case .fileLoad:
-            // TXT/MD/PDF/EPUB: unchanged file-path load.
-            Task {
-                await ai.loadBookTextContent(
-                    fileURL: resolvedFileURL,
-                    format: book.format.lowercased()
-                )
-                if let text = ai.loadedTextContent, !text.isEmpty {
-                    speakLoadedText(ai: ai)
-                }
-            }
-        }
-    }
-
-    /// Feature #57: speak `ai.loadedTextContent` from the current
-    /// position. Extracted so every text-ready path (cached, file-load,
-    /// AZW3 extraction) starts speech through one helper. `@MainActor`
-    /// inherited — called only from the `@MainActor` `startTTS()` /
-    /// `startAZW3TTS`.
-    @MainActor
-    private func speakLoadedText(ai: ReaderAICoordinator) {
-        guard let text = ai.loadedTextContent, !text.isEmpty else { return }
-        let offset = ai.currentLocator?.charOffsetUTF16 ?? 0
-        withAnimation(.easeInOut(duration: 0.2)) {
-            ttsService.startSpeaking(text: text, fromOffset: offset)
-        }
-    }
-
-    /// Feature #57 (round-2 Finding 1): AZW3/MOBI TTS start with an
-    /// explicit in-flight extraction gate. The whole-book
-    /// `extractPlainText()` section walk takes noticeable time; a rapid
-    /// second speaker tap before it finishes must NOT spawn a duplicate
-    /// walk or a duplicate `startSpeaking`. The host holds the
-    /// extraction `Task` in `@State azw3ExtractionTask`; a re-tap during
-    /// the walk is a no-op. `@MainActor` inherited (called only from
-    /// the `@MainActor` `startTTS()`).
-    ///
-    /// Three-layer idempotency: (1) re-tap while playing →
-    /// `startTTS()`'s `ttsService.state != .idle` early-return;
-    /// (2) re-tap during the first walk → the `azw3ExtractionTask`
-    /// in-flight gate here; (3) re-tap after a completed extraction →
-    /// the cached-`loadedTextContent` fast path in `startTTS()`.
-    @MainActor
-    private func startAZW3TTS(ai: ReaderAICoordinator) {
-        let inFlight = azw3ExtractionTask != nil
-        guard TTSTextSource.shouldStartExtraction(
-            extractionInFlight: inFlight,
-            cachedText: ai.loadedTextContent
-        ) else {
-            // Either a walk is already running (a rapid re-tap — the
-            // running task will start speech) or usable text is already
-            // cached. The cached case is handled by startTTS()'s
-            // fast path before reaching here; this guard is the
-            // in-flight no-op.
-            return
-        }
-
-        // `extractPlainText()` carries its own 12 s timeout (WI-1
-        // audit), so this Task always completes and the gate always
-        // clears — no separate timeout wrapper is needed here.
-        let task = Task { @MainActor () -> String? in
-            await foliateCoordinatorBox.coordinator?.extractPlainText()
-        }
-        azw3ExtractionTask = task
-
-        Task { @MainActor in
-            let text = await task.value
-            // Reader dismissed while the walk ran → `.onDisappear`
-            // cancelled `task`; suppress late speech and skip clearing
-            // the gate (which `.onDisappear` already nil'd).
-            guard !task.isCancelled else { return }
-            azw3ExtractionTask = nil
-            // Re-check state after the await: the user may have stopped
-            // TTS (debug-stop), or another path may have set
-            // loadedTextContent, while the walk ran.
-            guard ttsService.state == .idle else { return }
-            guard ai.loadedTextContent == nil else { return }
-            guard let text, !text.isEmpty else { return }
-            ai.loadedTextContent = text
-            // Feature #86 WI-1 (Gate-4 MED): this AZW3/Foliate TTS path also
-            // populates loadedTextContent — funnel it through the chat-context
-            // writer too, else "start TTS first, then open Chat" leaves bookContext
-            // on the stale fallback until a later locator/TOC event.
-            ai.refreshChatContext()
-            speakLoadedText(ai: ai)
-        }
-    }
-
     // MARK: - Deferred Setup (bug #64)
 
     /// Lazily sets up AI coordinator and loads book text for AI context.
@@ -151,8 +31,7 @@ extension ReaderContainerView {
             return
         }
         // Feature #177 WI-4: opening AI must never reopen PDF/EPUB to rebuild
-        // location context. Their live providers are authoritative. TTS still
-        // loads whole text explicitly from `startTTS()` after this setup call.
+        // location context. Their live providers are authoritative for AI and narration.
         guard format == "txt" || format == "md" else {
             ai.refreshChatContext()
             return
@@ -421,7 +300,8 @@ extension ReaderContainerView {
                 perBookBaseURL: Self.perBookSettingsBaseURL,
                 formatCapabilities: BookFormat(rawValue: book.format.lowercased())?.capabilities,
                 bookFormat: BookFormat(rawValue: book.format.lowercased()),
-                nativePagingAvailable: resolvedBookFormat == .txt ? nativeTextPagingAvailable : nil
+                nativePagingAvailable: resolvedBookFormat == .txt ? nativeTextPagingAvailable : nil,
+                narrationService: ttsService
             ),
             searchPanel: AnyView(searchSheet),
             contentsPanel: { AnyView(annotationsSheet(for: $0)) },

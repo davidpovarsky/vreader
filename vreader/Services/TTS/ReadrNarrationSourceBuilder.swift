@@ -55,11 +55,17 @@ enum ReadrNarrationSourceBuilder {
                           bookKey: String, title: String) -> ReadrNarrationSourcePlan {
         let isNative = format == .txt || format == .md
         let end = selection.startUTF16.addingReportingOverflow(selection.selectedText.utf16.count)
-        let knownOrigin = isNative && selection.startUTF16 >= 0 && selection.startUTF16 != NSNotFound
-            && !end.overflow && end.partialValue == selection.endUTF16
+        var origin: Int?
+        if isNative, let captured = selection.documentStartUTF16,
+           captured >= 0, captured != NSNotFound,
+           !captured.addingReportingOverflow(selection.selectedText.utf16.count).overflow,
+           selection.startUTF16 >= 0, selection.startUTF16 != NSNotFound,
+           !end.overflow, end.partialValue == selection.endUTF16 {
+            origin = captured
+        }
         return ReadrNarrationSourcePlan(text: selection.selectedText, fromOffset: 0,
             context: .init(bookKey: bookKey, title: title,
-                documentOffsetUTF16: knownOrigin ? selection.startUTF16 : nil, isSelection: true))
+                documentOffsetUTF16: origin, isSelection: true))
     }
 
     static func resourceSource(_ chunks: [AIDocumentChunk], current: Locator, title: String,
@@ -99,7 +105,7 @@ enum ReadrNarrationSourceBuilder {
         }
         return .init(text: pieces.joined(separator: "\n\n"), fromOffset: start, context: .init(
             bookKey: current.bookFingerprint.canonicalKey, title: title, chapters: chapters,
-            navigationSpans: spans, positionNotice: notice))
+            navigationSpans: spans, positionNotice: notice, initialLocator: current))
     }
 
     private static func nativeText(_ text: String, locator: Locator, bounds: ChapterBounds?,
@@ -160,7 +166,8 @@ enum ReadrNarrationSourceBuilder {
         }
         let chapters = pdfChapters(spans: spans, toc: toc, fingerprint: provider.bookFingerprint, length: length)
         return .init(text: pieces.joined(separator: "\n\n"), fromOffset: 0, context: .init(bookKey: provider.bookFingerprint.canonicalKey,
-            title: title, chapters: chapters, navigationSpans: spans))
+            title: title, chapters: chapters, navigationSpans: spans,
+            initialLocator: .init(bookFingerprint: provider.bookFingerprint, page: current)))
     }
 
     private static func pdfChapters(spans: [ReadrNarrationNavigationSpan], toc: [TOCEntry],

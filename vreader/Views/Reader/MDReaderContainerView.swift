@@ -245,6 +245,7 @@ struct MDReaderContainerView: View {
             attachAIDocumentProviderIfAvailable()
         }
         .onDisappear {
+            ttsHighlightCoordinator?.clearHighlight()
             aiDocumentRegistration?.teardown()
             aiDocumentRegistration = nil
             let bgTaskID = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
@@ -345,25 +346,26 @@ struct MDReaderContainerView: View {
         // Bug #132: wire TTS sentence highlight + auto-scroll. The
         // coordinator is instantiated in onAppear but its updateHighlight
         // entry point was never invoked — the observation was missing.
-        .onChange(of: ttsService?.currentOffsetUTF16) { _, newOffset in
-            guard let newOffset, let coordinator = ttsHighlightCoordinator else { return }
-            if let text = viewModel.renderedText {
-                coordinator.ensureConfigured(text: text)
-            }
-            coordinator.updateHighlight(offset: newOffset)
-        }
-        .onChange(of: ttsService?.state) { _, newState in
-            // Clear highlight when TTS stops; updateHighlight handles
-            // the .speaking and .paused transitions.
-            if newState == .idle {
-                ttsHighlightCoordinator?.clearHighlight()
-            }
-        }
+        .onChange(of: ttsService?.documentCursorUTF16) { _, _ in updateNarrationHighlight() }
+        .onChange(of: ttsService?.currentGeneration) { _, _ in updateNarrationHighlight() }
+        .onChange(of: ttsService?.state) { _, _ in updateNarrationHighlight() }
         .readerNotificationHandlers(
             deps: makeNotificationDeps(),
             uiState: uiState,
             highlightCoordinator: highlightCoordinator ?? makeNoOpCoordinator()
         )
+    }
+
+    private func updateNarrationHighlight() {
+        guard let service = ttsService, service.state == .speaking,
+              service.sourceContext.bookKey == viewModel.bookFingerprintKey,
+              let offset = service.documentCursorUTF16, let text = viewModel.renderedText,
+              let coordinator = ttsHighlightCoordinator else {
+            ttsHighlightCoordinator?.clearHighlight()
+            return
+        }
+        coordinator.ensureConfigured(text: text, sourceOffset: 0)
+        coordinator.updateHighlight(offset: offset)
     }
 
     // MARK: - Notification Dependencies
@@ -462,7 +464,8 @@ struct MDReaderContainerView: View {
                     highlightLookup: uiState.persistedHighlightLookup,
                     temporaryHighlight: uiState.highlightRange,
                     highlightNonce: uiState.highlightNonce,
-                    onTemporaryHighlightCleared: { [weak uiState] in uiState?.highlightRange = nil }
+                    onTemporaryHighlightCleared: { [weak uiState] in uiState?.highlightRange = nil },
+                    sourceDocumentOffsetUTF16: 0
                 )
 
                 if navigator.totalPages > 0 && !isChromeVisible {
@@ -616,10 +619,11 @@ struct MDReaderContainerView: View {
                 // MD scroll mode collapses to chrome-toggle; MD paged mode
                 // (when wired) produces `.readerNextPage` /
                 // `.readerPreviousPage`.
-                layout: settingsStore?.epubLayout
+                layout: settingsStore?.epubLayout,
+                sourceDocumentOffsetUTF16: 0
             )
         }
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
         .accessibilityIdentifier("mdReaderContent")
     }
 

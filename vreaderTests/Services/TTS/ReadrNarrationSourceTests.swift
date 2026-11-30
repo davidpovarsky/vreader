@@ -103,7 +103,8 @@ struct ReadrNarrationSourceTests {
     }
 
     @Test func selectedTextRequiresKnownNativeRangeAndPreservesWhitespace() {
-        let info = TextSelectionInfo(selectedText: "  שָׁלוֹם 🌍  ", startUTF16: 70, endUTF16: 84)
+        let info = TextSelectionInfo(selectedText: "  שָׁלוֹם 🌍  ", startUTF16: 70, endUTF16: 84,
+            documentStartUTF16: 70)
         let known = ReadrNarrationSourceBuilder.selection(info, format: .txt, bookKey: "book", title: "Book")
         #expect(known.text == info.selectedText)
         #expect(known.context.documentOffsetUTF16 == 70)

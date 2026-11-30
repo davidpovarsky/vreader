@@ -27,7 +27,7 @@ struct ReadrAnnotationReaderAction: Equatable, Sendable {
             offsets = (NSNotFound, NSNotFound)
         }
         selection = TextSelectionInfo(selectedText: content.highlightedText,
-            startUTF16: offsets.0, endUTF16: offsets.1)
+            startUTF16: offsets.0, endUTF16: offsets.1).capturingDocumentOrigin(baseOffsetUTF16: 0)
     }
 
     /// Called only from the real popover/sheet dismissal completion.

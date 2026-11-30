@@ -10,10 +10,19 @@ import PDFKit
 final class ReadrPDFViewConnection {
     @ObservationIgnored private weak var attachedView: PDFView?
     @ObservationIgnored private weak var attachedDocument: PDFDocument?
-    private var revision: UInt64 = 0
+    private(set) var generation: UInt64 = 0
+    private(set) var documentIdentity: UUID?
+    private var capabilitySnapshot = ReadrPDFCapabilities.unavailable
+
+    var capabilities: ReadrPDFCapabilities {
+        _ = generation
+        guard let view = attachedView, let document = view.document,
+              document === attachedDocument else { return .unavailable }
+        return capabilitySnapshot
+    }
 
     var pdfView: PDFView? {
-        _ = revision
+        _ = generation
         guard let view = attachedView,
               let document = view.document,
               document === attachedDocument,
@@ -22,18 +31,26 @@ final class ReadrPDFViewConnection {
     }
 
     func connect(_ view: PDFView) {
-        guard let document = view.document, !document.isLocked else {
+        guard let document = view.document else {
             if attachedView != nil || attachedDocument != nil {
                 attachedView = nil
                 attachedDocument = nil
-                revision &+= 1
+                documentIdentity = nil
+                capabilitySnapshot = .unavailable
+                generation &+= 1
             }
             return
         }
-        guard attachedView !== view || attachedDocument !== document else { return }
+        let capabilities = ReadrPDFCapabilities(isAvailable: true, isLocked: document.isLocked,
+            allowsCopying: document.allowsCopying,
+            allowsContentAccessibility: document.allowsContentAccessibility,
+            allowsCommenting: document.allowsCommenting)
+        guard attachedView !== view || attachedDocument !== document || capabilities != capabilitySnapshot else { return }
+        if attachedDocument !== document { documentIdentity = UUID() }
         attachedView = view
         attachedDocument = document
-        revision &+= 1
+        capabilitySnapshot = capabilities
+        generation &+= 1
     }
 
     /// A late teardown from an old bridge cannot detach a newer reader.
@@ -41,7 +58,9 @@ final class ReadrPDFViewConnection {
         guard attachedView === view else { return }
         attachedView = nil
         attachedDocument = nil
-        revision &+= 1
+        documentIdentity = nil
+        capabilitySnapshot = .unavailable
+        generation &+= 1
     }
 }
 #endif

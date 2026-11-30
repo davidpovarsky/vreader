@@ -409,6 +409,29 @@ struct TextSelectionInfo: Equatable, Sendable {
     let selectedText: String
     let startUTF16: Int
     let endUTF16: Int
+    /// Captured by a native producer in its current source generation. The
+    /// existing action range may remain chapter-local; this optional origin is
+    /// only for document-global narration follow, never a guessed zero.
+    let documentStartUTF16: Int?
+
+    init(selectedText: String, startUTF16: Int, endUTF16: Int, documentStartUTF16: Int? = nil) {
+        self.selectedText = selectedText
+        self.startUTF16 = startUTF16
+        self.endUTF16 = endUTF16
+        self.documentStartUTF16 = documentStartUTF16
+    }
+
+    func capturingDocumentOrigin(baseOffsetUTF16: Int?) -> Self {
+        var origin: Int?
+        if let base = baseOffsetUTF16, base >= 0, base != NSNotFound,
+           startUTF16 >= 0, startUTF16 != NSNotFound, endUTF16 >= startUTF16,
+           endUTF16 - startUTF16 == selectedText.utf16.count {
+            let sum = base.addingReportingOverflow(startUTF16)
+            let end = base.addingReportingOverflow(endUTF16)
+            if !sum.overflow && !end.overflow { origin = sum.partialValue }
+        }
+        return Self(selectedText: selectedText, startUTF16: startUTF16, endUTF16: endUTF16, documentStartUTF16: origin)
+    }
 }
 
 // MARK: - Highlight color resolution (Feature #60 WI-7c2)

@@ -1,0 +1,71 @@
+import Foundation
+import CryptoKit
+
+/// Transient evidence from the existing FTS source page. These offsets never
+/// enter Locator's TXT fields or change its canonical hash/schema.
+struct ReadrPDFTextTarget: Sendable, Equatable {
+    let pageIndex: Int
+    let range: UTF16Range
+    let expectedText: String
+    let pageTextSHA256: String
+
+    func validatedRange(in pageText: String) -> NSRange? {
+        let source = pageText as NSString
+        guard pageIndex >= 0, range.startUTF16 >= 0,
+              range.endUTF16 > range.startUTF16, range.endUTF16 <= source.length,
+              !expectedText.isEmpty,
+              ReadrPDFSourceDigest.sha256(pageText) == pageTextSHA256 else { return nil }
+        let result = NSRange(location: range.startUTF16, length: range.endUTF16 - range.startUTF16)
+        let literal = source.substring(with: result)
+        guard literal.utf16.elementsEqual(expectedText.utf16) else { return nil }
+        return result
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.pageIndex == rhs.pageIndex && lhs.range.startUTF16 == rhs.range.startUTF16
+            && lhs.range.endUTF16 == rhs.range.endUTF16
+            && lhs.expectedText.utf16.elementsEqual(rhs.expectedText.utf16)
+            && lhs.pageTextSHA256 == rhs.pageTextSHA256
+    }
+}
+
+/// PDF page-space values from this reader's actual native document. The
+/// ephemeral identity prevents applying an old outline to a replacement PDF.
+struct ReadrPDFDestinationTarget: Sendable, Equatable {
+    let documentIdentity: UUID
+    let pageIndex: Int
+    let point: CGPoint
+    let zoom: CGFloat
+}
+
+enum ReadrPDFSourceDigest {
+    static func sha256(_ text: String) -> String {
+        SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+enum ReadrPDFNavigationRequest {
+    private static let textKey = "readrPDFTextTarget"
+    private static let destinationKey = "readrPDFDestinationTarget"
+
+    static func userInfo(target: ReadrPDFTextTarget?, readerToken: UUID?) -> [AnyHashable: Any] {
+        var result: [AnyHashable: Any] = [:]
+        if let target { result[textKey] = target }
+        if let readerToken { result["readerToken"] = readerToken }
+        return result
+    }
+
+    static func userInfo(target: ReadrPDFDestinationTarget, readerToken: UUID?) -> [AnyHashable: Any] {
+        var result: [AnyHashable: Any] = [destinationKey: target]
+        if let readerToken { result["readerToken"] = readerToken }
+        return result
+    }
+
+    static func textTarget(from notification: Notification) -> ReadrPDFTextTarget? {
+        notification.userInfo?[textKey] as? ReadrPDFTextTarget
+    }
+
+    static func destinationTarget(from notification: Notification) -> ReadrPDFDestinationTarget? {
+        notification.userInfo?[destinationKey] as? ReadrPDFDestinationTarget
+    }
+}

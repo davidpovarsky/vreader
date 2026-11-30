@@ -21,6 +21,7 @@ struct NativeTextPagedView: UIViewRepresentable {
     var temporaryHighlight: NSRange? = nil
     var highlightNonce = 0
     var onTemporaryHighlightCleared: (() -> Void)? = nil
+    var sourceDocumentOffsetUTF16: Int? = nil
 
     func makeUIView(context: Context) -> NativePagedContainer {
         let container = NativePagedContainer()
@@ -65,7 +66,14 @@ struct NativeTextPagedView: UIViewRepresentable {
             let range = slot < indices.count ? navigator.charRange(at: indices[slot]) : nil
             let validRange = range ?? NSRange(location: 0, length: 0)
             let selection = coordinator.selections[slot]
-            selection.configure(text: fullText, pageRange: validRange, map: bilingualSegmentMap)
+            let originChanged = selection.documentBaseOffsetUTF16 != sourceDocumentOffsetUTF16
+            selection.configure(text: fullText, pageRange: validRange, map: bilingualSegmentMap,
+                documentBaseOffsetUTF16: sourceDocumentOffsetUTF16)
+            if originChanged {
+                textView.isReplacingText = true
+                textView.selectedRange = NSRange(location: 0, length: 0)
+                textView.isReplacingText = false
+            }
             textView.delegate = selection
             let pageText: NSAttributedString
             if let range, NSMaxRange(range) <= (fullText as NSString).length {

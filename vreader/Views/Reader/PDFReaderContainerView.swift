@@ -32,6 +32,7 @@ struct PDFReaderContainerView: View {
     let fileURL: URL
     let viewModel: PDFReaderViewModel
     var readerToken: UUID? = nil
+    var onPDFConnectionChange: ((ReadrPDFViewConnection?) -> Void)? = nil
     var modelContainer: ModelContainer?
     var ttsService: TTSService?
     /// Bug #198: settings store threaded so the PDFView gutter background can
@@ -145,10 +146,12 @@ struct PDFReaderContainerView: View {
 
     private var lifecycleContent: some View {
         pdfContent
+        .onAppear { onPDFConnectionChange?(pdfViewConnection) }
         .task {
             viewModel.beginLoading()
         }
         .onDisappear {
+            onPDFConnectionChange?(nil)
             invalidatePDFSelectionMenu()
             let bgTaskID = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
             Task {

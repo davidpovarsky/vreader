@@ -34,6 +34,13 @@ struct TTSControlBar: View {
                         .lineLimit(1)
                         .accessibilityHidden(true)
                 }
+                if let notice = ttsService.sourceContext.positionNotice {
+                    Text(notice)
+                        .readrSans(11, relativeTo: .caption)
+                        .foregroundStyle(palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ttsPositionNotice")
+                }
                 if ttsService.isPreparingSpeech {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small).tint(palette.muted)

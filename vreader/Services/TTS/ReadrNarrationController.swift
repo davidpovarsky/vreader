@@ -65,9 +65,10 @@ final class ReadrNarrationController {
         clearSleep()
         navigationKey = nil
         cachedNavigationLocator = nil
-        if cursor?.text != text || cursor?.context != context {
-            cursor = ReadrNarrationCursor(text: text, context: context)
-        }
+        // A new play request owns its literal source. Canonically equivalent
+        // Swift strings may have different UTF16 ranges. Rate/voice/skip
+        // restarts reuse the retained cursor and do not call configure.
+        cursor = ReadrNarrationCursor(text: text, context: context)
     }
 
     func storeRate(_ rate: Float) { preferences?.set(rate, forKey: Self.rateKey) }

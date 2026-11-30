@@ -43,7 +43,7 @@ extension PDFReaderContainerView {
                     viewConnection: pdfViewConnection,
                     onSelectionSettled: handlePDFSelectionSettled
                 )
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
                 .accessibilityIdentifier("pdfReaderContent")
             }
             .accessibilityIdentifier("pdfReaderContainer")

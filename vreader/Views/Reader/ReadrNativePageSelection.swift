@@ -12,21 +12,25 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
     private var fullText = ""
     private var pageRange = NSRange(location: 0, length: 0)
     private var map = BilingualDisplaySegmentMap.identity(sourceLength: 0)
+    private(set) var documentBaseOffsetUTF16: Int?
 
     init(notificationCenter: NotificationCenter = .default) {
         self.notificationCenter = notificationCenter
         super.init()
     }
 
-    func configure(text: String, pageRange: NSRange, map: BilingualDisplaySegmentMap) {
+    func configure(text: String, pageRange: NSRange, map: BilingualDisplaySegmentMap,
+                   documentBaseOffsetUTF16: Int? = nil) {
         // A resize may replace the glyph slice, but must not dismiss another
         // column's newer selection. The token-scoped dismiss handles that.
-        if self.pageRange != pageRange || fullText != text || self.map != map {
+        if self.pageRange != pageRange || fullText != text || self.map != map
+            || self.documentBaseOffsetUTF16 != documentBaseOffsetUTF16 {
             invalidate(deferPresentationDismissal: true)
         }
         self.fullText = text
         self.pageRange = pageRange
         self.map = map
+        self.documentBaseOffsetUTF16 = documentBaseOffsetUTF16
     }
 
     func invalidate(deferPresentationDismissal: Bool = false) {
@@ -74,7 +78,8 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
               range.location <= pageRange.length,
               range.length <= pageRange.length - range.location else { return nil }
         let wholeRange = NSRange(location: pageRange.location + range.location, length: range.length)
-        return TXTBridgeShared.selectionInfo(text: fullText, range: wholeRange, bilingualSegmentMap: map)
+        return TXTBridgeShared.selectionInfo(text: fullText, range: wholeRange, bilingualSegmentMap: map,
+            documentBaseOffsetUTF16: documentBaseOffsetUTF16)
     }
 
     private func post(range: NSRange) {

@@ -23,6 +23,7 @@ struct ReadrNarrationSourceContext: Equatable, Sendable {
     var isSelection = false
     var navigationSpans: [ReadrNarrationNavigationSpan] = []
     var positionNotice: String? = nil
+    var initialLocator: Locator? = nil
 
     static let unlocated = ReadrNarrationSourceContext()
 }

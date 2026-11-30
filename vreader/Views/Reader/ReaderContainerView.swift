@@ -184,7 +184,10 @@ struct ReaderContainerView: View {
     @State var tocDidLoad = false
     @State var nativeTextPagingAvailable = false
     /// TTS service for read-aloud feature (WI-B03).
-    @State var ttsService = TTSService()
+    @State var ttsService = TTSService(preferences: .standard, enableRemoteControls: true)
+    @State var narrationStart = ReadrNarrationStartCoordinator()
+    @State var foliateNarrationText: String?
+    @State var lastNarrationNavigation: Locator?
     /// Current reading position for TOC scroll-to-current.
     @State var currentLocator: Locator?
 
@@ -244,23 +247,10 @@ struct ReaderContainerView: View {
     /// The TTS path (`startTTS()`) calls the Coordinator's
     /// `extractPlainText()` through this box once the book has rendered.
     /// Holds the Coordinator `weak`, so this `@State` does not leak the
-    /// reader. `internal` (not `private`) because `startAZW3TTS` lives
-    /// in the `+Sheets.swift` extension — same reason as the sibling
+    /// reader. `internal` (not `private`) because narration lives
+    /// in the `+Narration.swift` extension — same reason as the sibling
     /// `showSettings` / `showShareSheet` flags.
     @State var foliateCoordinatorBox = FoliateCoordinatorBox()
-
-    /// Feature #57 (round-2 Finding 1): the in-flight AZW3/MOBI
-    /// extraction gate. The whole-book `extractPlainText()` section
-    /// walk takes noticeable time; a rapid second speaker tap before
-    /// it completes must not spawn a duplicate walk. `startAZW3TTS`
-    /// stores its extraction `Task` here while it runs and clears it
-    /// on completion; a re-tap with this non-nil is a no-op.
-    /// `Task<String?, Never>` — `extractPlainText()` is non-throwing
-    /// (its own 12 s timeout maps a hang to nil), so the gate always
-    /// clears. `@State`-owned per-reader handle, never a global.
-    /// `internal` for the `+Sheets.swift` extension (same reason as
-    /// `foliateCoordinatorBox` above).
-    @State var azw3ExtractionTask: Task<String?, Never>?
 
     #if DEBUG
     /// DebugBridge probe (feature #44). Registers on appear, unregisters on
@@ -315,20 +305,8 @@ struct ReaderContainerView: View {
                 .transition(.opacity)
                 .allowsHitTesting(true)
             }
-
-            // TTS control bar at the bottom (WI-B03)
-            if ttsService.state != .idle {
-                VStack {
-                    Spacer()
-                    TTSControlBar(
-                        ttsService: ttsService,
-                        settingsStore: settingsStore
-                    )
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-
         }
+        .modifier(narrationPresentation)
         .onReceive(NotificationCenter.default.publisher(for: .readerContentTapped)) { _ in
             // A content tap toggles the chrome. If the More popover is
             // open, the tap should dismiss it rather than (also)
@@ -478,7 +456,7 @@ struct ReaderContainerView: View {
             setInitialTab: { aiInitialTab = $0 },
             setShowAIPanel: { showAIPanel = $0 },
             setShowAIReadiness: { showAIReadiness = $0 },
-            speakSelection: { ttsService.startSpeaking(text: $0, fromOffset: 0) }
+            speakSelection: { speakNarrationSelection($0) }
         ))
         .sheet(isPresented: $showDictionary) {
             DictionarySheet(word: dictionaryWord)
@@ -865,22 +843,18 @@ struct ReaderContainerView: View {
         // deferred-TOC call is dropped — `ensureTOCReady()` is now an
         // eager preload in the reader-load `.task` above, so the TOC is
         // ready before the Contents chrome button is reachable.
-        // Feature #57: cancel an in-flight AZW3/MOBI TTS extraction
-        // walk when the reader is dismissed, so a late completion can
-        // never call `startSpeaking` after the reader has closed. The
-        // post-await block in `startAZW3TTS` also re-checks
-        // `Task.isCancelled`, so cancellation here suppresses late
-        // speech even if the walk had already resolved.
+        // Cancel source preparation and narration when the reader closes.
+        // The source coordinator also checks generation and playback intent.
         // Bug #238 (DEBUG-only): same posture for the bridge-search
         // task — kill it so a late result tap can never post
         // `.readerNavigateToLocator` after the reader closes.
         .onAppear { readerPresentationIsMounted = true }
         .onDisappear {
             readerPresentationIsMounted = false
+            narrationStart.cancel()
+            ttsService.stop()
             cancelReadrMorePresentation()
             openSearchAfterAnnotationsDismiss = false
-            azw3ExtractionTask?.cancel()
-            azw3ExtractionTask = nil
             #if DEBUG
             debugBridgeSearchTask?.cancel()
             debugBridgeSearchTask = nil
@@ -1314,7 +1288,7 @@ private struct ReaderAskAIReadObserver: ViewModifier {
     let setInitialTab: (AIReaderTab) -> Void
     let setShowAIPanel: (Bool) -> Void
     let setShowAIReadiness: (Bool) -> Void
-    let speakSelection: (String) -> Void
+    let speakSelection: (TextSelectionInfo) -> Void
 
     func body(content: Content) -> some View {
         content
@@ -1334,7 +1308,7 @@ private struct ReaderAskAIReadObserver: ViewModifier {
                 guard let info = notification.object as? TextSelectionInfo else { return }
                 let text = info.selectedText
                 guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-                speakSelection(text)
+                speakSelection(info)
             }
     }
 }

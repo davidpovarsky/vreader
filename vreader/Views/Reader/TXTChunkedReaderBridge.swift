@@ -1153,7 +1153,8 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
                     .readerSelectionPopoverRequested,
                     from: textView,
                     range: local,
-                    chunkOffset: offset
+                    chunkOffset: offset,
+                    documentBaseOffsetUTF16: self.chunkStartOffsets.indices.contains(idx) ? 0 : nil
                 )
             }
         }
@@ -1209,7 +1210,8 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
                         .readerSelectionPopoverRequested,
                         from: textView,
                         range: range,
-                        chunkOffset: chunkOffset
+                        chunkOffset: chunkOffset,
+                        documentBaseOffsetUTF16: chunkStartOffsets.indices.contains(chunkIndex) ? 0 : nil
                     )
                 }
             }

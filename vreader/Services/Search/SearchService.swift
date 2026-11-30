@@ -27,6 +27,8 @@ struct SearchResult: Sendable, Identifiable, Equatable {
     let locator: Locator
     /// Source context description (chapter name, page number, segment).
     let sourceContext: String
+    /// Exact PDF evidence travels alongside the unchanged canonical locator.
+    var pdfTextTarget: ReadrPDFTextTarget? = nil
 }
 
 /// A page of search results with pagination metadata.

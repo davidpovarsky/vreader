@@ -54,11 +54,12 @@ extension TXTBridgeShared {
         chunkOffset: Int = 0,
         requestToken: UUID? = nil,
         bilingualSegmentMap: BilingualDisplaySegmentMap =
-            BilingualDisplaySegmentMap.identity(sourceLength: 0)
+            BilingualDisplaySegmentMap.identity(sourceLength: 0),
+        documentBaseOffsetUTF16: Int? = nil
     ) {
         guard let info = selectionInfo(
             text: textView.text ?? "", range: range, chunkOffset: chunkOffset,
-            bilingualSegmentMap: bilingualSegmentMap
+            bilingualSegmentMap: bilingualSegmentMap, documentBaseOffsetUTF16: documentBaseOffsetUTF16
         ) else { return }
         if name == .readerSelectionPopoverRequested {
             SelectionPopoverRequest.post(selection: info, requestToken: requestToken)
@@ -74,7 +75,8 @@ extension TXTBridgeShared {
     @MainActor
     static func selectionInfo(
         text: String, range: NSRange, chunkOffset: Int = 0,
-        bilingualSegmentMap: BilingualDisplaySegmentMap = .identity(sourceLength: 0)
+        bilingualSegmentMap: BilingualDisplaySegmentMap = .identity(sourceLength: 0),
+        documentBaseOffsetUTF16: Int? = nil
     ) -> TextSelectionInfo? {
         guard range.location != NSNotFound,
               range.location >= 0,
@@ -90,6 +92,7 @@ extension TXTBridgeShared {
             return TextSelectionInfo(selectedText: nsText.substring(with: range),
                 startUTF16: chunkOffset + range.location,
                 endUTF16: chunkOffset + NSMaxRange(range))
+                .capturingDocumentOrigin(baseOffsetUTF16: documentBaseOffsetUTF16)
         }
         // Bilingual on — map display range back to source range, then
         // rebuild the text from that FINAL source span. Codex rounds 2+3
@@ -110,6 +113,7 @@ extension TXTBridgeShared {
         return TextSelectionInfo(selectedText: sourceText,
             startUTF16: chunkOffset + sourceRange.location,
             endUTF16: chunkOffset + NSMaxRange(sourceRange))
+            .capturingDocumentOrigin(baseOffsetUTF16: documentBaseOffsetUTF16)
     }
 
     /// Maps a display-domain selection to its source-domain span.

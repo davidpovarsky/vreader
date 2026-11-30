@@ -33,7 +33,8 @@ final class ReadrNarrationStartCoordinator {
                 self.task = nil
                 guard !Task.isCancelled, !(error is CancellationError), isCurrent(),
                       service?.playbackIntentRevision == intent else { return }
-                self.errorMessage = error.localizedDescription
+                self.errorMessage = (error as? ReadrNarrationSourceError)?.localizedDescription
+                    ?? ReadrNarrationSourceError.documentUnavailable.localizedDescription
             }
         }
     }

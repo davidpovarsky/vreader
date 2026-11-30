@@ -40,7 +40,7 @@ final class ReadrFacingPageInterfaceTests: XCTestCase {
         // Select actual text in the second native column and inspect the
         // shared menu's source excerpt before forcing a real re-pagination.
         second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24)).press(forDuration: 1)
-        _ = unique("selectionPopover")
+        let selectionPopover = unique("selectionPopover")
         for id in ["selectionPopoverNote", "selectionPopoverAskAI",
                    "selectionPopoverRead", "selectionPopoverCopy", "selectionPopoverMore"] {
             _ = uniqueButton(id)
@@ -58,7 +58,7 @@ final class ReadrFacingPageInterfaceTests: XCTestCase {
         let keptNarrowPassage = await readrWaitUntil { self.renderedText(narrowText).contains(anchor) }
         XCTAssertTrue(keptNarrowPassage,
                       "Real resize must retain the source passage")
-        XCTAssertTrue(app.otherElements["selectionPopover"].waitForDisappearance(timeout: 5),
+        XCTAssertTrue(selectionPopover.waitForDisappearance(timeout: 5),
                       "A selection from the replaced column cannot remain actionable")
         readrCapture(app, "txt-native-narrow-facing-fallback")
 
@@ -149,8 +149,9 @@ final class ReadrFacingPageInterfaceTests: XCTestCase {
 
     private func chooseLayout(_ name: String) async {
         await openAppearance()
+        let panel = unique("readerSettingsPanel")
         scrollToLayout(name).tap()
-        XCTAssertTrue(app.otherElements["readerSettingsPanel"].waitForDisappearance(timeout: 8))
+        XCTAssertTrue(panel.waitForDisappearance(timeout: 8))
     }
 
     private func assertColumns(_ count: Int) async throws -> XCUIElement {

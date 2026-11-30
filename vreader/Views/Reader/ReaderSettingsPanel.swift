@@ -47,6 +47,7 @@ struct ReaderSettingsPanel: View {
     /// The live TXT host reports whether its exact loaded text can paginate.
     /// A large chunked book keeps the user's preference for other books intact.
     var nativePagingAvailable: Bool? = nil
+    var narrationService: TTSService? = nil
     /// Whether per-book settings are currently enabled for this book.
     @State private var isPerBookEnabled = false
     /// Photo picker state for theme background (feature #32).
@@ -259,6 +260,11 @@ struct ReaderSettingsPanel: View {
         fontSizeSection
         lineSpacingSection
         epubLayoutSection
+        if let narrationService {
+            ReadrAppearanceSection {
+                ReadrNarrationVoicePicker(service: narrationService, theme: sheetTheme)
+            } header: { sectionHeader("Narration") }
+        }
         DisclosureGroup(isExpanded: $showsAdvancedSettings) {
             VStack(alignment: .leading, spacing: 18) {
                 advancedSectionList

@@ -56,8 +56,25 @@ final class TTSHighlightCoordinator {
     /// Called on first TTS position update to defer the O(n) tokenization
     /// from book open to TTS start (performance fix).
     func ensureConfigured(text: String, sourceOffset: Int = 0) {
-        guard sourceText != text || sourceOffsetUTF16 != sourceOffset else { return }
+        if let sourceText, sourceOffsetUTF16 == sourceOffset,
+           Self.hasIdenticalSource(sourceText, text) { return }
         configure(text: text, sourceOffset: sourceOffset)
+    }
+
+    /// Most position updates reuse the same immutable String storage, so its
+    /// buffer identity avoids scanning a long book for each spoken word. When
+    /// storage differs, compare actual code units rather than Swift's Unicode
+    /// equivalence (which can hide a different UTF16 range).
+    private static func hasIdenticalSource(_ lhs: String, _ rhs: String) -> Bool {
+        if let nested = lhs.utf8.withContiguousStorageIfAvailable({ left in
+            rhs.utf8.withContiguousStorageIfAvailable { right in
+                guard left.count == right.count else { return false }
+                if left.baseAddress == right.baseAddress { return true }
+                return left.elementsEqual(right)
+            }
+        }), let result = nested { return result }
+        if (lhs as NSString) === (rhs as NSString) { return true }
+        return lhs.utf16.elementsEqual(rhs.utf16)
     }
 
     /// Called when TTS position updates (e.g., from an observation or onChange).

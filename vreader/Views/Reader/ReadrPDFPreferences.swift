@@ -4,4 +4,5 @@
 enum ReadrPDFPreferences {
     static let thumbnailsKey = "readrPDFShowsThumbnails"
     static let progressKey = "readrPDFShowsProgress"
+    static let readingModeKey = "readrPDFReadingMode"
 }

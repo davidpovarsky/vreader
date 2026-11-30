@@ -91,6 +91,9 @@ struct TXTTextViewBridge: UIViewRepresentable {
     /// not yet been threaded), every tap collapses to `.readerContentTapped`
     /// — preserving the legacy chrome-toggle behavior.
     var layout: EPUBLayoutPreference?
+    /// Origin of the configured source string in the native document domain.
+    /// Nil means the producer cannot supply a verified document position.
+    var sourceDocumentOffsetUTF16: Int? = nil
 
     func makeUIView(context: Context) -> UITextView {
         let textView = HighlightableTextView()
@@ -146,6 +149,7 @@ struct TXTTextViewBridge: UIViewRepresentable {
         // Feature #56 WI-12b: initialize the bilingual segment map on
         // first-creation; updateUIView keeps it in sync afterwards.
         context.coordinator.bilingualSegmentMap = bilingualSegmentMap
+        context.coordinator.documentBaseOffsetUTF16 = sourceDocumentOffsetUTF16
         // Bug #239 — initialize the coordinator's layout snapshot so the
         // very first tap honors the current paged/scroll mode without
         // needing a SwiftUI update pass.
@@ -198,6 +202,7 @@ struct TXTTextViewBridge: UIViewRepresentable {
         // Feature #56 WI-12b: sync the bilingual segment map so the
         // coordinator's selection-notification helpers route through it.
         context.coordinator.bilingualSegmentMap = bilingualSegmentMap
+        context.coordinator.updateDocumentSelectionOrigin(sourceDocumentOffsetUTF16, in: textView)
         // Bug #239 — keep the coordinator's layout snapshot current so a
         // user toggling Paged ↔ Scroll mid-session immediately changes the
         // tap-routing behavior on the next tap (without rebuilding the

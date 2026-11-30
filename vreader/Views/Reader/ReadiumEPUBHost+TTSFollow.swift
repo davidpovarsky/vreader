@@ -65,7 +65,8 @@ extension ReadiumEPUBHost {
     /// trimmed, empties skipped. Idempotent — an already-built mapper is kept; only
     /// the final `@State` assignment lands on `@MainActor`.
     func buildTTSFollowMapperIfNeeded() async {
-        guard ttsService != nil else { return }
+        guard let service = ttsService, service.documentCursorUTF16 != nil,
+              service.sourceContext.bookKey == fingerprint.canonicalKey else { return }
         guard ttsFollowMapper == nil else { return }
         guard let parser = bilingualParser, !bilingualSpineHrefs.isEmpty else { return }
         let entries = await ReadiumTTSFollowMapper.buildEntries(
@@ -84,7 +85,8 @@ extension ReadiumEPUBHost {
     /// publication's reading-order hrefs resolve the OPF-relative spine href onto
     /// Readium's container-relative form (the WI-9a jump path's exact mapping).
     func handleTTSOffsetChange(_ offset: Int, spineHrefs: [String]) {
-        guard let tts = ttsService, tts.state == .speaking else { return }
+        guard let tts = ttsService, tts.state == .speaking, tts.documentCursorUTF16 != nil,
+              tts.sourceContext.bookKey == fingerprint.canonicalKey else { return }
         guard let mapper = ttsFollowMapper, !mapper.isEmpty else { return }
         guard let target = mapper.locate(offset: offset) else { return }
         guard ReadiumTTSFollowMapper.shouldFollow(
@@ -139,7 +141,7 @@ extension ReadiumEPUBHost {
                 guard ttsService?.state == .speaking else { return }
                 resetTTSFollowCursor()
                 await buildTTSFollowMapperIfNeeded()
-                if let offset = ttsService?.currentOffsetUTF16 {
+                if let offset = ttsService?.documentCursorUTF16 {
                     handleTTSOffsetChange(offset, spineHrefs: spineHrefs)
                 }
             }
@@ -152,7 +154,7 @@ extension ReadiumEPUBHost {
                 }
                 // `.paused` keeps the cursor — resume continues following.
             }
-            .onChange(of: ttsService?.currentOffsetUTF16) { _, newOffset in
+            .onChange(of: ttsService?.documentCursorUTF16) { _, newOffset in
                 if let newOffset {
                     handleTTSOffsetChange(newOffset, spineHrefs: spineHrefs)
                 }

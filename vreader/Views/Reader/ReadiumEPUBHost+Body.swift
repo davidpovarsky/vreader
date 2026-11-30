@@ -214,7 +214,7 @@ extension ReadiumEPUBHost {
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) {
             readrViewportWidth = $0
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .all : [.top, .leading, .trailing])
         // WI-9a: the jump observer resolves a (legacy, OPF-relative) vreader
         // `Locator` href against the publication's reading-order.
         .onReceive(NotificationCenter.default.publisher(for: .readerNextPage)) { _ in

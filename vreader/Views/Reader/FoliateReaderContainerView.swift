@@ -210,7 +210,7 @@ struct FoliateReaderContainerView: View {
                 UIApplication.shared.open(url)
             }
         )
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
         .accessibilityIdentifier("foliateReaderContent")
     }
 

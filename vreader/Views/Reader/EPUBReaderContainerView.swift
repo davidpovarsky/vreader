@@ -46,6 +46,8 @@ struct EPUBReaderContainerView: View {
     @State var contentURL: URL?
     @State var webViewError: String?
     @State private var openTask: Task<Void, Never>?
+    @State var narrationDocumentProvider: ReadrLegacyEPUBDocumentProvider?
+    @State var narrationDocumentRegistration: AIDocumentRegistration?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     /// Mirrors ReaderContainerView's chrome toggle so the bottom overlay hides with the nav bar.
@@ -225,6 +227,7 @@ struct EPUBReaderContainerView: View {
                     // (window coordinator + evaluator handle) once, AFTER metadata
                     // + initial position are resolved. No-op in paged mode.
                     buildContinuousScrollConfig(resourceBase: base)
+                    attachNarrationDocumentProvider()
                 } catch {
                     if !Task.isCancelled {
                         webViewError = "Failed to resolve book resources."
@@ -235,6 +238,7 @@ struct EPUBReaderContainerView: View {
             await task.value
         }
         .onDisappear {
+            detachNarrationDocumentProvider()
             // Bug #252 / GH #1089: only cancel the in-flight `openTask`
             // here — the `viewModel.close()` lifecycle moved to
             // `EPUBReaderHost.onDisappear` so a transient SwiftUI
@@ -947,7 +951,7 @@ struct EPUBReaderContainerView: View {
                 }
             }
             )
-            .ignoresSafeArea(edges: .bottom)
+            .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
             .accessibilityIdentifier("epubReaderContent")
         }
     }

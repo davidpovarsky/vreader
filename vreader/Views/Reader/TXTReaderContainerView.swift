@@ -98,6 +98,9 @@ struct TXTReaderContainerView: View {
     @State var highlightRenderer: TextHighlightRenderer?
     @State var highlightCoordinator: HighlightCoordinator?
     @State var ttsHighlightCoordinator: TTSHighlightCoordinator?
+    @State var ttsChapterFollowTask: Task<Void, Never>?
+    @State var ttsChapterFollowIndex: Int?
+    @State var ttsChapterFollowRequest: UUID?
 
     // MARK: - Feature #56 WI-12: bilingual reading state
     //
@@ -234,17 +237,12 @@ struct TXTReaderContainerView: View {
         // Bug #132: wire TTS sentence highlight + auto-scroll. Coordinator
         // is instantiated in `.task` above; this observation drives its
         // entry point.
-        .onChange(of: ttsService?.currentOffsetUTF16) { _, newOffset in
-            guard let newOffset, let coordinator = ttsHighlightCoordinator else { return }
-            if let text = viewModel.textContent {
-                coordinator.ensureConfigured(text: text)
-            }
-            coordinator.updateHighlight(offset: newOffset)
-        }
-        .onChange(of: ttsService?.state) { _, newState in
-            if newState == .idle {
-                ttsHighlightCoordinator?.clearHighlight()
-            }
+        .onChange(of: ttsService?.documentCursorUTF16) { _, _ in updateNarrationHighlight() }
+        .onChange(of: ttsService?.currentGeneration) { _, _ in updateNarrationHighlight() }
+        .onChange(of: viewModel.isContinuousMode) { _, _ in updateNarrationHighlight() }
+        .onChange(of: ttsService?.state) { _, state in
+            if state == .speaking { updateNarrationHighlight() }
+            else { cancelNarrationFollow() }
         }
         .readerNotificationHandlers(
             deps: makeNotificationDeps(),
@@ -280,6 +278,7 @@ struct TXTReaderContainerView: View {
                 await rebuildAttributedStringForCurrentKey()
             }
             .onDisappear {
+                cancelNarrationFollow()
                 readingLayoutTask?.cancel()
                 readingLayoutTask = nil
                 viewModel.cancelReadingLayoutChange()
@@ -304,7 +303,9 @@ struct TXTReaderContainerView: View {
                 )
             }
             .onChange(of: viewModel.currentChapterIdx) { _, _ in
+                if !viewModel.isContinuousMode { layoutHandoff.invalidateSelection() }
                 updateChapterScrollFraction()
+                updateNarrationHighlight()
             }
             .onChange(of: scenePhase) { _, newPhase in
                 switch newPhase {
@@ -1004,10 +1005,11 @@ struct TXTReaderContainerView: View {
                 // surfaces produce `.readerNextPage` / `.readerPreviousPage`
                 // for left/right zones; scroll surfaces collapse every tap
                 // to the legacy `.readerContentTapped` chrome toggle.
-                layout: settingsStore?.epubLayout
+                layout: settingsStore?.epubLayout,
+                sourceDocumentOffsetUTF16: 0
             )
         }
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
         .accessibilityIdentifier("txtReaderContent")
     }
 
@@ -1092,10 +1094,11 @@ struct TXTReaderContainerView: View {
                 bilingualSegmentMap: bilingualSegmentMap,
                 // Bug #239 — see readerContent: gate side-tap → page-turn
                 // dispatch on the current paged/scroll layout.
-                layout: settingsStore?.epubLayout
+                layout: settingsStore?.epubLayout,
+                sourceDocumentOffsetUTF16: narrationChapterOrigin
             )
         }
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
         .accessibilityIdentifier("txtReaderChapterContent")
     }
 
@@ -1150,7 +1153,7 @@ struct TXTReaderContainerView: View {
                 layout: settingsStore?.epubLayout
             )
         }
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
         .accessibilityIdentifier("txtReaderChunkedContent")
     }
 
@@ -1202,7 +1205,7 @@ struct TXTReaderContainerView: View {
                 layout: settingsStore?.epubLayout
             )
         }
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
         .accessibilityIdentifier("txtReaderContinuousContent")
     }
 

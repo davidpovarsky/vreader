@@ -84,6 +84,20 @@ extension TXTTextViewBridge {
         /// off) is a byte-identical pass-through.
         var bilingualSegmentMap: BilingualDisplaySegmentMap =
             BilingualDisplaySegmentMap.identity(sourceLength: 0)
+        var documentBaseOffsetUTF16: Int?
+
+        /// A chapter swap can keep identical text while changing its origin.
+        /// Clear the old handles and debounce before accepting the new source.
+        func updateDocumentSelectionOrigin(_ origin: Int?, in textView: UITextView) {
+            guard documentBaseOffsetUTF16 != origin else { return }
+            selectionCardFallback.cancel()
+            let highlightView = textView as? HighlightableTextView
+            let wasReplacing = highlightView?.isReplacingText ?? false
+            highlightView?.isReplacingText = true
+            textView.selectedRange = NSRange(location: 0, length: 0)
+            highlightView?.isReplacingText = wasReplacing
+            documentBaseOffsetUTF16 = origin
+        }
 
         /// Bug #239 — current layout preference, mirrored from the bridge's
         /// `layout` parameter on every `updateUIView`. The content-tap path
@@ -426,7 +440,8 @@ extension TXTTextViewBridge {
                     .readerSelectionPopoverRequested,
                     from: textView,
                     range: range,
-                    bilingualSegmentMap: bilingualSegmentMap
+                    bilingualSegmentMap: bilingualSegmentMap,
+                    documentBaseOffsetUTF16: documentBaseOffsetUTF16
                 )
             }
             return UIMenu(children: [])
@@ -453,7 +468,8 @@ extension TXTTextViewBridge {
                     .readerSelectionPopoverRequested,
                     from: textView,
                     range: armed,
-                    bilingualSegmentMap: self.bilingualSegmentMap
+                    bilingualSegmentMap: self.bilingualSegmentMap,
+                    documentBaseOffsetUTF16: self.documentBaseOffsetUTF16
                 )
             }
         }

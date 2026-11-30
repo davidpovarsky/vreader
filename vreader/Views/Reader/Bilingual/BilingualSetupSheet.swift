@@ -134,6 +134,10 @@ struct BilingualSetupSheet: View {
                 }
             }
         )
+        // Keep the sheet identifier on one semantic container. Without an
+        // explicit group SwiftUI propagates it to the header and scroll view,
+        // making both automation and assistive navigation see duplicate roots.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(Self.accessibilityIdentifier)
         .onAppear {
             // Canonicalise the language key on appear — a stale key

@@ -177,6 +177,30 @@ struct UIKitHighlightPopoverPresenterTests {
         #expect(root.presentedViewController === host)
     }
 
+    @Test func mutationFeedbackUpdatesTheSameNativeCardAndRejectsAnotherHighlight() throws {
+        let (window, root, anchor) = makeHostedAnchor()
+        defer { window.isHidden = true }
+        let presenter = UIKitHighlightPopoverPresenter()
+        let current = content()
+        presenter.presentCard(current, theme: theme(), mode: .editing,
+            noteDraft: "Keep the draft", pressedColor: nil, in: anchor,
+            onAction: { _ in }, onDraftChange: { _ in }, onDismiss: {})
+        let host = try #require(root.presentedViewController as? UIHostingController<HighlightActionCardView>)
+        presenter.updateMutationFeedback(contentID: current.id, isMutating: true, errorMessage: nil)
+        #expect(host.rootView.isMutating)
+        presenter.updateMutationFeedback(contentID: current.id, isMutating: false,
+            errorMessage: "Could not save this draft")
+        presenter.updateCard(content: current, mode: .editing,
+            noteDraft: "Keep the draft", pressedColor: nil)
+        #expect(root.presentedViewController === host)
+        #expect(!host.rootView.isMutating)
+        #expect(host.rootView.mutationErrorMessage == "Could not save this draft")
+        presenter.updateMutationFeedback(contentID: UUID(), isMutating: true, errorMessage: "Stale failure")
+        #expect(!host.rootView.isMutating)
+        #expect(host.rootView.mutationErrorMessage == "Could not save this draft")
+        #expect(host.rootView.noteDraft == "Keep the draft")
+    }
+
     @Test func dismissCard_whilePresented_runsCompletionAfterDismissal() async {
         let (window, root, anchor) = makeHostedAnchor()
         defer { window.isHidden = true }

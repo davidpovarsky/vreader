@@ -46,6 +46,8 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
         let onAction: (HighlightPopoverAction) -> Void
         let onDraftChange: (String) -> Void
         let onDismiss: () -> Void
+        var isMutating = false
+        var mutationErrorMessage: String? = nil
     }
 
     private enum Phase { case idle, presenting, dismissing }
@@ -123,14 +125,31 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
               let host = presentedHost,
               let callbacks = liveCallbacks,
               let theme = liveTheme else { return }
+        let sameContent = presentedContentID == content.id
+        let wasMutating = sameContent && host.rootView.isMutating
+        let errorMessage = sameContent ? host.rootView.mutationErrorMessage : nil
         presentedContentID = content.id
         host.rootView = HighlightActionCardView(
             content: content, theme: theme, mode: mode, form: .card,
             noteDraft: noteDraft, pressedColor: pressedColor,
             onAction: callbacks.onAction,
             onDraftChange: callbacks.onDraftChange,
-            onDismiss: callbacks.onDismiss
+            onDismiss: callbacks.onDismiss,
+            isMutating: wasMutating, mutationErrorMessage: errorMessage
         )
+    }
+
+    func updateMutationFeedback(contentID: UUID, isMutating: Bool, errorMessage: String?) {
+        if pendingRequest?.content.id == contentID {
+            pendingRequest?.isMutating = isMutating
+            pendingRequest?.mutationErrorMessage = errorMessage
+        }
+        guard phase == .presenting, presentedContentID == contentID,
+              let host = presentedHost else { return }
+        var card = host.rootView
+        card.isMutating = isMutating
+        card.mutationErrorMessage = errorMessage
+        host.rootView = card
     }
 
     func dismissCard(completion: (@MainActor () -> Void)?) {
@@ -192,7 +211,8 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
             noteDraft: request.noteDraft, pressedColor: request.pressedColor,
             onAction: request.onAction,
             onDraftChange: request.onDraftChange,
-            onDismiss: request.onDismiss
+            onDismiss: request.onDismiss,
+            isMutating: request.isMutating, mutationErrorMessage: request.mutationErrorMessage
         )
         let host = UIHostingController(rootView: card)
         host.modalPresentationStyle = .popover

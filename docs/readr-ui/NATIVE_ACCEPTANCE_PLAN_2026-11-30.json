@@ -1,6 +1,6 @@
 {
   "status": "PLAN ONLY — candidate native execution and official counts pending",
-  "preparedAgainstSource": "Pending exact Windows source; local synthetic 9f19300f95146268cf5fa657b8f107fc954e4df8",
+  "preparedAgainstSource": "PLAN ONLY; local synthetic integration 64ca768071b126c917e03fc134a87c954e65ed39. The final exact Windows source, native adapter and product hashes are required before acceptance execution; no candidate PASS is inferred from this source plan.",
   "historicalController": {
     "path": "/Users/m1/builds/vreader-readr-interface-20261127/corrective-validation-20261129/acceptance-70f476f-verified-release.py",
     "sha256": "77fa6573d6fe47c49cc93a8da7d97b45bedd7c7a655eabed718f7edbf3593efa",
@@ -9,35 +9,123 @@
     "historicalMethods": 524
   },
   "currentUnitUnion": {
-    "suiteCount": 142,
+    "suiteCount": 159,
     "historicalAndPriorFocusedSuiteCount": 118,
     "addedChangedSourceSuites": [
+      "vreaderTests/ReadrAnnotationMutationFeedbackTests",
       "vreaderTests/ReadrBilingualSettingsScopeTests",
+      "vreaderTests/ReadrHighlightNavigationHandoffTests",
       "vreaderTests/ReadrNarrationSourceLeaseTests",
+      "vreaderTests/ReadrNoteDraftPresentationTests",
+      "vreaderTests/ReadrNoteDraftSessionTests",
       "vreaderTests/ReadrPDFAIExtractionPermissionTests",
+      "vreaderTests/ReadrPDFAnnotationNavigationTests",
       "vreaderTests/ReadrPDFAppearanceTests",
       "vreaderTests/ReadrPDFBilingualEventScopeTests",
       "vreaderTests/ReadrPDFContentsTests",
       "vreaderTests/ReadrPDFLiveSearchTests",
       "vreaderTests/ReadrPDFLiveTextProviderTests",
+      "vreaderTests/ReadrPDFNativeLinkHitTests",
       "vreaderTests/ReadrPDFNativeNavigationTests",
+      "vreaderTests/ReadrPDFNativeStateWitnessTests",
       "vreaderTests/ReadrPDFOwnershipDiagnostics",
       "vreaderTests/ReadrPDFReadingSelectionPolicyTests",
       "vreaderTests/ReadrPDFReadingSessionTests",
       "vreaderTests/ReadrPDFReadingSourceTests",
       "vreaderTests/ReadrPDFReflowAnnotationTests",
       "vreaderTests/ReadrPDFSearchMetadataTests",
+      "vreaderTests/ReadrPDFSemanticPermissionTests",
       "vreaderTests/ReadrPerBookAppearanceTests",
       "vreaderTests/ReadrReaderCapabilitiesTests",
       "vreaderTests/ReadrReaderEventScopeTests",
-      "vreaderTests/ReadrSearchRequestGenerationTests",
-      "vreaderTests/ReadrPDFSemanticPermissionTests"
+      "vreaderTests/ReadrSearchRequestGenerationTests"
     ],
     "explicitAffectedPreservationSuites": [
-      "vreaderTests/PerBookSettingsMetricsReadoutTests",
+      "vreaderTests/AIAgentSemanticLibraryIndexerTests",
       "vreaderTests/AIPagedAndResourceDocumentProviderTests",
       "vreaderTests/AIRegistryLegacyAndCancellationTests",
-      "vreaderTests/AIAgentSemanticLibraryIndexerTests"
+      "vreaderTests/BookmarkListViewModelEdgeCaseTests",
+      "vreaderTests/BookmarkListViewModelLoadingTests",
+      "vreaderTests/BookmarkListViewModelMutationTests",
+      "vreaderTests/BookmarkListViewModelToggleTests",
+      "vreaderTests/HighlightCoordinatorTests",
+      "vreaderTests/PerBookSettingsMetricsReadoutTests",
+      "vreaderTests/PersistenceBookmarkTests",
+      "vreaderTests/ReaderNotificationHandlerTests",
+      "vreaderTests/ReaderTapZoneRouterTests",
+      "vreaderTests/ReadiumNoteNormalizeTests",
+      "vreaderTests/ReadiumSelectionHighlightBuilderTests"
+    ],
+    "previousSuiteCount": 142,
+    "newUniqueSuiteCount": 17,
+    "existingPreservationSelectorRetainedOnce": [
+      "vreaderTests/PDFHighlightTapResolverTests"
+    ],
+    "newSourceSuitesSince142": [
+      "vreaderTests/ReadrAnnotationMutationFeedbackTests",
+      "vreaderTests/ReadrNoteDraftSessionTests",
+      "vreaderTests/ReadrNoteDraftPresentationTests",
+      "vreaderTests/ReadrPDFNativeStateWitnessTests",
+      "vreaderTests/ReadrPDFAnnotationNavigationTests",
+      "vreaderTests/ReadrHighlightNavigationHandoffTests",
+      "vreaderTests/ReadrPDFNativeLinkHitTests"
+    ],
+    "newPreservationSuitesSince142": [
+      "vreaderTests/BookmarkListViewModelLoadingTests",
+      "vreaderTests/BookmarkListViewModelMutationTests",
+      "vreaderTests/BookmarkListViewModelToggleTests",
+      "vreaderTests/BookmarkListViewModelEdgeCaseTests",
+      "vreaderTests/PersistenceBookmarkTests",
+      "vreaderTests/ReaderNotificationHandlerTests",
+      "vreaderTests/HighlightCoordinatorTests",
+      "vreaderTests/ReadiumSelectionHighlightBuilderTests",
+      "vreaderTests/ReadiumNoteNormalizeTests",
+      "vreaderTests/ReaderTapZoneRouterTests"
+    ],
+    "suiteNameRule": "Select declared Swift test types. BookmarkListViewModelTests.swift contains four suites; it is not a valid suite selector.",
+    "newSourceExpectations": [
+      {
+        "selector": "vreaderTests/ReadrAnnotationMutationFeedbackTests",
+        "methods": 3,
+        "parameterizedInvocations": 4,
+        "status": "Pending native"
+      },
+      {
+        "selector": "vreaderTests/ReadrNoteDraftSessionTests",
+        "methods": 6,
+        "parameterizedInvocations": 8,
+        "status": "Pending native"
+      },
+      {
+        "selector": "vreaderTests/ReadrNoteDraftPresentationTests",
+        "methods": 5,
+        "parameterizedInvocations": 8,
+        "status": "Pending native"
+      },
+      {
+        "selector": "vreaderTests/ReadrPDFNativeStateWitnessTests",
+        "methods": 3,
+        "parameterizedInvocations": 3,
+        "status": "Pending native"
+      },
+      {
+        "selector": "vreaderTests/ReadrPDFAnnotationNavigationTests",
+        "methods": 8,
+        "parameterizedInvocations": 15,
+        "status": "Pending native"
+      },
+      {
+        "selector": "vreaderTests/ReadrHighlightNavigationHandoffTests",
+        "methods": 4,
+        "parameterizedInvocations": 4,
+        "status": "Pending native"
+      },
+      {
+        "selector": "vreaderTests/ReadrPDFNativeLinkHitTests",
+        "methods": 5,
+        "parameterizedInvocations": 7,
+        "status": "Pending native"
+      }
     ]
   },
   "baselineBundles": [
@@ -66,10 +154,15 @@
         "vreaderTests/BookDetailsReadingTimeTests",
         "vreaderTests/BookDetailsRouteTests",
         "vreaderTests/BookRowViewVisualTests",
+        "vreaderTests/BookmarkListViewModelEdgeCaseTests",
+        "vreaderTests/BookmarkListViewModelLoadingTests",
+        "vreaderTests/BookmarkListViewModelMutationTests",
+        "vreaderTests/BookmarkListViewModelToggleTests",
         "vreaderTests/EPUBParserURLPrefixTests",
         "vreaderTests/Feature72CloudTTSIntegrationTests",
         "vreaderTests/HTTPSpeechSynthesizerTests",
         "vreaderTests/HighlightActionCardViewTests",
+        "vreaderTests/HighlightCoordinatorTests",
         "vreaderTests/HighlightMutationOutcomeTests",
         "vreaderTests/HighlightPopoverActionRouterTests",
         "vreaderTests/HighlightPopoverActionTests",
@@ -88,6 +181,7 @@
         "vreaderTests/PDFReaderViewModelLocatorTests",
         "vreaderTests/PerBookSettingsMetricsReadoutTests",
         "vreaderTests/PerBookSettingsTests",
+        "vreaderTests/PersistenceBookmarkTests",
         "vreaderTests/ReaderAICoordinatorChatContextTests",
         "vreaderTests/ReaderBottomChromeTests",
         "vreaderTests/ReaderChromeButtonContractTests",
@@ -95,11 +189,16 @@
         "vreaderTests/ReaderMoreMenuRowTests",
         "vreaderTests/ReaderMoreMenuTranslationSettingsTests",
         "vreaderTests/ReaderMorePopoverTTSGateTests",
+        "vreaderTests/ReaderNotificationHandlerTests",
         "vreaderTests/ReaderSettingsPanelContrastTests",
         "vreaderTests/ReaderSettingsStoreTests",
+        "vreaderTests/ReaderTapZoneRouterTests",
         "vreaderTests/ReadiumEPUBNavigationMappingTests",
         "vreaderTests/ReadiumEPUBPreferencesMappingTests",
+        "vreaderTests/ReadiumNoteNormalizeTests",
+        "vreaderTests/ReadiumSelectionHighlightBuilderTests",
         "vreaderTests/ReadrAnnotationHighlightActionTests",
+        "vreaderTests/ReadrAnnotationMutationFeedbackTests",
         "vreaderTests/ReadrAnnotationMutationIsolationTests",
         "vreaderTests/ReadrAnnotationSelectionActionTests",
         "vreaderTests/ReadrAnnotationShareIsolationTests",
@@ -109,6 +208,7 @@
         "vreaderTests/ReadrFoliateSaveStateTests",
         "vreaderTests/ReadrFoliateSelectionTests",
         "vreaderTests/ReadrHighlightDismissalGenerationTests",
+        "vreaderTests/ReadrHighlightNavigationHandoffTests",
         "vreaderTests/ReadrHighlightPresenterCallbackTests",
         "vreaderTests/ReadrLayoutCapabilityTests",
         "vreaderTests/ReadrLegacyEPUBNarrationTests",
@@ -131,7 +231,10 @@
         "vreaderTests/ReadrNativePageSelectionTests",
         "vreaderTests/ReadrNativeSheetLifecycleTests",
         "vreaderTests/ReadrNativeTextRestoreTests",
+        "vreaderTests/ReadrNoteDraftPresentationTests",
+        "vreaderTests/ReadrNoteDraftSessionTests",
         "vreaderTests/ReadrPDFAIExtractionPermissionTests",
+        "vreaderTests/ReadrPDFAnnotationNavigationTests",
         "vreaderTests/ReadrPDFAppearanceTests",
         "vreaderTests/ReadrPDFBilingualEventScopeTests",
         "vreaderTests/ReadrPDFContentsTests",
@@ -139,7 +242,9 @@
         "vreaderTests/ReadrPDFHighlightWriterTests",
         "vreaderTests/ReadrPDFLiveSearchTests",
         "vreaderTests/ReadrPDFLiveTextProviderTests",
+        "vreaderTests/ReadrPDFNativeLinkHitTests",
         "vreaderTests/ReadrPDFNativeNavigationTests",
+        "vreaderTests/ReadrPDFNativeStateWitnessTests",
         "vreaderTests/ReadrPDFNavigationContractTests",
         "vreaderTests/ReadrPDFOwnershipDiagnostics",
         "vreaderTests/ReadrPDFReadingSelectionPolicyTests",
@@ -460,7 +565,11 @@
         "READR_UI_FIXTURE_ISOLATED=1",
         "READR_HEBREW_TXT_FIXTURE_PATH=<staged exact file absolute path>"
       ],
-      "hardwareKeyboard": "Not claimed; await native public SDK availability and physical device gate"
+      "hardwareKeyboard": "No physical hardware claim. Installed public iOS XCUIAutomation header supports typeKey; the existing case now sends public left/right-arrow key input and asserts exact RTL spreads. Native runtime pending.",
+      "keyboardSourceCommits": [
+        "02fea23",
+        "06332df"
+      ]
     },
     "familyCoverage": {
       "narration": [
@@ -487,8 +596,296 @@
         "Hebrew iPad",
         "scanned iPad",
         "protected phone"
+      ],
+      "annotationLifecycle": [
+        "TXT phone",
+        "Markdown accessibility iPad"
+      ],
+      "webSelection": [
+        "Readium EPUB phone",
+        "Foliate AZW3 phone",
+        "legacy EPUB iPad"
+      ],
+      "pdfAdditional": [
+        "Contents/bookmarks iPad",
+        "native internal link phone",
+        "Hebrew chrome/rotation/resize iPad",
+        "mixed text/image phone",
+        "Reading single/facing/style/resize/reopen iPad"
       ]
-    }
+    },
+    "annotationLifecycle": [
+      {
+        "selector": "vreaderUITests/ReadrAnnotationLifecycleInterfaceTests/testTXTNativeSelectionCopyRecolorNoteCancelSaveDeleteAndReopen",
+        "family": "iphone",
+        "seed": "positionTest",
+        "contentSize": "large"
+      },
+      {
+        "selector": "vreaderUITests/ReadrAnnotationLifecycleInterfaceTests/testMarkdownNativeAnnotationLifecycleAtAccessibilityTextSize",
+        "family": "ipad",
+        "seed": "mdMultiPage",
+        "contentSize": "accessibility-extra-extra-extra-large"
+      }
+    ],
+    "webSelection": [
+      {
+        "selector": "vreaderUITests/ReadrWebSelectionInterfaceTests/testReadiumEPUBRealSelectionCopyHighlightAndNoteSurviveReopen",
+        "family": "iphone",
+        "seed": "epubFixture",
+        "rendererID": "readiumEPUBNavigator"
+      },
+      {
+        "selector": "vreaderUITests/ReadrWebSelectionInterfaceTests/testFoliateAZW3RealSelectionCopyHighlightAndNoteSurviveReopen",
+        "family": "iphone",
+        "seed": "azw3Fixture",
+        "rendererID": "foliateReaderWebView"
+      },
+      {
+        "selector": "vreaderUITests/ReadrWebSelectionInterfaceTests/testLegacyEPUBRealSelectionCopyHighlightAndNoteSurviveReopen",
+        "family": "ipad",
+        "seed": "epubFixture",
+        "rendererID": "epubReaderContainer"
+      }
+    ],
+    "webSelectionRequirements": [
+      "Use existing real bundled disk-backed book seeds; no injected annotations, selection, navigation or DebugBridge mutations",
+      "Require the actual mounted renderer ID, unique live AX source block/frame, real long press and exact shared-menu source substring",
+      "Verify Copy through native Paste without submitting Search; create one color highlight and one attached-note highlight from distinct source blocks",
+      "Verify Note cancel contributes no record; retain both exact UUIDs, source excerpts, Unicode note and saved blue color after keepExisting process reopen",
+      "No XCTSkip or fallback injection when WK source/gesture, clipboard permission or reselection is unavailable; retain the actual failure evidence"
+    ],
+    "pdfAdditional": [
+      {
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testPDFContentsOutlineAndBookmarkCRUDPersistThroughReopen",
+        "family": "ipad",
+        "fixture": "readr-text-40-pages.pdf"
+      },
+      {
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testPDFInternalLinkInPagedSideZoneUsesItsNativeDestination",
+        "family": "iphone",
+        "fixture": "readr-text-40-pages.pdf"
+      },
+      {
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testPDFHebrewChromeRotationAndWindowResizeKeepNativePageAndZoom",
+        "family": "ipad",
+        "fixture": "readr-text-40-pages.pdf",
+        "locale": "he_IL"
+      },
+      {
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testMixedPDFTextAndImagePagesKeepTheirOriginalPageAcrossModes",
+        "family": "iphone",
+        "fixture": "readr-mixed-text-image-3-pages.pdf"
+      },
+      {
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testPDFReadingSingleAndFacingPagesKeepVisiblePassageAfterStyleResizeAndReopen",
+        "family": "ipad",
+        "fixture": "readr-mixed-text-image-3-pages.pdf"
+      }
+    ],
+    "pdfAdditionalRequirements": [
+      "Existing READR_PDF_FIXTURE_PATH must identify the exact case fixture in an isolated persistent app container",
+      "ReadrPDFObservedState decodes the readonly witness from the actual mounted PDFView/PDFDocument; no injected native page, zoom or link coordinates",
+      "The mixed fixture middle page must have zero native PDFKit characters; text-page assertions cannot be substituted for image-only evidence",
+      "Saved annotation jump/edit preserves the full record and native page geometry; the direct internal-link side-zone gate must reach its actual PDFKit destination",
+      "The five methods live in extensions of ReadrPDFReadingInterfaceTests; their filenames are not suite names"
+    ],
+    "executionMatrix": [
+      {
+        "id": "facing/1",
+        "selector": "vreaderUITests/ReadrFacingPageInterfaceTests/testTabletTXTSelectionAndPlaceSurviveRealNarrowAndWideWindow",
+        "family": "ipad",
+        "status": "Pending native"
+      },
+      {
+        "id": "facing/2",
+        "selector": "vreaderUITests/ReadrFacingPageInterfaceTests/testTabletMarkdownLayoutAndRealTextSurviveScrollAndProcessReopen",
+        "family": "ipad",
+        "status": "Pending native"
+      },
+      {
+        "id": "facing/3",
+        "selector": "vreaderUITests/ReadrFacingPageInterfaceTests/testPhoneTwoPagePreferenceShowsOneRealColumn",
+        "family": "iphone",
+        "status": "Pending native"
+      },
+      {
+        "id": "pdf-lifecycle/readr-text-40-pages.pdf",
+        "selector": "vreaderUITests/ReadrPDFInterfaceTests/testPreimportedPDFThumbnailProgressAndReopenLifecycle",
+        "family": "iphone",
+        "status": "Pending native",
+        "fixture": "readr-text-40-pages.pdf"
+      },
+      {
+        "id": "pdf-lifecycle/readr-text-501-pages.pdf",
+        "selector": "vreaderUITests/ReadrPDFInterfaceTests/testPreimportedPDFThumbnailProgressAndReopenLifecycle",
+        "family": "ipad",
+        "status": "Pending native",
+        "fixture": "readr-text-501-pages.pdf"
+      },
+      {
+        "id": "pdf-lifecycle/readr-hebrew-12-pages.pdf",
+        "selector": "vreaderUITests/ReadrPDFInterfaceTests/testPreimportedPDFThumbnailProgressAndReopenLifecycle",
+        "family": "ipad",
+        "status": "Pending native",
+        "fixture": "readr-hebrew-12-pages.pdf"
+      },
+      {
+        "id": "pdf-lifecycle/readr-scanned-12-pages.pdf",
+        "selector": "vreaderUITests/ReadrPDFInterfaceTests/testPreimportedPDFThumbnailProgressAndReopenLifecycle",
+        "family": "ipad",
+        "status": "Pending native",
+        "fixture": "readr-scanned-12-pages.pdf"
+      },
+      {
+        "id": "pdf-lifecycle/readr-protected-40-pages.pdf",
+        "selector": "vreaderUITests/ReadrPDFInterfaceTests/testPreimportedPDFThumbnailProgressAndReopenLifecycle",
+        "family": "iphone",
+        "status": "Pending native",
+        "fixture": "readr-protected-40-pages.pdf"
+      },
+      {
+        "id": "narration/1",
+        "selector": "vreaderUITests/ReadrNarrationInterfaceTests/testTXTListenCardUsesRealSourceAndRetainsAllTransportControls",
+        "family": "iphone",
+        "status": "Pending native"
+      },
+      {
+        "id": "narration/2",
+        "selector": "vreaderUITests/ReadrNarrationInterfaceTests/testMarkdownListenCardFitsHebrewAccessibilityLayout",
+        "family": "ipad",
+        "status": "Pending native"
+      },
+      {
+        "id": "appearance/1",
+        "selector": "vreaderUITests/ReadrAppearancePersistenceTests/testAllFiveThemesFontFamiliesAndFontLimitsPreserveTheLoadedBook",
+        "family": "iphone",
+        "status": "Pending native"
+      },
+      {
+        "id": "appearance/2",
+        "selector": "vreaderUITests/ReadrAppearancePersistenceTests/testPerBookThemeFontAndCJKPersistWithoutChangingAnotherBook",
+        "family": "ipad",
+        "status": "Pending native"
+      },
+      {
+        "id": "pdf-reading/1",
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testTextPDFSearchSelectionAndReadingModeRetainOriginalPageThroughReopen",
+        "family": "ipad",
+        "status": "Pending native",
+        "fixture": "readr-text-40-pages.pdf"
+      },
+      {
+        "id": "pdf-reading/2",
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testImageOnlyPDFReadingViewExplainsMissingTextAndReturnsToSameOriginalPage",
+        "family": "iphone",
+        "status": "Pending native",
+        "fixture": "readr-scanned-12-pages.pdf"
+      },
+      {
+        "id": "pdf-reading/3",
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testAccessibilityOnlyPDFKeepsReadingAndListenWithoutCopySelection",
+        "family": "iphone",
+        "status": "Pending native",
+        "fixture": "readr-accessibility-only-40-pages.pdf"
+      },
+      {
+        "id": "pdf-reading/4",
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testCopyAndAccessibilityDeniedPDFRetainsOriginalNavigationAndDisablesReading",
+        "family": "ipad",
+        "status": "Pending native",
+        "fixture": "readr-no-text-extraction-40-pages.pdf"
+      },
+      {
+        "id": "provider-catalog/1",
+        "selector": "vreaderUITests/ReadrProviderLifecycleInterfaceTests/testProviderDraftFailureRetrySaveActivationAndReopen",
+        "family": "iphone",
+        "status": "Pending native"
+      },
+      {
+        "id": "provider-catalog/2",
+        "selector": "vreaderUITests/ReadrCatalogLifecycleInterfaceTests/testTransientCatalogSaveAndUnsavedCleanupUseRealPersistentPDFImport",
+        "family": "ipad",
+        "status": "Pending native"
+      },
+      {
+        "id": "hebrew-facing/source-keyboard-resize",
+        "selector": "vreaderUITests/ReadrHebrewFacingInterfaceTests/testHebrewSourceUsesRightFirstFacingPagesAndPreservesPassageOnRealResize",
+        "family": "ipad",
+        "status": "Pending native",
+        "fixture": "scripts/fixtures/readr-hebrew-facing.txt"
+      },
+      {
+        "id": "annotationLifecycle/1",
+        "selector": "vreaderUITests/ReadrAnnotationLifecycleInterfaceTests/testTXTNativeSelectionCopyRecolorNoteCancelSaveDeleteAndReopen",
+        "family": "iphone",
+        "status": "Pending native",
+        "seed": "positionTest"
+      },
+      {
+        "id": "annotationLifecycle/2",
+        "selector": "vreaderUITests/ReadrAnnotationLifecycleInterfaceTests/testMarkdownNativeAnnotationLifecycleAtAccessibilityTextSize",
+        "family": "ipad",
+        "status": "Pending native",
+        "seed": "mdMultiPage"
+      },
+      {
+        "id": "webSelection/1",
+        "selector": "vreaderUITests/ReadrWebSelectionInterfaceTests/testReadiumEPUBRealSelectionCopyHighlightAndNoteSurviveReopen",
+        "family": "iphone",
+        "status": "Pending native",
+        "seed": "epubFixture"
+      },
+      {
+        "id": "webSelection/2",
+        "selector": "vreaderUITests/ReadrWebSelectionInterfaceTests/testFoliateAZW3RealSelectionCopyHighlightAndNoteSurviveReopen",
+        "family": "iphone",
+        "status": "Pending native",
+        "seed": "azw3Fixture"
+      },
+      {
+        "id": "webSelection/3",
+        "selector": "vreaderUITests/ReadrWebSelectionInterfaceTests/testLegacyEPUBRealSelectionCopyHighlightAndNoteSurviveReopen",
+        "family": "ipad",
+        "status": "Pending native",
+        "seed": "epubFixture"
+      },
+      {
+        "id": "pdfAdditional/1",
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testPDFContentsOutlineAndBookmarkCRUDPersistThroughReopen",
+        "family": "ipad",
+        "status": "Pending native",
+        "fixture": "readr-text-40-pages.pdf"
+      },
+      {
+        "id": "pdfAdditional/2",
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testPDFInternalLinkInPagedSideZoneUsesItsNativeDestination",
+        "family": "iphone",
+        "status": "Pending native",
+        "fixture": "readr-text-40-pages.pdf"
+      },
+      {
+        "id": "pdfAdditional/3",
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testPDFHebrewChromeRotationAndWindowResizeKeepNativePageAndZoom",
+        "family": "ipad",
+        "status": "Pending native",
+        "fixture": "readr-text-40-pages.pdf"
+      },
+      {
+        "id": "pdfAdditional/4",
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testMixedPDFTextAndImagePagesKeepTheirOriginalPageAcrossModes",
+        "family": "iphone",
+        "status": "Pending native",
+        "fixture": "readr-mixed-text-image-3-pages.pdf"
+      },
+      {
+        "id": "pdfAdditional/5",
+        "selector": "vreaderUITests/ReadrPDFReadingInterfaceTests/testPDFReadingSingleAndFacingPagesKeepVisiblePassageAfterStyleResizeAndReopen",
+        "family": "ipad",
+        "status": "Pending native",
+        "fixture": "readr-mixed-text-image-3-pages.pdf"
+      }
+    ]
   },
   "pendingSourceAdditions": [],
   "acceptanceConditions": [
@@ -497,7 +894,10 @@
     "Separate official method counts from parameterized invocation counts",
     "Archive all xcresults, original screenshots, logs, fixtures and restoration receipts",
     "Use the same fixture bytes/geometry/settings for reference comparison",
-    "Physical speech/energy/background/lockscreen gate blocked until a device exists on the authorized Mac route"
+    "Physical speech/energy/background/lockscreen gate blocked until a device exists on the authorized Mac route",
+    "Every additional execution-matrix row is pending; retain official per-source xcresult and all screenshots rather than borrowing results from 6f3183f or the reference app",
+    "Real web selection must prove its mounted engine, exact selected source and actual persisted UUIDs without DebugBridge mutation or XCTSkip",
+    "Public XCTest arrow-key input is simulator automation evidence; physical keyboard/device acceptance remains separate"
   ],
   "firstDiagnosticSelectors": [
     "vreaderTests/ReadrPDFOwnershipDiagnostics",
@@ -512,5 +912,40 @@
     "marketingVersion": "3.68.0",
     "build": "1051",
     "built": false
+  },
+  "sourceContext": {
+    "localSyntheticIntegration": "64ca768071b126c917e03fc134a87c954e65ed39",
+    "latestNativeDispatchedSource": "751379b9b5721a207de825644730c63910e5cde0",
+    "latestNativeBuildJob": "job_baa09d74949a",
+    "latestNativeObservedStatus": "751379b full build-for-testing failed at test-target compilation, exit65, 17:55:53–17:57:20 UTC (87.86 seconds); no tests ran",
+    "nativeSourceReceipt": "/Users/m1/builds/vreader-readr-interface-20261127/master-wave11-751379b-20261130/source-integration/verified-source.json",
+    "finalCandidatePinRequired": true,
+    "countScope": "All counts below are source/planning inventory; official method and parameterized invocation results require the final exact xcresults.",
+    "latestNativeFailureReceipt": "/Users/m1/builds/vreader-readr-interface-20261127/master-wave11-751379b-20261130/compile-attempt-01/failure.json",
+    "compileOnlyFixtureCorrection": "8824318, integrated in root as b165afd; validated nonnil TXT zero locators; pending native",
+    "verifiedPDFFollowups": [
+      "62bfa2b061e9d38191da1ad682381995b4b65c94",
+      "20b24c4b5be9366431fcb967789c073f5048a147",
+      "55581f26f164258266ea3f162479ebfa4ea449f6",
+      "51239554ff02af17f48c8afd624501a07b2bd181",
+      "8f0e6b6b37bb7f16f432b25ef6e8158c096f4bd2",
+      "6c81c1d54b9eb29c6a8abe0316e7787a067b2728",
+      "69502b5f4d1bdb268ad00544363cc0d4a9f39545"
+    ]
+  },
+  "planningCounts": {
+    "mainUnitSuiteSelectors": 159,
+    "separateFixtureSuiteSelectors": 2,
+    "uniqueMainAndFixtureSuiteSelectors": 161,
+    "baselineBundleCategories": 19,
+    "baselineUIPlannedInvocations": 33,
+    "baselineUniqueUIMethods": 16,
+    "additionalUIPlannedInvocations": 29,
+    "additionalUniqueUIMethods": 25,
+    "combinedUIPlannedInvocations": 62,
+    "combinedUniqueUIMethods": 41,
+    "newSourceUnitMethodsOnly": 34,
+    "newSourceUnitParameterizedInvocationsOnly": 49,
+    "scope": "Plan inventory only. Does not assert execution, full-unit invocation counts, phone/tablet Cartesian coverage, or any native PASS."
   }
 }

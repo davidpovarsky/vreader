@@ -160,6 +160,8 @@ struct HighlightPopoverModifier: ViewModifier {
             .onChange(of: router.mode) { _, _ in syncLiveCard() }
             .onChange(of: router.noteDraft) { _, _ in syncLiveCard() }
             .onChange(of: router.pressedColor) { _, _ in syncLiveCard() }
+            .onChange(of: router.isMutating) { _, _ in syncLiveCard() }
+            .onChange(of: router.mutationErrorMessage) { _, _ in syncLiveCard() }
             .sheet(item: sheetBinding, onDismiss: { sheetDidDismiss() }) { presentation in
                 HighlightActionCardView(
                     content: presentation.content,
@@ -173,7 +175,9 @@ struct HighlightPopoverModifier: ViewModifier {
                         if router.presentationGeneration == presentation.id { router.updateDraft($0) }
                     },
                     onDismiss: { dismissEverything(generation: presentation.id,
-                        lookupRevision: presentation.lookupRevision) }
+                        lookupRevision: presentation.lookupRevision) },
+                    isMutating: router.isMutating,
+                    mutationErrorMessage: router.mutationErrorMessage
                 )
                 .presentationDetents(router.mode == .reading
                     ? [.height(220), .medium, .large] : [.medium, .large])
@@ -240,6 +244,8 @@ struct HighlightPopoverModifier: ViewModifier {
                 },
                 onDismiss: { dismissEverything(generation: generation, lookupRevision: lookupRevision) }
             )
+            cardPresenter.updateMutationFeedback(contentID: content.id,
+                isMutating: router.isMutating, errorMessage: router.mutationErrorMessage)
         }
     }
 
@@ -254,6 +260,8 @@ struct HighlightPopoverModifier: ViewModifier {
             content: content, mode: router.mode, noteDraft: router.noteDraft,
             pressedColor: router.pressedColor
         )
+        cardPresenter.updateMutationFeedback(contentID: content.id,
+            isMutating: router.isMutating, errorMessage: router.mutationErrorMessage)
     }
 
     // MARK: - Surface teardown (completion-aware)

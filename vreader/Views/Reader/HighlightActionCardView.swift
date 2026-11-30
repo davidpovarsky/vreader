@@ -38,6 +38,8 @@ struct HighlightActionCardView: View {
     let onAction: (HighlightPopoverAction) -> Void
     let onDraftChange: (String) -> Void
     let onDismiss: () -> Void
+    var isMutating = false
+    var mutationErrorMessage: String? = nil
 
     @State private var showsDetails = false
 
@@ -68,6 +70,29 @@ struct HighlightActionCardView: View {
     // without turning every highlight tap into the old metadata/excerpt card.
     @ViewBuilder
     private var cardContent: some View {
+        VStack(spacing: 8) {
+            interactionContent.disabled(isMutating)
+            if isMutating {
+                ProgressView()
+                    .accessibilityLabel("Updating highlight")
+                    .accessibilityIdentifier("highlightPopoverMutationProgress")
+                    .padding(.bottom, 8)
+            }
+            if let mutationErrorMessage {
+                Text(mutationErrorMessage)
+                    .readrSans(12, relativeTo: .caption)
+                    .foregroundStyle(palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
+                    .accessibilityIdentifier("highlightPopoverMutationError")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var interactionContent: some View {
         VStack(spacing: 8) {
             switch mode {
             case .reading:

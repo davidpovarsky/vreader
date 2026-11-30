@@ -2,12 +2,17 @@
 
 The requested source is Readr `acfa21a0a9dc48d9e7664e1e61295ff5a02c07ef`.
 The recovered starting candidate was `70f476f72257b79f617597d1b8ec46669c109248`.
-The latest completed native build recorded here is private Windows source
-`6f3183f071c36cd660b963c56042ffd6782a99af`; subsequent integration work is still
-under review. The final accepted source and IPA are not established yet.
+The latest successful candidate build recorded here is private Windows source
+`6f3183f071c36cd660b963c56042ffd6782a99af`; its regression gate was incomplete.
+Later native attempts through `751379b9b5721a207de825644730c63910e5cde0`
+stopped at compilation. The source corrections and additional gates below
+remain pending native verification. The final accepted source and IPA are not
+established yet.
 The Asana master is `1221011945572467` in project `1219716832130149`.
 This is an execution ledger, not an acceptance declaration. The living master
-stays open; a child closes only after its own evidence is attached.
+stays open; all 14 children remain open, and a child closes only after its own
+evidence is attached. No new private IPA, TestFlight delivery or physical-device
+acceptance is claimed.
 
 ## Source ownership and delivery
 
@@ -71,7 +76,7 @@ their own implementation audits.
 - Retain original xcresults/screenshots, package locks and IPA SHA-256. An
   unsigned IPA or untested physical device must be described as such.
 
-## Recovered evidence and current status — 30 November, 16:49 UTC
+## Recovered evidence and current status — 30 November
 
 `70f476f` built successfully but the focused UI suite passed only two of three
 cases: EPUB Contents→Search and TXT contents/search retained content; the More
@@ -96,6 +101,18 @@ proved as the cause of the earlier More failure.
 | `90e75862da9eb36b1342fb0c8a62d5ef8f17f7ea` | App source compiled; test build failed | New Swift Testing expressions invoked a mutating struct method inside `#expect`; the method results now use local Booleans with all five assertions retained. |
 | `93d6a019147fd4ad31f4de4332af694a525448ad` | Build failed before tests | New PDF password fixture option keys needed explicit `PDFDocumentWriteOption` qualification. |
 | `6f3183f071c36cd660b963c56042ffd6782a99af` | Full Debug build-for-testing passed at 15:51:23 UTC, 464.95 seconds | Verified app/unit/UI products and unfiltered xctestrun in `master-wave6-6f3183f-20261130/compile-attempt-01/verified-prebuilt-products.json`. The 80-suite native run has real failures and is not an accepted regression pass. |
+| `085becc148e6edf79acb01510fbaac888eac43c8` | Compile failed, exit 65; no tests ran | `job_b463a863f60e`; the coordinator exposes `readerToken`, not `session.readerToken`. Receipt directory: `master-wave7-085becc-20261130/compile-attempt-01`. |
+| `429d9fac9dbc6fcbc4b92dab420d3ed3fad34823` | Compile failed, exit 65; no tests ran | `job_9edfedc388e7`; ReaderContainerView exceeded the SwiftUI type-check budget. The exact observer bodies were extracted without changing their order or guards. Receipt directory: `master-wave8-429d9fa-20261130/compile-attempt-01`. |
+| `b930d4717cfa8f2fd9cb08660427c884bb24e99a` | Test target compile failed, exit 65; no tests ran | `job_f9e6ce9019c5`; the PDF permission fixture used the invalid `PDFAccessPermissions.allowsCopying` spelling. Receipt directory: `master-wave9-b930d47-20261130/compile-attempt-01`. |
+| `a826634ee7060a659b1eea4b5710bceaf399438a` | Test target compile failed, exit 65; no tests ran | `job_fd23ef62b0c4`; the test accessed optional `snapshot.currentLocator.page` without unwrapping. Local source fix `98eae77` preserves the assertion. Receipt directory: `master-wave10-a826634-20261130/compile-attempt-01`. |
+| `751379b9b5721a207de825644730c63910e5cde0` | Test target compile failed, exit 65; no tests ran | `job_baa09d74949a`, 17:55:53–17:57:20 UTC, 87.86 seconds. Two narration lease fixtures used a nonexistent partial Locator initializer. Local `8824318` uses `Locator.validated(..., charOffsetUTF16: 0)!`, preserving a nonnil exact zero. Receipt directory: `master-wave11-751379b-20261130/compile-attempt-01`. |
+
+All native paths in this ledger are relative to
+`/Users/m1/builds/vreader-readr-interface-20261127` unless stated otherwise.
+Each failed compile directory retains `build-summary.json`, `failure.json` and
+`build-for-testing.log`. The `751379b` source integration receipt is
+`master-wave11-751379b-20261130/source-integration/verified-source.json`.
+Compile-only fixture fixes are not native test passes.
 
 The current native runtime findings include a newly written Foliate assertion
 that mistakenly expected trimmed note text, although the retained native value
@@ -133,18 +150,30 @@ The 59 App hashes/byte lengths and catalog rows passed an independent local
 source review. ReadrKit evidence was collected independently on the native host;
 its receipt SHA-256 is `0af22dac054d83d9fa6afefeeb798797230142d540697375db39833b5a6bd0ac`.
 
-The native evidence owner verified twelve immutable encrypted archive objects,
-**749,283,566 bytes**, with retained local originals. The first seven have
-cross-host restore proofs. The eighth, the complete 164,704,208-byte `242f12e`
-test-evidence tar, has a new-path restore on the same Mac plus actual xcresult
-inspection; it is not represented as another cross-host restore. Its SHA-256 is
-`1e3fa4d6d13449341cda7a3850858ac1e01fd24a5990d8fba70b333cf6ab8c8b`.
-Four additional historical IPA/symbol objects (158,231,723 bytes) completed
-remote readback, new-path restore and ZIP CRC verification at 16:07:30 UTC.
-Originals remain retained. No unique source/evidence bytes were retired.
-Five recent Windows source bundles
+The native evidence owner verified **14 immutable encrypted archive objects,
+888,452,711 bytes**. The first seven have cross-host restore proofs; the
+remaining seven have encrypted remote readback, new-path restore on the same
+Mac and native-format verification. These are different evidence boundaries.
+The latest receipt is
+`native-archive-receipts-20261130/closed-6f-and-reference/verified-receipts.json`.
+Local originals remain retained: **zero unique source/evidence bytes were
+retired**, so uploaded bytes are not reclaimed-space evidence. The complete
+164,704,208-byte `242f12e` evidence tar retains SHA-256
+`1e3fa4d6d13449341cda7a3850858ac1e01fd24a5990d8fba70b333cf6ab8c8b` and its
+same-Mac restore plus actual xcresult inspection.
+
+Five earlier Windows source bundles
 (317a715, 6f802f8, 90e7586, 93d6a01, 6f3183f) total 339,475 verified bytes;
 their immutable receipts retain individual source prerequisites and hashes.
+The later Windows 085becc, 429d9fa, b930d47 and a826634 bundles also completed
+encrypted put/get and Git-bundle verification. After an earlier HTTP 403,
+`job_1e7a7f7aa11a` verified the last three at 17:47 UTC. These are same-host
+restore proofs, with originals retained; they are separate from the 14 native
+artifact objects and are not another cross-host restore or disk cleanup.
+The 792-byte `751379b` source bundle completed the same put/get and Git-bundle
+verification at 17:58:52 UTC, with SHA-256
+`2a159e240f254c9e65edf4e30d18d2ec408d0a352674b19e42ede404de96124f`.
+Its original is retained; this also proves same-host restoration only.
 
 No physical iPhone or iPad was connected: all 41 enumerated device UUIDs matched
 simulator inventory. Physical Hebrew audio, energy/thermal/long-duration playback
@@ -153,7 +182,17 @@ simulator products were initially absent. The exact pinned reference completed
 an isolated build-for-testing at 16:36:10 UTC in 217.97 seconds, with all 15
 package pins unchanged and a test-only capture driver. Candidate source,
 compiled products and main package checkout hashes were verified unchanged.
-Same-fixture visual capture and review still remain required.
+The exact reference's capture job `job_c10fad59528a` then ran from 16:55:20 to
+16:57:05 UTC (105.41 seconds): **1/1 passed, zero failures/skips**, retaining
+four original PNGs and accessibility captures for Library, Original PDF,
+Thumbnails and Contents. The receipts are
+`master-reference-matched-acfa21a-20261130/reference-pdf-phone-02/capture-receipt.json`
+and `visual-review.json`. Its build receipt is
+`master-reference-matched-acfa21a-20261130/build-attempt-01/verified-reference-products.json`
+(`job_e633d3d37587`). Both sides must use the 40-page PDF with SHA-256
+`13b0ba400b9584755da4c34bd0d725563e24d361291f48fec559a49bdeb2c1d3`.
+**Candidate visual parity remains pending.** Reference capture success does
+not establish a VReader test or visual-comparison pass.
 The original private device IPA remains retained but cannot substitute for that
 simulator capture or for a new VReader release artifact.
 
@@ -175,18 +214,67 @@ and families, two-book/process-reopen isolation, PDF text/scanned/restricted
 reading, source selection/note/reopen, real AI-provider forms and HTTP retry,
 and actual OPDS transient download/save/cleanup. A real UTF-8 Hebrew fixture
 adds right-first facing geometry, source progression, reversible page turns and
-actual narrow/wide resizing; hardware keyboard coverage is not inferred. The provider/catalog fixture
+actual narrow/wide resizing. The installed public iOS XCUIAutomation header
+supports `typeKey`; the case now sends public left/right-arrow key input and
+must reproduce both exact RTL page texts. That source gate is pending native
+execution and makes no physical-keyboard claim. The provider/catalog fixture
 server binds only 127.0.0.1 with a task-owned random port, verifies the exact PDF
 SHA, and records bounded request metadata without real keys. The owner retains
 its exact PID, logs, receipts and native app-container inspection separately.
-The current plan contains 142 unit suites, the 19 baseline categories and
-19 additional UI invocations. The existing full regression categories and every new selector must run on
-the final candidate; source assertions and inventories are not runtime passes.
+The canonical [native acceptance plan](NATIVE_ACCEPTANCE_PLAN_2026-11-30.json)
+preserves every previous unit selector and all 19 baseline categories:
 
-Oracle Sentinel and the configured Windows→Oracle SSH route are unavailable.
-The last confirmed Heartbeat publication is 16:08:47 UTC; no fresh publication
-is claimed. Native work continues through the verified existing Windows→Mac
-route, with occasional relay timeouts recorded separately from build results.
+| Source-plan inventory | Exact count | Meaning |
+| --- | ---: | --- |
+| Main unit suites | 159 | Previous 142 plus 17 distinct additions; no old suite removed |
+| Separate fixture suites | 2 | 161 unique unit/fixture suite selectors in total |
+| Baseline UI executions | 33 | 16 unique methods reused across the specified families/formats |
+| Additional UI executions | 29 | 25 unique methods, including five executions of the PDF lifecycle method |
+| Combined UI executions | 62 | 41 unique UI methods; this is a bounded family/fixture plan, not a full Cartesian matrix |
+
+The seven newly added source suites cover annotation mutation feedback, new
+note session/presentation retries, readonly native PDF state, saved PDF
+annotation navigation, the annotation-list handoff and native PDF link hit
+testing. Their source inventory is 34 methods / 49 expected parameterized
+invocations; it is not a full-unit or native pass count. The ten additional
+preservation suites include the actual `BookmarkListViewModelLoadingTests`,
+`BookmarkListViewModelMutationTests`, `BookmarkListViewModelToggleTests`,
+`BookmarkListViewModelEdgeCaseTests`, `PersistenceBookmarkTests`,
+`ReaderNotificationHandlerTests`, `HighlightCoordinatorTests`,
+`ReadiumSelectionHighlightBuilderTests`, `ReadiumNoteNormalizeTests` and
+`ReaderTapZoneRouterTests`. `PDFHighlightTapResolverTests` was already present
+and is retained once. Filenames are not substituted for declared suite names.
+
+Ten new UI methods are now explicit: three real web-selection cases
+(Readium EPUB, Foliate AZW3, legacy EPUB), two native TXT/MD annotation lifecycle
+cases, and five PDF cases for contents/bookmark CRUD, internal links, Hebrew
+chrome with real rotation/resize, mixed text/image pages, and Reading View
+single/facing/style/resize/reopen. The web cases require actual renderer IDs,
+live AX text/frame-derived long presses, native Copy/Paste and stable persisted
+UUIDs/excerpts/notes after process reopening. The five PDF methods are declared
+on extensions of `ReadrPDFReadingInterfaceTests`, regardless of filename.
+Every added gate remains **pending native**. The complete final union must run
+against the final exact source and native products; historical passes cannot
+satisfy it.
+
+Oracle availability has separate observations. The earlier outage after the
+16:08:47 UTC Heartbeat report ended with a verified successful root publication
+at 17:27:43 UTC on `host_299cf75f6b338ecd` (hostname `torah-social`, Sentinel
+label `tora-social-oracle`). The native owner reports a later success at 17:48
+UTC; the selection owner's bounded-source completion has a verified successful
+receipt at **17:49:18 UTC** (`at=1796060958`, return code 0). That completion
+covers its web-selection source task, not this documentation or MASTER acceptance.
+
+The authoritative host inventory checked by root at 18:02 UTC reports that the
+Oracle host was **disabled by the user at 17:49:36 UTC** through the SentinelX
+dashboard; enrollment remains intact. The 17:51 and 17:54 `agent_offline`
+responses are retained as failed observations after that action. Monitoring is
+suspended. No retry, re-enable, alternate SSH or reroute is attempted. The newly
+connected `development-server` host (`host_d9371d7904a92eba`) is a different,
+unverified host and is not a replacement route. Preserve the proven restoration
+and pre-disable publications; do not extend the old outage over them or claim
+fresh reports after disablement. Authorized local and existing Windows→Mac work
+continues, with no Oracle bulk work or duplicate archive transfer.
 
 ## Implementation contracts retained through native acceptance
 

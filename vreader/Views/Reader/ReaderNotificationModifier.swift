@@ -20,10 +20,9 @@ struct ReaderNotificationModifier: ViewModifier {
     let deps: ReaderNotificationDeps
     let uiState: TextReaderUIState
     let highlightCoordinator: HighlightCoordinator
+    @State private var noteDrafts = ReadrNoteDraftPresenter()
 
     func body(content: Content) -> some View {
-        @Bindable var bindableState = uiState
-
         content
             .onReceive(NotificationCenter.default.publisher(for: .readerBookmarkRequested)) { _ in
                 // Bookmark is fire-and-forget — no UI state mutation needed
@@ -76,8 +75,9 @@ struct ReaderNotificationModifier: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .readerAnnotationRequested)) { notification in
                 guard ReadrReaderEventTarget.accepts(notification, readerToken: deps.readerToken),
                       let info = notification.object as? TextSelectionInfo else { return }
-                uiState.pendingAnnotationInfo = info
-                uiState.annotationNoteText = ""
+                guard let session = ReadrNoteDraftSession.nativeText(info: info, deps: deps,
+                    highlightCoordinator: highlightCoordinator) else { return }
+                noteDrafts.present(session)
             }
             // Bug #88: re-render highlights after annotation import
             .onReceive(NotificationCenter.default.publisher(for: .readerHighlightsDidImport)) { _ in
@@ -95,41 +95,8 @@ struct ReaderNotificationModifier: ViewModifier {
                     await highlightCoordinator.handleRemoval(highlightId: highlightId)
                 }
             }
-            .sheet(isPresented: .init(
-                get: { uiState.pendingAnnotationInfo != nil },
-                set: { if !$0 { uiState.pendingAnnotationInfo = nil } }
-            )) {
-                AddNoteSheet(
-                    selectedText: uiState.pendingAnnotationInfo?.selectedText ?? "",
-                    noteText: $bindableState.annotationNoteText,
-                    onSave: {
-                        // Bug #181 + Bug #188 fix: synchronously
-                        // validate + capture inputs + clear pending
-                        // info via `prepareAnnotationSave`, THEN spawn
-                        // the Task with the captured `AnnotationSaveRequest`.
-                        // AddNoteSheet's Save button runs `onSave();
-                        // dismiss()` synchronously; capturing values
-                        // before the Task makes us immune to the
-                        // dismiss race that broke v3.21.53 (bug #188).
-                        guard let request = ReaderNotificationHandlers
-                            .prepareAnnotationSave(state: uiState, deps: deps)
-                        else { return }
-                        Task {
-                            await ReaderNotificationHandlers.handleAnnotationSave(
-                                info: request.info,
-                                trimmed: request.trimmed,
-                                locator: request.locator,
-                                deps: deps,
-                                highlightCoordinator: highlightCoordinator
-                            )
-                        }
-                    },
-                    onCancel: {
-                        uiState.pendingAnnotationInfo = nil
-                    }
-                )
-                .presentationDetents([.medium])
-            }
+            .modifier(ReadrNoteDraftSheet(presenter: noteDrafts,
+                bookFingerprintKey: deps.bookFingerprintKey, readerToken: deps.readerToken))
     }
 }
 

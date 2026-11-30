@@ -62,7 +62,8 @@ final class HighlightCoordinator {
         anchor: AnnotationAnchor? = nil,
         selectedText: String,
         color: String = "yellow",
-        note: String? = nil
+        note: String? = nil,
+        shouldRender: @MainActor () -> Bool = { true }
     ) async -> HighlightRecord? {
         guard let record = try? await persistence.addHighlight(
             locator: locator,
@@ -72,7 +73,7 @@ final class HighlightCoordinator {
             note: note,
             toBookWithKey: bookFingerprintKey
         ) else { return nil }
-        renderer.apply(record: record)
+        if shouldRender() { renderer.apply(record: record) }
         return record
     }
 
@@ -183,6 +184,13 @@ final class HighlightCoordinator {
     /// note and the popover flips to the empty state. Returns the typed
     /// outcome for the same reason as `changeColor`.
     func updateNote(highlightID: UUID, note: String?) async -> HighlightMutationOutcome {
+        await updateNote(highlightID: highlightID, note: note, shouldRender: { true })
+    }
+
+    /// A closed note session may finish its authorized write, but cannot refresh
+    /// a renderer that has since detached or begun another presentation.
+    func updateNote(highlightID: UUID, note: String?,
+                    shouldRender: @MainActor () -> Bool) async -> HighlightMutationOutcome {
         let normalized = HighlightCoordinator.normalizedNote(note)
 
         do {
@@ -211,7 +219,7 @@ final class HighlightCoordinator {
         // `restore` (which on PDF appends/duplicates annotations); the note
         // text is never drawn, so only the TXT/MD lookup needs updating and
         // PDF/EPUB/Foliate no-op.
-        renderer.refreshNoteMetadata(records: records)
+        if shouldRender() { renderer.refreshNoteMetadata(records: records) }
         return .success(record)
     }
 

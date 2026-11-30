@@ -504,7 +504,10 @@ extension ReaderContainerView {
                     postReaderNavigation(locator)
                 },
                 onDismiss: { annotationsRoute = nil },
-                readerToken: resolvedAICoordinator.documentSessionID.readerToken
+                readerToken: resolvedAICoordinator.documentSessionID.readerToken,
+                onNavigateHighlight: { record in
+                    postReaderHighlightNavigation(record)
+                }
             )
         }
     }

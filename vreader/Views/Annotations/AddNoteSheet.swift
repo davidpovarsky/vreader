@@ -11,6 +11,11 @@ struct AddNoteSheet: View {
     @Binding var noteText: String
     let onSave: () -> Void
     let onCancel: () -> Void
+    var isSaving = false
+    var errorMessage: String? = nil
+    /// Legacy callers capture synchronously before dismissal. Safe async
+    /// sessions own both closes so a stale callback cannot dismiss a newer sheet.
+    var dismissAfterActions = true
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.readrAnnotationTheme) private var theme
@@ -19,6 +24,9 @@ struct AddNoteSheet: View {
         ReadrNoteEditorSurface(title: "Add Note", quotedText: String(selectedText.prefix(200)),
             text: $noteText, theme: theme, editorID: "addNoteTextEditor",
             cancelID: "addNoteCancel", saveID: "addNoteSave",
-            onSave: { onSave(); dismiss() }, onCancel: { onCancel(); dismiss() })
+            isSaving: isSaving, errorMessage: errorMessage, errorID: "addNoteSaveError",
+            onSave: { onSave(); if dismissAfterActions { dismiss() } },
+            onCancel: { onCancel(); if dismissAfterActions { dismiss() } })
+            .interactiveDismissDisabled(isSaving)
     }
 }

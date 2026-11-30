@@ -81,6 +81,17 @@ extension ReaderContainerView {
             userInfo: ["readerToken": resolvedAICoordinator.documentSessionID.readerToken])
     }
 
+    func postReaderHighlightNavigation(_ record: HighlightRecord) {
+        guard record.locator.bookFingerprint.canonicalKey == book.fingerprintKey else { return }
+        guard resolvedFingerprintFormat == .pdf else {
+            postReaderNavigation(record.locator)
+            return
+        }
+        NotificationCenter.default.post(name: .readerNavigateToLocator, object: record.locator,
+            userInfo: ReadrPDFNavigationRequest.userInfo(annotation: record,
+                readerToken: resolvedAICoordinator.documentSessionID.readerToken))
+    }
+
     func postReaderSearchNavigation(_ result: SearchResult) {
         guard readerPresentationIsMounted, showSearch,
               result.locator.bookFingerprint.canonicalKey == book.fingerprintKey else { return }

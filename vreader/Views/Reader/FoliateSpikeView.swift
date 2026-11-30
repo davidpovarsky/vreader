@@ -313,6 +313,7 @@ private struct FoliateSpikeWebView: UIViewRepresentable {
         // Bug #339 sibling: suppress the system selection callout — the
         // designed selection card is the sole selection surface.
         let webView = SelectionMenuSuppressingWebView(frame: .zero, configuration: config)
+        webView.accessibilityIdentifier = "foliateReaderWebView"
         webView.isInspectable = true
         webView.navigationDelegate = coordinator
         // Feature #93: defensive host-shell theming. With `isOpaque = false`,

@@ -90,6 +90,12 @@ extension PDFReaderContainerView {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bilingualPanelInset }
+        .overlay(alignment: .topLeading) {
+            #if DEBUG
+            ReadrPDFNativeStateWitness(connection: pdfViewConnection)
+                .frame(width: 1, height: 1).allowsHitTesting(false)
+            #endif
+        }
     }
 }
 #endif

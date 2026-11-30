@@ -38,6 +38,15 @@ struct ReadrPDFDestinationTarget: Sendable, Equatable {
     let zoom: CGFloat
 }
 
+/// Saved annotation geometry travels with its original book/page and quote.
+/// It is revalidated against the live PDF before becoming a text-range target.
+struct ReadrPDFAnnotationTarget: Sendable, Equatable {
+    let bookFingerprintKey: String
+    let pageIndex: Int
+    let anchor: AnnotationAnchor
+    let expectedText: String
+}
+
 enum ReadrPDFSourceDigest {
     static func sha256(_ text: String) -> String {
         SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -47,6 +56,7 @@ enum ReadrPDFSourceDigest {
 enum ReadrPDFNavigationRequest {
     private static let textKey = "readrPDFTextTarget"
     private static let destinationKey = "readrPDFDestinationTarget"
+    private static let annotationKey = "readrPDFAnnotationTarget"
 
     static func userInfo(target: ReadrPDFTextTarget?, readerToken: UUID?) -> [AnyHashable: Any] {
         var result: [AnyHashable: Any] = [:]
@@ -61,11 +71,27 @@ enum ReadrPDFNavigationRequest {
         return result
     }
 
+    static func userInfo(annotation: HighlightRecord, readerToken: UUID?) -> [AnyHashable: Any] {
+        var result = ReadrReaderEventTarget.userInfo(readerToken: readerToken) ?? [:]
+        if let anchor = annotation.anchor, let page = annotation.locator.page {
+            // Preserve malformed anchors too: an attempted exact request must
+            // report page-level fallback instead of silently guessing a quote.
+            result[annotationKey] = ReadrPDFAnnotationTarget(
+                bookFingerprintKey: annotation.locator.bookFingerprint.canonicalKey,
+                pageIndex: page, anchor: anchor, expectedText: annotation.selectedText)
+        }
+        return result
+    }
+
     static func textTarget(from notification: Notification) -> ReadrPDFTextTarget? {
         notification.userInfo?[textKey] as? ReadrPDFTextTarget
     }
 
     static func destinationTarget(from notification: Notification) -> ReadrPDFDestinationTarget? {
         notification.userInfo?[destinationKey] as? ReadrPDFDestinationTarget
+    }
+
+    static func annotationTarget(from notification: Notification) -> ReadrPDFAnnotationTarget? {
+        notification.userInfo?[annotationKey] as? ReadrPDFAnnotationTarget
     }
 }

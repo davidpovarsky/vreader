@@ -53,6 +53,9 @@ struct HighlightsSheet: View {
     /// Full-window library review is not a dismissible sheet.
     let showsCloseButton: Bool
     let readerToken: UUID?
+    /// PDF review can retain its saved geometry and exact quote. Other readers
+    /// keep the original Locator-only callback unless they opt into this seam.
+    let onNavigateHighlight: ((HighlightRecord) -> Void)?
 
     // `@State` kept `internal` so the `+Export` / `+Support` extensions
     // can read it (the `+Sheets.swift` cross-file pattern).
@@ -79,7 +82,8 @@ struct HighlightsSheet: View {
         onDismiss: @escaping () -> Void,
         onEdit: ((AnnotationStreamItem) -> Void)? = nil,
         showsCloseButton: Bool = true,
-        readerToken: UUID? = nil
+        readerToken: UUID? = nil,
+        onNavigateHighlight: ((HighlightRecord) -> Void)? = nil
     ) {
         self.bookFingerprintKey = bookFingerprintKey
         self.modelContainer = modelContainer
@@ -90,7 +94,13 @@ struct HighlightsSheet: View {
         self.onEdit = onEdit
         self.showsCloseButton = showsCloseButton
         self.readerToken = readerToken
+        self.onNavigateHighlight = onNavigateHighlight
         self._activeFilter = State(initialValue: initialFilter)
+    }
+
+    func navigateHighlight(_ record: HighlightRecord) {
+        if let onNavigateHighlight { onNavigateHighlight(record) }
+        else { onNavigate(record.locator) }
     }
 
     // MARK: - Body

@@ -58,6 +58,8 @@ final class HighlightPopoverActionRouter {
     /// Discards late mutation completions after a new highlight/action wins.
     private var activeMutationID: UUID?
     private var readerToken: UUID?
+    private(set) var mutationErrorMessage: String?
+    var isMutating: Bool { activeMutationID != nil }
 
     /// True while a popover is presented.
     var isPresented: Bool { content != nil }
@@ -82,6 +84,7 @@ final class HighlightPopoverActionRouter {
         pendingShareText = nil
         pendingReaderAction = nil
         activeMutationID = nil
+        mutationErrorMessage = nil
         self.content = content
         self.readerToken = readerToken
         mode = initialMode
@@ -94,6 +97,7 @@ final class HighlightPopoverActionRouter {
         pendingShareText = nil
         pendingReaderAction = nil
         activeMutationID = nil
+        mutationErrorMessage = nil
         content = nil
         readerToken = nil
         mode = .reading
@@ -121,9 +125,11 @@ final class HighlightPopoverActionRouter {
         guard let current = content else { return }
         switch action {
         case .beginEdit:
+            mutationErrorMessage = nil
             noteDraft = current.note ?? ""
             mode = .editing
         case .cancelEdit:
+            mutationErrorMessage = nil
             // `cancelEdit` doubles as the delete-confirm "Cancel" — both
             // return the card to the reading mode.
             mode = .reading
@@ -132,6 +138,7 @@ final class HighlightPopoverActionRouter {
         case let .saveNote(draft):
             await handleSaveNote(draft, current: current)
         case .requestDelete:
+            mutationErrorMessage = nil
             mode = .confirmingDelete
         case .confirmDelete:
             await handleConfirmDelete(current: current)
@@ -184,6 +191,7 @@ final class HighlightPopoverActionRouter {
     ) async {
         let mutationID = UUID()
         activeMutationID = mutationID
+        mutationErrorMessage = nil
         pressedColor = color
         let outcome = await mutating.changeColor(
             highlightID: current.id, to: color.rawValue
@@ -199,6 +207,7 @@ final class HighlightPopoverActionRouter {
     ) async {
         let mutationID = UUID()
         activeMutationID = mutationID
+        mutationErrorMessage = nil
         pressedColor = nil
         let outcome = await mutating.updateNote(highlightID: current.id, note: draft)
         guard activeMutationID == mutationID, content?.id == current.id else { return }
@@ -211,13 +220,14 @@ final class HighlightPopoverActionRouter {
             dismiss()
         case .failed:
             // Keep the editor open so the user can retry.
-            break
+            mutationErrorMessage = "The note could not be saved. Your draft is still here. Try Save again."
         }
     }
 
     private func handleConfirmDelete(current: HighlightPopoverContent) async {
         let mutationID = UUID()
         activeMutationID = mutationID
+        mutationErrorMessage = nil
         pressedColor = nil
         let outcome = await mutating.deleteHighlight(highlightID: current.id)
         guard activeMutationID == mutationID, content?.id == current.id else { return }
@@ -233,12 +243,12 @@ final class HighlightPopoverActionRouter {
             // highlight) — return to the reading mode out of the confirm
             // sub-state so the user can retry.
             mode = .reading
+            mutationErrorMessage = "The highlight could not be deleted. Please try again."
         }
     }
 
-    /// Applies a mutation outcome that does not itself change the mode
-    /// (recolor): refresh on `.success`, dismiss on `.notFound`, no-op on
-    /// `.failed`.
+    /// Recolor keeps the current mode: refresh on success, dismiss a missing
+    /// record, or retain the original color and show retry feedback on failure.
     private func applyOutcome(_ outcome: HighlightMutationOutcome) {
         switch outcome {
         case let .success(record):
@@ -246,7 +256,7 @@ final class HighlightPopoverActionRouter {
         case .notFound:
             dismiss()
         case .failed:
-            break
+            mutationErrorMessage = "The highlight color could not be changed. Please try again."
         }
     }
 

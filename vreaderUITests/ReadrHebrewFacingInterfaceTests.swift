@@ -77,6 +77,28 @@ final class ReadrHebrewFacingInterfaceTests: XCTestCase {
         XCTAssertTrue(reversed, "The right edge must restore both exact previous Hebrew pages")
         _ = try await facingSpread(label: "hebrew-right-edge-logical-back")
 
+        // Public XCUIAutomation key delivery exercises the real responder and
+        // UIKeyCommand route. Reuse the edge-proven source pages so an arrow
+        // cannot pass by moving a caret or merely changing the page label.
+        XCTAssertFalse(app.keyboards.element.exists)
+        XCTAssertFalse(app.descendants(matching: .any)
+            .matching(identifier: "selectionPopover").element.exists)
+        app.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: [])
+        let keyForward = await readrWaitUntil {
+            self.renderedText(self.column(0)) == next.first
+                && self.renderedText(self.column(1)) == next.second
+        }
+        XCTAssertTrue(keyForward, "Public left-arrow key input must advance to the exact next RTL spread")
+        _ = try await facingSpread(label: "hebrew-keyboard-left-logical-forward")
+
+        app.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [])
+        let keyBack = await readrWaitUntil {
+            self.renderedText(self.column(0)) == initial.first
+                && self.renderedText(self.column(1)) == initial.second
+        }
+        XCTAssertTrue(keyBack, "Public right-arrow key input must restore both exact previous Hebrew pages")
+        _ = try await facingSpread(label: "hebrew-keyboard-right-logical-back")
+
         tapEdge(x: 0.04)
         let returned = await readrWaitUntil {
             self.renderedText(self.column(0)) == next.first

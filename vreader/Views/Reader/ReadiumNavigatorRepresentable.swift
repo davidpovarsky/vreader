@@ -151,6 +151,7 @@ struct ReadiumNavigatorRepresentable: UIViewControllerRepresentable {
             // ThemeBackgroundView shows through. Internal spine WebViews are
             // created lazily as spine items load, so `updateUIViewController`
             // re-applies as they appear.
+            navigator.view.accessibilityIdentifier = "readiumEPUBNavigator"
             Self.applyTransparency(transparentBackground, to: navigator)
             // Bug #340: accent handles/caret — tintColor inherits down to the
             // lazily-created spread WKWebViews (#324's UITextView sibling).

@@ -77,6 +77,9 @@ protocol HighlightPopoverPresenting: AnyObject {
         pressedColor: NamedHighlightColor?
     )
 
+    /// Updates status without replacing the native controller or callbacks.
+    func updateMutationFeedback(contentID: UUID, isMutating: Bool, errorMessage: String?)
+
     /// Dismisses a currently-presented card, if any. `completion` runs after
     /// the dismissal finishes — or synchronously when nothing is presented.
     func dismissCard(completion: (@MainActor () -> Void)?)
@@ -85,6 +88,9 @@ protocol HighlightPopoverPresenting: AnyObject {
 extension HighlightPopoverPresenting {
     /// Dismiss with no completion — the common case.
     func dismissCard() { dismissCard(completion: nil) }
+
+    /// Nonvisual test presenters retain their original presentation contract.
+    func updateMutationFeedback(contentID: UUID, isMutating: Bool, errorMessage: String?) {}
 }
 
 // MARK: - Request parse helper

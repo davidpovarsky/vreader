@@ -118,7 +118,7 @@ private final class SourceLeaseFixture {
             fileByteCount: 50, format: .txt)
         let session = AIDocumentSessionID(fingerprintKey: fingerprint.canonicalKey, readerToken: UUID())
         let provider = AITXTDocumentProvider(fingerprint: fingerprint, text: "Original source. Next sentence.",
-            currentLocator: .init(bookFingerprint: fingerprint, charOffsetUTF16: 0))
+            currentLocator: Locator.validated(bookFingerprint: fingerprint, charOffsetUTF16: 0)!)
         self.center = center
         self.registry = registry
         self.session = session
@@ -129,7 +129,7 @@ private final class SourceLeaseFixture {
 
     func replacement() -> AITXTDocumentProvider {
         AITXTDocumentProvider(fingerprint: provider.bookFingerprint, text: "Replacement source.",
-            currentLocator: .init(bookFingerprint: provider.bookFingerprint, charOffsetUTF16: 0))
+            currentLocator: Locator.validated(bookFingerprint: provider.bookFingerprint, charOffsetUTF16: 0)!)
     }
 
     func start() {

@@ -522,6 +522,10 @@ struct PDFViewBridge: UIViewRepresentable {
                 return
             }
 
+            // The delegate normally rejects this touch before PDFKit can
+            // navigate. Keep a defensive link check for direct callbacks too.
+            if let pdfView, !shouldReceive(gesture, at: gesture.location(in: pdfView)) { return }
+
             // Feature #64 WI-7: check whether the tap hit an existing
             // highlight annotation before the chrome-toggle path. If it did,
             // post `.readerHighlightTapped` (which the unified highlight-action
@@ -607,6 +611,19 @@ struct PDFViewBridge: UIViewRepresentable {
             shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
         ) -> Bool {
             true
+        }
+
+        /// UIKit asks before touchesBegan, while the touched source page is
+        /// still current. A later handleTap-only check can inspect the new
+        /// destination page after PDFKit has already followed the link.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard let pdfView else { return true }
+            return shouldReceive(gestureRecognizer, at: touch.location(in: pdfView))
+        }
+
+        func shouldReceive(_ recognizer: UIGestureRecognizer, at location: CGPoint) -> Bool {
+            guard recognizer is UITapGestureRecognizer, let pdfView else { return true }
+            return !ReadrPDFNativeLinkHitTest.containsLink(at: location, in: pdfView)
         }
 
         deinit {

@@ -105,7 +105,7 @@ extension HighlightsSheet {
         }
         // Navigate to the passage (the #1080 handoff) …
         switch item {
-        case .highlight(let record):  onNavigate(record.locator)
+        case .highlight(let record):  navigateHighlight(record)
         case .standalone(let record): onNavigate(record.locator)
         }
         onDismiss()
@@ -175,7 +175,7 @@ extension HighlightsSheet {
                 theme: theme,
                 highlight: record,
                 metaLabel: metaLabel(for: record.locator),
-                onJump: { onNavigate($0); onDismiss() },
+                onJump: { _ in navigateHighlight(record); onDismiss() },
                 usesBodyOverride: overrides,
                 jumpEnabled: canJump,
                 metaTrailing: { moreAccessory(for: item, phase: phase) },

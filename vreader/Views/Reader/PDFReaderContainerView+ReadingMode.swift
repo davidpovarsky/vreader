@@ -108,6 +108,13 @@ extension PDFReaderContainerView {
         } else if let target = ReadrPDFNavigationRequest.textTarget(from: notification) {
             attemptedExact = true
             if target.pageIndex == page { exact = navigatePDFText(target) }
+        } else if let annotation = ReadrPDFNavigationRequest.annotationTarget(from: notification) {
+            attemptedExact = true
+            if annotation.pageIndex == page,
+               let target = ReadrPDFAnnotationNavigation.textTarget(for: annotation,
+                    fingerprint: viewModel.bookFingerprintKey, connection: pdfViewConnection) {
+                exact = navigatePDFText(target)
+            }
         } else if let quote = locator.textQuote, !quote.isEmpty {
             attemptedExact = true
             if let source = ReadrPDFPageSource.capture(pageIndex: page, connection: pdfViewConnection),

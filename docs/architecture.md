@@ -126,12 +126,24 @@ an implemented row is not an accepted visual comparison.
   UTF-16 range, expected literal text and page digest. The resolver validates
   those against the live document before requesting a native selection;
   it never substitutes the first matching quote. Native outline targets also
-  retain document identity, destination point and zoom. `ReadrPDFReadingSession`
+  retain document identity, destination point and zoom. Displayed actionable
+  native links retain their touch before the reader's tap-zone recognizer begins,
+  so PDFKit navigation cannot also dispatch a reader page turn.
+  `ReadrPDFReadingSession`
   uses the existing TextKit bridge and paginator with page-local source anchors;
   original PDF page locators, bookmarks and persisted highlights keep their
   existing owners. A device-local resume sidecar stores only fingerprint/page/
   digest/offset and is subordinate to the canonical saved page. Blank/scanned
   pages stay in the sequence and offer Original pages without starting OCR.
+  Saved PDF highlight navigation carries the unchanged record's fingerprint,
+  page, normalized geometry and full literal quote. The live document must
+  validate all of them before an actual native range supplies the destination;
+  repeated quotes never select an arbitrary occurrence. Invalid attempted
+  geometry produces an explicit page-level result. Notes without saved geometry
+  keep the existing unique-quote fallback, and other formats keep Locator-only
+  navigation. A DEBUG-only, noninteractive accessibility witness reads the live
+  view/document identity, page, scale, window frame and link rectangles for
+  native acceptance; it cannot mutate the reader or create another PDF view.
 - **PDF panels and indexing.** `ReadrPDFSearchIndexSession` extracts from the
   connected permission-checked document and serializes persistent FTS index
   replacement. Existing FTS pagination remains; there is no 200-result cap.
@@ -151,6 +163,13 @@ an implemented row is not an accepted visual comparison.
   actions; nil/nil remains only for isolated legacy/test callers. The
   `readrAnnotationTheme` environment value and `ReadrNoteEditorSurface` share
   presentation across the existing note drafts, validation and persistence.
+  `ReadrNoteDraftSession` captures the original source, locator, anchor and
+  presentation identity. A failed save keeps the literal draft and its error;
+  retry reuses any committed annotation/highlight identity. Obsolete asynchronous
+  completions cannot close a newer sheet or repaint a replaced reader. Existing
+  highlight cards similarly retain their UIKit presentation and note draft while
+  a mutation is pending or fails, with disabled duplicate actions and an inline
+  error; the existing mutation outcome remains the sole persistence result.
 - **Reflow and facing pages.** `ReadrReadingLayout` adapts the existing scroll/
   paged preference plus an additive facing preference. The native TextKit
   navigator keeps an independent exact source anchor across column-count,

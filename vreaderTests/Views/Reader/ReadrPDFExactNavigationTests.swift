@@ -83,7 +83,7 @@ struct ReadrPDFExactNavigationTests {
     @Test func lockedConnectionPublishesNoReadableSourceUntilTheActualUnlock() throws {
         let original = try ReadrPDFSelectionFixture.document(texts: ["Protected source"])
         let data = try #require(original.dataRepresentation(options: [
-            .userPasswordOption: "fixture-user", .ownerPasswordOption: "fixture-owner"
+            PDFDocumentWriteOption.userPasswordOption: "fixture-user", PDFDocumentWriteOption.ownerPasswordOption: "fixture-owner"
         ]))
         let document = try #require(PDFDocument(data: data))
         let view = ReadrPDFSelectionFixture.view(document: document)

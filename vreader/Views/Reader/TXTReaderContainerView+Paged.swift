@@ -187,7 +187,7 @@ extension TXTReaderContainerView {
         let nav = uiState.pageNavigator ?? NativeTextPageNavigator()
         uiState.pagedSourceMap = bilingualSegmentMap
         let sourceAnchor = uiState.pageNavigator == nil
-            ? (initialRestoreOffset ?? viewModel.currentChapterLocalUTF16)
+            ? (layoutHandoff.restoreOffset ?? initialRestoreOffset ?? viewModel.currentChapterLocalUTF16)
             : viewModel.currentChapterLocalUTF16
         nav.configureSpread(columns: columns)
         nav.paginateAttributed(attributedText: attrStr, viewportSize: viewportSize)
@@ -197,7 +197,7 @@ extension TXTReaderContainerView {
         // offset. Gated on no pending cross-chapter landing so a queued cross
         // never also applies the restore offset.
         if uiState.pageNavigator == nil, pendingPagedLanding == nil,
-           let offset = initialRestoreOffset {
+           let offset = layoutHandoff.restoreOffset ?? initialRestoreOffset {
             nav.jumpToOffset(utf16Offset: pagedDisplayOffset(sourceOffset: offset))
         }
         uiState.pageNavigator = nav
@@ -250,7 +250,7 @@ extension TXTReaderContainerView {
     /// rapid double-tap advancing two chapters is intended (two taps = two
     /// turns); each landing is consumed only by its own target's rebuild.
     func handlePagedNextPage() {
-        guard isPagedChapterMode else { return }
+        guard isPagedChapterMode, !viewModel.isChangingReadingLayout else { return }
         let nav = uiState.pageNavigator
         let decision = TXTPagedChapterAdvance.next(
             currentPage: nav?.visiblePageIndices.last ?? 0,
@@ -278,7 +278,7 @@ extension TXTReaderContainerView {
     /// `handlePagedNextPage`: a first-page turn loads the previous chapter and
     /// lands on its last page; a first-page-of-first-chapter turn clamps.
     func handlePagedPreviousPage() {
-        guard isPagedChapterMode else { return }
+        guard isPagedChapterMode, !viewModel.isChangingReadingLayout else { return }
         let nav = uiState.pageNavigator
         let decision = TXTPagedChapterAdvance.previous(
             currentPage: nav?.visiblePageIndices.first ?? 0,

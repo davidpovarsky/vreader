@@ -36,6 +36,7 @@ struct TXTReaderContainerView: View {
     /// TOC entries from regex detection — used for chapter progress in legacy mode (bug #31).
     var tocEntries: [TOCEntry] = []
     var readerToken: UUID? = nil
+    var onNativePagingCapabilityChange: ((Bool) -> Void)? = nil
     @State private var aiDocumentRegistration: AITextDocumentRegistration?
     @State private var aiDocumentAttachTask: Task<Void, Never>?
 
@@ -63,6 +64,11 @@ struct TXTReaderContainerView: View {
     /// Bug #284: `internal` (was `private`) so the paged extension reads it
     /// for first-paginate position restore.
     @State var initialRestoreOffset: Int?
+    @State var layoutHandoff = ReadrTextLayoutHandoff()
+    @State private var readingLayoutTask: Task<Void, Never>?
+    @State private var readingLayoutRequest: UInt64 = 0
+    @State private var readingLayoutErrorMessage: String?
+    @State private var showReadingLayoutError = false
     /// Navigation target from search results. Updated via notification.
     @State private var scrollToOffset: Int?
     // Bug #154 / GH #443: previously declared local @State `highlightRange` and
@@ -174,7 +180,7 @@ struct TXTReaderContainerView: View {
             chineseConversion: settingsStore?.chineseConversion ?? .none,
             headingLineLength: viewModel.currentChapterHeadingLineLength,
             bilingualNonce: bilingualNonce
-        )
+        ) + "-layout\(layoutHandoff.revision)"
     }
 
     /// Feature #56 WI-12b: a string that changes when bilingual on/off
@@ -256,6 +262,17 @@ struct TXTReaderContainerView: View {
     /// separate, leaner expression.
     private var contentWithLifecycle: some View {
         decoratedContentStack
+            .onAppear {
+                initializeReadingLayoutIfReady()
+                onNativePagingCapabilityChange?(canUseNativePagedLayout)
+            }
+            .onChange(of: settingsStore?.epubLayout) { _, newLayout in
+                requestReadingLayout(newLayout ?? .scroll)
+            }
+            .onChange(of: canUseNativePagedLayout) { _, available in
+                initializeReadingLayoutIfReady()
+                onNativePagingCapabilityChange?(available)
+            }
             .task {
                 await openAndWireOnAppear()
             }
@@ -263,6 +280,9 @@ struct TXTReaderContainerView: View {
                 await rebuildAttributedStringForCurrentKey()
             }
             .onDisappear {
+                readingLayoutTask?.cancel()
+                readingLayoutTask = nil
+                viewModel.cancelReadingLayoutChange()
                 aiDocumentAttachTask?.cancel()
                 aiDocumentAttachTask = nil
                 aiDocumentRegistration?.teardown()
@@ -336,6 +356,11 @@ struct TXTReaderContainerView: View {
                     interval: settingsStore?.autoPageTurnInterval ?? 5.0
                 )
             }
+            .alert("Couldn't change layout", isPresented: $showReadingLayoutError) {
+                Button("OK", role: .cancel) { readingLayoutErrorMessage = nil }
+            } message: {
+                Text(readingLayoutErrorMessage ?? "Your reading position is unchanged.")
+            }
     }
 
     // MARK: - Content Stack
@@ -353,6 +378,9 @@ struct TXTReaderContainerView: View {
             readerContentGroup
                 .accessibilityIdentifier("txtReaderContainer")
                 .accessibilityValue(readerAccessibilityValue)
+                .allowsHitTesting(!viewModel.isChangingReadingLayout)
+
+            if viewModel.isChangingReadingLayout { loadingView }
 
             chapterTitleOverlay
             bottomChromeOverlay
@@ -360,7 +388,8 @@ struct TXTReaderContainerView: View {
         // Feature #60 WI-7c2: present `SelectionPopoverView` (WI-7a) when a
         // long-press selection finishes. Theme falls back to `.paper` when no
         // settings store is wired (preview / tests).
-        .selectionPopoverPresenter(theme: settingsStore?.theme ?? .paper)
+        .selectionPopoverPresenter(theme: settingsStore?.theme ?? .paper,
+            resetID: layoutHandoff.selectionRevision)
         // Feature #64 WI-6: a tap on a highlight opens the unified
         // highlight-action popover. `mutating` is the TXT `HighlightCoordinator`.
         .unifiedHighlightPopoverPresenterIfAvailable(
@@ -573,6 +602,7 @@ struct TXTReaderContainerView: View {
         } else {
             initialRestoreOffset = viewModel.currentOffsetUTF16
         }
+        initializeReadingLayoutIfReady()
         await attachAIDocumentProviderIfAvailable()
         // Bug #160: wire the renderer + HighlightCoordinator so gesture-driven
         // highlights reach the real PersistenceActor (mirrors MD).
@@ -917,7 +947,7 @@ struct TXTReaderContainerView: View {
         // display position of the saved source paragraph rather than
         // jumping to the same numeric offset (which lands wrong when a
         // synthetic translation block precedes the saved position).
-        let bilingualRestore: Int? = initialRestoreOffset.map {
+        let bilingualRestore: Int? = (layoutHandoff.restoreOffset ?? initialRestoreOffset).map {
             BilingualOffsetRouter.displayOffset(forSourceOffset: $0, map: bilingualSegmentMap)
         }
         let bilingualTemp = Self.routeNSRange(uiState.highlightRange, map: bilingualSegmentMap)
@@ -1022,7 +1052,7 @@ struct TXTReaderContainerView: View {
         // Codex Gate-4 H1: restore-offset is also a source-domain
         // position — route it through the segment map so reopen lands
         // on the right paragraph in display coordinates.
-        let bilingualRestore: Int? = initialRestoreOffset.map {
+        let bilingualRestore: Int? = (layoutHandoff.restoreOffset ?? initialRestoreOffset).map {
             BilingualOffsetRouter.displayOffset(forSourceOffset: $0, map: bilingualSegmentMap)
         }
         let bilingualTemp = Self.routeNSRange(highlights.temp, map: bilingualSegmentMap)
@@ -1321,7 +1351,80 @@ struct TXTReaderContainerView: View {
     /// `updatePaginationIfNeeded()` stub (never called — see bug #157) was
     /// removed when the real renderer was wired.
     var isPagedMode: Bool {
-        settingsStore?.epubLayout == .paged && !isLargeFile
+        (layoutHandoff.activeLayout ?? settingsStore?.epubLayout) == .paged && !isLargeFile
+    }
+
+    /// This is the same large-file decision used by the content selector,
+    /// combined with the loaded loader/index's proven transition capability.
+    private var canUseNativePagedLayout: Bool {
+        !isLargeFile && viewModel.canChangeReadingLayout
+    }
+
+    private func initializeReadingLayoutIfReady() {
+        guard layoutHandoff.activeLayout == nil, !viewModel.isLoading,
+              viewModel.textContent != nil else { return }
+        let requested = settingsStore?.epubLayout ?? .scroll
+        // A preference can change while the host is opening the book. Derive
+        // the loaded representation first, then prepare the requested one.
+        let loaded: EPUBLayoutPreference
+        if viewModel.isContinuousMode || !canUseNativePagedLayout {
+            loaded = .scroll
+        } else {
+            loaded = viewModel.totalChapterCount > 1 ? .paged : requested
+        }
+        layoutHandoff.initialize(layout: loaded)
+        if initialRestoreOffset == nil {
+            initialRestoreOffset = viewModel.isContinuousMode
+                ? viewModel.currentOffsetUTF16 : viewModel.currentChapterLocalUTF16
+        }
+        if requested != loaded && canUseNativePagedLayout {
+            requestReadingLayout(requested)
+        }
+    }
+
+    private func requestReadingLayout(_ requested: EPUBLayoutPreference) {
+        // Loading has no visible source anchor to capture. The open completion
+        // reconciles the loaded representation with the latest preference.
+        guard !viewModel.isLoading, viewModel.textContent != nil else { return }
+        guard let current = layoutHandoff.activeLayout else {
+            initializeReadingLayoutIfReady()
+            return
+        }
+        readingLayoutRequest &+= 1
+        let request = readingLayoutRequest
+        readingLayoutTask?.cancel()
+        readingLayoutTask = nil
+        viewModel.cancelReadingLayoutChange()
+        guard requested != current else { return }
+        guard canUseNativePagedLayout else {
+            return
+        }
+        // Capture once in source coordinates before either native surface is
+        // replaced. Live scroll offsets are deliberately not read by body.
+        let sourceOffset = viewModel.currentOffsetUTF16
+        uiState.autoPageTurner?.stop()
+        layoutHandoff.invalidateSelection()
+        readingLayoutTask = Task { @MainActor in
+            let changed = await viewModel.changeReadingLayout(
+                to: requested, sourceOffsetUTF16: sourceOffset
+            ) { prepared in
+                scrollToOffset = nil
+                uiState.scrollToOffset = nil
+                uiState.scrollSnapToTop = false
+                uiState.pageNavigator = nil
+                uiState.pagedCurrentPage = 0
+                pendingPagedLanding = nil
+                chapterAttrString = nil
+                layoutHandoff.commit(layout: requested, sourceOffset: prepared.surfaceRestoreOffset)
+            }
+            guard !Task.isCancelled, readingLayoutRequest == request else { return }
+            if !changed {
+                readingLayoutErrorMessage = viewModel.readingLayoutError
+                showReadingLayoutError = readingLayoutErrorMessage != nil
+                settingsStore?.epubLayout = current
+            }
+            readingLayoutTask = nil
+        }
     }
 
     // MARK: - Chapter Progress (Bug #31)

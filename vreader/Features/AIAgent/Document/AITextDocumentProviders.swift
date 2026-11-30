@@ -9,6 +9,10 @@ final class AITXTDocumentProvider: AIDocumentProvider {
     private let text: String
     private var currentLocator: Locator
     private var currentChapterBounds: ChapterBounds?
+    /// The loaded decoder's exact string; segment chunks omit separators.
+    var exactText: String { text }
+    var exactCurrentLocator: Locator { currentLocator }
+    var exactChapterBounds: ChapterBounds? { currentChapterBounds }
 
     init(
         fingerprint: DocumentFingerprint,
@@ -52,6 +56,10 @@ final class AIMarkdownDocumentProvider: AIDocumentProvider {
     private let renderedText: String
     private var currentLocator: Locator
     private var currentChapterBounds: ChapterBounds?
+    /// Rendered coordinates, including all display separators and whitespace.
+    var exactText: String { renderedText }
+    var exactCurrentLocator: Locator { currentLocator }
+    var exactChapterBounds: ChapterBounds? { currentChapterBounds }
 
     init(
         fingerprint: DocumentFingerprint,

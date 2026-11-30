@@ -4,6 +4,7 @@ import Foundation
 extension TTSService {
     var sourceContext: ReadrNarrationSourceContext { narration.cursor?.context ?? .unlocated }
     var documentCursorUTF16: Int? { narration.cursor?.documentOffset(local: currentOffsetUTF16) }
+    var narrationNavigationLocator: Locator? { narration.navigationLocator }
     var currentSentence: String { narration.currentSentence }
     var currentChapterTitle: String? { narration.chapter?.title }
     var narrationProgress: Double { narration.progress }

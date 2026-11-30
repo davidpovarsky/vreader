@@ -1,32 +1,10 @@
 // Purpose: Owns bilingual-reading state for the open book (feature #56).
 //
-// WI-7a — the persistence/state CORE: the per-book on/off toggle backed by
-// `PerBookSettings`, the target language + granularity, the per-unit
-// translation dictionary, the first-enable setup-sheet flag.
-//
-// WI-7b — the behavioral layer: an injected `ChapterTextProviding` (the
-// format adapter resolving `Locator → TranslationUnitID`) and a
-// `ChapterPrefetching` seam (the translation fetch). `handlePositionChange`
-// derives the current unit from a position `Locator`, dedupes against
-// `lastTriggerUnit`, and on an actual unit change prefetches the current +
-// next unit. Epoch-guarded — a counter increments on disable / book-change /
-// unit-change; every prefetch `Task` captures its epoch and discards a
-// stale-epoch result. An offline cache-miss is recorded in `unavailableUnits`
-// (the silent-source-fallback — plan Decision 2, no invented affordance).
-// `.readerBilingualDidChange` is posted whenever a renderer must react.
-//
-// Key decisions:
-// - `@Observable @MainActor` like every reader view model.
-// - The toggle / language / granularity persist through `PerBookSettingsStore`
-//   — a read-modify-write that PRESERVES the file's typography fields (the
-//   bilingual fields are additive — WI-3).
-// - The setup sheet (design §2.2) is raised the FIRST time the user enables
-//   bilingual mode for a book; a book already enabled from a prior session
-//   (persistence loaded `isEnabled == true` at init) does NOT re-raise it.
-// - Disabling clears `translationsByUnit` + `unavailableUnits` and resets the
-//   trigger state (a re-enable re-fetches fresh).
-// - A transient provider failure (not offline) leaves the unit unfetched —
-//   NOT marked unavailable — so a later position change retries it.
+// Per-book persistence preserves typography. First-enable UI requests remain
+// staged until Confirm; Cancel or process exit leaves the stored book untouched.
+// Already-configured toggles and explicit programmatic setters retain their
+// existing behavior. The injected source/prefetch stack resolves real units;
+// generation guards reject stale work and disabling resets in-flight triggers.
 //
 // @coordinates-with: PerBookSettings.swift, TranslationUnitID.swift,
 //   ChapterTextProviding.swift, ChapterPrefetching.swift, ReaderNotifications.swift,
@@ -60,6 +38,7 @@ final class BilingualReadingViewModel {
 
     /// `true` when the first-enable setup sheet should be presented.
     private(set) var needsSetupSheet: Bool = false
+    private var initialSetupBaseline: (language: String, granularity: TranslationGranularity)?
 
     /// Bug #301: the LIVE "is the AI provider ready for bilingual" state — the
     /// SAME gate `AIService` enforces (aiAssistant + consent + active profile +
@@ -159,10 +138,50 @@ final class BilingualReadingViewModel {
 
     // MARK: - Toggle
 
+    /// UI entry: opening a first-enable sheet is not a persisted configuration.
+    func requestEnabled(_ enabled: Bool) {
+        guard enabled, !hasBeenConfigured else { setEnabled(enabled); return }
+        guard initialSetupBaseline == nil else { return }
+        initialSetupBaseline = (targetLanguage, granularity)
+        needsSetupSheet = true
+    }
+
+    func confirmInitialSetup(language: String, granularity: TranslationGranularity) {
+        guard needsSetupSheet || initialSetupBaseline != nil else { return }
+        setTargetLanguage(language)
+        setGranularity(granularity)
+        initialSetupBaseline = nil
+        needsSetupSheet = false
+        isEnabled = true
+        persist()
+        postDidChange()
+    }
+
+    func cancelInitialSetup() {
+        guard let baseline = initialSetupBaseline else {
+            guard needsSetupSheet else { return }
+            dismissSetupSheet()
+            setEnabled(false)
+            return
+        }
+        initialSetupBaseline = nil
+        targetLanguage = baseline.language
+        granularity = baseline.granularity
+        needsSetupSheet = false
+        isEnabled = false
+        resetTriggerState()
+        postDidChange()
+    }
+
     /// Enables / disables bilingual mode for this book and persists the change.
     /// The first time it is enabled the setup sheet is raised; disabling clears
     /// the per-unit translation cache and resets the prefetch trigger state.
     func setEnabled(_ enabled: Bool) {
+        if initialSetupBaseline != nil {
+            if enabled { confirmInitialSetup(language: targetLanguage, granularity: granularity) }
+            else { cancelInitialSetup() }
+            return
+        }
         guard enabled != isEnabled else { return }
         if enabled && !hasBeenConfigured {
             needsSetupSheet = true
@@ -261,6 +280,7 @@ final class BilingualReadingViewModel {
     /// Read-modify-writes the per-book override file, preserving any
     /// typography fields already present (the bilingual fields are additive).
     private func persist() {
+        guard initialSetupBaseline == nil else { return }
         var override = PerBookSettingsStore.settings(
             for: bookFingerprintKey, baseURL: perBookBaseURL) ?? PerBookSettingsOverride()
         override.bilingualEnabled = isEnabled

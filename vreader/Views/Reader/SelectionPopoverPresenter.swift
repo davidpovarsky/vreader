@@ -196,6 +196,7 @@ enum SelectionPopoverOutsideTapPolicy {
 /// action (a tokenless TXT/MD attach simply omits the closure).
 private struct SelectionPopoverPresenterModifier: ViewModifier {
     let theme: ReaderThemeV2
+    let resetID: Int
     /// Called when the sheet closes by any means (close button,
     /// drag-down, tap-outside, or after a dispatched action). WI-7c5b:
     /// the EPUB container uses this to `clear()` its
@@ -264,6 +265,9 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
                 NotificationCenter.default.publisher(for: .readerSelectionPopoverDismissRequested)
             ) { note in
                 if SelectionPopoverRequest.shouldDismiss(note, pending: pending) { dismiss() }
+            }
+            .onChange(of: resetID) { _, _ in
+                if pending != nil { dismiss() }
             }
             // Bug #317: present the designed FLOATING inset card — `left`/`right`
             // 18, ~100pt above the bottom, rounded (the card chrome lives in
@@ -375,9 +379,10 @@ extension View {
     /// itself and omit the closure.
     func selectionPopoverPresenter(
         theme: ReaderThemeV2,
+        resetID: Int = 0,
         onDismiss: (() -> Void)? = nil
     ) -> some View {
-        modifier(SelectionPopoverPresenterModifier(theme: theme, onDismiss: onDismiss))
+        modifier(SelectionPopoverPresenterModifier(theme: theme, resetID: resetID, onDismiss: onDismiss))
     }
 }
 

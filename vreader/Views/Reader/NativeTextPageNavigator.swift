@@ -130,6 +130,12 @@ final class NativeTextPageNavigator: PageNavigator {
         if let page = pageContainingOffset(utf16Offset: utf16Offset) {
             base.jumpToPage(page)
             currentAnchorUTF16 = utf16Offset
+        } else if let last = paginator.pages.last,
+                  utf16Offset == NSMaxRange(last.charRange) {
+            // EOF is a valid source caret even though it is outside every
+            // half-open character range. Keep the exact anchor separately.
+            base.jumpToPage(paginator.pages.count - 1)
+            currentAnchorUTF16 = utf16Offset
         }
     }
 
@@ -151,7 +157,7 @@ final class NativeTextPageNavigator: PageNavigator {
             currentAnchorUTF16 = nil
             return
         }
-        let maximum = max(NSMaxRange(last.charRange) - 1, 0)
+        let maximum = NSMaxRange(last.charRange)
         let target = min(max(previousAnchor ?? 0, 0), maximum)
         jumpToOffset(utf16Offset: target)
     }

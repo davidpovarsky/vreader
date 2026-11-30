@@ -32,6 +32,7 @@ final class TTSService: NSObject {
     private(set) var hasStartedSpeech = false
     var isPreparingSpeech: Bool { state == .speaking && !hasStartedSpeech }
     let narration: ReadrNarrationController
+    private let playbackSession: ReadrNarrationPlaybackSession
     private(set) var playbackIntentRevision: UInt64 = 0
 
     /// Speech rate in AVSpeechUtterance range (0.0–1.0). Clamped on set.
@@ -65,18 +66,6 @@ final class TTSService: NSObject {
     /// Generation counter to prevent stale didCancel callbacks from clearing state
     /// during a stop→restart sequence. Incremented on each startSpeaking() call.
     private(set) var currentGeneration: Int = 0
-    /// Flag set during restart to prevent didCancel from clearing state.
-    private var isRestarting: Bool = false
-    /// Count of `didCancel` callbacks expected from in-flight restarts that must
-    /// NOT clear state (the outgoing utterance's cancel when `startSpeaking`
-    /// stops a currently-active utterance before starting a new one). A
-    /// `didCancel` with no pending restart is a TERMINAL cancel — an external
-    /// stop or a synthesizer FAILURE (e.g. the cloud `HTTPSpeechSynthesizer`
-    /// surfacing a network error, feature #72 WI-5) — and must return the state
-    /// machine to idle. The previous `state == .speaking` heuristic could not
-    /// tell these apart, so a mid-speech cloud-TTS failure wedged the bar in
-    /// `.speaking` with no audio (feature #72 C5).
-    private var pendingRestartCancels: Int = 0
 
     // MARK: - Init
 
@@ -90,14 +79,21 @@ final class TTSService: NSObject {
     /// otherwise the real `SystemSpeechSynthesizer`.
     init(
         synthesizerFactory: () -> SpeechSynthesizing = { TTSService.defaultSynthesizer() },
-        preferences: UserDefaults? = nil, now: @escaping () -> Date = Date.init
+        preferences: UserDefaults? = nil, now: @escaping () -> Date = Date.init,
+        enableRemoteControls: Bool = false,
+        remoteCoordinator: ReadrNarrationRemoteCoordinator? = nil,
+        audioNotificationCenter: NotificationCenter = .default
     ) {
         self.synthesizer = synthesizerFactory()
         let http = synthesizer as? HTTPSpeechSynthesizer
         narration = ReadrNarrationController(isHTTP: http != nil,
             httpVoice: http?.configuredVoiceIdentifier, preferences: preferences, now: now)
+        playbackSession = ReadrNarrationPlaybackSession(
+            remote: enableRemoteControls ? (remoteCoordinator ?? .shared) : nil,
+            notificationCenter: audioNotificationCenter)
         super.init()
         narration.service = self
+        playbackSession.service = self
         if let saved = narration.restoredRate, saved.isFinite { _rate = min(max(saved, 0), 1) }
 
         // Feature #72 WI-0: wire the delegate generically via the protocol's
@@ -138,11 +134,10 @@ final class TTSService: NSObject {
     /// next valid character boundary to prevent crashes.
     func startSpeaking(text: String, fromOffset: Int = 0,
                        context: ReadrNarrationSourceContext = .unlocated) {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              max(fromOffset, 0) < text.utf16.count else { return }
+        guard let safeOffset = Self.validSpeechOffset(in: text, requested: fromOffset) else { return }
         playbackIntentRevision &+= 1
         narration.configure(text: text, context: context)
-        enqueueSpeech(text: text, fromOffset: fromOffset)
+        enqueueSpeech(text: text, fromOffset: safeOffset, reclaimRemote: true)
     }
 
     func restartNarrationAtCursor() { restartNarration(fromOffset: currentOffsetUTF16) }
@@ -150,69 +145,29 @@ final class TTSService: NSObject {
     func restartNarration(fromOffset: Int) {
         guard state != .idle, let cursor = narration.cursor else { return }
         let wasPaused = state == .paused
-        enqueueSpeech(text: cursor.text, fromOffset: fromOffset)
+        enqueueSpeech(text: cursor.text, fromOffset: fromOffset, reclaimRemote: false)
         if wasPaused { pause() }
     }
 
-    private func enqueueSpeech(text: String, fromOffset: Int) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-
-        let clampedOffset = max(fromOffset, 0)
-
-        // Validate offset is within text
+    private func enqueueSpeech(text: String, fromOffset: Int, reclaimRemote: Bool) {
+        guard let safeOffset = Self.validSpeechOffset(in: text, requested: fromOffset) else { return }
         let utf16Count = text.utf16.count
-        guard clampedOffset < utf16Count else { return }
-
-        // Safely convert UTF-16 offset to String.Index, aligning to character boundary.
-        // If the offset lands inside a surrogate pair, align forward to the next valid boundary.
         let utf16View = text.utf16
-        var safeOffset = clampedOffset
-        var startIndex = utf16View.index(utf16View.startIndex, offsetBy: safeOffset)
-
-        // Check if we landed inside a surrogate pair (low surrogate without preceding high)
-        // by attempting to create a valid String from this position onward.
-        // If String() returns nil, advance past the partial surrogate.
-        if String(utf16View[startIndex...]) == nil {
-            safeOffset = min(safeOffset + 1, utf16Count)
-            if safeOffset >= utf16Count { return }
-            startIndex = utf16View.index(utf16View.startIndex, offsetBy: safeOffset)
-        }
-
+        let startIndex = utf16View.index(utf16View.startIndex, offsetBy: safeOffset)
         let endOffset = min(narration.sleepBoundaryUTF16 ?? utf16Count, utf16Count)
         guard endOffset > safeOffset else { return }
         let endIndex = utf16View.index(utf16View.startIndex, offsetBy: endOffset)
         guard let substring = String(utf16View[startIndex..<endIndex]), !substring.isEmpty else { return }
-
-        // Configure audio session for TTS playback (bug #96)
-        #if canImport(AVFoundation)
-        do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, options: [.duckOthers])
-            try session.setActive(true)
-        } catch {
-            // Non-fatal: TTS may still work on some devices without explicit session
-        }
-        #endif
+        guard playbackSession.prepareForPlayback(reclaim: reclaimRemote) else { return }
+        activateAudioSession()
 
         // Increment generation to invalidate any pending didCancel from old utterance
         currentGeneration += 1
 
-        // Set restarting flag to prevent didCancel from clearing state
-        isRestarting = true
-        // Stop any current speech. The Bool result reports whether an utterance
-        // was actually stopped — i.e. whether a didCancel for the OUTGOING
-        // utterance will follow. Arm `pendingRestartCancels` from THAT result,
-        // not from `state`: `state` lags the backend (didFinish/didCancel update
-        // it via a Task hop), so a restart issued just after natural completion
-        // would see `state == .speaking` yet stop nothing and emit no cancel,
-        // leaking the counter and swallowing the next terminal cancel
-        // (Gate-4 round-2 H1).
-        let didStopActiveUtterance = synthesizer.stopSpeaking()
-        isRestarting = false
-        if didStopActiveUtterance {
-            pendingRestartCancels += 1
-        }
+        // Invalidate the outgoing identity before stopping it. Active failures
+        // and delayed old cancellations may arrive in either order.
+        activeUtteranceID = nil
+        synthesizer.stopSpeaking()
 
         baseOffsetUTF16 = safeOffset
         currentOffsetUTF16 = safeOffset
@@ -228,6 +183,7 @@ final class TTSService: NSObject {
         hasStartedSpeech = false
         synthesizer.speak(utterance)
         state = .speaking
+        playbackSession.didChange()
     }
 
     /// Pauses speech. No-op if not currently speaking.
@@ -236,6 +192,8 @@ final class TTSService: NSObject {
         guard state == .speaking else { return }
         synthesizer.pauseSpeaking()
         state = .paused
+        deactivateAudioSession()
+        playbackSession.didChange()
     }
 
     /// Resumes paused speech. No-op if not currently paused.
@@ -243,12 +201,15 @@ final class TTSService: NSObject {
         playbackIntentRevision &+= 1
         guard state == .paused else { return }
         if synthesizer.isPaused {
+            guard playbackSession.prepareForPlayback(reclaim: true) else { return }
+            activateAudioSession()
             synthesizer.continueSpeaking()
             state = .speaking
+            playbackSession.didChange()
         } else if let cursor = narration.cursor {
             // End-of-chapter sleep finished its bounded utterance. Resume from
             // the retained next-chapter cursor instead of resuming dead audio.
-            enqueueSpeech(text: cursor.text, fromOffset: currentOffsetUTF16)
+            enqueueSpeech(text: cursor.text, fromOffset: currentOffsetUTF16, reclaimRemote: true)
         }
     }
 
@@ -256,17 +217,14 @@ final class TTSService: NSObject {
     func stop() {
         playbackIntentRevision &+= 1
         narration.stop()
-        guard state != .idle else { return }
-        synthesizer.stopSpeaking()
+        let wasActive = state != .idle
         activeUtteranceID = nil
         state = .idle
+        if wasActive { synthesizer.stopSpeaking() }
         currentOffsetUTF16 = 0
         baseOffsetUTF16 = 0
-
-        // Release audio session so other audio resumes (bug #96 audit)
-        #if canImport(AVFoundation)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        #endif
+        if wasActive { deactivateAudioSession() }
+        playbackSession.didChange()
     }
 
     // MARK: - Position Tracking
@@ -278,6 +236,7 @@ final class TTSService: NSObject {
         hasStartedSpeech = true
         currentOffsetUTF16 = fromOffset + location
         narration.refreshSleepTimer()
+        playbackSession.didChange()
     }
 
     // MARK: - Cancel Handling
@@ -290,6 +249,8 @@ final class TTSService: NSObject {
         state = .idle
         narration.stop()
         activeUtteranceID = nil
+        deactivateAudioSession()
+        playbackSession.didChange()
     }
 
     private func finishUtterance(id: ObjectIdentifier) {
@@ -302,7 +263,36 @@ final class TTSService: NSObject {
             state = .idle
             narration.stop()
         }
+        deactivateAudioSession()
+        playbackSession.didChange()
+    }
+
+    private func cancelUtterance(id: ObjectIdentifier) {
+        guard activeUtteranceID == id else { return }
+        handleCancelledUtterance(generation: currentGeneration)
+    }
+
+    private func activateAudioSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, options: [.duckOthers])
+            try session.setActive(true)
+        } catch { /* The synthesizer still reports its actual success or failure. */ }
+    }
+
+    private func deactivateAudioSession() {
+        guard playbackSession.canReleaseAudioSession else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    private static func validSpeechOffset(in text: String, requested: Int) -> Int? {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        var offset = max(requested, 0)
+        let view = text.utf16
+        guard offset < view.count else { return nil }
+        let index = view.index(view.startIndex, offsetBy: offset)
+        if String(view[index...]) == nil { offset += 1 }
+        return offset < view.count ? offset : nil
     }
 
     // MARK: - Text Extraction
@@ -342,9 +332,11 @@ extension TTSService: AVSpeechSynthesizerDelegate {
     ) {
         let location = characterRange.location
         let length = characterRange.length
-        let id = ObjectIdentifier(utterance)
+        // Retain the identity until the main-actor hop completes, so a released
+        // object's address cannot be reused by a later utterance in this gap.
+        nonisolated(unsafe) let retainedUtterance = utterance
         Task { @MainActor in
-            guard self.activeUtteranceID == id else { return }
+            guard self.activeUtteranceID == ObjectIdentifier(retainedUtterance) else { return }
             self.simulateWillSpeakRange(
                 location: location,
                 length: length,
@@ -357,9 +349,9 @@ extension TTSService: AVSpeechSynthesizerDelegate {
         _ synthesizer: AVSpeechSynthesizer,
         didFinish utterance: AVSpeechUtterance
     ) {
-        let id = ObjectIdentifier(utterance)
+        nonisolated(unsafe) let retainedUtterance = utterance
         Task { @MainActor in
-            self.finishUtterance(id: id)
+            self.finishUtterance(id: ObjectIdentifier(retainedUtterance))
         }
     }
 
@@ -367,23 +359,7 @@ extension TTSService: AVSpeechSynthesizerDelegate {
         _ synthesizer: AVSpeechSynthesizer,
         didCancel utterance: AVSpeechUtterance
     ) {
-        Task { @MainActor in
-            // A restart (startSpeaking → stopSpeaking → speak) emits a didCancel
-            // for the OUTGOING utterance that must NOT clear the new utterance's
-            // state. Those are counted in `pendingRestartCancels`; consume one
-            // and ignore. A didCancel with NO pending restart is terminal — an
-            // external stop (state already .idle, harmless) or a synthesizer
-            // FAILURE mid-speech (cloud HTTPSpeechSynthesizer surfacing an error,
-            // feature #72 WI-5) — so return the state machine to idle rather than
-            // leaving the control bar wedged in .speaking with no audio.
-            if self.pendingRestartCancels > 0 {
-                self.pendingRestartCancels -= 1
-                return
-            }
-            self.state = .idle
-            self.activeUtteranceID = nil
-            self.narration.stop()
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        }
+        nonisolated(unsafe) let retainedUtterance = utterance
+        Task { @MainActor in self.cancelUtterance(id: ObjectIdentifier(retainedUtterance)) }
     }
 }

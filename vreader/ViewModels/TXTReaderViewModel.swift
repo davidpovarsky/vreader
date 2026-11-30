@@ -99,9 +99,12 @@ final class TXTReaderViewModel {
 
     /// Generation counter to guard against open/close races.
     private var openGeneration: Int = 0
+    /// Latest chapter request wins, including when a slow load ignores Task cancellation.
+    private var chapterNavigationGeneration: UInt64 = 0
     /// True after open() completes position restore. Guards close() from saving
     /// stale position 0 when close() races with an in-progress open().
     private var isOpenComplete = false
+    private let readingLayoutTransition = ReadrTXTLayoutTransition()
     /// Time until which scroll position saves are suppressed after a position restore.
     /// Handles any residual TextKit relayout callbacks that escape the bridge-level guard.
     private var restoreSuppressUntil: Date?
@@ -143,6 +146,49 @@ final class TXTReaderViewModel {
     /// In continuous mode the bridge reports document-global offsets and
     /// `currentChapterIdx` is DERIVED from scroll position, not a render state.
     var isContinuousMode: Bool { chapterOffsetIndex != nil }
+
+    /// The loaded engine has exact source coordinates and the original loader.
+    /// The host additionally applies its existing large-file renderer gate.
+    var canChangeReadingLayout: Bool {
+        isOpenComplete && chapterContentLoader != nil
+            && ReadrTXTLayoutTransition.supports(index: chapterIndex)
+    }
+    var isChangingReadingLayout: Bool { readingLayoutTransition.isPreparing }
+    var readingLayoutError: String? { readingLayoutTransition.errorMessage }
+
+    func cancelReadingLayoutChange() { readingLayoutTransition.cancel() }
+
+    /// Switches existing native renderers without reopening the book, replacing
+    /// its index, or restarting its session. `onCommit` updates the host's mount
+    /// offset/layout in the same main-actor turn before the loading state ends.
+    func changeReadingLayout(
+        to layout: EPUBLayoutPreference, sourceOffsetUTF16: Int,
+        onCommit: @MainActor (ReadrTXTPreparedLayout) -> Void = { _ in }
+    ) async -> Bool {
+        guard canChangeReadingLayout, let index = chapterIndex,
+              let loader = chapterContentLoader else { return false }
+        chapterNavigationGeneration &+= 1
+        let expectedOpenGeneration = openGeneration
+        return await readingLayoutTransition.perform(to: layout, index: index,
+            loader: loader, sourceOffset: sourceOffsetUTF16) { prepared in
+            guard self.openGeneration == expectedOpenGeneration, self.isOpenComplete else { return false }
+            self.chapterOffsetIndex = prepared.continuous ? TXTChapterOffsetIndex.build(from: index) : nil
+            self.continuousChunks = prepared.chunks?.chunks
+            self.continuousChunkStartOffsets = prepared.chunks?.chunkStartOffsets
+            self.continuousRestoreGlobalOffset = prepared.continuous ? prepared.globalOffset : nil
+            self.currentChapterIdx = prepared.chapterIndex
+            self.currentChapterText = prepared.text
+            self.textContent = prepared.text
+            self.currentOffsetUTF16 = prepared.globalOffset
+            self.currentChapterLocalUTF16 = prepared.localOffset
+            self.currentSelectionStart = nil
+            self.currentSelectionEnd = nil
+            self.restoreSuppressUntil = Date().addingTimeInterval(Self.restoreSuppressDuration)
+            onCommit(prepared)
+            self.broadcastPosition(self.makeLocator())
+            return true
+        }
+    }
 
     /// Current chapter title (WI-6 overlay).
     var currentChapterTitle: String? {
@@ -560,12 +606,30 @@ final class TXTReaderViewModel {
     /// publishes the target as a document-global `uiState.scrollToOffset`
     /// (no text swap); this swap path is the Paged fallback only.
     func navigateToChapter(_ index: Int) async {
-        guard let chIdx = chapterIndex, let loader = chapterContentLoader,
-              index >= 0, index < chIdx.chapters.count else { return }
+        guard let loader = chapterContentLoader,
+              await navigateToChapter(index, using: loader),
+              let chapters = chapterIndex?.chapters else { return }
+        Task.detached { [index] in
+            await loader.preloadAdjacent(currentIndex: index, chapters: chapters)
+        }
+    }
+
+    /// Loader injection keeps the real state publication path testable with a
+    /// suspended decode. Production always passes this book's existing loader.
+    @discardableResult
+    func navigateToChapter(_ index: Int, using loader: any ReadrTXTLayoutLoading) async -> Bool {
+        guard !Task.isCancelled, isOpenComplete, let chIdx = chapterIndex,
+              index >= 0, index < chIdx.chapters.count else { return false }
+        cancelReadingLayoutChange()
+        chapterNavigationGeneration &+= 1
+        let request = chapterNavigationGeneration
+        let expectedOpenGeneration = openGeneration
         let chapter = chIdx.chapters[index]
         AppLogger.txt.debug("navigateToChapter: idx=\(index) title=\(chapter.title)")
         do {
             let text = try await loader.loadChapter(chapter)
+            guard !Task.isCancelled, request == chapterNavigationGeneration,
+                  expectedOpenGeneration == openGeneration, isOpenComplete else { return false }
             currentChapterIdx = index; currentChapterText = text; textContent = text
             currentChapterLocalUTF16 = 0 // Start at top of new chapter
             // Use globalStartUTF16 only if populated; otherwise estimate from byte ratio
@@ -589,10 +653,12 @@ final class TXTReaderViewModel {
             // successful-load path so a failed `loadChapter` doesn't emit
             // a bogus position-change event.
             broadcastPosition(makeLocator())
-        } catch { errorMessage = "Failed to load chapter \(index + 1)." }
-        let chapters = chIdx.chapters
-        Task.detached { [index] in
-            await loader.preloadAdjacent(currentIndex: index, chapters: chapters)
+            return true
+        } catch {
+            guard !Task.isCancelled, request == chapterNavigationGeneration,
+                  expectedOpenGeneration == openGeneration, isOpenComplete else { return false }
+            errorMessage = "Failed to load chapter \(index + 1)."
+            return false
         }
     }
 
@@ -661,6 +727,7 @@ final class TXTReaderViewModel {
     /// Closes the reader, ending the session and flushing state.
     /// Order is load-bearing (bugs #34, #45): saveNow → recordProgress → end → stats → notify.
     func close() async {
+        cancelReadingLayoutChange()
         openGeneration += 1
 
         let locator = (textContent != nil && isOpenComplete) ? makeLocator() : nil
@@ -694,7 +761,7 @@ final class TXTReaderViewModel {
     /// bridge reports chapter-local offsets and the global offset is computed.
     /// In non-chapter mode, local == global.
     func updateScrollPosition(charOffsetUTF16: Int) {
-        guard textContent != nil, isOpenComplete else { return }
+        guard textContent != nil, isOpenComplete, !isChangingReadingLayout else { return }
         let clamped = clampOffset(charOffsetUTF16)
 
         if let offsetIndex = chapterOffsetIndex {

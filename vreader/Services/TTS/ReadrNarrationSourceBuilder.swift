@@ -1,0 +1,181 @@
+#if canImport(UIKit)
+import Foundation
+
+struct ReadrNarrationSourcePlan: Equatable, Sendable {
+    let text: String
+    let fromOffset: Int
+    let context: ReadrNarrationSourceContext
+}
+
+enum ReadrNarrationSourceError: Error, Equatable, LocalizedError {
+    case documentUnavailable, currentPositionUnavailable, noSelectableText, noRemainingText
+
+    var errorDescription: String? {
+        switch self {
+        case .documentUnavailable: "Read aloud is not ready in this reader. Wait for the book to load, or select text to listen."
+        case .currentPositionUnavailable: "The current reading position is unavailable. Move to a page and try again, or select text to listen."
+        case .noSelectableText: "This page has no selectable text to read aloud. Image-only pages need text recognition first."
+        case .noRemainingText: "There is no text to read from this position. Move earlier in the book or select text to listen."
+        }
+    }
+}
+
+/// Builds one exact speech string with explicit source-unit spans. Only native
+/// TXT/Markdown can provide a document-global UTF16 origin.
+@MainActor
+enum ReadrNarrationSourceBuilder {
+    static func build(provider: any AIDocumentProvider, title: String, toc: [TOCEntry]) async throws -> ReadrNarrationSourcePlan {
+        try Task.checkCancellation()
+        if let txt = provider as? AITXTDocumentProvider {
+            return try nativeText(txt.exactText, locator: txt.exactCurrentLocator,
+                bounds: txt.exactChapterBounds, title: title, toc: toc)
+        }
+        if let markdown = provider as? AIMarkdownDocumentProvider {
+            return try nativeText(markdown.exactText, locator: markdown.exactCurrentLocator,
+                bounds: markdown.exactChapterBounds, title: title, toc: toc)
+        }
+        if let pdf = provider as? AIPDFDocumentProvider { return try await pdfSource(pdf, title: title, toc: toc) }
+        guard provider.format == .epub || provider.format == .azw3 else {
+            throw ReadrNarrationSourceError.documentUnavailable
+        }
+        let snapshot = try await provider.snapshot()
+        guard let locator = snapshot.currentLocator, let sourceID = snapshot.currentSourceUnitID else {
+            throw ReadrNarrationSourceError.currentPositionUnavailable
+        }
+        let chunks = try await provider.chunks()
+        try Task.checkCancellation()
+        guard let index = chunks.firstIndex(where: { $0.sourceUnitID == sourceID }) else {
+            throw ReadrNarrationSourceError.currentPositionUnavailable
+        }
+        return try resourceSource(Array(chunks[index...]), current: locator, title: title,
+            supportsTextQuote: provider is AIReadiumDocumentProvider)
+    }
+
+    static func selection(_ selection: TextSelectionInfo, format: BookFormat,
+                          bookKey: String, title: String) -> ReadrNarrationSourcePlan {
+        let isNative = format == .txt || format == .md
+        let end = selection.startUTF16.addingReportingOverflow(selection.selectedText.utf16.count)
+        let knownOrigin = isNative && selection.startUTF16 >= 0 && selection.startUTF16 != NSNotFound
+            && !end.overflow && end.partialValue == selection.endUTF16
+        return ReadrNarrationSourcePlan(text: selection.selectedText, fromOffset: 0,
+            context: .init(bookKey: bookKey, title: title,
+                documentOffsetUTF16: knownOrigin ? selection.startUTF16 : nil, isSelection: true))
+    }
+
+    static func resourceSource(_ chunks: [AIDocumentChunk], current: Locator, title: String,
+                               supportsTextQuote: Bool) throws -> ReadrNarrationSourcePlan {
+        guard let first = chunks.first, !first.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ReadrNarrationSourceError.noRemainingText
+        }
+        let exact = current.textQuote.flatMap {
+            ReadrNarrationQuote.uniqueOffset($0, in: first.text,
+                before: current.textContextBefore, after: current.textContextAfter)
+        }
+        let start: Int
+        let notice: String?
+        if let exact, supportsTextQuote { start = exact; notice = nil }
+        else if let progression = current.progression, progression.isFinite, (0...1).contains(progression) {
+            let approximate = min(Int(progression * Double(first.text.utf16.count)), max(first.text.utf16.count - 1, 0))
+            start = TTSHighlightCoordinator.tokenizeSentences(in: first.text)
+                .last(where: { $0.location <= approximate })?.location ?? 0
+            notice = "Starting near your current position"
+        } else {
+            start = 0
+            notice = "Reading from the beginning of this section"
+        }
+        var pieces: [String] = []
+        var length = 0
+        var spans: [ReadrNarrationNavigationSpan] = []
+        var chapters: [ReadrNarrationChapter] = []
+        for chunk in chunks {
+            guard !chunk.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            if !pieces.isEmpty { length += 2 }
+            let lower = length
+            pieces.append(chunk.text)
+            length += chunk.text.utf16.count
+            let range = lower..<length
+            spans.append(.init(rangeUTF16: range, locator: chunk.locator, supportsTextQuote: supportsTextQuote))
+            if let title = chunk.chapterTitle, !title.isEmpty { chapters.append(.init(title: title, rangeUTF16: range)) }
+        }
+        return .init(text: pieces.joined(separator: "\n\n"), fromOffset: start, context: .init(
+            bookKey: current.bookFingerprint.canonicalKey, title: title, chapters: chapters,
+            navigationSpans: spans, positionNotice: notice))
+    }
+
+    private static func nativeText(_ text: String, locator: Locator, bounds: ChapterBounds?,
+                                   title: String, toc: [TOCEntry]) throws -> ReadrNarrationSourcePlan {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ReadrNarrationSourceError.noRemainingText }
+        guard let offset = locator.charOffsetUTF16, offset >= 0, offset != NSNotFound else {
+            throw ReadrNarrationSourceError.currentPositionUnavailable
+        }
+        guard offset < text.utf16.count else { throw ReadrNarrationSourceError.noRemainingText }
+        var chapters = nativeChapters(text: text, fingerprint: locator.bookFingerprint, toc: toc)
+        if chapters.isEmpty, let bounds, bounds.startUTF16 < bounds.endUTF16,
+           bounds.endUTF16 <= text.utf16.count {
+            chapters = [.init(title: "Current chapter", rangeUTF16: bounds.startUTF16..<bounds.endUTF16)]
+        }
+        return .init(text: text, fromOffset: offset, context: .init(
+            bookKey: locator.bookFingerprint.canonicalKey, title: title, documentOffsetUTF16: 0, chapters: chapters))
+    }
+
+    private static func nativeChapters(text: String, fingerprint: DocumentFingerprint, toc: [TOCEntry]) -> [ReadrNarrationChapter] {
+        let located = toc.filter { entry in
+            guard entry.locator.bookFingerprint == fingerprint, let offset = entry.locator.charOffsetUTF16 else { return false }
+            return offset >= 0 && offset < text.utf16.count
+        }
+        guard let level = located.map(\.level).min() else { return [] }
+        let entries = located.filter { $0.level == level }.sorted { $0.locator.charOffsetUTF16! < $1.locator.charOffsetUTF16! }
+        return entries.enumerated().compactMap { index, entry in
+            let lower = entry.locator.charOffsetUTF16!
+            let upper = index + 1 < entries.count ? entries[index + 1].locator.charOffsetUTF16! : text.utf16.count
+            guard lower < upper, Range(NSRange(location: lower, length: upper - lower), in: text) != nil else { return nil }
+            return .init(title: entry.title, rangeUTF16: lower..<upper)
+        }
+    }
+
+    private static func pdfSource(_ provider: AIPDFDocumentProvider, title: String, toc: [TOCEntry]) async throws -> ReadrNarrationSourcePlan {
+        let facade = provider.facade
+        guard let current = facade.currentPageIndex, current >= 0, current < facade.pageCount else {
+            throw ReadrNarrationSourceError.currentPositionUnavailable
+        }
+        var pieces: [String] = []
+        var length = 0
+        var spans: [ReadrNarrationNavigationSpan] = []
+        for page in current..<facade.pageCount {
+            try Task.checkCancellation()
+            let pageText = try await facade.text(forPage: page)
+            if page == current, pageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                throw ReadrNarrationSourceError.noSelectableText
+            }
+            guard !pageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            if !pieces.isEmpty { length += 2 }
+            let lower = length
+            pieces.append(pageText)
+            length += pageText.utf16.count
+            spans.append(.init(rangeUTF16: lower..<length,
+                locator: .init(bookFingerprint: provider.bookFingerprint, page: page), supportsTextQuote: false))
+            // PDFKit remains main-actor isolated, but a long document yields
+            // between pages so cancellation and reader interaction can run.
+            await Task.yield()
+        }
+        let chapters = pdfChapters(spans: spans, toc: toc, fingerprint: provider.bookFingerprint, length: length)
+        return .init(text: pieces.joined(separator: "\n\n"), fromOffset: 0, context: .init(bookKey: provider.bookFingerprint.canonicalKey,
+            title: title, chapters: chapters, navigationSpans: spans))
+    }
+
+    private static func pdfChapters(spans: [ReadrNarrationNavigationSpan], toc: [TOCEntry],
+                                    fingerprint: DocumentFingerprint, length: Int) -> [ReadrNarrationChapter] {
+        let entries = toc.filter { $0.locator.bookFingerprint == fingerprint && $0.locator.page != nil }
+        guard let level = entries.map(\.level).min() else { return [] }
+        let located = entries.filter { $0.level == level }.sorted { $0.locator.page! < $1.locator.page! }
+        return located.enumerated().compactMap { index, entry in
+            let page = entry.locator.page!
+            let next = index + 1 < located.count ? located[index + 1].locator.page! : Int.max
+            guard let first = spans.first(where: { ($0.locator.page ?? -1) >= page && ($0.locator.page ?? -1) < next }) else { return nil }
+            let upper = spans.first(where: { ($0.locator.page ?? -1) >= next })?.rangeUTF16.lowerBound ?? length
+            guard first.rangeUTF16.lowerBound < upper else { return nil }
+            return .init(title: entry.title, rangeUTF16: first.rangeUTF16.lowerBound..<upper)
+        }
+    }
+}
+#endif

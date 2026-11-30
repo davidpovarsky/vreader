@@ -130,7 +130,7 @@ extension ReadiumEPUBHost {
         ensureBilingualViewModel()
         guard let vm = bilingualViewModel else { return }
         let nextEnabled = !vm.isEnabled
-        vm.setEnabled(nextEnabled)
+        vm.requestEnabled(nextEnabled)
         if !nextEnabled {
             // Bug #352: disabling cancels any pending restore re-assert — no
             // inject will follow to consume it, and a later re-enable starts a
@@ -194,9 +194,8 @@ extension ReadiumEPUBHost {
             }
             return
         }
-        vm.setTargetLanguage(bilingualSetupState.languageKey)
-        vm.setGranularity(bilingualSetupState.granularity)
-        vm.dismissSetupSheet()
+        vm.confirmInitialSetup(language: bilingualSetupState.languageKey,
+                               granularity: bilingualSetupState.granularity)
         showBilingualSetupSheet = false
         runBilingualEnumerateForCurrentChapter()
     }
@@ -223,8 +222,7 @@ extension ReadiumEPUBHost {
             // Bug #352: opting out of first-enable also disables bilingual,
             // so cancel a still-armed restore re-assert (Codex round-2/3 Medium).
             cancelBilingualRestoreReassert()
-            vm.dismissSetupSheet()
-            vm.setEnabled(false)
+            vm.cancelInitialSetup()
         }
     }
 
@@ -242,8 +240,7 @@ extension ReadiumEPUBHost {
         // Bug #352: first-enable cancel disables bilingual — cancel a
         // still-pending restore re-assert (Codex round-2/3 Medium).
         cancelBilingualRestoreReassert()
-        vm.dismissSetupSheet()
-        vm.setEnabled(false)
+        vm.cancelInitialSetup()
         showBilingualSetupSheet = false
     }
 

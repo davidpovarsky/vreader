@@ -26,6 +26,7 @@ final class TTSHighlightCoordinator {
 
     /// Full source text (UTF-16) for sentence boundary detection.
     private var sourceText: String?
+    private var sourceOffsetUTF16 = 0
     /// Cached sentence ranges (UTF-16 NSRange) for the current source text.
     private var sentenceRanges: [NSRange] = []
 
@@ -36,17 +37,27 @@ final class TTSHighlightCoordinator {
 
     /// Sets the source text and pre-computes sentence boundaries.
     /// Can be called eagerly or lazily (see ensureConfigured).
-    func configure(text: String) {
+    func configure(text: String, sourceOffset: Int = 0) {
+        guard sourceOffset >= 0, sourceOffset != NSNotFound,
+              !sourceOffset.addingReportingOverflow(text.utf16.count).overflow else {
+            sourceText = nil
+            sentenceRanges = []
+            clearHighlight()
+            return
+        }
         sourceText = text
-        sentenceRanges = Self.tokenizeSentences(in: text)
+        sourceOffsetUTF16 = sourceOffset
+        sentenceRanges = Self.tokenizeSentences(in: text).map {
+            NSRange(location: sourceOffset + $0.location, length: $0.length)
+        }
     }
 
     /// Lazily configures with the given text if not already configured.
     /// Called on first TTS position update to defer the O(n) tokenization
     /// from book open to TTS start (performance fix).
-    func ensureConfigured(text: String) {
-        guard sourceText == nil else { return }
-        configure(text: text)
+    func ensureConfigured(text: String, sourceOffset: Int = 0) {
+        guard sourceText != text || sourceOffsetUTF16 != sourceOffset else { return }
+        configure(text: text, sourceOffset: sourceOffset)
     }
 
     /// Called when TTS position updates (e.g., from an observation or onChange).
@@ -56,7 +67,7 @@ final class TTSHighlightCoordinator {
             clearHighlight()
             return
         }
-        guard let range = sentenceRange(containing: offset) else { return }
+        guard let range = sentenceRange(containing: offset) else { clearHighlight(); return }
 
         // Feature #40: highlight the current sentence
         uiState.highlightRange = range

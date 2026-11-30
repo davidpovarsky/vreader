@@ -207,7 +207,7 @@ extension TXTReaderContainerView {
         ensureBilingualViewModel()
         guard let vm = bilingualViewModel else { return }
         let nextEnabled = !vm.isEnabled
-        vm.setEnabled(nextEnabled)
+        vm.requestEnabled(nextEnabled)
         if !nextEnabled {
             return
         }
@@ -266,9 +266,8 @@ extension TXTReaderContainerView {
             }
             return
         }
-        vm.setTargetLanguage(bilingualSetupState.languageKey)
-        vm.setGranularity(bilingualSetupState.granularity)
-        vm.dismissSetupSheet()
+        vm.confirmInitialSetup(language: bilingualSetupState.languageKey,
+                               granularity: bilingualSetupState.granularity)
         showBilingualSetupSheet = false
         // Bug #245 / GH #1070: kick the initial prefetch for the open
         // chapter now that language + granularity are committed.
@@ -296,8 +295,7 @@ extension TXTReaderContainerView {
         // First-enable swipe-down = the existing Cancel semantics (the
         // user never committed a configuration): turn bilingual back off.
         if let vm = bilingualViewModel, vm.needsSetupSheet {
-            vm.dismissSetupSheet()
-            vm.setEnabled(false)
+            vm.cancelInitialSetup()
         }
     }
 
@@ -312,8 +310,7 @@ extension TXTReaderContainerView {
             return
         }
         guard let vm = bilingualViewModel else { return }
-        vm.dismissSetupSheet()
-        vm.setEnabled(false)
+        vm.cancelInitialSetup()
         showBilingualSetupSheet = false
     }
 

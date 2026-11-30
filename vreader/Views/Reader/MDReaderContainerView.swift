@@ -39,6 +39,7 @@ struct MDReaderContainerView: View {
 
     /// Captured scroll position for one-shot restore. Set once after file opens.
     @State private var initialRestoreOffset: Int?
+    @State private var layoutHandoff = ReadrTextLayoutHandoff()
 
     // MARK: - Shared UI State (Phase R3) + Highlight Coordination (Phase R4)
 
@@ -69,7 +70,7 @@ struct MDReaderContainerView: View {
 
     /// Whether paged mode is active.
     private var isPagedMode: Bool {
-        settingsStore?.epubLayout == .paged
+        (layoutHandoff.activeLayout ?? settingsStore?.epubLayout) == .paged
     }
 
     var body: some View {
@@ -142,7 +143,7 @@ struct MDReaderContainerView: View {
         // currently absent in paged MD and the iOS system edit menu shows
         // instead. Tracked as the open paged-mode selection-popover facet
         // on Bug #215 — separate fix scope.
-        .selectionPopoverPresenter(theme: settingsStore?.theme ?? .paper)
+        .selectionPopoverPresenter(theme: settingsStore?.theme ?? .paper, resetID: layoutHandoff.revision)
         // Feature #64 WI-6: a tap on a highlight opens the unified
         // highlight-action popover — superseding feature #55's note preview
         // and feature #53's long-press delete `UIMenu`. MD's SCROLL mode
@@ -173,6 +174,11 @@ struct MDReaderContainerView: View {
         // HighlightCoordinator.create — the gesture path's full posture.
         // Audit Round-1 High #1 / #2 fix.
         .modifier(debugBridgeHighlightObserverModifier)
+        .onAppear {
+            if viewModel.renderedText != nil && !viewModel.isLoading {
+                layoutHandoff.initialize(layout: settingsStore?.epubLayout ?? .scroll)
+            }
+        }
         .task {
             // Bug #258 / GH #1125: install the auto-page-turn position-persist
             // side-effect before pagination creates the turner. When the timer
@@ -213,6 +219,7 @@ struct MDReaderContainerView: View {
                 )
             }
             initialRestoreOffset = viewModel.currentOffsetUTF16
+            layoutHandoff.initialize(layout: settingsStore?.epubLayout ?? .scroll)
             if isPagedMode {
                 updatePaginationIfNeeded()
             }
@@ -296,7 +303,16 @@ struct MDReaderContainerView: View {
             }
             uiState.autoPageTurner?.pause()
         }
-        .onChange(of: settingsStore?.epubLayout) { _, _ in
+        .onChange(of: settingsStore?.epubLayout) { oldLayout, newLayout in
+            guard viewModel.renderedText != nil, !viewModel.isLoading else { return }
+            let current = layoutHandoff.activeLayout ?? oldLayout ?? .scroll
+            let requested = newLayout ?? .scroll
+            guard requested != current else { return }
+            layoutHandoff.commit(layout: requested, sourceOffset: viewModel.currentOffsetUTF16)
+            uiState.autoPageTurner?.stop()
+            uiState.scrollToOffset = nil
+            uiState.scrollSnapToTop = false
+            uiState.pageNavigator = nil
             updatePaginationIfNeeded()
         }
         .onChange(of: uiState.scrollToOffset) { _, offset in
@@ -580,7 +596,7 @@ struct MDReaderContainerView: View {
                 text: attributedString.string,
                 attributedText: attributedString,
                 config: settingsStore?.txtViewConfig ?? TXTViewConfig(),
-                restoreOffset: initialRestoreOffset,
+                restoreOffset: layoutHandoff.restoreOffset ?? initialRestoreOffset,
                 scrollToOffset: uiState.scrollToOffset,
                 highlightRange: uiState.highlightRange,
                 highlightIsTemporary: uiState.highlightIsTemporary,
@@ -663,7 +679,7 @@ struct MDReaderContainerView: View {
             uiState.updatePagination(
                 isPagedMode: isPagedMode,
                 attributedText: viewModel.renderedAttributedString,
-                initialRestoreOffset: initialRestoreOffset,
+                initialRestoreOffset: layoutHandoff.restoreOffset ?? initialRestoreOffset,
                 autoPageTurnEnabled: settingsStore?.autoPageTurn ?? false,
                 autoPageTurnInterval: settingsStore?.autoPageTurnInterval ?? 5.0,
                 viewportSize: viewportSize
@@ -672,7 +688,7 @@ struct MDReaderContainerView: View {
             uiState.updatePagination(
                 isPagedMode: isPagedMode,
                 attributedText: viewModel.renderedAttributedString,
-                initialRestoreOffset: initialRestoreOffset,
+                initialRestoreOffset: layoutHandoff.restoreOffset ?? initialRestoreOffset,
                 autoPageTurnEnabled: settingsStore?.autoPageTurn ?? false,
                 autoPageTurnInterval: settingsStore?.autoPageTurnInterval ?? 5.0
             )

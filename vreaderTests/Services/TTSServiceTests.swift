@@ -430,41 +430,44 @@ struct TTSServiceEdgeCaseTests {
     /// `state == .speaking` heuristic swallowed this and wedged the control bar
     /// in `.speaking` with no audio.
     @Test @MainActor
-    func delegateDidCancel_whileSpeaking_withoutRestart_returnsToIdle() async {
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+    func delegateDidCancel_whileSpeaking_withoutRestart_returnsToIdle() async throws {
+        let mock = MockSpeechSynthesizer()
+        let service = TTSService(synthesizerFactory: { mock })
         service.startSpeaking(text: "Speaking text", fromOffset: 0)
         #expect(service.state == .speaking)
 
-        // No intervening startSpeaking, so no pending restart-cancel is armed.
+        // Real adapters return the same enqueued AVSpeechUtterance identity.
         service.speechSynthesizer(AVSpeechSynthesizer(),
-                                  didCancel: AVSpeechUtterance(string: "Speaking text"))
+                                  didCancel: try #require(mock.lastAVUtterance))
         for _ in 0..<100 where service.state != .idle { await Task.yield() }
         #expect(service.state == .idle, "a non-restart didCancel (failure) returns to idle")
     }
 
     /// The restart-cancel of the OUTGOING utterance is ignored, but a SUBSEQUENT
     /// terminal cancel of the new utterance still clears state. This is the exact
-    /// discriminator the `pendingRestartCancels` counter provides — the bug was
-    /// that both looked identical (`state == .speaking`).
+    /// discriminator requires utterance identity: state alone looks identical.
     @Test @MainActor
-    func delegateDidCancel_restartThenTerminal_ignoresFirst_clearsOnSecond() async {
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+    func delegateDidCancel_restartThenTerminal_ignoresFirst_clearsOnSecond() async throws {
+        let mock = MockSpeechSynthesizer()
+        let service = TTSService(synthesizerFactory: { mock })
         service.startSpeaking(text: "First", fromOffset: 0)
+        let first = try #require(mock.lastAVUtterance)
         #expect(service.state == .speaking)
 
-        // Restart arms exactly one pending restart-cancel (state was .speaking).
+        // Restart replaces the active utterance without completing the old callback.
         service.startSpeaking(text: "Second", fromOffset: 0)
+        let second = try #require(mock.lastAVUtterance)
         #expect(service.state == .speaking)
 
         // The outgoing utterance's late didCancel must be ignored.
         service.speechSynthesizer(AVSpeechSynthesizer(),
-                                  didCancel: AVSpeechUtterance(string: "First"))
+                                  didCancel: first)
         for _ in 0..<100 { await Task.yield() }
         #expect(service.state == .speaking, "restart-cancel of the outgoing utterance is ignored")
 
         // A genuine terminal cancel of the new utterance then returns to idle.
         service.speechSynthesizer(AVSpeechSynthesizer(),
-                                  didCancel: AVSpeechUtterance(string: "Second"))
+                                  didCancel: second)
         for _ in 0..<100 where service.state != .idle { await Task.yield() }
         #expect(service.state == .idle, "after the restart-cancel is consumed, a real terminal cancel clears state")
     }
@@ -476,7 +479,7 @@ struct TTSServiceEdgeCaseTests {
     /// would leak the counter and swallow the next terminal cancel, recreating
     /// the wedge. Arming from the stop RESULT avoids it.
     @Test @MainActor
-    func restartAfterBackendQuietlyFinished_doesNotLeakRestartCancel() async {
+    func restartAfterBackendQuietlyFinished_doesNotLeakRestartCancel() async throws {
         let mock = MockSpeechSynthesizer()
         let service = TTSService(synthesizerFactory: { mock })
         service.startSpeaking(text: "First", fromOffset: 0)
@@ -493,7 +496,7 @@ struct TTSServiceEdgeCaseTests {
         // A terminal cancel of "Second" must still clear state — it would be
         // swallowed if a phantom restart-cancel had leaked.
         service.speechSynthesizer(AVSpeechSynthesizer(),
-                                  didCancel: AVSpeechUtterance(string: "Second"))
+                                  didCancel: try #require(mock.lastAVUtterance))
         for _ in 0..<100 where service.state != .idle { await Task.yield() }
         #expect(service.state == .idle, "no leaked restart-cancel swallowed the terminal cancel")
     }
@@ -510,6 +513,7 @@ final class MockSpeechSynthesizer: SpeechSynthesizing {
     private(set) var stopCalled = false
     private(set) var lastUtteranceRate: Float?
     private(set) var lastUtteranceText: String?
+    private(set) var lastAVUtterance: AVSpeechUtterance?
 
     var isSpeaking: Bool = false
     var isPaused: Bool = false
@@ -524,6 +528,7 @@ final class MockSpeechSynthesizer: SpeechSynthesizing {
         isPaused = false
         lastUtteranceRate = utterance.rate
         lastUtteranceText = utterance.speechString
+        lastAVUtterance = utterance as? AVSpeechUtterance
     }
 
     func pauseSpeaking() -> Bool {
@@ -549,8 +554,8 @@ final class MockSpeechSynthesizer: SpeechSynthesizing {
     func stopSpeaking() -> Bool {
         stopCalled = true
         // Match the real synthesizers' contract: return true (→ a didCancel will
-        // follow) ONLY when an utterance was actually active. TTSService arms its
-        // restart-cancel counter from this result (feature #72 WI-5).
+        // follow) ONLY when an utterance was actually active. Tests deliver the
+        // captured original utterance, matching the production adapters.
         let wasActive = isSpeaking || isPaused
         isSpeaking = false
         isPaused = false

@@ -20,13 +20,15 @@ struct TXTReaderHost: View {
     let ttsService: TTSService
     var tocEntries: [TOCEntry] = []
     var readerToken: UUID? = nil
+    var onNativePagingCapabilityChange: ((Bool) -> Void)? = nil
 
     @State private var viewModel: TXTReaderViewModel?
 
     var body: some View {
         Group {
             if let viewModel {
-                TXTReaderContainerView(fileURL: fileURL, viewModel: viewModel, settingsStore: settingsStore, modelContainer: modelContainer, ttsService: ttsService, tocEntries: tocEntries, readerToken: readerToken)
+                TXTReaderContainerView(fileURL: fileURL, viewModel: viewModel, settingsStore: settingsStore, modelContainer: modelContainer, ttsService: ttsService, tocEntries: tocEntries, readerToken: readerToken,
+                    onNativePagingCapabilityChange: onNativePagingCapabilityChange)
             } else {
                 ProgressView()
             }

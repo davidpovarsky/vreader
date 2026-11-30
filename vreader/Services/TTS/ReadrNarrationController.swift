@@ -26,6 +26,8 @@ final class ReadrNarrationController {
     private let now: () -> Date
     private var sleepDeadline: Date?
     @ObservationIgnored private var sleepTask: Task<Void, Never>?
+    @ObservationIgnored private var navigationKey: ReadrNarrationNavigationKey?
+    @ObservationIgnored private var cachedNavigationLocator: Locator?
 
     static let rateKey = "readrNarrationRate"
     static let voiceKey = "readrNarrationVoice"
@@ -50,9 +52,19 @@ final class ReadrNarrationController {
     var currentSentence: String { cursor?.sentence(at: service?.currentOffsetUTF16 ?? 0) ?? "" }
     var progress: Double { cursor?.progress(at: service?.currentOffsetUTF16 ?? 0) ?? 0 }
     var chapter: ReadrNarrationChapter? { cursor?.chapter(at: service?.currentOffsetUTF16 ?? 0) }
+    var navigationLocator: Locator? {
+        guard let cursor, let service, let key = cursor.navigationKey(at: service.currentOffsetUTF16) else { return nil }
+        if navigationKey != key {
+            navigationKey = key
+            cachedNavigationLocator = cursor.navigationLocator(at: service.currentOffsetUTF16)
+        }
+        return cachedNavigationLocator
+    }
 
     func configure(text: String, context: ReadrNarrationSourceContext) {
         clearSleep()
+        navigationKey = nil
+        cachedNavigationLocator = nil
         if cursor?.text != text || cursor?.context != context {
             cursor = ReadrNarrationCursor(text: text, context: context)
         }
@@ -137,6 +149,8 @@ final class ReadrNarrationController {
     func stop() {
         clearSleep()
         cursor = nil
+        navigationKey = nil
+        cachedNavigationLocator = nil
     }
 
     private func clearSleep() {

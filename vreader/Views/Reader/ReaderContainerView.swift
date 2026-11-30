@@ -182,6 +182,7 @@ struct ReaderContainerView: View {
     /// the same load-vs-emptiness distinction `TOCSheet` already makes
     /// for bookmarks (`bookmarksDidLoad`).
     @State var tocDidLoad = false
+    @State var nativeTextPagingAvailable = false
     /// TTS service for read-aloud feature (WI-B03).
     @State var ttsService = TTSService()
     /// Current reading position for TOC scroll-to-current.
@@ -1206,7 +1207,8 @@ struct ReaderContainerView: View {
                 settingsStore: settingsStore,
                 ttsService: ttsService,
                 tocEntries: tocEntries,
-                readerToken: readerToken
+                readerToken: readerToken,
+                onNativePagingCapabilityChange: { nativeTextPagingAvailable = $0 }
             )
         case .markdownNative:
             MDReaderHost(

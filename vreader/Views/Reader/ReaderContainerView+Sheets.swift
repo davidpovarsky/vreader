@@ -420,7 +420,8 @@ extension ReaderContainerView {
                 bookFingerprintKey: book.fingerprintKey,
                 perBookBaseURL: Self.perBookSettingsBaseURL,
                 formatCapabilities: BookFormat(rawValue: book.format.lowercased())?.capabilities,
-                bookFormat: BookFormat(rawValue: book.format.lowercased())
+                bookFormat: BookFormat(rawValue: book.format.lowercased()),
+                nativePagingAvailable: resolvedBookFormat == .txt ? nativeTextPagingAvailable : nil
             ),
             searchPanel: AnyView(searchSheet),
             contentsPanel: { AnyView(annotationsSheet(for: $0)) },

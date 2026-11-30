@@ -26,14 +26,10 @@ enum ReadrReadingLayout: String, CaseIterable {
 
 struct ReadrReadingLayoutControl: View {
     @Binding var selection: ReadrReadingLayout
-    let supportsFacingPages: Bool
+    let choices: [ReadrReadingLayout]
     let theme: ReaderThemeV2
     var onSelection: () -> Void = {}
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var choices: [ReadrReadingLayout] {
-        supportsFacingPages ? [.scroll, .singlePage, .twoPages] : [.scroll, .singlePage]
-    }
 
     var body: some View {
         Group {

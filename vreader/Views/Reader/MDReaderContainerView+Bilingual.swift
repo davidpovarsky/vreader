@@ -135,7 +135,7 @@ extension MDReaderContainerView {
         ensureBilingualViewModel()
         guard let vm = bilingualViewModel else { return }
         let nextEnabled = !vm.isEnabled
-        vm.setEnabled(nextEnabled)
+        vm.requestEnabled(nextEnabled)
         if !nextEnabled {
             return
         }
@@ -180,9 +180,8 @@ extension MDReaderContainerView {
             bilingualCachedLanguagesFetcher.invalidate()
             return
         }
-        vm.setTargetLanguage(bilingualSetupState.languageKey)
-        vm.setGranularity(bilingualSetupState.granularity)
-        vm.dismissSetupSheet()
+        vm.confirmInitialSetup(language: bilingualSetupState.languageKey,
+                               granularity: bilingualSetupState.granularity)
         showBilingualSetupSheet = false
     }
 
@@ -205,8 +204,7 @@ extension MDReaderContainerView {
         // First-enable swipe-down = the existing Cancel semantics (the
         // user never committed a configuration): turn bilingual back off.
         if let vm = bilingualViewModel, vm.needsSetupSheet {
-            vm.dismissSetupSheet()
-            vm.setEnabled(false)
+            vm.cancelInitialSetup()
         }
     }
 
@@ -221,8 +219,7 @@ extension MDReaderContainerView {
             return
         }
         guard let vm = bilingualViewModel else { return }
-        vm.dismissSetupSheet()
-        vm.setEnabled(false)
+        vm.cancelInitialSetup()
         showBilingualSetupSheet = false
     }
 

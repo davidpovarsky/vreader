@@ -31,6 +31,10 @@ struct ReadrNarrationCursor {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    func sentenceRange(at offset: Int) -> NSRange? {
+        sentenceIndex(at: offset).map { sentences[$0] }
+    }
+
     func adjacentSentenceOffset(from offset: Int, forward: Bool) -> Int? {
         guard let index = sentenceIndex(at: offset) else { return nil }
         let next = index + (forward ? 1 : -1)

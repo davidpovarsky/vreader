@@ -6,6 +6,13 @@ struct ReadrNarrationChapter: Equatable, Sendable {
     let rangeUTF16: Range<Int>
 }
 
+struct ReadrNarrationNavigationSpan: Equatable, Sendable {
+    let rangeUTF16: Range<Int>
+    let locator: Locator
+    /// Legacy renderers may navigate only to the real resource boundary.
+    var supportsTextQuote = true
+}
+
 struct ReadrNarrationSourceContext: Equatable, Sendable {
     var bookKey: String? = nil
     var title: String? = nil
@@ -14,6 +21,8 @@ struct ReadrNarrationSourceContext: Equatable, Sendable {
     var documentOffsetUTF16: Int? = nil
     var chapters: [ReadrNarrationChapter] = []
     var isSelection = false
+    var navigationSpans: [ReadrNarrationNavigationSpan] = []
+    var positionNotice: String? = nil
 
     static let unlocated = ReadrNarrationSourceContext()
 }

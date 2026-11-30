@@ -44,6 +44,9 @@ struct ReaderSettingsPanel: View {
     /// EPUB/AZW3 do not yet; PDF never). When nil, that gate falls back to
     /// the conservative "disabled" default.
     var bookFormat: BookFormat? = nil
+    /// The live TXT host reports whether its exact loaded text can paginate.
+    /// A large chunked book keeps the user's preference for other books intact.
+    var nativePagingAvailable: Bool? = nil
     /// Whether per-book settings are currently enabled for this book.
     @State private var isPerBookEnabled = false
     /// Photo picker state for theme background (feature #32).
@@ -375,22 +378,31 @@ struct ReaderSettingsPanel: View {
     private var epubLayoutSection: some View {
         ReadrAppearanceSection {
             ReadrReadingLayoutControl(selection: readingLayoutBinding,
-                supportsFacingPages: supportsFacingPages,
+                choices: availableReadingLayouts,
                 theme: sheetTheme, onSelection: { dismiss() })
         } header: {
             sectionHeader("Layout")
         } footer: {
-            if supportsFacingPages && store.prefersFacingPages && store.epubLayout == .paged {
+            if nativePagingAvailable == false {
+                sectionFooter("This book uses the scrolling reader.")
+            } else if supportsFacingPages && store.prefersFacingPages && store.epubLayout == .paged {
                 sectionFooter("Two pages in wide windows. A narrow window shows one page and keeps your place.")
             }
         }
     }
 
-    private var readingLayoutBinding: Binding<ReadrReadingLayout> {
+    var availableReadingLayouts: [ReadrReadingLayout] {
+        guard nativePagingAvailable != false else { return [.scroll] }
+        return supportsFacingPages ? [.scroll, .singlePage, .twoPages] : [.scroll, .singlePage]
+    }
+
+    /// Exposed to composition tests: reading a fallback never rewrites defaults.
+    var readingLayoutBinding: Binding<ReadrReadingLayout> {
         Binding(get: {
-            store.epubLayout == .scroll ? .scroll
+            nativePagingAvailable == false || store.epubLayout == .scroll ? .scroll
                 : (supportsFacingPages && store.prefersFacingPages ? .twoPages : .singlePage)
         }, set: { layout in
+            guard nativePagingAvailable != false else { return }
             switch layout {
             case .scroll: store.epubLayout = .scroll
             case .singlePage: store.prefersFacingPages = false; store.epubLayout = .paged
@@ -400,7 +412,7 @@ struct ReaderSettingsPanel: View {
     }
 
     private var supportsFacingPages: Bool {
-        ReadrReadingLayout.supportsFacingPages(format: bookFormat,
+        nativePagingAvailable != false && ReadrReadingLayout.supportsFacingPages(format: bookFormat,
             readium: FeatureFlags.shared.isEnabled(.readiumEPUBEngine))
     }
 

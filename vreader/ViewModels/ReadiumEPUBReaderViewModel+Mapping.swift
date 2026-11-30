@@ -239,7 +239,9 @@ extension ReadiumEPUBReaderViewModel {
             totalProgression: readiumLocator.locations.totalProgression,
             cfi: nil, page: nil,
             charOffsetUTF16: nil, charRangeStartUTF16: nil, charRangeEndUTF16: nil,
-            textQuote: nil, textContextBefore: nil, textContextAfter: nil
+            textQuote: readiumLocator.text.highlight,
+            textContextBefore: readiumLocator.text.before,
+            textContextAfter: readiumLocator.text.after
         ).repairedForCanonicalization()
         return VReaderLocator(
             fingerprintKey: fingerprintKey,

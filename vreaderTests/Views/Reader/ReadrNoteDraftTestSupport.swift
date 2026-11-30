@@ -128,8 +128,8 @@ struct ReadrNoteHarness {
     }
 
     func session(offset: Int = 10, draft: String = "  retained draft  ") -> ReadrNoteDraftSession {
-        let result = ReadrNoteDraftSession(locator: .init(bookFingerprint: fingerprint,
-            charRangeStartUTF16: offset, charRangeEndUTF16: offset + 5), selectedText: "  exact quote  ",
+        let result = ReadrNoteDraftSession(locator: Locator.validated(bookFingerprint: fingerprint,
+            charRangeStartUTF16: offset, charRangeEndUTF16: offset + 5)!, selectedText: "  exact quote  ",
             readerToken: readerToken, annotationPersistence: annotations, highlightCoordinator: coordinator)
         result.draft = draft
         return result

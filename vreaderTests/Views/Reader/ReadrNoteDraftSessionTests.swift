@@ -43,8 +43,8 @@ struct ReadrNoteDraftSessionTests {
         let highlights = ReadrNoteHighlightProbe(base: persistence)
         let renderer = ReadrNoteRendererProbe()
         let coordinator = HighlightCoordinator(renderer: renderer, persistence: highlights, bookFingerprintKey: key)
-        let session = ReadrNoteDraftSession(locator: .init(bookFingerprint: fingerprint,
-            charRangeStartUTF16: 20, charRangeEndUTF16: 25), selectedText: "exact",
+        let session = ReadrNoteDraftSession(locator: Locator.validated(bookFingerprint: fingerprint,
+            charRangeStartUTF16: 20, charRangeEndUTF16: 25)!, selectedText: "exact",
             readerToken: UUID(), annotationPersistence: persistence, highlightCoordinator: coordinator)
         session.draft = "First draft"
         await highlights.setAddFailure(true)
@@ -152,8 +152,8 @@ struct ReadrNoteDraftSessionTests {
             readerToken: h.readerToken, bookmarkPersistence: NoOpBookmarkStore(),
             highlightPersistence: h.highlights, annotationPersistence: h.annotations,
             locatorFactory: { fp, start, end, _ in
-                Locator(bookFingerprint: fp, charRangeStartUTF16: chapterBase + start,
-                        charRangeEndUTF16: chapterBase + end)
+                Locator.validated(bookFingerprint: fp, charRangeStartUTF16: chapterBase + start,
+                                  charRangeEndUTF16: chapterBase + end)!
             }, sourceText: { "Captured source" },
             makeCurrentLocator: { .init(bookFingerprint: h.fingerprint) }, onNavigate: { _ in })
         let session = try #require(ReadrNoteDraftSession.nativeText(

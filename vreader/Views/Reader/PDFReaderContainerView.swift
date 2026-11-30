@@ -112,7 +112,9 @@ struct PDFReaderContainerView: View {
     /// the body is visible. Resets on book re-open (not persisted).
     @State var bilingualPanelCollapsed: Bool = false
 
-    var body: some View {
+    // Separate concrete view expressions keep the native compiler within its
+    // type-check budget without changing modifier order or bridge identity.
+    private var pdfContent: some View {
         VStack(spacing: 0) {
             pdfSurface
             if showsPDFThumbnails && isChromeVisible && viewModel.isDocumentLoaded {
@@ -139,6 +141,10 @@ struct PDFReaderContainerView: View {
             mutating: highlightCoordinator,
             theme: settingsStore?.theme ?? .paper
         )
+    }
+
+    private var lifecycleContent: some View {
+        pdfContent
         .task {
             viewModel.beginLoading()
         }
@@ -199,6 +205,10 @@ struct PDFReaderContainerView: View {
                 }
             }
         }
+    }
+
+    private var navigationContent: some View {
+        lifecycleContent
         .onReceive(NotificationCenter.default.publisher(for: .readerBookmarkRequested)) { _ in
             guard let container = modelContainer, viewModel.isDocumentLoaded else { return }
             let persistence = PersistenceActor(modelContainer: container)
@@ -257,6 +267,10 @@ struct PDFReaderContainerView: View {
                 name: .readerPositionDidChange, object: locator
             )
         }
+    }
+
+    var body: some View {
+        navigationContent
         .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { notification in
             handlePDFHighlightRequest(notification)
         }

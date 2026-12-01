@@ -143,6 +143,10 @@ final class ReadrPDFInterfaceTests: XCTestCase {
         book.tap()
         unlockFixtureIfRequested()
         _ = unique("pdfPageIndicator", timeout: 30)
+        let loading = app.descendants(matching: .any).matching(identifier: "pdfReaderLoading").element
+        XCTAssertTrue(loading.waitForDisappearance(timeout: 30),
+                      "PDF content must not remain hidden by the loading overlay")
+        XCTAssertFalse(loading.exists, "A completed PDF open must not restart loading")
         for id in ["pdfReaderError", "pdfPasswordField", "fingerprintErrorView", "unsupportedFormatView"] {
             XCTAssertFalse(app.descendants(matching: .any).matching(identifier: id).element.exists, id)
         }

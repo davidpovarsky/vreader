@@ -153,10 +153,12 @@ final class PDFReaderViewModel {
         errorMessage = "Incorrect password. Please try again."
     }
 
-    /// Marks the document as loading (called before bridge starts).
+    /// SwiftUI's appearance task can run after PDFKit's load callback.
+    /// A reader session's terminal open result must not be overwritten by
+    /// that late task, including a password challenge or an open failure.
     func beginLoading() {
+        guard !isDocumentLoaded, !needsPassword, errorMessage == nil else { return }
         isLoading = true
-        errorMessage = nil
     }
 
     /// Called when the document fails to load from the bridge.

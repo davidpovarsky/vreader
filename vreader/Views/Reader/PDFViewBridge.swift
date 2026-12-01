@@ -315,6 +315,9 @@ struct PDFViewBridge: UIViewRepresentable {
         Task.detached {
             guard let document = PDFDocument(url: fileURL) else {
                 await MainActor.run {
+                    // Failure callbacks have the same mounted-bridge ownership
+                    // requirement as success callbacks below.
+                    guard !coordinator.isDismantled, coordinator.pdfView === pdfView else { return }
                     viewModel.documentDidFailToLoad(error: "Failed to load PDF document.")
                 }
                 return

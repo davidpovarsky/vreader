@@ -83,6 +83,45 @@ struct PDFReaderViewModelOpenTests {
         #expect(vm.errorMessage == nil)
     }
 
+    @Test("late loading request cannot cover a loaded document")
+    func lateLoadingAfterSuccess() {
+        let (vm, _, _) = makeViewModel()
+        vm.documentDidLoad(totalPages: 10)
+        vm.beginLoading()
+        #expect(vm.isDocumentLoaded)
+        #expect(!vm.isLoading)
+        #expect(vm.totalPages == 10)
+    }
+
+    @Test("late loading request cannot cover a password prompt")
+    func lateLoadingAfterPasswordRequired() {
+        let (vm, _, _) = makeViewModel()
+        vm.documentNeedsPassword()
+        vm.beginLoading()
+        #expect(vm.needsPassword)
+        #expect(!vm.isLoading)
+    }
+
+    @Test("late loading request cannot discard the open error")
+    func lateLoadingAfterFailure() {
+        let (vm, _, _) = makeViewModel()
+        vm.documentDidFailToLoad(error: "Could not open PDF")
+        vm.beginLoading()
+        #expect(!vm.isLoading)
+        #expect(!vm.isDocumentLoaded)
+        #expect(vm.errorMessage == "Could not open PDF")
+    }
+
+    @Test("normal loading request finishes when the document opens")
+    func initialLoadingThenSuccess() {
+        let (vm, _, _) = makeViewModel()
+        vm.beginLoading()
+        #expect(vm.isLoading)
+        vm.documentDidLoad(totalPages: 10)
+        #expect(!vm.isLoading)
+        #expect(vm.isDocumentLoaded)
+    }
+
     @Test("open restores saved page position")
     func openRestoresPosition() async {
         let (vm, positionStore, _) = makeViewModel()

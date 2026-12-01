@@ -133,6 +133,7 @@ final class PDFReaderViewModel {
         self.isDocumentLoaded = true
         self.isLoading = false
         self.needsPassword = false
+        self.errorMessage = nil
     }
 
     /// Called when the document requires a password.

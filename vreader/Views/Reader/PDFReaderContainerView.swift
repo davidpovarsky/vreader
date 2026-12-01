@@ -159,9 +159,6 @@ struct PDFReaderContainerView: View {
     private var lifecycleContent: some View {
         pdfContent
         .onAppear { onPDFConnectionChange?(pdfViewConnection) }
-        .task {
-            viewModel.beginLoading()
-        }
         .onDisappear {
             onPDFConnectionChange?(nil)
             invalidatePDFSelectionMenu()

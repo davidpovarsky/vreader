@@ -313,6 +313,15 @@ struct PDFViewBridge: UIViewRepresentable {
         let viewModel = viewModel
 
         Task.detached {
+            // The same live bridge owns both the start and terminal result.
+            // Do not start loading from a separate SwiftUI appearance task:
+            // a fast PDFKit open may already have completed by then.
+            let shouldLoad = await MainActor.run {
+                guard !coordinator.isDismantled, coordinator.pdfView === pdfView else { return false }
+                viewModel.beginLoading()
+                return true
+            }
+            guard shouldLoad else { return }
             guard let document = PDFDocument(url: fileURL) else {
                 await MainActor.run {
                     // Failure callbacks have the same mounted-bridge ownership

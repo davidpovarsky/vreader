@@ -227,7 +227,7 @@ extension ReaderContainerView {
     /// Readr native toolbar groups, adapting every original VReader action.
     /// The original callbacks below are retained; only their view composition
     /// and native popover anchor changed. ReaderBottomChrome keeps progress.
-    var readerChromeOverlay: some ToolbarContent {
+    var readerChromeOverlay: ReaderTopChrome {
         ReaderTopChrome(
             theme: settingsStore.theme,
             title: book.title,

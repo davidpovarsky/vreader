@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct ReaderTopChrome: ToolbarContent {
+struct ReaderTopChrome: View {
     let theme: ReaderThemeV2
     let title: String
     let bookmarked: Bool
@@ -42,58 +42,57 @@ struct ReaderTopChrome: ToolbarContent {
 
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
-    var body: some ToolbarContent {
-        ToolbarItem(id: "reader.back", placement: .topBarLeading) {
+    // Keep every reader action and its real presentation anchor, but keep the
+    // chrome in the reader's stable view tree. UIKit's dynamic toolbar
+    // preference bridge repeatedly re-entered layout on iOS 27 (1051-1053).
+    var body: some View {
+        HStack(spacing: 0) {
             action("Back to library", symbol: "chevron.backward",
                    identifier: ReaderTopChromeSlot.back.accessibilityIdentifier,
                    perform: onBack)
-        }
-        // UIKit's native ToolbarItemGroup repeatedly rebuilds its hosted
-        // items on iOS 27 while entering a PDF reader (observed main-thread
-        // samples on builds 1051 and 1052). Use one stable hosted view per
-        // placement, rather than vending a changing collection of bar items.
-        if isWide {
-            ToolbarItem(id: "reader.wide.leading", placement: .topBarLeading) {
-                HStack(spacing: 0) {
-                    contentsButton
-                    if isPDF && pdfShowsOriginalPages { thumbnailsButton }
-                    bookmarkButton
-                }
+            if isWide {
+                contentsButton
+                if isPDF && pdfShowsOriginalPages { thumbnailsButton }
+                bookmarkButton
             }
-        }
-        ToolbarItem(id: "reader.title", placement: .principal) {
+            Spacer(minLength: 4)
             titleAndStatus
+            Spacer(minLength: 4)
+            if isWide { searchButton }
+            appearanceButton
+            if isWide {
+                if canListen { listenButton }
+                routeButton(.ai, symbol: "sparkles", title: "AI")
+            }
+            routeButton(.notes, symbol: "highlighter", title: "Notes")
+            if isWide { moreButton }
         }
-        if isWide {
-            ToolbarItem(id: "reader.wide.trailing", placement: .topBarTrailing) {
-                HStack(spacing: 0) {
-                    searchButton
-                    appearanceButton
-                    if canListen { listenButton }
-                    routeButton(.ai, symbol: "sparkles", title: "AI")
-                    routeButton(.notes, symbol: "highlighter", title: "Notes")
-                    moreButton
-                }
-            }
-        } else {
-            ToolbarItem(id: "reader.compact.trailing", placement: .topBarTrailing) {
-                HStack(spacing: 0) {
-                    appearanceButton
-                    routeButton(.notes, symbol: "highlighter", title: "Notes")
-                }
-            }
-            ToolbarItem(id: "reader.compact.bottom", placement: .bottomBar) {
-                HStack(spacing: 0) {
-                    contentsButton
-                    if isPDF && pdfShowsOriginalPages { thumbnailsButton }
-                    bookmarkButton
-                    Spacer(minLength: 0)
-                    searchButton
-                    if canListen { listenButton }
-                    routeButton(.ai, symbol: "sparkles", title: "AI")
-                    moreButton
-                }
-            }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 6)
+        .frame(minHeight: 48)
+        .background(palette.paper)
+        .overlay(alignment: .bottom) {
+            palette.line.frame(height: 0.5)
+        }
+    }
+
+    var bottomBar: some View {
+        HStack(spacing: 0) {
+            contentsButton
+            if isPDF && pdfShowsOriginalPages { thumbnailsButton }
+            bookmarkButton
+            Spacer(minLength: 0)
+            searchButton
+            if canListen { listenButton }
+            routeButton(.ai, symbol: "sparkles", title: "AI")
+            moreButton
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 6)
+        .frame(minHeight: 48)
+        .background(palette.paper)
+        .overlay(alignment: .top) {
+            palette.line.frame(height: 0.5)
         }
     }
 
@@ -218,8 +217,7 @@ struct ReaderTopChrome: ToolbarContent {
         accent: Bool = false, perform: @escaping () -> Void
     ) -> some View {
         Button(action: perform) {
-            Label(title, systemImage: symbol)
-                .labelStyle(.iconOnly)
+            Image(systemName: symbol)
                 .foregroundStyle(accent ? palette.iris : palette.ink)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())

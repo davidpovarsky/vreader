@@ -368,9 +368,14 @@ struct ReaderContainerView: View {
         .onGeometryChange(for: Bool.self) { geometry in
             geometry.size.width >= 700
         } action: { readerChromeIsWide = $0 }
-        .toolbar { readerChromeOverlay }
-        .toolbar(isChromeVisible ? .visible : .hidden, for: .navigationBar)
-        .toolbar(isNativeBottomBarVisible ? .visible : .hidden, for: .bottomBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if isChromeVisible { readerChromeOverlay }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isNativeBottomBarVisible { readerChromeOverlay.bottomBar }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .bottomBar)
         .environment(\.readrNativeBottomBarVisible, isNativeBottomBarVisible)
         .navigationBarBackButtonHidden(true)
         .navigationBarTitleDisplayMode(.inline)
@@ -383,7 +388,6 @@ struct ReaderContainerView: View {
         // it stays dark-on-light. WI-11 migrated `theme` to
         // `ReaderThemeV2`, so the token is read directly.
         .preferredColorScheme(settingsStore.theme.preferredColorScheme)
-        .ignoresSafeArea(edges: .top)
         .modifier(readrInspectorPresentation)
         .onChange(of: annotationsRoute) { _, route in
             // One native inspector column, exactly as in Readr. A request

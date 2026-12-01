@@ -1,5 +1,5 @@
 // Purpose: Feature #91 WI-8b — pin the LibrarySearchBackendAdapter's mapping +
-// forwarding: libraryBooks → LibraryPersisting, indexState → the three store reads
+// forwarding: libraryBooks → LibraryPersisting, indexState → the four store reads
 // mapped into LibraryIndexState, restoreSegmentOffsets → the search service, and
 // search → page 0 with pageSize == the per-book limit. The index-coverage gate
 // itself is tested in LibraryBookSearchGateTests.
@@ -17,19 +17,24 @@ private struct StubLibrary: LibraryPersisting {
     func deleteBook(fingerprintKey: String) async throws {}
 }
 
-/// Records the fingerprintKey passed to EACH of the three reads, so a test can
+/// Records the fingerprintKey passed to EACH of the four reads, so a test can
 /// prove the key is forwarded (not dropped) — and returns asymmetric values so a
 /// field swap is caught.
 private final class RecordingIndex: SearchIndexReading, @unchecked Sendable {
     let indexed: Bool
     let reindex: Bool
     let offsets: [Int: Int]?
+    let normalization: Bool
     private(set) var keys: [String] = []
-    init(indexed: Bool, reindex: Bool, offsets: [Int: Int]?) {
+    init(indexed: Bool, reindex: Bool, offsets: [Int: Int]?, normalization: Bool = false) {
         self.indexed = indexed; self.reindex = reindex; self.offsets = offsets
+        self.normalization = normalization
     }
     func isBookIndexed(fingerprintKey: String) -> Bool { keys.append(fingerprintKey); return indexed }
     func requiresReindex(fingerprintKey: String) -> Bool { keys.append(fingerprintKey); return reindex }
+    func requiresNormalizationReindex(fingerprintKey: String) -> Bool {
+        keys.append(fingerprintKey); return normalization
+    }
     func getSegmentBaseOffsets(fingerprintKey: String) -> [Int: Int]? {
         keys.append(fingerprintKey); return offsets
     }
@@ -83,7 +88,15 @@ struct LibrarySearchBackendAdapterTests {
         let state = await adapter(index: index).indexState(fingerprintKey: "the-key")
         #expect(state == LibraryIndexState(
             isIndexed: false, requiresReindex: true, segmentOffsets: [0: 0, 1: 4096]))
-        #expect(index.keys == ["the-key", "the-key", "the-key"])   // the key reached all 3 reads
+        #expect(index.keys == ["the-key", "the-key", "the-key", "the-key"])
+    }
+
+    @Test func normalizationStateIsForwardedIndependentlyOfDecodeState() async {
+        let index = RecordingIndex(indexed: true, reindex: false, offsets: nil, normalization: true)
+        let state = await adapter(index: index).indexState(fingerprintKey: "pdf-key")
+        #expect(state.requiresNormalizationReindex)
+        #expect(!state.requiresReindex)
+        #expect(index.keys == Array(repeating: "pdf-key", count: 4))
     }
 
     @Test("restoreSegmentOffsets forwards the fingerprint AND the offsets payload")

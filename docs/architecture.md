@@ -32,6 +32,16 @@ VReader is an iOS e-book reader built with SwiftUI + SwiftData. It supports TXT,
 
 ## Layers
 
+### Search normalization cache version (1 December 2026)
+
+Search keys explicitly remove Hebrew nonspacing vowel/cantillation marks while
+raw source text and UTF-16 token spans remain unchanged. `normalization_version`
+in the derived search metadata is independent of the existing TXT-only
+`decode_version`. Reader setup refreshes obsolete normalization for every book
+format. AI library/current-book search eligibility rejects obsolete normalized
+indexes until that refresh; the existing TXT/MD offset and decode gates remain.
+No library, annotation, book fingerprint or source-document schema changes.
+
 ### Readr interface correction (`chatgpt/readr-component-correction`, 2026-11-29)
 
 The interface branch reconstructs Readr's implemented component hierarchy while

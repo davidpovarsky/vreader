@@ -7,6 +7,23 @@ import Testing
 @Suite("Readr PDF navigation paints the exact native target without replacing selection")
 @MainActor
 struct ReadrPDFNativeNavigationTests {
+    @Test func nativeOutlineExplicitZoomIsAppliedToTheActualView() throws {
+        let document = try ReadrPDFSelectionFixture.document(texts: ["Page one", "Page two"])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        view.autoScales = true
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        let target = ReadrPDFDestinationTarget(documentIdentity: try #require(connection.documentIdentity),
+            pageIndex: 1, point: CGPoint(x: 40, y: 250), zoom: 1.75)
+        let navigation = ReadrPDFNativeNavigation()
+        #expect(navigation.navigate(to: target, connection: connection))
+        #expect(view.currentPage === document.page(at: 1))
+        #expect(abs(view.scaleFactor - 1.75) < 0.001)
+        #expect(!view.autoScales)
+        #expect(view.document === document)
+        navigation.clear()
+    }
+
     @Test func repeatedSamePageSearchPaintsOnlyTheRequestedOccurrence() throws {
         let document = try ReadrPDFSelectionFixture.document(texts: ["needle first needle second"])
         let view = ReadrPDFSelectionFixture.view(document: document)

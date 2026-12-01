@@ -18,6 +18,8 @@ import Foundation
 
 /// Normalizes text for search indexing and query matching.
 enum SearchTextNormalizer {
+    /// Independent of TXT decoding: all persisted formats must refresh tokens.
+    static let indexVersion = "hebrew-marks-1"
 
     /// Applies all normalization steps to the input text.
     ///
@@ -40,7 +42,13 @@ enum SearchTextNormalizer {
             locale: nil  // nil = locale-independent
         )
 
-        return folded
+        // Foundation deliberately retains Hebrew vowel/cantillation marks even
+        // with .diacriticInsensitive. Remove those marks only from search keys;
+        // original text and UTF-16 token spans remain unchanged.
+        return String(String.UnicodeScalarView(folded.unicodeScalars.filter {
+            !(0x0590...0x05FF).contains($0.value)
+                || $0.properties.generalCategory != .nonspacingMark
+        }))
     }
 
     /// Inserts spaces between CJK characters so FTS5 unicode61 tokenizes each

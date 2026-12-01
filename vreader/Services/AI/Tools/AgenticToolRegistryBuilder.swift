@@ -159,7 +159,8 @@ enum AgenticToolRegistryBuilder {
             let state = LibraryIndexState(
                 isIndexed: store.isBookIndexed(fingerprintKey: key),
                 requiresReindex: store.requiresReindex(fingerprintKey: key),
-                segmentOffsets: store.getSegmentBaseOffsets(fingerprintKey: key))
+                segmentOffsets: store.getSegmentBaseOffsets(fingerprintKey: key),
+                requiresNormalizationReindex: store.requiresNormalizationReindex(fingerprintKey: key))
             if case .searchable(let restore) = LibraryBookSearchGate.evaluate(
                 format: fingerprint.format.rawValue, state: state) {
                 if let restore {

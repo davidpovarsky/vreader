@@ -120,6 +120,11 @@ final class SearchIndexStore: @unchecked Sendable {
         } catch {
             // Column already exists — that's fine.
         }
+        do {
+            try core.exec("ALTER TABLE search_metadata ADD COLUMN normalization_version TEXT")
+        } catch {
+            // An existing column preserves its per-book version, including NULL.
+        }
     }
 
     /// Bug #99 cause #2: bump this when the TXT decode pipeline changes
@@ -169,10 +174,10 @@ final class SearchIndexStore: @unchecked Sendable {
                 let now = ISO8601DateFormatter().string(from: Date())
                 try core.execBind(
                     """
-                    INSERT OR REPLACE INTO search_metadata(fingerprint_key, indexed_at, decode_version)
-                    VALUES (?, ?, ?)
+                    INSERT OR REPLACE INTO search_metadata(fingerprint_key, indexed_at, decode_version, normalization_version)
+                    VALUES (?, ?, ?, ?)
                     """,
-                    params: [fingerprintKey, now, Self.currentDecodeVersion]
+                    params: [fingerprintKey, now, Self.currentDecodeVersion, SearchTextNormalizer.indexVersion]
                 )
 
                 try core.exec("COMMIT")
@@ -249,6 +254,19 @@ final class SearchIndexStore: @unchecked Sendable {
                 // On query error, conservatively assume reindex is safer than stale.
                 return true
             }
+        }
+    }
+
+    /// Query-key changes apply to every format, independently of TXT decoding.
+    func requiresNormalizationReindex(fingerprintKey: String) -> Bool {
+        core.withLock {
+            do {
+                let versions = try core.query(
+                    "SELECT normalization_version FROM search_metadata WHERE fingerprint_key = ? LIMIT 1",
+                    params: [fingerprintKey]) { $0.text(0) }
+                guard let stored = versions.first else { return false }
+                return stored != SearchTextNormalizer.indexVersion
+            } catch { return true }
         }
     }
 

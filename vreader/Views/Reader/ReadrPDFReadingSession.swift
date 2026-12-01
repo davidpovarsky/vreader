@@ -187,6 +187,8 @@ final class ReadrPDFReadingSession {
            offsetUTF16 == returnDestinationOffset,
            let native = ReadrPDFNavigationResolver.destination(for: target, in: connection) {
             if target.zoom == 0 { native.zoom = originalViewport?.scaleFactor ?? view.scaleFactor }
+            if target.zoom > 0 { view.autoScales = false }
+            view.scaleFactor = native.zoom
             view.go(to: native)
         } else if canRestoreOriginalViewport, !hasNavigatedSinceEntry,
                   source.id == initialSourceID, offsetUTF16 == initialOffset {

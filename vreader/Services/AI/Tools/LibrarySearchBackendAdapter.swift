@@ -21,6 +21,7 @@ import Foundation
 protocol SearchIndexReading: Sendable {
     func isBookIndexed(fingerprintKey: String) -> Bool
     func requiresReindex(fingerprintKey: String) -> Bool
+    func requiresNormalizationReindex(fingerprintKey: String) -> Bool
     func getSegmentBaseOffsets(fingerprintKey: String) -> [Int: Int]?
 }
 
@@ -59,7 +60,8 @@ struct LibrarySearchBackendAdapter: LibrarySearchBackend {
         LibraryIndexState(
             isIndexed: index.isBookIndexed(fingerprintKey: fingerprintKey),
             requiresReindex: index.requiresReindex(fingerprintKey: fingerprintKey),
-            segmentOffsets: index.getSegmentBaseOffsets(fingerprintKey: fingerprintKey))
+            segmentOffsets: index.getSegmentBaseOffsets(fingerprintKey: fingerprintKey),
+            requiresNormalizationReindex: index.requiresNormalizationReindex(fingerprintKey: fingerprintKey))
     }
 
     func restoreSegmentOffsets(fingerprint: DocumentFingerprint, offsets: [Int: Int]) async {

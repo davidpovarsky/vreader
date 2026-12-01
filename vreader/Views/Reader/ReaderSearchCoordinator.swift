@@ -151,8 +151,11 @@ final class ReaderSearchCoordinator {
         // non-UTF-8 files. Force a reindex when the persistent index's
         // `decode_version` doesn't match the current pipeline. Limited
         // to TXT — other formats aren't affected by this change.
-        if alreadyPersisted, format == "txt",
-           store.requiresReindex(fingerprintKey: fingerprint.canonicalKey) {
+        // Normalization changes also affect EPUB/PDF/MD. Keep the independent
+        // TXT-only decode-version contract intact.
+        if alreadyPersisted,
+           store.requiresNormalizationReindex(fingerprintKey: fingerprint.canonicalKey)
+            || (format == "txt" && store.requiresReindex(fingerprintKey: fingerprint.canonicalKey)) {
             try? store.removeBook(fingerprintKey: fingerprint.canonicalKey)
             alreadyIndexed = false
         }

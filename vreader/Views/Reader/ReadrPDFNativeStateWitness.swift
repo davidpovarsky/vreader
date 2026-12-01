@@ -27,7 +27,7 @@ struct ReadrPDFNativeState: Codable, Equatable {
         let index = document.index(for: page)
         guard index != NSNotFound, index >= 0, index < document.pageCount else { return nil }
         let links = page.annotations.compactMap { annotation -> Link? in
-            guard annotation.type == PDFAnnotationSubtype.link.rawValue,
+            guard annotation.type == "Link",
                   let destination = (annotation.action as? PDFActionGoTo)?.destination ?? annotation.destination,
                   let target = destination.page, target.document === document else { return nil }
             let targetIndex = document.index(for: target)

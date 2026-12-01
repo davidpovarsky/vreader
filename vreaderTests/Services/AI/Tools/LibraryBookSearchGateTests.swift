@@ -22,6 +22,14 @@ struct LibraryBookSearchGateTests {
 
     // MARK: - Not indexed (any format)
 
+    @Test(arguments: ["epub", "pdf", "txt", "md"])
+    func obsoleteNormalizationIsExcludedForEveryFormat(format: String) {
+        let state = LibraryIndexState(isIndexed: true, requiresReindex: false,
+            segmentOffsets: [0: 0], requiresNormalizationReindex: true)
+        #expect(LibraryBookSearchGate.evaluate(format: format, state: state)
+            == .excluded(.requiresReindex))
+    }
+
     @Test("a never-indexed book is excluded regardless of format", arguments: ["epub", "pdf", "txt", "md"])
     func notIndexedExcluded(format: String) {
         #expect(LibraryBookSearchGate.evaluate(format: format, state: state(indexed: false))

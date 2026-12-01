@@ -166,6 +166,23 @@ them. If an external action may already have committed, reconcile its receipt
 before allowing a retry. Test rollback while idle, streaming, awaiting consent,
 after a tool effect, during export and after app relaunch.
 
+## Independent source review — 1 December 2026
+
+The continuing Codex reviewer checked the assessment against the original SDK
+tree `8a348f304b961cbe26b966e6565e7115235b6087` at the pinned commit.
+The ChatUI source link incorrectly named the Agent package; it is corrected
+below to the Presentation package. The actual `HanlinChatView` initializer
+accepts `shell`, `showsComposerBackdrop`, `transcript` and `composer` and owns
+no engine or persistence context (blob `ea102853b8632f31ee688860fcab824a1f374ebe`).
+This confirms the proposed presentation-only boundary.
+
+The public Apple provider remains text-only in blob
+`1d420c6ccd19c07ebedf0ce881b8ab0ae1449dce`. Rich-document limits and identity,
+catalog and recoverable-decoding validation were checked against blob
+`421b5546e4677b4950b2df5eeee240ace3402c30`. The review accepts the assessment
+as an integration plan with the existing rollout gates intact. It does not
+certify linked SDK products, Article Studio implementation or device parity.
+
 ## Acceptance and open gates
 
 Run old/new side by side on the same immutable fixtures and provider responses:
@@ -189,5 +206,5 @@ parity claim. UI-AI-01 must not be described as an already shipped AI migration.
 [apple-provider]: https://github.com/davidpovarsky/hanlin-ai/blob/630c3532fd9d0e8d6ef80d92f9507f31ced09e74/Packages/HanlinAgentSDK/Sources/HanlinAgentCore/Providers/HanlinAppleOnDeviceProvider.swift
 [host-integration]: https://github.com/davidpovarsky/hanlin-ai/blob/630c3532fd9d0e8d6ef80d92f9507f31ced09e74/Packages/HanlinAgentSDK/Sources/HanlinHostContracts/HanlinHostIntegration.swift
 [host-context]: https://github.com/davidpovarsky/hanlin-ai/blob/630c3532fd9d0e8d6ef80d92f9507f31ced09e74/Packages/HanlinAgentSDK/Sources/HanlinHostContracts/HanlinHostContext.swift
-[chat]: https://github.com/davidpovarsky/hanlin-ai/blob/630c3532fd9d0e8d6ef80d92f9507f31ced09e74/Packages/HanlinAgentSDK/Sources/HanlinChatUI/HanlinChatView.swift
+[chat]: https://github.com/davidpovarsky/hanlin-ai/blob/630c3532fd9d0e8d6ef80d92f9507f31ced09e74/Packages/HanlinPresentationSDK/Sources/HanlinChatUI/HanlinChatView.swift
 [rich-document]: https://github.com/davidpovarsky/hanlin-ai/blob/630c3532fd9d0e8d6ef80d92f9507f31ced09e74/Packages/HanlinPresentationSDK/Sources/HanlinPresentationKit/HanlinRichDocument.swift

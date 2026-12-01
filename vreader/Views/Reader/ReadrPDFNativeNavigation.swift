@@ -36,6 +36,8 @@ final class ReadrPDFNativeNavigation {
         clear()
         // A PDF outline's zero zoom explicitly means retain the current scale.
         if target.zoom == 0 { destination.zoom = view.scaleFactor }
+        if target.zoom > 0 { view.autoScales = false }
+        view.scaleFactor = destination.zoom
         view.go(to: destination)
         return true
     }

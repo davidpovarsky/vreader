@@ -53,6 +53,7 @@ struct LibraryIndexState: Sendable, Equatable {
     let isIndexed: Bool
     let requiresReindex: Bool
     let segmentOffsets: [Int: Int]?
+    var requiresNormalizationReindex = false
 }
 
 /// The pure persistent-index safety gate (the WI-6b risk core).
@@ -70,6 +71,7 @@ enum LibraryBookSearchGate {
     /// index given its `state`. Pure — no I/O, exhaustively testable.
     static func evaluate(format: String, state: LibraryIndexState) -> LibrarySearchEligibility {
         guard state.isIndexed else { return .excluded(.notIndexed) }
+        guard !state.requiresNormalizationReindex else { return .excluded(.requiresReindex) }
         guard requiresSegmentOffsets(format) else {
             // EPUB/PDF (and any non-offset format): FTS content resolves without
             // offsets.

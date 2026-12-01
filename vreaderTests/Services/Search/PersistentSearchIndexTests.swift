@@ -47,6 +47,28 @@ struct PersistentSearchIndexTests {
 
     // MARK: - File-backed DB creation
 
+    @Test func legacyNormalizationRequiresReindexWithoutChangingOriginalText() throws {
+        let core = try SearchIndexCore()
+        let store = try SearchIndexStore(core: core)
+        let key = Self.testFP2.canonicalKey
+        let source = "שָׁלוֹם"
+        try store.indexBook(fingerprintKey: key,
+            textUnits: [TextUnit(sourceUnitId: "pdf:page:0", text: source)])
+        #expect(!store.requiresNormalizationReindex(fingerprintKey: key))
+        try core.execBind("UPDATE search_metadata SET normalization_version = NULL WHERE fingerprint_key = ?", params: [key])
+        let reopened = try SearchIndexStore(core: core)
+        #expect(reopened.isBookIndexed(fingerprintKey: key))
+        #expect(reopened.requiresNormalizationReindex(fingerprintKey: key))
+        #expect(!reopened.requiresReindex(fingerprintKey: key))
+        try reopened.indexBook(fingerprintKey: key,
+            textUnits: [TextUnit(sourceUnitId: "pdf:page:0", text: source)])
+        #expect(!reopened.requiresNormalizationReindex(fingerprintKey: key))
+        let hit = try #require(reopened.search(query: "שלום", bookFingerprintKey: key).first)
+        #expect(hit.matchedText == source)
+        #expect(hit.matchStartOffsetUTF16 == 0)
+        #expect(hit.matchEndOffsetUTF16 == source.utf16.count)
+    }
+
     @Test func init_withFilePath_createsDatabaseOnDisk() throws {
         let dbPath = makeTempDBPath()
         defer { removeDB(at: dbPath) }

@@ -15,7 +15,8 @@ enum ReadrPDFNativeLinkHitTest {
         guard point.x.isFinite, point.y.isFinite else { return false }
         return page.annotations.contains { annotation in
             let bounds = annotation.bounds
-            return annotation.shouldDisplay && annotation.type == PDFAnnotationSubtype.link.rawValue
+            // PDFAnnotation.type returns "Link"; the subtype constant is "/Link".
+            return annotation.shouldDisplay && annotation.type == "Link"
                 && (annotation.action != nil || annotation.destination != nil || annotation.url != nil)
                 && bounds.origin.x.isFinite && bounds.origin.y.isFinite
                 && bounds.size.width.isFinite && bounds.size.height.isFinite

@@ -63,6 +63,12 @@ struct SearchTextNormalizerTests {
 
     // MARK: - Full-width to half-width folding
 
+    @Test func hebrewVowelsCantillationAndShinDotsFoldWithoutRemovingPunctuation() {
+        #expect(SearchTextNormalizer.normalize("שָׁלוֹם") == "שלום")
+        #expect(SearchTextNormalizer.normalize("בְּרֵאשִׁ֖ית") == "בראשית")
+        #expect(SearchTextNormalizer.normalize("שָׁלוֹם־עֲלֵיכֶם׃") == "שלום־עליכם׃")
+    }
+
     @Test func fullWidthToHalfWidthLatinLetters() {
         // Ａ Ｂ Ｃ → A B C (then case-folded to a b c)
         let result = SearchTextNormalizer.normalize("ＡＢＣ")

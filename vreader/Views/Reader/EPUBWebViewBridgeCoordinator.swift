@@ -65,15 +65,15 @@ extension EPUBWebViewBridge {
         var allowedRoot: URL?
         /// Current chapter href for anchor construction.
         var currentHref: String?
+        /// Per-reader identity for production highlight events and DEBUG registry binding.
+        /// The owning bridge sets this before loading content and refreshes it on update.
+        var readerToken: UUID?
         #if DEBUG
         /// Bug #126: book identity used to bind the live `WKWebView` to a
         /// fingerprintKey in `DebugReaderRegistry` from
         /// `webView(_:didFinish:)`. Set by `EPUBWebViewBridge.updateUIView`
         /// from the SwiftUI binding. DEBUG-only.
         var fingerprintKey: String?
-        /// Bug #142: per-reader instance token paired with fingerprintKey.
-        /// See registry's `setActiveEPUBWebView(_:for:token:)`.
-        var readerToken: UUID?
         /// Bug #251 / GH #1086: bounded fallback delay after `loadFileURL`
         /// is invoked. If `webView(_:didFinish:)` has not fired by the
         /// time this elapses, the coordinator marks the reader settled

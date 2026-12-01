@@ -336,8 +336,8 @@ struct EPUBWebViewBridge: UIViewRepresentable {
         context.coordinator.currentHref = currentHref
         #if DEBUG
         context.coordinator.fingerprintKey = fingerprintKey
-        context.coordinator.readerToken = readerToken
         #endif
+        context.coordinator.readerToken = readerToken
         context.coordinator.onSelectionEvent = onSelectionEvent
         context.coordinator.onBilingualEnumerate = onBilingualEnumerate
         context.coordinator.onPageDidFinishLoad = onPageDidFinishLoad
@@ -376,8 +376,8 @@ struct EPUBWebViewBridge: UIViewRepresentable {
         context.coordinator.replacementJS = replacementJS
         #if DEBUG
         context.coordinator.fingerprintKey = fingerprintKey
-        context.coordinator.readerToken = readerToken
         #endif
+        context.coordinator.readerToken = readerToken
         context.coordinator.onSelectionEvent = onSelectionEvent
         context.coordinator.onBilingualEnumerate = onBilingualEnumerate
         context.coordinator.onPageDidFinishLoad = onPageDidFinishLoad

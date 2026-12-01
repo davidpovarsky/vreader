@@ -559,6 +559,7 @@ extension ReaderContainerView {
                 onDismiss: { showAIPanel = false },
                 theme: settingsStore.theme,
                 initialTab: aiInitialTab,
+                tabSelection: $aiInitialTab,
                 isEmbeddedInInspector: chromeSizeClassIsRegular,
                 sourceUnavailableReason: resolvedFingerprintFormat == .pdf
                     ? readrPDFCapabilities.aiTextExtractionUnavailableReason : nil

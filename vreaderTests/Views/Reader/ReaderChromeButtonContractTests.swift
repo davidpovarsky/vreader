@@ -10,6 +10,7 @@
 // A regression that swaps the order, drops a case, or adds an
 // unrelated case fails here before any SwiftUI render path runs.
 
+import SwiftUI
 import Testing
 @testable import vreader
 
@@ -81,5 +82,144 @@ struct ReaderChromeButtonContractTests {
         #expect(ReaderBottomChromeButton.notes.accessibilityIdentifier == "readerNotesButton")
         #expect(ReaderBottomChromeButton.display.accessibilityIdentifier == "readerDisplayButton")
         #expect(ReaderBottomChromeButton.ai.accessibilityIdentifier == "readerAIButton")
+    }
+
+    // MARK: - Native inspector presentation ownership
+
+    @MainActor
+    @Test("A stale compact dismissal cannot close the current regular inspector")
+    func inspectorIgnoresCompactDismissalAfterRegularSwitch() {
+        let owner = ReadrInspectorPresentationOwnership()
+        let probe = InspectorPresentationBindingProbe()
+        let compact = owner.update(isRegular: false, isPresented: true)
+        let oldBinding = owner.binding(forRegular: false, presentation: compact,
+                                       isPresented: probe.binding)
+        #expect(oldBinding.wrappedValue)
+
+        let regular = owner.update(isRegular: true, isPresented: true)
+        let current = owner.binding(forRegular: true, presentation: regular,
+                                    isPresented: probe.binding)
+        oldBinding.wrappedValue = false
+
+        #expect(probe.isPresented)
+        #expect(probe.writes.isEmpty)
+        #expect(!oldBinding.wrappedValue)
+        #expect(current.wrappedValue)
+    }
+
+    @MainActor
+    @Test("A stale regular dismissal cannot close the current compact sheet")
+    func inspectorIgnoresRegularDismissalAfterCompactSwitch() {
+        let owner = ReadrInspectorPresentationOwnership()
+        let probe = InspectorPresentationBindingProbe()
+        let regular = owner.update(isRegular: true, isPresented: true)
+        let oldBinding = owner.binding(forRegular: true, presentation: regular,
+                                       isPresented: probe.binding)
+        #expect(oldBinding.wrappedValue)
+
+        let compact = owner.update(isRegular: false, isPresented: true)
+        let current = owner.binding(forRegular: false, presentation: compact,
+                                    isPresented: probe.binding)
+        oldBinding.wrappedValue = false
+
+        #expect(probe.isPresented)
+        #expect(probe.writes.isEmpty)
+        #expect(!oldBinding.wrappedValue)
+        #expect(current.wrappedValue)
+    }
+
+    @MainActor
+    @Test("An old opening cannot dismiss a later opening in the same size class")
+    func inspectorIgnoresDismissalAfterCloseAndReopen() {
+        let owner = ReadrInspectorPresentationOwnership()
+        let probe = InspectorPresentationBindingProbe()
+        let first = owner.update(isRegular: false, isPresented: true)
+        let oldBinding = owner.binding(forRegular: false, presentation: first,
+                                       isPresented: probe.binding)
+        oldBinding.wrappedValue = false
+        #expect(probe.writes == [false])
+        _ = owner.update(isRegular: false, isPresented: probe.isPresented)
+
+        probe.isPresented = true
+        let reopened = owner.update(isRegular: false, isPresented: probe.isPresented)
+        let current = owner.binding(forRegular: false, presentation: reopened,
+                                    isPresented: probe.binding)
+        oldBinding.wrappedValue = false
+
+        #expect(probe.isPresented)
+        #expect(probe.writes == [false])
+        #expect(!oldBinding.wrappedValue)
+        #expect(current.wrappedValue)
+    }
+
+    @MainActor
+    @Test("Changing open panel content keeps the current dismissal callback valid")
+    func inspectorKeepsOwnershipWhenSwitchingOpenPanelContent() {
+        let owner = ReadrInspectorPresentationOwnership()
+        let probe = InspectorPresentationBindingProbe()
+        let initial = owner.update(isRegular: true, isPresented: true)
+        let current = owner.binding(forRegular: true, presentation: initial,
+                                    isPresented: probe.binding)
+
+        // AI and Notes change the shared panel's content while its presentation
+        // remains true. Re-rendering must not invalidate that presenter's binding.
+        _ = owner.update(isRegular: true, isPresented: probe.isPresented)
+        #expect(current.wrappedValue)
+        current.wrappedValue = false
+
+        #expect(!probe.isPresented)
+        #expect(probe.writes == [false])
+    }
+
+    @MainActor
+    @Test("The active native presenter delivers dismissal to the shared route")
+    func inspectorAcceptsCurrentPresenterDismissal() {
+        for regular in [false, true] {
+            let owner = ReadrInspectorPresentationOwnership()
+            let probe = InspectorPresentationBindingProbe()
+            let presentation = owner.update(isRegular: regular, isPresented: true)
+            let active = owner.binding(forRegular: regular, presentation: presentation,
+                                       isPresented: probe.binding)
+            #expect(active.wrappedValue)
+            active.wrappedValue = false
+
+            #expect(!probe.isPresented)
+            #expect(probe.writes == [false])
+            #expect(!active.wrappedValue)
+        }
+    }
+
+    @MainActor
+    @Test("The inactive native presenter cannot dismiss the shared route")
+    func inspectorRejectsInactivePresenterDismissal() {
+        for regular in [false, true] {
+            let owner = ReadrInspectorPresentationOwnership()
+            let probe = InspectorPresentationBindingProbe()
+            let presentation = owner.update(isRegular: regular, isPresented: true)
+            let inactive = owner.binding(forRegular: !regular, presentation: presentation,
+                                         isPresented: probe.binding)
+            #expect(!inactive.wrappedValue)
+            inactive.wrappedValue = false
+
+            #expect(probe.isPresented)
+            #expect(probe.writes.isEmpty)
+        }
+    }
+}
+
+/// Records observable writes through the production routing helper. This probe
+/// owns no presenter or generation logic and cannot make a stale callback pass.
+@MainActor
+private final class InspectorPresentationBindingProbe {
+    var isPresented = true
+    var writes: [Bool] = []
+
+    var binding: Binding<Bool> {
+        Binding {
+            self.isPresented
+        } set: { shown in
+            self.writes.append(shown)
+            self.isPresented = shown
+        }
     }
 }

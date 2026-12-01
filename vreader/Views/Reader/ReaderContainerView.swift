@@ -384,9 +384,7 @@ struct ReaderContainerView: View {
         // `ReaderThemeV2`, so the token is read directly.
         .preferredColorScheme(settingsStore.theme.preferredColorScheme)
         .ignoresSafeArea(edges: .top)
-        .inspector(isPresented: readrInspectorIsPresented) {
-            readrInspectorContent
-        }
+        .modifier(readrInspectorPresentation)
         .onChange(of: annotationsRoute) { _, route in
             // One native inspector column, exactly as in Readr. A request
             // for Notes changes presentation, never the underlying AI VM.

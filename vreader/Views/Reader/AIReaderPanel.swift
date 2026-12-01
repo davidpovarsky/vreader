@@ -85,19 +85,36 @@ struct AIReaderPanel: View {
     /// Initial tab to show (e.g., .translate from readerTranslateRequested). (bug #95)
     var initialTab: AIReaderTab = .summarize
 
-    /// Changes only visible chrome. Keep the same stack and child positions
-    /// across width changes so the selected mode and an active chat draft stay.
+    /// The reader can retain the current mode when a size-class change moves
+    /// this panel between a compact sheet and a regular inspector. Omit the
+    /// binding to keep the standalone initial-tab/local-state behavior.
+    var tabSelection: Binding<AIReaderTab>? = nil
+
+    /// Changes visible chrome within this panel's NavigationStack. The optional
+    /// tab binding retains the selected mode across presenter changes; the
+    /// existing view models remain owned by the reader.
     var isEmbeddedInInspector: Bool = false
 
     /// The mounted source may be readable for accessibility without permission
     /// to extract book text for AI. Keep the native panel and explicit Close.
     var sourceUnavailableReason: String? = nil
 
+    @State private var localSelectedTab: AIReaderTab = .summarize
+
     /// The currently selected tab. `internal` (not `private`) so the Bug
     /// #255 DebugBridge AI-action observer (a sibling-file extension) can
     /// switch the tab to match the fired action before invoking the
     /// view-model path — the same tab the chrome would land on.
-    @State var selectedTab: AIReaderTab = .summarize
+    var selectedTab: AIReaderTab {
+        get { tabSelection?.wrappedValue ?? localSelectedTab }
+        nonmutating set {
+            if let tabSelection {
+                tabSelection.wrappedValue = newValue
+            } else {
+                localSelectedTab = newValue
+            }
+        }
+    }
 
     /// Feature #50 WI-7: in-reader provider picker. Owned by this view
     /// so its state survives tab changes and stays in sync with the
@@ -160,7 +177,11 @@ struct AIReaderPanel: View {
         .tint(ReadrPalette(theme: theme).ink)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("aiReaderPanel")
-        .onAppear { selectedTab = initialTab } // bug #95
+        .onAppear {
+            // A reader-owned selection is already seeded by its open action.
+            // Reappearing in another presenter must not overwrite that mode.
+            if tabSelection == nil { selectedTab = initialTab } // bug #95
+        }
         .sheet(item: $summaryShareItem) { item in
             ShareActivityView(activityItems: [item.text])
                 .ignoresSafeArea()
@@ -190,7 +211,7 @@ struct AIReaderPanel: View {
         // token + component).
         ThemedSegmentedPicker(
             options: AIReaderTab.allCases.map { (title: $0.rawValue, value: $0) },
-            selection: $selectedTab,
+            selection: tabSelection ?? $localSelectedTab,
             theme: theme,
             accessibilityLabel: "Mode",
             accessibilityIdentifier: "aiReaderTabPicker"

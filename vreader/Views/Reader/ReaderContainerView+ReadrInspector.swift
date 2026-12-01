@@ -4,6 +4,12 @@
 import SwiftUI
 
 extension ReaderContainerView {
+    var readrInspectorPresentation: some ViewModifier {
+        ReadrInspectorPresentation(isPresented: readrInspectorIsPresented) {
+            readrInspectorContent
+        }
+    }
+
     var readrInspectorIsPresented: Binding<Bool> {
         Binding {
             showAIPanel || readrHighlightsRoute != nil
@@ -115,5 +121,76 @@ extension ReaderContainerView {
         #if DEBUG
         aiPanelDetent = .medium
         #endif
+    }
+}
+
+/// Keep one reader subtree while compact windows use an explicitly owned sheet.
+/// Regular windows retain the native inspector and the same panel content.
+@MainActor
+private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    @ViewBuilder var panel: () -> Panel
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var ownership = ReadrInspectorPresentationOwnership()
+
+    func body(content: Content) -> some View {
+        let presentation = ownership.update(
+            isRegular: sizeClass == .regular, isPresented: isPresented)
+        return content
+            .sheet(isPresented: ownership.binding(
+                forRegular: false, presentation: presentation, isPresented: $isPresented)) {
+                panel()
+            }
+            .inspector(isPresented: ownership.binding(
+                forRegular: true, presentation: presentation, isPresented: $isPresented)) {
+                panel()
+            }
+    }
+}
+
+/// Non-observable callback ownership only: updating it emits no SwiftUI state
+/// change and never changes the reader, panel route, or view models. The live
+/// generation is refreshed with the bindings so retained callbacks can reject
+/// an obsolete presenter even before an onChange callback would be delivered.
+@MainActor
+final class ReadrInspectorPresentationOwnership {
+    struct Presentation: Equatable {
+        let isRegular: Bool
+        let isPresented: Bool
+        let generation: UInt64
+    }
+
+    private var current = Presentation(
+        isRegular: false, isPresented: false, generation: 0)
+
+    func update(isRegular: Bool, isPresented: Bool) -> Presentation {
+        if current.isRegular != isRegular || current.isPresented != isPresented {
+            current = Presentation(isRegular: isRegular, isPresented: isPresented,
+                                   generation: current.generation &+ 1)
+        }
+        return current
+    }
+
+    func binding(
+        forRegular regular: Bool,
+        presentation: Presentation,
+        isPresented: Binding<Bool>
+    ) -> Binding<Bool> {
+        // Capture the retained reference, not an old environment value. A late
+        // dismissal from a previous size class or opening cannot close its successor.
+        let owner = self
+        let presented = isPresented
+        return Binding {
+            presentation.isPresented && owner.isCurrent(presentation)
+                && presentation.isRegular == regular && presented.wrappedValue
+        } set: { shown in
+            guard !shown, presentation.isPresented, owner.isCurrent(presentation),
+                  presentation.isRegular == regular else { return }
+            presented.wrappedValue = false
+        }
+    }
+
+    private func isCurrent(_ presentation: Presentation) -> Bool {
+        current == presentation
     }
 }

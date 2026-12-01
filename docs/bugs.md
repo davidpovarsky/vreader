@@ -48,6 +48,36 @@ Track bugs here. Tell the agent "fix bug #N" to start a fix.
 
 ## Open Bug Detail
 
+### Bug 382 — empty-library Import touch target
+Native RED on 3a04be9: testEmptyLibraryRetainsImport exposes a 35.67 pt custom button, below the existing 44 pt contract.
+The minimum frame wraps the already-painted capsule; neighboring custom header controls expose 44 pt.
+Move minimum geometry inside the painted/hit label; preserve text, action, style and the original assertion.
+Native corrected-build verification is pending.
+
+### Bug 383 — compact Sort menu purpose label
+Native RED on 3a04be9: testLibraryLightKeepsSearchSortingSourcesAndActions sees sortPicker labeled Title, expected Sort books.
+The compact actions menu projects the nested Menu's visible selected-sort caption, dropping its outer accessibility label.
+Give the nested menu a purpose title; preserve wide caption, Picker binding/options and current value.
+Native corrected-build verification is pending.
+
+### Bug 384 — blank AI inspector after Display dismissal
+Native RED on 3a04be9: testChatPresentationWithExistingDebugProvider cannot find aiReaderPanel after Dark selection and Display close.
+Final named screenshot/AX shows an empty half-sheet above All Books; the reader and inspector contents are absent.
+Archived tap coordinates match the intended controls, but intermediate opaque snapshots are stale; lifecycle cause remains unproven.
+A bounded unchanged-app diagnostic timeline is being prepared before any app correction.
+
+### Bug 385 — Paper theme activation geometry
+Native RED on 3a04be9: testEPUBReaderRetainsAllChromeAndSheetRoutes throws while querying Paper theme hittability after Contents/Notes/Display.
+The last opaque snapshots contain earlier Notes state and cannot prove the Appearance geometry at failure.
+ViewThatFits creates two control candidates; duplicate geometry versus presentation settling remains unresolved.
+A named screenshot/AX and all-match frame probe will retain native taps and the original theme assertions.
+
+### Bug 386 — provider empty-state test queries the wrong AX type
+Native RED on 3a04be9: testSettingsRetainsStorageReadingAndAIEntries queries aiProvidersEmptyState as Other.
+Both retained hierarchies show the intended empty state as one ScrollView, with No AI Providers and Add Provider visible.
+Query the same exact identifier across AX types and require one match; preserve all provider draft/cancel/navigation checks.
+Native corrected-test verification is pending.
+
 ### Bug 377 — native PDF links
 PDFAnnotation.type returns Link while PDFAnnotationSubtype.link.rawValue is /Link.
 The mismatched comparison suppresses link hit testing and the DEBUG witness.
@@ -81,6 +111,11 @@ Native navigation/Reading View and UI verification remain pending.
 
 | #  | Summary                                                                                               | File/Area  | Severity | Status   | Notes                                                                                                                                                                                              |
 | -- | ----------------------------------------------------------------------------------------------------- | ---------- | -------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 382 | Empty-library Import exposes less than the required 44 pt custom touch target | Views/Library/LibraryView+Body.swift | Medium | IN PROGRESS | Deps:[] Atomic ID reserved; native 3a04be9 baseline RED 35.67 pt. App hit-label geometry correction reviewed; unchanged assertion and native rerun pending. |
+| 383 | Compact nested Sort menu loses its purpose label | Views/Library/LibraryNavBar.swift | Medium | IN PROGRESS | Deps:[] Atomic ID reserved; native 3a04be9 baseline RED Title instead of Sort books. Nested label correction reviewed; Picker semantics and wide caption preserved; rerun pending. |
+| 384 | AI inspector opens blank over Library after Display closes | Views/Reader/ReaderContainerView+ReadrInspector.swift | High | IN PROGRESS | Deps:[] Atomic ID reserved; native 3a04be9 baseline RED with retained named PNG/AX. Cause unresolved; targeted presentation diagnostic pending. No speculative app fix. |
+| 385 | Paper theme hittability raises an invalid activation-point error | Views/Reader/ReadrAppearanceControls.swift | High | IN PROGRESS | Deps:[] Atomic ID reserved; native 3a04be9 baseline RED after Contents/Notes/Display. Retained opaque snapshots are stale; fresh geometry probe pending. |
+| 386 | AI provider empty-state UI test assumes Other instead of actual ScrollView | UITests/ReadrInterfaceAppearanceSupport.swift | Low | IN PROGRESS | Deps:[] Atomic ID reserved; exact-ID any-type plus cardinality correction reviewed against retained AX. Existing provider behavior assertions preserved; native rerun pending. |
 | 377 | Native PDF link subtype mismatch intercepts links and hides native link evidence | Views/Reader/ReadrPDFNativeLinkHitTest.swift | High | IN PROGRESS | Deps:[] Reserved by scripts/reserve-id.sh; RED wave14/batch10. Correcting native Link comparison; GREEN pending. GitHub mirror unavailable: fork Issues disabled. |
 | 378 | Hebrew vowel and cantillation marks prevent unpointed search and exact PDF match targets | Services/Search/SearchTextNormalizer.swift | High | IN PROGRESS | Deps:[] Reserved ID. Original native PDF fixture RED; portable RED3/4. Normalization and independent all-format cache-version gates in progress; raw text/spans preserved. Issues disabled; no GH mirror. |
 | 379 | Explicit PDF outline zoom is lost when returning from Reading View | Views/Reader/ReadrPDFReadingSession.swift | Medium | IN PROGRESS | Deps:[] Reserved ID. Native RED on exact1.75 zoom assertion; direct PDF navigation regression added. GREEN pending. Issues disabled; no GH mirror. |

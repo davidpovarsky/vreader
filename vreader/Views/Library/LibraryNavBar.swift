@@ -125,7 +125,9 @@ struct LibraryNavBar: View {
                       systemImage: viewMode == .grid ? "list.bullet" : "square.grid.2x2")
             }
             .accessibilityIdentifier("viewModeToggle")
-            if !inlineSort, let sortOrder { ReadrLibrarySortMenu(sortOrder: sortOrder) }
+            if !inlineSort, let sortOrder {
+                ReadrLibrarySortMenu(sortOrder: sortOrder, isNestedInActionsMenu: true)
+            }
             Divider()
             if let sourceSelection {
                 Menu {
@@ -179,6 +181,7 @@ struct LibraryNavBar: View {
 
 struct ReadrLibrarySortMenu: View {
     @Binding var sortOrder: LibrarySortOrder
+    var isNestedInActionsMenu = false
 
     var body: some View {
         Menu {
@@ -187,7 +190,12 @@ struct ReadrLibrarySortMenu: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text(sortOrder.label).readrSans(12, weight: .medium)
+                // Native nested menus use the rendered title for their action label.
+                if isNestedInActionsMenu {
+                    Text("Sort books").readrSans(12, weight: .medium)
+                } else {
+                    Text(sortOrder.label).readrSans(12, weight: .medium)
+                }
                 Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
             }
             .foregroundStyle(ReadrDesign.muted)
@@ -195,6 +203,7 @@ struct ReadrLibrarySortMenu: View {
             .contentShape(Rectangle())
         }
         .accessibilityLabel("Sort books")
+        .accessibilityValue(sortOrder.label)
         .accessibilityIdentifier("sortPicker")
     }
 }

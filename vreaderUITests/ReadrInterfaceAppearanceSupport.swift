@@ -72,8 +72,11 @@ extension XCTestCase {
         let navigation = app.navigationBars["AI Providers"]
         XCTAssertTrue(navigation.waitForExistence(timeout: 5))
         XCTAssertEqual(app.navigationBars.matching(identifier: "AI Providers").count, 1)
-        let empty = app.otherElements["aiProvidersEmptyState"]
+        let emptyStates = app.descendants(matching: .any)
+            .matching(identifier: "aiProvidersEmptyState")
+        let empty = emptyStates.firstMatch
         XCTAssertTrue(empty.waitForExistence(timeout: 5))
+        XCTAssertEqual(emptyStates.count, 1)
         let profiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'providerProfileRow_'"))
         XCTAssertEqual(profiles.count, 0)
         readrCapture(app, "settings-providers-empty")

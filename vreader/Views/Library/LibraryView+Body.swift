@@ -148,8 +148,9 @@ extension LibraryView {
                     .readrSans(13, weight: .semibold)
                     .padding(.horizontal, 22).padding(.vertical, 10)
                     .foregroundStyle(ReadrDesign.paper)
-                    .background(ReadrDesign.ink, in: Capsule())
                     .frame(minHeight: 44)
+                    .background(ReadrDesign.ink, in: Capsule())
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .padding(.top, 6)

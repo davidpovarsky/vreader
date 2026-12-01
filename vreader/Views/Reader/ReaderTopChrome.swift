@@ -43,46 +43,56 @@ struct ReaderTopChrome: ToolbarContent {
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(id: "reader.back", placement: .topBarLeading) {
             action("Back to library", symbol: "chevron.backward",
                    identifier: ReaderTopChromeSlot.back.accessibilityIdentifier,
                    perform: onBack)
         }
+        // UIKit's native ToolbarItemGroup repeatedly rebuilds its hosted
+        // items on iOS 27 while entering a PDF reader (observed main-thread
+        // samples on builds 1051 and 1052). Use one stable hosted view per
+        // placement, rather than vending a changing collection of bar items.
         if isWide {
-            ToolbarItemGroup(placement: .topBarLeading) {
-                contentsButton
-                if isPDF && pdfShowsOriginalPages { thumbnailsButton }
-                bookmarkButton
+            ToolbarItem(id: "reader.wide.leading", placement: .topBarLeading) {
+                HStack(spacing: 0) {
+                    contentsButton
+                    if isPDF && pdfShowsOriginalPages { thumbnailsButton }
+                    bookmarkButton
+                }
             }
         }
-        ToolbarItem(placement: .principal) {
+        ToolbarItem(id: "reader.title", placement: .principal) {
             titleAndStatus
         }
         if isWide {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                searchButton
-                appearanceButton
-                if canListen { listenButton }
-                routeButton(.ai, symbol: "sparkles", title: "AI")
-                routeButton(.notes, symbol: "highlighter", title: "Notes")
-                moreButton
+            ToolbarItem(id: "reader.wide.trailing", placement: .topBarTrailing) {
+                HStack(spacing: 0) {
+                    searchButton
+                    appearanceButton
+                    if canListen { listenButton }
+                    routeButton(.ai, symbol: "sparkles", title: "AI")
+                    routeButton(.notes, symbol: "highlighter", title: "Notes")
+                    moreButton
+                }
             }
         } else {
-            // Readr deliberately limits the compact trailing group to two
-            // items so the system cannot fold a required tool into overflow.
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                appearanceButton
-                routeButton(.notes, symbol: "highlighter", title: "Notes")
+            ToolbarItem(id: "reader.compact.trailing", placement: .topBarTrailing) {
+                HStack(spacing: 0) {
+                    appearanceButton
+                    routeButton(.notes, symbol: "highlighter", title: "Notes")
+                }
             }
-            ToolbarItemGroup(placement: .bottomBar) {
-                contentsButton
-                if isPDF && pdfShowsOriginalPages { thumbnailsButton }
-                bookmarkButton
-                Spacer()
-                searchButton
-                if canListen { listenButton }
-                routeButton(.ai, symbol: "sparkles", title: "AI")
-                moreButton
+            ToolbarItem(id: "reader.compact.bottom", placement: .bottomBar) {
+                HStack(spacing: 0) {
+                    contentsButton
+                    if isPDF && pdfShowsOriginalPages { thumbnailsButton }
+                    bookmarkButton
+                    Spacer(minLength: 0)
+                    searchButton
+                    if canListen { listenButton }
+                    routeButton(.ai, symbol: "sparkles", title: "AI")
+                    moreButton
+                }
             }
         }
     }

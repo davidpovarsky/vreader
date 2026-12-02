@@ -99,15 +99,22 @@ enum SearchTokenizer {
         return tokens
     }
 
-    /// Escapes a query string for safe FTS5 MATCH usage.
-    /// Wraps each token in double quotes for literal matching.
-    /// Embedded double quotes are escaped as "" per FTS5 spec.
-    static func escapeFTS5Query(_ query: String) -> String {
-        let tokens = query.split(omittingEmptySubsequences: true, whereSeparator: \.isWhitespace)
-            .map { token -> String in
-                let escaped = token.replacingOccurrences(of: "\"", with: "\"\"")
-                return "\"\(escaped)\""
-            }
-        return tokens.joined(separator: " ")
+    /// Query phrases and token spans must use the same token boundaries.
+    /// Each whitespace-delimited chunk is an FTS phrase; punctuation inside
+    /// it (e.g. "readr-page-0017-alpha" or Hebrew maqaf) splits into adjacent
+    /// indexed tokens rather than one nonexistent token-span key.
+    static func queryTokenGroups(_ query: String) -> [[String]] {
+        query.split(whereSeparator: \.isWhitespace)
+            .map { tokenize(String($0)).map(\.normalized) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// Escape the exact token groups used by the offset resolver.
+    static func escapeFTS5Query(_ groups: [[String]]) -> String {
+        groups.map { tokens in
+            let phrase = tokens.joined(separator: " ")
+                .replacingOccurrences(of: "\"", with: "\"\"")
+            return "\"\(phrase)\""
+        }.joined(separator: " ")
     }
 }

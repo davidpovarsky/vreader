@@ -117,4 +117,40 @@ struct SearchQueryExecutorTests {
         let hits = try store.search(query: "test", bookFingerprintKey: testFP, limit: 5)
         #expect(hits.count <= 5)
     }
+    @Test("PDF hyphenated query resolves the exact adjacent source spans, not a nearby false match")
+    func hyphenatedPDFQueryPreservesExactSource() throws {
+        let store = try SearchIndexStore()
+        let phrase = "readr-page-0017-alpha"
+        let source = "readr spare page 0017 alpha. \(phrase). Another \(phrase)."
+        try store.indexBook(fingerprintKey: testFP, textUnits: [
+            TextUnit(sourceUnitId: "pdf:page:16", text: source)
+        ])
+        let hits = try store.search(query: phrase, bookFingerprintKey: testFP)
+        #expect(hits.count == 2)
+        #expect(hits.allSatisfy { $0.matchedText == phrase && $0.sourceUnitId == "pdf:page:16" })
+        #expect(hits.allSatisfy { $0.sourceTextSHA256 == ReadrPDFSourceDigest.sha256(source) })
+        #expect(hits.first?.matchStartOffsetUTF16 == (source as NSString).range(of: phrase).location)
+    }
+
+    @Test("Hebrew niqqud and maqaf use the original UTF-16 range")
+    func hebrewMaqafQueryPreservesOriginalText() throws {
+        let store = try SearchIndexStore()
+        let source = "שָׁלוֹם נוֹסָף עוֹלָם. שָׁלוֹם־עוֹלָם."
+        try store.indexBook(fingerprintKey: testFP, textUnits: [
+            TextUnit(sourceUnitId: "pdf:page:0", text: source)
+        ])
+        let hits = try store.search(query: "שלום־עולם", bookFingerprintKey: testFP)
+        #expect(hits.count == 1)
+        #expect(hits.first?.matchedText == "שָׁלוֹם־עוֹלָם")
+    }
+
+    @Test("Whitespace and punctuation-only query groups never disagree with token spans")
+    func mixedWhitespaceQuery() throws {
+        let store = try SearchIndexStore()
+        try store.indexBook(fingerprintKey: testFP, textUnits: [
+            TextUnit(sourceUnitId: "pdf:page:0", text: "alpha beta")
+        ])
+        #expect(try store.search(query: "alpha\tbeta", bookFingerprintKey: testFP).count == 1)
+        #expect(try store.search(query: "---", bookFingerprintKey: testFP).isEmpty)
+    }
 }

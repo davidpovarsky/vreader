@@ -31,7 +31,8 @@ final class SearchQueryExecutor: @unchecked Sendable {
         let normalizedQuery = SearchTextNormalizer.segmentCJK(normalized)
         guard !normalizedQuery.isEmpty else { return [] }
 
-        let escapedQuery = SearchTokenizer.escapeFTS5Query(normalizedQuery)
+        let groups = SearchTokenizer.queryTokenGroups(normalizedQuery)
+        let escapedQuery = SearchTokenizer.escapeFTS5Query(groups)
         guard !escapedQuery.isEmpty else { return [] }
 
         return try core.withLock {
@@ -50,7 +51,7 @@ final class SearchQueryExecutor: @unchecked Sendable {
                 let allOffsets = try findAllMatchOffsetsUnlocked(
                     fingerprintKey: row.fpKey,
                     sourceUnitId: row.unitId,
-                    normalizedQuery: normalizedQuery
+                    queryGroups: groups
                 )
                 let originalText = try fetchSourceTextUnlocked(
                     fingerprintKey: row.fpKey,
@@ -159,47 +160,49 @@ final class SearchQueryExecutor: @unchecked Sendable {
     }
 
     private func findAllMatchOffsetsUnlocked(
-        fingerprintKey: String, sourceUnitId: String, normalizedQuery: String
+        fingerprintKey: String, sourceUnitId: String, queryGroups: [[String]]
     ) throws -> [(start: Int, end: Int)] {
-        let queryTokens = normalizedQuery.split(separator: " ").map(String.init)
-        guard let firstTokenStr = queryTokens.first else { return [] }
-
-        let firstSpans = try tokenSpansUnlocked(
-            fingerprintKey: fingerprintKey,
-            sourceUnitId: sourceUnitId,
-            normalizedToken: firstTokenStr
-        )
-        guard !firstSpans.isEmpty else { return [] }
-
-        if queryTokens.count == 1 {
-            return firstSpans.map { ($0.startOffsetUTF16, $0.endOffsetUTF16) }
+        guard let firstGroup = queryGroups.first, let firstToken = firstGroup.first else { return [] }
+        if queryGroups.count == 1, firstGroup.count == 1 {
+            return try tokenSpansUnlocked(fingerprintKey: fingerprintKey,
+                sourceUnitId: sourceUnitId, normalizedToken: firstToken)
+                .map { ($0.startOffsetUTF16, $0.endOffsetUTF16) }
         }
 
-        var spansByToken: [String: [TokenSpan]] = [firstTokenStr: firstSpans]
-        for token in queryTokens.dropFirst() where spansByToken[token] == nil {
-            spansByToken[token] = try tokenSpansUnlocked(
-                fingerprintKey: fingerprintKey,
-                sourceUnitId: sourceUnitId,
-                normalizedToken: token
-            )
+        // FTS5 quotes each group as a phrase. Reconstruct those same adjacent
+        // token sequences from the ORIGINAL span map, not merely the next
+        // occurrence of each word (which could select an unrelated passage).
+        let spans = try tokenSpansUnlocked(fingerprintKey: fingerprintKey, sourceUnitId: sourceUnitId)
+        func phraseEnd(_ group: [String], at start: Int) -> Int? {
+            guard start >= 0, start + group.count <= spans.count else { return nil }
+            for (offset, token) in group.enumerated() {
+                guard spans[start + offset].normalizedToken == token else { return nil }
+            }
+            return start + group.count - 1
         }
 
         let maxTokenGap = 50
         var results: [(start: Int, end: Int)] = []
-        for firstSpan in firstSpans {
-            var currentEnd = firstSpan.endOffsetUTF16
+        for start in spans.indices where spans[start].normalizedToken == firstToken {
+            guard var last = phraseEnd(firstGroup, at: start) else { continue }
             var valid = true
-            for token in queryTokens.dropFirst() {
-                guard let spans = spansByToken[token],
-                      let nextSpan = spans.first(where: { $0.startOffsetUTF16 >= currentEnd }),
-                      nextSpan.startOffsetUTF16 - currentEnd <= maxTokenGap else {
-                    valid = false
-                    break
+            for group in queryGroups.dropFirst() {
+                let previousEnd = spans[last].endOffsetUTF16
+                var next: Int?
+                var candidate = last + 1
+                while candidate < spans.count,
+                      spans[candidate].startOffsetUTF16 - previousEnd <= maxTokenGap {
+                    if let end = phraseEnd(group, at: candidate) {
+                        next = end
+                        break
+                    }
+                    candidate += 1
                 }
-                currentEnd = nextSpan.endOffsetUTF16
+                guard let next else { valid = false; break }
+                last = next
             }
             if valid {
-                results.append((firstSpan.startOffsetUTF16, currentEnd))
+                results.append((spans[start].startOffsetUTF16, spans[last].endOffsetUTF16))
             }
         }
         return results

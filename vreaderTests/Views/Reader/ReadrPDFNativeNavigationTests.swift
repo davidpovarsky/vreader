@@ -45,6 +45,31 @@ struct ReadrPDFNativeNavigationTests {
         #expect(view.currentSelection === selected)
     }
 
+    @Test func continuousFitWidthSearchKeepsActualSourcePageAndPaint() throws {
+        let filler = Array(repeating: "A line of original PDF text.", count: 16).joined(separator: "\n")
+        let document = try ReadrPDFSelectionFixture.document(texts: [
+            "Previous page", filler + "\nunique-target", "Following page"
+        ])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        view.displayMode = .singlePageContinuous
+        view.displayDirection = .vertical
+        view.autoScales = true
+        view.layoutIfNeeded()
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        let source = try #require(ReadrPDFPageSource.capture(pageIndex: 1, connection: connection))
+        let page = try #require(document.page(at: 1))
+        let range = (source.text as NSString).range(of: "unique-target")
+        #expect(range.location != NSNotFound)
+        let navigation = ReadrPDFNativeNavigation()
+        #expect(navigation.navigate(to: try #require(source.target(for: range)), connection: connection))
+        let paint = try #require(view.highlightedSelections?.first)
+        #expect(view.currentPage === page)
+        #expect(view.bounds.intersects(view.convert(paint.bounds(for: page), from: page)))
+        #expect(paint.range(at: 0, on: page) == range)
+        #expect(view.autoScales)
+        navigation.clear()
+    }
     @Test func ambiguousLegacyQuoteCannotGuessTheFirstOccurrenceOrAnotherPage() {
         #expect(ReadrPDFQuoteResolver.uniqueRange(of: "needle", in: "needle first needle second") == nil)
         #expect(ReadrPDFQuoteResolver.uniqueRange(of: "needle", in: "other page") == nil)

@@ -13,9 +13,14 @@ final class ReadrPDFNativeNavigation {
     @discardableResult
     func navigate(to target: ReadrPDFTextTarget, connection: ReadrPDFViewConnection) -> Bool {
         guard let selection = ReadrPDFNavigationResolver.selection(for: target, in: connection),
-              let view = connection.pdfView else { return false }
+              let view = connection.pdfView, let page = selection.pages.first else { return false }
         clear()
-        view.go(to: selection)
+        // In a continuous, fit-width view PDFKit's selection jump can align
+        // the glyphs with the top of the viewport, making the following page
+        // current even though the resolved range belongs to this page.
+        // Establish the source page first; scroll only if its exact glyphs
+        // still need revealing. Never substitute an artificial page indicator.
+        Self.reveal(selection.bounds(for: page), on: page, in: view)
         guard let paint = ReadrPDFSearchPaint.show(selection, in: view) else { return false }
         self.paint = paint
         paintedView = view
@@ -42,6 +47,22 @@ final class ReadrPDFNativeNavigation {
         return true
     }
 
+    static func reveal(_ rect: CGRect, on page: PDFPage, in view: PDFView) {
+        if view.currentPage !== page {
+            view.go(to: page)
+            view.layoutIfNeeded()
+        }
+        guard !rect.isNull, !rect.isEmpty,
+              rect.minX.isFinite, rect.minY.isFinite,
+              rect.maxX.isFinite, rect.maxY.isFinite else { return }
+        let visible = view.bounds.insetBy(dx: -1, dy: -1)
+        let converted = view.convert(rect, from: page)
+        guard !visible.contains(converted) else { return }
+        // Keep the native zoom and use PDFKit's rectangle-reveal API rather
+        // than forcing the start of the match to the viewport's leading edge.
+        view.go(to: rect, on: page)
+        view.layoutIfNeeded()
+    }
     func clear() {
         clearTask?.cancel()
         clearTask = nil

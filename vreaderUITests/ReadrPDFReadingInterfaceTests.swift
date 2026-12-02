@@ -55,7 +55,7 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
         readrCapture(app, "pdf-reading-shared-native-selection")
         pdfButton("selectionPopoverNote").tap()
         let editor = app.textViews["pdfNoteTextEditor"]
-        XCTAssertTrue(editor.waitForHittable(timeout: 8))
+        XCTAssertTrue(editor.waitForHittable(timeout: 8), "PDF note editor was not hittable. Native hierarchy: \(app.debugDescription)")
         let savedNote = "Readr PDF page 17 note saved from its actual text selection"
         editor.tap()
         editor.typeText(savedNote)

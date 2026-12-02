@@ -245,6 +245,28 @@ struct AIContextExtractorScopedTests {
         #expect(result.isEmpty)
     }
 
+
+    @Test func utf16SlicePreservesEveryCompleteScalarWithinTheBudget() {
+        // Compare code units so canonical equivalence cannot mask a changed scalar.
+        let inputs = ["", "abc", "A\u{05E9}\u{05B8}\u{05C1}B", "e\u{301}",
+                      "\u{1F469}\u{200D}\u{1F469}\u{200D}\u{1F467}", "A\u{1F600}B"]
+        for text in inputs {
+            for lo in -1...(text.utf16.count + 1) {
+                for hi in -1...(text.utf16.count + 1) {
+                    var pos = 0
+                    var expected: [UInt16] = []
+                    for scalar in text.unicodeScalars {
+                        let units = Array(String(scalar).utf16)
+                        if pos >= lo, pos + units.count <= hi { expected += units }
+                        pos += units.count
+                    }
+                    let actual = UTF16TextSlicer.slice(text, fromUTF16: lo, toUTF16: hi)
+                    #expect(Array(actual.utf16) == expected)
+                }
+            }
+        }
+    }
+
     // MARK: - CJK / surrogate-pair text — no split surrogate at boundaries
 
     @Test func chapterScopeDoesNotSplitSurrogatePairs() {

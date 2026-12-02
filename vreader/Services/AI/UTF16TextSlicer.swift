@@ -40,7 +40,7 @@ enum UTF16TextSlicer {
         // Snapping can collapse a degenerate single-pair slice — guard
         // against an inverted range.
         guard startIdx <= endIdx else { return "" }
-        return String(text[startIdx..<endIdx])
+        return String(text.unicodeScalars[startIdx..<endIdx])
     }
 
     /// Converts a UTF-16 offset to a `String.Index` aligned to a Unicode
@@ -55,14 +55,14 @@ enum UTF16TextSlicer {
         var idx = utf16View.index(utf16View.startIndex, offsetBy: clamped)
         switch snap {
         case .up:
-            while idx < utf16View.endIndex, idx.samePosition(in: text) == nil {
+            while idx < utf16View.endIndex, idx.samePosition(in: text.unicodeScalars) == nil {
                 idx = utf16View.index(idx, offsetBy: 1)
             }
         case .down:
-            while idx > utf16View.startIndex, idx.samePosition(in: text) == nil {
+            while idx > utf16View.startIndex, idx.samePosition(in: text.unicodeScalars) == nil {
                 idx = utf16View.index(idx, offsetBy: -1)
             }
         }
-        return idx.samePosition(in: text)
+        return idx.samePosition(in: text.unicodeScalars)
     }
 }

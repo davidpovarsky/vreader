@@ -125,7 +125,7 @@ extension ReaderContainerView {
 }
 
 /// Keep one reader subtree while compact windows use an explicitly owned sheet.
-/// Regular windows retain the native inspector and the same panel content.
+/// Regular windows use an inline inspector with the same panel content.
 @MainActor
 private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
@@ -136,15 +136,36 @@ private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
     func body(content: Content) -> some View {
         let presentation = ownership.update(
             isRegular: sizeClass == .regular, isPresented: isPresented)
-        return content
-            .sheet(isPresented: ownership.binding(
-                forRegular: false, presentation: presentation, isPresented: $isPresented)) {
-                panel()
+        // Avoid the native inspector preference bridge inside the split-view
+        // destination. Keep the reader in a single stable subtree; mount the
+        // regular panel only when requested and retain the compact sheet.
+        return HStack(spacing: 0) {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if presentation.isRegular && presentation.isPresented {
+                Divider()
+                VStack(spacing: 0) {
+                    HStack {
+                        Spacer()
+                        Button {
+                            isPresented = false
+                        } label: {
+                            Image(systemName: "xmark")
+                                .frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Close inspector")
+                        .accessibilityIdentifier("readrInspectorCloseButton")
+                    }
+                    panel()
+                }
+                .frame(width: 320)
             }
-            .inspector(isPresented: ownership.binding(
-                forRegular: true, presentation: presentation, isPresented: $isPresented)) {
-                panel()
-            }
+        }
+        .sheet(isPresented: ownership.binding(
+            forRegular: false, presentation: presentation, isPresented: $isPresented)) {
+            panel()
+        }
     }
 }
 

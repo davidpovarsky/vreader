@@ -36,6 +36,14 @@ import SwiftUI
 import SwiftData
 import os
 
+/// Non-observable reference cache retained by the reader's SwiftUI state.
+/// It keeps the lazy environment-dependent coordinator stable without
+/// publishing changes while SwiftUI is evaluating the reader hierarchy.
+@MainActor
+private final class ReaderAICoordinatorStorage {
+    var value: ReaderAICoordinator?
+}
+
 /// Container view that dispatches to the correct format-specific reader.
 struct ReaderContainerView: View {
 
@@ -196,7 +204,7 @@ struct ReaderContainerView: View {
 
     // MARK: - Coordinators
 
-    @State var aiCoordinator: ReaderAICoordinator?
+    @State private var aiCoordinatorStorage = ReaderAICoordinatorStorage()
     @State var searchCoordinator = ReaderSearchCoordinator()
     /// Feature #61 WI-4: drives the Book Details sheet's cover-replace
     /// PhotosPicker flow. Owned here (not inside `BookDetailsSheet`) so
@@ -387,7 +395,7 @@ struct ReaderContainerView: View {
         // text stays light-on-dark, and `.light` for Paper / Sepia so
         // it stays dark-on-light. WI-11 migrated `theme` to
         // `ReaderThemeV2`, so the token is read directly.
-        .preferredColorScheme(settingsStore.theme.preferredColorScheme)
+        .environment(\.colorScheme, settingsStore.theme.preferredColorScheme)
         .modifier(readrInspectorPresentation)
         .onChange(of: annotationsRoute) { _, route in
             // One native inspector column, exactly as in Readr. A request
@@ -962,7 +970,7 @@ struct ReaderContainerView: View {
 
     /// Lazily creates the AI coordinator on first access.
     var resolvedAICoordinator: ReaderAICoordinator {
-        if let existing = aiCoordinator { return existing }
+        if let existing = aiCoordinatorStorage.value { return existing }
         let coordinator = ReaderAICoordinator(
             fallbackTitle: book.title,
             bookFormat: resolvedBookFormat,
@@ -971,10 +979,9 @@ struct ReaderContainerView: View {
             annotationStores: aiAnnotationStores,   // Feature #86 WI-4 (nil when no persistence)
             chatSessionStore: persistenceActor       // Feature #88 (nil when no persistence)
         )
-        // SwiftUI will apply the mutation at the end of the render pass
-        DispatchQueue.main.async {
-            aiCoordinator = coordinator
-        }
+        // Reference-only memoization: do not enqueue a SwiftUI state write
+        // from each access during layout. All observers share one coordinator.
+        aiCoordinatorStorage.value = coordinator
         return coordinator
     }
 

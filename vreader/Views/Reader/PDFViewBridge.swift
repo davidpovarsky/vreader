@@ -63,6 +63,9 @@ struct PDFViewBridge: UIViewRepresentable {
     /// Direct, reader-scoped capture; no global unlocated PDF selection event.
     var onSelectionSettled: ((ReadrPDFSelectionSnapshot?) -> Void)? = nil
     var reportsPageChanges = true
+    /// Reading view retains the native document for range mapping and zoom,
+    /// but VoiceOver must only discover the active reader surface.
+    var hidesNativeAccessibility = false
 
     func makeUIView(context: Context) -> PDFView {
         let pdfView = PDFView()
@@ -71,7 +74,8 @@ struct PDFViewBridge: UIViewRepresentable {
         pdfView.displayDirection = .vertical
 
         // Accessibility
-        pdfView.accessibilityIdentifier = "pdfView"
+        pdfView.accessibilityIdentifier = hidesNativeAccessibility ? nil : "pdfView"
+        pdfView.accessibilityElementsHidden = hidesNativeAccessibility
 
         // Bug #348: no system scroll indicator on the reading surface —
         // PDFView wraps its scroller privately.
@@ -129,6 +133,13 @@ struct PDFViewBridge: UIViewRepresentable {
     }
 
     func updateUIView(_ pdfView: PDFView, context: Context) {
+        // The UIViewRepresentable remains mounted to preserve PDFDocument
+        // identity. Hide the native UIKit accessibility subtree as well as
+        // the SwiftUI wrapper, which alone may leave PDFKit children exposed.
+        if pdfView.accessibilityElementsHidden != hidesNativeAccessibility {
+            pdfView.accessibilityElementsHidden = hidesNativeAccessibility
+            pdfView.accessibilityIdentifier = hidesNativeAccessibility ? nil : "pdfView"
+        }
         // Bug #198: re-apply theme background when the user switches theme
         // mid-session. The reverse path (concrete-theme -> nil) isn't
         // handled because it doesn't exist in production wiring
@@ -408,6 +419,9 @@ struct PDFViewBridge: UIViewRepresentable {
         weak var viewConnection: ReadrPDFViewConnection?
         var isDismantled = false
         var reportsPageChanges = true
+    /// Reading view retains the native document for range mapping and zoom,
+    /// but VoiceOver must only discover the active reader surface.
+    var hidesNativeAccessibility = false
         var onSelectionSettled: ((ReadrPDFSelectionSnapshot?) -> Void)?
         lazy var selectionObserver = ReadrPDFSelectionObserver { [weak self] snapshot in
             self?.onSelectionSettled?(snapshot)

@@ -42,12 +42,13 @@ extension PDFReaderContainerView {
                     layout: settingsStore?.epubLayout,
                     viewConnection: pdfViewConnection,
                     onSelectionSettled: handlePDFSelectionSettled,
-                    reportsPageChanges: !usesPDFReadingView
+                    reportsPageChanges: !usesPDFReadingView,
+                    hidesNativeAccessibility: usesPDFReadingView
                 )
                 .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
-                .accessibilityIdentifier("pdfReaderContent")
+                .accessibilityIdentifier(usesPDFReadingView ? "" : "pdfReaderContent")
             }
-            .accessibilityIdentifier("pdfReaderContainer")
+            .accessibilityIdentifier(usesPDFReadingView ? "" : "pdfReaderContainer")
             .opacity(usesPDFReadingView ? 0 : 1)
             .allowsHitTesting(!usesPDFReadingView)
             .accessibilityHidden(usesPDFReadingView)

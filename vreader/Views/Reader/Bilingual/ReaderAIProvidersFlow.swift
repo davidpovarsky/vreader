@@ -69,10 +69,10 @@ final class ReaderAIProvidersFlow {
     private let onConfigured: () async -> Void
 
     init(
-        viewModel: AISettingsViewModel = AISettingsViewModel(),
+        viewModel: AISettingsViewModel? = nil,
         onConfigured: @escaping () async -> Void
     ) {
-        self.viewModel = viewModel
+        self.viewModel = viewModel ?? AISettingsViewModel()
         self.onConfigured = onConfigured
     }
 

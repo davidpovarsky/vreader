@@ -76,11 +76,11 @@ final class HTTPSpeechSynthesizer: NSObject, SpeechSynthesizing, @unchecked Send
     @MainActor
     init(
         config: HTTPTTSConfig,
-        player: HTTPTTSChunkPlayer = HTTPTTSChunkPlayer(),
+        player: HTTPTTSChunkPlayer? = nil,
         makeProvider: @escaping (HTTPTTSConfig) -> TTSProvider = { HTTPTTSProvider(config: $0) }
     ) {
         self.config = config
-        self.player = player
+        self.player = player ?? HTTPTTSChunkPlayer()
         self.makeProvider = makeProvider
         super.init()
     }

@@ -78,13 +78,14 @@ final class TTSService: NSObject {
     /// `TTSTestOverride.useMockSynthesizer` is true (feature #45 WI-4e),
     /// otherwise the real `SystemSpeechSynthesizer`.
     init(
-        synthesizerFactory: () -> SpeechSynthesizing = { TTSService.defaultSynthesizer() },
+        synthesizerFactory: (() -> SpeechSynthesizing)? = nil,
         preferences: UserDefaults? = nil, now: @escaping () -> Date = Date.init,
         enableRemoteControls: Bool = false,
         remoteCoordinator: ReadrNarrationRemoteCoordinator? = nil,
         audioNotificationCenter: NotificationCenter = .default
     ) {
-        self.synthesizer = synthesizerFactory()
+        let factory = synthesizerFactory ?? { TTSService.defaultSynthesizer() }
+        self.synthesizer = factory()
         let http = synthesizer as? HTTPSpeechSynthesizer
         narration = ReadrNarrationController(isHTTP: http != nil,
             httpVoice: http?.configuredVoiceIdentifier, preferences: preferences, now: now)

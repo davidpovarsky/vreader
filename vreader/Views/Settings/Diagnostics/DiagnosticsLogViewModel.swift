@@ -44,8 +44,8 @@ final class DiagnosticsLogViewModel {
     /// True while a load is in flight — drives the design's loading state.
     private(set) var isLoading = false
 
-    init(store: DiagnosticsLogStore = DiagnosticsLogStore()) {
-        self.store = store
+    init(store: DiagnosticsLogStore? = nil) {
+        self.store = store ?? DiagnosticsLogStore()
     }
 
     /// Whether a load has completed at least once (empty-vs-unloaded).

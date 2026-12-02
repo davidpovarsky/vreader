@@ -93,10 +93,14 @@ struct ReadrAnnotationMenu: View {
     private var accessibleStrip: some View {
         VStack(spacing: 4) {
             HStack(spacing: 0) { colors }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 4)], spacing: 4) {
-                primaryActions
-                if let onRemove { removeButton(onRemove) }
+            // Flow the real actions across full-width rows at large text sizes.
+            // An adaptive grid containing a ViewBuilder with multiple controls
+            // can overflow its last column and make the native More Menu inert.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) { primaryActions }
+                VStack(spacing: 4) { primaryActions }
             }
+            if let onRemove { removeButton(onRemove) }
         }
     }
 

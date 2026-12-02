@@ -26,12 +26,13 @@ struct DiagnosticsLogView: View {
 
     private let theme: ReaderThemeV2
 
+    @MainActor
     init(
         theme: ReaderThemeV2 = .paper,
-        viewModel: DiagnosticsLogViewModel = DiagnosticsLogViewModel()
+        viewModel: DiagnosticsLogViewModel? = nil
     ) {
         self.theme = theme
-        _viewModel = State(initialValue: viewModel)
+        _viewModel = State(initialValue: viewModel ?? DiagnosticsLogViewModel())
     }
 
     var body: some View {

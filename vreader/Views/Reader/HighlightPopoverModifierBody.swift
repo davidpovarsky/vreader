@@ -350,10 +350,11 @@ extension View {
     /// reader container. The modifier observes `.readerHighlightTapped`,
     /// resolves the tapped highlight, and presents the anchored card or the
     /// bottom sheet.
+    @MainActor
     func unifiedHighlightPopoverPresenter(
         viewModel: HighlightPopoverViewModel,
         router: HighlightPopoverActionRouter,
-        cardPresenter: any HighlightPopoverPresenting = UIKitHighlightPopoverPresenter(),
+        cardPresenter: (any HighlightPopoverPresenting)? = nil,
         theme: ReaderThemeV2,
         chapter: String? = nil,
         readerToken: UUID? = nil,
@@ -363,7 +364,7 @@ extension View {
             HighlightPopoverModifier(
                 viewModel: viewModel,
                 router: router,
-                cardPresenter: cardPresenter,
+                cardPresenter: cardPresenter ?? UIKitHighlightPopoverPresenter(),
                 theme: theme,
                 chapter: chapter,
                 readerToken: readerToken,

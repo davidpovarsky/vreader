@@ -46,9 +46,10 @@ enum WebDAVProviderFactory {
         defaults: UserDefaults = .standard,
         perBookSettingsBaseURL: URL = standardPerBookSettingsBaseURL,
         appVersion: String = currentAppVersion(),
-        deviceName: String = currentDeviceName(),
+        deviceName: String? = nil,
         bookImporter: (any BookImporting)? = nil
     ) async throws -> WebDAVProvider {
+        let resolvedDeviceName = deviceName ?? currentDeviceName()
         guard let profile = await profileStore.activeProfile() else {
             throw WebDAVProviderFactoryError.missingCredentials
         }
@@ -78,7 +79,7 @@ enum WebDAVProviderFactory {
             transport: client,
             dataCollector: collector,
             dataRestorer: restorer,
-            deviceName: deviceName,
+            deviceName: resolvedDeviceName,
             appVersion: appVersion,
             bookImporter: bookImporter
         )

@@ -41,11 +41,11 @@ final class FoliateHighlightMutator {
     init(
         persistence: any HighlightPersisting,
         bookFingerprintKey: String,
-        jsBridge: FoliateHighlightJSBridge = FoliateHighlightJSBridge()
+        jsBridge: FoliateHighlightJSBridge? = nil
     ) {
         self.persistence = persistence
         self.bookFingerprintKey = bookFingerprintKey
-        self.jsBridge = jsBridge
+        self.jsBridge = jsBridge ?? FoliateHighlightJSBridge()
     }
 
     /// The result of `refetch` — either the post-mutation record, or the

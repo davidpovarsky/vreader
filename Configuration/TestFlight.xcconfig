@@ -1,0 +1,2 @@
+// Opt in only for the consumer App Store archive. The app target alone reads this setting.
+VREADER_APP_BUNDLE_IDENTIFIER = com.itorah.vreader

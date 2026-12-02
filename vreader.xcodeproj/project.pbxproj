@@ -9897,7 +9897,8 @@
 				);
 				MARKETING_VERSION = 3.68.7;
 				OTHER_LDFLAGS = "$(inherited) -lxml2 -lsqlite3";
-				PRODUCT_BUNDLE_IDENTIFIER = com.vreader.app;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VREADER_APP_BUNDLE_IDENTIFIER)";
+				VREADER_APP_BUNDLE_IDENTIFIER = com.vreader.app;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = "vreader/SupportingFiles/Libmobi-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -10051,7 +10052,8 @@
 				);
 				MARKETING_VERSION = 3.68.7;
 				OTHER_LDFLAGS = "$(inherited) -lxml2 -lsqlite3";
-				PRODUCT_BUNDLE_IDENTIFIER = com.vreader.app;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VREADER_APP_BUNDLE_IDENTIFIER)";
+				VREADER_APP_BUNDLE_IDENTIFIER = com.vreader.app;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = "vreader/SupportingFiles/Libmobi-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = "1,2";

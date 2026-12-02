@@ -258,7 +258,8 @@ targets:
         basedOnDependencyAnalysis: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.vreader.app
+        VREADER_APP_BUNDLE_IDENTIFIER: com.vreader.app
+        PRODUCT_BUNDLE_IDENTIFIER: $(VREADER_APP_BUNDLE_IDENTIFIER)
         CURRENT_PROJECT_VERSION: 1058
         MARKETING_VERSION: 3.68.7
         # Feature #42 Phase-2 WI-1b: compile + link the vendored libmobi C.

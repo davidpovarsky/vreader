@@ -8,7 +8,7 @@ import SwiftUI
 struct ReadrSearchPanelPresentation: ViewModifier {
     @Binding var isPresented: Bool
     let theme: ReaderThemeV2
-    let panel: AnyView
+    let panel: () -> AnyView
     var isPDF = false
 
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -16,13 +16,13 @@ struct ReadrSearchPanelPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         if sizeClass == .regular {
-            content.popover(isPresented: $isPresented) {
+            content.popover(isPresented: $isPresented, arrowEdge: .bottom) {
                 if isPDF {
-                    panel
+                    panel()
                         .frame(width: 360, height: typeSize.isAccessibilitySize ? 560 : 420)
                         .presentationBackground(ReadrPalette(theme: theme).elevated)
                 } else {
-                    panel
+                    panel()
                         .frame(minWidth: 320, idealWidth: 360,
                                minHeight: 320, idealHeight: typeSize.isAccessibilitySize ? 560 : 400)
                         .presentationBackground(ReadrPalette(theme: theme).elevated)
@@ -30,7 +30,7 @@ struct ReadrSearchPanelPresentation: ViewModifier {
             }
         } else {
             content.sheet(isPresented: $isPresented) {
-                panel
+                panel()
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
                     .presentationBackground(ReadrPalette(theme: theme).elevated)
@@ -44,6 +44,7 @@ struct ReadrContentsPanelPresentation: ViewModifier {
     let theme: ReaderThemeV2
     let panel: (AnnotationsSheetRoute) -> AnyView
     let onDismiss: @MainActor () -> Void
+    var usesMeasuredPDFHeight = false
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -54,12 +55,12 @@ struct ReadrContentsPanelPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         if sizeClass == .regular {
-            content.popover(item: $route) { presentedRoute in
+            content.popover(item: $route, arrowEdge: .bottom) { presentedRoute in
                 panel(presentedRoute)
                     // VReader retains tabs, counts and a pinned chapter filter
                     // in the source's 300pt panel. The remaining rows scroll.
                     .frame(width: typeSize.isAccessibilitySize ? 360 : 300,
-                           height: typeSize.isAccessibilitySize ? 560 : 420)
+                           height: usesMeasuredPDFHeight ? nil : (typeSize.isAccessibilitySize ? 560 : 420))
                     .background {
                         ReadrPopoverDismissalObserver(
                             isPresented: isPresented, onDismiss: onDismiss)

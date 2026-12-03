@@ -191,44 +191,53 @@ struct ReaderSettingsPanel: View {
     /// The original slider stays beside the font controls; VReader's additional
     /// options stay in the same native surface under an explicit disclosure.
     /// The pinned close action remains reachable while long settings scroll.
+    // Source: Readr acfa21a0 App/Views/Reader/AppearancePopover.swift.
+    // The original heading, section spacing, padding and measured native
+    // presentation are reused; VReader's extra controls remain reachable.
     private var appearanceSurface: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Text(ReaderSheetKind.display.designTitle ?? "Appearance")
-                    .readrSerif(17, weight: .semibold, relativeTo: .headline)
-                    .accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Done") { dismiss() }
-                    .readrSans(14, weight: .medium, relativeTo: .callout)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityLabel("Close")
-                    .accessibilityIdentifier("sheetCloseButton")
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    displaySectionList
-                }
-                .padding(20)
+        ScrollView {
+            appearanceContent
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                    measuredContentHeight = $0 + 52
+                    if abs(measuredContentHeight - $0) > 0.5 {
+                        measuredContentHeight = $0
+                    }
                 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
         }
-        .readrSans(14, relativeTo: .body)
-        .foregroundStyle(primaryLabelColor)
-        .tint(ReadrPalette(theme: sheetTheme).ink)
-        .toggleStyle(ControlTrackToggleStyle(theme: sheetTheme))
-        .background(ReadrPalette(theme: sheetTheme).elevated)
+        .scrollBounceBehavior(.basedOnSize)
         .frame(height: UIDevice.current.userInterfaceIdiom == .pad
-               ? min(max(measuredContentHeight, 360), 600) : nil)
+               ? min(max(measuredContentHeight, 1), 600) : nil)
         .presentationDetents(measuredContentHeight > 0
                              ? [.height(measuredContentHeight), .large] : [.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(ReadrPalette(theme: sheetTheme).elevated)
+        .readrSans(14, relativeTo: .body)
+        .foregroundStyle(primaryLabelColor)
+        .tint(ReadrPalette(theme: sheetTheme).ink)
+        .toggleStyle(ControlTrackToggleStyle(theme: sheetTheme))
+    }
+
+    private var appearanceContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Appearance")
+                    .font(.system(size: 17, weight: .semibold, design: .serif))
+                    .foregroundStyle(ReadrPalette(theme: sheetTheme).ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                // Keep the existing VReader explicit close contract in addition
+                // to the native outside-tap dismissal.
+                Button("Done") { dismiss() }
+                    .font(.system(size: 14, weight: .medium))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close")
+                    .accessibilityIdentifier("sheetCloseButton")
+            }
+            displaySectionList
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ReadrPalette(theme: sheetTheme).elevated)
     }
 
     // MARK: - Theme
@@ -260,17 +269,17 @@ struct ReaderSettingsPanel: View {
     private var displaySectionList: some View {
         themeSection
         fontFamilySection.disabled(!typographyControlsEnabled)
-        fontSizeSection.disabled(!typographyControlsEnabled)
         lineSpacingSection.disabled(!typographyControlsEnabled)
         epubLayoutSection
-        if bookFormat == .pdf {
-            ReadrPDFDisplayControl(capabilities: pdfCapabilities, theme: sheetTheme)
-        }
         if let narrationService {
             ReadrAppearanceSection {
                 ReadrNarrationVoicePicker(service: narrationService, theme: sheetTheme)
-            } header: { sectionHeader("Narration") }
+            } header: { sectionHeader("Voice") }
         }
+        if bookFormat == .pdf {
+            ReadrPDFDisplayControl(capabilities: pdfCapabilities, theme: sheetTheme)
+        }
+        fontSizeSection.disabled(!typographyControlsEnabled)
         DisclosureGroup(isExpanded: $showsAdvancedSettings) {
             VStack(alignment: .leading, spacing: 18) {
                 advancedSectionList

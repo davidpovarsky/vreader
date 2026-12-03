@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct ReaderTopChrome: View {
+struct ReaderTopChrome: ToolbarContent {
     let theme: ReaderThemeV2
     let title: String
     let bookmarked: Bool
@@ -32,68 +32,92 @@ struct ReaderTopChrome: View {
     let onMore: () -> Void
     let onListen: () -> Void
     let moreMenu: (UInt64) -> ReaderMorePopover
-    let appearancePanel: ReaderSettingsPanel
+    let appearancePanel: () -> ReaderSettingsPanel
     // Type erasure is limited to these two presentation boundaries. Keeping
     // the toolbar non-generic preserves its existing pure presentation API.
-    let searchPanel: AnyView
+    let searchPanel: () -> AnyView
     let contentsPanel: (AnnotationsSheetRoute) -> AnyView
     let onContentsDismiss: @MainActor () -> Void
     let onMoreDismiss: @MainActor (UInt64) -> Void
 
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
-    // Keep every reader action and its real presentation anchor, but keep the
-    // chrome in the reader's stable view tree. UIKit's dynamic toolbar
-    // preference bridge repeatedly re-entered layout on iOS 27 (1051-1053).
-    var body: some View {
-        HStack(spacing: 0) {
+    // Port of Readr acfa21a0 ReaderView.toolbarContent and
+    // PDFReaderView.toolbarItems (MIT, docs/readr-ui/READR_NOTICE.md).
+    // Keep the native groups themselves; do not wrap their buttons in HStack.
+    // The 1051–1053 layout loop preceded the non-observable coordinator
+    // cache and local color-scheme fix in cf3c591. Native runtime acceptance
+    // is required before replacing the previously shipped fallback.
+    @ToolbarContentBuilder
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
             action("Back to library", symbol: "chevron.backward",
                    identifier: ReaderTopChromeSlot.back.accessibilityIdentifier,
                    perform: onBack)
-            if isWide {
+        }
+        ToolbarItemGroup(placement: .navigation) {
+            if isWide && !isPDFOriginal {
                 contentsButton
-                if isPDF && pdfShowsOriginalPages { thumbnailsButton }
                 bookmarkButton
             }
-            Spacer(minLength: 4)
+        }
+        ToolbarItem(placement: .principal) {
             titleAndStatus
-            Spacer(minLength: 4)
-            if isWide { searchButton }
-            appearanceButton
-            if isWide {
+        }
+        if isWide {
+            ToolbarItemGroup(placement: .primaryAction) {
+                if !isPDFOriginal { searchButton }
+                appearanceButton
                 if canListen { listenButton }
                 routeButton(.ai, symbol: "sparkles", title: "AI")
+                routeButton(.notes, symbol: "highlighter", title: "Notes")
             }
-            routeButton(.notes, symbol: "highlighter", title: "Notes")
-            if isWide { moreButton }
+            // VReader-only action remains available, separately from Readr's
+            // primary group. The native toolbar owns layout and overflow.
+            ToolbarItem(placement: .primaryAction) { moreButton }
+        } else {
+            ToolbarItemGroup(placement: .primaryAction) {
+                appearanceButton
+                routeButton(.notes, symbol: "highlighter", title: "Notes")
+            }
+            ToolbarItemGroup(placement: .bottomBar) {
+                if !isPDFOriginal {
+                    contentsButton
+                    bookmarkButton
+                    Spacer()
+                    searchButton
+                } else {
+                    Spacer()
+                }
+                if canListen { listenButton }
+                routeButton(.ai, symbol: "sparkles", title: "AI")
+                moreButton
+            }
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 6)
-        .frame(minHeight: 48)
-        .background(palette.paper)
-        .overlay(alignment: .bottom) {
-            palette.line.frame(height: 0.5)
+        // Source PDFReaderView supplies its four actual ToolbarItems, not a
+        // hand-built PDF button strip. Retain the original placement rules.
+        if isPDFOriginal {
+            ToolbarItem(id: "pdf.toc", placement: pdfNavigationPlacement) {
+                contentsButton
+            }
+            ToolbarItem(id: "pdf.thumbnails", placement: pdfNavigationPlacement) {
+                thumbnailsButton
+            }
+            ToolbarItem(id: "pdf.bookmark", placement: pdfNavigationPlacement) {
+                bookmarkButton
+            }
+            ToolbarItem(id: "pdf.search", placement: pdfSearchPlacement) {
+                searchButton
+            }
         }
     }
 
-    var bottomBar: some View {
-        HStack(spacing: 0) {
-            contentsButton
-            if isPDF && pdfShowsOriginalPages { thumbnailsButton }
-            bookmarkButton
-            Spacer(minLength: 0)
-            searchButton
-            if canListen { listenButton }
-            routeButton(.ai, symbol: "sparkles", title: "AI")
-            moreButton
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 6)
-        .frame(minHeight: 48)
-        .background(palette.paper)
-        .overlay(alignment: .top) {
-            palette.line.frame(height: 0.5)
-        }
+    private var isPDFOriginal: Bool { isPDF && pdfShowsOriginalPages }
+    private var pdfNavigationPlacement: ToolbarItemPlacement {
+        isWide ? .navigation : .bottomBar
+    }
+    private var pdfSearchPlacement: ToolbarItemPlacement {
+        isWide ? .primaryAction : .bottomBar
     }
 
     private var titleAndStatus: some View {
@@ -150,13 +174,15 @@ struct ReaderTopChrome: View {
                perform: onSearch)
             .modifier(ReadrSearchPanelPresentation(
                 isPresented: $searchActive, theme: theme, panel: searchPanel, isPDF: isPDF))
+            .keyboardShortcut("f", modifiers: .command)
     }
 
     private var contentsButton: some View {
         routeButton(.contents, symbol: "list.bullet", title: "Contents")
             .modifier(ReadrContentsPanelPresentation(
                 route: $contentsRoute, theme: theme,
-                panel: contentsPanel, onDismiss: onContentsDismiss))
+                panel: contentsPanel, onDismiss: onContentsDismiss,
+                usesMeasuredPDFHeight: isPDFOriginal))
     }
 
     private var bookmarkButton: some View {
@@ -164,14 +190,17 @@ struct ReaderTopChrome: View {
                symbol: bookmarked ? "bookmark.fill" : "bookmark",
                identifier: ReaderTopChromeSlot.bookmark.accessibilityIdentifier,
                perform: onBookmark)
+            .keyboardShortcut("d", modifiers: .command)
     }
 
     private var thumbnailsButton: some View {
-        action(showsPDFThumbnails ? "Hide page thumbnails" : "Show page thumbnails",
-               symbol: showsPDFThumbnails ? "square.grid.2x2.fill" : "square.grid.2x2",
-               identifier: "readerPDFThumbnailsButton") {
-            showsPDFThumbnails.toggle()
+        Toggle(isOn: $showsPDFThumbnails) {
+            Label("Thumbnails", systemImage: "rectangle.grid.1x2")
         }
+        .toggleStyle(.button)
+        .help("Show page thumbnails")
+        .accessibilityLabel(showsPDFThumbnails ? "Hide page thumbnails" : "Show page thumbnails")
+        .accessibilityIdentifier("readerPDFThumbnailsButton")
         .accessibilityValue(showsPDFThumbnails ? "Shown" : "Hidden")
     }
 
@@ -179,6 +208,7 @@ struct ReaderTopChrome: View {
         action(isListening ? "Stop listening" : "Read aloud",
                symbol: isListening ? "headphones.circle.fill" : "headphones",
                identifier: "readerListenButton", perform: onListen)
+            .keyboardShortcut("l", modifiers: [.command, .shift])
     }
 
     private var moreButton: some View {
@@ -194,7 +224,7 @@ struct ReaderTopChrome: View {
     private var appearanceButton: some View {
         routeButton(.display, symbol: "textformat.size", title: "Display")
             .popover(isPresented: $appearanceActive) {
-                appearancePanel
+                appearancePanel()
                     // Readr anchors Appearance to Aa on iPad; iPhone adapts
                     // it to a sheet. VReader's additional controls scroll
                     // inside the same surface and remain fully available.
@@ -217,10 +247,9 @@ struct ReaderTopChrome: View {
         accent: Bool = false, perform: @escaping () -> Void
     ) -> some View {
         Button(action: perform) {
-            Image(systemName: symbol)
+            Label(title, systemImage: symbol)
+                .labelStyle(.iconOnly)
                 .foregroundStyle(accent ? palette.iris : palette.ink)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
         }
         .accessibilityLabel(title)
         .accessibilityIdentifier(identifier)

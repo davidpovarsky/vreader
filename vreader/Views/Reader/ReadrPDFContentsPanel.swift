@@ -21,6 +21,8 @@ struct ReadrPDFContentsPanel: View {
     @State private var renameBookmark: BookmarkRecord?
     @State private var renameTitle = ""
     @State private var retryAction: BookmarkAction = .load
+    @State private var measuredHeight: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private enum BookmarkAction { case load, remove(UUID), rename(UUID, String) }
     private var items: [ReadrPDFOutlineItem] { ReadrPDFOutlineSnapshot.items(in: connection) }
@@ -33,9 +35,24 @@ struct ReadrPDFContentsPanel: View {
     private var bookmarkedPages: Set<Int> { Set(bookmarks.compactMap { $0.locator.page }) }
 
     var body: some View {
-        TOCPanelChrome(theme: theme, bookTitle: "PDF", style: .readrPanel, onDismiss: onDismiss) {
-            ScrollViewReader { proxy in
-                VStack(spacing: 0) {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    // Preserve VReader's existing controls without a second
+                    // enclosing sheet or fixed-height presentation surface.
+                    HStack {
+                        Text("Contents")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(ReadrPalette(theme: theme).ink)
+                        Spacer()
+                        Button("Done", action: onDismiss)
+                            .font(.system(size: 14, weight: .medium))
+                            .buttonStyle(.plain)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .accessibilityLabel("Close")
+                            .accessibilityIdentifier("sheetCloseButton")
+                    }
+                    .padding(.horizontal, 12)
                     sectionAnchors(proxy)
                     if !items.isEmpty {
                         TOCFilterField(theme: theme, query: $filterQuery,
@@ -45,27 +62,39 @@ struct ReadrPDFContentsPanel: View {
                         PinnedCurrentRow(theme: theme, title: pinned.title,
                             page: pinned.pageIndex.map { $0 + 1 }, onTap: { navigate(pinned) })
                     }
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            bookmarkSection
-                            contentsSection
-                        }
-                        .padding(.top, 6)
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        bookmarkSection
+                        contentsSection
                     }
-                    .task(id: "\(connection.generation):\(bookmarksDidLoad):\(filterQuery)") {
-                        guard filterQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-                        let target = initialTab == .bookmarks ? "pdfBookmarksSection" : (projection.current?.id ?? "pdfContentsSection")
-                        var elapsed = 0
-                        for delay in TOCSheet.scrollRetryDelaysMilliseconds {
-                            if delay > elapsed { try? await Task.sleep(for: .milliseconds(delay - elapsed)) }
-                            elapsed = delay
-                            guard !Task.isCancelled else { return }
-                            proxy.scrollTo(target, anchor: .top)
-                        }
-                    }
+                    .padding(.top, 6)
+                    .padding(.bottom, 10)
+                }
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
+                    if abs(measuredHeight - $0) > 0.5 { measuredHeight = $0 }
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .task(id: "\(connection.generation):\(bookmarksDidLoad):\(filterQuery)") {
+                guard filterQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+                let target = initialTab == .bookmarks ? "pdfBookmarksSection" : (projection.current?.id ?? "pdfContentsSection")
+                // Source Readr shows bookmarks first; do not scroll the
+                // whole empty/short popover past its heading.
+                guard measuredHeight > (typeSize.isAccessibilitySize ? 560 : 420) else { return }
+                var elapsed = 0
+                for delay in TOCSheet.scrollRetryDelaysMilliseconds {
+                    if delay > elapsed { try? await Task.sleep(for: .milliseconds(delay - elapsed)) }
+                    elapsed = delay
+                    guard !Task.isCancelled else { return }
+                    proxy.scrollTo(target, anchor: .top)
                 }
             }
         }
+        // Direct port of ContentsPopoverFrame (Readr acfa21a0): measure
+        // actual rows and cap scroll height, rather than a large empty box.
+        .frame(height: UIDevice.current.userInterfaceIdiom == .pad
+               ? min(typeSize.isAccessibilitySize ? 560 : 420, max(76, measuredHeight)) : nil)
+        .background(ReadrPalette(theme: theme).elevated)
+        .presentationBackground(ReadrPalette(theme: theme).elevated)
         .task { await perform(.load) }
         .alert("Rename bookmark", isPresented: Binding(
             get: { renameBookmark != nil }, set: { if !$0 { renameBookmark = nil } })) {

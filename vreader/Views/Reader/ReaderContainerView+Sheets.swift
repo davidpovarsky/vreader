@@ -306,7 +306,7 @@ extension ReaderContainerView {
             },
             onListen: { startTTS() },
             moreMenu: { readerMorePopoverOverlay(presentationGeneration: $0) },
-            appearancePanel: ReaderSettingsPanel(
+            appearancePanel: { ReaderSettingsPanel(
                 store: settingsStore,
                 bookFingerprintKey: book.fingerprintKey,
                 perBookBaseURL: Self.perBookSettingsBaseURL,
@@ -316,8 +316,8 @@ extension ReaderContainerView {
                 narrationService: ttsService,
                 pdfReadingViewActive: readrPDFReadingViewActive,
                 pdfCapabilities: readrPDFCapabilities
-            ),
-            searchPanel: AnyView(searchSheet),
+            ) },
+            searchPanel: { AnyView(searchSheet) },
             contentsPanel: { AnyView(annotationsSheet(for: $0)) },
             onContentsDismiss: finishReadrContentsDismissal,
             onMoreDismiss: finishReadrMoreDismissal

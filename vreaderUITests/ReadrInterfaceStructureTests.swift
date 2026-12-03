@@ -101,6 +101,14 @@ final class ReadrInterfaceStructureTests: XCTestCase {
                           "readerSearchButton", "readerDisplayButton", "readerListenButton",
                           "readerAIButton", "readerNotesButton", "readerMoreButton"]
         for id in allActions { readrAssertNativeControl(app.buttons[id], app: app) }
+        // Readr's original controls belong to a UIKit-backed navigation bar.
+        // The previous custom HStack satisfied row geometry but not this gate.
+        let nativeBack = app.navigationBars.buttons.matching(identifier: "readerBackButton")
+        XCTAssertEqual(nativeBack.count, 1, "Back must be a real system toolbar item")
+        for id in ["readerDisplayButton", "readerNotesButton"] {
+            XCTAssertEqual(app.navigationBars.buttons.matching(identifier: id).count, 1,
+                           "The actual native top bar must own " + id)
+        }
         let back = app.buttons["readerBackButton"].frame
         let window = app.windows.firstMatch.frame
         XCTAssertLessThan(back.midY, window.midY)

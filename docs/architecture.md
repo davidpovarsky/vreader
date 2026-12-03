@@ -17,7 +17,7 @@ VReader is an iOS e-book reader built with SwiftUI + SwiftData. It supports TXT,
     ┌─────▼──────────┐    ┌──────▼──────────────────┐
     │  LibraryView    │    │  ReaderContainerView     │
     │  LibraryViewModel│   │  (format dispatcher)     │
-    │  PreferenceStore │   │  ReaderTopChrome (overlay)│
+    │  PreferenceStore │   │  ReaderTopChrome (native toolbar)│
     └─────────────────┘   └──────┬───────────────────┘
                                  │
         ┌────────┬───────────┬───┴────┬─────────┐

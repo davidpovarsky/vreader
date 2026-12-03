@@ -376,14 +376,9 @@ struct ReaderContainerView: View {
         .onGeometryChange(for: Bool.self) { geometry in
             geometry.size.width >= 700
         } action: { readerChromeIsWide = $0 }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if isChromeVisible { readerChromeOverlay }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if isNativeBottomBarVisible { readerChromeOverlay.bottomBar }
-        }
-        .toolbar(.hidden, for: .navigationBar)
-        .toolbar(.hidden, for: .bottomBar)
+        .toolbar { readerChromeOverlay }
+        .toolbar(isChromeVisible ? .visible : .hidden, for: .navigationBar)
+        .toolbar(isNativeBottomBarVisible ? .visible : .hidden, for: .bottomBar)
         .environment(\.readrNativeBottomBarVisible, isNativeBottomBarVisible)
         .navigationBarBackButtonHidden(true)
         .navigationBarTitleDisplayMode(.inline)

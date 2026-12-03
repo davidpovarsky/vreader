@@ -140,6 +140,7 @@ struct PDFReaderContainerView: View {
             theme: settingsStore?.theme ?? .paper,
             resetID: pdfSelectionRevision,
             readerToken: readerToken,
+            onActionDismiss: { action, token in selectionTokenCache.didDispatch(action, token: token) },
             onDismiss: { selectionTokenCache.clear() }
         )
         // Feature #64 WI-7: a tap on a persisted PDF highlight annotation

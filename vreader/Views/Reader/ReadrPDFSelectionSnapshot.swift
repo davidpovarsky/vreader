@@ -92,6 +92,16 @@ struct ReadrPDFSelectionCache {
         return current.snapshot.belongs(to: document) ? current.snapshot : nil
     }
 
+    /// SwiftUI may deliver the action notification after the floating menu closes.
+    /// Note and highlight consume their matching snapshot in the format host.
+    mutating func didDispatch(_ action: SelectionPopoverAction, token: UUID?) {
+        guard let token, entry?.token == token else { return }
+        switch action {
+        case .note, .highlight: break
+        case .copy, .define, .translate, .askAI, .read: clear()
+        }
+    }
+
     mutating func clear() { entry = nil }
 }
 #endif

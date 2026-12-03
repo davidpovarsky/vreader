@@ -216,6 +216,7 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
     /// linger. Safe on the dispatch path too — by then the cache is
     /// already consumed, so `clear()` is an idempotent no-op.
     let onDismiss: (() -> Void)?
+    let onActionDismiss: ((SelectionPopoverAction, UUID?) -> Void)?
     @State private var pending: SelectionPopoverRequestPayload?
     /// Bug #338 (Codex round-1 High): the card's frame in global space, kept
     /// fresh by the overlay's `onGeometryChange`. The outside-tap dismissal
@@ -339,7 +340,8 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
                 // no in-flight reader tap to swallow).
                 if next == nil {
                     ReaderTapZoneRouter.selectionPopoverVisible = false
-                    onDismiss?()
+                    if let onActionDismiss { onActionDismiss(action, payload.requestToken) }
+                    else { onDismiss?() }
                 }
             },
             onClose: { dismiss() }
@@ -388,7 +390,9 @@ extension View {
     /// designed floating inset card (Bug #317 — overlay, not a system
     /// sheet). Production bridges post the notification per WI-7c2..7c5.
     ///
-    /// `onDismiss` (WI-7c5b) fires whenever the popover closes — the
+    /// An optional action-specific close callback transfers a token to a
+    /// delayed action observer. Other closes still call `onDismiss`.
+    /// Without that override, `onDismiss` fires whenever the popover closes; the
     /// EPUB container passes `{ selectionTokenCache.clear() }` so an
     /// abandoned long-press selection doesn't linger. TXT / MD /
     /// chunked carry their selection identity in `TextSelectionInfo`
@@ -397,10 +401,11 @@ extension View {
         theme: ReaderThemeV2,
         resetID: Int = 0,
         readerToken: UUID? = nil,
+        onActionDismiss: ((SelectionPopoverAction, UUID?) -> Void)? = nil,
         onDismiss: (() -> Void)? = nil
     ) -> some View {
         modifier(SelectionPopoverPresenterModifier(theme: theme, resetID: resetID,
-            readerToken: readerToken, onDismiss: onDismiss))
+            readerToken: readerToken, onDismiss: onDismiss, onActionDismiss: onActionDismiss))
     }
 }
 

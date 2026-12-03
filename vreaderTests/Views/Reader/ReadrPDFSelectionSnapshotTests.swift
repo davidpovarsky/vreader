@@ -101,6 +101,26 @@ struct ReadrPDFSelectionSnapshotTests {
         #expect(cache.token == nil)
     }
 
+    @Test func noteAndHighlightOwnTheirSnapshotAfterMenuDismisses() throws {
+        let document = try makeDocument()
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0])
+        let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
+        var cache = ReadrPDFSelectionCache()
+        for action in [SelectionPopoverAction.note, .highlight(.yellow)] {
+            let token = cache.store(snapshot)
+            cache.didDispatch(action, token: token)
+            #expect(cache.consume(token: token, document: document)?.selectedText == snapshot.selectedText)
+            #expect(cache.consume(token: token, document: document) == nil)
+        }
+        let old = cache.store(snapshot)
+        let current = cache.store(snapshot)
+        cache.didDispatch(.copy, token: old)
+        #expect(cache.token == current)
+        cache.didDispatch(.copy, token: current)
+        #expect(cache.token == nil)
+    }
+
     @Test func clearReleasesTheCapturedNativeSelection() throws {
         let document = try makeDocument()
         let view = ReadrPDFSelectionFixture.view(document: document)

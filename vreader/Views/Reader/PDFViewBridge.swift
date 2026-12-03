@@ -512,11 +512,12 @@ struct PDFViewBridge: UIViewRepresentable {
         }
 
         @objc func pageDidChange(_ notification: Notification) {
-            guard reportsPageChanges, let pdfView,
+            guard !isDismantled, reportsPageChanges, let pdfView,
                   let currentPage = pdfView.currentPage,
                   let document = pdfView.document else {
                 return
             }
+            if let viewConnection, viewConnection.pdfView !== pdfView { return }
             let pageIndex = document.index(for: currentPage)
             guard pageIndex != NSNotFound else { return }
             viewModel?.pageDidChange(to: pageIndex)

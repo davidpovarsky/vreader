@@ -3,16 +3,29 @@ import SwiftUI
 import PDFKit
 
 extension PDFReaderContainerView {
-    var usesPDFReadingView: Bool {
+    private var prefersPDFReadingView: Bool {
         ReadrPDFReadingMode(rawValue: pdfReadingModeRaw) == .readingView
-            && pdfViewConnection.capabilities.canReadText && viewModel.isDocumentLoaded && didRestorePDFPosition
+    }
+
+    var usesPDFReadingView: Bool {
+        prefersPDFReadingView && pdfViewConnection.capabilities.canReadText
+            && viewModel.isDocumentLoaded && didRestorePDFPosition
+    }
+
+    var reportsNativePDFPageChanges: Bool {
+        let capabilities = pdfViewConnection.capabilities
+        // A new PDFView starts at page one while its document is attaching.
+        return didRestorePDFPosition && viewModel.isDocumentLoaded
+            && capabilities.isAvailable && !capabilities.isLocked
+            && (!prefersPDFReadingView || !capabilities.canReadText)
     }
 
     var readingModeContent: some View {
         navigationContent
             .onChange(of: pdfReadingModeRaw) { _, _ in updatePDFReadingMode() }
             .onChange(of: pdfViewConnection.generation) { _, _ in
-                updatePDFReadingMode(allowResume: !pdfReadingSession.isActive)
+                let documentChanged = pdfReadingSession.source?.documentIdentity != pdfViewConnection.documentIdentity
+                updatePDFReadingMode(allowResume: !pdfReadingSession.isActive || documentChanged)
                 ensureBilingualViewModel()
             }
             .onChange(of: settingsStore?.epubLayout) { _, _ in invalidatePDFReadingSelection() }
@@ -46,6 +59,9 @@ extension PDFReaderContainerView {
         guard didRestorePDFPosition, viewModel.isDocumentLoaded else { return }
         invalidatePDFReadingSelection()
         pdfNativeNavigation.clear()
+        // Keep the canonical reading session while PDFKit replaces its view.
+        let capabilities = pdfViewConnection.capabilities
+        guard capabilities.isAvailable, !capabilities.isLocked else { return }
         if usesPDFReadingView {
             restoredPage = nil
             _ = pdfReadingSession.activate(connection: pdfViewConnection,

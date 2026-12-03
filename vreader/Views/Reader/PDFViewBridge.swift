@@ -178,7 +178,7 @@ struct PDFViewBridge: UIViewRepresentable {
                       pdfView.document === document else { return }
                 if unlocked {
                     viewModel.passwordAccepted(totalPages: document.pageCount)
-                    coordinator.viewConnection?.connect(pdfView)
+                    coordinator.viewConnection?.connect(pdfView, unlockOriginalWith: password)
                     if let page = restorePage, page >= 0, page < document.pageCount,
                        let pdfPage = document.page(at: page) { pdfView.go(to: pdfPage) }
                 } else { viewModel.passwordRejected() }
@@ -353,7 +353,7 @@ struct PDFViewBridge: UIViewRepresentable {
                 if document.isLocked {
                     if let pwd, document.unlock(withPassword: pwd) {
                         viewModel.documentDidLoad(totalPages: document.pageCount)
-                        coordinator.viewConnection?.connect(pdfView)
+                        coordinator.viewConnection?.connect(pdfView, unlockOriginalWith: pwd)
                     } else {
                         viewModel.documentNeedsPassword()
                     }

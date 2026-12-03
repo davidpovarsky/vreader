@@ -27,9 +27,9 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
               let document = connection.pdfView?.document,
               pageIndex >= 0, pageIndex < document.pageCount,
               let page = document.page(at: pageIndex) else { return nil }
-        // Reading-view offsets describe text embedded in the original page.
-        // On recent iOS versions PDFKit can also recognize text in scanned images.
-        let hasEmbeddedText = page.pageRef.map {
+        // The mounted PDFKit page can include recognition results. Inspect
+        // the original PDF stream before exposing a source-text projection.
+        let hasEmbeddedText = connection.originalPageReference(at: pageIndex).map {
             ReadrPDFEmbeddedTextScan()?.containsText(on: $0) ?? false
         } ?? false
         let text = hasEmbeddedText ? page.string ?? "" : ""

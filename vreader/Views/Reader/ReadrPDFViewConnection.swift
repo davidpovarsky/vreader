@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import CoreGraphics
 import Observation
 import PDFKit
 
@@ -10,6 +11,8 @@ import PDFKit
 final class ReadrPDFViewConnection {
     @ObservationIgnored private weak var attachedView: PDFView?
     @ObservationIgnored private weak var attachedDocument: PDFDocument?
+    @ObservationIgnored private var originalSource: CGPDFDocument?
+    @ObservationIgnored private var didOpenOriginalSource = false
     private(set) var generation: UInt64 = 0
     private(set) var documentIdentity: UUID?
     private var capabilitySnapshot = ReadrPDFCapabilities.unavailable
@@ -30,11 +33,31 @@ final class ReadrPDFViewConnection {
         return view
     }
 
-    func connect(_ view: PDFView) {
+    func originalPageReference(at pageIndex: Int) -> CGPDFPage? {
+        guard let document = pdfView?.document, pageIndex >= 0, pageIndex < document.pageCount else { return nil }
+        guard document.documentURL != nil else { return document.page(at: pageIndex)?.pageRef }
+        return openOriginalSource(for: document)?.page(at: pageIndex + 1)
+    }
+
+    private func openOriginalSource(for document: PDFDocument) -> CGPDFDocument? {
+        if !didOpenOriginalSource {
+            didOpenOriginalSource = true
+            originalSource = document.documentURL.flatMap { CGPDFDocument($0 as CFURL) }
+        }
+        return originalSource
+    }
+
+    private func clearOriginalSource() {
+        originalSource = nil
+        didOpenOriginalSource = false
+    }
+
+    func connect(_ view: PDFView, unlockOriginalWith password: String? = nil) {
         guard let document = view.document else {
             if attachedView != nil || attachedDocument != nil {
                 attachedView = nil
                 attachedDocument = nil
+                clearOriginalSource()
                 documentIdentity = nil
                 capabilitySnapshot = .unavailable
                 generation &+= 1
@@ -46,7 +69,14 @@ final class ReadrPDFViewConnection {
             allowsContentAccessibility: document.allowsContentAccessibility,
             allowsCommenting: document.allowsCommenting)
         guard attachedView !== view || attachedDocument !== document || capabilities != capabilitySnapshot else { return }
-        if attachedDocument !== document { documentIdentity = UUID() }
+        if attachedDocument !== document {
+            documentIdentity = UUID()
+            clearOriginalSource()
+        }
+        if let password, !document.isLocked,
+           let original = openOriginalSource(for: document), original.isEncrypted, !original.isUnlocked {
+            _ = password.withCString { original.unlockWithPassword($0) }
+        }
         attachedView = view
         attachedDocument = document
         capabilitySnapshot = capabilities
@@ -58,6 +88,7 @@ final class ReadrPDFViewConnection {
         guard attachedView === view else { return }
         attachedView = nil
         attachedDocument = nil
+        clearOriginalSource()
         documentIdentity = nil
         capabilitySnapshot = .unavailable
         generation &+= 1

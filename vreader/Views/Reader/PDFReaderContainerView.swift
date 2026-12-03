@@ -158,9 +158,10 @@ struct PDFReaderContainerView: View {
             pdfNativeNavigation.clear()
             pdfReadingSession.invalidate()
             stopPDFBilingualSource()
+            let canPersistPosition = didRestorePDFPosition
             let bgTaskID = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
             Task {
-                await viewModel.close()
+                await viewModel.close(persistPosition: canPersistPosition)
                 if bgTaskID != .invalid {
                     UIApplication.shared.endBackgroundTask(bgTaskID)
                 }
@@ -170,9 +171,10 @@ struct PDFReaderContainerView: View {
             switch newPhase {
             case .background, .inactive:
                 pdfReadingSession.flushResume()
+                let canPersistPosition = didRestorePDFPosition
                 let bgTaskID = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
                 Task {
-                    await viewModel.onBackground()
+                    await viewModel.onBackground(persistPosition: canPersistPosition)
                     if bgTaskID != .invalid {
                         UIApplication.shared.endBackgroundTask(bgTaskID)
                     }
@@ -186,7 +188,9 @@ struct PDFReaderContainerView: View {
         .task(id: viewModel.isDocumentLoaded) {
             if viewModel.isDocumentLoaded {
                 // PERF: Restore position first (needed for display), defer the rest
-                restoredPage = await viewModel.restorePosition()
+                let savedPage = await viewModel.restorePosition()
+                guard !Task.isCancelled else { return }
+                restoredPage = savedPage
                 pageNavigator.totalPages = viewModel.totalPages
                 if let page = restoredPage {
                     pageNavigator.syncCurrentPage(page)

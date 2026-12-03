@@ -42,7 +42,8 @@ extension PDFReaderContainerView {
                     layout: settingsStore?.epubLayout,
                     viewConnection: pdfViewConnection,
                     onSelectionSettled: handlePDFSelectionSettled,
-                    reportsPageChanges: !usesPDFReadingView,
+                    // PDFKit can report page one while the saved locator is loading.
+                    reportsPageChanges: didRestorePDFPosition && !usesPDFReadingView,
                     hidesNativeAccessibility: usesPDFReadingView
                 )
                 .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])

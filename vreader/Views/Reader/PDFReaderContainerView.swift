@@ -61,11 +61,7 @@ struct PDFReaderContainerView: View {
     @AppStorage(ReadrPDFPreferences.thumbnailsKey) var showsPDFThumbnails = false
     @AppStorage(ReadrPDFPreferences.progressKey) var showsPDFProgress = false
     @State var selectionTokenCache = ReadrPDFSelectionCache()
-    /// First source-page event for a note draft and the existing debug harness.
-    @State var pendingSelectionEvent: ReaderSelectionEvent?
-    @State var pendingNoteEvents: [ReaderSelectionEvent] = []
-    @State var isSavingPDFNote = false
-    @State var noteSaveError: String?
+    @State var pdfNoteDraft: ReadrPDFNoteDraft?
     @State var isSavingPDFHighlight = false
     @State var failedHighlightEvents: [ReaderSelectionEvent] = []
     @State var failedHighlightColor = "yellow"
@@ -76,8 +72,6 @@ struct PDFReaderContainerView: View {
     @State var pendingHighlightPayload: PDFHighlightNotificationPayload?
     /// Incremented each time a new highlight is persisted, triggers updateUIView.
     @State var pendingHighlightId: Int = 0
-    /// Whether the note input sheet is visible.
-    @State var showNoteSheet = false
     /// Phase R4: highlight renderer and coordinator.
     ///
     /// Internal (not `private`) so the DEBUG-only `pdf-highlight` verification
@@ -87,8 +81,6 @@ struct PDFReaderContainerView: View {
     /// a rect (Codex Gate-4 round-2 MEDIUM 1) instead of reloading from URL.
     @State var highlightRenderer = PDFHighlightRenderer()
     @State var highlightCoordinator: HighlightCoordinator?
-    /// Text input for the note being added.
-    @State var noteText = ""
     /// Temporary search highlight text quote for navigating to search results (bug #43).
     /// Set when receiving .readerNavigateToLocator with textQuote, cleared after display.
     @State var searchHighlightText: String?
@@ -319,8 +311,8 @@ struct PDFReaderContainerView: View {
         } message: {
             Text("Some page highlights couldn't be saved. Retry saves only the remaining pages.")
         }
-        .sheet(isPresented: $showNoteSheet, onDismiss: clearPDFNoteDraft) {
-            pdfNoteInputSheet
+        .sheet(item: $pdfNoteDraft) { draft in
+            pdfNoteInputSheet(draft)
         }
         // Feature #56 WI-13: lazy bilingual VM construction, More-menu
         // toggle observer, retry / open-AI-tab observers, setup-sheet

@@ -60,7 +60,9 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
         editor.tap()
         editor.typeText(savedNote)
         readrCapture(app, "pdf-reading-note-editor")
-        pdfButton("pdfNoteSaveButton").tap()
+        let save = pdfButton("pdfNoteSaveButton")
+        XCTAssertTrue(save.isEnabled, "The visible note draft must retain its source selection")
+        save.tap()
         XCTAssertTrue(editor.waitForDisappearance(timeout: 15))
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "pdfNoteSaveError").element.exists)
 

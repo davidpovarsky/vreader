@@ -6,7 +6,7 @@ extension PDFReaderContainerView {
     func handlePDFSelectionSettled(_ snapshot: ReadrPDFSelectionSnapshot?) {
         guard !usesPDFReadingView else { return }
         invalidatePDFSelectionMenu()
-        guard !showNoteSheet, !isSavingPDFHighlight,
+        guard pdfNoteDraft == nil, !isSavingPDFHighlight,
               let snapshot, snapshot.belongs(to: pdfViewConnection.pdfView?.document) else { return }
         let token = selectionTokenCache.store(snapshot)
         SelectionPopoverRequest.postTokenBacked(text: snapshot.selectedText, requestToken: token, readerToken: readerToken)
@@ -30,18 +30,11 @@ extension PDFReaderContainerView {
     }
 
     func handlePDFNoteRequest(_ notification: Notification) {
-        guard !showNoteSheet, modelContainer != nil,
+        guard pdfNoteDraft == nil, modelContainer != nil,
               let snapshot = consumePDFSelection(notification),
-              let first = snapshot.events.first else { return }
-        pendingSelectionEvent = first
-        // Readr attaches a multi-page selection's note to its first page.
-        // Save that page last so an earlier write failure retains an editable,
-        // uncommitted note draft; retry does not duplicate completed pages.
-        pendingNoteEvents = Array(snapshot.events.dropFirst()) + [first]
-        noteText = ""
-        noteSaveError = nil
+              let draft = ReadrPDFNoteDraft(events: snapshot.events) else { return }
         pdfViewConnection.pdfView?.clearSelection()
-        showNoteSheet = true
+        pdfNoteDraft = draft
     }
 
     private func consumePDFSelection(_ notification: Notification) -> ReadrPDFSelectionSnapshot? {

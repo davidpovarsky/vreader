@@ -3,6 +3,7 @@
 #if canImport(UIKit)
 import SwiftUI
 import SwiftData
+import Observation
 
 extension PDFReaderContainerView {
     /// Kept as the one-page entry point used by the existing debug harness.
@@ -10,7 +11,6 @@ extension PDFReaderContainerView {
         event: ReaderSelectionEvent, container: ModelContainer, color: String = "yellow"
     ) {
         savePDFHighlightEvents([event], container: container, color: color)
-        pendingSelectionEvent = nil
     }
 
     func savePDFHighlightEvents(
@@ -49,53 +49,71 @@ extension PDFReaderContainerView {
         return coordinator
     }
 
-    var pdfNoteInputSheet: some View {
-        ReadrNoteEditorSurface(title: "Add Note", quotedText: pendingSelectionEvent?.selectedText ?? "",
-            text: $noteText, theme: settingsStore?.theme ?? .paper,
+    func pdfNoteInputSheet(_ draft: ReadrPDFNoteDraft) -> some View {
+        @Bindable var draft = draft
+        return ReadrNoteEditorSurface(title: "Add Note", quotedText: draft.selectedText,
+            text: $draft.text, theme: settingsStore?.theme ?? .paper,
             editorID: "pdfNoteTextEditor", cancelID: "pdfNoteCancelButton", saveID: "pdfNoteSaveButton",
-            isSaving: isSavingPDFNote, allowsEmptyText: true, isSaveEnabled: !pendingNoteEvents.isEmpty,
-            errorMessage: noteSaveError, errorID: "pdfNoteSaveError",
-            onSave: savePDFNoteDraft, onCancel: { showNoteSheet = false })
-            .interactiveDismissDisabled(isSavingPDFNote)
+            isSaving: draft.isSaving, allowsEmptyText: true, isSaveEnabled: !draft.pendingEvents.isEmpty,
+            errorMessage: draft.errorMessage, errorID: "pdfNoteSaveError",
+            onSave: { savePDFNoteDraft(draft) }, onCancel: { dismissPDFNoteDraft(draft) })
+            .interactiveDismissDisabled(draft.isSaving)
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
     }
 
-    func savePDFNoteDraft() {
-        guard !isSavingPDFNote, let container = modelContainer,
-              let event = pendingSelectionEvent,
-              case .pdf(let notePage, _) = event.anchor,
-              !pendingNoteEvents.isEmpty else { return }
-        isSavingPDFNote = true
-        noteSaveError = nil
-        let events = pendingNoteEvents
-        let draft = HighlightCoordinator.normalizedNote(noteText)
+    private func savePDFNoteDraft(_ draft: ReadrPDFNoteDraft) {
+        guard pdfNoteDraft?.id == draft.id, !draft.isSaving,
+              let container = modelContainer, !draft.pendingEvents.isEmpty else { return }
+        draft.isSaving = true
+        draft.errorMessage = nil
+        let events = draft.pendingEvents
+        let noteText = HighlightCoordinator.normalizedNote(draft.text)
         let coordinator = pdfHighlightCoordinator(container: container)
         let fingerprint = viewModel.bookFingerprint
         let totalPages = viewModel.totalPages
         Task {
             let remaining = await ReadrPDFHighlightWriter.save(
                 events: events, fingerprint: fingerprint, totalPages: totalPages,
-                notePage: notePage, note: draft
+                notePage: draft.firstPage, note: noteText
             ) { locator, event, note in
                 await coordinator.create(locator: locator, anchor: event.anchor,
                     selectedText: event.selectedText, color: "yellow", note: note) != nil
             }
-            pendingNoteEvents = remaining
-            isSavingPDFNote = false
+            draft.pendingEvents = remaining
+            draft.isSaving = false
             if remaining.isEmpty {
-                showNoteSheet = false
+                dismissPDFNoteDraft(draft)
             } else {
-                noteSaveError = "The note hasn't been saved. Your draft is kept; try Save again to finish the remaining pages."
+                draft.errorMessage = "The note hasn't been saved. Your draft is kept; try Save again to finish the remaining pages."
             }
         }
     }
 
-    func clearPDFNoteDraft() {
-        pendingSelectionEvent = nil
-        pendingNoteEvents = []
-        noteText = ""
-        noteSaveError = nil
+    private func dismissPDFNoteDraft(_ draft: ReadrPDFNoteDraft) {
+        if pdfNoteDraft?.id == draft.id {
+            pdfNoteDraft = nil
+        }
+    }
+}
+
+/// The sheet retains its captured selection independently of reader or popover updates.
+@Observable @MainActor
+final class ReadrPDFNoteDraft: Identifiable {
+    let id = UUID()
+    let selectedText: String
+    let firstPage: Int
+    var pendingEvents: [ReaderSelectionEvent]
+    var text = ""
+    var isSaving = false
+    var errorMessage: String?
+
+    init?(events: [ReaderSelectionEvent]) {
+        guard let first = events.first, case .pdf(let page, _) = first.anchor else { return nil }
+        selectedText = first.selectedText
+        firstPage = page
+        // Write the selected note's page last. A retry only contains unfinished pages.
+        pendingEvents = Array(events.dropFirst()) + [first]
     }
 }
 #endif

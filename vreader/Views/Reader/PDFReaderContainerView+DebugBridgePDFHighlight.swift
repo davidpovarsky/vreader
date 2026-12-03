@@ -195,7 +195,6 @@ extension PDFReaderContainerView {
         // production creation path the "Highlight" confirmation button triggers.
         // MEDIUM 3: pass the requested color (default yellow) through the one
         // method — no direct-coordinator bypass.
-        pendingSelectionEvent = event
         handleHighlightAction(
             event: event,
             container: container,

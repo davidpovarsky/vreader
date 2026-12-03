@@ -16,9 +16,18 @@ extension ReadrPDFReadingInterfaceTests {
         XCTAssertEqual(url.lastPathComponent, filename)
         app.open(url)
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        readrShowAllBooks(in: app)
+        showPDFReadingLibrary()
         let imported = await readrWaitUntil(timeout: 30) { self.pdfBookMatches.count == 1 }
         XCTAssertTrue(imported, "Exactly one real PDF must be imported into the isolated library")
+    }
+
+    private func showPDFReadingLibrary(file: StaticString = #filePath, line: UInt = #line) {
+        readrSelectSidebarDestination("readrSidebarLibrary", in: app, file: file, line: line)
+        let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
+        XCTAssertTrue(header.staticTexts["All Books"].waitForHittable(timeout: 20),
+                      "All Books must present its own visible destination", file: file, line: line)
+        let home = app.descendants(matching: .any).matching(identifier: "readrHomeView").firstMatch
+        XCTAssertFalse(home.isHittable, "The Home shelves must be inactive", file: file, line: line)
     }
 
     var pdfBookMatches: XCUIElementQuery {
@@ -28,7 +37,7 @@ extension ReadrPDFReadingInterfaceTests {
     }
 
     func openPDFReadingBook(surface: String) throws -> String {
-        readrShowAllBooks(in: app)
+        showPDFReadingLibrary()
         XCTAssertTrue(pdfBookMatches.element.waitForHittable(timeout: 20))
         XCTAssertEqual(pdfBookMatches.count, 1)
         let book = pdfBookMatches.element

@@ -51,7 +51,8 @@ final class ReadrPDFReadingSession {
         self.fingerprint = fingerprint
         originalViewport = ReadrPDFNativeViewport.capture(connection: connection)
         if let view = connection.pdfView, let nativePage = view.currentPage, let document = view.document {
-            canRestoreOriginalViewport = document.index(for: nativePage) == pageIndex
+            canRestoreOriginalViewport = originalViewport?.pageIndex == pageIndex
+                && document.index(for: nativePage) == pageIndex
         }
         guard moveToPage(pageIndex, offsetUTF16: 0), let source else { return false }
         let resumed = allowResume ? resumeStore.offset(fingerprint: fingerprint,
@@ -182,7 +183,8 @@ final class ReadrPDFReadingSession {
     /// If the source anchor moved, derive a destination from verified glyphs.
     func deactivate() {
         flushResume()
-        guard let connection, let source, let view = connection.pdfView else { invalidate(); return }
+        guard let connection, let source, let view = connection.pdfView,
+              let originalPage = source.originalPage(in: connection) else { invalidate(); return }
         if let target = returnDestination, target.pageIndex == source.pageIndex,
            offsetUTF16 == returnDestinationOffset,
            let native = ReadrPDFNavigationResolver.destination(for: target, in: connection) {
@@ -198,13 +200,22 @@ final class ReadrPDFReadingSession {
             let autoScales = originalViewport?.autoScales ?? view.autoScales
             view.autoScales = false
             view.scaleFactor = scale
-            if let target = source.destination(offsetUTF16: offsetUTF16, zoom: scale, connection: connection) {
-                view.go(to: target)
-            } else if let page = source.livePage(in: connection) {
-                view.go(to: page)
+            view.autoScales = autoScales
+            view.layoutIfNeeded()
+            if let glyph = source.glyphBounds(offsetUTF16: offsetUTF16, connection: connection) {
+                ReadrPDFNativeNavigation.reveal(glyph, on: originalPage, in: view)
+            } else {
+                view.go(to: originalPage)
                 status = "Showing the original PDF page. An exact text position is unavailable."
             }
-            view.autoScales = autoScales
+        }
+        view.layoutIfNeeded()
+        // A native point near a page boundary can make the next page current
+        // in a continuous view. Keep the reading session's source page.
+        if view.currentPage !== originalPage {
+            view.go(to: originalPage)
+            view.layoutIfNeeded()
+            status = "Showing the original PDF page. An exact text position is unavailable."
         }
         isActive = false
         clearTemporaryHighlight()

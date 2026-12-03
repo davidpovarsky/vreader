@@ -45,10 +45,16 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
     }
 
     @MainActor
-    func livePage(in connection: ReadrPDFViewConnection) -> PDFPage? {
+    func originalPage(in connection: ReadrPDFViewConnection) -> PDFPage? {
         guard connection.capabilities.canReadText, connection.documentIdentity == documentIdentity,
-              let document = connection.pdfView?.document, pageIndex >= 0, pageIndex < document.pageCount,
-              let page = document.page(at: pageIndex),
+              let document = connection.pdfView?.document,
+              pageIndex >= 0, pageIndex < document.pageCount else { return nil }
+        return document.page(at: pageIndex)
+    }
+
+    @MainActor
+    func livePage(in connection: ReadrPDFViewConnection) -> PDFPage? {
+        guard let page = originalPage(in: connection),
               ReadrPDFSourceDigest.sha256(page.string ?? "") == textSHA256 else { return nil }
         return page
     }
@@ -71,9 +77,9 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
     }
 
     @MainActor
-    func destination(offsetUTF16: Int, zoom: CGFloat, connection: ReadrPDFViewConnection) -> PDFDestination? {
+    func glyphBounds(offsetUTF16: Int, connection: ReadrPDFViewConnection) -> CGRect? {
         guard offsetUTF16 >= 0, offsetUTF16 <= lengthUTF16, lengthUTF16 > 0,
-              zoom.isFinite, zoom >= 0, let page = livePage(in: connection) else { return nil }
+              let page = livePage(in: connection) else { return nil }
         let index = min(offsetUTF16, lengthUTF16 - 1)
         guard index < page.numberOfCharacters else { return nil }
         let range = (text as NSString).rangeOfComposedCharacterSequence(at: index)
@@ -83,9 +89,7 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
               native.utf16.elementsEqual((text as NSString).substring(with: range).utf16) else { return nil }
         let bounds = page.characterBounds(at: index)
         guard !bounds.isNull, !bounds.isEmpty, bounds.origin.x.isFinite, bounds.origin.y.isFinite else { return nil }
-        let destination = PDFDestination(page: page, at: CGPoint(x: bounds.minX, y: bounds.maxY))
-        destination.zoom = zoom
-        return destination
+        return bounds
     }
 }
 

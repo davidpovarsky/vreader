@@ -83,61 +83,70 @@ struct WebDAVBlobStoreTests {
         #expect(!methods.contains("MOVE"))
     }
 
-    @Test func putBlobAtomically_alreadyExistsWithDifferentSize_attemptsUploadButHits412() async throws {
-        // Documents a known limitation: when the final path has bytes with the
-        // wrong size (server-state corruption — should not happen with
-        // content-addressed paths), we attempt the upload, then MOVE fails with
-        // 412 (destination exists), which we treat as .alreadyExists. The
-        // wrong-size bytes stay in place. This is acceptable because:
-        //   1. Content-addressed paths shouldn't accumulate wrong-size content
-        //      in the first place — the path encodes the SHA-256 + byte count.
-        //   2. Detecting and overwriting bad bytes here would defeat the
-        //      content-addressing convergence guarantee.
-        // If a user's server actually has corrupt blobs, manual cleanup or a
-        // server-side `verify` script is the right fix, not adapter logic.
+    @Test func putBlobAtomically_conflictingWrongSizeDoesNotPublish() async throws {
         let (store, mock) = makeStore()
-        mock.files[blobPath] = Data(repeating: 0xFF, count: 999) // wrong size at final
-        let result = try await store.putBlobAtomically(payload, to: blobPath, expectedByteCount: 1024)
-        #expect(result == .alreadyExists)
-        // Confirm we attempted the upload — temp was used (dedupe-by-size
-        // guard correctly didn't short-circuit on the wrong-size existing).
-        let methods = mock.methodCalls.map(\.method)
-        #expect(methods.contains("PUT"))
-        // Tmp was cleaned up after the 412.
-        let tmpResidue = mock.files.keys.filter { $0.hasPrefix("VReader/uploads/tmp/") }
-        #expect(tmpResidue.isEmpty)
+        let existing = Data(repeating: 0xff, count: 999)
+        mock.files[blobPath] = existing
+        await #expect(throws: BackupBlobStoreError.destinationAfterMoveConflict(expected: 1024, actual: 999)) {
+            _ = try await store.putBlobAtomically(payload, to: blobPath, expectedByteCount: 1024)
+        }
+        #expect(mock.files[blobPath] == existing)
+        assertConflictWasVerifiedAndCleaned(mock)
     }
 
-    // MARK: - Write side — concurrent publish (412)
-
-    @Test func putBlobAtomically_destinationAlreadyMatched_treats412AsAlreadyExists() async throws {
-        // Simulate a race: another device published the blob between our
-        // existsWithSize check (saw nothing) and our MOVE (sees existing).
-        // The 412 from MOVE+Overwrite:F maps to .alreadyExists in our adapter.
+    @Test func putBlobAtomically_concurrentMatchingWinnerIsVerified() async throws {
         let (store, mock) = makeStore()
-        // Pre-populate the destination with payload bytes mapped under a
-        // different size (so the dedupe check at step 1 doesn't short-circuit
-        // — we want MOVE to be the one rejecting).
-        mock.existsWithSizeOverride = { path in
-            // existsWithSize for the FINAL blob path returns 999 first call
-            // (treated as wrong-size, falls through to PUT+MOVE), then nil
-            // for the tmp path (so verify-size falls back to actual file).
-            if path == self.blobPath { return 999 }
+        let bytes = payload
+        mock.moveInterceptor = { [weak mock] _, destination in
+            mock?.files[destination] = bytes
             return nil
         }
-        // Pre-place an existing blob so MOVE will hit Overwrite: F → 412.
-        mock.files[self.blobPath] = Data(repeating: 0x99, count: 999)
-
-        // After PUT, mock.existsWithSize will return the actual byte count
-        // since the override returns nil for tmp paths. Need to clear the
-        // override after PUT — easier: drop it now, but keep the existing file.
-        mock.existsWithSizeOverride = nil
-
         let result = try await store.putBlobAtomically(payload, to: blobPath, expectedByteCount: 1024)
         #expect(result == .alreadyExists)
-        // Tmp file was cleaned up after the 412.
-        let tmpResidue = mock.files.keys.filter { $0.hasPrefix("VReader/uploads/tmp/") }
-        #expect(tmpResidue.isEmpty)
+        #expect(mock.files[blobPath] == payload)
+        assertConflictWasVerifiedAndCleaned(mock)
+    }
+
+    @Test func putBlobAtomically_missingWinnerDoesNotPublish() async throws {
+        let (store, mock) = makeStore()
+        mock.moveInterceptor = { _, _ in .httpError(412) }
+        await #expect(throws: BackupBlobStoreError.destinationAfterMoveConflict(expected: 1024, actual: nil)) {
+            _ = try await store.putBlobAtomically(payload, to: blobPath, expectedByteCount: 1024)
+        }
+        #expect(mock.files[blobPath] == nil)
+        assertConflictWasVerifiedAndCleaned(mock)
+    }
+
+    @Test func putBlobAtomically_failedWinnerProbePropagatesAndCleansStaging() async throws {
+        let (store, mock) = makeStore()
+        mock.moveInterceptor = { [weak mock] _, _ in
+            mock?.simulateConnectionFailure = true
+            return .httpError(412)
+        }
+        do {
+            _ = try await store.putBlobAtomically(payload, to: blobPath, expectedByteCount: 1024)
+            Issue.record("Expected a failed destination probe")
+        } catch BackupBlobStoreError.underlying(let message) {
+            #expect(message.contains("mock"))
+        }
+        #expect(mock.files[blobPath] == nil)
+        assertConflictWasVerifiedAndCleaned(mock)
+    }
+
+    private func assertConflictWasVerifiedAndCleaned(_ mock: MockWebDAVTransport) {
+        let finalProbes = mock.methodCalls.indices.filter {
+            mock.methodCalls[$0].method == "PROPFIND-exists" && mock.methodCalls[$0].path == blobPath
+        }
+        let moves = mock.methodCalls.indices.filter { mock.methodCalls[$0].method == "MOVE" }
+        #expect(finalProbes.count == 2)
+        #expect(moves.count == 1)
+        if let last = finalProbes.last, let move = moves.first { #expect(last > move) }
+
+        let temp = mock.methodCalls.filter { $0.method == "PUT" }.map(\.path)
+        #expect(temp.count == 1)
+        #expect(temp.first?.hasPrefix("VReader/uploads/tmp/") == true)
+        #expect(mock.methodCalls.filter { $0.method == "DELETE" }.map(\.path) == temp)
+        #expect(!mock.files.keys.contains { $0.hasPrefix("VReader/uploads/tmp/") })
     }
 
     // MARK: - Write side — partial upload detection

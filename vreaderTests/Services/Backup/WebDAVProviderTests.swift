@@ -98,18 +98,23 @@ final class MockWebDAVTransport: WebDAVTransport, @unchecked Sendable {
 
     // MARK: Feature #46 (WI-3) — atomic blob publication primitives
 
+    /// Models a competing resource or a conditional server response during MOVE.
+    var moveInterceptor: ((String, String) -> WebDAVError?)?
+
     func move(fromPath: String, toPath: String) async throws {
         methodCalls.append(("MOVE", "\(fromPath) -> \(toPath)"))
         if simulateAuthFailure { throw WebDAVError.authenticationFailed }
         if simulateConnectionFailure { throw WebDAVError.connectionFailed("mock") }
         if simulateMoveNotImplemented { throw WebDAVError.httpError(501) }
-        guard let data = files.removeValue(forKey: fromPath) else {
+        if let err = moveInterceptor?(fromPath, toPath) { throw err }
+        guard let data = files[fromPath] else {
             throw WebDAVError.notFound(fromPath)
         }
         // Overwrite: F semantics — fail if destination already exists.
         guard files[toPath] == nil else {
             throw WebDAVError.httpError(412)
         }
+        files.removeValue(forKey: fromPath)
         files[toPath] = data
     }
 

@@ -71,6 +71,9 @@ enum BackupBlobStoreError: Error, Sendable, Equatable {
     /// the upload was truncated or corrupted in transit.
     case sizeAfterPutMismatch(expected: Int64, actual: Int64)
 
+    /// MOVE reported a conflict but no file of the expected size could be verified.
+    case destinationAfterMoveConflict(expected: Int64, actual: Int64?)
+
     /// Wraps an underlying transport error. Stringly-typed (not the raw
     /// WebDAVError) so consumers don't depend on transport internals.
     case underlying(String)

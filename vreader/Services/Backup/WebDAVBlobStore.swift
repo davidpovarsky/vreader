@@ -109,13 +109,17 @@ final class WebDAVBlobStore: BackupBlobReading, BackupBlobWriting, @unchecked Se
 
         // Step 4: MOVE temp → final. Default Overwrite: F so a concurrent
         // backup that already published the same blob isn't clobbered.
-        // 412 means destination already exists with matching content
-        // (content-addressing) — treat as success.
+        // A conflict does not establish the size or even existence of the winner.
         do {
             try await transport.move(fromPath: tempBlobPath, toPath: path)
         } catch WebDAVError.httpError(412) {
-            // Concurrent publish; clean up our temp and report the dedupe.
             try? await transport.delete(path: tempBlobPath)
+            let actual = try await existsWithSize(at: path)
+            guard actual == expectedByteCount else {
+                throw BackupBlobStoreError.destinationAfterMoveConflict(
+                    expected: expectedByteCount, actual: actual
+                )
+            }
             return .alreadyExists
         } catch WebDAVError.httpError(let status) where status == 501 {
             // Server doesn't support MOVE. Surface the capability gap so the

@@ -134,8 +134,18 @@ private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
     @State private var ownership = ReadrInspectorPresentationOwnership()
 
     func body(content: Content) -> some View {
+        GeometryReader { geometry in
+            layout(content: content, width: geometry.size.width)
+        }
+    }
+
+    private func layout(content: Content, width: CGFloat) -> some View {
+        // The split-view detail can be narrower than the regular-size window.
+        // Reserve 44pt for each of the reader toolbar's ten controls.
+        let inspectorWidth: CGFloat = 320
+        let hasRoom = width >= inspectorWidth + 10 * 44 + 1
         let presentation = ownership.update(
-            isRegular: sizeClass == .regular, isPresented: isPresented)
+            isRegular: sizeClass == .regular && hasRoom, isPresented: isPresented)
         // Avoid the native inspector preference bridge inside the split-view
         // destination. Keep the reader in a single stable subtree; mount the
         // regular panel only when requested and retain the compact sheet.
@@ -159,7 +169,7 @@ private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
                     }
                     panel()
                 }
-                .frame(width: 320)
+                .frame(width: inspectorWidth)
             }
         }
         .sheet(isPresented: ownership.binding(

@@ -101,6 +101,27 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
         await assertOriginalPage(17, total: 40)
     }
 
+    func testPDFNotesInspectorCloseFitsWindowAndKeepsPage() async throws {
+        app = launchPDFReadingApp()
+        try await importPDFReadingFixture(named: "readr-text-40-pages.pdf")
+        _ = try openPDFReadingBook(surface: "pdfPageIndicator")
+        await assertOriginalPage(1, total: 40)
+
+        readrRevealChrome(in: app)
+        pdfButton("readerNotesButton").tap()
+        let inspector = pdfUnique("readrReaderInspector")
+        let close = inspector.buttons.matching(identifier: "sheetCloseButton")
+        XCTAssertEqual(close.count, 1)
+        let window = app.windows.firstMatch
+        XCTAssertFalse(close.element.frame.isEmpty)
+        XCTAssertTrue(window.frame.contains(close.element.frame),
+                      "The inspector Close control must fit within the reader window")
+        XCTAssertTrue(close.element.waitForHittable(timeout: 8))
+        close.element.tap()
+        XCTAssertTrue(inspector.waitForDisappearance(timeout: 8))
+        await assertOriginalPage(1, total: 40)
+    }
+
     func testImageOnlyPDFReadingViewExplainsMissingTextAndReturnsToSameOriginalPage() async throws {
         app = launchPDFReadingApp()
         try await importPDFReadingFixture(named: "readr-scanned-12-pages.pdf")

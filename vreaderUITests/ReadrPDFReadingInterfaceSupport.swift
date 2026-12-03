@@ -22,12 +22,15 @@ extension ReadrPDFReadingInterfaceTests {
     }
 
     private func showPDFReadingLibrary(file: StaticString = #filePath, line: UInt = #line) {
-        readrSelectSidebarDestination("readrSidebarLibrary", in: app, file: file, line: line)
         let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
-        XCTAssertTrue(header.staticTexts["All Books"].waitForHittable(timeout: 20),
+        let allBooks = header.staticTexts["All Books"]
+        if !allBooks.exists || !allBooks.isHittable {
+            readrSelectSidebarDestination("readrSidebarLibrary", in: app, file: file, line: line)
+        }
+        XCTAssertTrue(allBooks.waitForHittable(timeout: 20),
                       "All Books must present its own visible destination", file: file, line: line)
         let home = app.descendants(matching: .any).matching(identifier: "readrHomeView").firstMatch
-        XCTAssertFalse(home.isHittable, "The Home shelves must be inactive", file: file, line: line)
+        XCTAssertFalse(home.exists && home.isHittable, "The Home shelves must be inactive", file: file, line: line)
     }
 
     var pdfBookMatches: XCUIElementQuery {

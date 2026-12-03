@@ -145,10 +145,13 @@ final class ReaderAnnotationsPanelTests: XCTestCase {
             AccessibilityID.highlightsSheetFilterNotes,
             AccessibilityID.highlightsSheetFilterBookmarks,
         ]
+        let menu = app.buttons["readrHighlightsFilterMenu"]
+        XCTAssertTrue(menu.waitForHittable(timeout: 5))
+        menu.tap()
         for chip in chips {
             XCTAssertTrue(
                 app.buttons[chip].waitForExistence(timeout: 3),
-                "HighlightsSheet should have the \(chip) filter chip"
+                "HighlightsSheet should have the \(chip) filter action"
             )
         }
     }
@@ -164,9 +167,7 @@ final class ReaderAnnotationsPanelTests: XCTestCase {
             AccessibilityID.highlightsSheetFilterBookmarks,
         ]
         for chip in chips {
-            let filter = app.buttons[chip]
-            XCTAssertTrue(filter.waitForExistence(timeout: 3), "\(chip) should exist")
-            filter.tap()
+            readrChooseHighlightFilter(chip, in: app)
             XCTAssertTrue(
                 sheet.waitForExistence(timeout: 3),
                 "HighlightsSheet should remain visible after selecting \(chip)"

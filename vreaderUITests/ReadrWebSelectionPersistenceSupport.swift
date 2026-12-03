@@ -29,12 +29,12 @@ extension ReadrWebSelectionInterfaceTests {
         readrRevealChrome(in: app)
         webButton("readerNotesButton").tap()
         XCTAssertTrue(webElement("highlightsSheet").waitForExistence(timeout: 15))
-        webButton("highlightsSheetFilterHighlights").tap()
+        readrChooseHighlightFilter("highlightsSheetFilterHighlights", in: app)
     }
 
     func closeWebNotes() {
         let sheet = webElement("highlightsSheet")
-        webButton("sheetCloseButton").tap()
+        readrCloseHighlights(in: app)
         XCTAssertTrue(sheet.waitForDisappearance(timeout: 8))
     }
 

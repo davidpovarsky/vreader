@@ -148,10 +148,7 @@ final class NavigationFlowTests: XCTestCase {
                       "HighlightsSheet should appear")
 
         // Switch to a different filter (e.g., Highlights)
-        let highlightsFilter = app.buttons[AccessibilityID.highlightsSheetFilterHighlights]
-        if highlightsFilter.waitForExistence(timeout: 3) {
-            highlightsFilter.tap()
-        }
+        readrChooseHighlightFilter(AccessibilityID.highlightsSheetFilterHighlights, in: app)
 
         // Dismiss by swiping down
         annotationsPanel.swipeDown()

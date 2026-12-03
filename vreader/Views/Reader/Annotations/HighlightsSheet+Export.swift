@@ -31,7 +31,7 @@ extension HighlightsSheet {
     /// propagates errors so failures surface via the `exportMessage`
     /// alert (bug #130 — the same error-status channel, renamed from the
     /// panel's shared import/export `importMessage`).
-    func exportAnnotations() async {
+    func exportAnnotations(format: ExportFormat = .json) async {
         let persistence = PersistenceActor(modelContainer: modelContainer)
 
         var fetchErrors: [String] = []
@@ -67,14 +67,14 @@ extension HighlightsSheet {
 
         let data: Data
         do {
-            data = try AnnotationExporter.export(payload: payload, format: .json)
+            data = try AnnotationExporter.export(payload: payload, format: format)
         } catch {
             exportMessage = "Export failed: \(error.localizedDescription)"
             return
         }
 
         let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("annotations-export.json")
+            .appendingPathComponent(format == .markdown ? "annotations-export.md" : "annotations-export.json")
         do {
             try data.write(to: tempURL, options: .atomic)
         } catch {

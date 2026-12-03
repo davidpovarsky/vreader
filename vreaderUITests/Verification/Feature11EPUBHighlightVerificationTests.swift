@@ -126,10 +126,7 @@ final class Feature11EPUBHighlightVerificationTests: XCTestCase {
         XCTAssertTrue(panel.waitForExistence(timeout: 5), "HighlightsSheet should open")
 
         // Select the Highlights filter chip.
-        let highlightsFilter = app.buttons[AccessibilityID.highlightsSheetFilterHighlights]
-        if highlightsFilter.waitForExistence(timeout: 3) {
-            highlightsFilter.tap()
-        }
+        readrChooseHighlightFilter(AccessibilityID.highlightsSheetFilterHighlights, in: app)
     }
 
     /// Creates an EPUB highlight via the DebugBridge driver (Bug #220 /

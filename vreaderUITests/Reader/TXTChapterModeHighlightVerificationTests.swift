@@ -62,9 +62,7 @@ final class TXTChapterModeHighlightVerificationTests: XCTestCase {
         let panel = app.otherElements[AccessibilityID.highlightsSheet]
         XCTAssertTrue(panel.waitForExistence(timeout: 5), "HighlightsSheet should appear")
 
-        let highlightsFilter = app.buttons[AccessibilityID.highlightsSheetFilterHighlights]
-        XCTAssertTrue(highlightsFilter.waitForExistence(timeout: 3), "Highlights filter chip should exist")
-        highlightsFilter.tap()
+        readrChooseHighlightFilter(AccessibilityID.highlightsSheetFilterHighlights, in: app)
     }
 
     private func assertHighlightPresent(file: StaticString = #filePath, line: UInt = #line) {

@@ -165,3 +165,139 @@ extension HighlightsSheet {
     }
 }
 #endif
+
+// MARK: - Original Readr reader inspector presentation (MIT attribution in docs/readr-ui/READR_NOTICE.md)
+
+extension HighlightsSheet {
+    // Source: Readr NotesPanel / NotesHeaderActions and AnnotationListView.
+    var readrNotesPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Highlights")
+                        .font(.system(size: 20, weight: .semibold, design: .serif))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    if let count = filterCounts[.all], count > 0 {
+                        Text(count == 1 ? "1 highlight" : "\(count) highlights")
+                            .font(.system(size: 12).monospacedDigit())
+                            .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    }
+                }
+                Spacer(minLength: 0)
+                readrFilterMenu
+                if showsCloseButton {
+                    Button("Done", action: onDismiss)
+                        .font(.system(size: 14, weight: .medium))
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Close")
+                        .accessibilityIdentifier("sheetCloseButton")
+                }
+            }
+            readrNotesHeaderActions
+            if didLoad && highlights.isEmpty && annotations.isEmpty && activeFilter == .all {
+                ContentUnavailableView {
+                    Label("No highlights yet", systemImage: "highlighter")
+                } description: {
+                    Text("Select any passage while reading and pick a color — it appears here instantly.")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("highlightsEmptyState")
+            } else {
+                ScrollView { streamBody }
+            }
+        }
+        .padding([.horizontal, .top], 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(ReadrPalette(theme: theme).paper)
+    }
+
+    // Existing VReader filters remain available, without a separate row.
+    private var readrFilterMenu: some View {
+        Menu {
+            ForEach(HighlightsSheetFilter.allCases) { filter in
+                Button {
+                    activeFilter = filter
+                } label: {
+                    if filter == activeFilter {
+                        Label(filter.rawValue, systemImage: "checkmark")
+                    } else {
+                        Text(filter.rawValue)
+                    }
+                }
+                .accessibilityIdentifier("highlightsSheetFilter\(filter.rawValue)")
+            }
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Filter annotations")
+        .accessibilityValue(activeFilter.rawValue)
+        .accessibilityIdentifier("readrHighlightsFilterMenu")
+    }
+
+    private var readrNotesHeaderActions: some View {
+        HStack(spacing: 8) {
+            if let onCreateArticle {
+                Button {
+                    guard !highlights.isEmpty || !annotations.isEmpty else {
+                        showArticleGuidance = true
+                        return
+                    }
+                    // Reuse the existing Markdown exporter and Ask draft;
+                    // no new AI request or provider is introduced.
+                    let payload = AnnotationExporter.buildPayload(
+                        highlights: highlights, bookmarks: [], notes: annotations,
+                        bookTitle: readerBookTitle ?? "Highlights", bookAuthor: nil)
+                    guard let data = try? AnnotationExporter.export(payload: payload, format: .markdown),
+                          let markdown = String(data: data, encoding: .utf8) else {
+                        exportMessage = "Could not prepare highlights."
+                        return
+                    }
+                    onCreateArticle("Create an article from these highlights and notes:\n\n" + markdown)
+                } label: {
+                    HStack(spacing: 7) {
+                        Text("✦")
+                        Text("Create Article")
+                    }
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.vertical, 9)
+                    .padding(.horizontal, 15)
+                    .frame(maxWidth: .infinity)
+                    .background(ReadrPalette(theme: theme).iris, in: RoundedRectangle(cornerRadius: 9))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("notes.createArticle")
+            }
+            Menu {
+                Button {
+                    Task { await exportAnnotations(format: .markdown) }
+                } label: {
+                    Label("Share Markdown", systemImage: "doc.on.doc")
+                }
+                Button {
+                    Task { await exportAnnotations() }
+                } label: {
+                    Label("Share JSON", systemImage: "square.and.arrow.up")
+                }
+            } label: {
+                Label("Export", systemImage: "square.and.arrow.up")
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    .padding(.vertical, 9)
+                    .padding(.horizontal, 12)
+                    .overlay(RoundedRectangle(cornerRadius: 9)
+                        .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Share annotations")
+            .accessibilityIdentifier("annotationsExportButton")
+        }
+    }
+
+}

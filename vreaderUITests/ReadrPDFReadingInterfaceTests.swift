@@ -112,14 +112,24 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
         readrRevealChrome(in: app)
         pdfButton("readerNotesButton").tap()
         let inspector = pdfUnique("readrReaderInspector")
+        XCTAssertTrue(inspector.staticTexts["Highlights"].waitForExistence(timeout: 8))
+        if min(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height) >= 700 {
+            XCTAssertTrue(inspector.buttons["readrInspectorTabNotes"].exists)
+            XCTAssertTrue(inspector.buttons["readrInspectorTabAI"].exists)
+        }
+        XCTAssertTrue(inspector.buttons["notes.createArticle"].exists)
+        readrCapture(app, "pdf-native-highlights-inspector")
         let close = inspector.buttons.matching(identifier: "sheetCloseButton")
-        XCTAssertEqual(close.count, 1)
         let window = app.windows.firstMatch
-        XCTAssertFalse(close.element.frame.isEmpty)
-        XCTAssertTrue(window.frame.contains(close.element.frame),
-                      "The inspector Close control must fit within the reader window")
-        XCTAssertTrue(close.element.waitForHittable(timeout: 8))
-        close.element.tap()
+        if close.count == 1 && close.element.isHittable {
+            XCTAssertTrue(window.frame.contains(close.element.frame))
+            close.element.tap()
+        } else {
+            let notes = pdfButton("readerNotesButton")
+            XCTAssertTrue(notes.isHittable)
+            XCTAssertTrue(window.frame.contains(notes.frame))
+            notes.tap()
+        }
         XCTAssertTrue(inspector.waitForDisappearance(timeout: 8))
         await assertOriginalPage(1, total: 40)
     }

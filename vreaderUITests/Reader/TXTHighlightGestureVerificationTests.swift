@@ -123,12 +123,7 @@ final class TXTHighlightGestureVerificationTests: XCTestCase {
         )
 
         // 8. Select the Highlights filter chip.
-        let highlightsFilter = app.buttons[AccessibilityID.highlightsSheetFilterHighlights]
-        XCTAssertTrue(
-            highlightsFilter.waitForExistence(timeout: 3),
-            "Highlights filter chip should exist in HighlightsSheet"
-        )
-        highlightsFilter.tap()
+        readrChooseHighlightFilter(AccessibilityID.highlightsSheetFilterHighlights, in: app)
 
         // 9. Verify the Highlights empty state is GONE — a highlight was persisted.
         // If the bug regresses: empty state would still be visible.

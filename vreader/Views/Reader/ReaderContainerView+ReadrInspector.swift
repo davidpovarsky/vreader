@@ -55,7 +55,7 @@ extension ReaderContainerView {
 
     var readrInspectorContent: some View {
         VStack(spacing: 0) {
-            if resolvedAICoordinator.isAIAvailable {
+            if UIDevice.current.userInterfaceIdiom != .phone || showAIPanel {
                 inspectorTabs
             }
             if showAIPanel {
@@ -78,42 +78,65 @@ extension ReaderContainerView {
         .accessibilityIdentifier("readrReaderInspector")
     }
 
+    // Readr ReaderView.inspectorTabs / inspectorTabButton at acfa21a0.
     private var inspectorTabs: some View {
-        HStack(spacing: 0) {
-            inspectorTab("Highlights & Notes", symbol: "highlighter", selected: !showAIPanel,
+        HStack(alignment: .bottom, spacing: 18) {
+            inspectorTab("Highlights", selected: !showAIPanel, isAsk: false,
                          identifier: "readrInspectorTabNotes") {
                 showAIPanel = false
                 annotationsRoute = .highlights(initialFilter: .all)
             }
-            inspectorTab("AI", symbol: "sparkles", selected: showAIPanel,
+            inspectorTab("✦ Ask", selected: showAIPanel, isAsk: true,
                          identifier: "readrInspectorTabAI") {
-                if readrHighlightsRoute != nil { annotationsRoute = nil }
-                showAIPanel = true
+                openReadrAsk()
             }
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
         .overlay(alignment: .bottom) {
-            ReadrPalette(theme: settingsStore.theme).line.frame(height: 0.5)
+            ReadrPalette(theme: settingsStore.theme).line.frame(height: 1)
         }
     }
 
     private func inspectorTab(
-        _ title: String, symbol: String, selected: Bool,
+        _ title: String, selected: Bool, isAsk: Bool,
         identifier: String, action: @escaping () -> Void
     ) -> some View {
         let palette = ReadrPalette(theme: settingsStore.theme)
+        let tint = isAsk ? palette.iris : palette.ink
         return Button(action: action) {
-            Label(title, systemImage: symbol)
-                .readrSans(11, weight: selected ? .semibold : .regular, relativeTo: .caption)
-                .foregroundStyle(symbol == "sparkles" ? palette.iris : palette.ink)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+            Text(title)
+                .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                .foregroundStyle(selected ? tint : palette.muted)
+                .padding(.bottom, 8)
                 .overlay(alignment: .bottom) {
-                    if selected { palette.ink.frame(height: 1.5) }
+                    Rectangle().fill(selected ? tint : .clear).frame(height: 2)
                 }
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    // Use the existing readiness/consent and one-shot draft path. A toolbar
+    // tap must not send any text to an AI provider by itself.
+    func openReadrAsk(draft: String? = nil) {
+        aiInitialTab = .chat
+        if let draft { pendingAskAIText = draft }
+        if resolvedAICoordinator.isAIAvailable {
+            if showAIPanel, let draft {
+                resolvedAICoordinator.chatViewModel?.seedInput(draft)
+                pendingAskAIText = nil
+            }
+            showAIPanel = true
+        } else {
+            // Close the inspector before presenting the existing readiness sheet.
+            annotationsRoute = nil
+            showAIPanel = false
+            showAIReadiness = true
+        }
     }
 
     func resetAIInitialPresentation() {
@@ -124,8 +147,8 @@ extension ReaderContainerView {
     }
 }
 
-/// Keep one reader subtree while compact windows use an explicitly owned sheet.
-/// Regular windows use an inline inspector with the same panel content.
+/// Direct native inspector from Readr ReaderView.body, with VReader's
+/// existing route binding and panel. SwiftUI owns column/sheet adaptation.
 @MainActor
 private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
@@ -134,46 +157,11 @@ private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
     @State private var ownership = ReadrInspectorPresentationOwnership()
 
     func body(content: Content) -> some View {
-        GeometryReader { geometry in
-            layout(content: content, width: geometry.size.width)
-        }
-    }
-
-    private func layout(content: Content, width: CGFloat) -> some View {
-        // The split-view detail can be narrower than the regular-size window.
-        // Reserve 44pt for each of the reader toolbar's ten controls.
-        let inspectorWidth: CGFloat = 320
-        let hasRoom = width >= inspectorWidth + 10 * 44 + 1
         let presentation = ownership.update(
-            isRegular: sizeClass == .regular && hasRoom, isPresented: isPresented)
-        // Avoid the native inspector preference bridge inside the split-view
-        // destination. Keep the reader in a single stable subtree; mount the
-        // regular panel only when requested and retain the compact sheet.
-        return HStack(spacing: 0) {
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if presentation.isRegular && presentation.isPresented {
-                Divider()
-                VStack(spacing: 0) {
-                    HStack {
-                        Spacer()
-                        Button {
-                            isPresented = false
-                        } label: {
-                            Image(systemName: "xmark")
-                                .frame(width: 44, height: 44)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Close inspector")
-                        .accessibilityIdentifier("readrInspectorCloseButton")
-                    }
-                    panel()
-                }
-                .frame(width: inspectorWidth)
-            }
-        }
-        .sheet(isPresented: ownership.binding(
-            forRegular: false, presentation: presentation, isPresented: $isPresented)) {
+            isRegular: sizeClass == .regular, isPresented: isPresented)
+        content.inspector(isPresented: ownership.binding(
+            forRegular: presentation.isRegular, presentation: presentation,
+            isPresented: $isPresented)) {
             panel()
         }
     }

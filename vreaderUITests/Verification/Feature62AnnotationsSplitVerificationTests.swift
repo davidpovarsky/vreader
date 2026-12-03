@@ -185,7 +185,10 @@ final class Feature62AnnotationsSplitVerificationTests: XCTestCase {
         )
         openHighlightsSheet(in: app)
 
-        // All four filter chips are present.
+        // All four original filter actions remain reachable in the native menu.
+        let filterMenu = app.buttons["readrHighlightsFilterMenu"]
+        XCTAssertTrue(filterMenu.waitForHittable(timeout: 5))
+        filterMenu.tap()
         for chip in [
             AccessibilityID.highlightsSheetFilterAll,
             AccessibilityID.highlightsSheetFilterHighlights,
@@ -198,7 +201,9 @@ final class Feature62AnnotationsSplitVerificationTests: XCTestCase {
             )
         }
 
-        // The designed Share/export button is present in the trailing slot.
+        // Close the menu through a real filter selection before checking export.
+        app.buttons[AccessibilityID.highlightsSheetFilterAll].tap()
+        // The designed Share/export button is present in the header.
         XCTAssertTrue(
             app.buttons[AccessibilityID.annotationsExportButton].waitForExistence(timeout: 5),
             "HighlightsSheet should carry the export button"
@@ -256,7 +261,7 @@ final class Feature62AnnotationsSplitVerificationTests: XCTestCase {
         )
 
         // The Bookmarks chip's empty state.
-        app.buttons[AccessibilityID.highlightsSheetFilterBookmarks].tap()
+        readrChooseHighlightFilter(AccessibilityID.highlightsSheetFilterBookmarks, in: app)
         XCTAssertTrue(
             app.otherElements[AccessibilityID.highlightsBookmarksEmptyState]
                 .waitForExistence(timeout: 5),

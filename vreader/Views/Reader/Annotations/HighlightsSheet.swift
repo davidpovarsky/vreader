@@ -56,6 +56,10 @@ struct HighlightsSheet: View {
     /// PDF review can retain its saved geometry and exact quote. Other readers
     /// keep the original Locator-only callback unless they opt into this seam.
     let onNavigateHighlight: ((HighlightRecord) -> Void)?
+    let isReaderInspector: Bool
+    let onCreateArticle: ((String) -> Void)?
+    let readerBookTitle: String?
+    @State var showArticleGuidance = false
 
     // `@State` kept `internal` so the `+Export` / `+Support` extensions
     // can read it (the `+Sheets.swift` cross-file pattern).
@@ -83,7 +87,10 @@ struct HighlightsSheet: View {
         onEdit: ((AnnotationStreamItem) -> Void)? = nil,
         showsCloseButton: Bool = true,
         readerToken: UUID? = nil,
-        onNavigateHighlight: ((HighlightRecord) -> Void)? = nil
+        onNavigateHighlight: ((HighlightRecord) -> Void)? = nil,
+        isReaderInspector: Bool = false,
+        onCreateArticle: ((String) -> Void)? = nil,
+        readerBookTitle: String? = nil
     ) {
         self.bookFingerprintKey = bookFingerprintKey
         self.modelContainer = modelContainer
@@ -95,6 +102,9 @@ struct HighlightsSheet: View {
         self.showsCloseButton = showsCloseButton
         self.readerToken = readerToken
         self.onNavigateHighlight = onNavigateHighlight
+        self.isReaderInspector = isReaderInspector
+        self.onCreateArticle = onCreateArticle
+        self.readerBookTitle = readerBookTitle
         self._activeFilter = State(initialValue: initialFilter)
     }
 
@@ -106,18 +116,27 @@ struct HighlightsSheet: View {
     // MARK: - Body
 
     var body: some View {
-        ReaderSheetChrome(
-            theme: theme,
-            title: "Annotations",
-            onClose: showsCloseButton ? onDismiss : nil,
-            trailing: { exportButton }
-        ) {
-            VStack(spacing: 0) {
-                filterChipRow
-                ScrollView {
-                    streamBody
+        Group {
+            if isReaderInspector {
+                readrNotesPanel
+            } else {
+                ReaderSheetChrome(
+                    theme: theme,
+                    title: "Annotations",
+                    onClose: showsCloseButton ? onDismiss : nil,
+                    trailing: { exportButton }
+                ) {
+                    VStack(spacing: 0) {
+                        filterChipRow
+                        ScrollView { streamBody }
+                    }
                 }
             }
+        }
+        .alert("Create Article", isPresented: $showArticleGuidance) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Highlight a passage first, then create an article from your highlights.")
         }
         .task {
             guard highlightVM == nil else { return }
@@ -247,7 +266,7 @@ struct HighlightsSheet: View {
     // MARK: - Card stream body
 
     @ViewBuilder
-    private var streamBody: some View {
+    var streamBody: some View {
         let stream = currentStream
         if !stream.isEmpty {
             LazyVStack(spacing: 12) {

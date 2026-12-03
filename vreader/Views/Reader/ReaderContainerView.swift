@@ -344,7 +344,12 @@ struct ReaderContainerView: View {
                 annotationsRoute = AnnotationsSheetRoute.route(forChromeButton: .contents)
             },
             onNotes: {
-                annotationsRoute = AnnotationsSheetRoute.route(forChromeButton: .notes)
+                if readrHighlightsRoute != nil && !showAIPanel {
+                    annotationsRoute = nil
+                } else {
+                    showAIPanel = false
+                    annotationsRoute = AnnotationsSheetRoute.route(forChromeButton: .notes)
+                }
             },
             onDisplay: { showSettings = true },
             onAI: {

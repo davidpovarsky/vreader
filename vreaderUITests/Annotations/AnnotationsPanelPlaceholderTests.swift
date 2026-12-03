@@ -102,7 +102,7 @@ final class AnnotationsPanelPlaceholderTests: XCTestCase {
 
     func testHighlightsSheetAllFilterShowsEmptyState() {
         _ = openHighlightsSheet()
-        app.buttons[AccessibilityID.highlightsSheetFilterAll].tap()
+        readrChooseHighlightFilter(AccessibilityID.highlightsSheetFilterAll, in: app)
         // The seeded fixture has no annotations — the designed empty
         // state shows.
         XCTAssertTrue(
@@ -114,7 +114,7 @@ final class AnnotationsPanelPlaceholderTests: XCTestCase {
 
     func testHighlightsSheetBookmarksFilterShowsEmptyState() {
         _ = openHighlightsSheet()
-        app.buttons[AccessibilityID.highlightsSheetFilterBookmarks].tap()
+        readrChooseHighlightFilter(AccessibilityID.highlightsSheetFilterBookmarks, in: app)
         // The Bookmarks chip is empty by design (the real bookmark
         // surface is TOCSheet's Bookmarks tab).
         XCTAssertTrue(

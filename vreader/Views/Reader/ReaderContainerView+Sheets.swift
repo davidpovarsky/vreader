@@ -504,10 +504,14 @@ extension ReaderContainerView {
                     postReaderNavigation(locator)
                 },
                 onDismiss: { annotationsRoute = nil },
+                showsCloseButton: !chromeSizeClassIsRegular || UIDevice.current.userInterfaceIdiom == .phone,
                 readerToken: resolvedAICoordinator.documentSessionID.readerToken,
                 onNavigateHighlight: { record in
                     postReaderHighlightNavigation(record)
-                }
+                },
+                isReaderInspector: true,
+                onCreateArticle: { draft in openReadrAsk(draft: draft) },
+                readerBookTitle: book.title
             )
         }
     }

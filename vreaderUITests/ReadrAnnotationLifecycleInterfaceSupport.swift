@@ -69,7 +69,7 @@ extension ReadrAnnotationLifecycleInterfaceTests {
         readrRevealChrome(in: app)
         annButton("readerNotesButton").tap()
         _ = annUnique("highlightsSheet", timeout: 15)
-        annButton("highlightsSheetFilterHighlights").tap()
+        readrChooseHighlightFilter("highlightsSheetFilterHighlights", in: app)
     }
 
     func annOpenOnlyPersistedHighlight() async throws -> XCUIElement {
@@ -86,7 +86,7 @@ extension ReadrAnnotationLifecycleInterfaceTests {
 
     func annCloseNotes() {
         let panel = annUnique("highlightsSheet")
-        annButton("sheetCloseButton").tap()
+        readrCloseHighlights(in: app)
         XCTAssertTrue(panel.waitForDisappearance(timeout: 8))
     }
 

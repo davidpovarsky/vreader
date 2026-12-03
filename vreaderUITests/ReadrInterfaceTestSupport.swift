@@ -55,6 +55,13 @@ extension XCTestCase {
         _ identifier: String, in app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
+        if identifier == "sheetCloseButton",
+           app.descendants(matching: .any)["highlightsSheet"].firstMatch.exists,
+           !app.buttons[identifier].firstMatch.isHittable {
+            let notes = app.buttons["readerNotesButton"].firstMatch
+            readrCloseHighlights(in: app, file: file, line: line)
+            return notes
+        }
         let element = app.buttons[identifier].firstMatch
         XCTAssertTrue(element.waitForHittable(timeout: 8),
                       "Action must remain reachable: \(identifier)", file: file, line: line)
@@ -215,4 +222,32 @@ extension XCTestCase {
         XCTAssertGreaterThanOrEqual(frame.height, 44,
                                     "Action must retain a 44pt touch target", file: file, line: line)
     }
+}
+
+
+@MainActor
+func readrChooseHighlightFilter(_ identifier: String, in app: XCUIApplication,
+                                file: StaticString = #filePath, line: UInt = #line) {
+    let menu = app.buttons["readrHighlightsFilterMenu"]
+    if menu.waitForExistence(timeout: 3), menu.isHittable {
+        menu.tap()
+    }
+    let action = app.buttons[identifier]
+    XCTAssertTrue(action.waitForHittable(timeout: 5), identifier, file: file, line: line)
+    action.tap()
+}
+
+@MainActor
+func readrCloseHighlights(in app: XCUIApplication,
+                           file: StaticString = #filePath, line: UInt = #line) {
+    let close = app.buttons["sheetCloseButton"]
+    if close.exists && close.isHittable {
+        close.tap()
+    } else {
+        let notes = app.buttons["readerNotesButton"]
+        XCTAssertTrue(notes.waitForHittable(timeout: 5), file: file, line: line)
+        notes.tap()
+    }
+    XCTAssertTrue(app.descendants(matching: .any)["highlightsSheet"].firstMatch.waitForDisappearance(timeout: 8),
+                  "The reader inspector must close", file: file, line: line)
 }

@@ -5,19 +5,15 @@ import SwiftUI
 
 extension ReaderContainerView {
     var readrInspectorPresentation: some ViewModifier {
-        ReadrInspectorPresentation(isPresented: readrInspectorIsPresented) {
-            readrInspectorContent
-        }
-    }
-
-    var readrInspectorIsPresented: Binding<Bool> {
-        Binding {
-            showAIPanel || readrHighlightsRoute != nil
-        } set: { shown in
-            if !shown {
+        ReadrInspectorPresentation(
+            isPresented: $readrInspectorVisible,
+            routeIsPresented: showAIPanel || readrHighlightsRoute != nil,
+            onDismiss: {
                 showAIPanel = false
                 if readrHighlightsRoute != nil { annotationsRoute = nil }
             }
+        ) {
+            readrInspectorContent
         }
     }
 
@@ -152,18 +148,22 @@ extension ReaderContainerView {
 @MainActor
 private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
+    let routeIsPresented: Bool
+    let onDismiss: () -> Void
     @ViewBuilder var panel: () -> Panel
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var ownership = ReadrInspectorPresentationOwnership()
 
     func body(content: Content) -> some View {
-        let presentation = ownership.update(
-            isRegular: sizeClass == .regular, isPresented: isPresented)
-        content.inspector(isPresented: ownership.binding(
-            forRegular: presentation.isRegular, presentation: presentation,
-            isPresented: $isPresented)) {
-            panel()
-        }
+        content
+            .inspector(isPresented: $isPresented) {
+                panel()
+            }
+            .onChange(of: routeIsPresented, initial: true) { _, visible in
+                guard isPresented != visible else { return }
+                isPresented = visible
+            }
+            .onChange(of: isPresented) { _, visible in
+                if !visible && routeIsPresented { onDismiss() }
+            }
     }
 }
 

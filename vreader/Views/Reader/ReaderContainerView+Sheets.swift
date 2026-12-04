@@ -240,6 +240,7 @@ extension ReaderContainerView {
             isWide: readerChromeIsWide && chromeSizeClassIsRegular,
             isPDF: DocumentFingerprint(canonicalKey: book.fingerprintKey)?.format == .pdf,
             pdfShowsOriginalPages: !readrPDFReadingViewActive,
+            showsPDFThumbnails: $readerChromeShowsPDFThumbnails,
             canListen: readrShowsNarrationControl,
             isListening: ttsService.state != .idle || narrationStart.isPreparing,
             // Feature #56 WI-10: thread the bilingual VM's `isEnabled` +

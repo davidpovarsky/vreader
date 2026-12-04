@@ -174,6 +174,8 @@ struct ReaderContainerView: View {
     @Environment(\.horizontalSizeClass) private var chromeSizeClass
     /// Actual detail width, not device width: a visible sidebar reduces the toolbar proposal.
     @State var readerChromeIsWide = false
+    @AppStorage(ReadrPDFPreferences.thumbnailsKey) var readerChromeShowsPDFThumbnails = false
+    @State var readrInspectorVisible = false
     var chromeSizeClassIsRegular: Bool { chromeSizeClass == .regular }
     private var isNativeBottomBarVisible: Bool {
         isChromeVisible && !(chromeSizeClassIsRegular && readerChromeIsWide)
@@ -317,6 +319,12 @@ struct ReaderContainerView: View {
                 .allowsHitTesting(true)
             }
         }
+        // Reader-specific appearance belongs to the document subtree.
+        // Do not feed changing traits into the native navigation/toolbar
+        // preference bridge or its inspector presentation host.
+        .tint(ReadrPalette(theme: settingsStore.theme).ink)
+        .environment(\.colorScheme, settingsStore.theme.preferredColorScheme)
+        .environment(\.readrNativeBottomBarVisible, isNativeBottomBarVisible)
         .modifier(narrationPresentation)
         .modifier(pdfPanelSourceObserver)
         .onReceive(NotificationCenter.default.publisher(for: .readerContentTapped)) { _ in
@@ -381,21 +389,13 @@ struct ReaderContainerView: View {
         .onGeometryChange(for: Bool.self) { geometry in
             geometry.size.width >= 700
         } action: { readerChromeIsWide = $0 }
+        .navigationTitle(book.title)
         .toolbar { readerChromeOverlay }
         .toolbar(isChromeVisible ? .visible : .hidden, for: .navigationBar)
-        .toolbar(isNativeBottomBarVisible ? .visible : .hidden, for: .bottomBar)
-        .environment(\.readrNativeBottomBarVisible, isNativeBottomBarVisible)
+        .toolbar(isChromeVisible ? .visible : .hidden, for: .bottomBar)
         .navigationBarBackButtonHidden(true)
         .navigationBarTitleDisplayMode(.inline)
-        .tint(ReadrPalette(theme: settingsStore.theme).ink)
         .statusBarHidden(!isChromeVisible)
-        // Feature #60 WI-10: tint the status bar to match the reader
-        // theme. `preferredColorScheme` resolves to `.dark` for the
-        // dark-family themes (Dark / OLED / Photo) so the status-bar
-        // text stays light-on-dark, and `.light` for Paper / Sepia so
-        // it stays dark-on-light. WI-11 migrated `theme` to
-        // `ReaderThemeV2`, so the token is read directly.
-        .environment(\.colorScheme, settingsStore.theme.preferredColorScheme)
         .modifier(readrInspectorPresentation)
         .onChange(of: annotationsRoute) { _, route in
             // One native inspector column, exactly as in Readr. A request

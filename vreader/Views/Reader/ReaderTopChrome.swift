@@ -19,7 +19,7 @@ struct ReaderTopChrome: ToolbarContent {
     let isWide: Bool
     var isPDF: Bool = false
     var pdfShowsOriginalPages = true
-    @AppStorage(ReadrPDFPreferences.thumbnailsKey) private var showsPDFThumbnails = false
+    @Binding var showsPDFThumbnails: Bool
     let canListen: Bool
     let isListening: Bool
     let bilingualActive: Bool
@@ -61,8 +61,20 @@ struct ReaderTopChrome: ToolbarContent {
                 bookmarkButton
             }
         }
-        ToolbarItem(placement: .principal) {
-            titleAndStatus
+        // The document title is the native navigationTitle (Readr source).
+        // VReader's additional status actions remain native toolbar items.
+        if bilingualActive, let language = bilingualLanguage, !language.isEmpty {
+            ToolbarItem(placement: .primaryAction) {
+                bilingualStatus(language)
+            }
+        }
+        if let onCatalogSave {
+            ToolbarItem(placement: .primaryAction) {
+                Button(action: onCatalogSave) {
+                    Label("Save to Library", systemImage: "square.and.arrow.down")
+                }
+                .accessibilityIdentifier("catalogSaveToLibrary")
+            }
         }
         if isWide {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -120,37 +132,13 @@ struct ReaderTopChrome: ToolbarContent {
         isWide ? .primaryAction : .bottomBar
     }
 
-    private var titleAndStatus: some View {
-        HStack(spacing: 4) {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(palette.ink)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .layoutPriority(-1)
-                .accessibilityIdentifier(ReaderTopChromeSlot.title.accessibilityIdentifier)
-            if Self.shouldShowBilingualPill(
-                bilingualActive: bilingualActive, bilingualLanguage: bilingualLanguage
-            ), let language = bilingualLanguage {
-                if let onBilingualPillTap {
-                    Button(action: onBilingualPillTap) { bilingualBadge(language) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("readerBilingualPillButton")
-                } else {
-                    bilingualBadge(language)
-                }
-            }
-            if let onCatalogSave {
-                Button(action: onCatalogSave) {
-                    Image(systemName: "square.and.arrow.down")
-                        .foregroundStyle(palette.ink)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Save to Library")
-                .accessibilityIdentifier("catalogSaveToLibrary")
-            }
+    @ViewBuilder
+    private func bilingualStatus(_ language: String) -> some View {
+        if let onBilingualPillTap {
+            Button(action: onBilingualPillTap) { bilingualBadge(language) }
+                .accessibilityIdentifier("readerBilingualPillButton")
+        } else {
+            bilingualBadge(language)
         }
     }
 

@@ -28,3 +28,13 @@ or a reader-owned sheet with hidden chrome. Both use the same SearchView
 and coordinator. The existing strict same-process/content assertions
 remain and a new assertion checks that hidden chrome stays hidden.
 The new correction is unverified until native testing completes.
+
+
+The independent 1afb217 native-groups test reached all native toolbar,
+button reachability, sidebar continuity, width, row and separation
+assertions. Its next assertion failed because the progress footer was
+84pt rather than at most 72pt. The footer was adding the window bottom
+inset even in the wide native navigation container. Preserve the
+44pt interactive scrubber/readout, use the existing 8pt margin within
+the native safe area, and retain the standalone-host fallback. The
+new runtime gate must prove the geometry; do not weaken the test.

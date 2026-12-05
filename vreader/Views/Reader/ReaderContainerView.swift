@@ -181,9 +181,6 @@ struct ReaderContainerView: View {
     @AppStorage(ReadrPDFPreferences.thumbnailsKey) var readerChromeShowsPDFThumbnails = false
     @State var readrInspectorVisible = false
     var chromeSizeClassIsRegular: Bool { chromeSizeClass == .regular }
-    private var isNativeBottomBarVisible: Bool {
-        isChromeVisible && !(chromeSizeClassIsRegular && readerChromeIsWide)
-    }
     /// Computed TOC entries for the current book (format-specific).
     @State var tocEntries: [TOCEntry] = []
     /// Bug #313 r2: EPUB spine href order (empty for other formats) — feeds
@@ -328,7 +325,7 @@ struct ReaderContainerView: View {
         // preference bridge or its inspector presentation host.
         .tint(ReadrPalette(theme: settingsStore.theme).ink)
         .environment(\.colorScheme, settingsStore.theme.preferredColorScheme)
-        .environment(\.readrNativeBottomBarVisible, isNativeBottomBarVisible)
+        .environment(\.readrNativeChromeOwnsSafeArea, true)
         .modifier(narrationPresentation)
         .modifier(pdfPanelSourceObserver)
         .onReceive(NotificationCenter.default.publisher(for: .readerContentTapped)) { _ in

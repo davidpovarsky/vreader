@@ -46,7 +46,7 @@ extension ReaderContainerView {
         guard openSearchAfterAnnotationsDismiss else { return }
         openSearchAfterAnnotationsDismiss = false
         guard readerPresentationIsMounted, annotationsRoute == nil else { return }
-        showSearch = true
+        presentReadrSearch()
     }
 
     var readrInspectorContent: some View {

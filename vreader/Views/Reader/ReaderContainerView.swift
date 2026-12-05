@@ -99,6 +99,10 @@ struct ReaderContainerView: View {
     /// More-menu router in `+Sheets.swift` can write it.
     @State var annotationsRoute: AnnotationsSheetRoute?
     @State var showSearch = false
+    // A search requested with chrome hidden must not present a popover
+    // from the removed system toolbar item. Freeze the owner at request
+    // time; both routes reuse the same SearchView and coordinator.
+    @State var readrSearchUsesReaderSheet = false
     /// Feature #60 WI-6c: whether the reader More-menu popover is
     /// presented. The `⋯` button in `ReaderTopChrome` toggles it; the
     /// popover floats in the chrome overlay anchored to that button.
@@ -397,6 +401,12 @@ struct ReaderContainerView: View {
         .navigationBarTitleDisplayMode(.inline)
         .statusBarHidden(!isChromeVisible)
         .modifier(readrInspectorPresentation)
+        .sheet(isPresented: readrReaderSearchBinding) {
+            searchSheet
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(ReadrPalette(theme: settingsStore.theme).elevated)
+        }
         .onChange(of: annotationsRoute) { _, route in
             // One native inspector column, exactly as in Readr. A request
             // for Notes changes presentation, never the underlying AI VM.
@@ -995,6 +1005,15 @@ struct ReaderContainerView: View {
     /// a chrome-hide that bypasses the content-tap path (e.g. the
     /// "Hide toolbar" accessibility action) would leave `showMorePopover`
     /// set and resurrect the popover when the chrome reappears.
+    /// Present through the original toolbar anchor whenever it exists.
+    /// The reader-owned sheet is only the fallback for an explicit
+    /// search command while the system toolbar is hidden.
+    func presentReadrSearch() {
+        guard !showSearch else { return }
+        readrSearchUsesReaderSheet = !isChromeVisible
+        showSearch = true
+    }
+
     private func toggleChrome() {
         withAnimation(.easeInOut(duration: 0.2)) {
             isChromeVisible.toggle()

@@ -121,6 +121,27 @@ extension ReaderContainerView {
 
     // MARK: - Sheets & Placeholders
 
+    /// Mutually exclusive bindings for the two native presentation
+    /// owners. A dismissal from the inactive owner cannot close the
+    /// active search. SearchView still dismisses through showSearch.
+    var readrToolbarSearchBinding: Binding<Bool> {
+        Binding(
+            get: { showSearch && !readrSearchUsesReaderSheet },
+            set: { value in
+                if !readrSearchUsesReaderSheet { showSearch = value }
+            }
+        )
+    }
+
+    var readrReaderSearchBinding: Binding<Bool> {
+        Binding(
+            get: { showSearch && readrSearchUsesReaderSheet },
+            set: { value in
+                if readrSearchUsesReaderSheet { showSearch = value }
+            }
+        )
+    }
+
     /// Search sheet — uses SearchView when search pipeline is ready.
     @ViewBuilder
     var searchSheet: some View {
@@ -235,7 +256,7 @@ extension ReaderContainerView {
             moreActive: $showMorePopover,
             morePresentationGeneration: $readrMorePresentationGeneration,
             appearanceActive: $showSettings,
-            searchActive: $showSearch,
+            searchActive: readrToolbarSearchBinding,
             contentsRoute: readrContentsSheetRoute,
             isWide: readerChromeIsWide && chromeSizeClassIsRegular,
             isPDF: DocumentFingerprint(canonicalKey: book.fingerprintKey)?.format == .pdf,
@@ -277,7 +298,7 @@ extension ReaderContainerView {
                 openSearchAfterAnnotationsDismiss = false
                 dismiss()
             },
-            onSearch: { showSearch = true },
+            onSearch: { presentReadrSearch() },
             onBookmark: {
                 NotificationCenter.default.post(name: .readerBookmarkRequested, object: nil)
             },

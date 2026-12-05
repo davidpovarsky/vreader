@@ -66,7 +66,7 @@ extension ReaderContainerView {
         // Open the sheet eagerly so the on-show side-effects
         // (`.onChange(of: showSearch)` → `ensureSearchReady()`) start
         // before the task awaits its first suspension point.
-        showSearch = true
+        presentReadrSearch()
 
         // Snapshot dependencies into local values so the Task doesn't have
         // to capture `self` directly — the @State coordinator is a value

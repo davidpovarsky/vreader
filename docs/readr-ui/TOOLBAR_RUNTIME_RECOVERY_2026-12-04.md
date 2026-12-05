@@ -10,3 +10,21 @@ No reader engine, persisted record, provider, or library navigation contract cha
 
 This is a candidate correction, not runtime acceptance. Verify a real TXT/PDF
 open before the focused toolbar, inspector, Appearance, Contents, search and RTL gates.
+
+
+## Follow-up 2026-12-05
+
+The 1afb2178 build completed (exit 0). Its live TXT test opened the
+reader, captured two content witnesses, opened Contents, transferred to
+Search, found real results, cleared/dismissed and reopened Search. It
+failed at the same-process foreground assertion when the debug URL
+requested Search with the system toolbar hidden. The runner then timed
+out; no official test pass is claimed. The screenshot after teardown
+shows the simulator home screen, not proof of the exact failure cause.
+
+The next correction gives explicit search requests one frozen native
+presentation owner: the original toolbar popover with visible chrome,
+or a reader-owned sheet with hidden chrome. Both use the same SearchView
+and coordinator. The existing strict same-process/content assertions
+remain and a new assertion checks that hidden chrome stays hidden.
+The new correction is unverified until native testing completes.

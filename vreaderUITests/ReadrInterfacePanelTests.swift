@@ -83,6 +83,8 @@ final class ReadrInterfacePanelTests: XCTestCase {
             app: app, label: "txt-hidden-chrome-search"
         )
         _ = await assertSearchHandoff(from: contents)
+        XCTAssertFalse(app.buttons["readerBackButton"].exists,
+                       "A search requested with hidden chrome must not remount the toolbar")
         XCTAssertTrue(results.firstMatch.waitForHittable(timeout: 25),
                       "Hidden-chrome search must query the same real TXT document")
         XCTAssertEqual(field.value as? String, "Paragraph")

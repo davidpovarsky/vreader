@@ -91,3 +91,28 @@ the original native Toggle. Recognize its explicit action label or
 value, reject conflicting states, and still require the real strip
 to mount/dismantle and the original page/zoom to survive. This is a
 test adaptation, not proof of a successful toggle or RTL lifecycle.
+
+## 2026-12-06 — integrated 95b5491 acceptance
+
+Actual build exit 0, three of six focused UI gates passed (TXT
+Contents→Search, native groups/footer, PDF Inspector). PDF Contents
+now keeps its controls in the visible popover and creates the real
+page-17 bookmark; the context menu did not expose Rename and the
+failure AX no longer contained the Contents panel. Use a direct native
+pencil action for VReader's additional rename capability, retaining
+the Readr-style jump and remove buttons.
+
+The Hebrew gate successfully opens the actual thumbnail strip and
+verifies RTL toolbar ordering, but PDFKit's scale stayed at
+1.435483870967742 with autoScales=true after a real pinch. Restrict the
+page-capsule overlay to the bottom, observe actual native pinch
+gestures, and permit manual zoom through the existing public PDFView
+scale API only if the native recognizer fails to apply it. No second
+PDF renderer or fake state.
+
+The longer PDF reading gate now reaches note persistence, page turns,
+search, Original/Reading transitions and process reopen on page 17.
+The final Original transition reported page 18. Keep the source page
+through native toolbar/thumbnail layout changes via one document-scoped
+return request and publish the actual PDFKit page after settlement.
+The new candidate is not accepted until real focused tests pass.

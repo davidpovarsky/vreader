@@ -53,6 +53,7 @@ struct PDFReaderContainerView: View {
     @State var isChromeVisible = true
     @State var pdfViewConnection = ReadrPDFViewConnection()
     @State var pdfReadingSession = ReadrPDFReadingSession()
+    @State var nativeModeReturnRequest: ReadrPDFModeReturnRequest?
     @State var pdfNativeNavigation = ReadrPDFNativeNavigation()
     @State var pdfAnnotationMirror = ReadrPDFAnnotationMirror()
     @State var didRestorePDFPosition = false
@@ -247,6 +248,7 @@ struct PDFReaderContainerView: View {
         .onReceive(NotificationCenter.default.publisher(for: .readerNextPage)) { _ in
             guard viewModel.isDocumentLoaded else { return }
             if usesPDFReadingView { turnPDFReadingPage(forward: true); return }
+            nativeModeReturnRequest = nil
             pageNavigator.nextPage()
             let page = pageNavigator.currentPage
             restoredPage = page
@@ -255,6 +257,7 @@ struct PDFReaderContainerView: View {
         .onReceive(NotificationCenter.default.publisher(for: .readerPreviousPage)) { _ in
             guard viewModel.isDocumentLoaded else { return }
             if usesPDFReadingView { turnPDFReadingPage(forward: false); return }
+            nativeModeReturnRequest = nil
             pageNavigator.previousPage()
             let page = pageNavigator.currentPage
             restoredPage = page

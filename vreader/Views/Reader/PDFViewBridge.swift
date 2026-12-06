@@ -21,6 +21,13 @@
 import SwiftUI
 import PDFKit
 
+/// A document-scoped original-pages presentation transition.
+struct ReadrPDFModeReturnRequest: Equatable {
+    let id = UUID()
+    let documentIdentity: UUID
+    let pageIndex: Int
+}
+
 /// SwiftUI wrapper for PDFKit's PDFView.
 struct PDFViewBridge: UIViewRepresentable {
     let url: URL
@@ -66,6 +73,8 @@ struct PDFViewBridge: UIViewRepresentable {
     /// Reading view retains the native document for range mapping and zoom,
     /// but VoiceOver must only discover the active reader surface.
     var hidesNativeAccessibility = false
+    var modeReturnRequest: ReadrPDFModeReturnRequest? = nil
+    var onModeReturnSettled: ((UUID, Int) -> Void)? = nil
 
     func makeUIView(context: Context) -> PDFView {
         let pdfView = PDFView()
@@ -111,6 +120,15 @@ struct PDFViewBridge: UIViewRepresentable {
         tapGesture.delegate = context.coordinator
         pdfView.addGestureRecognizer(tapGesture)
 
+        let pinchObserver = UIPinchGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.observeNativePinch(_:)))
+        pinchObserver.delegate = context.coordinator
+        pinchObserver.cancelsTouchesInView = false
+        pinchObserver.delaysTouchesBegan = false
+        pinchObserver.delaysTouchesEnded = false
+        pdfView.addGestureRecognizer(pinchObserver)
+
         // Observe page changes
         NotificationCenter.default.addObserver(
             context.coordinator,
@@ -133,6 +151,11 @@ struct PDFViewBridge: UIViewRepresentable {
     }
 
     func updateUIView(_ pdfView: PDFView, context: Context) {
+        defer {
+            context.coordinator.synchronizeModeReturn(
+                hidesNativeAccessibility ? nil : modeReturnRequest,
+                completion: onModeReturnSettled)
+        }
         // The UIViewRepresentable remains mounted to preserve PDFDocument
         // identity. Hide the native UIKit accessibility subtree as well as
         // the SwiftUI wrapper, which alone may leave PDFKit children exposed.
@@ -305,6 +328,7 @@ struct PDFViewBridge: UIViewRepresentable {
 
     static func dismantleUIView(_ pdfView: PDFView, coordinator: Coordinator) {
         coordinator.isDismantled = true
+        coordinator.synchronizeModeReturn(nil, completion: nil)
         coordinator.selectionObserver.invalidate(notify: false)
         if let paint = coordinator.searchPaint { ReadrPDFSearchPaint.clear(paint, from: pdfView) }
         coordinator.searchPaint = nil
@@ -419,6 +443,13 @@ struct PDFViewBridge: UIViewRepresentable {
         weak var viewConnection: ReadrPDFViewConnection?
         var isDismantled = false
         var reportsPageChanges = true
+        private var activeModeReturn: ReadrPDFModeReturnRequest?
+        private var modeReturnTask: Task<Void, Never>?
+        private var modeReturnCompletion: ((UUID, Int) -> Void)?
+        private var pinchStartScale: CGFloat?
+        private weak var pinchStartPage: PDFPage?
+        private var pinchNativeResponded = false
+        private var pinchFallbackUsed = false
     /// Reading view retains the native document for range mapping and zoom,
     /// but VoiceOver must only discover the active reader surface.
     var hidesNativeAccessibility = false
@@ -511,8 +542,131 @@ struct PDFViewBridge: UIViewRepresentable {
             aiDocumentFacade = nil
         }
 
+        /// Apply the return only after the original surface is visible and
+        /// its new native toolbar geometry has had a layout pass. A PDFView
+        /// reports the page crossing its vertical midpoint in continuous mode;
+        /// a pre-layout callback may therefore report the adjacent page.
+        func synchronizeModeReturn(
+            _ request: ReadrPDFModeReturnRequest?,
+            completion: ((UUID, Int) -> Void)?
+        ) {
+            modeReturnCompletion = completion
+            guard activeModeReturn != request else { return }
+            modeReturnTask?.cancel()
+            modeReturnTask = nil
+            activeModeReturn = request
+            guard let request else { return }
+            modeReturnTask = Task { @MainActor [weak self] in
+                // Bounded settle window, tied to this exact document/request;
+                // never continuously force a reading position.
+                for delay in [0, 60, 120] {
+                    if delay > 0 {
+                        do { try await Task.sleep(for: .milliseconds(delay)) }
+                        catch { return }
+                    } else { await Task.yield() }
+                    guard !Task.isCancelled, let self,
+                          !self.isDismantled, self.activeModeReturn == request,
+                          self.viewConnection?.documentIdentity == request.documentIdentity,
+                          let view = self.pdfView, let document = view.document,
+                          let page = document.page(at: request.pageIndex) else { return }
+                    view.layoutIfNeeded()
+                    if Self.hasUserScroll(in: view) { break }
+                    if view.currentPage !== page {
+                        // Top of the actual source page, not a stale glyph
+                        // destination at the bottom of the previous viewport.
+                        let box = page.bounds(for: view.displayBox)
+                        let target = PDFDestination(page: page,
+                            at: CGPoint(x: box.minX, y: box.maxY))
+                        target.zoom = view.scaleFactor
+                        view.go(to: target)
+                        view.layoutIfNeeded()
+                        if view.currentPage !== page {
+                            view.go(to: page)
+                            view.layoutIfNeeded()
+                        }
+                    }
+                }
+                guard !Task.isCancelled, let self else { return }
+                self.completeModeReturn(request)
+            }
+        }
+
+        private static func hasUserScroll(in view: UIView) -> Bool {
+            if let scroll = view as? UIScrollView, scroll.isTracking || scroll.isDragging { return true }
+            return view.subviews.contains { hasUserScroll(in: $0) }
+        }
+
+        private func completeModeReturn(_ request: ReadrPDFModeReturnRequest) {
+            guard !isDismantled, activeModeReturn == request,
+                  viewConnection?.documentIdentity == request.documentIdentity,
+                  let view = pdfView, let document = view.document,
+                  let page = view.currentPage else { return }
+            let index = document.index(for: page)
+            guard index != NSNotFound else { return }
+            // Publish the actual native page, never a synthetic indicator.
+            modeReturnCompletion?(request.id, index)
+            activeModeReturn = nil
+            modeReturnTask = nil
+        }
+
+        @objc func observeNativePinch(_ gesture: UIPinchGestureRecognizer) {
+            guard !isDismantled, let view = pdfView,
+                  !view.accessibilityElementsHidden, let document = view.document,
+                  !document.isLocked else { return }
+            switch gesture.state {
+            case .began:
+                if let request = activeModeReturn {
+                    modeReturnTask?.cancel()
+                    completeModeReturn(request)
+                }
+                let start = view.scaleFactor
+                guard start.isFinite, start > 0 else { return }
+                pinchStartScale = start
+                pinchStartPage = view.currentPage
+                pinchNativeResponded = false
+                pinchFallbackUsed = false
+                // PDFKit's automatic fit is for layout, not an active manual
+                // zoom. The public min/max API disables autoScales; preserve
+                // the existing scale and leave the native gesture attached.
+                let fit = view.scaleFactorForSizeToFit
+                let baseline = fit.isFinite && fit > 0 ? fit : start
+                view.autoScales = false
+                view.minScaleFactor = min(start, baseline) * 0.5
+                view.maxScaleFactor = max(start, baseline) * 6
+                view.scaleFactor = start
+            case .changed, .ended:
+                guard let start = pinchStartScale,
+                      gesture.scale.isFinite, gesture.scale > 0 else { return }
+                if !pinchFallbackUsed && abs(view.scaleFactor - start) > 0.005 {
+                    pinchNativeResponded = true
+                }
+                // Normal PDFKit zoom is authoritative. If the system
+                // recognizer leaves scale unchanged (observed after a
+                // toolbar/thumbnail relayout), use the same PDFView's public
+                // scale API for this real gesture, without a second renderer.
+                if !pinchNativeResponded && (pinchFallbackUsed
+                        || abs(gesture.scale - 1) > 0.04) {
+                    pinchFallbackUsed = true
+                    view.scaleFactor = min(view.maxScaleFactor,
+                        max(view.minScaleFactor, start * gesture.scale))
+                }
+                if gesture.state == .ended {
+                    view.layoutIfNeeded()
+                    if let page = pinchStartPage, view.currentPage !== page {
+                        view.go(to: page)
+                    }
+                    pinchStartScale = nil
+                    pinchStartPage = nil
+                }
+            case .cancelled, .failed:
+                pinchStartScale = nil
+                pinchStartPage = nil
+            default: break
+            }
+        }
+
         @objc func pageDidChange(_ notification: Notification) {
-            guard !isDismantled, reportsPageChanges, let pdfView,
+            guard !isDismantled, reportsPageChanges, activeModeReturn == nil, let pdfView,
                   let currentPage = pdfView.currentPage,
                   let document = pdfView.document else {
                 return

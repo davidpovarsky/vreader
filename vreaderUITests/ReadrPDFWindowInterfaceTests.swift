@@ -24,6 +24,7 @@ extension ReadrPDFReadingInterfaceTests {
         let zoomed = try await pdfGapState("rtl-after-native-pinch")
         XCTAssertGreaterThan(zoomed.scaleFactor, beforePinch.scaleFactor * 1.15,
                              "A real pinch must change the public PDFView scaleFactor")
+        XCTAssertFalse(zoomed.autoScales, "An actual manual pinch must leave automatic fit")
         XCTAssertEqual(zoomed.pageIndex, 16)
         XCTAssertEqual(zoomed.viewIdentity, beforePinch.viewIdentity)
         XCTAssertEqual(zoomed.documentIdentity, beforePinch.documentIdentity)

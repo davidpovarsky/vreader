@@ -27,11 +27,10 @@ extension ReadrPDFReadingInterfaceTests {
         XCTAssertEqual(rows.count, 1, "The toolbar must create one persisted PDF bookmark")
         let bookmarkRowID = rows.element.identifier
         XCTAssertTrue(rows.element.label.contains("Page 17"))
-        rows.element.press(forDuration: 1)
-        let rename = app.buttons.matching(NSPredicate(format: "label == 'Rename'"))
-        XCTAssertTrue(rename.element.waitForHittable(timeout: 5))
-        XCTAssertEqual(rename.count, 1)
-        rename.element.tap()
+        let editID = "pdfRenameBookmark-" + String(bookmarkRowID.dropFirst("tocBookmarkRow-".count))
+        let rename = pdfButton(editID)
+        XCTAssertTrue(panel.frame.contains(rename.frame))
+        rename.tap()
         let alert = app.alerts["Rename bookmark"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         XCTAssertEqual(alert.textFields.count, 1)

@@ -18,6 +18,7 @@ extension PDFReaderContainerView {
         return didRestorePDFPosition && viewModel.isDocumentLoaded
             && capabilities.isAvailable && !capabilities.isLocked
             && (!prefersPDFReadingView || !capabilities.canReadText)
+            && !pdfReadingSession.isActive && nativeModeReturnRequest == nil
     }
 
     var readingModeContent: some View {
@@ -63,21 +64,37 @@ extension PDFReaderContainerView {
         let capabilities = pdfViewConnection.capabilities
         guard capabilities.isAvailable, !capabilities.isLocked else { return }
         if usesPDFReadingView {
+            nativeModeReturnRequest = nil
             restoredPage = nil
             _ = pdfReadingSession.activate(connection: pdfViewConnection,
                 fingerprint: viewModel.bookFingerprintKey, pageIndex: viewModel.currentPageIndex,
                 allowResume: allowResume)
         } else if pdfReadingSession.isActive {
+            let canonicalPage = pdfReadingSession.source?.pageIndex ?? viewModel.currentPageIndex
+            // Suppress transitional PDFKit page notifications before the
+            // reading session moves the underlying native viewport.
+            if let identity = pdfViewConnection.documentIdentity {
+                nativeModeReturnRequest = ReadrPDFModeReturnRequest(
+                    documentIdentity: identity, pageIndex: canonicalPage)
+            }
             pdfReadingSession.deactivate()
             restoredPage = nil
-            if let view = pdfViewConnection.pdfView, let page = view.currentPage, let document = view.document {
-                let index = document.index(for: page)
-                if index != NSNotFound { viewModel.pageDidChange(to: index) }
+            // Do not adopt a neighbouring page while the toolbar/window
+            // layout is still changing. The bridge reports the actual page.
+            if !pdfViewConnection.capabilities.canReadText {
+                nativeModeReturnRequest = nil
+                pdfReadingSession.invalidate()
             }
-            if !pdfViewConnection.capabilities.canReadText { pdfReadingSession.invalidate() }
         } else if !pdfViewConnection.capabilities.canReadText {
+            nativeModeReturnRequest = nil
             pdfReadingSession.invalidate()
         }
+    }
+
+    func finishNativeModeReturn(_ requestID: UUID, _ page: Int) {
+        guard nativeModeReturnRequest?.id == requestID, !usesPDFReadingView else { return }
+        nativeModeReturnRequest = nil
+        viewModel.pageDidChange(to: page)
     }
 
     func invalidatePDFReadingSelection() {
@@ -110,6 +127,7 @@ extension PDFReaderContainerView {
               locator.bookFingerprint.canonicalKey == viewModel.bookFingerprintKey,
               let page = locator.page, page >= 0, page < viewModel.totalPages,
               let view = pdfViewConnection.pdfView, let document = view.document else { return }
+        nativeModeReturnRequest = nil
         invalidatePDFReadingSelection()
         restoredPage = nil
         searchHighlightText = nil // The legacy first-quote bridge path is never used by this host.

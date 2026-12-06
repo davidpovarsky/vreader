@@ -43,7 +43,9 @@ extension PDFReaderContainerView {
                     viewConnection: pdfViewConnection,
                     onSelectionSettled: handlePDFSelectionSettled,
                     reportsPageChanges: reportsNativePDFPageChanges,
-                    hidesNativeAccessibility: usesPDFReadingView
+                    hidesNativeAccessibility: usesPDFReadingView,
+                    modeReturnRequest: nativeModeReturnRequest,
+                    onModeReturnSettled: finishNativeModeReturn
                 )
                 .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
                 .accessibilityIdentifier(usesPDFReadingView ? "" : "pdfReaderContent")
@@ -52,6 +54,13 @@ extension PDFReaderContainerView {
             .opacity(usesPDFReadingView ? 0 : 1)
             .allowsHitTesting(!usesPDFReadingView)
             .accessibilityHidden(usesPDFReadingView)
+            .overlay(alignment: .bottom) {
+                if viewModel.isDocumentLoaded && isChromeVisible && !usesPDFReadingView
+                    && (ttsService?.state ?? .idle) == .idle {
+                    bottomOverlay
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
 
             if usesPDFReadingView {
                 readingViewSurface
@@ -82,13 +91,6 @@ extension PDFReaderContainerView {
                 errorOverlay(message: errorMessage)
             }
 
-            // Feature #60 WI-6b: shared bottom chrome (scrubber +
-            // labels + toolbar). Hidden when TTS is active to avoid
-            // overlap (bug #97).
-            if viewModel.isDocumentLoaded && isChromeVisible && !usesPDFReadingView
-                && (ttsService?.state ?? .idle) == .idle {
-                bottomOverlay
-            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bilingualPanelInset }
         .overlay(alignment: .topLeading) {

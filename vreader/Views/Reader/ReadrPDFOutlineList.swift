@@ -72,7 +72,15 @@ struct ReadrPDFContentsBookmarkRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("tocBookmarkRow-\(bookmark.bookmarkId)")
-            .contextMenu { Button("Rename", action: onRename) }
+            .accessibilityAction(named: Text("Rename"), onRename)
+            Button(action: onRename) {
+                Image(systemName: "pencil").font(.system(size: 12))
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Rename bookmark")
+            .accessibilityIdentifier("pdfRenameBookmark-\(bookmark.bookmarkId)")
             Button(action: onRemove) {
                 Image(systemName: "xmark").font(.system(size: 11))
                     .foregroundStyle(ReadrPalette(theme: theme).muted)

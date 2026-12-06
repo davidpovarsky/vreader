@@ -105,6 +105,9 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
         readrCapture(app, "pdf-reading-page-and-mode-after-process-reopen")
         await choosePDFMode("Original pages")
         await assertOriginalPage(17, total: 40)
+        let actualOriginal = try await pdfGapState("pdf-reopened-original-native-page")
+        XCTAssertEqual(actualOriginal.pageIndex, 16,
+                       "The actual PDFKit page, not only its indicator, must survive")
     }
 
     func testPDFNotesInspectorCloseFitsWindowAndKeepsPage() async throws {

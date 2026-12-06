@@ -16,6 +16,8 @@ struct ReadrPDFNativeState: Codable, Equatable {
     let nativeCharacterCount: Int?
     let scaleFactor: Double
     let autoScales: Bool
+    let minScaleFactor: Double
+    let maxScaleFactor: Double
     let bounds: CGRect
     let frameInWindow: CGRect
     let links: [Link]
@@ -42,6 +44,7 @@ struct ReadrPDFNativeState: Codable, Equatable {
             nativeCharacterCount: document.allowsCopying || document.allowsContentAccessibility
                 ? page.numberOfCharacters : nil,
             scaleFactor: Double(view.scaleFactor), autoScales: view.autoScales,
+            minScaleFactor: Double(view.minScaleFactor), maxScaleFactor: Double(view.maxScaleFactor),
             bounds: view.bounds, frameInWindow: view.convert(view.bounds, to: view.window), links: links)
     }
 }

@@ -65,7 +65,6 @@ extension PDFReaderContainerView {
     @ViewBuilder
     var bottomOverlay: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 0)
             ReadrPDFPageIndicator(
                 theme: settingsStore?.theme ?? .paper,
                 currentPageIndex: viewModel.currentPageIndex,

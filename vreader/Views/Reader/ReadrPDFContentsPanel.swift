@@ -21,7 +21,14 @@ struct ReadrPDFContentsPanel: View {
     @State private var renameBookmark: BookmarkRecord?
     @State private var renameTitle = ""
     @State private var retryAction: BookmarkAction = .load
-    @State private var measuredHeight: CGFloat = 0
+    @State private var measuredRowsHeight: CGFloat = 0
+    @State private var measuredHeaderHeight: CGFloat = 0
+    @State private var didPositionInitialScroll = false
+    private var maxPanelHeight: CGFloat { typeSize.isAccessibilitySize ? 560 : 420 }
+    private var panelHeight: CGFloat {
+        guard measuredRowsHeight > 0, measuredHeaderHeight > 0 else { return maxPanelHeight }
+        return min(maxPanelHeight, max(76, measuredRowsHeight + measuredHeaderHeight))
+    }
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private enum BookmarkAction { case load, remove(UUID), rename(UUID, String) }
@@ -36,10 +43,12 @@ struct ReadrPDFContentsPanel: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                // Retain the existing Readr-style controls and the VReader
+                // filter, but never include them in an outline scrollTo.
+                // The earlier live AX witness put Bookmarks at y=572
+                // while the actual popover began at y=770.
                 VStack(alignment: .leading, spacing: 0) {
-                    // Preserve VReader's existing controls without a second
-                    // enclosing sheet or fixed-height presentation surface.
                     HStack {
                         Text("Contents")
                             .font(.system(size: 13, weight: .semibold))
@@ -49,6 +58,7 @@ struct ReadrPDFContentsPanel: View {
                             .font(.system(size: 14, weight: .medium))
                             .buttonStyle(.plain)
                             .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                             .accessibilityLabel("Close")
                             .accessibilityIdentifier("sheetCloseButton")
                     }
@@ -58,41 +68,46 @@ struct ReadrPDFContentsPanel: View {
                         TOCFilterField(theme: theme, query: $filterQuery,
                             visibleCount: projection.visible.count, totalCount: items.count, isReadrPanel: true)
                     }
-                    if let pinned = projection.pinnedCurrent {
-                        PinnedCurrentRow(theme: theme, title: pinned.title,
-                            page: pinned.pageIndex.map { $0 + 1 }, onTap: { navigate(pinned) })
-                    }
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        bookmarkSection
-                        contentsSection
-                    }
-                    .padding(.top, 6)
-                    .padding(.bottom, 10)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                    if abs(measuredHeight - $0) > 0.5 { measuredHeight = $0 }
+                    if abs(measuredHeaderHeight - $0) > 0.5 { measuredHeaderHeight = $0 }
                 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .task(id: "\(connection.generation):\(bookmarksDidLoad):\(filterQuery)") {
-                guard filterQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-                let target = initialTab == .bookmarks ? "pdfBookmarksSection" : (projection.current?.id ?? "pdfContentsSection")
-                // Source Readr shows bookmarks first; do not scroll the
-                // whole empty/short popover past its heading.
-                guard measuredHeight > (typeSize.isAccessibilitySize ? 560 : 420) else { return }
-                var elapsed = 0
-                for delay in TOCSheet.scrollRetryDelaysMilliseconds {
-                    if delay > elapsed { try? await Task.sleep(for: .milliseconds(delay - elapsed)) }
-                    elapsed = delay
-                    guard !Task.isCancelled else { return }
-                    proxy.scrollTo(target, anchor: .top)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if let pinned = projection.pinnedCurrent {
+                            PinnedCurrentRow(theme: theme, title: pinned.title,
+                                page: pinned.pageIndex.map { $0 + 1 }, onTap: { navigate(pinned) })
+                        }
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            bookmarkSection
+                            contentsSection
+                        }
+                        .padding(.top, 6)
+                        .padding(.bottom, 10)
+                    }
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
+                        if abs(measuredRowsHeight - $0) > 0.5 { measuredRowsHeight = $0 }
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .onChange(of: filterQuery) { _, _ in
+                    proxy.scrollTo("pdfContentsSection", anchor: .top)
+                }
+                .task(id: "\(connection.generation):\(bookmarksDidLoad)") {
+                    guard bookmarksDidLoad, !didPositionInitialScroll else { return }
+                    didPositionInitialScroll = true
+                    // Readr's default order starts at Bookmarks. Do not
+                    // jump to the current outline row on every update.
+                    if initialTab == .bookmarks {
+                        proxy.scrollTo("pdfBookmarksSection", anchor: .top)
+                    }
                 }
             }
         }
-        // Direct port of ContentsPopoverFrame (Readr acfa21a0): measure
-        // actual rows and cap scroll height, rather than a large empty box.
-        .frame(height: UIDevice.current.userInterfaceIdiom == .pad
-               ? min(typeSize.isAccessibilitySize ? 560 : 420, max(76, measuredHeight)) : nil)
+        // Source ContentsPopoverFrame: measured rows, capped height; the
+        // fixed controls are included in that same total measurement.
+        .frame(height: UIDevice.current.userInterfaceIdiom == .pad ? panelHeight : nil)
         .background(ReadrPalette(theme: theme).elevated)
         .presentationBackground(ReadrPalette(theme: theme).elevated)
         .task { await perform(.load) }
@@ -115,7 +130,7 @@ struct ReadrPDFContentsPanel: View {
                 proxy.scrollTo("pdfBookmarksSection", anchor: .top)
             }
             anchor("Contents", count: items.count, id: "tocSheetContentsTab") {
-                proxy.scrollTo(projection.current?.id ?? "pdfContentsSection", anchor: .top)
+                proxy.scrollTo("pdfContentsSection", anchor: .top)
             }
         }
         .padding(.horizontal, 12)

@@ -14,7 +14,14 @@ extension ReadrPDFReadingInterfaceTests {
         pdfButton("readerBookmarkButton").tap()
 
         var panel = pdfGapOpenContents()
-        pdfButton("tocSheetBookmarksTab").tap()
+        let bookmarksTab = pdfButton("tocSheetBookmarksTab")
+        XCTAssertTrue(panel.frame.contains(bookmarksTab.frame),
+                      "Bookmarks must remain inside the visible native popover")
+        pdfButton("tocSheetContentsTab").tap()
+        XCTAssertTrue(bookmarksTab.waitForHittable(timeout: 5),
+                      "Section scrolling must not hide the controls")
+        XCTAssertTrue(panel.frame.contains(bookmarksTab.frame))
+        bookmarksTab.tap()
         var rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tocBookmarkRow-'"))
         XCTAssertTrue(rows.element.waitForHittable(timeout: 10))
         XCTAssertEqual(rows.count, 1, "The toolbar must create one persisted PDF bookmark")

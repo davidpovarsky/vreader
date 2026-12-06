@@ -71,3 +71,13 @@ Use the already-tested native dismissal helper instead, and additionally
 assert the original reading page after dismissal. Keep all remaining
 navigation, source content and process-reopen assertions. This change
 is test-only; it has not yet passed the longer lifecycle gate.
+
+
+The independent PDF Contents gate on 6188f9e reached a real bookmark
+creation at page 17. Failure AX explicitly placed Bookmarks at y=572
+and the containing popover at y=770. The control existed but was scrolled
+outside its viewport. Preserve the native popover and existing rows,
+separate the fixed heading/anchors/filter from the scrollable rows,
+measure their combined height, and avoid automatic repeated jumps that
+override a user-selected section. The UI test now verifies the header
+stays inside the popover before and after scrolling. Pending native gate.

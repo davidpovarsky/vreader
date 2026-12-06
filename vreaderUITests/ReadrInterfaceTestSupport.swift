@@ -251,3 +251,24 @@ func readrCloseHighlights(in app: XCUIApplication,
     XCTAssertTrue(app.descendants(matching: .any)["highlightsSheet"].firstMatch.waitForDisappearance(timeout: 8),
                   "The reader inspector must close", file: file, line: line)
 }
+
+// Native toolbar Toggle may expose its action label without a custom
+// accessibilityValue (confirmed on iPadOS 27.2). Require a recognizable
+// state, then independently verify the mounted strip after each action.
+@MainActor
+func readrThumbnailControlState(_ button: XCUIElement) -> Bool? {
+    let labelState: Bool?
+    switch button.label {
+    case "Hide page thumbnails": labelState = true
+    case "Show page thumbnails": labelState = false
+    default: labelState = nil
+    }
+    let valueState: Bool?
+    switch button.value as? String {
+    case "Shown", "1": valueState = true
+    case "Hidden", "0": valueState = false
+    default: valueState = nil
+    }
+    if let labelState, let valueState, labelState != valueState { return nil }
+    return labelState ?? valueState
+}

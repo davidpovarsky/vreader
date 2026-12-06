@@ -81,3 +81,13 @@ separate the fixed heading/anchors/filter from the scrollable rows,
 measure their combined height, and avoid automatic repeated jumps that
 override a user-selected section. The UI test now verifies the header
 stays inside the popover before and after scrolling. Pending native gate.
+
+
+The Hebrew PDF gate reached page 17 by actual search, but its old
+assertion expected a custom Shown/Hidden accessibilityValue from a
+native toolbar Toggle. The captured RTL AX hierarchy instead exposes
+the action label "Show page thumbnails" and no custom value. Retain
+the original native Toggle. Recognize its explicit action label or
+value, reject conflicting states, and still require the real strip
+to mount/dismantle and the original page/zoom to survive. This is a
+test adaptation, not proof of a successful toggle or RTL lifecycle.

@@ -92,7 +92,7 @@ final class ReadrPDFInterfaceTests: XCTestCase {
         app = launchPDFApp()
         XCTAssertEqual(try openOnlyPDF(), bookID)
         await assertPageLabel(selectedLabel)
-        XCTAssertEqual(uniqueButton("readerPDFThumbnailsButton").value as? String, "Shown")
+        XCTAssertEqual(readrThumbnailControlState(uniqueButton("readerPDFThumbnailsButton")), true)
         XCTAssertEqual(unique("pdfThumbnailStrip").frame.height, 116, accuracy: 1)
         _ = unique("readrReaderProgressFooter")
         _ = unique("readingProgressScrubber")
@@ -172,11 +172,11 @@ final class ReadrPDFInterfaceTests: XCTestCase {
 
     private func setThumbnails(visible: Bool) async {
         let button = uniqueButton("readerPDFThumbnailsButton")
-        let expected = visible ? "Shown" : "Hidden"
-        XCTAssertTrue(["Shown", "Hidden"].contains(button.value as? String ?? ""))
-        if button.value as? String != expected { button.tap() }
+        XCTAssertNotNil(readrThumbnailControlState(button),
+                        "The actual toolbar toggle must expose its state or action")
+        if readrThumbnailControlState(button) != visible { button.tap() }
         let changed = await readrWaitUntil {
-            button.value as? String == expected
+            readrThumbnailControlState(button) == visible
                 && self.app.descendants(matching: .any)
                     .matching(identifier: "pdfThumbnailStrip").count == (visible ? 1 : 0)
         }

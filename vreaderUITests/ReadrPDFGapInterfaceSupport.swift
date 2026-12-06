@@ -70,11 +70,11 @@ extension ReadrPDFReadingInterfaceTests {
     func pdfGapSetThumbnails(_ visible: Bool) async {
         readrRevealChrome(in: app)
         let button = pdfButton("readerPDFThumbnailsButton")
-        let expected = visible ? "Shown" : "Hidden"
-        XCTAssertTrue(["Shown", "Hidden"].contains(button.value as? String ?? ""))
-        if button.value as? String != expected { button.tap() }
+        XCTAssertNotNil(readrThumbnailControlState(button),
+                        "The actual toolbar toggle must expose its state or action")
+        if readrThumbnailControlState(button) != visible { button.tap() }
         let settled = await readrWaitUntil {
-            button.value as? String == expected
+            readrThumbnailControlState(button) == visible
                 && self.app.descendants(matching: .any).matching(identifier: "pdfThumbnailStrip").count == (visible ? 1 : 0)
         }
         XCTAssertTrue(settled)

@@ -31,9 +31,10 @@ extension ReaderContainerView {
             if case .toc = route { return route }
             return nil
         } set: { route in
-            if let route {
-                annotationsRoute = route
-            } else if let current = annotationsRoute, case .toc = current {
+            // Only explicit reader actions open Contents. Native UIKit
+            // presentation writebacks may dismiss it, but must not restore
+            // an old item after a completed handoff to Search.
+            if route == nil, let current = annotationsRoute, case .toc = current {
                 annotationsRoute = nil
             }
         }
@@ -46,7 +47,7 @@ extension ReaderContainerView {
         guard openSearchAfterAnnotationsDismiss else { return }
         openSearchAfterAnnotationsDismiss = false
         guard readerPresentationIsMounted, annotationsRoute == nil else { return }
-        presentReadrSearch()
+        presentReadrSearch(fromDismissedContents: true)
     }
 
     var readrInspectorContent: some View {

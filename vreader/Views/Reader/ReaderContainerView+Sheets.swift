@@ -128,7 +128,7 @@ extension ReaderContainerView {
         Binding(
             get: { showSearch && !readrSearchUsesReaderSheet },
             set: { value in
-                if !readrSearchUsesReaderSheet { showSearch = value }
+                if !value && !readrSearchUsesReaderSheet { showSearch = false }
             }
         )
     }
@@ -137,7 +137,7 @@ extension ReaderContainerView {
         Binding(
             get: { showSearch && readrSearchUsesReaderSheet },
             set: { value in
-                if readrSearchUsesReaderSheet { showSearch = value }
+                if !value && readrSearchUsesReaderSheet { showSearch = false }
             }
         )
     }

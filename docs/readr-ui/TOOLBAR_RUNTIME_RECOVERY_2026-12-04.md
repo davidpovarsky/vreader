@@ -38,3 +38,24 @@ inset even in the wide native navigation container. Preserve the
 44pt interactive scrubber/readout, use the existing 8pt margin within
 the native safe area, and retain the standalone-host fallback. The
 new runtime gate must prove the geometry; do not weaken the test.
+
+
+## 2026-12-06 — native presentation ownership
+
+6188f9e passed the complete native-group structural gate on iPadOS 27.2.
+The completed TXT xcresult, recovered after the runner timeout, contains
+the earlier successful Contents-to-Search visibility and geometry assertions,
+followed by a failure waiting for actual search results. Failure-period AX
+snapshots show the original Contents panel again (not the Search field),
+so this is not evidence that FTS itself failed. A grouped system toolbar
+presentation may be losing its anchor or restoring an old item during a
+successor presentation. The exact UIKit trigger is not established.
+
+Keep direct Search taps on the original native toolbar anchor. Contents CTA
+handoffs use the existing reader-owned native sheet after completed
+dismissal, since that request has no direct Search button gesture/anchor.
+Framework binding writebacks may dismiss a route but cannot reopen one.
+The focused tests now assert that Contents stays dismissed and the actual
+search field receives the query after typing, without weakening result or
+same-process requirements. Sheet geometry remains checked; direct toolbar
+search still checks its real anchor. Native validation is required.

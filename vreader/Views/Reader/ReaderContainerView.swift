@@ -1002,12 +1002,13 @@ struct ReaderContainerView: View {
     /// a chrome-hide that bypasses the content-tap path (e.g. the
     /// "Hide toolbar" accessibility action) would leave `showMorePopover`
     /// set and resurrect the popover when the chrome reappears.
-    /// Present through the original toolbar anchor whenever it exists.
-    /// The reader-owned sheet is only the fallback for an explicit
-    /// search command while the system toolbar is hidden.
-    func presentReadrSearch() {
+    /// A direct toolbar action retains Readr's native anchored popover.
+    /// A request from another native presentation, or when the toolbar
+    /// is hidden, has no stable source item of its own. Use the reader
+    /// sheet instead of reusing a grouped toolbar presentation controller.
+    func presentReadrSearch(fromDismissedContents: Bool = false) {
         guard !showSearch else { return }
-        readrSearchUsesReaderSheet = !isChromeVisible
+        readrSearchUsesReaderSheet = fromDismissedContents || !isChromeVisible
         showSearch = true
     }
 

@@ -42,11 +42,16 @@ final class ReadrInterfacePanelTests: XCTestCase {
         readrCapture(app, "txt-contents-empty-native-panel")
         tapUniqueButton(label: "Open Search")
 
-        let search = await assertSearchHandoff(from: contents)
+        let search = await assertSearchHandoff(from: contents, hasToolbarAnchor: false)
         let field = app.textFields["searchTextField"]
         let results = searchResults()
         field.tap()
         field.typeText("Paragraph")
+        readrCapture(app, "txt-contents-handoff-after-typing")
+        XCTAssertTrue(contents.waitForDisappearance(timeout: 3),
+                      "Contents must not return during text entry")
+        XCTAssertEqual(field.value as? String, "Paragraph",
+                       "The same visible search field must receive the query")
         XCTAssertTrue(results.firstMatch.waitForHittable(timeout: 25),
                       "The existing FTS pipeline must search the real TXT backing file")
         XCTAssertTrue(results.firstMatch.label.localizedCaseInsensitiveContains("Paragraph"))
@@ -82,7 +87,7 @@ final class ReadrInterfacePanelTests: XCTestCase {
             URL(string: "vreader-debug://search?query=Paragraph")!,
             app: app, label: "txt-hidden-chrome-search"
         )
-        _ = await assertSearchHandoff(from: contents)
+        _ = await assertSearchHandoff(from: contents, hasToolbarAnchor: false)
         XCTAssertFalse(app.buttons["readerBackButton"].exists,
                        "A search requested with hidden chrome must not remount the toolbar")
         XCTAssertTrue(results.firstMatch.waitForHittable(timeout: 25),
@@ -184,10 +189,13 @@ final class ReadrInterfacePanelTests: XCTestCase {
         readrCapture(app, "epub-contents-filter-no-match")
         tapUniqueButton(label: "Search full text")
 
-        let search = await assertSearchHandoff(from: contents)
+        let search = await assertSearchHandoff(from: contents, hasToolbarAnchor: false)
         let field = app.textFields["searchTextField"]
         field.tap()
         field.typeText("Chapter One")
+        readrCapture(app, "epub-contents-handoff-after-typing")
+        XCTAssertTrue(contents.waitForDisappearance(timeout: 3))
+        XCTAssertEqual(field.value as? String, "Chapter One")
         let results = searchResults()
         XCTAssertTrue(results.firstMatch.waitForHittable(timeout: 25))
         XCTAssertTrue(results.firstMatch.label.localizedCaseInsensitiveContains("Chapter One"))
@@ -225,7 +233,7 @@ final class ReadrInterfacePanelTests: XCTestCase {
         matches.firstMatch.tap()
     }
 
-    private func assertSearchHandoff(from contents: XCUIElement) async -> XCUIElement {
+    private func assertSearchHandoff(from contents: XCUIElement, hasToolbarAnchor: Bool = true) async -> XCUIElement {
         XCTAssertTrue(contents.waitForDisappearance(timeout: 8),
                       "TOC dismissal must complete before exposing the queued Search panel")
         let fields = app.textFields.matching(identifier: "searchTextField")
@@ -235,7 +243,7 @@ final class ReadrInterfacePanelTests: XCTestCase {
         readrAssertNativeControl(app.buttons["searchCancelButton"], app: app)
         let sourceButton = app.buttons["readerSearchButton"]
         // The explicit hidden-chrome route intentionally has no visible tool.
-        let sourceFrame = sourceButton.exists ? sourceButton.frame : .zero
+        let sourceFrame = hasToolbarAnchor && sourceButton.exists ? sourceButton.frame : .zero
         await assertPanelGeometry(search, anchor: sourceFrame,
                                   label: "search-after-completed-handoff")
         return search

@@ -203,7 +203,12 @@ struct ReadrPDFContentsPanel: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title).readrSans(12.5, weight: .medium, relativeTo: .body)
             Text(detail).readrSans(11, relativeTo: .caption).foregroundStyle(ReadrPalette(theme: theme).muted)
-        }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The enclosing empty-state identifier must identify a single
+        // accessible group, not be propagated to both text children.
+        .accessibilityElement(children: .contain)
     }
 
     private func navigate(_ item: ReadrPDFOutlineItem) {

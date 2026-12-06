@@ -116,3 +116,29 @@ The final Original transition reported page 18. Keep the source page
 through native toolbar/thumbnail layout changes via one document-scoped
 return request and publish the actual PDFKit page after settlement.
 The new candidate is not accepted until real focused tests pass.
+
+
+## 2026-12-06 — f2e6b7b runtime evidence
+
+Build passed. TXT handoff passed again. PDF bookmark lifecycle now
+passed the real rename, outline filter/destination, persisted bookmark
+after process reopen, and actual removal; it failed on two AX nodes
+carrying bookmarkEmptyState because the identifier propagated to the
+two guidance texts. Give the guidance one accessible container.
+
+The native RTL PDF gate proved real pinch scale 1.43548 -> 2.25956,
+manual mode, same page 17, same PDFView/document, same zoom after
+thumbnail hide/show and portrait/landscape rotation. The following
+native resize produced a 799pt window, not the required <700pt window.
+The old drag requested 885pt from pre-rotation geometry; use current
+window geometry and a bounded 610pt-target native drag, retaining the
+strict actual-width boundary and all PDFKit state assertions.
+
+The following reading, native-groups and notes gates ran in that
+resized simulator window (the group gate explicitly observed
+799x834 rather than full-screen landscape). Reading/notes reported
+page 2 initially. No root cause is yet proven for that initial-page
+failure. Re-run on a fresh dedicated simulator, execute resize LAST,
+and retain the original initial-page and wide toolbar assertions.
+Do not mask a genuine reader defect or change rendering/persistence
+based only on the contaminated test window.

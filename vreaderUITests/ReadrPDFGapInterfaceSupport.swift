@@ -92,28 +92,51 @@ extension ReadrPDFReadingInterfaceTests {
 
     func pdfGapResizeNarrow(from wide: CGRect) async {
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let handles = system.otherElements.matching(identifier: "resize-grabber")
-        XCTAssertTrue(handles.element.waitForHittable(timeout: 8))
-        XCTAssertEqual(handles.count, 1)
-        XCTAssertTrue(handles.element.label.contains("vreader"))
         let window = app.windows.element(boundBy: 0)
-        let origin = window.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: wide.width - 10, dy: wide.height - 10))
-            .press(forDuration: 0.2, thenDragTo: origin.withOffset(CGVector(
-                dx: wide.width / 2 + 280 - 10, dy: wide.height - 30)))
-        let resized = await readrWaitUntil { (500..<700).contains(window.frame.width) }
-        XCTAssertTrue(resized, "A real native window resize must cross the facing-page width boundary")
+        for _ in 0..<4 {
+            let frame = window.frame
+            if (500..<700).contains(frame.width) { return }
+            let handles = system.otherElements.matching(identifier: "resize-grabber")
+            XCTAssertTrue(handles.element.waitForHittable(timeout: 8))
+            XCTAssertEqual(handles.count, 1)
+            XCTAssertTrue(handles.element.label.contains("vreader"))
+            let origin = window.coordinate(withNormalizedOffset: .zero)
+            // Use the actual current frame, not the landscape size recorded
+            // before a rotation. Request 610pt (the prior 885pt target
+            // produced a real 799pt window, above the required boundary).
+            let targetWidth: CGFloat = frame.width >= 700 ? 610 : 620
+            let start = origin.withOffset(CGVector(dx: frame.width - 10, dy: frame.height - 10))
+            let end = origin.withOffset(CGVector(dx: targetWidth - 10, dy: frame.height - 10))
+            start.press(forDuration: 0.2, thenDragTo: end)
+            let changed = await readrWaitUntil(timeout: 5) {
+                abs(window.frame.width - frame.width) > 5
+            }
+            let a = XCTAttachment(string: "before=\(frame) after=\(window.frame) requestedWidth=\(targetWidth) changed=\(changed)")
+            a.name = "pdf-native-resize-attempt"
+            a.lifetime = .keepAlways
+            add(a)
+        }
+        XCTAssertTrue((500..<700).contains(window.frame.width),
+                      "Actual native window must cross the 700pt boundary: \(window.frame)")
     }
 
     func pdfGapRestoreWide(_ wide: CGRect) async {
         let window = app.windows.element(boundBy: 0)
-        let frame = window.frame
-        let origin = window.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: frame.width - 10, dy: frame.height - 10))
-            .press(forDuration: 0.2, thenDragTo: origin.withOffset(CGVector(
-                dx: wide.maxX - 10 - frame.minX, dy: wide.maxY - 10 - frame.minY)))
-        let resized = await readrWaitUntil { window.frame.width >= 900 }
-        XCTAssertTrue(resized)
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<3 {
+            let frame = window.frame
+            if frame.width >= 900 { return }
+            let handles = system.otherElements.matching(identifier: "resize-grabber")
+            XCTAssertTrue(handles.element.waitForHittable(timeout: 8))
+            XCTAssertEqual(handles.count, 1)
+            let origin = window.coordinate(withNormalizedOffset: .zero)
+            origin.withOffset(CGVector(dx: frame.width - 10, dy: frame.height - 10))
+                .press(forDuration: 0.2, thenDragTo: origin.withOffset(CGVector(
+                    dx: wide.maxX - 10 - frame.minX, dy: wide.maxY - 10 - frame.minY)))
+            _ = await readrWaitUntil(timeout: 5) { abs(window.frame.width - frame.width) > 5 }
+        }
+        XCTAssertGreaterThanOrEqual(window.frame.width, 900,
+                                    "Restore the actual wide native window")
     }
 
     func pdfGapVisiblePagedText() -> String {

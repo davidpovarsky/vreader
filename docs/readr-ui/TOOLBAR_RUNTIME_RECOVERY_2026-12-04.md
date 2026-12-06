@@ -59,3 +59,15 @@ The focused tests now assert that Contents stays dismissed and the actual
 search field receives the query after typing, without weakening result or
 same-process requirements. Sheet geometry remains checked; direct toolbar
 search still checks its real anchor. Native validation is required.
+
+
+The recovered exact 6188f9e products passed the PDF Notes Inspector
+gate (one official XCTest pass, zero failures), including real toolbar
+dismissal and unchanged original page. The longer PDF reading test
+reached exact page-17 search, Reading view, native selection, note editor,
+save, and a unique persisted note in the Inspector. Its next assertion
+still demanded the former explicit Done button in a wide Inspector.
+Use the already-tested native dismissal helper instead, and additionally
+assert the original reading page after dismissal. Keep all remaining
+navigation, source content and process-reopen assertions. This change
+is test-only; it has not yet passed the longer lifecycle gate.

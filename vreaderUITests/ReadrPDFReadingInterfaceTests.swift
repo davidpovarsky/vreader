@@ -73,8 +73,12 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
         XCTAssertTrue(note.element.waitForExistence(timeout: 12))
         XCTAssertEqual(note.count, 1, "The persisted selection must create exactly one note")
         readrCapture(app, "pdf-reading-note-persisted-in-inspector")
-        pdfButton("sheetCloseButton").tap()
+        // Readr's native wide inspector is dismissed by the Notes toolbar
+        // action; compact presentations retain the existing Done action.
+        // Still require actual dismissal, then verify the same PDF place.
+        readrCloseHighlights(in: app)
         XCTAssertTrue(inspector.waitForDisappearance(timeout: 8))
+        await assertReadingPage(17, total: 40)
 
         pdfButton("pdfReadingNextPage").tap()
         await assertReadingPage(18, total: 40)

@@ -105,3 +105,108 @@ enum SearchTextNormalizer {
             || (0x3040...0x309F).contains(v)       // Hiragana
     }
 }
+
+
+/// The indexed search remains word-oriented. In-book PDF Find additionally
+/// supports literal and mark-insensitive substrings, both in raw UTF-16 space.
+enum ReadrPDFSearchMode: String, CaseIterable, Sendable {
+    case literal, normalized, hebrewSpacing, indexed
+
+    var title: String {
+        switch self {
+        case .literal: "Find text"
+        case .normalized: "Ignore diacritics"
+        case .hebrewSpacing: "Hebrew PDF spacing (possible matches)"
+        case .indexed: "Indexed words"
+        }
+    }
+}
+
+/// Pure page-text matching. The normalization map never changes the original
+/// source string or its persisted locators. A match is always an original range.
+enum ReadrPDFSearchRanges {
+    static func ranges(of query: String, in text: String, normalized: Bool,
+                       recoverHebrewSpacing: Bool = false) -> [NSRange] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty, !text.isEmpty else { return [] }
+        if !normalized {
+            return occurrences(of: needle, in: text as NSString, options: [.caseInsensitive])
+        }
+        let key = SearchTextNormalizer.normalize(needle)
+        guard !key.isEmpty else { return [] }
+
+        // Foundation's compatibility folding may expand a grapheme (ﬁ → fi)
+        // or remove Hebrew marks. Map every resulting UTF-16 unit back to the
+        // complete source grapheme; never synthesize offsets in normalized text.
+        var folded = ""
+        var origins: [NSRange] = []
+        var offset = 0
+        let characters = Array(text)
+        // PDFKit may insert a space between adjacent pointed glyphs (e.g.
+        // "הַ יּוֹצֵא"). The exact/normalized modes never join word boundaries.
+        // This explicitly opt-in recovery treats a single ASCII space between
+        // two marked Hebrew graphemes as a possible layout artifact, and only
+        // for one Hebrew word. A recovered range is labelled as approximate.
+        let allowRecovery = recoverHebrewSpacing && key.unicodeScalars.count >= 2
+            && key.unicodeScalars.count <= 64
+            && key.unicodeScalars.allSatisfy { (0x05D0...0x05EA).contains($0.value) }
+        for (index, character) in characters.enumerated() {
+            let source = String(character)
+            let rawRange = NSRange(location: offset, length: source.utf16.count)
+            offset += rawRange.length
+            if allowRecovery, character == " ", index > 0, index + 1 < characters.count,
+               isPointedHebrew(characters[index - 1]), isPointedHebrew(characters[index + 1]) {
+                continue
+            }
+            let part = SearchTextNormalizer.normalize(source)
+            folded.append(part)
+            origins.append(contentsOf: repeatElement(rawRange, count: part.utf16.count))
+        }
+        var seen = Set<NSRange>()
+        return occurrences(of: key, in: folded as NSString, options: [.literal]).compactMap { hit in
+            guard hit.length > 0, hit.location >= 0, NSMaxRange(hit) <= origins.count else { return nil }
+            let first = origins[hit.location]
+            let last = origins[NSMaxRange(hit) - 1]
+            let raw = NSRange(location: first.location, length: NSMaxRange(last) - first.location)
+            return seen.insert(raw).inserted ? raw : nil
+        }
+    }
+
+    /// Both adjacent graphemes must contain a Hebrew base and a mark.
+    /// Compatibility decomposition includes presentation-form glyphs.
+    private static func isPointedHebrew(_ character: Character) -> Bool {
+        let scalars = String(character).decomposedStringWithCompatibilityMapping.unicodeScalars
+        return scalars.contains { (0x05D0...0x05EA).contains($0.value) }
+            && scalars.contains {
+                (0x0590...0x05FF).contains($0.value)
+                    && $0.properties.generalCategory == .nonspacingMark
+            }
+    }
+
+    private static func occurrences(of needle: String, in source: NSString,
+                                    options: NSString.CompareOptions) -> [NSRange] {
+        guard !needle.isEmpty else { return [] }
+        var results: [NSRange] = []
+        var offset = 0
+        while offset < source.length {
+            let hit = source.range(of: needle, options: options,
+                                   range: NSRange(location: offset, length: source.length - offset))
+            guard hit.location != NSNotFound, hit.length > 0 else { break }
+            results.append(hit)
+            offset = NSMaxRange(hit)
+        }
+        return results
+    }
+
+    /// Compact, grapheme-safe surrounding context like Readr's native PDF
+    /// selection extension. Preserve the quote itself separately for navigation.
+    static func snippet(in text: String, range: NSRange) -> String {
+        let source = text as NSString
+        guard range.location >= 0, range.location < source.length,
+              range.length > 0, range.length <= source.length - range.location else { return "" }
+        let start = max(0, range.location - 24)
+        let end = NSMaxRange(range) + min(32, source.length - NSMaxRange(range))
+        let window = source.rangeOfComposedCharacterSequences(for: NSRange(location: start, length: end - start))
+        return source.substring(with: window).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+}

@@ -35,7 +35,8 @@ struct LibraryContinueCard: View {
                 BookCoverArtView(
                     image: customCoverImage,
                     fingerprintKey: book.fingerprintKey,
-                    title: book.title, author: book.author
+                    title: book.title, author: book.author,
+                    previewSource: book.isReadable ? .local(format: book.format) : nil
                 )
                 ReadrBookCaption(title: book.title, author: book.author, spacing: 8)
                 ReadrBookProgress(book: book)

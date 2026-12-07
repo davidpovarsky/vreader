@@ -15,7 +15,10 @@ extension ReaderContainerView {
         }
         let session = ai.documentSessionID
         guard let provider = AIDocumentProviderRegistry.shared.resolve(session: session) else {
-            narrationStart.errorMessage = ReadrNarrationSourceError.documentUnavailable.localizedDescription
+            // The registry can attach just after the reader opens. Do not
+            // fail a valid tap immediately; recover the exact live provider
+            // first, or use the verified local TXT fallback.
+            startNarrationWithoutAttachedProvider(session: session)
             return
         }
         let identity = ObjectIdentifier(provider)
@@ -24,6 +27,43 @@ extension ReaderContainerView {
                 .map { ObjectIdentifier($0) == identity } == true
         }, session: session, provider: provider) {
             try await ReadrNarrationSourceBuilder.build(provider: provider, title: book.title, toc: tocEntries)
+        }
+    }
+
+    @MainActor
+    private func startNarrationWithoutAttachedProvider(session: AIDocumentSessionID) {
+        guard readerPresentationIsMounted else { return }
+        let file = resolvedFileURL
+        let locator = currentLocator
+        let fingerprint = DocumentFingerprint(canonicalKey: book.fingerprintKey)
+        let title = book.title
+        let toc = tocEntries
+        let coordinator = narrationStart
+        let service = ttsService
+        narrationStart.start(service: service, isCurrent: {
+            readerPresentationIsMounted && resolvedAICoordinator.documentSessionID == session
+        }) {
+            // Give the native document provider time to attach. Every lookup
+            // is scoped to this window/session, never a fingerprint-only match.
+            for attempt in 0..<12 {
+                try Task.checkCancellation()
+                guard readerPresentationIsMounted,
+                      resolvedAICoordinator.documentSessionID == session else { throw CancellationError() }
+                if let provider = AIDocumentProviderRegistry.shared.resolve(session: session) {
+                    guard coordinator.retainSource(session: session, provider: provider,
+                        service: service) else { throw ReadrNarrationSourceError.documentUnavailable }
+                    return try await ReadrNarrationSourceBuilder.build(provider: provider, title: title, toc: toc)
+                }
+                if attempt < 11 { try await Task.sleep(for: .milliseconds(100)) }
+            }
+            // PDF/EPUB/Markdown still require their live source and rendered
+            // coordinates. Never bypass PDF copy/accessibility permissions or
+            // substitute raw Markdown offsets for rendered ones.
+            guard let fingerprint, fingerprint.format == .txt, let locator else {
+                throw ReadrNarrationSourceError.documentUnavailable
+            }
+            return try await ReadrNarrationSourceBuilder.verifiedTXTFile(
+                url: file, fingerprint: fingerprint, locator: locator, title: title, toc: toc)
         }
     }
 
@@ -126,6 +166,9 @@ private struct ReadrNarrationPresentation: ViewModifier {
             .onChange(of: service.state) { _, state in
                 if state == .speaking { onFollow(service.narrationNavigationLocator) }
                 else if state == .idle { onReset() }
+            }
+            .onChange(of: service.audioSessionError) { _, message in
+                if let message { preparation.errorMessage = message }
             }
             .alert("Read aloud", isPresented: Binding(
                 get: { preparation.errorMessage != nil },

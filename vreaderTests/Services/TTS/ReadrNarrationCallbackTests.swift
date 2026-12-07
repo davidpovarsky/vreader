@@ -9,7 +9,7 @@ import AVFoundation
 struct ReadrNarrationCallbackTests {
     @Test func staleProgressAndFinishCannotOverwriteNewUtterance() async throws {
         let mock = NarrationCallbackSynthesizer()
-        let service = TTSService(synthesizerFactory: { mock })
+        let service = TTSService(synthesizerFactory: { mock }, audioSession: .immediateForTesting())
         service.startSpeaking(text: "Old source.")
         let old = try #require(mock.utterance)
         service.startSpeaking(text: "New source.")
@@ -25,7 +25,7 @@ struct ReadrNarrationCallbackTests {
 
     @Test func chapterSleepFinishesAtExactBoundaryAndResumeStartsNextChapter() async {
         let mock = NarrationCallbackSynthesizer()
-        let service = TTSService(synthesizerFactory: { mock })
+        let service = TTSService(synthesizerFactory: { mock }, audioSession: .immediateForTesting())
         let text = "First. Second."
         service.startSpeaking(text: text, context: .init(documentOffsetUTF16: 0,
             chapters: [.init(title: "One", rangeUTF16: 0..<7),
@@ -46,7 +46,7 @@ struct ReadrNarrationCallbackTests {
     @Test func configuredHTTPVoiceIsAuthoritativeAndUnsupportedRateIsNotAdvertised() {
         let config = HTTPTTSConfig(endpoint: "https://example.invalid/tts", apiKey: "test",
             voice: "configured-provider-voice")
-        let service = TTSService(synthesizerFactory: { HTTPSpeechSynthesizer(config: config) })
+        let service = TTSService(synthesizerFactory: { HTTPSpeechSynthesizer(config: config) }, audioSession: .immediateForTesting())
         #expect(!service.supportsRateControl)
         #expect(!service.supportsVoiceSelection)
         #expect(service.voiceName == "configured-provider-voice")

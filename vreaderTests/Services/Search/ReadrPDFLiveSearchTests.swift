@@ -113,6 +113,21 @@ struct ReadrPDFLiveSearchTests {
         #expect(view.document != nil)
     }
 
+    @Test func HebrewSpacingModeKeepsAllStrictMatchesAndLabelsOnlyAdditionalRanges() async throws {
+        let document = try ReadrPDFSelectionFixture.document(texts: [
+            "היוצא והיוצא שהיוצא הַ יּוֹצֵא"
+        ])
+        let strict = try await ReadrPDFNativeFind.matches(document: document, query: "היוצא", mode: .normalized)
+        let flexible = try await ReadrPDFNativeFind.matches(document: document, query: "היוצא", mode: .hebrewSpacing)
+        #expect(flexible.count >= strict.count)
+        #expect(flexible.filter { !$0.isPossiblePDFSpacingMatch }.count == strict.count)
+        #expect(flexible.prefix(strict.count).allSatisfy { !$0.isPossiblePDFSpacingMatch })
+        for hit in flexible {
+            let range = try #require(hit.range)
+            #expect((hit.pageText as NSString).substring(with: range) == hit.rawText)
+        }
+    }
+
     private func makeViewModel(_ service: SearchService) -> SearchViewModel {
         SearchViewModel(searchService: service, bookFingerprint: fingerprint,
             debounceInterval: .seconds(3600), sourceUnavailableReason: "Open this PDF to search.")

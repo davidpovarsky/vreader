@@ -16,6 +16,29 @@ import SwiftUI
 /// Highlights query matches within a snippet using bold AttributedString runs.
 enum HighlightedSnippet {
 
+    /// Native PDFKit snippets are raw text, not FTS5 markup. Emphasize
+    /// only the verified raw quote (with the same whitespace collapse as
+    /// the snippet); never remove literal angle brackets or use FTS tokens.
+    static func highlightRawPDF(snippet: String, quote: String, baseFont: Font = .body) -> AttributedString {
+        let needle = quote.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let source = snippet as NSString
+        let matches = ReadrPDFSearchRanges.ranges(of: needle, in: snippet, normalized: false)
+        var cursor = snippet.startIndex
+        var result = AttributedString()
+        for hit in matches {
+            let composed = source.rangeOfComposedCharacterSequences(for: hit)
+            guard let range = Range(composed, in: snippet), range.lowerBound >= cursor else { continue }
+            result.append(AttributedString(String(snippet[cursor..<range.lowerBound])))
+            var bold = AttributedString(String(snippet[range]))
+            bold.font = baseFont.bold()
+            result.append(bold)
+            cursor = range.upperBound
+        }
+        result.append(AttributedString(String(snippet[cursor...])))
+        return result
+    }
+
+
     /// Returns an `AttributedString` with all occurrences of `query` in `snippet` bolded.
     static func highlight(
         snippet: String,

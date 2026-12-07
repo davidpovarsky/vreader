@@ -37,12 +37,15 @@ struct ReadrPDFSelectionSnapshot {
                         && rect.width.isFinite && rect.height.isFinite
                         && rect.width > 0 && rect.height > 0
                 }
+            // For a single page PDFKit has already supplied the exact selected
+            // text. Do not reconstruct it from character ranges: complex-script
+            // glyph and string indices can disagree, especially with niqqud.
             guard let firstRect = rects.first,
-                  let pageText = Self.text(on: page, in: copy, document: document),
+                  let pageText = pages.count == 1 ? text : Self.text(on: page, in: copy, document: document),
                   !pageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
             let sourceRect = view.convert(view.convert(firstRect, from: page), to: nil)
             events.append(PDFAnnotationBridge.makeSelectionEvent(
-                selectedText: pages.count == 1 ? text : pageText,
+                selectedText: pageText,
                 pageIndex: document.index(for: page),
                 viewRects: rects, pageBounds: bounds, sourceRect: sourceRect
             ))
@@ -52,7 +55,7 @@ struct ReadrPDFSelectionSnapshot {
     }
 
     func belongs(to candidate: PDFDocument?) -> Bool {
-        candidate === document && !document.isLocked
+        candidate === document && !document.isLocked && document.allowsCopying
     }
 
     /// Reconstruct only this page's native text ranges. Joining line.string

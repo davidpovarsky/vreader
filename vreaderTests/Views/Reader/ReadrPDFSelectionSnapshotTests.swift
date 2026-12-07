@@ -34,6 +34,27 @@ struct ReadrPDFSelectionSnapshotTests {
         }
     }
 
+    @Test func singlePageHebrewSelectionKeepsNativeTextAndLineGeometry() throws {
+        let document = try ReadrPDFSelectionFixture.document(texts: [
+            "היוצא מן הכלל והיוצא מזה\nשהיוצא מן הספר הַיּוֹצֵא לעמוד\nשלום עולם והיוצא מן הכלל"
+        ])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0])
+        let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
+        #expect(snapshot.selectedText == selection.string)
+        #expect(snapshot.events.count == 1)
+        #expect(snapshot.events.first?.selectedText == selection.string)
+        let page = try #require(document.page(at: 0))
+        guard case .pdf(let index, let rects) = snapshot.events[0].anchor else {
+            Issue.record("Hebrew selection must keep its PDF page anchor")
+            return
+        }
+        #expect(index == 0)
+        let nativeRects = selection.selectionsByLine().map { $0.bounds(for: page) }.filter { !$0.isEmpty }
+        #expect(!rects.isEmpty)
+        #expect(rects == PDFAnnotationBridge.normalizeRects(nativeRects, pageBounds: page.bounds(for: .mediaBox)))
+    }
+
     @Test func frozenSelectionDoesNotFollowLaterNativeRangeMutation() throws {
         let document = try makeDocument()
         let view = ReadrPDFSelectionFixture.view(document: document)

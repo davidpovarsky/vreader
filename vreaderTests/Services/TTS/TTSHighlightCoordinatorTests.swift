@@ -45,7 +45,7 @@ struct TTSHighlightCoordinatorTests {
 
     @Test("sentenceRange returns correct range for offset within sentence")
     func sentenceRangeLookup() {
-        let tts = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let tts = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         let uiState = TextReaderUIState()
         let coordinator = TTSHighlightCoordinator(ttsService: tts, uiState: uiState)
 
@@ -60,7 +60,7 @@ struct TTSHighlightCoordinatorTests {
 
     @Test("sentenceRange returns nil for out-of-bounds offset")
     func sentenceRangeOutOfBounds() {
-        let tts = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let tts = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         let uiState = TextReaderUIState()
         let coordinator = TTSHighlightCoordinator(ttsService: tts, uiState: uiState)
 
@@ -73,7 +73,7 @@ struct TTSHighlightCoordinatorTests {
 
     @Test("updateHighlight sets highlightRange when TTS is speaking")
     func updateHighlightSetRange() {
-        let tts = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let tts = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         let uiState = TextReaderUIState()
         let coordinator = TTSHighlightCoordinator(ttsService: tts, uiState: uiState)
 
@@ -91,7 +91,7 @@ struct TTSHighlightCoordinatorTests {
 
     @Test("clearHighlight removes temporary highlight")
     func clearHighlightRemovesRange() {
-        let tts = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let tts = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         let uiState = TextReaderUIState()
         let coordinator = TTSHighlightCoordinator(ttsService: tts, uiState: uiState)
 
@@ -104,7 +104,7 @@ struct TTSHighlightCoordinatorTests {
 
     @Test("clearHighlight preserves persistent highlight")
     func clearHighlightPreservesPersistent() {
-        let tts = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let tts = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         let uiState = TextReaderUIState()
         let coordinator = TTSHighlightCoordinator(ttsService: tts, uiState: uiState)
 

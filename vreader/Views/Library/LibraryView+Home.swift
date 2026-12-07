@@ -50,7 +50,8 @@ extension LibraryView {
                                         BookCoverArtView(
                                             image: CustomCoverStore.loadCover(for: book.fingerprintKey),
                                             fingerprintKey: book.fingerprintKey,
-                                            title: book.title, author: book.author
+                                            title: book.title, author: book.author,
+                                            previewSource: book.isReadable ? .local(format: book.format) : nil
                                         )
                                         ReadrBookCaption(title: book.title, author: book.author, spacing: 8)
                                     }

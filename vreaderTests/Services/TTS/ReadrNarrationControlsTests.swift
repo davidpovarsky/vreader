@@ -9,7 +9,7 @@ struct ReadrNarrationControlsTests {
     @Test(arguments: [false, true])
     func sentenceSkipPreservesExactSourceAndPause(paused: Bool) {
         let mock = MockSpeechSynthesizer()
-        let service = TTSService(synthesizerFactory: { mock })
+        let service = TTSService(synthesizerFactory: { mock }, audioSession: .immediateForTesting())
         let text = "First 🌍. Second שָׁלוֹם. Third."
         let offset = (text as NSString).range(of: "Second").location
         service.startSpeaking(text: text, context: .init(documentOffsetUTF16: 400))
@@ -26,7 +26,7 @@ struct ReadrNarrationControlsTests {
 
     @Test func timedSleepPausesAtCursorAndNeverFiresAfterStop() {
         var now = Date(timeIntervalSince1970: 100)
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, now: { now })
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, now: { now }, audioSession: .immediateForTesting())
         service.startSpeaking(text: "First. Second.")
         service.simulateWillSpeakRange(location: 7, length: 6, fromOffset: 0)
         service.setSleepMode(.after(minutes: 5))
@@ -44,7 +44,7 @@ struct ReadrNarrationControlsTests {
 
     @Test func endOfChapterUsesRealBoundaryAndUnlocatedTextDoesNotInventOne() {
         let mock = MockSpeechSynthesizer()
-        let service = TTSService(synthesizerFactory: { mock })
+        let service = TTSService(synthesizerFactory: { mock }, audioSession: .immediateForTesting())
         let text = "First. Second."
         service.startSpeaking(text: text, context: .init(documentOffsetUTF16: 0,
             chapters: [.init(title: "One", rangeUTF16: 0..<7),
@@ -60,7 +60,7 @@ struct ReadrNarrationControlsTests {
     }
 
     @Test func uninstalledVoiceCannotReplaceCurrentSelection() {
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         let initial = service.selectedVoiceIdentifier
         service.selectVoice(identifier: "invalid.uninstalled.voice")
         #expect(service.selectedVoiceIdentifier == initial)

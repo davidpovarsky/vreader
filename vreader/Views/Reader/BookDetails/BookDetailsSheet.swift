@@ -207,7 +207,8 @@ struct BookDetailsSheet: View {
             fingerprintKey: book.fingerprintKey,
             title: book.title,
             author: book.author,
-            cornerRadius: ReadrDesign.coverRadius
+            cornerRadius: ReadrDesign.coverRadius,
+            previewSource: book.isReadable ? .local(format: book.format) : nil
         )
         .frame(width: 120, height: 180)
         .shadow(color: .black.opacity(0.12), radius: 8, x: 0, y: 4)

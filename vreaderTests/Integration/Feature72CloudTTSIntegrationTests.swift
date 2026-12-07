@@ -99,7 +99,7 @@ struct Feature72CloudTTSIntegrationTests {
             makeProvider: { _ in provider }
         )
         // REAL TTSService driving the cloud synthesizer.
-        let service = TTSService(synthesizerFactory: { synth })
+        let service = TTSService(synthesizerFactory: { synth }, audioSession: .immediateForTesting())
 
         let text = "Cloud sentence one. Cloud sentence two."
         let chunks = HTTPTTSProvider.chunkText(text)
@@ -178,7 +178,7 @@ struct Feature72CloudTTSIntegrationTests {
             player: HTTPTTSChunkPlayer(makePlayer: audio.make),
             makeProvider: { _ in provider }
         )
-        let service = TTSService(synthesizerFactory: { synth })
+        let service = TTSService(synthesizerFactory: { synth }, audioSession: .immediateForTesting())
 
         service.startSpeaking(text: "This will fail. Then stop.", fromOffset: 0)
         #expect(service.state == .speaking)

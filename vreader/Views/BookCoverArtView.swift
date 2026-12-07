@@ -9,6 +9,35 @@ struct BookCoverArtView: View {
     let author: String?
     var cornerRadius: CGFloat = LibraryCardTokens.cardCoverCornerRadius
 
+    var previewSource: BookCoverPreviewStore.Source? = nil
+    @State private var previewImage: UIImage?
+    @State private var loadedRequest: PreviewRequest?
+
+    init(image: UIImage?, fingerprintKey: String, title: String, author: String?,
+         cornerRadius: CGFloat = LibraryCardTokens.cardCoverCornerRadius,
+         previewSource: BookCoverPreviewStore.Source? = nil) {
+        self.image = image
+        self.fingerprintKey = fingerprintKey
+        self.title = title
+        self.author = author
+        self.cornerRadius = cornerRadius
+        self.previewSource = previewSource
+    }
+
+    private struct PreviewRequest: Hashable {
+        let key: String
+        let source: BookCoverPreviewStore.Source?
+        let hasCustomImage: Bool
+    }
+
+    private var request: PreviewRequest {
+        PreviewRequest(key: fingerprintKey, source: previewSource, hasCustomImage: image != nil)
+    }
+
+    private var artwork: UIImage? {
+        image ?? (loadedRequest == request ? previewImage : nil)
+    }
+
     static func usesGenerativeFallback(hasImage: Bool) -> Bool { !hasImage }
 
     /// Compatibility seam for the unchanged stored-style derivation contract.
@@ -22,7 +51,7 @@ struct BookCoverArtView: View {
             .aspectRatio(LibraryCardTokens.coverAspectRatio, contentMode: .fit)
             .overlay(alignment: .bottomLeading) {
                 GeometryReader { geometry in
-                    let ratio = image.map {
+                    let ratio = artwork.map {
                         min(1, max(0.55, $0.size.width / max(1, $0.size.height)))
                     } ?? LibraryCardTokens.coverAspectRatio
                     let width = min(geometry.size.width, geometry.size.height * ratio)
@@ -39,11 +68,21 @@ struct BookCoverArtView: View {
                 }
             }
             .accessibilityHidden(true)
+            .task(id: request) {
+                let current = request
+                previewImage = nil
+                loadedRequest = nil
+                guard !current.hasCustomImage, let source = current.source else { return }
+                let data = await BookCoverPreviewStore.shared.preview(for: current.key, source: source)
+                guard !Task.isCancelled, current == request else { return }
+                previewImage = data.flatMap { UIImage(data: $0) }
+                loadedRequest = current
+            }
     }
 
     @ViewBuilder private var jacket: some View {
-        if let image {
-            Image(uiImage: image)
+        if let artwork {
+            Image(uiImage: artwork)
                 .resizable()
                 .scaledToFill()
                 .overlay {

@@ -32,6 +32,9 @@ struct SearchResultsGroupedList<Footer: View>: View {
     let theme: ReaderThemeV2
     /// Invoked with the tapped result (forwards to reader navigation).
     let onSelect: (SearchResult) -> Void
+    var compactPDF = false
+    var compactCountSummary: String? = nil
+    var plainPDFSnippet = false
     /// Trailing slot for the pagination affordance (Load more / spinner).
     @ViewBuilder let footer: () -> Footer
 
@@ -42,15 +45,37 @@ struct SearchResultsGroupedList<Footer: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                countLine
-                ForEach(groups) { group in
-                    groupSection(group)
+                if compactPDF {
+                    if let compactCountSummary, !results.isEmpty {
+                        Text(compactCountSummary)
+                            .readrSans(11, relativeTo: .caption)
+                            .foregroundStyle(ReadrPalette(theme: theme).muted)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 6)
+                            .accessibilityIdentifier("pdfSearchResultCount")
+                    }
+                    // Readr PDFSearchView: one page label and a two-line
+                    // context snippet per match, not a second group header.
+                    ForEach(results) { result in
+                        Button { onSelect(result) } label: {
+                            SearchResultRow(result: result, query: query, theme: theme,
+                                            compactPDF: true, plainSnippet: plainPDFSnippet)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("searchResult_\(result.id)")
+                        Divider().overlay(ReadrPalette(theme: theme).line)
+                    }
+                } else {
+                    countLine
+                    ForEach(groups) { group in
+                        groupSection(group)
+                    }
                 }
                 footer()
             }
             .padding(.horizontal, 12)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.top, compactPDF ? 0 : 8)
+            .padding(.bottom, compactPDF ? 8 : 24)
         }
         .scrollIndicators(.hidden)
         .accessibilityIdentifier("searchResultsList")

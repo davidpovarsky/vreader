@@ -84,11 +84,23 @@ mkdir -p "$(dirname "$LOG")"
 trap 'rm -f "$LOG.timedout"' EXIT
 echo "[run-tests] project=$PROJECT scheme=$SCHEME targets=${ONLY_ARGS[*]} configuration=$CONFIGURATION testability=$TEST_ENABLE_TESTABILITY conditions=${TEST_SWIFT_ACTIVE_COMPILATION_CONDITIONS:-default} only_active_arch=$ONLY_ACTIVE_ARCH diagnostics=$COLLECT_DIAGNOSTICS udid=$UDID timeout=${TIMEOUT_SECS}s log=$LOG"
 
+# Reuse one exact built test plan without resolving packages or choosing
+# between multiple generated .xctestrun files. The same watchdog still owns it.
+CONTAINER_ARGS=(-project "$PROJECT" -scheme "$SCHEME")
+if [ -n "${TEST_XCTESTRUN:-}" ]; then
+  if [ "$XCODEBUILD_ACTION" != "test-without-building" ] || [ ! -f "$TEST_XCTESTRUN" ]; then
+    echo "RUN-TESTS RESULT: INVALID_XCTESTRUN (requires test-without-building and an existing file)"
+    exit 2
+  fi
+  CONTAINER_ARGS=(-xctestrun "$TEST_XCTESTRUN")
+fi
+
 ACTIVE_DEVELOPER_DIR="${DEVELOPER_DIR:-$(xcode-select -p)}"
 DEVELOPER_DIR="$ACTIVE_DEVELOPER_DIR" xcodebuild "$XCODEBUILD_ACTION" \
-  -project "$PROJECT" -scheme "$SCHEME" \
+  "${CONTAINER_ARGS[@]}" \
   -configuration "$CONFIGURATION" \
   -destination "platform=iOS Simulator,id=$UDID" \
+  -parallel-testing-enabled NO \
   -skipPackagePluginValidation \
   -skipMacroValidation \
   -collect-test-diagnostics "$COLLECT_DIAGNOSTICS" \

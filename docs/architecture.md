@@ -1176,3 +1176,59 @@ under `repeatOnLifecycle(RESUMED)`. Verified on the emulator by
   `scripts/run-android-verify.sh` (rule 49/52/53 watchdogs).
 - Version lives in `android/version.properties` (`versionName`/`versionCode`);
   releases tag `android/vX.Y.Z` (iOS keeps plain `vX.Y.Z` — rule 40).
+
+
+### Readr preservation follow-up — 2026-12-07
+
+The iOS reader preserves PDFKit, FTS5, semantic and OCR/AI search,
+Readium, Foliate, TextKit, existing locators, providers, and persisted library
+and annotation contracts. In-book PDF Find now has native literal substring,
+diacritic-insensitive source-text, and existing indexed-word modes.
+Native results are paged without the Readr reference's 200-result cap;
+they carry validated original page, UTF-16 range, original quote, and
+source hash when native range evidence is available. PDF source generation
+and permission checks remain binding; native literal find is synchronous
+within PDFKit, and stale results are rejected before publication.
+
+Readr-style compact PDF results share the existing search presentation;
+non-PDF grouped results are retained. A single-page selection snapshot uses
+PDFKit's original selected string rather than reconstructing text through
+complex-script glyph ranges. Native selection geometry, multi-page anchors
+and stale action tokens remain unchanged. Source extraction can itself
+insert spaces in Hebrew pointed words; no heuristic removes real word
+boundaries, and this remains a separately recorded reproduction gap.
+
+BookCoverPreviewStore owns disposable generated artwork, distinct from
+manual CustomCoverStore data: local PDF first-page rendering and existing
+EPUB/MOBI cover extraction, bounded memory/disk cache, and HebrewBooks
+cover generation after a normal successful PDF download. Unopened remote
+HebrewBooks records without a supported thumbnail remain placeholders;
+no hidden bulk downloads or unsupported endpoints are added. OPDS artwork
+is preserved.
+
+Narration keeps the current engine/provider and session lease; a bounded
+attachment retry can use the exact live provider, or a local TXT fallback
+only after fingerprint/byte-count/SHA-256 validation and with a current
+native locator. There is no raw fallback for protected PDF or rendered
+EPUB/Markdown offsets. Existing distribution crypto exclusions are
+intentional and unchanged.
+
+
+### Readr preservation follow-up — 2026-12-07 (wave 2)
+
+The existing native literal, strict diacritic-insensitive and indexed-word modes
+remain separate. An explicitly selected Hebrew PDF spacing mode additionally
+recovers candidates where a single ASCII space separates two pointed Hebrew
+graphemes in the extracted text. These candidates are visibly labelled possible
+matches, ordered after strict matches, and retain the actual original UTF-16
+range including the space. No joining of unmarked word boundaries or newlines;
+no change to stored source text or FTS normalization.
+
+HebrewBooks catalog cards use the provider's documented title-page PNG link
+(https://github.com/hebrewbooks/developers.hebrewbooks.org/blob/main/docs/linking/books.md).
+Only a visible card can request its image. The ephemeral transport allows HTTPS
+redirects within the official provider hosts, caps bytes and decoded dimensions,
+and rejects non-PNG/invalid responses. Two concurrent requests, single-flight
+per ID, bounded cache and failure cooldown protect the provider. A successful
+normal PDF download still supplies a local preview; existing custom-cover
+precedence is unchanged. No full PDF download is made just for a cover.

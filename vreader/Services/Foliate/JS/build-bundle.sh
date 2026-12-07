@@ -43,12 +43,13 @@ fi
 # Bootstrap node_modules if missing — uses `npm ci` (lockfile-enforced)
 # so the bootstrap never rewrites package-lock.json. Lockfile drift would
 # weaken the determinism guarantee this script promises.
-if [ ! -x "$ESBUILD_BIN" ]; then
+if [ ! -x "$ESBUILD_BIN" ] || [ ! -f node_modules/@zip.js/zip.js/lib/zip-core.js ]; then
     echo "Local esbuild missing; running npm ci..." >&2
     npm ci --no-audit --no-fund --silent
 fi
 
 actual_esbuild_version=$("$ESBUILD_BIN" --version)
+node build-zip.mjs
 
 # Create stubs for unsupported formats
 echo 'export const makeComicBook = () => { throw new Error("not supported") }' > comic-book.js

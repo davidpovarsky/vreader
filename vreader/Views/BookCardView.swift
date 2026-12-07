@@ -40,7 +40,8 @@ struct BookCardView: View {
                 fingerprintKey: book.fingerprintKey,
                 title: book.title,
                 author: book.author,
-                cornerRadius: LibraryCardTokens.cardCoverCornerRadius
+                cornerRadius: LibraryCardTokens.cardCoverCornerRadius,
+                previewSource: book.isReadable ? .local(format: book.format) : nil
             )
             .overlay(alignment: .topLeading) {
                 if book.format.lowercased() == "pdf" {

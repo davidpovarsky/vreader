@@ -1,5 +1,6 @@
 #if canImport(UIKit)
 import Foundation
+import CryptoKit
 
 struct ReadrNarrationSourcePlan: Equatable, Sendable {
     let text: String
@@ -49,6 +50,34 @@ enum ReadrNarrationSourceBuilder {
         }
         return try resourceSource(Array(chunks[index...]), current: locator, title: title,
             supportsTextQuote: provider is AIReadiumDocumentProvider)
+    }
+
+    /// Restore the original local-text fallback without inventing offsets or
+    /// reopening protected documents. The text must be exactly the imported
+    /// bytes, and the current locator must belong to that same fingerprint.
+    static func verifiedTXTFile(url: URL, fingerprint: DocumentFingerprint,
+                                locator: Locator, title: String, toc: [TOCEntry]) async throws -> ReadrNarrationSourcePlan {
+        guard fingerprint.format == .txt, locator.bookFingerprint == fingerprint,
+              url.isFileURL, fingerprint.fileByteCount > 0,
+              fingerprint.fileByteCount <= 32 * 1024 * 1024 else {
+            throw ReadrNarrationSourceError.documentUnavailable
+        }
+        let text = try await Task.detached(priority: .userInitiated) {
+            let values = try url.resourceValues(forKeys: [.fileSizeKey])
+            guard let size = values.fileSize, Int64(size) == fingerprint.fileByteCount else {
+                throw ReadrNarrationSourceError.documentUnavailable
+            }
+            let data = try Data(contentsOf: url, options: .mappedIfSafe)
+            guard Int64(data.count) == fingerprint.fileByteCount,
+                  SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined()
+                    == fingerprint.contentSHA256,
+                  let (decoded, _) = TXTService.decodeForDisplayAndSearch(data) else {
+                throw ReadrNarrationSourceError.documentUnavailable
+            }
+            return decoded
+        }.value
+        try Task.checkCancellation()
+        return try nativeText(text, locator: locator, bounds: nil, title: title, toc: toc)
     }
 
     static func selection(_ selection: TextSelectionInfo, format: BookFormat,

@@ -109,7 +109,7 @@ private final class SourceLeaseFixture {
     let provider: AITXTDocumentProvider
     let session: AIDocumentSessionID
     let registration: AIDocumentRegistration
-    let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+    let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
 
     init() {
         let center = NotificationCenter()

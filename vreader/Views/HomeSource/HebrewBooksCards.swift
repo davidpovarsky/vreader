@@ -124,7 +124,8 @@ struct HebrewBooksGeneratedCover: View {
     var body: some View {
         BookCoverArtView(
             image: nil, fingerprintKey: book.stableCoverKey,
-            title: book.title, author: book.author, cornerRadius: cornerRadius
+            title: book.title, author: book.author, cornerRadius: cornerRadius,
+            previewSource: .hebrewBooks(bookID: book.id)
         )
     }
 }

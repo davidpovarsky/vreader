@@ -11,7 +11,7 @@ struct ReadrNarrationRemoteTests {
         let coordinator = ReadrNarrationRemoteCoordinator(adapter: adapter)
         let mock = MockSpeechSynthesizer()
         let service = TTSService(synthesizerFactory: { mock }, enableRemoteControls: true,
-            remoteCoordinator: coordinator, audioNotificationCenter: NotificationCenter())
+            remoteCoordinator: coordinator, audioNotificationCenter: NotificationCenter(), audioSession: .immediateForTesting())
         defer { service.stop() }
         service.startSpeaking(text: "First. Second.", context: .init(title: "Book", documentOffsetUTF16: 90))
         #expect(adapter.metadata?.title == "Book")
@@ -42,9 +42,9 @@ struct ReadrNarrationRemoteTests {
         adapter.foreignTargets.insert(foreignToken)
         let coordinator = ReadrNarrationRemoteCoordinator(adapter: adapter)
         let first = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, enableRemoteControls: true,
-            remoteCoordinator: coordinator, audioNotificationCenter: NotificationCenter())
+            remoteCoordinator: coordinator, audioNotificationCenter: NotificationCenter(), audioSession: .immediateForTesting())
         let second = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, enableRemoteControls: true,
-            remoteCoordinator: coordinator, audioNotificationCenter: NotificationCenter())
+            remoteCoordinator: coordinator, audioNotificationCenter: NotificationCenter(), audioSession: .immediateForTesting())
         defer { first.stop(); second.stop() }
         first.startSpeaking(text: "First source.", context: .init(title: "First"))
         let oldPause = try #require(adapter.handler(for: .pause))

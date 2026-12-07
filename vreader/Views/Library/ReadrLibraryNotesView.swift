@@ -104,7 +104,8 @@ struct ReadrLibraryNotesView: View {
             HStack(spacing: 10) {
                 BookCoverArtView(
                     image: CustomCoverStore.loadCover(for: book.fingerprintKey),
-                    fingerprintKey: book.fingerprintKey, title: book.title, author: book.author
+                    fingerprintKey: book.fingerprintKey, title: book.title, author: book.author,
+                    previewSource: book.isReadable ? .local(format: book.format) : nil
                 )
                 .frame(width: 36, height: 54)
                 VStack(alignment: .leading, spacing: 3) {

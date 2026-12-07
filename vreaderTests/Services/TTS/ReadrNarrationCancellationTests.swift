@@ -9,7 +9,7 @@ import Testing
 struct ReadrNarrationCancellationTests {
     @Test func activeFailureBeforeDelayedOldCancellationCannotLeaveSpeechStuck() async throws {
         let mock = DeferredCancellationSynthesizer()
-        let service = TTSService(synthesizerFactory: { mock })
+        let service = TTSService(synthesizerFactory: { mock }, audioSession: .immediateForTesting())
         defer { service.stop() }
         service.startSpeaking(text: "Same words.")
         let old = try #require(mock.utterance)

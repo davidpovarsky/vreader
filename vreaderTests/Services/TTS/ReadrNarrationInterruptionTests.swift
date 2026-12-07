@@ -10,7 +10,7 @@ struct ReadrNarrationInterruptionTests {
     @Test func systemRecommendedResumeRestoresOnlyInterruptedPlayback() {
         let center = NotificationCenter()
         let mock = MockSpeechSynthesizer()
-        let service = TTSService(synthesizerFactory: { mock }, audioNotificationCenter: center)
+        let service = TTSService(synthesizerFactory: { mock }, audioNotificationCenter: center, audioSession: .immediateForTesting())
         defer { service.stop() }
         service.startSpeaking(text: "First. Second.")
         service.simulateWillSpeakRange(location: 7, length: 6, fromOffset: 0)
@@ -27,7 +27,7 @@ struct ReadrNarrationInterruptionTests {
     func newerUserIntentWinsOverDelayedSystemResume(action: String) {
         let center = NotificationCenter()
         let mock = MockSpeechSynthesizer()
-        let service = TTSService(synthesizerFactory: { mock }, audioNotificationCenter: center)
+        let service = TTSService(synthesizerFactory: { mock }, audioNotificationCenter: center, audioSession: .immediateForTesting())
         defer { service.stop() }
         service.startSpeaking(text: "Original source.")
         interrupt(center, type: .began)
@@ -46,7 +46,7 @@ struct ReadrNarrationInterruptionTests {
     func noResumeWithoutBothSystemRecommendationAndPreviouslyPlaying(wasPaused: Bool) {
         let center = NotificationCenter()
         let mock = MockSpeechSynthesizer()
-        let service = TTSService(synthesizerFactory: { mock }, audioNotificationCenter: center)
+        let service = TTSService(synthesizerFactory: { mock }, audioNotificationCenter: center, audioSession: .immediateForTesting())
         defer { service.stop() }
         service.startSpeaking(text: "Source.")
         if wasPaused { service.pause() }
@@ -58,7 +58,7 @@ struct ReadrNarrationInterruptionTests {
 
     @Test func disconnectedOutputPausesAndDoesNotResumeOnAnotherRoute() {
         let center = NotificationCenter()
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioNotificationCenter: center)
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioNotificationCenter: center, audioSession: .immediateForTesting())
         defer { service.stop() }
         service.startSpeaking(text: "Private listening.")
         center.post(name: AVAudioSession.routeChangeNotification, object: nil,

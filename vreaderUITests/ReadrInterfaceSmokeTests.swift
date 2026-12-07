@@ -22,6 +22,69 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         app = nil
     }
 
+    /// Host fixture: an isolated simulator catalog containing the two
+    /// real HebrewBooks metadata rows (1 and 65379), with a cold cover cache.
+    /// The host independently verifies the freshly downloaded PNGs.
+    func testHebrewBooksLiveThumbnailsInGridAndList() async throws {
+        app = launchApp(seed: .keepExisting, colorScheme: .light,
+                        extraLaunchArguments: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 15))
+        readrSelectSidebarDestination("readrSidebarHebrewBooks", in: app)
+        let shabbati = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "קובץ זכרון השבת בהלכה")).firstMatch
+        let edat = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "עדת יעקב")).firstMatch
+        XCTAssertTrue(shabbati.waitForHittable(timeout: 20))
+        XCTAssertTrue(edat.waitForHittable(timeout: 10))
+        // Network completion is verified by the host's cold-cache witness,
+        // not inferred from the existence of decorative cover views.
+        let initialShabbatiFrame = shabbati.frame
+        let initialEdatFrame = edat.frame
+        try await Task.sleep(for: .seconds(18))
+        XCTAssertEqual(shabbati.frame, initialShabbatiFrame,
+                       "Loading a cover must preserve the book card's layout")
+        XCTAssertEqual(edat.frame, initialEdatFrame,
+                       "Loading a cover must preserve the book card's layout")
+        readrCapture(app, "hebrewbooks-live-covers-first-layout")
+        readrTapLibraryAction("viewModeToggle", in: app)
+        XCTAssertTrue(shabbati.waitForHittable(timeout: 10))
+        XCTAssertTrue(edat.waitForHittable(timeout: 10))
+        readrCapture(app, "hebrewbooks-live-covers-second-layout")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 15))
+        readrSelectSidebarDestination("readrSidebarHebrewBooks", in: app)
+        XCTAssertTrue(shabbati.waitForHittable(timeout: 15))
+        XCTAssertTrue(edat.waitForHittable(timeout: 10))
+        readrCapture(app, "hebrewbooks-cached-covers-after-relaunch")
+    }
+
+    /// Host prepares an absent catalog in this lane's dedicated simulator.
+    /// This exercises the real catalog download, decompression and installation.
+    func testHebrewBooksFreshCatalogInstallScrollAndReopen() {
+        app = launchApp(seed: .keepExisting, colorScheme: .light,
+                        extraLaunchArguments: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 15))
+        readrSelectSidebarDestination("readrSidebarHebrewBooks", in: app)
+        let books = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open "))
+        XCTAssertTrue(books.firstMatch.waitForHittable(timeout: 150),
+                      "The real catalog must install and expose book actions")
+        XCTAssertFalse(app.staticTexts["HebrewBooks Unavailable"].exists)
+        readrCapture(app, "hebrewbooks-fresh-install")
+        let scroll = app.scrollViews.firstMatch
+        XCTAssertTrue(scroll.waitForHittable(timeout: 5))
+        for _ in 0..<8 { scroll.swipeUp(velocity: .fast) }
+        readrCapture(app, "hebrewbooks-large-catalog-after-fast-scroll")
+        for _ in 0..<8 { scroll.swipeDown(velocity: .fast) }
+        XCTAssertTrue(books.firstMatch.waitForHittable(timeout: 15))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 15))
+        readrSelectSidebarDestination("readrSidebarHebrewBooks", in: app)
+        XCTAssertTrue(books.firstMatch.waitForHittable(timeout: 15),
+                      "The installed catalog must reopen after process termination")
+        XCTAssertFalse(app.staticTexts["HebrewBooks Unavailable"].exists)
+        readrCapture(app, "hebrewbooks-full-catalog-after-relaunch")
+    }
+
     func testLibraryLightKeepsSearchSortingSourcesAndActions() {
         app = readrLaunch()
         XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))

@@ -72,8 +72,8 @@ actor HebrewBooksCatalogService {
 
     // MARK: - Public catalog API
 
-    func databaseExists() -> Bool {
-        fileManager.fileExists(atPath: databaseURL.path)
+    func databaseExists() throws -> Bool {
+        fileManager.fileExists(atPath: try databaseURL.path)
     }
 
     func cachedReleaseTag() -> String? {
@@ -83,7 +83,7 @@ actor HebrewBooksCatalogService {
     /// Ensures a readable local database exists. If a database already exists
     /// this does not delay the first presentation for a network version check.
     func installCatalogIfMissing() async throws {
-        guard !databaseExists() else { return }
+        guard try !databaseExists() else { return }
         _ = try await refreshCatalog(force: true)
     }
 
@@ -95,7 +95,7 @@ actor HebrewBooksCatalogService {
         let now = Date()
 
         if !force,
-           databaseExists(),
+           try databaseExists(),
            let last = defaults.object(forKey: Self.lastUpdateCheckKey) as? Date,
            now.timeIntervalSince(last) < Self.updateCheckInterval {
             return false
@@ -104,7 +104,7 @@ actor HebrewBooksCatalogService {
         let release = try await fetchLatestRelease()
         defaults.set(now, forKey: Self.lastUpdateCheckKey)
 
-        if databaseExists(),
+        if try databaseExists(),
            defaults.string(forKey: Self.cachedReleaseTagKey) == release.tagName {
             return false
         }
@@ -287,25 +287,26 @@ actor HebrewBooksCatalogService {
 
         try? fileManager.removeItem(at: target)
         try fileManager.moveItem(at: temporaryURL, to: target)
+        await BookCoverPreviewStore.shared.rememberCatalogPDF(key: "hb:\(bookID)", url: target)
         return target
     }
 
     // MARK: - Paths
 
     private var storageDirectory: URL {
-        let root = fileManager.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        ).first ?? fileManager.temporaryDirectory
-
-        return root
-            .appendingPathComponent("VReader", isDirectory: true)
-            .appendingPathComponent("HomeSource", isDirectory: true)
-            .appendingPathComponent("HebrewBooks", isDirectory: true)
+        get throws {
+            let root = fileManager.urls(
+                for: .applicationSupportDirectory,
+                in: .userDomainMask
+            ).first ?? fileManager.temporaryDirectory
+            return try HebrewBooksCatalogStorage.directory(in: root, fileManager: fileManager)
+        }
     }
 
     private var databaseURL: URL {
-        storageDirectory.appendingPathComponent("otzar-HB_catalog.db")
+        get throws {
+            try storageDirectory.appendingPathComponent(HebrewBooksCatalogStorage.databaseName)
+        }
     }
 
     // MARK: - Release / network
@@ -447,27 +448,20 @@ actor HebrewBooksCatalogService {
     // MARK: - Atomic install
 
     private func installDatabaseAtomically(_ bytes: Data) throws {
-        try fileManager.createDirectory(
-            at: storageDirectory,
-            withIntermediateDirectories: true
-        )
+        // Resolve once: no spelling changes between staging and replacement.
+        let directory = try storageDirectory
+        let destination = directory.appendingPathComponent(HebrewBooksCatalogStorage.databaseName)
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
 
-        let tempURL = storageDirectory
-            .appendingPathComponent("otzar-HB_catalog.db.download")
+        let temporary = directory.appendingPathComponent("otzar-HB_catalog.\(UUID().uuidString).download")
+        defer { try? fileManager.removeItem(at: temporary) }
+        try bytes.write(to: temporary, options: .atomic)
+        try validateDatabase(at: temporary)
 
-        try? fileManager.removeItem(at: tempURL)
-        try bytes.write(to: tempURL, options: .atomic)
-
-        // Validate the expected table before replacing a good existing cache.
-        try validateDatabase(at: tempURL)
-
-        if fileManager.fileExists(atPath: databaseURL.path) {
-            _ = try fileManager.replaceItemAt(
-                databaseURL,
-                withItemAt: tempURL
-            )
+        if fileManager.fileExists(atPath: destination.path) {
+            _ = try fileManager.replaceItemAt(destination, withItemAt: temporary)
         } else {
-            try fileManager.moveItem(at: tempURL, to: databaseURL)
+            try fileManager.moveItem(at: temporary, to: destination)
         }
     }
 
@@ -508,13 +502,14 @@ actor HebrewBooksCatalogService {
     private func withReadOnlyDatabase<T>(
         _ body: (OpaquePointer) throws -> T
     ) throws -> T {
-        guard databaseExists() else {
+        let url = try databaseURL
+        guard fileManager.fileExists(atPath: url.path) else {
             throw HebrewBooksCatalogError.catalogNotInstalled
         }
 
         var db: OpaquePointer?
         guard sqlite3_open_v2(
-            databaseURL.path,
+            url.path,
             &db,
             SQLITE_OPEN_READONLY,
             nil

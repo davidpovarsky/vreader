@@ -31,6 +31,18 @@ final class SearchViewModel {
     /// Current page of search results.
     private(set) var results: [SearchResult] = []
 
+    /// The service's total, if it knows the complete result count.
+    private(set) var totalEstimate: Int?
+
+    var resultCountSummary: String {
+        let count = totalEstimate ?? results.count
+        let noun = count == 1 ? "result" : "results"
+        let suffix = totalEstimate == nil && hasMore ? " loaded" : ""
+        let qualifier = supportsPDFSearchModes && pdfSearchMode == .hebrewSpacing
+            ? " · may include possible matches" : ""
+        return "\(count) \(noun)\(suffix)\(qualifier)"
+    }
+
     /// Whether a search is in progress.
     private(set) var isSearching = false
 
@@ -41,7 +53,20 @@ final class SearchViewModel {
     var errorMessage: String?
 
     /// A live source must authorize access before persisted search rows can be read.
-    private(set) var sourceUnavailableReason: String?
+    private var indexedUnavailableReason: String?
+    private var liveUnavailableReason: String?
+    private var liveDocumentIdentity: UUID?
+    private var liveDocumentGeneration: UInt64?
+    var sourceUnavailableReason: String? {
+        supportsPDFSearchModes && pdfSearchMode != .indexed ? liveUnavailableReason : indexedUnavailableReason
+    }
+
+    typealias LivePDFSearch = @MainActor (String, ReadrPDFSearchMode, Int, Int) async throws -> SearchResultPage
+    private let livePDFSearch: LivePDFSearch?
+    var supportsPDFSearchModes: Bool { livePDFSearch != nil }
+    var pdfSearchMode: ReadrPDFSearchMode = .indexed {
+        didSet { if oldValue != pdfSearchMode { onQueryChanged() } }
+    }
 
     /// Whether no results were found for a non-empty query.
     var noResultsFound: Bool {
@@ -68,13 +93,17 @@ final class SearchViewModel {
         bookFingerprint: DocumentFingerprint,
         pageSize: Int = 20,
         debounceInterval: Duration = .milliseconds(300),
-        sourceUnavailableReason: String? = nil
+        sourceUnavailableReason: String? = nil,
+        livePDFSearch: LivePDFSearch? = nil
     ) {
         self.searchService = searchService
         self.bookFingerprint = bookFingerprint
         self.pageSize = pageSize
         self.debounceInterval = debounceInterval
-        self.sourceUnavailableReason = sourceUnavailableReason
+        self.indexedUnavailableReason = sourceUnavailableReason
+        self.liveUnavailableReason = sourceUnavailableReason
+        self.livePDFSearch = livePDFSearch
+        self.pdfSearchMode = livePDFSearch == nil ? .indexed : .literal
     }
 
     // MARK: - Actions
@@ -110,9 +139,23 @@ final class SearchViewModel {
     /// Invalidation clears both visible rows and non-cancellable service responses.
     /// The query is retained so a successful unlock/retry can run it again.
     func setSourceUnavailableReason(_ reason: String?) {
-        guard sourceUnavailableReason != reason else { return }
-        sourceUnavailableReason = reason
+        guard indexedUnavailableReason != reason else { return }
+        indexedUnavailableReason = reason
+        if !supportsPDFSearchModes || pdfSearchMode == .indexed { _ = beginRequest() }
+    }
+
+    /// A changed live document invalidates every mode's rows. Native Find
+    /// does not wait for SQLite indexing, nor read stale persisted text.
+    func setLivePDFSource(identity: UUID?, generation: UInt64?, unavailableReason: String?) {
+        guard supportsPDFSearchModes else { return }
+        guard identity != liveDocumentIdentity || generation != liveDocumentGeneration
+            || unavailableReason != liveUnavailableReason else { return }
+        liveDocumentIdentity = identity
+        liveDocumentGeneration = generation
+        liveUnavailableReason = unavailableReason
+        indexedUnavailableReason = unavailableReason ?? "Preparing PDF search…"
         _ = beginRequest()
+        if pdfSearchMode != .indexed && unavailableReason == nil { retriggerIfNeeded() }
     }
 
     /// Clears the current error message.
@@ -162,6 +205,7 @@ final class SearchViewModel {
         cancelPendingSearch()
         currentPage = 0
         results = []
+        totalEstimate = nil
         hasMore = false
         errorMessage = nil
         hasSearched = false
@@ -178,12 +222,17 @@ final class SearchViewModel {
         defer { if generation == requestGeneration { isSearching = false } }
 
         do {
-            let page = try await searchService.search(
-                query: query,
-                bookFingerprint: bookFingerprint,
-                page: requestedPage,
-                pageSize: pageSize
-            )
+            let page: SearchResultPage
+            if let livePDFSearch, pdfSearchMode != .indexed {
+                page = try await livePDFSearch(query, pdfSearchMode, requestedPage, pageSize)
+            } else {
+                page = try await searchService.search(
+                    query: query,
+                    bookFingerprint: bookFingerprint,
+                    page: requestedPage,
+                    pageSize: pageSize
+                )
+            }
 
             guard sourceUnavailableReason == nil, !Task.isCancelled, generation == requestGeneration,
                   trimmedQuery == query else { return false }
@@ -194,6 +243,7 @@ final class SearchViewModel {
                 results = page.results
             }
             hasMore = page.hasMore
+            totalEstimate = page.totalEstimate
             hasSearched = true
             currentPage = requestedPage
             return true

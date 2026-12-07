@@ -10,7 +10,7 @@ struct ReadrNarrationStartTests {
     func canceledOrSupersededSourceLoadCannotReplaceASelection(cancel: Bool) async {
         let coordinator = ReadrNarrationStartCoordinator()
         let probe = NarrationLoadProbe()
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         defer { service.stop() }
         coordinator.start(service: service, isCurrent: { true }) { await probe.load() }
         for _ in 0..<100 where probe.continuation == nil { await Task.yield() }
@@ -26,7 +26,7 @@ struct ReadrNarrationStartTests {
     @Test func detachedProviderCannotStartAfterItsTextFinishesLoading() async {
         let coordinator = ReadrNarrationStartCoordinator()
         let probe = NarrationLoadProbe()
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         var attached = true
         coordinator.start(service: service, isCurrent: { attached }) { await probe.load() }
         for _ in 0..<100 where probe.continuation == nil { await Task.yield() }
@@ -40,7 +40,7 @@ struct ReadrNarrationStartTests {
 
     @Test func noSelectableTextIsVisibleAndNeverStartsSpeech() async {
         let coordinator = ReadrNarrationStartCoordinator()
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         coordinator.start(service: service, isCurrent: { true }) { throw ReadrNarrationSourceError.noSelectableText }
         for _ in 0..<100 where coordinator.isPreparing { await Task.yield() }
         #expect(service.state == .idle)

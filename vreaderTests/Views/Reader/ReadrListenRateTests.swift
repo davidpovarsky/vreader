@@ -12,7 +12,7 @@ struct ReadrListenRateTests {
     @Test(arguments: [false, true])
     func changingRateUsesRetainedCursorAndPreservesPause(paused: Bool) {
         let mock = MockSpeechSynthesizer()
-        let service = TTSService(synthesizerFactory: { mock })
+        let service = TTSService(synthesizerFactory: { mock }, audioSession: .immediateForTesting())
         service.startSpeaking(text: "First. Second.")
         service.simulateWillSpeakRange(location: 7, length: 6, fromOffset: 0)
         if paused { service.pause() }

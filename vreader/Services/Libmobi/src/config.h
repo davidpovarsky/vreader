@@ -16,3 +16,7 @@
 #endif
 
 #endif
+
+#ifdef USE_ENCRYPTION
+#error "VReader builds libmobi without its optional DRM implementation"
+#endif

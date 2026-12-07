@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct ReadrNarrationHighlightDomainTests {
     @Test func chapterLocalTextUsesGlobalSpeakingOffsetAndProducesGlobalUIRange() throws {
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         defer { service.stop() }
         let ui = TextReaderUIState()
         let coordinator = TTSHighlightCoordinator(ttsService: service, uiState: ui)
@@ -22,7 +22,7 @@ struct ReadrNarrationHighlightDomainTests {
     }
 
     @Test func replacingAChapterReconfiguresTokenizationAndClearsStaleHighlight() {
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         defer { service.stop() }
         let ui = TextReaderUIState()
         let coordinator = TTSHighlightCoordinator(ttsService: service, uiState: ui)

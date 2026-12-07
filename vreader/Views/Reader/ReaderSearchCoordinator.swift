@@ -31,6 +31,7 @@ final class ReaderSearchCoordinator {
     /// cold SQLite open instead of racing two. (Codex Gate-4 Medium, bug #79)
     private var prepareTask: Task<Void, Never>?
     private let pdfIndexSession = ReadrPDFSearchIndexSession()
+    private let pdfLiveFind = ReadrPDFLiveFindSession()
 
     /// Eager-prepare entry point called on reader open (bug #79).
     ///
@@ -102,11 +103,20 @@ final class ReaderSearchCoordinator {
         let service = SearchService(store: store)
         searchService = service
         persistentStore = store
+        let nativeSession = pdfLiveFind
+        let nativeSearch: SearchViewModel.LivePDFSearch?
+        if fingerprint.format == .pdf {
+            nativeSearch = { query, mode, page, pageSize in
+                try await nativeSession.search(query: query, fingerprint: fingerprint,
+                    mode: mode, page: page, pageSize: pageSize)
+            }
+        } else { nativeSearch = nil }
         searchViewModel = SearchViewModel(
             searchService: service,
             bookFingerprint: fingerprint,
             debounceInterval: fingerprint.format == .pdf ? .milliseconds(250) : .milliseconds(300),
-            sourceUnavailableReason: fingerprint.format == .pdf ? "Open this PDF to search." : nil
+            sourceUnavailableReason: fingerprint.format == .pdf ? "Open this PDF to search." : nil,
+            livePDFSearch: nativeSearch
         )
     }
 
@@ -119,6 +129,10 @@ final class ReaderSearchCoordinator {
         await prepareService(fingerprint: fingerprint)
         guard let service = searchService, let store = persistentStore,
               let viewModel = searchViewModel else { return }
+        pdfLiveFind.configure(connection: connection)
+        viewModel.setLivePDFSource(identity: connection?.documentIdentity,
+            generation: connection?.generation,
+            unavailableReason: ReadrPDFSearchIndexSession.unavailableReason(connection))
         await pdfIndexSession.prepare(fingerprint: fingerprint, connection: connection,
             service: service, store: store, viewModel: viewModel)
     }

@@ -29,6 +29,8 @@ struct SearchResult: Sendable, Identifiable, Equatable {
     let sourceContext: String
     /// Exact PDF evidence travels alongside the unchanged canonical locator.
     var pdfTextTarget: ReadrPDFTextTarget? = nil
+    /// Explicitly requested Hebrew layout recovery, not a verified exact word.
+    var isPossiblePDFSpacingMatch: Bool = false
 }
 
 /// A page of search results with pagination metadata.

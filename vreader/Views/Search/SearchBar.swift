@@ -42,6 +42,9 @@ struct SearchBar: View {
     var body: some View {
         HStack(spacing: 8) {
             field
+            if viewModel.supportsPDFSearchModes {
+                modeMenu
+            }
             cancelButton
         }
         .padding(.horizontal, 12)
@@ -102,6 +105,27 @@ struct SearchBar: View {
         .onChange(of: viewModel.sourceUnavailableReason) { _, reason in
             fieldFocused = reason == nil
         }
+    }
+
+    /// Keep the source Readr search field compact. Advanced modes are
+    /// available through one native menu, even while the index is preparing.
+    private var modeMenu: some View {
+        Menu {
+            Picker("PDF search mode", selection: $viewModel.pdfSearchMode) {
+                ForEach(ReadrPDFSearchMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease.circle")
+                .font(.system(size: 19))
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("PDF search mode")
+        .accessibilityValue(viewModel.pdfSearchMode.title)
+        .accessibilityIdentifier("pdfSearchModeMenu")
     }
 
     /// The plain trailing Cancel action closes the native presentation.

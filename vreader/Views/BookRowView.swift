@@ -35,7 +35,8 @@ struct BookRowView: View {
                 fingerprintKey: book.fingerprintKey,
                 title: book.title,
                 author: book.author,
-                cornerRadius: LibraryCardTokens.rowCoverCornerRadius
+                cornerRadius: LibraryCardTokens.rowCoverCornerRadius,
+                previewSource: book.isReadable ? .local(format: book.format) : nil
             )
             .frame(
                 width: LibraryCardTokens.rowCoverWidth,

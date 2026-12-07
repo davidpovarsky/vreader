@@ -1,5 +1,6 @@
 #if canImport(UIKit)
 import Foundation
+import CryptoKit
 import Testing
 @testable import vreader
 
@@ -20,10 +21,33 @@ struct ReadrNarrationSourceTests {
         #expect(plan.fromOffset == offset)
         #expect(plan.context.documentOffsetUTF16 == 0)
         #expect(plan.context.positionNotice == nil)
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         defer { service.stop() }
         service.startSpeaking(text: plan.text, fromOffset: plan.fromOffset, context: plan.context)
         #expect(service.documentCursorUTF16 == offset)
+    }
+
+    @Test func verifiedLocalTXTRecoversExactPositionAndRejectsChangedBytes() async throws {
+        let original = "First 🌍.\nSecond שָׁלוֹם."
+        let bytes = Data(original.utf8)
+        let fp = DocumentFingerprint(contentSHA256: SHA256.hash(data: bytes)
+            .map { String(format: "%02x", $0) }.joined(),
+            fileByteCount: Int64(bytes.count), format: .txt)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try bytes.write(to: url)
+        let offset = (original as NSString).range(of: "Second").location
+        let locator = try #require(Locator.validated(bookFingerprint: fp, charOffsetUTF16: offset))
+        let plan = try await ReadrNarrationSourceBuilder.verifiedTXTFile(
+            url: url, fingerprint: fp, locator: locator, title: "Book", toc: [])
+        #expect(plan.text == original)
+        #expect(plan.fromOffset == offset)
+        #expect(plan.context.documentOffsetUTF16 == 0)
+        try Data(repeating: 65, count: bytes.count).write(to: url)
+        await #expect(throws: ReadrNarrationSourceError.documentUnavailable) {
+            try await ReadrNarrationSourceBuilder.verifiedTXTFile(
+                url: url, fingerprint: fp, locator: locator, title: "Book", toc: [])
+        }
     }
 
     @Test func pdfUsesLiveCurrentPageAndNeverInventsFlatDocumentOffsets() async throws {

@@ -10,6 +10,23 @@ import SwiftUI
 @Suite("HighlightedSnippet")
 struct HighlightedSnippetTests {
 
+    @Test func rawPDFQuotePreservesLiteralMarkupAndPointedHebrew() {
+        let raw = "before <b>הַ יּוֹצֵא</b> after"
+        let result = HighlightedSnippet.highlightRawPDF(snippet: raw, quote: "הַ יּוֹצֵא")
+        #expect(String(result.characters) == raw)
+        #expect(result.runs.contains { run in
+            String(result[run.range].characters) == "הַ יּוֹצֵא" && run.font != nil
+        })
+    }
+
+    @Test func rawPDFQuoteCollapsesWhitespaceWithoutStrippingText() {
+        let result = HighlightedSnippet.highlightRawPDF(snippet: "x <b>abc def</b> y", quote: "abc\ndef")
+        #expect(String(result.characters) == "x <b>abc def</b> y")
+        #expect(result.runs.contains { run in
+            String(result[run.range].characters) == "abc def" && run.font != nil
+        })
+    }
+
     // MARK: - Basic
 
     @Test func emptyQuery_returnsPlainText() {

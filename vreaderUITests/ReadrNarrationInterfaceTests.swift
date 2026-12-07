@@ -1,7 +1,9 @@
 import XCTest
+import Vision
 
-/// Real native controls and loaded book text; the existing speech test adapter
-/// replaces audio output only. This is not a physical audio/energy measurement.
+/// Native controls and loaded book text. Existing cases retain the speech test
+/// adapter; the explicit native-audio case requires automatic Apple speech progress.
+/// These UI checks do not measure audible quality or physical audio output.
 @MainActor
 final class ReadrNarrationInterfaceTests: XCTestCase {
     private var app: XCUIApplication!
@@ -11,12 +13,17 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    override func tearDown() async throws {
-        if (testRun?.failureCount ?? 0) == 0, let app {
-            readrCapture(app, "listen-lifecycle-end")
-            app.terminate()
+    override func tearDownWithError() throws {
+        // XCTest's synchronous override is nonisolated and its case is not Sendable.
+        // Keep this alias local; assumeIsolated checks the executor before UI access.
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if (testCase.testRun?.failureCount ?? 0) == 0, let app = testCase.app {
+                testCase.readrCapture(app, "listen-lifecycle-end")
+                app.terminate()
+            }
+            testCase.app = nil
         }
-        app = nil
     }
 
     func testTXTListenCardUsesRealSourceAndRetainsAllTransportControls() async throws {
@@ -27,11 +34,20 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
         try await exerciseListenCard(seed: .mdMultiPage, dynamicType: .ax5, hebrew: true)
     }
 
+    func testTXTAppleSystemSpeechAdvancesAndSupportsNativeTransportLifecycle() async throws {
+        try await exerciseListenCard(seed: .positionTest, dynamicType: .default,
+                                     hebrew: false, nativeAudio: true)
+    }
+
     private func exerciseListenCard(seed: TestSeedState, dynamicType: TestDynamicType,
-                                    hebrew: Bool) async throws {
+                                    hebrew: Bool, nativeAudio: Bool = false) async throws {
+        let speechArguments = nativeAudio ? [] : ["--tts-test-mode"]
         app = launchApp(seed: seed, colorScheme: .light, dynamicType: dynamicType,
-            resetPreferences: true, extraLaunchArguments: ["--tts-test-mode",
+            resetPreferences: true, extraLaunchArguments: speechArguments + [
                 "-AppleLanguages", hebrew ? "(he)" : "(en)", "-AppleLocale", hebrew ? "he_IL" : "en_US"])
+        if nativeAudio {
+            XCTAssertFalse(app.launchArguments.contains("--tts-test-mode"))
+        }
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
         uniqueButton("readerListenButton").tap()
@@ -39,15 +55,34 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
         let pause = uniqueButton("ttsPlayPauseButton")
         let speaking = await readrWaitUntil { pause.label == "Pause" }
         XCTAssertTrue(speaking, "The live source must reach the existing speech service")
+        if nativeAudio {
+            await assertAutomaticSpeechProgress("start")
+        }
         pause.tap()
         let paused = await readrWaitUntil { pause.label == "Resume" }
         XCTAssertTrue(paused)
+        if nativeAudio {
+            pause.tap()
+            let resumed = await readrWaitUntil { pause.label == "Pause" }
+            XCTAssertTrue(resumed, "Resume must reactivate native speech")
+            await assertAutomaticSpeechProgress("resume")
+            pause.tap()
+            let pausedAfterResume = await readrWaitUntil { pause.label == "Resume" }
+            XCTAssertTrue(pausedAfterResume)
+        }
         let sentence = unique("ttsCurrentSentence").label
             .replacingOccurrences(of: "Now reading: ", with: "")
         XCTAssertFalse(sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        let mountedText = app.textViews.allElementsBoundByIndex
-            .map { $0.value as? String ?? $0.label }.joined(separator: "\n")
-        XCTAssertTrue(mountedText.contains(sentence), "The card must quote the actual mounted reader text")
+        let mountedText: String
+        if nativeAudio {
+            mountedText = try await recognizedTXTReaderText(expectedSentence: sentence)
+        } else {
+            mountedText = app.textViews.allElementsBoundByIndex
+                .map { $0.value as? String ?? $0.label }.joined(separator: "\n")
+        }
+        let sourceText = nativeAudio ? normalizedWhitespace(mountedText) : mountedText
+        let sourceSentence = nativeAudio ? normalizedWhitespace(sentence) : sentence
+        XCTAssertTrue(sourceText.contains(sourceSentence), "The card must quote the actual mounted reader text")
 
         let bounds = app.windows.element(boundBy: 0).frame
         XCTAssertTrue(bounds.insetBy(dx: -1, dy: -1).contains(bar.frame),
@@ -109,11 +144,81 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
         _ = unique("ttsControlBar", timeout: 20)
         XCTAssertEqual(uniqueButton("ttsSleepTimerButton").value as? String, "Off",
                        "A new session cannot inherit the previous session's sleep request")
+        if nativeAudio {
+            await assertAutomaticSpeechProgress("restart-before-reader-close")
+        }
         readrRevealChrome(in: app)
         uniqueButton("readerBackButton").tap()
         XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
         XCTAssertTrue(uniqueExisting("ttsControlBar").waitForDisappearance(timeout: 8),
                       "Closing the reader must stop its audio session and remove its controls")
+    }
+
+    private func assertAutomaticSpeechProgress(_ phase: String) async {
+        let firstSentence = unique("ttsCurrentSentence", timeout: 30).label
+        let firstText = firstSentence.replacingOccurrences(of: "Now reading: ", with: "")
+        XCTAssertFalse(firstText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        // The 100-paragraph TXT fixture has distinct consecutive sentences. No
+        // transport tap occurs during this wait: state == speaking is insufficient.
+        let progressed = await readrWaitUntil(timeout: 30) {
+            let current = self.uniqueExisting("ttsCurrentSentence")
+            guard current.exists else { return false }
+            let text = current.label.replacingOccurrences(of: "Now reading: ", with: "")
+            return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && current.label != firstSentence
+                && self.uniqueExisting("ttsPlayPauseButton").label == "Pause"
+        }
+        XCTAssertTrue(progressed,
+                      "Native Apple speech must advance automatically during \(phase), without Next")
+        readrCapture(app, "listen-native-automatic-progress-\(phase)")
+    }
+
+    private func recognizedTXTReaderText(expectedSentence: String) async throws -> String {
+        // TXT's AX value is a restore/chapter diagnostic, not its displayed text.
+        // Recognize only the reader element; the Listen card cannot prove itself.
+        let readers = app.textViews.matching(identifier: "txtReaderContainer")
+        XCTAssertTrue(readers.element.waitForHittable(timeout: 8))
+        XCTAssertEqual(readers.count, 1)
+        let reader = readers.element
+        let readerFrame = reader.frame
+        let cardFrame = unique("ttsControlBar").frame
+        XCTAssertFalse(readerFrame.intersects(cardFrame),
+                       "The OCR crop must exclude the Listen card")
+        let screenshot = reader.screenshot()
+        let crop = XCTAttachment(screenshot: screenshot)
+        crop.name = "listen-native-reader-only-source-crop"
+        crop.lifetime = .keepAlways
+        add(crop)
+        let pngData = screenshot.pngRepresentation
+        // Vision works away from XCTest's MainActor. Only the image enters
+        // recognition; the expected sentence never biases the OCR request.
+        let lines = try await Task.detached(priority: .userInitiated) {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.recognitionLanguages = ["en-US"]
+            request.usesLanguageCorrection = false
+            try VNImageRequestHandler(data: pngData, options: [:]).perform([request])
+            return (request.results ?? []).sorted {
+                if $0.boundingBox.midY != $1.boundingBox.midY {
+                    return $0.boundingBox.midY > $1.boundingBox.midY
+                }
+                return $0.boundingBox.minX < $1.boundingBox.minX
+            }.compactMap { $0.topCandidates(1).first?.string }
+        }.value
+        let recognized = lines.joined(separator: "\n")
+        let proof = XCTAttachment(string:
+            "Reader frame: \(readerFrame)\nListen card frame: \(cardFrame)\n" +
+            "Actual current sentence: \(expectedSentence)\nReader-only OCR:\n\(recognized)")
+        proof.name = "listen-native-reader-only-source-ocr"
+        proof.lifetime = .keepAlways
+        add(proof)
+        XCTAssertFalse(normalizedWhitespace(recognized).isEmpty,
+                       "The actual reader crop must yield readable text")
+        return recognized
+    }
+
+    private func normalizedWhitespace(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     private func uniqueExisting(_ id: String) -> XCUIElement {

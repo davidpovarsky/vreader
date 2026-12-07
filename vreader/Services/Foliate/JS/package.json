@@ -1,11 +1,12 @@
 {
   "name": "vreader-foliate-bundle",
   "private": true,
-  "description": "Local toolchain pin for foliate-bundle.js. The bundle is the only JS artifact vreader ships; esbuild is the only build dependency. Pinning here (rather than at repo root) keeps the JS toolchain scope-local. Run `npm ci` once in this directory, then `bash build-bundle.sh` to rebuild the bundle reproducibly.",
+  "description": "Pinned tooling for the Foliate bundle and its unencrypted ZIP reader.",
   "engines": {
     "node": ">=18"
   },
   "devDependencies": {
+    "@zip.js/zip.js": "2.8.22",
     "esbuild": "0.28.0"
   }
 }

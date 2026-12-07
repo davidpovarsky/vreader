@@ -30,6 +30,7 @@ final class TTSService: NSObject {
     private(set) var state: State = .idle
     private(set) var currentOffsetUTF16: Int = 0
     private(set) var hasStartedSpeech = false
+    private(set) var audioSessionError: String?
     var isPreparingSpeech: Bool { state == .speaking && !hasStartedSpeech }
     let narration: ReadrNarrationController
     private let playbackSession: ReadrNarrationPlaybackSession
@@ -60,6 +61,9 @@ final class TTSService: NSObject {
     // MARK: - Private
 
     private let synthesizer: SpeechSynthesizing
+    private let audioSession: ReadrAudioSessionCoordinator
+    private let audioOwner = UUID()
+    private var audioRequestRevision: UInt64 = 0
     private var baseOffsetUTF16: Int = 0
     private var activeUtteranceID: ObjectIdentifier?
     private var utteranceEndUTF16 = 0
@@ -82,10 +86,12 @@ final class TTSService: NSObject {
         preferences: UserDefaults? = nil, now: @escaping () -> Date = Date.init,
         enableRemoteControls: Bool = false,
         remoteCoordinator: ReadrNarrationRemoteCoordinator? = nil,
-        audioNotificationCenter: NotificationCenter = .default
+        audioNotificationCenter: NotificationCenter = .default,
+        audioSession: ReadrAudioSessionCoordinator? = nil
     ) {
         let factory = synthesizerFactory ?? { TTSService.defaultSynthesizer() }
         self.synthesizer = factory()
+        self.audioSession = audioSession ?? .shared
         let http = synthesizer as? HTTPSpeechSynthesizer
         narration = ReadrNarrationController(isHTTP: http != nil,
             httpVoice: http?.configuredVoiceIdentifier, preferences: preferences, now: now)
@@ -104,6 +110,12 @@ final class TTSService: NSObject {
         // `XCUITestMockSpeechSynthesizer` were special-cased, so a new adapter
         // would silently receive no callbacks.
         synthesizer.delegateTarget = self
+    }
+
+    deinit {
+        let session = audioSession
+        let owner = audioOwner
+        Task { @MainActor in session.deactivate(owner: owner) }
     }
 
     /// Default synthesizer picker. Returns the XCUITest mock when the
@@ -160,7 +172,6 @@ final class TTSService: NSObject {
         let endIndex = utf16View.index(utf16View.startIndex, offsetBy: endOffset)
         guard let substring = String(utf16View[startIndex..<endIndex]), !substring.isEmpty else { return }
         guard playbackSession.prepareForPlayback(reclaim: reclaimRemote) else { return }
-        activateAudioSession()
 
         // Increment generation to invalidate any pending didCancel from old utterance
         currentGeneration += 1
@@ -182,9 +193,9 @@ final class TTSService: NSObject {
         activeUtteranceID = ObjectIdentifier(utterance)
         utteranceEndUTF16 = endOffset
         hasStartedSpeech = false
-        synthesizer.speak(utterance)
         state = .speaking
         playbackSession.didChange()
+        activateAudioSession { [weak self] in self?.synthesizer.speak(utterance) }
     }
 
     /// Pauses speech. No-op if not currently speaking.
@@ -203,10 +214,9 @@ final class TTSService: NSObject {
         guard state == .paused else { return }
         if synthesizer.isPaused {
             guard playbackSession.prepareForPlayback(reclaim: true) else { return }
-            activateAudioSession()
-            synthesizer.continueSpeaking()
             state = .speaking
             playbackSession.didChange()
+            activateAudioSession { [weak self] in self?.synthesizer.continueSpeaking() }
         } else if let cursor = narration.cursor {
             // End-of-chapter sleep finished its bounded utterance. Resume from
             // the retained next-chapter cursor instead of resuming dead audio.
@@ -273,17 +283,39 @@ final class TTSService: NSObject {
         handleCancelledUtterance(generation: currentGeneration)
     }
 
-    private func activateAudioSession() {
-        do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, options: [.duckOthers])
-            try session.setActive(true)
-        } catch { /* The synthesizer still reports its actual success or failure. */ }
+    private func activateAudioSession(ready: @escaping @MainActor () -> Void) {
+        audioRequestRevision &+= 1
+        let request = audioRequestRevision
+        let generation = currentGeneration
+        audioSessionError = nil
+        audioSession.activate(owner: audioOwner) { [weak self] result in
+            guard let self, self.audioRequestRevision == request,
+                  self.currentGeneration == generation, self.state == .speaking else { return }
+            guard self.playbackSession.canReleaseAudioSession else {
+                self.audioSession.deactivate(owner: self.audioOwner)
+                return
+            }
+            switch result {
+            case .ready: ready()
+            case .cancelled:
+                self.state = .paused
+                self.playbackSession.didChange()
+            case .failed(let message):
+                self.audioSessionError = message
+                self.state = .paused
+                self.playbackSession.didChange()
+            }
+        }
     }
 
     private func deactivateAudioSession() {
+        audioRequestRevision &+= 1
+        let request = audioRequestRevision
         guard playbackSession.canReleaseAudioSession else { return }
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        audioSession.deactivate(owner: audioOwner) { [weak self] message in
+            guard let self, self.audioRequestRevision == request else { return }
+            self.audioSessionError = message
+        }
     }
 
     private static func validSpeechOffset(in text: String, requested: Int) -> Int? {

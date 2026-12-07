@@ -87,6 +87,41 @@ struct SearchViewModelTests {
         }
     }
 
+    @Test @MainActor func pdfCountTracksKnownTotalAndClearsOnNewQuery() async {
+        let stub = StubSearchService()
+        let vm = SearchViewModel(
+            searchService: stub, bookFingerprint: Self.testFP,
+            debounceInterval: .seconds(10),
+            livePDFSearch: { _, _, page, _ in
+                SearchResultPage(results: Self.makeResults(count: 2), page: page,
+                                 hasMore: true, totalEstimate: 7)
+            }
+        )
+        vm.query = "test"
+        _ = await vm.submitFirstResult()
+        #expect(vm.totalEstimate == 7)
+        #expect(vm.resultCountSummary == "7 results")
+        vm.pdfSearchMode = .hebrewSpacing
+        #expect(vm.totalEstimate == nil)
+        _ = await vm.submitFirstResult()
+        #expect(vm.resultCountSummary == "7 results · may include possible matches")
+        vm.query = ""
+        #expect(vm.totalEstimate == nil)
+        #expect(vm.results.isEmpty)
+    }
+
+    @Test @MainActor func unknownTotalDistinguishesLoadedResults() async {
+        let stub = StubSearchService()
+        await stub.setStubPage(SearchResultPage(results: Self.makeResults(count: 2),
+                                               page: 0, hasMore: true, totalEstimate: nil))
+        let vm = SearchViewModel(searchService: stub, bookFingerprint: Self.testFP,
+                                 debounceInterval: .seconds(10))
+        vm.query = "test"
+        _ = await vm.submitFirstResult()
+        #expect(vm.resultCountSummary == "2 results loaded")
+        vm.query = ""
+    }
+
     // MARK: - Empty Query
 
     @Test @MainActor func emptyQueryClearsResults() async {

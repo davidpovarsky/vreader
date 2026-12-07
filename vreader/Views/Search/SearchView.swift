@@ -206,6 +206,9 @@ struct SearchView: View {
             query: viewModel.query,
             theme: theme,
             onSelect: { actions.navigate(to: $0) },
+            compactPDF: viewModel.supportsPDFSearchModes,
+            compactCountSummary: viewModel.resultCountSummary,
+            plainPDFSnippet: viewModel.supportsPDFSearchModes && viewModel.pdfSearchMode != .indexed,
             footer: { paginationFooter }
         )
     }

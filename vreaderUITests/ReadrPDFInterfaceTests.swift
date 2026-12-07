@@ -1,4 +1,5 @@
 import XCTest
+import Darwin
 
 /// The native runner imports exactly one real PDF (at least 12 pages) through
 /// the existing importer before running this gate. No metadata-only seed or
@@ -6,6 +7,7 @@ import XCTest
 @MainActor
 final class ReadrPDFInterfaceTests: XCTestCase {
     private var app: XCUIApplication!
+    private var preserveAppForPostRunMemoryCapture = false
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -17,7 +19,7 @@ final class ReadrPDFInterfaceTests: XCTestCase {
         // A failed AX request can itself stall a second teardown snapshot.
         if (testRun?.failureCount ?? 0) == 0, let app {
             readrCapture(app, "pdf-lifecycle-end")
-            app.terminate()
+            if !preserveAppForPostRunMemoryCapture { app.terminate() }
         }
         app = nil
     }
@@ -102,6 +104,192 @@ final class ReadrPDFInterfaceTests: XCTestCase {
         await setProgress(visible: false)
         await setThumbnails(visible: false)
         await assertPageLabel(selectedLabel)
+    }
+
+    func testRealPDFSixReaderClosesKeepProcessForMemoryInspection() async throws {
+        // The runner backs up its owned container and stages this real fixture.
+        // Existing helpers do not reset the disk-backed library or preferences.
+        _ = try XCTUnwrap(ProcessInfo.processInfo.environment["READR_PDF_FIXTURE_PATH"])
+        app = launchPDFApp()
+        await importFixtureIfRequested()
+        let runID = UUID().uuidString
+        let baselineURL = try XCTUnwrap(URL(string: "vreader-debug://snapshot?dest=pdfmem-\(runID)-0.json"))
+        let baseline = try readrOpenDebugURLInCurrentProcess(baselineURL, app: app, label: "pdf-memory-baseline")
+        let fingerprint = "pdf:13b0ba400b9584755da4c34bd0d725563e24d361291f48fec559a49bdeb2c1d3:103793"
+        var firstBookID: String?
+        var lastClosedWitness: ReadrURLDispatchWitness?
+        for cycle in 1...6 {
+            let bookID = try openOnlyPDF()
+            XCTAssertTrue(bookID == "bookCard_\(fingerprint)" || bookID == "bookRow_\(fingerprint)",
+                          "Each open must use the verified real 40-page fixture bytes")
+            if let firstBookID { XCTAssertEqual(bookID, firstBookID) } else { firstBookID = bookID }
+            await setThumbnails(visible: true)
+            _ = unique("pdfThumbnailStrip")
+            let witness = unique("readrPDFNativeStateWitness", timeout: 20)
+            var observed: ReadrPDFObservedState?
+            var rawState = ""
+            let loaded = await readrWaitUntil(timeout: 10) {
+                guard let raw = witness.value as? String,
+                      let state = try? JSONDecoder().decode(ReadrPDFObservedState.self, from: Data(raw.utf8))
+                else { return false }
+                observed = state
+                rawState = raw
+                return state.pageCount == 40 && (state.nativeCharacterCount ?? 0) > 0
+            }
+            XCTAssertTrue(loaded, "The mounted PDFKit document must expose actual page text")
+            let state = try XCTUnwrap(observed)
+            XCTAssertEqual(state.pageCount, 40)
+            XCTAssertTrue((0..<40).contains(state.pageIndex))
+            XCTAssertFalse(state.viewIdentity.isEmpty)
+            XCTAssertFalse(state.documentIdentity.isEmpty)
+            let native = XCTAttachment(string: "cycle=\(cycle)\nbookID=\(bookID)\n\(rawState)")
+            native.name = "pdf-memory-cycle-\(cycle)-actual-native-state"
+            native.lifetime = .keepAlways
+            add(native)
+            readrCapture(app, "pdf-memory-cycle-\(cycle)-open")
+            uniqueButton("readerBackButton").tap()
+            XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
+            for id in ["pdfReaderContainer", "pdfThumbnailStrip", "readrPDFNativeStateWitness"] {
+                XCTAssertTrue(app.descendants(matching: .any).matching(identifier: id)
+                    .element.waitForDisappearance(timeout: 10), id)
+            }
+            let url = try XCTUnwrap(URL(string: "vreader-debug://snapshot?dest=pdfmem-\(runID)-\(cycle).json"))
+            let closed = try readrOpenDebugURLInCurrentProcess(url, app: app, label: "pdf-memory-cycle-\(cycle)-closed")
+            XCTAssertEqual(closed.processIDBefore, baseline.processIDBefore)
+            XCTAssertEqual(closed.processIDAfter, baseline.processIDBefore)
+            lastClosedWitness = closed
+        }
+        XCTAssertTrue(app.otherElements["libraryView"].exists)
+        XCTAssertEqual(app.state, .runningForeground)
+        // A passing close gate or acknowledged capture is not a deallocation claim.
+        // The optional host handshake runs before XCTest can clean up the process.
+        guard (testRun?.failureCount ?? 0) == 0 else { return }
+        try await awaitHostMemoryCaptureIfRequested(
+            runID: runID, fingerprint: fingerprint, bookID: firstBookID,
+            baseline: baseline, lastClosed: lastClosedWitness
+        )
+        preserveAppForPostRunMemoryCapture = true
+    }
+
+    /// An opt-in host handshake holds this test open after the real reader has
+    /// closed. Waiting touches only task-owned files; it performs no UI actions.
+    private func awaitHostMemoryCaptureIfRequested(
+        runID: String, fingerprint: String, bookID: String?,
+        baseline: ReadrURLDispatchWitness, lastClosed: ReadrURLDispatchWitness?
+    ) async throws {
+        let environment = ProcessInfo.processInfo.environment
+        let requestedPath = environment["READR_PDF_MEMORY_CAPTURE_DIR"]
+        let mode = environment["READR_PDF_MEMORY_CAPTURE_MODE"]
+        let nonce = environment["READR_PDF_MEMORY_CAPTURE_NONCE"]
+        guard requestedPath != nil || mode != nil || nonce != nil else { return }
+        let deadline = ProcessInfo.processInfo.systemUptime + 150
+        func failure(_ message: String) -> NSError {
+            NSError(domain: "ReadrPDFMemoryCaptureSetup", code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: message])
+        }
+        guard let nonce, UUID(uuidString: nonce) != nil,
+              mode == nil || mode == "runner-temporary-directory" else {
+            throw failure("Provide a unique UUID nonce and a supported capture mode")
+        }
+        guard let lastClosed, let bookID, baseline.processIDBefore > 0,
+              baseline.processIDAfter == baseline.processIDBefore,
+              lastClosed.processIDBefore == baseline.processIDBefore,
+              lastClosed.processIDAfter == baseline.processIDBefore else {
+            throw failure("Require the proven unchanged reader PID")
+        }
+        let manager = FileManager.default
+        let directory: URL
+        if mode == "runner-temporary-directory" {
+            guard requestedPath == nil else {
+                throw failure("Runner temporary mode must not use a pre-install host directory")
+            }
+            directory = manager.temporaryDirectory.standardizedFileURL
+                .appendingPathComponent(nonce, isDirectory: true)
+            // mkdir fails on an existing path: never reuse an earlier gate.
+            let created = directory.path.withCString { Darwin.mkdir($0, mode_t(0o700)) }
+            guard created == 0 else {
+                let error = NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+                throw failure("Cannot exclusively create the current runner gate: \(error.localizedDescription)")
+            }
+        } else {
+            guard let requestedPath, requestedPath.hasPrefix("/") else {
+                throw failure("Provide an absolute precreated directory or runner temporary mode")
+            }
+            directory = URL(fileURLWithPath: requestedPath, isDirectory: true).standardizedFileURL
+            guard directory.path == requestedPath else {
+                throw failure("The explicit host directory must be standardized")
+            }
+        }
+        let path = directory.path
+        guard directory.lastPathComponent == nonce else {
+            throw failure("Require a nonce-named capture directory")
+        }
+        let readyURL = directory.appendingPathComponent("ready.json")
+        let completedURL = directory.appendingPathComponent("completed.json")
+        let snapshotName = "pdfmem-\(runID)-6.json"
+        do {
+            var isDirectory: ObjCBool = false
+            guard manager.fileExists(atPath: path, isDirectory: &isDirectory),
+                  isDirectory.boolValue, manager.isWritableFile(atPath: path),
+                  try manager.contentsOfDirectory(atPath: path).isEmpty else {
+                throw failure("Host directory must already exist, be writable and contain no stale files or acknowledgements")
+            }
+            let ready: [String: Any] = [
+                "schemaVersion": 1, "nonce": nonce, "runID": runID,
+                "captureMode": mode ?? "absolute-precreated",
+                "captureDirectory": directory.path,
+                "runnerProcessID": ProcessInfo.processInfo.processIdentifier,
+                "processID": baseline.processIDBefore, "fingerprint": fingerprint,
+                "bookID": bookID, "cyclesClosed": 6,
+                "lastClosedSnapshotName": snapshotName,
+                "lastClosedSnapshotRequestedAt": lastClosed.requestedAt,
+                "readyAt": Date().timeIntervalSince1970, "timeoutSeconds": 150
+            ]
+            let readyData = try JSONSerialization.data(withJSONObject: ready, options: [.sortedKeys])
+            try readyData.write(to: readyURL, options: .atomic)
+            while ProcessInfo.processInfo.systemUptime < deadline {
+                if manager.fileExists(atPath: completedURL.path) {
+                    let attributes = try manager.attributesOfItem(atPath: completedURL.path)
+                    guard let size = attributes[.size] as? NSNumber, (1...65_536).contains(size.intValue) else {
+                        throw failure("Host completion receipt is empty or oversized")
+                    }
+                    let data = try Data(contentsOf: completedURL)
+                    guard let receipt = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          receipt["schemaVersion"] as? Int == 1,
+                          receipt["nonce"] as? String == nonce,
+                          receipt["processID"] as? Int == baseline.processIDBefore,
+                          receipt["fingerprint"] as? String == fingerprint,
+                          receipt["lastClosedSnapshotName"] as? String == snapshotName else {
+                        throw failure("Host completion receipt does not match this nonce, PID, fingerprint and closed snapshot")
+                    }
+                    guard receipt["status"] as? String == "captured",
+                          receipt["closedSnapshotValidated"] as? Bool == true else {
+                        throw failure("Host did not complete the exact closed-process capture: \(receipt["reason"] as? String ?? "invalid capture status")")
+                    }
+                    guard let filename = receipt["memgraphFilename"] as? String,
+                          filename == URL(fileURLWithPath: filename).lastPathComponent,
+                          filename.hasSuffix(".memgraph"),
+                          let bytes = receipt["memgraphBytes"] as? Int, bytes > 0 else {
+                        throw failure("A captured receipt must identify a nonempty memgraph file")
+                    }
+                    let graphURL = directory.appendingPathComponent("memgraph", isDirectory: true)
+                        .appendingPathComponent(filename)
+                    let graphAttributes = try manager.attributesOfItem(atPath: graphURL.path)
+                    guard (graphAttributes[.size] as? NSNumber)?.intValue == bytes else {
+                        throw failure("The acknowledged memgraph is missing or its byte count differs")
+                    }
+                    let evidence = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
+                    evidence.name = "pdf-memory-host-capture-receipt"
+                    evidence.lifetime = .keepAlways
+                    add(evidence)
+                    return // Captured is not a deallocation or leak-free assertion.
+                }
+                try await Task.sleep(nanoseconds: 250_000_000)
+            }
+            throw failure("Timed out after at most 150 seconds waiting for the host capture receipt")
+        } catch {
+            throw failure("Host capture setup failed: \(error.localizedDescription)")
+        }
     }
 
     private func launchPDFApp() -> XCUIApplication {

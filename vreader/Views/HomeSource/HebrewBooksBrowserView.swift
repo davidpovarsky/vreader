@@ -138,7 +138,7 @@ struct HebrewBooksBrowserView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     sourceHeader
 
-                    VStack(spacing: 0) {
+                    LazyVStack(spacing: 0) {
                         ForEach(Array(books.enumerated()), id: \.element.id) { index, book in
                             listButton(book)
 
@@ -342,24 +342,19 @@ struct HebrewBooksBrowserView: View {
     private func bootstrapCatalog(forceRefresh: Bool = false) async {
         errorMessage = nil
 
-        let alreadyInstalled = await service.databaseExists()
-
-        if alreadyInstalled {
-            catalogReady = true
-            isPreparingCatalog = false
-            await reloadBooks()
-            await refreshBookCount()
-
-            // Check for a newer catalog after cached results are already on
-            // screen. Awaiting here still leaves the UI responsive, and keeps
-            // the work attached to SwiftUI's cancellable .task lifecycle.
-            await checkForCatalogUpdate(force: forceRefresh)
-            return
-        }
-
-        isPreparingCatalog = true
-
         do {
+            let alreadyInstalled = try await service.databaseExists()
+
+            if alreadyInstalled {
+                catalogReady = true
+                isPreparingCatalog = false
+                await reloadBooks()
+                await refreshBookCount()
+                await checkForCatalogUpdate(force: forceRefresh)
+                return
+            }
+
+            isPreparingCatalog = true
             try await service.installCatalogIfMissing()
             catalogReady = true
             isPreparingCatalog = false

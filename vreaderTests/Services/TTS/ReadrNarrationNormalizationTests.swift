@@ -12,7 +12,7 @@ struct ReadrNarrationNormalizationTests {
         // Swift equality deliberately considers these strings equivalent.
         #expect(pair.old == pair.new)
         #expect(pair.old.utf16.count != pair.new.utf16.count)
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         defer { service.stop() }
         service.startSpeaking(text: pair.old, context: .init(documentOffsetUTF16: 500))
         service.startSpeaking(text: pair.new, context: .init(documentOffsetUTF16: 500))
@@ -26,7 +26,7 @@ struct ReadrNarrationNormalizationTests {
     @Test(arguments: [false, true])
     func equivalentReplacementRebuildsGlobalSentenceRanges(decomposedFirst: Bool) throws {
         let pair = texts(decomposedFirst: decomposedFirst)
-        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() })
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         defer { service.stop() }
         let ui = TextReaderUIState()
         let coordinator = TTSHighlightCoordinator(ttsService: service, uiState: ui)

@@ -5,6 +5,7 @@
 
 import Testing
 import UIKit
+import PDFKit
 @testable import vreader
 
 @Suite("CustomCoverStore")
@@ -39,6 +40,88 @@ struct CustomCoverStoreTests {
             UIColor.blue.setFill()
             ctx.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
         }
+    }
+
+    @Test func nativePDFPreview_isBoundedAndDoesNotChangeCustomCover() async throws {
+        let base = makeTempDir()
+        defer { cleanup(base) }
+        let url = base.appendingPathComponent("book.pdf")
+        let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 800, height: 1200))
+        try renderer.writePDF(to: url) { context in
+            context.beginPage()
+            UIColor.red.setFill()
+            context.cgContext.fill(CGRect(x: 40, y: 40, width: 600, height: 400))
+        }
+        let bytes = try #require(BookCoverPreviewRenderer.pdfThumbnailData(url: url))
+        let image = try #require(UIImage(data: bytes))
+        #expect(max(image.size.width, image.size.height) <= 600)
+        #expect(image.size.height > image.size.width)
+        let key = "pdf:preview:1"
+        let cache = BookCoverPreviewStore(directory: base.appendingPathComponent("cache"))
+        try CustomCoverStore.saveCover(makeTestImage(), for: key, baseDirectory: base)
+        let custom = try Data(contentsOf: CustomCoverStore.coverPath(for: key, baseDirectory: base))
+        await cache.rememberCatalogPDF(key: key, url: url)
+        #expect(await cache.preview(for: key, source: .catalog) == bytes)
+        #expect(try Data(contentsOf: CustomCoverStore.coverPath(for: key, baseDirectory: base)) == custom)
+        #expect(BookCoverPreviewRenderer.pdfThumbnailData(url: base.appendingPathComponent("missing.pdf")) == nil)
+    }
+
+    @Test func remoteThumbnailValidatesIdentityAndCachesWithoutAnotherRequest() async throws {
+        let base = makeTempDir()
+        defer { cleanup(base) }
+        let bytes = try #require(makeTestImage().pngData())
+        let probe = ThumbnailProbe(response: .image(bytes))
+        let store = BookCoverPreviewStore(directory: base, thumbnailLoader: { await probe.fetch($0) })
+        #expect(HebrewBooksThumbnailTransport.url(bookID: 65379)?.absoluteString
+            == "https://hebrewbooks.org/thumbs/65379.png")
+        #expect(HebrewBooksThumbnailTransport.url(bookID: 0) == nil)
+        #expect(HebrewBooksThumbnailTransport.url(bookID: 1_000_000) == nil)
+        #expect(await store.preview(for: "hb:1", source: .hebrewBooks(bookID: 2)) == nil)
+        #expect(await probe.requests.isEmpty)
+        async let first = store.preview(for: "hb:65379", source: .hebrewBooks(bookID: 65379))
+        async let second = store.preview(for: "hb:65379", source: .hebrewBooks(bookID: 65379))
+        let results = await [first, second]
+        #expect(results.allSatisfy { $0 == bytes })
+        #expect(await probe.requests == [65379])
+        let reopened = BookCoverPreviewStore(directory: base, thumbnailLoader: { await probe.fetch($0) })
+        #expect(await reopened.preview(for: "hb:65379", source: .hebrewBooks(bookID: 65379)) == bytes)
+        #expect(await probe.requests == [65379])
+    }
+
+    @Test func remoteThumbnailRejectsInvalidContentAndRespectsBackoff() async throws {
+        let base = makeTempDir()
+        defer { cleanup(base) }
+        let invalid = ThumbnailProbe(response: .image(Data("<html>denied</html>".utf8)))
+        let store = BookCoverPreviewStore(directory: base, thumbnailLoader: { await invalid.fetch($0) })
+        #expect(await store.preview(for: "hb:1", source: .hebrewBooks(bookID: 1)) == nil)
+        #expect(await store.preview(for: "hb:1", source: .hebrewBooks(bookID: 1)) == nil)
+        #expect(await invalid.requests == [1])
+        let throttled = ThumbnailProbe(response: .throttled)
+        let limited = BookCoverPreviewStore(directory: base, thumbnailLoader: { await throttled.fetch($0) })
+        #expect(await limited.preview(for: "hb:2", source: .hebrewBooks(bookID: 2)) == nil)
+        #expect(await limited.preview(for: "hb:3", source: .hebrewBooks(bookID: 3)) == nil)
+        #expect(await throttled.requests == [2])
+        #expect(HebrewBooksThumbnailTransport.validatedPNG(Data(repeating: 0, count: 1_048_577)) == nil)
+    }
+
+    @Test func remoteThumbnailConcurrencyIsBoundedAcrossDifferentBooks() async throws {
+        let base = makeTempDir()
+        defer { cleanup(base) }
+        let data = try #require(makeTestImage().pngData())
+        let probe = ThumbnailProbe(response: .image(data))
+        let store = BookCoverPreviewStore(directory: base, thumbnailLoader: { await probe.fetch($0) })
+        let results = await withTaskGroup(of: Data?.self, returning: [Data?].self) { group in
+            for id in 1...6 {
+                group.addTask { await store.preview(for: "hb:\(id)", source: .hebrewBooks(bookID: id)) }
+            }
+            var results: [Data?] = []
+            for await data in group { results.append(data) }
+            return results
+        }
+        #expect(results.count == 6)
+        #expect(results.allSatisfy { $0 == data })
+        #expect(await probe.peak <= 2)
+        #expect(await probe.requests.count == 6)
     }
 
     // MARK: - coverPath
@@ -202,5 +285,22 @@ struct CustomCoverStoreTests {
         defer { cleanup(baseDir) }
         let path = CustomCoverStore.coverPath(for: "epub:abc:123", baseDirectory: baseDir)
         #expect(path.pathComponents.contains("CustomCovers"))
+    }
+}
+
+
+private actor ThumbnailProbe {
+    private let response: HebrewBooksThumbnailTransport.Response
+    private(set) var requests: [Int] = []
+    private(set) var peak = 0
+    private var active = 0
+    init(response: HebrewBooksThumbnailTransport.Response) { self.response = response }
+    func fetch(_ id: Int) async -> HebrewBooksThumbnailTransport.Response {
+        requests.append(id)
+        active += 1
+        peak = max(peak, active)
+        try? await Task.sleep(for: .milliseconds(80))
+        active -= 1
+        return response
     }
 }

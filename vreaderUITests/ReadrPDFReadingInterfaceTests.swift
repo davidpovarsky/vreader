@@ -110,6 +110,86 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
                        "The actual PDFKit page, not only its indicator, must survive")
     }
 
+
+    /// Continues only the persisted state left by the interrupted native case.
+    /// The original end-to-end case remains separate and is still NOT PASS.
+    /// No import, note creation, database reset or preference reset occurs here.
+    func testPersistedPDFNoteAndRemainingReadingLifecycleAfterInterruptedRun() async throws {
+        XCTAssertEqual(ProcessInfo.processInfo.environment["READR_UI_FIXTURE_ISOLATED"], "1",
+                       "This continuation requires the already-owned isolated fixture library")
+        app = launchPDFReadingApp()
+        XCTAssertTrue(app.launchArguments.contains("--uitesting-no-seed"))
+        XCTAssertFalse(app.launchArguments.contains("--reset-preferences"))
+
+        let fingerprint = "pdf:13b0ba400b9584755da4c34bd0d725563e24d361291f48fec559a49bdeb2c1d3:103793"
+        let bookID = try openPDFReadingBook(surface: "pdfReadingView")
+        XCTAssertTrue(["bookCard_" + fingerprint, "bookRow_" + fingerprint].contains(bookID),
+                      "Continue only the one canonical real 40-page PDF; never import a replacement")
+
+        // Post-timeout screenshot and the frozen persisted database both prove
+        // Reading page 18. Require that exact state before any navigation.
+        let initialLabel = pdfUnique("pdfReadingPageLabel").label
+        let initialText = pdfUnique("pdfReadingText")
+        let initialSource = initialText.value as? String ?? initialText.label
+        let initialEvidence = XCTAttachment(string:
+            "bookID=\(bookID)\nobservedReadingLabel=\(initialLabel)\nsource=\(initialSource)")
+        initialEvidence.name = "pdf-continuation-initial-persisted-reading-state"
+        initialEvidence.lifetime = .keepAlways
+        add(initialEvidence)
+        readrCapture(app, "pdf-continuation-initial-persisted-reading-state")
+        XCTAssertEqual(initialLabel, "PDF page 18 of 40",
+                       "The continuation must retain the independently observed persisted Reading page 18")
+        await assertReadingPage(18, total: 40)
+        XCTAssertTrue(initialSource.contains("readr-page-0018-alpha"),
+                      "The actual Reading text must agree with the observed and persisted page 18")
+        XCTAssertFalse(initialSource.contains("readr-page-0017-alpha"),
+                       "Do not accept page 17 as a fallback for the independently proven page 18")
+
+        let savedNote = "Readr PDF page 17 note saved from its actual text selection"
+        readrRevealChrome(in: app)
+        pdfButton("readerNotesButton").tap()
+        let inspector = pdfUnique("readrReaderInspector")
+        let note = app.staticTexts.matching(NSPredicate(format: "label == %@", savedNote))
+        XCTAssertTrue(note.element.waitForExistence(timeout: 12),
+                      "Require the real note saved by the interrupted case")
+        XCTAssertEqual(note.count, 1, "The exact existing note must remain unique")
+        readrCapture(app, "pdf-continuation-existing-note-persisted-in-inspector")
+        readrCloseHighlights(in: app)
+        XCTAssertTrue(inspector.waitForDisappearance(timeout: 8))
+        await assertReadingPage(18, total: 40)
+
+        // Retain the original remaining interaction path and its real keyboard,
+        // unique-result, display-control and native-page checks.
+        try await searchForUniquePDFAnchor("readr-page-0017-alpha")
+        await assertReadingPage(17, total: 40)
+        let searchedText = pdfUnique("pdfReadingText")
+        XCTAssertTrue((searchedText.value as? String ?? searchedText.label).contains("readr-page-0017-alpha"))
+        await choosePDFMode("Original pages")
+        await assertOriginalPage(17, total: 40)
+        _ = pdfButton("readerPDFThumbnailsButton")
+        readrCapture(app, "pdf-continuation-returned-to-original-page-17")
+
+        await choosePDFMode("Reading view")
+        await assertReadingPage(17, total: 40)
+        readrRevealChrome(in: app)
+        pdfButton("readerBackButton").tap()
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
+        app.terminate()
+        app = launchPDFReadingApp()
+        XCTAssertEqual(try openPDFReadingBook(surface: "pdfReadingView"), bookID)
+        await assertReadingPage(17, total: 40)
+        let reopenedText = pdfUnique("pdfReadingText")
+        XCTAssertTrue((reopenedText.value as? String ?? reopenedText.label).contains("readr-page-0017-alpha"))
+        readrCapture(app, "pdf-continuation-page-and-mode-after-process-reopen")
+        await choosePDFMode("Original pages")
+        await assertOriginalPage(17, total: 40)
+        let actualOriginal = try await pdfGapState("pdf-continuation-reopened-original-native-page")
+        XCTAssertEqual(actualOriginal.pageCount, 40)
+        XCTAssertEqual(actualOriginal.pageIndex, 16,
+                       "The actual PDFKit page, not only its indicator, must survive")
+        readrCapture(app, "pdf-continuation-final-original-native-page-17")
+    }
+
     func testPDFNotesInspectorCloseFitsWindowAndKeepsPage() async throws {
         app = launchPDFReadingApp()
         try await importPDFReadingFixture(named: "readr-text-40-pages.pdf")

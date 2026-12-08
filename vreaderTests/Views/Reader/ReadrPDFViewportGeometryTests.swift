@@ -692,19 +692,29 @@ struct ReadrPDFPresentationResumeTests {
     }
 
     @Test func freshDocumentRestoresManualScaleAndActualPagePointAfterBackgroundSave() async throws {
+        let observation = ResumeObservation(method: "freshDocumentRestoresManualScaleAndActualPagePointAfterBackgroundSave")
+        Self.activeResumeObservation = observation
+        defer {
+            if Self.activeResumeObservation === observation { Self.activeResumeObservation = nil }
+        }
         let name = "ReadrPDFPresentationResumeTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let data = try documentData()
         let first = try makeFixture(data: data, defaults: defaults)
         defer { first.close() }
+        observation.checkpoint("first.before.resolve", fixture: first)
         first.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        observation.checkpoint("first.after.resolve", fixture: first)
         first.manualPlace()
         let anchor = first.point
+        observation.checkpoint("first.before.capture", fixture: first, actual: anchor, pointSource: "original.anchor")
         let value = try #require(first.view.capturePresentationResume())
+        observation.checkpoint("first.after.capture", fixture: first, actual: first.point, expected: anchor, value: value, pointSource: "additional.public.convert")
         try #require(value.pageIndex == 1)
         let oldIdentity = first.connection.documentIdentity
         NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
+        observation.checkpoint("first.after.background.save", fixture: first, value: value)
         #expect(first.store.nativePresentation(fingerprint: first.fingerprint, canonicalPage: 1) == value)
         first.close()
 
@@ -713,8 +723,11 @@ struct ReadrPDFPresentationResumeTests {
         defer { second.close() }
         #expect(second.document !== first.document)
         #expect(second.connection.documentIdentity != oldIdentity)
+        observation.checkpoint("second.before.resolve", fixture: second, expected: anchor, value: value)
         second.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        observation.checkpoint("second.after.resolve.before.layout", fixture: second, expected: anchor)
         second.surface.layoutIfNeeded()
+        observation.checkpoint("second.after.layout", fixture: second, expected: anchor)
         for _ in 0..<3 {
             #expect(second.view.currentPage === second.page)
             #expect(!second.view.autoScales)
@@ -722,6 +735,7 @@ struct ReadrPDFPresentationResumeTests {
             expectPoint(second.point, anchor)
             await Task.yield()
             second.window.layoutIfNeeded()
+            observation.checkpoint("second.after.yield.window.layout", fixture: second, expected: anchor)
         }
     }
 
@@ -761,6 +775,11 @@ struct ReadrPDFPresentationResumeTests {
 
     @Test(arguments: [false, true])
     func pendingResumeCannotReplayOverNewPageOrSamePageNavigation(samePage: Bool) async throws {
+        let observation = ResumeObservation(method: "pendingResumeCannotReplayOverNewPageOrSamePageNavigation", samePage: samePage)
+        Self.activeResumeObservation = observation
+        defer {
+            if Self.activeResumeObservation === observation { Self.activeResumeObservation = nil }
+        }
         let name = "ReadrPDFPresentationResumeTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
@@ -770,25 +789,33 @@ struct ReadrPDFPresentationResumeTests {
         first.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
         first.manualPlace()
         let savedScale = first.view.scaleFactor
+        observation.checkpoint("pending.first.before.close", fixture: first)
         first.close()
         let second = try makeFixture(data: data, defaults: defaults)
         defer { second.close() }
+        observation.checkpoint("pending.second.before.resolve", fixture: second)
         second.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        observation.checkpoint("pending.second.after.resolve", fixture: second)
         let target = try #require(second.document.page(at: samePage ? 1 : 2))
         let destination = PDFDestination(page: target, at: CGPoint(x: 80, y: 400))
         destination.zoom = second.view.scaleFactor
+        observation.checkpoint("pending.before.navigation", fixture: second)
         second.view.go(to: destination) // Actual PDFKit history/page notifications.
         second.view.layoutIfNeeded()
         let scale = second.view.scaleFactor
         let point = second.view.convert(CGPoint(x: 180, y: 400), from: target)
+        observation.checkpoint("pending.after.navigation.layout.before.apply", fixture: second, actual: point, expected: point, pointSource: "original.navigation.point")
         try #require(abs(scale - savedScale) > 0.01)
         second.coordinator.applyNativePresentationIfReady()
+        observation.checkpoint("pending.after.apply.before.layout", fixture: second, expected: point)
         for _ in 0..<3 {
             second.surface.layoutIfNeeded()
+            observation.checkpoint("pending.after.observation.layout", fixture: second, expected: point)
             #expect(second.view.currentPage === target)
             #expect(abs(second.view.scaleFactor - scale) < 0.001)
             expectPoint(second.view.convert(CGPoint(x: 180, y: 400), from: target), point)
             await Task.yield()
+            observation.checkpoint("pending.after.observation.yield", fixture: second, expected: point)
         }
     }
 
@@ -850,6 +877,11 @@ struct ReadrPDFPresentationResumeTests {
     }
 
     @Test func clampedInitialResumeRollsBackWithoutReplacingCacheOrCanonicalPage() async throws {
+        let observation = ResumeObservation(method: "clampedInitialResumeRollsBackWithoutReplacingCacheOrCanonicalPage")
+        Self.activeResumeObservation = observation
+        defer {
+            if Self.activeResumeObservation === observation { Self.activeResumeObservation = nil }
+        }
         let name = "ReadrPDFPresentationResumeTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
@@ -857,13 +889,17 @@ struct ReadrPDFPresentationResumeTests {
         defer { fixture.close() }
         let before = fixture.point
         let scale = fixture.view.scaleFactor
+        observation.checkpoint("clamped.original.presentation", fixture: fixture, actual: before, expected: before, pointSource: "original.before")
         let impossible = ReadrPDFPresentationResume(pageIndex: 1, pageCount: 3,
             pointX: -1_000_000, pointY: -1_000_000, scaleFactor: 2.18,
             autoScales: false, displayBox: Int(fixture.view.displayBox.rawValue))
         try #require(impossible.isValid) // Finite JSON can still be unreachable by native scrolling.
         fixture.store.saveNativePresentation(impossible, fingerprint: fixture.fingerprint)
+        observation.checkpoint("clamped.before.resolve", fixture: fixture, expected: before, value: impossible)
         fixture.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        observation.checkpoint("clamped.after.resolve.before.layout", fixture: fixture, expected: before, value: impossible)
         fixture.surface.layoutIfNeeded()
+        observation.checkpoint("clamped.after.layout", fixture: fixture, expected: before, value: impossible)
         for _ in 0..<3 {
             #expect(fixture.view.currentPage === fixture.page)
             #expect(fixture.view.autoScales)
@@ -874,6 +910,7 @@ struct ReadrPDFPresentationResumeTests {
             #expect(fixture.store.nativePresentation(fingerprint: fixture.fingerprint, canonicalPage: 1) == impossible)
             await Task.yield()
             fixture.window.layoutIfNeeded()
+            observation.checkpoint("clamped.after.yield.window.layout", fixture: fixture, expected: before)
         }
     }
 
@@ -881,11 +918,121 @@ struct ReadrPDFPresentationResumeTests {
                              sourceLocation: SourceLocation = #_sourceLocation) {
         #expect(abs(actual.x - expected.x) < 0.5, sourceLocation: sourceLocation)
         #expect(abs(actual.y - expected.y) < 0.5, sourceLocation: sourceLocation)
+        Self.activeResumeObservation?.compared(actual: actual, expected: expected)
     }
 
     private func documentData() throws -> Data {
         let document = try ReadrPDFSelectionFixture.document(texts: ["Previous", "Resume source", "Next"])
         return try #require(document.dataRepresentation())
+    }
+
+    // Diagnostic-only stdout records for the three original failing methods.
+    // The suite is already serialized; the active context and its fixture are
+    // weak, so observations cannot keep a PDF view/document alive after a test.
+    private static weak var activeResumeObservation: ResumeObservation?
+
+    @MainActor private final class ResumeObservation {
+        private let invocation = UUID().uuidString
+        private let method: String
+        private let samePage: Bool?
+        private weak var fixture: Fixture?
+        private var phase = "unset"
+        private var sequence = 0
+        private var comparison = 0
+        private var emittedCap = false
+        private let eventLimit = 32
+        private let byteLimit = 8192
+
+        init(method: String, samePage: Bool? = nil) {
+            self.method = method
+            self.samePage = samePage
+        }
+
+        func checkpoint(_ phase: String, fixture: Fixture,
+                        actual: CGPoint? = nil, expected: CGPoint? = nil,
+                        value: ReadrPDFPresentationResume? = nil,
+                        pointSource: String = "not_sampled") {
+            self.fixture = fixture
+            self.phase = phase
+            emit(event: "checkpoint", actual: actual, expected: expected,
+                 value: value, pointSource: pointSource)
+        }
+
+        func compared(actual: CGPoint, expected: CGPoint) {
+            comparison += 1
+            // These are the exact arguments already evaluated by expectPoint.
+            // No additional PDF coordinate conversion is used for comparisons.
+            emit(event: "original.point.comparison", actual: actual, expected: expected,
+                 value: nil, pointSource: "original.expectPoint.arguments")
+        }
+
+        private func emit(event: String, actual: CGPoint?, expected: CGPoint?,
+                          value: ReadrPDFPresentationResume?, pointSource: String) {
+            guard sequence < eventLimit else {
+                if !emittedCap {
+                    emittedCap = true
+                    print("READR_PDF_RESUME_DIAGNOSTIC {\"event\":\"event_cap\",\"limit\":32}")
+                }
+                return
+            }
+            sequence += 1
+            var row: [String: Any] = [
+                "schema": 1, "invocation": invocation, "method": method,
+                "sequence": sequence, "event": event, "phase": phase,
+                "comparison": comparison, "point_source": pointSource,
+                "scroll_geometry": "not_sampled_no_documentView_lookup"
+            ]
+            if let samePage { row["same_page"] = samePage }
+            if let actual { row["actual_point"] = point(actual) }
+            if let expected { row["target_point"] = point(expected) }
+            if let actual, let expected {
+                row["signed_delta"] = point(CGPoint(x: actual.x - expected.x,
+                                                    y: actual.y - expected.y))
+            }
+            if let fixture {
+                let view = fixture.view
+                // Bounded public getters can still perturb PDFKit timing/layout.
+                // No layout request, navigation, scroller traversal or write occurs.
+                let page = view.currentPage
+                let index = page.map { fixture.document.index(for: $0) } ?? NSNotFound
+                row["current_page"] = index == NSNotFound ? -1 : index
+                row["scale_factor"] = scalar(view.scaleFactor)
+                row["auto_scales"] = view.autoScales
+                row["view_bounds"] = rect(view.bounds)
+                row["view_frame"] = rect(view.frame)
+                row["surface_bounds"] = rect(fixture.surface.bounds)
+                row["surface_frame"] = rect(fixture.surface.frame)
+                row["window_attached"] = view.window != nil
+                row["view_identity"] = String(describing: ObjectIdentifier(view))
+                row["document_identity"] = String(describing: ObjectIdentifier(fixture.document))
+            }
+            if let value {
+                row["saved_value"] = [
+                    "page_index": value.pageIndex, "page_count": value.pageCount,
+                    "point_x": value.pointX, "point_y": value.pointY,
+                    "scale_factor": value.scaleFactor, "auto_scales": value.autoScales,
+                    "display_box": value.displayBox
+                ] as [String: Any]
+            }
+            guard let data = try? JSONSerialization.data(withJSONObject: row, options: [.sortedKeys]),
+                  data.count <= byteLimit, let text = String(data: data, encoding: .utf8) else {
+                print("READR_PDF_RESUME_DIAGNOSTIC {\"event\":\"encoding_or_byte_limit\",\"limit\":8192}")
+                return
+            }
+            print("READR_PDF_RESUME_DIAGNOSTIC " + text)
+        }
+
+        private func scalar(_ value: CGFloat) -> Any {
+            if value.isFinite { return Double(value) }
+            return String(describing: value)
+        }
+        private func point(_ value: CGPoint) -> [Any] {
+            [scalar(value.x), scalar(value.y)]
+        }
+        private func rect(_ value: CGRect) -> [Any] {
+            [scalar(value.origin.x), scalar(value.origin.y),
+             scalar(value.width), scalar(value.height)]
+        }
     }
 
     @MainActor private final class Fixture {

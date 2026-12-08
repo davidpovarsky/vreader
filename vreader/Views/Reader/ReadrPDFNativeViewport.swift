@@ -62,6 +62,7 @@ final class ReadrPDFViewportView: PDFView {
 
     weak var viewportConnection: ReadrPDFViewConnection?
     weak var attachedThumbnailView: PDFThumbnailView?
+    var onWillPerformPublicNavigation: (@MainActor () -> Void)?
     private var geometryDepth = 0
     private var geometryViewport: ManualViewport?
     private var isPreservingViewport = false
@@ -89,6 +90,25 @@ final class ReadrPDFViewportView: PDFView {
     override var bounds: CGRect {
         willSet { beginGeometryChange(from: bounds.size, to: newValue.size) }
         didSet { finishGeometryChange() }
+    }
+
+    // A public destination can move within the same page and scale without
+    // changing PDFKit's page/history/scale notification state. Cancel an
+    // outstanding initial resume before super can begin that newer movement.
+    override func go(to destination: PDFDestination) {
+        willPerformPublicNavigation()
+        super.go(to: destination)
+    }
+
+    override func go(to page: PDFPage) {
+        willPerformPublicNavigation()
+        super.go(to: page)
+    }
+
+    private func willPerformPublicNavigation() {
+        guard isViewportPreservationActive, !isPreservingViewport,
+              geometryDepth == 0 else { return }
+        onWillPerformPublicNavigation?()
     }
 
     /// Capture while the mounted reader still owns its live view. The saved
@@ -230,6 +250,7 @@ final class ReadrPDFViewportView: PDFView {
 
     func invalidateViewportPreservation() {
         isViewportPreservationActive = false
+        onWillPerformPublicNavigation = nil
 #if DEBUG
         viewportDiagnostic?.invalidateNativeOffsetObservation()
 #endif

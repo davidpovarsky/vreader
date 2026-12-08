@@ -97,6 +97,10 @@ extension ReadrPDFReadingInterfaceTests {
         }
         @MainActor func actualPID(_ label: String) throws -> Int {
             let text = app.debugDescription
+            let rawProcessDescription = XCTAttachment(string: text)
+            rawProcessDescription.name = label + "-raw-process-description"
+            rawProcessDescription.lifetime = .keepAlways
+            add(rawProcessDescription)
             let regex = try NSRegularExpression(
                 pattern: #"(?m)^Attributes: Application, 0x[0-9a-fA-F]+, pid: ([1-9][0-9]*),"#)
             let matches = regex.matches(in: text, range: NSRange(text.startIndex..., in: text))

@@ -552,6 +552,17 @@ struct PDFViewBridge: UIViewRepresentable {
 
         func bindNativePresentation(to surface: ReadrPDFNativeSurfaceView) {
             nativeSurface = surface
+            surface.pdfView.onWillPerformPublicNavigation = { [weak self, weak surface] in
+                guard let self, let surface, !self.isDismantled,
+                      self.nativeSurface === surface, self.pdfView === surface.pdfView,
+                      self.viewConnection?.pdfView === surface.pdfView,
+                      self.pendingNativePresentation != nil,
+                      !self.isApplyingNativePresentation,
+                      !surface.isPerformingNativeLayout else { return }
+                // Cancellation is not permission to overwrite a protected
+                // cache. Existing real-interaction/explicit-page gates decide it.
+                self.cancelPendingNativePresentation()
+            }
             surface.onNativeLayout = { [weak self] in
                 self?.synchronizeNativeResumePanObservation()
                 self?.applyNativePresentationIfReady()

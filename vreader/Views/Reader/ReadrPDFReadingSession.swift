@@ -185,6 +185,13 @@ final class ReadrPDFReadingSession {
         flushResume()
         guard let connection, let source, let view = connection.pdfView,
               let originalPage = source.originalPage(in: connection) else { invalidate(); return }
+        // Clear only this session's Reading View position notices. Permission,
+        // translation and unresolved-quote notices have their own owners.
+        // Native return branches may still report a fresh Original Pages fallback.
+        if status == "Reading view starts at this PDF page. An exact text position is unavailable."
+            || status == "Opened this PDF page. The outline destination has no exact text position in Reading view." {
+            status = nil
+        }
         if let target = returnDestination, target.pageIndex == source.pageIndex,
            offsetUTF16 == returnDestinationOffset,
            let native = ReadrPDFNavigationResolver.destination(for: target, in: connection) {

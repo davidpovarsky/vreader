@@ -198,8 +198,9 @@ enum ReadrPDFSearchRanges {
         return results
     }
 
-    /// Compact, grapheme-safe surrounding context like Readr's native PDF
-    /// selection extension. Preserve the quote itself separately for navigation.
+    /// Compact, grapheme-safe context with Readr's existing 24/32-character budget.
+    /// Omit incomplete context-edge tokens, but never trim the original match.
+    /// A match inside an unbroken long token keeps the bounded fragment.
     static func snippet(in text: String, range: NSRange) -> String {
         let source = text as NSString
         guard range.location >= 0, range.location < source.length,
@@ -207,6 +208,20 @@ enum ReadrPDFSearchRanges {
         let start = max(0, range.location - 24)
         let end = NSMaxRange(range) + min(32, source.length - NSMaxRange(range))
         let window = source.rangeOfComposedCharacterSequences(for: NSRange(location: start, length: end - start))
-        return source.substring(with: window).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard let context = Range(window, in: text),
+              let match = Range(source.rangeOfComposedCharacterSequences(for: range), in: text) else { return "" }
+        var lower = context.lowerBound
+        var upper = context.upperBound
+        if lower > text.startIndex,
+           !text[text.index(before: lower)].isWhitespace, !text[lower].isWhitespace,
+           let boundary = text[lower..<match.lowerBound].firstIndex(where: \.isWhitespace) {
+            lower = text.index(after: boundary)
+        }
+        if upper < text.endIndex,
+           !text[text.index(before: upper)].isWhitespace, !text[upper].isWhitespace,
+           let boundary = text[match.upperBound..<upper].lastIndex(where: \.isWhitespace) {
+            upper = boundary
+        }
+        return text[lower..<upper].split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 }

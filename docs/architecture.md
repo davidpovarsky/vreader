@@ -1232,3 +1232,31 @@ and rejects non-PNG/invalid responses. Two concurrent requests, single-flight
 per ID, bounded cache and failure cooldown protect the provider. A successful
 normal PDF download still supplies a local preview; existing custom-cover
 precedence is unchanged. No full PDF download is made just for a cover.
+
+
+### Native PDF viewport and result context — 2026-12-08
+
+The existing PDF bridge instantiates `ReadrPDFViewportView`, a PDFKit subclass
+that keeps the same coordinator, selection observers, document and gesture
+routes. A weak `ReadrPDFViewConnection` gives synchronous frame/bounds changes
+and native thumbnail attachment a document-scoped `ReadrPDFNativeViewport`.
+Only a mounted, visible, manually zoomed view without active scrolling or
+pinching can restore that sampled page-space point. Dismantling revokes the
+connection; no delayed restoration can overwrite a later page turn or search.
+PDFKit still owns automatic fit. Native testing must measure the actual
+within-page annotation rectangle, as equal page and zoom alone can conceal
+a content displacement. Memory evidence must include the concrete subclass
+as well as PDFKit's base classes.
+
+The page capsule reserves additional clearance for the raised selected
+native thumbnail; the original 96×128 thumbnails and 116-point strip remain.
+Returning to Original Pages clears only the two Reading View position notices.
+Annotation-permission, bilingual-provider and unresolved-quote messages keep
+their existing owners, and native fallback branches can publish a fresh notice.
+
+Search snippets trim partial whitespace-delimited words at the edges of their
+bounded context window. Native literal results use this same presentation
+helper only when their original page-text range is validated; the PDFKit
+selection fallback remains. Literal text, grapheme boundaries, match ranges,
+certainty, pagination, fingerprints, locators and stored source text retain
+their existing contracts.

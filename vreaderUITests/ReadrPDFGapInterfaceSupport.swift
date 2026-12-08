@@ -82,39 +82,39 @@ extension ReadrPDFReadingInterfaceTests {
 
     func pdfGapEnterWideTablet() async -> CGRect {
         XCUIDevice.shared.orientation = .landscapeLeft
-        let settled = await readrWaitUntil {
+        var settled = await readrWaitUntil {
             let frame = self.app.windows.element(boundBy: 0).frame
             return frame.width >= 900 && frame.width > frame.height
+        }
+        // Rotation does not expand a window retained by a prior failed case.
+        // Preserve the normal wide entry; recover a retained narrow window
+        // only through this app's actual system resize handle.
+        if !settled {
+            let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let displayReady = await readrWaitUntil {
+                let frame = system.frame
+                return frame.width >= 900 && frame.width > frame.height
+            }
+            XCTAssertTrue(displayReady, "The actual iPad display must settle in landscape")
+            if displayReady {
+                await pdfGapRestoreWide(system.frame)
+                settled = await readrWaitUntil {
+                    let frame = self.app.windows.element(boundBy: 0).frame
+                    return frame.width >= 900 && frame.width > frame.height
+                }
+            }
         }
         XCTAssertTrue(settled, "This gate requires a real landscape iPad window")
         return app.windows.element(boundBy: 0).frame
     }
 
     func pdfGapResizeNarrow(from wide: CGRect) async {
-        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let window = app.windows.element(boundBy: 0)
         for _ in 0..<4 {
-            let frame = window.frame
+            guard let frame = await pdfGapSettledWindowFrame(window) else { return }
             if (500..<700).contains(frame.width) { return }
-            let handles = system.otherElements.matching(identifier: "resize-grabber")
-            XCTAssertTrue(handles.element.waitForHittable(timeout: 8))
-            XCTAssertEqual(handles.count, 1)
-            XCTAssertTrue(handles.element.label.contains("vreader"))
-            let origin = window.coordinate(withNormalizedOffset: .zero)
-            // Use the actual current frame, not the landscape size recorded
-            // before a rotation. Request 610pt (the prior 885pt target
-            // produced a real 799pt window, above the required boundary).
             let targetWidth: CGFloat = frame.width >= 700 ? 610 : 620
-            let start = origin.withOffset(CGVector(dx: frame.width - 10, dy: frame.height - 10))
-            let end = origin.withOffset(CGVector(dx: targetWidth - 10, dy: frame.height - 10))
-            start.press(forDuration: 0.2, thenDragTo: end)
-            let changed = await readrWaitUntil(timeout: 5) {
-                abs(window.frame.width - frame.width) > 5
-            }
-            let a = XCTAttachment(string: "before=\(frame) after=\(window.frame) requestedWidth=\(targetWidth) changed=\(changed)")
-            a.name = "pdf-native-resize-attempt"
-            a.lifetime = .keepAlways
-            add(a)
+            guard await pdfGapDragResizeHandle(window, from: frame, towardWidth: targetWidth) else { return }
         }
         XCTAssertTrue((500..<700).contains(window.frame.width),
                       "Actual native window must cross the 700pt boundary: \(window.frame)")
@@ -122,21 +122,93 @@ extension ReadrPDFReadingInterfaceTests {
 
     func pdfGapRestoreWide(_ wide: CGRect) async {
         let window = app.windows.element(boundBy: 0)
-        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertGreaterThanOrEqual(wide.width, 900, "The observed wide target must be real")
         for _ in 0..<3 {
-            let frame = window.frame
+            guard let frame = await pdfGapSettledWindowFrame(window) else { return }
             if frame.width >= 900 { return }
-            let handles = system.otherElements.matching(identifier: "resize-grabber")
-            XCTAssertTrue(handles.element.waitForHittable(timeout: 8))
-            XCTAssertEqual(handles.count, 1)
-            let origin = window.coordinate(withNormalizedOffset: .zero)
-            origin.withOffset(CGVector(dx: frame.width - 10, dy: frame.height - 10))
-                .press(forDuration: 0.2, thenDragTo: origin.withOffset(CGVector(
-                    dx: wide.maxX - 10 - frame.minX, dy: wide.maxY - 10 - frame.minY)))
-            _ = await readrWaitUntil(timeout: 5) { abs(window.frame.width - frame.width) > 5 }
+            guard await pdfGapDragResizeHandle(window, from: frame, towardWidth: wide.width) else { return }
         }
         XCTAssertGreaterThanOrEqual(window.frame.width, 900,
                                     "Restore the actual wide native window")
+    }
+
+    private func pdfGapSettledWindowFrame(_ window: XCUIElement) async -> CGRect? {
+        var last: CGRect?
+        var stable = 0
+        let settled = await readrWaitUntil(timeout: 8) {
+            let frame = window.frame
+            guard !frame.isNull, !frame.isInfinite, frame.width > 0, frame.height > 0 else {
+                return false
+            }
+            stable = frame == last ? stable + 1 : 0
+            last = frame
+            return stable >= 3
+        }
+        XCTAssertTrue(settled, "The actual native window frame must settle before the next drag")
+        guard settled else { return nil }
+        return window.frame
+    }
+
+    private func pdfGapDragResizeHandle(
+        _ window: XCUIElement, from frame: CGRect, towardWidth targetWidth: CGFloat
+    ) async -> Bool {
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let handles = system.otherElements.matching(identifier: "resize-grabber")
+        let uniqueAndHittable = await readrWaitUntil(timeout: 8) {
+            handles.count == 1 && handles.element.isHittable
+        }
+        XCTAssertTrue(uniqueAndHittable, "The actual unique system resize handle must be hittable")
+        XCTAssertEqual(handles.count, 1)
+        guard uniqueAndHittable, handles.count == 1 else { return false }
+        let handle = handles.element
+        let label = handle.label
+        XCTAssertTrue(label.contains("vreader"))
+        guard label.contains("vreader") else { return false }
+        let handleFrame = handle.frame
+        let screen = system.frame
+        let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let startPoint = start.screenPoint
+        let onHorizontalEdge = abs(handleFrame.midX - frame.midX) > frame.width * 0.25
+        XCTAssertTrue(onHorizontalEdge, "The actual handle must be on a horizontal window edge")
+        XCTAssertTrue(handleFrame.contains(startPoint), "Start at the actual system handle")
+        XCTAssertEqual(startPoint.x, handleFrame.midX, accuracy: 1)
+        XCTAssertEqual(startPoint.y, handleFrame.midY, accuracy: 1)
+        guard onHorizontalEdge, handleFrame.contains(startPoint) else { return false }
+
+        // Closed native pointer events include the window origin correctly.
+        // These centered iPad windows change width by about twice the edge drag;
+        // use half the remaining width error, then measure the actual result.
+        let direction: CGFloat = handleFrame.midX > frame.midX ? 1 : -1
+        let delta = direction * (targetWidth - frame.width) / 2
+        let end = start.withOffset(CGVector(dx: delta, dy: 0))
+        let endPoint = end.screenPoint
+        XCTAssertEqual(endPoint.x, startPoint.x + delta, accuracy: 1)
+        XCTAssertEqual(endPoint.y, startPoint.y, accuracy: 1)
+        XCTAssertTrue(screen.contains(startPoint) && screen.contains(endPoint),
+                      "Both actual resize coordinates must remain on the display")
+        XCTAssertEqual(window.frame, frame, "The window must retain the measured pre-drag frame")
+        guard screen.contains(startPoint), screen.contains(endPoint), window.frame == frame else { return false }
+        let before = XCTAttachment(string: """
+            before=\(frame) handle=\(handleFrame) label=\(label) display=\(screen)
+            startScreenPoint=\(startPoint) endScreenPoint=\(endPoint)
+            requestedWidth=\(targetWidth) halfWidthError=\(delta)
+            """)
+        before.name = "pdf-native-resize-handle-before"
+        before.lifetime = .keepAlways
+        add(before)
+        start.press(forDuration: 0.2, thenDragTo: end)
+        let changed = await readrWaitUntil(timeout: 5) {
+            abs(window.frame.width - frame.width) > 5
+        }
+        guard let after = await pdfGapSettledWindowFrame(window) else { return false }
+        let witness = XCTAttachment(string: """
+            before=\(frame) after=\(after) requestedWidth=\(targetWidth) changed=\(changed)
+            startScreenPoint=\(startPoint) endScreenPoint=\(endPoint) handle=\(handleFrame)
+            """)
+        witness.name = "pdf-native-resize-attempt"
+        witness.lifetime = .keepAlways
+        add(witness)
+        return true
     }
 
     func pdfGapVisiblePagedText() -> String {

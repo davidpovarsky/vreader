@@ -37,12 +37,16 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
         // Reassignment resets native scroll selection. Only change identity
         // when the actual reader/document connection changed.
         if view.pdfView !== pdfView {
-            view.pdfView = pdfView
+            if let liveView = pdfView as? ReadrPDFViewportView {
+                liveView.preservingManualViewport { view.pdfView = pdfView }
+            } else { view.pdfView = pdfView }
         }
     }
 
     static func disconnect(_ view: PDFThumbnailView) {
-        view.pdfView = nil
+        if let liveView = view.pdfView as? ReadrPDFViewportView {
+            liveView.preservingManualViewport { view.pdfView = nil }
+        } else { view.pdfView = nil }
     }
 }
 #endif

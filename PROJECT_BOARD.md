@@ -26,6 +26,12 @@ Useful technical discoveries, undocumented behavior, shortcuts, implementation t
   screenshots. The evidence priority and explicit adaptations are recorded in
   `docs/readr-ui/COMPONENT_PARITY_2026-11-29.md`.
 
+- 2026-12-08: A stable PDFView identity, page and zoom do not prove a stable
+  within-page viewport. Native acceptance compares a real source-page link
+  rectangle through thumbnail and size changes. Memory diagnostics must count
+  the production `ReadrPDFViewportView` subclass as well as exact PDFKit classes.
+  See the native viewport section in `docs/architecture.md`.
+
 ## Experiments / Investigations
 
 Things worth testing or researching before deciding whether to implement them.

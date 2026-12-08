@@ -136,5 +136,98 @@ struct ReadrPDFReadingSessionTests {
         #expect(connection.documentIdentity == identity)
         session.invalidate()
     }
+
+    @Test func returningToTheUnchangedOriginalViewportClearsReadingOnlyNotice() throws {
+        let suite = "ReadrPDFStatus-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let store = ReadrPDFSourceResumeStore(defaults: defaults)
+        let document = try ReadrPDFSelectionFixture.document(texts: ["Actual native source text"])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let originalPage = try #require(document.page(at: 0))
+        view.autoScales = false
+        view.scaleFactor = 1
+        view.go(to: originalPage)
+        view.layoutIfNeeded()
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        let identity = connection.documentIdentity
+        let session = ReadrPDFReadingSession(resumeStore: store)
+        defer {
+            session.invalidate()
+            defaults.removePersistentDomain(forName: suite)
+        }
+        try #require(session.activate(connection: connection, fingerprint: UUID().uuidString,
+                                      pageIndex: 0, allowResume: false))
+        try #require(session.status ==
+            "Reading view starts at this PDF page. An exact text position is unavailable.")
+        session.deactivate()
+        #expect(!session.isActive)
+        #expect(session.status == nil)
+        #expect(view.currentPage === originalPage)
+        #expect(view.document === document)
+        #expect(connection.documentIdentity == identity)
+        #expect(abs(view.scaleFactor - 1) < 0.001)
+    }
+
+    @Test func returningWithoutAnExactGlyphKeepsTheNewOriginalPageNotice() throws {
+        let suite = "ReadrPDFStatus-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let document = try ReadrPDFSelectionFixture.document(texts: ["First source", ""])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        let session = ReadrPDFReadingSession(resumeStore: ReadrPDFSourceResumeStore(defaults: defaults))
+        defer {
+            session.invalidate()
+            defaults.removePersistentDomain(forName: suite)
+        }
+        try #require(session.activate(connection: connection, fingerprint: UUID().uuidString,
+                                      pageIndex: 0, allowResume: false))
+        try #require(session.moveToPage(1, offsetUTF16: 0))
+        try #require(session.source?.hasReadableText == false)
+        session.deactivate()
+        #expect(!session.isActive)
+        #expect(session.status ==
+            "Showing the original PDF page. An exact text position is unavailable.")
+        #expect(view.currentPage === document.page(at: 1))
+        #expect(view.document === document)
+    }
+
+    @Test(arguments: [
+        "This PDF does not permit annotations.",
+        "Open this PDF to use bilingual reading.",
+        "Showing PDF page 17. An exact text position is unavailable; search again to locate a current match."
+    ])
+    func returningToOriginalPagesPreservesUnrelatedStatus(message: String) throws {
+        let suite = "ReadrPDFStatus-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let document = try ReadrPDFSelectionFixture.document(texts: ["Actual native source text"])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let originalPage = try #require(document.page(at: 0))
+        view.autoScales = false
+        view.scaleFactor = 1
+        view.go(to: originalPage)
+        view.layoutIfNeeded()
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        let identity = connection.documentIdentity
+        let session = ReadrPDFReadingSession(resumeStore: ReadrPDFSourceResumeStore(defaults: defaults))
+        defer {
+            session.invalidate()
+            defaults.removePersistentDomain(forName: suite)
+        }
+        try #require(session.activate(connection: connection, fingerprint: UUID().uuidString,
+                                      pageIndex: 0, allowResume: false))
+        session.setStatus(message)
+
+        session.deactivate()
+
+        #expect(!session.isActive)
+        #expect(session.status == message)
+        #expect(view.currentPage === originalPage)
+        #expect(view.document === document)
+        #expect(connection.documentIdentity == identity)
+        #expect(abs(view.scaleFactor - 1) < 0.001)
+    }
 }
 #endif

@@ -128,6 +128,80 @@ struct ReadrPDFLiveSearchTests {
         }
     }
 
+    @Test func literalLiveFindKeepsReadablePage17ContextAndExactTarget() async throws {
+        let text = """
+        Later on this page, needle appears again.
+        Unique search anchor: readr-page-0017-alpha.
+        The source PDF stays unchanged when a note is saved.
+        """
+        let quote = "readr-page-0017-alpha"
+        let document = try ReadrPDFSelectionFixture.document(texts: Array(repeating: "", count: 16) + [text])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        let session = ReadrPDFLiveFindSession()
+        session.configure(connection: connection)
+        defer {
+            session.configure(connection: nil)
+            connection.disconnect(view)
+            view.document = nil
+        }
+        let nativeText = try #require(document.page(at: 16)?.string)
+        let rawRange = (nativeText as NSString).range(of: quote)
+        try #require(rawRange.location != NSNotFound)
+
+        let page = try await session.search(query: quote, fingerprint: fingerprint,
+                                            mode: .literal, page: 0, pageSize: 20)
+        #expect(page.results.count == 1)
+        let result = try #require(page.results.first)
+        let target = try #require(result.pdfTextTarget)
+        #expect(result.snippet
+            == "Unique search anchor: readr-page-0017-alpha. The source PDF stays unchanged")
+        #expect(result.locator.bookFingerprint == fingerprint)
+        #expect(result.locator.page == 16 && result.locator.charOffsetUTF16 == nil)
+        #expect(target.pageIndex == 16)
+        #expect(target.validatedRange(in: nativeText) == rawRange)
+        #expect(target.expectedText.utf16.elementsEqual(quote.utf16))
+        #expect(target.pageTextSHA256 == ReadrPDFSourceDigest.sha256(nativeText))
+        #expect(!result.isPossiblePDFSpacingMatch)
+        #expect(view.document === document)
+    }
+
+    @Test func normalizedLiveFindKeepsReadableContextAndNativeAccentedTarget() async throws {
+        let document = try ReadrPDFSelectionFixture.document(texts: [
+            "Beginning. Supercalifragilisticexpialidocious nearby café tail"
+        ])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        let session = ReadrPDFLiveFindSession()
+        session.configure(connection: connection)
+        defer {
+            session.configure(connection: nil)
+            connection.disconnect(view)
+            view.document = nil
+        }
+        let nativeText = try #require(document.page(at: 0)?.string)
+        let rawRange = (nativeText as NSString).range(of: "café")
+        try #require(rawRange.location != NSNotFound)
+        let rawQuote = (nativeText as NSString).substring(with: rawRange)
+
+        let page = try await session.search(query: "cafe", fingerprint: fingerprint,
+                                            mode: .normalized, page: 0, pageSize: 20)
+        #expect(page.results.count == 1)
+        let result = try #require(page.results.first)
+        let target = try #require(result.pdfTextTarget)
+        #expect(result.snippet == "nearby café tail")
+        #expect(result.locator.bookFingerprint == fingerprint)
+        #expect(result.locator.page == 0 && result.locator.charOffsetUTF16 == nil)
+        #expect(target.pageIndex == 0)
+        #expect(target.validatedRange(in: nativeText) == rawRange)
+        #expect(target.expectedText.utf16.elementsEqual(rawQuote.utf16))
+        #expect(target.pageTextSHA256 == ReadrPDFSourceDigest.sha256(nativeText))
+        #expect(!result.isPossiblePDFSpacingMatch)
+        #expect(view.document === document)
+    }
+
     private func makeViewModel(_ service: SearchService) -> SearchViewModel {
         SearchViewModel(searchService: service, bookFingerprint: fingerprint,
             debounceInterval: .seconds(3600), sourceUnavailableReason: "Open this PDF to search.")

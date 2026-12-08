@@ -70,7 +70,10 @@ extension PDFReaderContainerView {
                 currentPageIndex: viewModel.currentPageIndex,
                 totalPages: viewModel.totalPages
             )
-            .padding(.bottom, 14)
+            // The selected native thumbnail rises above its 116pt strip.
+            // Keep the original capsule gap plus room for that native lift;
+            // the 96x128 thumbnail size and strip geometry stay unchanged.
+            .padding(.bottom, showsPDFThumbnails ? 46 : 14)
             if showsPDFProgress {
                 progressOverlay.fixedSize(horizontal: false, vertical: true)
             }

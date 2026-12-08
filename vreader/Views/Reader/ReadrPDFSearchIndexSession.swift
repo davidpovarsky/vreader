@@ -46,13 +46,20 @@ enum ReadrPDFNativeFind {
                         ? candidate : nil
                 } else { range = nil }
                 let raw = range.map { (pageText as NSString).substring(with: $0) } ?? (match.string ?? needle)
-                let extended = (match.copy() as? PDFSelection) ?? match
-                if extended !== match {
-                    extended.extend(atStart: 24)
-                    extended.extend(atEnd: 32)
+                let snippet: String
+                if let range {
+                    // Display context uses the same verified page-text range as navigation.
+                    snippet = ReadrPDFSearchRanges.snippet(in: pageText, range: range)
+                } else {
+                    // Retain Readr's native fallback when PDFKit cannot supply one source range.
+                    let extended = (match.copy() as? PDFSelection) ?? match
+                    if extended !== match {
+                        extended.extend(atStart: 24)
+                        extended.extend(atEnd: 32)
+                    }
+                    snippet = (extended.string ?? match.string ?? raw)
+                        .split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 }
-                let snippet = (extended.string ?? match.string ?? raw)
-                    .split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 hits.append(Hit(pageIndex: pageIndex, range: range, rawText: raw,
                     snippet: snippet, pageText: pageText))
                 if index.isMultiple(of: 32) { await Task.yield() }

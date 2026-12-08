@@ -202,4 +202,18 @@ struct SearchTextNormalizerTests {
         // The three items should be space-separated
         #expect(result == "第 1 章", "CJK-number-CJK should be fully separated: got '\(result)'")
     }
+    @Test func snippetKeepsWholeContextWordsForReadrPage17Anchor() throws {
+        // Exact local neighborhood from the controlled, glyph-bearing page-17 fixture.
+        let text = """
+        Later on this page, needle appears again.
+        Unique search anchor: readr-page-0017-alpha.
+        The source PDF stays unchanged when a note is saved.
+        """
+        let range = (text as NSString).range(of: "readr-page-0017-alpha")
+        try #require(range.location != NSNotFound)
+
+        #expect(ReadrPDFSearchRanges.snippet(in: text, range: range)
+            == "Unique search anchor: readr-page-0017-alpha. The source PDF stays unchanged")
+    }
+
 }

@@ -108,4 +108,17 @@ struct ReadrPDFSearchMetadataTests {
         #expect(ReadrPDFSearchRanges.ranges(of: "", in: text, normalized: true).isEmpty)
         #expect(ReadrPDFSearchRanges.snippet(in: "😀 needle\nsecond line", range: NSRange(location: 3, length: 6)).contains("needle second line"))
     }
+    @Test func snippetKeepsPointedHebrewLiteralMarkupAndExactUTF16Range() throws {
+        let text = "A deliberately overlong introduction 😀 <b>וְהַיּוֹצֵא</b> ש״ס סוף."
+        let ranges = ReadrPDFSearchRanges.ranges(of: "היוצא", in: text, normalized: true)
+        #expect(ranges.count == 1)
+        let range = try #require(ranges.first)
+
+        // This independently counted offset includes the emoji's two UTF-16 code units.
+        #expect(range == NSRange(location: 45, length: 9))
+        #expect((text as NSString).substring(with: range).utf16.elementsEqual("הַיּוֹצֵא".utf16))
+        #expect(ReadrPDFSearchRanges.snippet(in: text, range: range).utf16.elementsEqual(
+            "introduction 😀 <b>וְהַיּוֹצֵא</b> ש״ס סוף.".utf16))
+    }
+
 }

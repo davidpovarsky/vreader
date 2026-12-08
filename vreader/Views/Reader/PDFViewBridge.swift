@@ -77,7 +77,8 @@ struct PDFViewBridge: UIViewRepresentable {
     var onModeReturnSettled: ((UUID, Int) -> Void)? = nil
 
     func makeUIView(context: Context) -> PDFView {
-        let pdfView = PDFView()
+        let pdfView = ReadrPDFViewportView()
+        pdfView.viewportConnection = viewConnection
         pdfView.autoScales = true
         pdfView.displayMode = .singlePageContinuous
         pdfView.displayDirection = .vertical
@@ -328,6 +329,7 @@ struct PDFViewBridge: UIViewRepresentable {
 
     static func dismantleUIView(_ pdfView: PDFView, coordinator: Coordinator) {
         coordinator.isDismantled = true
+        (pdfView as? ReadrPDFViewportView)?.invalidateViewportPreservation()
         coordinator.synchronizeModeReturn(nil, completion: nil)
         coordinator.selectionObserver.invalidate(notify: false)
         if let paint = coordinator.searchPaint { ReadrPDFSearchPaint.clear(paint, from: pdfView) }

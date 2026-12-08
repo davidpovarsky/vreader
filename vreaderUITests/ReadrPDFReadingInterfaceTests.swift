@@ -1,11 +1,24 @@
 import XCTest
 
+/// Per-test application state stays on MainActor; XCTestCase itself never crosses actors.
+@MainActor
+private final class ReadrPDFReadingTeardownState {
+    var app: XCUIApplication?
+
+    nonisolated init() {}
+}
+
 /// Uses the previously staged, real file-URL imports. Exact PDFKit range/zoom
 /// checks run in native unit tests; these cases prove the real UI route, source
 /// text, original-page identity, persistence and scanned-page fallback.
 @MainActor
 final class ReadrPDFReadingInterfaceTests: XCTestCase {
-    var app: XCUIApplication!
+    nonisolated private let teardownState = ReadrPDFReadingTeardownState()
+
+    var app: XCUIApplication! {
+        get { teardownState.app }
+        set { teardownState.app = newValue }
+    }
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -14,12 +27,13 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
 
     nonisolated override func tearDown() {
         let failureCount = testRun?.failureCount ?? 0
-        MainActor.assumeIsolated {
-            if failureCount == 0, let app {
+        let state = teardownState
+        MainActor.assumeIsolated { [state, failureCount] in
+            if failureCount == 0, let app = state.app {
                 readrCapture(app, "pdf-reading-lifecycle-end")
                 app.terminate()
             }
-            app = nil
+            state.app = nil
         }
     }
 

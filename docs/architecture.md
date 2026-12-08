@@ -1344,3 +1344,35 @@ thumbnail/page navigation, automatic fitting and weak ownership still require
 the new product's affected native results. The retained-branch alternative
 remains unapplied. Observation stacks are diagnostic and cannot qualify a fix
 without a normal, uninstrumented UI pass.
+
+
+## Native PDF offset prior/change diagnostic — 2026-12-08
+
+The whole1a9 build from commit8981 did not resolve thumbnail remount drift:
+34/35 unit methods and45/46 invocations passed, and the original viewport UI
+failed0/1 before rotation. The mounted production-factory test still reports
+an absolute32-point Y error. In the actual UI trace, native offset changes
+from (247,28964.5) to (493.5,28010) between thumbnail.layout.exit560 and
+same-size geometry.begin561,1.420791668ms apart. The initial positive native
+thumbnail frame is therefore insufficient; the existing observation stack
+does not establish which operation changed the offset. Original tests remain
+unchanged, and all earlier combined/isolated outcomes retain their scope.
+
+A separate ReadrPDFNativeOffsetObserver now adds DEBUG-only KVO prior/change
+evidence under the existing --uitesting plus READR_PDF_VIEWPORT_TRACE=1 gate.
+It observes the already-discovered public documentView ancestor UIScrollView,
+keeps the view weakly, and invalidates its token on replacement, explicit
+viewport teardown and deinit. The callback records only delivered finite
+values, presence/finite flags, identities, scalar context and bounded stack
+strings. It reads no PDFKit or scrolling geometry, writes no offset, installs
+no delegate or swizzle, and enqueues no work. Synchronous main-thread delivery
+is required; off-main notices are ignored and this policy is explicit.
+
+Prior capture arms after thumbnail.layout.exit in each attachment phase.
+At most4 prior stacks per phase and12 overall, each32 frames/512 characters,
+produce at most24 paired records. No-op setters after arming can consume the
+budget; omitted, unpaired, reentrant and capped evidence stays inconclusive.
+The separate nativeOffsetKVO schema does not relabel the existing observation
+stacks as setter proof. Actual KVO delivery, compilation and trace-on lifetime
+still require native evidence. This source checkpoint is diagnostic only;
+ordinary uninstrumented acceptance remains pending a justified correction.

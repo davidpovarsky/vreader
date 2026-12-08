@@ -125,6 +125,7 @@ struct ReadrPDFViewportDiagnosticSnapshot: Codable, Equatable {
     let offsetStacksCapturedInPhase: Int
     let offsetStackDroppedChanges: Int
     let offsetChangeStacks: [OffsetChangeStack]
+    let nativeOffsetKVO: ReadrPDFNativeOffsetObserver.Snapshot
 }
 
 @MainActor
@@ -143,6 +144,7 @@ final class ReadrPDFViewportDiagnostic {
     private var offsetChangeStacks: [ReadrPDFViewportDiagnosticSnapshot.OffsetChangeStack] = []
     private let offsetStackPerPhaseLimit = 4
     private let offsetStackGlobalLimit = 12
+    private let nativeOffsetObserver = ReadrPDFNativeOffsetObserver()
 
     static func makeIfEnabled() -> ReadrPDFViewportDiagnostic? {
         isEnabled ? ReadrPDFViewportDiagnostic() : nil
@@ -151,7 +153,11 @@ final class ReadrPDFViewportDiagnostic {
     func remember(documentView: UIView, scroll: UIScrollView) {
         self.documentView = documentView
         self.scroll = scroll
+        nativeOffsetObserver.remember(scroll: scroll,
+            documentViewIdentity: String(describing: ObjectIdentifier(documentView)))
     }
+
+    func invalidateNativeOffsetObservation() { nativeOffsetObserver.invalidate() }
 
     var snapshot: ReadrPDFViewportDiagnosticSnapshot {
         .init(capacity: capacity, droppedEvents: droppedEvents, events: events,
@@ -160,7 +166,7 @@ final class ReadrPDFViewportDiagnostic {
             offsetStackGlobalLimit: offsetStackGlobalLimit,
             offsetStacksCapturedInPhase: offsetStacksCapturedInPhase,
             offsetStackDroppedChanges: offsetStackDroppedChanges,
-            offsetChangeStacks: offsetChangeStacks)
+            offsetChangeStacks: offsetChangeStacks, nativeOffsetKVO: nativeOffsetObserver.snapshot)
     }
 
     func record(_ event: String, view: UIView, measurements: [String: Double] = [:]) {
@@ -206,6 +212,7 @@ final class ReadrPDFViewportDiagnostic {
             documentViewIdentity: documentView.map { String(describing: ObjectIdentifier($0)) },
             values: values.filter { $0.value.isFinite })
         captureOffsetChange(previous: events.last, current: recordedEvent)
+        nativeOffsetObserver.updateContext(sequence: recordedEvent.sequence, event: event, phase: offsetStackPhase)
         events.append(recordedEvent)
         if events.count > capacity {
             events.removeFirst(events.count - capacity)

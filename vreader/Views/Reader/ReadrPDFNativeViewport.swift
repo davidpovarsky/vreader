@@ -114,6 +114,9 @@ final class ReadrPDFViewportView: PDFView {
 
     func invalidateViewportPreservation() {
         isViewportPreservationActive = false
+#if DEBUG
+        viewportDiagnostic?.invalidateNativeOffsetObservation()
+#endif
         geometryViewport = nil
         viewportConnection = nil
     }

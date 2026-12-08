@@ -126,3 +126,20 @@ Older completed/superseded items that still have historical value.
   failure and original75ee UI assertion remain unchanged. Run affected native
   geometry/ownership and the original UI before treating it as a correction.
   Record an unsuccessful hypothesis as such; do not replace the expected anchor.
+
+
+## Closed whole1a9 and next native offset evidence
+
+- Initial positive thumbnail frame did not fix the actual mounted factory:
+ 34/35 methods,45/46 invocations; one invocation has four32-point Y errors.
+ Original viewport UI0/1 with Publishing1, rotation not reached. Closed70de
+ confirms all five owned native processes absent twice and binaries unchanged.
+- Actual offset drift occurs in1.420791668ms between scalar560 and561 after
+ stable thumbnail.layout.exit. Geometry/identities/scale remain unchanged;
+ the captured stack is an observation site, not a proven setter.
+- The next DEBUG prior/change helper is opt-in and bounded4/phase,12 total.
+ It observes no strong PDF ownership and performs no navigation or correction.
+ Actual KVO delivery is unproven at this source intake. Empty/capped evidence
+ cannot qualify a fix; original UI and all unit assertions are unchanged.
+- Three actual whole1a9 screenshots were reviewed before the failure only.
+ No after-failure or rotation visual acceptance is inferred. QA remains open.

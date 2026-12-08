@@ -206,3 +206,133 @@ struct Feature72CloudTTSIntegrationTests {
         func readString(forAccount account: String) throws -> String? { value }
     }
 }
+
+
+// Regression: the real provider normalizes transport cancellation/errors. A late
+// error from request A must not cancel request B after B has begun playback.
+// Only network completion and audio hardware are controlled; service, adapter,
+// provider, chunk player, and the replacement utterance identity are production.
+extension Feature72CloudTTSIntegrationTests {
+    @Test func supersededCloudCancellation_preservesReplacementPlayback() async throws {
+        try await assertSupersededFailurePreservesReplacement(CancellationError())
+    }
+
+    @Test func supersededCloudURLCancellation_preservesReplacementPlayback() async throws {
+        try await assertSupersededFailurePreservesReplacement(URLError(.cancelled))
+    }
+
+    @Test func supersededCloudNetworkFailure_preservesReplacementPlayback() async throws {
+        try await assertSupersededFailurePreservesReplacement(URLError(.networkConnectionLost))
+    }
+
+    private func assertSupersededFailurePreservesReplacement(_ error: any Error) async throws {
+        let config = HTTPTTSConfig(
+            endpoint: "https://tts.example.com/v1/speak",
+            apiKey: "test", voice: "v",
+            provider: .custom(headers: [:], bodyTemplate: "{{TEXT}}")
+        )
+        let transport = DeferredFirstRequestSession()
+        let audio = ReplacementAudioFactory()
+        let synth = HTTPSpeechSynthesizer(
+            config: config,
+            player: HTTPTTSChunkPlayer(makePlayer: audio.make),
+            makeProvider: { HTTPTTSProvider(config: $0, urlSession: transport) }
+        )
+        let service = TTSService(synthesizerFactory: { synth }, audioSession: .immediateForTesting())
+        defer {
+            _ = transport.failFirstRequest(CancellationError())
+            service.stop()
+        }
+
+        service.startSpeaking(text: "Superseded request.")
+        await pump { transport.isFirstRequestPending }
+        try #require(transport.isFirstRequestPending, "request A must be suspended before replacement")
+        #expect(audio.built.isEmpty)
+
+        service.startSpeaking(text: "Replacement playback.")
+        await pump { audio.built.count == 1 && synth.isSpeaking }
+        let replacementAudio = try #require(audio.built.first)
+        try #require(synth.isSpeaking && service.state == .speaking)
+        #expect(transport.requests.count == 2)
+        #expect(transport.requests.map { String(data: $0.httpBody ?? Data(), encoding: .utf8) ?? "" }
+            == ["Superseded request.", "Replacement playback."])
+        #expect(replacementAudio.playCount == 1)
+        #expect(replacementAudio.stopCount == 0)
+
+        // Deliberately deliver A's error only after B has real queued playback.
+        // Continuation-based transport completion is not auto-resumed by task
+        // cancellation, so the test controls this otherwise timing-sensitive edge.
+        try #require(transport.failFirstRequest(error))
+        // Reuse the existing bounded actor pump. The unfixed implementation
+        // eventually goes idle here; the corrected implementation remains speaking
+        // throughout the pump and has no stopped/replaced audio backend.
+        await pump { transport.firstRequestReturned && service.state == .idle }
+        #expect(transport.firstRequestReturned)
+        #expect(transport.firstTaskWasCancelled == true)
+        #expect(service.state == .speaking, "A's late failure must not cancel B's current utterance")
+        #expect(synth.isSpeaking)
+        #expect(audio.built.count == 1)
+        #expect(replacementAudio.stopCount == 0, "A's late failure must not stop B's audio")
+        #expect(replacementAudio.onFinish != nil)
+
+        replacementAudio.finish()
+        await pump { service.state == .idle }
+        #expect(service.state == .idle, "B still finishes through the original delegate path")
+        #expect(!synth.isSpeaking)
+        #expect(replacementAudio.stopCount == 0)
+    }
+
+    @MainActor
+    private final class DeferredFirstRequestSession: URLSessionProtocol {
+        private var firstContinuation: CheckedContinuation<(Data, URLResponse), any Error>?
+        private(set) var requests: [URLRequest] = []
+        private(set) var firstRequestReturned = false
+        private(set) var firstTaskWasCancelled: Bool?
+        var isFirstRequestPending: Bool { firstContinuation != nil }
+
+        func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+            requests.append(request)
+            if requests.count == 1 {
+                defer {
+                    firstTaskWasCancelled = Task.isCancelled
+                    firstRequestReturned = true
+                }
+                return try await withCheckedThrowingContinuation { firstContinuation = $0 }
+            }
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200,
+                                           httpVersion: nil, headerFields: nil)!
+            return (Data("replacement-audio".utf8), response)
+        }
+
+        @discardableResult
+        func failFirstRequest(_ error: any Error) -> Bool {
+            guard let continuation = firstContinuation else { return false }
+            firstContinuation = nil
+            continuation.resume(throwing: error)
+            return true
+        }
+    }
+
+    @MainActor
+    private final class ReplacementAudio: SpeechAudioPlaying {
+        var onFinish: (() -> Void)?
+        var onFailure: (() -> Void)?
+        private(set) var playCount = 0
+        private(set) var stopCount = 0
+        func play() { playCount += 1 }
+        func pause() {}
+        func resume() {}
+        func stop() { stopCount += 1 }
+        func finish() { onFinish?() }
+    }
+
+    @MainActor
+    private final class ReplacementAudioFactory {
+        private(set) var built: [ReplacementAudio] = []
+        func make(_ data: Data) throws -> SpeechAudioPlaying {
+            let player = ReplacementAudio()
+            built.append(player)
+            return player
+        }
+    }
+}

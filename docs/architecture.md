@@ -1238,10 +1238,16 @@ precedence is unchanged. No full PDF download is made just for a cover.
 
 The existing PDF bridge instantiates `ReadrPDFViewportView`, a PDFKit subclass
 that keeps the same coordinator, selection observers, document and gesture
-routes. A weak `ReadrPDFViewConnection` gives synchronous frame/bounds changes
-and native thumbnail attachment a document-scoped `ReadrPDFNativeViewport`.
-Only a mounted, visible, manually zoomed view without active scrolling or
-pinching can restore that sampled page-space point. Dismantling revokes the
+routes. A weak `ReadrPDFViewConnection` scopes synchronous frame/bounds changes
+and native thumbnail attachment to the same document. A values-only manual
+geometry snapshot records a page point and its measured position in PDFView.
+After layout, public point conversion through the native documentView ancestry
+corrects the scroll offset within adjusted-inset bounds; PDFKit retains
+centering on axes where the content fits. PDFDestination navigation is not
+used to restore geometry. The separate `ReadrPDFNativeViewport` used for
+ReadingSession navigation retains its existing contract.
+Only a mounted, visible, manually zoomed view without active scrolling,
+scroll animation or pinching can restore that point. Dismantling revokes the
 connection; no delayed restoration can overwrite a later page turn or search.
 PDFKit still owns automatic fit. Native testing must measure the actual
 within-page annotation rectangle, as equal page and zoom alone can conceal
@@ -1260,3 +1266,10 @@ helper only when their original page-text range is validated; the PDFKit
 selection fallback remains. Literal text, grapheme boundaries, match ranges,
 certainty, pagination, fingerprints, locators and stored source text retain
 their existing contracts.
+
+
+Fixed More-menu copy uses explicit localization keys at the presentation
+boundary. Row-qualified On/Off subtitles have contextual keys; provider and
+language values remain verbatim. Menu action identifiers, notification routes
+and persisted settings are unchanged. Hebrew layout requires native visual
+verification independently from successful string-catalog compilation.

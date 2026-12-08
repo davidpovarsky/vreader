@@ -44,14 +44,25 @@ struct ReadrPDFNativeViewport {
 }
 
 
-/// Keep the existing PDFKit surface and its page-space point while SwiftUI
-/// resizes it or reconnects the native thumbnail strip. Geometry transactions
-/// are synchronous: no saved position is replayed on a later run-loop turn.
+/// Keep the existing PDFKit surface and a measured page-to-view anchor while
+/// SwiftUI changes its geometry. PDFDestination navigation has no view-space
+/// anchor contract, so geometry restoration uses the document's native scroll
+/// view and public coordinate conversions. No position is queued for later.
 @MainActor
 final class ReadrPDFViewportView: PDFView {
+    /// Values only: this short-lived snapshot retains no PDFKit/UIKit object.
+    private struct ManualViewport {
+        let documentIdentity: UUID
+        let pageIndex: Int
+        let pointInPage: CGPoint
+        let pointInView: CGPoint
+        let boundsOrigin: CGPoint
+        let scaleFactor: CGFloat
+    }
+
     weak var viewportConnection: ReadrPDFViewConnection?
     private var geometryDepth = 0
-    private var geometryViewport: ReadrPDFNativeViewport?
+    private var geometryViewport: ManualViewport?
     private var isPreservingViewport = false
     private var isViewportPreservationActive = true
 
@@ -106,49 +117,105 @@ final class ReadrPDFViewportView: PDFView {
         settle(viewport)
     }
 
-    private func captureManualViewport() -> ReadrPDFNativeViewport? {
+    private func captureManualViewport() -> ManualViewport? {
         guard isViewportPreservationActive, !isPreservingViewport,
               window != nil, !accessibilityElementsHidden, !autoScales,
               !Self.hasActiveInteraction(in: self),
               let connection = viewportConnection, connection.pdfView === self else { return nil }
-        // PDFKit may request layout from a destination getter. Do not capture
-        // another geometry transaction while sampling the same native view.
+        // PDFKit coordinate getters can lay out their native views. Keep
+        // nested geometry callbacks out of this one synchronous transaction.
         isPreservingViewport = true
         defer { isPreservingViewport = false }
-        guard let viewport = ReadrPDFNativeViewport.capture(connection: connection),
-              viewport.point != nil else { return nil }
-        return viewport
+        guard let identity = connection.documentIdentity, let document,
+              let page = currentPage, scaleFactor.isFinite, scaleFactor > 0,
+              bounds.width > 0, bounds.height > 0 else { return nil }
+        let index = document.index(for: page)
+        guard index != NSNotFound, index >= 0, index < document.pageCount else { return nil }
+        let pointInView = bounds.origin
+        let pointInPage = convert(pointInView, to: page)
+        guard pointInView.x.isFinite, pointInView.y.isFinite,
+              pointInPage.x.isFinite, pointInPage.y.isFinite else { return nil }
+        return ManualViewport(documentIdentity: identity, pageIndex: index,
+            pointInPage: pointInPage, pointInView: pointInView,
+            boundsOrigin: pointInView, scaleFactor: scaleFactor)
     }
 
-    private func settle(_ viewport: ReadrPDFNativeViewport?) {
+    private func settle(_ viewport: ManualViewport?) {
         guard let viewport, isViewportPreservationActive, !isPreservingViewport,
               window != nil, !accessibilityElementsHidden, !autoScales,
               !Self.hasActiveInteraction(in: self),
               let connection = viewportConnection, connection.pdfView === self,
-              connection.documentIdentity == viewport.documentIdentity else { return }
+              connection.documentIdentity == viewport.documentIdentity,
+              let document, viewport.pageIndex >= 0, viewport.pageIndex < document.pageCount,
+              let page = document.page(at: viewport.pageIndex) else { return }
         isPreservingViewport = true
         defer { isPreservingViewport = false }
+        if !scaleFactor.isFinite || abs(scaleFactor - viewport.scaleFactor) >= 0.0001 {
+            scaleFactor = viewport.scaleFactor
+        }
         layoutIfNeeded()
         guard isViewportPreservationActive, window != nil,
               !accessibilityElementsHidden, !autoScales, connection.pdfView === self,
               connection.documentIdentity == viewport.documentIdentity,
-              !Self.hasActiveInteraction(in: self) else { return }
-        if let current = ReadrPDFNativeViewport.capture(connection: connection),
-           current.pageIndex == viewport.pageIndex,
-           current.autoScales == viewport.autoScales,
-           abs(current.scaleFactor - viewport.scaleFactor) < 0.0001,
-           let before = viewport.point, let after = current.point,
-           abs(before.x - after.x) < 0.0001,
-           abs(before.y - after.y) < 0.0001 {
-            return
-        }
-        _ = viewport.restore(connection: connection)
+              !Self.hasActiveInteraction(in: self),
+              let scroll = documentScrollView() else { return }
+
+        let actual = convert(viewport.pointInPage, from: page)
+        let desired = CGPoint(
+            x: viewport.pointInView.x + bounds.minX - viewport.boundsOrigin.x,
+            y: viewport.pointInView.y + bounds.minY - viewport.boundsOrigin.y)
+        // UIScrollView's offset is in its own coordinate space, which may
+        // differ from PDFView's. Subtract converted points, not raw page units.
+        let actualInScroll = convert(actual, to: scroll)
+        let desiredInScroll = convert(desired, to: scroll)
+        let delta = CGPoint(x: actualInScroll.x - desiredInScroll.x,
+                            y: actualInScroll.y - desiredInScroll.y)
+        let inset = scroll.adjustedContentInset
+        guard scroll.contentSize.width.isFinite, scroll.contentSize.height.isFinite,
+              scroll.bounds.width.isFinite, scroll.bounds.height.isFinite,
+              scroll.bounds.width > 0, scroll.bounds.height > 0,
+              inset.left.isFinite, inset.right.isFinite,
+              inset.top.isFinite, inset.bottom.isFinite else { return }
+        let minimum = CGPoint(x: -inset.left, y: -inset.top)
+        let maximum = CGPoint(
+            x: max(minimum.x, scroll.contentSize.width - scroll.bounds.width + inset.right),
+            y: max(minimum.y, scroll.contentSize.height - scroll.bounds.height + inset.bottom))
+        guard delta.x.isFinite, delta.y.isFinite,
+              minimum.x.isFinite, minimum.y.isFinite,
+              maximum.x.isFinite, maximum.y.isFinite,
+              scroll.contentOffset.x.isFinite, scroll.contentOffset.y.isFinite else { return }
+        // When content fits on an axis, PDFKit owns its centering/alignment.
+        // Preserve that axis instead of forcing it to the leading inset.
+        let offset = CGPoint(
+            x: maximum.x > minimum.x
+                ? min(maximum.x, max(minimum.x, scroll.contentOffset.x + delta.x))
+                : scroll.contentOffset.x,
+            y: maximum.y > minimum.y
+                ? min(maximum.y, max(minimum.y, scroll.contentOffset.y + delta.y))
+                : scroll.contentOffset.y)
+        guard abs(offset.x - scroll.contentOffset.x) >= 0.0001
+                || abs(offset.y - scroll.contentOffset.y) >= 0.0001 else { return }
+        scroll.setContentOffset(offset, animated: false)
         layoutIfNeeded()
     }
 
+    /// Follow only the public documentView ancestry inside this PDFView.
+    /// A missing native scroller is not replaced with a guessed hierarchy.
+    private func documentScrollView() -> UIScrollView? {
+        guard let documentView, documentView.isDescendant(of: self) else { return nil }
+        var ancestor: UIView? = documentView
+        while let view = ancestor, view !== self {
+            if let scroll = view as? UIScrollView { return scroll }
+            ancestor = view.superview
+        }
+        return nil
+    }
+
     private static func hasActiveInteraction(in view: UIView) -> Bool {
-        if let scroll = view as? UIScrollView,
-           scroll.isTracking || scroll.isDragging || scroll.isDecelerating { return true }
+        if let scroll = view as? UIScrollView {
+            if scroll.isTracking || scroll.isDragging || scroll.isDecelerating { return true }
+            if #available(iOS 17.4, *), scroll.isScrollAnimating { return true }
+        }
         if view.gestureRecognizers?.contains(where: {
             ($0 is UIPanGestureRecognizer || $0 is UIPinchGestureRecognizer)
                 && ($0.state == .began || $0.state == .changed)

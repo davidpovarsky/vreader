@@ -32,6 +32,15 @@ Useful technical discoveries, undocumented behavior, shortcuts, implementation t
   the production `ReadrPDFViewportView` subclass as well as exact PDFKit classes.
   See the native viewport section in `docs/architecture.md`.
 
+- 2026-12-08: PDFDestination page-space values alone did not preserve a
+  measured link position across a native resize. Use separate page/view
+  geometry anchors; retain ReadingSession navigation semantics. The first
+  matched verification keeps the original geometry and UI test bytes, because
+  adding diagnostic coordinate getters can itself request PDFKit layout.
+  Source6ca native failures remain recorded: 51/53 methods, 66/68 invocations,
+  and the actual viewport UI 0/1. The coordinate correction is pending native
+  acceptance, and the weak-lifetime failure remains independently open.
+
 ## Experiments / Investigations
 
 Things worth testing or researching before deciding whether to implement them.

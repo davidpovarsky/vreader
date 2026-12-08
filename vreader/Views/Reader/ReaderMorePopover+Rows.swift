@@ -70,13 +70,13 @@ extension ReaderMorePopover {
             HStack(spacing: 12) {
                 iconChip(for: row, active: active, muted: muted)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(row.label)
+                    Text(LocalizedStringKey(row.label))
                         .readrSans(14, weight: .medium, relativeTo: .callout)
                         .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(muted ? 0.65 : 1.0))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     if let sub {
-                        Text(sub)
+                        localizedMoreSubtitle(sub, for: row)
                             .readrSans(11, relativeTo: .caption)
                             .foregroundStyle(ReadrPalette(theme: theme).muted)
                             .lineLimit(2)
@@ -92,6 +92,24 @@ extension ReaderMorePopover {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(row.accessibilityIdentifier)
+    }
+
+    /// Translate fixed menu copy without reinterpreting provider or language values.
+    private func localizedMoreSubtitle(_ subtitle: String, for row: ReaderMoreMenuRow) -> Text {
+        switch (row, subtitle) {
+        case (.autoTurnPages, "Off"):
+            return Text("reader.more.autoTurn.off")
+        case (.bilingual, "On"):
+            return Text("reader.more.bilingual.on")
+        case (.readAloud, "Playing \u{00b7} System voice"),
+             (.readAloud, "Start text-to-speech"),
+             (.bilingual, "Translate inline"),
+             (.bilingual, "Configure AI provider first"),
+             (.reTranslateChapter, "Re-translate this chapter"):
+            return Text(LocalizedStringKey(subtitle))
+        default:
+            return Text(verbatim: subtitle)
+        }
     }
 
     func notification(for row: ReaderMoreMenuRow) -> Notification {

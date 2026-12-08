@@ -55,10 +55,6 @@ struct ReaderTopChrome: ToolbarContent {
                    identifier: ReaderTopChromeSlot.back.accessibilityIdentifier,
                    perform: onBack)
         }
-        // Keep Readr's six compact PDF bottom actions while preserving VReader's menu.
-        if !isWide && isPDFOriginal {
-            ToolbarItem(placement: .topBarLeading) { moreButton }
-        }
         ToolbarItemGroup(placement: .navigation) {
             if isWide && !isPDFOriginal {
                 contentsButton
@@ -88,9 +84,6 @@ struct ReaderTopChrome: ToolbarContent {
                 routeButton(.ai, symbol: "sparkles", title: "AI")
                 routeButton(.notes, symbol: "highlighter", title: "Notes")
             }
-            // VReader-only action remains available, separately from Readr's
-            // primary group. The native toolbar owns layout and overflow.
-            ToolbarItem(placement: .primaryAction) { moreButton }
         } else {
             ToolbarItemGroup(placement: .primaryAction) {
                 appearanceButton
@@ -107,8 +100,13 @@ struct ReaderTopChrome: ToolbarContent {
                 }
                 if canListen { listenButton }
                 routeButton(.ai, symbol: "sparkles", title: "AI")
-                if !isPDFOriginal { moreButton }
             }
+        }
+        // One native presentation owner survives mode and width changes.
+        // Keep Original PDF's six bottom actions and the existing More positions
+        // without moving its popover binding between conditional toolbar branches.
+        ToolbarItem(id: "reader.more", placement: morePlacement) {
+            moreButton
         }
         // Source PDFReaderView supplies its four actual ToolbarItems, not a
         // hand-built PDF button strip. Retain the original placement rules.
@@ -129,6 +127,10 @@ struct ReaderTopChrome: ToolbarContent {
     }
 
     private var isPDFOriginal: Bool { isPDF && pdfShowsOriginalPages }
+    private var morePlacement: ToolbarItemPlacement {
+        if isWide { return .primaryAction }
+        return isPDFOriginal ? .topBarLeading : .bottomBar
+    }
     private var pdfNavigationPlacement: ToolbarItemPlacement {
         isWide ? .navigation : .bottomBar
     }

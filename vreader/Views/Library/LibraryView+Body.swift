@@ -96,6 +96,7 @@ extension LibraryView {
             openBook(book)
         } label: {
             BookRowView(book: book, coverVersion: coverPickCoordinator.coverVersion)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .contextMenu {

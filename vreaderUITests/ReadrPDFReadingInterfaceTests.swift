@@ -13,8 +13,9 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
     }
 
     nonisolated override func tearDown() {
+        let failureCount = testRun?.failureCount ?? 0
         MainActor.assumeIsolated {
-            if (testRun?.failureCount ?? 0) == 0, let app {
+            if failureCount == 0, let app {
                 readrCapture(app, "pdf-reading-lifecycle-end")
                 app.terminate()
             }

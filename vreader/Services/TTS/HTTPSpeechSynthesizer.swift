@@ -276,3 +276,12 @@ final class HTTPSpeechSynthesizer: NSObject, SpeechSynthesizing, @unchecked Send
         return ranges
     }
 }
+
+#if DEBUG
+extension HTTPSpeechSynthesizer {
+    /// Snapshot the current task so a test can join that exact request after replacement.
+    /// Reading this handle does not cancel, replace, or complete synthesis.
+    @MainActor
+    var synthesisTaskForTesting: Task<Void, Never>? { synthTask }
+}
+#endif

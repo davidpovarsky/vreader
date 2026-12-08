@@ -207,7 +207,7 @@ struct Feature72CloudTTSIntegrationTests {
     }
 }
 
-
+#if DEBUG
 // Regression: the real provider normalizes transport cancellation/errors. A late
 // error from request A must not cancel request B after B has begun playback.
 // Only network completion and audio hardware are controlled; service, adapter,
@@ -248,7 +248,7 @@ extension Feature72CloudTTSIntegrationTests {
         await pump { transport.isFirstRequestPending }
         try #require(transport.isFirstRequestPending, "request A must be suspended before replacement")
         #expect(audio.built.isEmpty)
-
+        let supersededTask = try #require(synth.synthesisTaskForTesting)
         service.startSpeaking(text: "Replacement playback.")
         await pump { audio.built.count == 1 && synth.isSpeaking }
         let replacementAudio = try #require(audio.built.first)
@@ -263,10 +263,10 @@ extension Feature72CloudTTSIntegrationTests {
         // Continuation-based transport completion is not auto-resumed by task
         // cancellation, so the test controls this otherwise timing-sensitive edge.
         try #require(transport.failFirstRequest(error))
-        // Reuse the existing bounded actor pump. The unfixed implementation
-        // eventually goes idle here; the corrected implementation remains speaking
-        // throughout the pump and has no stopped/replaced audio backend.
-        await pump { transport.firstRequestReturned && service.state == .idle }
+        // Join A through provider translation and adapter/player completion.
+        // Service cancellation runs in a separate main-actor task, so retain
+        // the original bounded observation before inspecting service state.
+        await supersededTask.value; await pump { transport.firstRequestReturned && service.state == .idle }
         #expect(transport.firstRequestReturned)
         #expect(transport.firstTaskWasCancelled == true)
         #expect(service.state == .speaking, "A's late failure must not cancel B's current utterance")
@@ -336,3 +336,4 @@ extension Feature72CloudTTSIntegrationTests {
         }
     }
 }
+#endif

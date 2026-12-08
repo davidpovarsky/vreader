@@ -184,3 +184,145 @@ extension ReadrPDFReadingInterfaceTests {
         readrCapture(app, "pdf-library-hebrew-blank-row-returned-library")
     }
 }
+
+@MainActor
+extension ReadrPDFReadingInterfaceTests {
+    /// A real PDFKit canvas tap after manual zoom and an actual portrait
+    /// transition. The original lifecycle and viewport cases stay unchanged.
+    func testPreimportedPDFNativeThumbnailTapAfterPinchAndPortraitRotation() async throws {
+        // Match the existing keepExisting launch without its immediate launch:
+        // set the target-app trace override first, without resetting any data.
+        app = XCUIApplication()
+        app.launchArguments = [
+            "--uitesting", "--uitesting-no-seed", "--force-light",
+            "--disable-kindle-convert", "-AppleLanguages", "(he)", "-AppleLocale", "he_IL"
+        ]
+        app.launchEnvironment["READR_PDF_VIEWPORT_TRACE"] = "0"
+        app.launch()
+        XCTAssertEqual(app.state, .runningForeground)
+
+        // This gate requires the already imported canonical fixture. It never
+        // calls the importer, a seed/reset route, or a page-navigation bridge.
+        _ = await pdfGapEnterWideTablet()
+        let fingerprint = "pdf:13b0ba400b9584755da4c34bd0d725563e24d361291f48fec559a49bdeb2c1d3:103793"
+        let bookID = try openPDFReadingBook(surface: "readerBackButton")
+        XCTAssertTrue(bookID == "bookCard_" + fingerprint || bookID == "bookRow_" + fingerprint)
+        await choosePDFMode("Original pages", normalizeScroll: true)
+        try await searchForUniquePDFAnchor("readr-page-0017-alpha")
+        await assertOriginalPage(17, total: 40)
+        let originallyVisible = try XCTUnwrap(readrThumbnailControlState(pdfButton("readerPDFThumbnailsButton")))
+        await pdfGapSetThumbnails(true)
+
+        let beforePinch = try await pdfGapState("thumbnail-post-resize-before-pinch")
+        pdfUnique("pdfReaderContainer").pinch(withScale: 1.6, velocity: 1)
+        let zoomed = try await pdfGapState("thumbnail-post-resize-manual-zoom")
+        XCTAssertGreaterThan(zoomed.scaleFactor, beforePinch.scaleFactor * 1.15)
+        XCTAssertFalse(zoomed.autoScales)
+        XCTAssertEqual(zoomed.pageIndex, 16)
+        XCTAssertEqual(zoomed.pageCount, 40)
+        XCTAssertEqual(zoomed.viewIdentity, beforePinch.viewIdentity)
+        XCTAssertEqual(zoomed.documentIdentity, beforePinch.documentIdentity)
+        readrCapture(app, "thumbnail-post-resize-landscape-manual-zoom")
+
+        XCUIDevice.shared.orientation = .portrait
+        let portraitReady = await readrWaitUntil {
+            let frame = self.app.windows.element(boundBy: 0).frame
+            return frame.height > frame.width
+        }
+        XCTAssertTrue(portraitReady, "The real app window must rotate before the thumbnail tap")
+        let beforeTouch = try await pdfGapState("thumbnail-post-resize-portrait-before-touch")
+        XCTAssertNotEqual(beforeTouch.bounds.size, zoomed.bounds.size)
+        XCTAssertEqual(beforeTouch.viewIdentity, zoomed.viewIdentity)
+        XCTAssertEqual(beforeTouch.documentIdentity, zoomed.documentIdentity)
+        XCTAssertEqual(beforeTouch.pageCount, 40)
+        XCTAssertEqual(beforeTouch.pageIndex, zoomed.pageIndex)
+        XCTAssertEqual(beforeTouch.scaleFactor, zoomed.scaleFactor, accuracy: 0.001)
+        XCTAssertFalse(beforeTouch.autoScales)
+        await assertOriginalPage(17, total: 40)
+
+        let raw = try XCTUnwrap(pdfUnique("readrPDFNativeStateWitness").value as? String)
+        let stateJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any])
+        XCTAssertNil(stateJSON["viewportDiagnostics"], "This touch gate runs with viewport trace off")
+
+        // PDFKit owns the native thumbnail children. Reuse the original83e
+        // canvas coordinate, now measured AFTER rotation, without guessed labels.
+        let strip = pdfUnique("pdfThumbnailStrip")
+        XCTAssertTrue(strip.waitForHittable(timeout: 5))
+        let window = app.windows.element(boundBy: 0)
+        let windowFrame = window.frame
+        let stripFrame = strip.frame
+        let indicator = pdfUnique("pdfPageIndicator")
+        let previousLabel = indicator.label
+        XCTAssertEqual(stripFrame.height, 116, accuracy: 1)
+        XCTAssertGreaterThan(stripFrame.width, 200)
+        XCTAssertTrue(windowFrame.contains(stripFrame))
+        XCTAssertLessThanOrEqual(indicator.frame.maxY, stripFrame.minY + 1)
+        let touch = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
+        let point = touch.screenPoint
+        XCTAssertTrue(point.x.isFinite && point.y.isFinite)
+        XCTAssertTrue(windowFrame.contains(point) && stripFrame.contains(point))
+        XCTAssertEqual(point.x, stripFrame.minX + stripFrame.width * 0.75, accuracy: 1)
+        XCTAssertEqual(point.y, stripFrame.midY, accuracy: 1)
+        XCTAssertFalse(indicator.frame.contains(point))
+        func rect(_ value: CGRect) -> [String: Double] {
+            ["x": Double(value.minX), "y": Double(value.minY),
+             "width": Double(value.width), "height": Double(value.height)]
+        }
+        let geometry: [String: Any] = [
+            "bookIdentifier": bookID, "fingerprint": fingerprint,
+            "stage": "after-real-pinch-and-portrait-before-one-native-touch",
+            "window": rect(windowFrame), "strip": rect(stripFrame),
+            "screenPoint": ["x": Double(point.x), "y": Double(point.y)],
+            "pageIndexBefore": beforeTouch.pageIndex, "pageCount": beforeTouch.pageCount,
+            "viewIdentity": beforeTouch.viewIdentity, "documentIdentity": beforeTouch.documentIdentity,
+            "manualScale": beforeTouch.scaleFactor, "traceEnabled": false
+        ]
+        let data = try JSONSerialization.data(withJSONObject: geometry, options: [.sortedKeys, .prettyPrinted])
+        let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
+        attachment.name = "thumbnail-post-resize-actual-touch-geometry"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        readrCapture(app, "thumbnail-post-resize-immediately-before-touch")
+        XCTAssertEqual(window.frame, windowFrame)
+        XCTAssertEqual(strip.frame, stripFrame)
+        XCTAssertEqual(indicator.label, previousLabel)
+        XCTAssertEqual(touch.screenPoint.x, point.x, accuracy: 0.5)
+        XCTAssertEqual(touch.screenPoint.y, point.y, accuracy: 0.5)
+
+        // Exactly one genuine UI touch. No seek/search/open occurs between the
+        // recorded pre-touch state and the changed-page assertions below.
+        touch.tap()
+        let immediateScreen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        immediateScreen.name = "thumbnail-post-resize-immediately-after-touch"
+        immediateScreen.lifetime = .keepAlways
+        add(immediateScreen)
+        let changed = await readrWaitUntil(timeout: 10) { indicator.label != previousLabel }
+        let afterTouch = try await pdfGapState("thumbnail-post-resize-after-touch")
+        readrCapture(app, "thumbnail-post-resize-changed-page")
+        XCTAssertTrue(changed, "The post-rotation native thumbnail touch must navigate")
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertEqual(afterTouch.viewIdentity, beforeTouch.viewIdentity)
+        XCTAssertEqual(afterTouch.documentIdentity, beforeTouch.documentIdentity)
+        XCTAssertEqual(afterTouch.pageCount, 40)
+        XCTAssertTrue((0..<40).contains(afterTouch.pageIndex))
+        XCTAssertNotEqual(afterTouch.pageIndex, beforeTouch.pageIndex)
+        XCTAssertEqual(afterTouch.scaleFactor, beforeTouch.scaleFactor, accuracy: 0.001)
+        XCTAssertFalse(afterTouch.autoScales)
+        await assertOriginalPage(afterTouch.pageIndex + 1, total: 40)
+        let settled = try await pdfGapState("thumbnail-post-resize-selected-page-retained")
+        XCTAssertEqual(settled.viewIdentity, afterTouch.viewIdentity)
+        XCTAssertEqual(settled.documentIdentity, afterTouch.documentIdentity)
+        XCTAssertEqual(settled.pageIndex, afterTouch.pageIndex,
+                       "A later layout must not restore the pre-touch page")
+        XCTAssertEqual(settled.scaleFactor, afterTouch.scaleFactor, accuracy: 0.001)
+
+        await pdfGapSetThumbnails(originallyVisible)
+        await assertOriginalPage(afterTouch.pageIndex + 1, total: 40)
+        pdfButton("readerBackButton").tap()
+        let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
+        XCTAssertTrue(header.staticTexts["All Books"].waitForHittable(timeout: 20))
+        XCTAssertEqual(pdfBookMatches.count, 1)
+        XCTAssertEqual(pdfBookMatches.element.identifier, bookID)
+        readrCapture(app, "thumbnail-post-resize-returned-to-canonical-library")
+    }
+}

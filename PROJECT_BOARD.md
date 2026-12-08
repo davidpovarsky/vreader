@@ -204,3 +204,23 @@ Older completed/superseded items that still have historical value.
   later thumbnail navigation. Do not substitute source checks or a limited
   unit pass for these outcomes. Prior broad1357/1360, ownership and Publishing
   failures remain open; MASTER and build1067 acceptance remain ungranted.
+
+## PDF common native surface candidate (2026-12-08)
+
+- Actual ef5 native19 passed 19 methods / 21 invocations. Its ordinary and
+  diagnostic viewport UI both remain failed 0/1. Causal361fe shows an exact
+  first correction followed by a second native displacement 17.660ms later;
+  closed traceeab027/physicalfc9133 retain the evidence.
+- Candidate b2e4b04f / manifest7977cdbc, independently reviewed2a27457d, gives
+  the existing PDF and original thumbnail one owned native layout parent.
+  Hide disconnects/removes the strip; show recreates through the same factory.
+  Existing PDF lifecycle, chrome and Reading View interaction gates remain.
+  PDF-only overlays and bilingual-before-strip geometry remain explicit.
+- Four existing product files and two additive production-host tests change;
+  all 19 original test methods and 21 invocations remain byte-preserved.
+  Proposed native21 / 23 invocations are NOT RUN at source intake.
+- Required: actual affected native tests, original trace-OFF portrait and wide
+  return, a real later thumbnail tap, accessibility/footer/TTS and lifetime
+  checks. No source-only or programmatic navigation substitute is accepted.
+  Historical broad1357/1360, original UI failures, Publishing and memory gaps
+  remain documented. MASTER stays open; release1067 remains blocked.

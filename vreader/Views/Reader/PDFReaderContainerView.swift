@@ -95,8 +95,8 @@ struct PDFReaderContainerView: View {
     // glyphs, so the interlinear renderer used by EPUB/Foliate/TXT/MD
     // doesn't apply). State threading mirrors TXT/MD/EPUB containers.
     //
-    // The actual lifecycle, helpers, and `.safeAreaInset` panel
-    // composition live in `PDFReaderContainerView+Bilingual.swift`.
+    // The lifecycle and panel content live in the bilingual extension; the
+    // surface reserves its measured height between PDF content and thumbnails.
 
     @State var bilingualViewModel: BilingualReadingViewModel?
     @State var bilingualPDFTextProvider: ReadrPDFLiveChapterTextProvider?
@@ -114,21 +114,14 @@ struct PDFReaderContainerView: View {
     /// Per-session collapsed presentation of the panel — false means
     /// the body is visible. Resets on book re-open (not persisted).
     @State var bilingualPanelCollapsed: Bool = false
+    /// Natural SwiftUI footer height, measured independently of the native
+    /// reserve. It occupies the gap above thumbnails, never below them.
+    @State var pdfBilingualFooterHeight: CGFloat = 0
 
     // Separate concrete view expressions keep the native compiler within its
     // type-check budget without changing modifier order or bridge identity.
     private var pdfContent: some View {
-        VStack(spacing: 0) {
-            pdfSurface
-            if showsPDFThumbnails && !usesPDFReadingView && isChromeVisible && viewModel.isDocumentLoaded {
-                ReadrPDFThumbnailStrip(pdfView: pdfViewConnection.pdfView)
-                    .frame(height: 116)
-                    .background(ReadrPalette(theme: settingsStore?.theme ?? .paper).elevated)
-                    .overlay(alignment: .top) {
-                        ReadrPalette(theme: settingsStore?.theme ?? .paper).line.frame(height: 0.5)
-                    }
-            }
-        }
+        pdfSurface
         .selectionPopoverPresenter(
             theme: settingsStore?.theme ?? .paper,
             resetID: pdfSelectionRevision,

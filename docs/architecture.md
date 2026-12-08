@@ -1504,3 +1504,44 @@ Required acceptance remains the actual native19 selection, original portrait
 and return-wide UI, and real later thumbnail navigation; none is credited
 from this source candidate. Historical broad1357/1360, weak-lifetime, Publishing,
 and earlier UI failures remain retained. No release/build1067 acceptance.
+
+## PDF common native surface candidate (2026-12-08)
+
+The ef5ef306 / sourcec498 product passed the actual native19 selection:
+19 methods, 21 invocations, no failures or skips. Its unchanged trace-OFF UI
+and separate same-binary diagnostic UI both failed the portrait comparison,
+0/1 each; neither failure is replaced by the unit pass. Closed trace RUNeab027,
+worker closurefc9133 and causal findings361fe preserve the observed sequence.
+The new size scope correctly restored the first displacement (scalar625),
+but a second adaptive PDFKit child-layout call repeated it 17.660ms later.
+The next height transition then captured the already displaced location.
+
+The next bounded candidate places the same ReadrPDFViewportView and original
+native PDFThumbnailView under ReadrPDFNativeSurfaceView, in the existing
+ReadrPDFThumbnailStrip.swift source file. The owned parent disables automatic
+child resizing and captures a synchronous structural scope before changing
+PDF or thumbnail frames. It drains the known native children during that
+scope. Same-size layout retains no anchor and does not override deliberate
+navigation. Hiding disconnects/removes the strip; showing remounts through the
+unchanged native factory. No private PDFKit-class interception, queued restore,
+new renderer, or replacement document is introduced.
+
+PDFViewBridge forwards into the unchanged update/loading/coordinator/cleanup
+bodies. SwiftUI retains the PDF-only overlays and independent bilingual footer;
+its measured reserve remains between PDF content and the 116-point strip.
+The original chrome predicate and whole-native Reading View visibility,
+hit-testing and accessibility gates remain. The source patch is b2e4b04f,
+candidate manifest7977cdbc, independent review2a27457d. Four existing product
+files change. Two production-host methods are appended to the existing test
+source; all 19 original method bodies and 21 declared invocations remain exact.
+The proposed native selection is 21 methods / 23 invocations, not a test result.
+
+This owner does not by itself prove coverage of every later descendant-only
+adaptive layout. Actual native21, original75ee trace-OFF portrait/return-wide,
+real post-resize thumbnail touch, wrapper accessibility, bilingual/TTS geometry
+and teardown/memory acceptance remain required. Programmatic go(to:) in the
+new tests is not a thumbnail touch. Original75ee and83e UI sources, viewport
+bf404, observer302666, witness675151, every engine and persistence/identity
+contract remain unchanged. Approved crypto removal remains intact. Historical
+1357/1360 broad results and Publishing/lifetime failures stay open. MASTER stays
+open; no build1067 or TestFlight acceptance is claimed by this source candidate.

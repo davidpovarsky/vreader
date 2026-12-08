@@ -1,62 +1,102 @@
-// PDFView keeps a stable position in this hierarchy while its thumbnail
-// sibling is shown/hidden. The source PDF document is never recreated for it.
+// One native bridge owns the PDF and thumbnail siblings. SwiftUI keeps its
+// reading/overlay content in the PDF area and the bilingual footer above the strip.
 #if canImport(UIKit)
 import SwiftUI
 import PDFKit
 
 extension PDFReaderContainerView {
+    private var showsNativePDFThumbnails: Bool {
+        showsPDFThumbnails && !usesPDFReadingView && isChromeVisible && viewModel.isDocumentLoaded
+    }
+
     var pdfSurface: some View {
-        ZStack {
-            // Bug #214 / GH #834: scope `pdfReaderContainer` to the PDF
-            // content bridge ONLY. A container `.accessibilityIdentifier`
-            // propagates onto every descendant accessibility element;
-            // applied to the whole `body` ZStack it clobbered
-            // `ReaderBottomChrome`'s toolbar buttons (`readerDisplayButton`
-            // / `readerNotesButton`). Scoped to just the bridge it must
-            // also NOT reach the password / loading / error overlays —
-            // those carry their own identifiers (`pdfPasswordField`,
-            // `pdfReaderLoading`, `pdfReaderError`, …) and stay separate
-            // ZStack siblings. Same fix as Bug #209 / GH #804 Cause B for
-            // TXT/MDReaderContainerView.
-            Group {
-                // Bridge is always mounted so PDFDocument stays loaded
-                PDFViewBridge(
-                    url: fileURL,
-                    readerToken: readerToken,
-                    restorePage: restoredPage,
-                    password: submittedPassword,
-                    passwordAttemptId: passwordAttemptId,
-                    viewModel: viewModel,
-                    highlightRecords: savedHighlightRecords,
-                    pendingHighlight: pendingHighlightPayload,
-                    pendingHighlightId: pendingHighlightId,
-                    searchHighlightText: searchHighlightText,
-                    highlightRenderer: highlightRenderer,
-                    theme: settingsStore?.theme,
-                    // Bug #239 — gate side-tap → page-turn dispatch in the
-                    // bridge's tap recognizer on the current layout. PDF's
-                    // singlePageContinuous display means scroll is the
-                    // default mode; in `.paged` layout the left/right
-                    // zones produce `.readerNextPage` / `.readerPreviousPage`
-                    // (PDFPageNavigator's observer turns the PDFKit page).
-                    layout: settingsStore?.epubLayout,
-                    viewConnection: pdfViewConnection,
-                    onSelectionSettled: handlePDFSelectionSettled,
-                    reportsPageChanges: reportsNativePDFPageChanges,
-                    hidesNativeAccessibility: usesPDFReadingView,
-                    modeReturnRequest: nativeModeReturnRequest,
-                    onModeReturnSettled: finishNativeModeReturn
-                )
-                .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
-                .accessibilityIdentifier(usesPDFReadingView ? "" : "pdfReaderContent")
+        GeometryReader { geometry in
+            let layout = ReadrPDFNativeSurfaceView.Layout(
+                bounds: CGRect(origin: .zero, size: geometry.size),
+                footerHeight: pdfBilingualFooterHeight,
+                showsThumbnails: showsNativePDFThumbnails)
+            ZStack(alignment: .topLeading) {
+                nativePDFSurface
+                    // Preserve the old PDF-only bottom extension when it is
+                    // actually the last content. A footer or strip must keep
+                    // its own bottom edge inside the safe content rectangle.
+                    .ignoresSafeArea(edges:
+                        (ttsService?.state ?? .idle) == .idle
+                            && !showsNativePDFThumbnails && layout.footerHeight == 0
+                            ? .bottom : [])
+                    .opacity(usesPDFReadingView ? 0 : 1)
+                    .allowsHitTesting(!usesPDFReadingView)
+                    .accessibilityHidden(usesPDFReadingView)
+
+                pdfSurfaceOverlays
+                    .frame(width: layout.pdfFrame.width, height: layout.pdfHeight)
+                    .overlay(alignment: .topLeading) {
+                        #if DEBUG
+                        ReadrPDFNativeStateWitness(connection: pdfViewConnection)
+                            .frame(width: 1, height: 1).allowsHitTesting(false)
+                        #endif
+                    }
             }
-            .accessibilityIdentifier(usesPDFReadingView ? "" : "pdfReaderContainer")
-            .opacity(usesPDFReadingView ? 0 : 1)
-            .allowsHitTesting(!usesPDFReadingView)
-            .accessibilityHidden(usesPDFReadingView)
+            .frame(width: geometry.size.width, height: geometry.size.height,
+                   alignment: .topLeading)
             .overlay(alignment: .bottom) {
-                if viewModel.isDocumentLoaded && isChromeVisible && !usesPDFReadingView
-                    && (ttsService?.state ?? .idle) == .idle {
+                // Measure the natural SwiftUI content independently of the
+                // native reserve. The empty state reports zero as well.
+                VStack(spacing: 0) { bilingualPanelInset }
+                    .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { height in
+                        let finiteHeight = height.isFinite ? max(0, height) : 0
+                        if pdfBilingualFooterHeight != finiteHeight {
+                            pdfBilingualFooterHeight = finiteHeight
+                        }
+                    }
+                    .padding(.bottom, layout.thumbnailHeight)
+            }
+        }
+    }
+
+    private var nativePDFSurface: some View {
+        // The bridge is always mounted. Its owned PDF-area wrappers carry
+        // pdfReaderContainer/pdfReaderContent; those IDs cannot propagate
+        // onto the footer, thumbnail or separate SwiftUI controls (Bug #214).
+        PDFViewBridge(
+            url: fileURL,
+            readerToken: readerToken,
+            restorePage: restoredPage,
+            password: submittedPassword,
+            passwordAttemptId: passwordAttemptId,
+            viewModel: viewModel,
+            highlightRecords: savedHighlightRecords,
+            pendingHighlight: pendingHighlightPayload,
+            pendingHighlightId: pendingHighlightId,
+            searchHighlightText: searchHighlightText,
+            highlightRenderer: highlightRenderer,
+            theme: settingsStore?.theme,
+            // Bug #239: the original PDF-only recognizer still gates side
+            // taps on the current scroll/paged preference.
+            layout: settingsStore?.epubLayout,
+            viewConnection: pdfViewConnection,
+            onSelectionSettled: handlePDFSelectionSettled,
+            reportsPageChanges: reportsNativePDFPageChanges,
+            hidesNativeAccessibility: usesPDFReadingView,
+            modeReturnRequest: nativeModeReturnRequest,
+            onModeReturnSettled: finishNativeModeReturn,
+            showsThumbnails: showsNativePDFThumbnails,
+            bilingualFooterHeight: pdfBilingualFooterHeight
+        )
+    }
+
+    private var pdfSurfaceOverlays: some View {
+        ZStack {
+            // All visible controls remain in the PDF rectangle, above the
+            // native child. Empty layout space adds no new hit target.
+            if viewModel.isDocumentLoaded && isChromeVisible && !usesPDFReadingView
+                && (ttsService?.state ?? .idle) == .idle {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
                     bottomOverlay
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -76,9 +116,7 @@ extension PDFReaderContainerView {
                 .allowsHitTesting(false)
             }
 
-            // Overlays on top of the bridge — separate ZStack siblings so
-            // `pdfReaderContainer` does not propagate onto their own
-            // identifiers (Bug #214).
+            // These stay separate from the native PDF accessibility subtree.
             if viewModel.needsPassword {
                 passwordOverlay
             }
@@ -90,14 +128,6 @@ extension PDFReaderContainerView {
             if let errorMessage = viewModel.errorMessage, !viewModel.isDocumentLoaded {
                 errorOverlay(message: errorMessage)
             }
-
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { bilingualPanelInset }
-        .overlay(alignment: .topLeading) {
-            #if DEBUG
-            ReadrPDFNativeStateWitness(connection: pdfViewConnection)
-                .frame(width: 1, height: 1).allowsHitTesting(false)
-            #endif
         }
     }
 }

@@ -429,4 +429,236 @@ struct ReadrPDFViewportOwnershipTests {
     }
 }
 
+/// Exercise the production common owner as well as the unchanged sibling
+/// fixtures above. These calls do not stand in for adaptive SwiftUI rotation
+/// or an actual native thumbnail touch in the UI acceptance.
+@Suite("Readr PDF owned native surface", .serialized) @MainActor
+struct ReadrPDFNativeSurfaceTests {
+    @Test func ownedSurfaceKeepsPointThroughFooterStripAndSizeChanges() async throws {
+        let fixture = try makeFixture()
+        defer { fixture.close() }
+        let originalStrip = try #require(fixture.surface.thumbnailView)
+        let selection = try #require(fixture.page.selection(for: NSRange(location: 0, length: 5)))
+        fixture.view.setCurrentSelection(selection, animate: false)
+        let selected = fixture.view.currentSelection?.string
+        let anchor = fixture.linkFrame
+        let scale = fixture.view.scaleFactor
+        let identity = fixture.connection.documentIdentity
+
+        // The footer is a real reserved gap before the unchanged 116pt strip.
+        // Collapse disconnects the old strip; show recreates only that child.
+        // The PDF/document stay mounted while portrait changes BOTH sizes.
+        let presentations: [(CGSize, CGFloat, Bool)] = [
+            (CGSize(width: 860, height: 714), 0, false),
+            (CGSize(width: 860, height: 714), 0, true),
+            (CGSize(width: 860, height: 798), 84, true),
+            (CGSize(width: 500, height: 1104), 84, true),
+            (CGSize(width: 860, height: 798), 84, true),
+            (CGSize(width: 860, height: 714), 0, true)
+        ]
+        for (size, footer, shown) in presentations {
+            let previousStrip = fixture.surface.thumbnailView
+            fixture.surface.updatePresentation(showsThumbnails: shown, footerHeight: footer,
+                hidesNativePDF: false, thumbnailBackgroundColor: .white, separatorColor: .gray)
+            fixture.surface.frame.size = size
+            for settledPass in 0..<4 {
+                if settledPass > 0 { await Task.yield() }
+                fixture.window.layoutIfNeeded()
+                fixture.surface.layoutIfNeeded()
+                expectSameRect(fixture.linkFrame, anchor)
+                #expect(fixture.surface.pdfView === fixture.view)
+                #expect(fixture.view.bounds.width == size.width)
+                #expect(fixture.view.bounds.height == size.height - footer - (shown ? 116 : 0))
+                if shown {
+                    let strip = try #require(fixture.surface.thumbnailView)
+                    if let previousStrip {
+                        #expect(strip === previousStrip)
+                    } else {
+                        #expect(strip !== originalStrip)
+                    }
+                    #expect(strip.pdfView === fixture.view)
+                    #expect(strip.window === fixture.window)
+                    #expect(!strip.isHidden)
+                    #expect(strip.isUserInteractionEnabled)
+                    #expect(!strip.accessibilityElementsHidden)
+                    #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
+                    #expect(strip.bounds.size == CGSize(width: size.width, height: 116))
+                    let pdfRect = fixture.view.convert(fixture.view.bounds, to: fixture.window)
+                    let stripRect = strip.convert(strip.bounds, to: fixture.window)
+                    #expect(abs(stripRect.minY - pdfRect.maxY - footer) < 0.5)
+                } else {
+                    #expect(fixture.surface.thumbnailView == nil)
+                    #expect(previousStrip?.pdfView == nil)
+                    #expect(previousStrip?.superview == nil)
+                    #expect(fixture.view.attachedThumbnailView == nil)
+                }
+                #expect(fixture.connection.pdfView === fixture.view)
+                #expect(fixture.connection.documentIdentity == identity)
+                #expect(fixture.view.document === fixture.document)
+                #expect(fixture.view.currentPage === fixture.page)
+                #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
+                #expect(!fixture.view.autoScales)
+                #expect(fixture.view.currentSelection?.string == selected)
+            }
+        }
+        let strip = try #require(fixture.surface.thumbnailView)
+
+        // Same-size layout must never replay an earlier structural anchor over
+        // intentional same-page movement, or over later native page selection.
+        fixture.view.clearSelection()
+        let pageBounds = fixture.page.bounds(for: .mediaBox)
+        let destination = PDFDestination(page: fixture.page,
+            at: CGPoint(x: pageBounds.minX + 64, y: pageBounds.maxY - 140))
+        destination.zoom = scale
+        fixture.view.go(to: destination)
+        fixture.window.layoutIfNeeded()
+        let navigated = fixture.linkFrame
+        #expect(abs(navigated.minY - anchor.minY) > 20)
+        for _ in 0..<3 {
+            await Task.yield()
+            fixture.surface.setNeedsLayout()
+            fixture.window.layoutIfNeeded()
+            expectSameRect(fixture.linkFrame, navigated)
+        }
+        let nextPage = try #require(fixture.document.page(at: 2))
+        fixture.view.go(to: nextPage)
+        for _ in 0..<3 {
+            await Task.yield()
+            fixture.surface.setNeedsLayout()
+            fixture.window.layoutIfNeeded()
+            #expect(fixture.view.currentPage === nextPage)
+            #expect(strip.selectedPages?.contains { $0 === nextPage } == true)
+            #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
+            #expect(fixture.connection.documentIdentity == identity)
+        }
+    }
+
+    @Test func ownedSurfaceDismantleLeavesTheNewerReaderConnected() throws {
+        let fixture = try makeFixture()
+        defer { fixture.close() }
+        let strip = try #require(fixture.surface.thumbnailView)
+        let replacementDocument = try ReadrPDFSelectionFixture.document(texts: ["New reader"])
+        let replacement = ReadrPDFViewportView(frame: CGRect(x: 0, y: 0, width: 500, height: 734))
+        replacement.document = replacementDocument
+        fixture.connection.connect(replacement)
+        replacement.viewportConnection = fixture.connection
+        let replacementIdentity = fixture.connection.documentIdentity
+        defer {
+            replacement.invalidateViewportPreservation()
+            fixture.connection.disconnect(replacement)
+            replacement.document = nil
+        }
+
+        PDFViewBridge.dismantleUIView(fixture.surface, coordinator: fixture.coordinator)
+
+        #expect(fixture.coordinator.isDismantled)
+        #expect(fixture.surface.thumbnailView == nil)
+        #expect(strip.pdfView == nil)
+        #expect(strip.superview == nil)
+        #expect(fixture.view.viewportConnection == nil)
+        #expect(fixture.view.attachedThumbnailView == nil)
+        #expect(fixture.view.document === fixture.document)
+        #expect(fixture.connection.pdfView === replacement)
+        #expect(replacement.viewportConnection === fixture.connection)
+        #expect(fixture.connection.documentIdentity == replacementIdentity)
+        #expect(replacement.document === replacementDocument)
+    }
+
+    private func expectSameRect(_ actual: CGRect, _ expected: CGRect,
+                                sourceLocation: SourceLocation = #_sourceLocation) {
+        #expect(abs(actual.minX - expected.minX) < 0.5, sourceLocation: sourceLocation)
+        #expect(abs(actual.minY - expected.minY) < 0.5, sourceLocation: sourceLocation)
+        #expect(abs(actual.width - expected.width) < 0.5, sourceLocation: sourceLocation)
+        #expect(abs(actual.height - expected.height) < 0.5, sourceLocation: sourceLocation)
+    }
+
+    @MainActor private final class Fixture {
+        let window: UIWindow
+        let surface: ReadrPDFNativeSurfaceView
+        let connection: ReadrPDFViewConnection
+        let coordinator: PDFViewBridge.Coordinator
+        let document: PDFDocument
+        let page: PDFPage
+        let link: PDFAnnotation
+        var view: ReadrPDFViewportView { surface.pdfView }
+        var linkFrame: CGRect { view.convert(link.bounds, from: page) }
+
+        init(window: UIWindow, surface: ReadrPDFNativeSurfaceView,
+             connection: ReadrPDFViewConnection, coordinator: PDFViewBridge.Coordinator,
+             document: PDFDocument, page: PDFPage, link: PDFAnnotation) {
+            self.window = window
+            self.surface = surface
+            self.connection = connection
+            self.coordinator = coordinator
+            self.document = document
+            self.page = page
+            self.link = link
+        }
+
+        func close() {
+            PDFViewBridge.dismantleUIView(surface, coordinator: coordinator)
+            view.document = nil
+            surface.removeFromSuperview()
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+    }
+
+    private func makeFixture() throws -> Fixture {
+        let document = try ReadrPDFSelectionFixture.document(
+            texts: ["Previous source", "Native owned surface text", "Destination source"])
+        let page = try #require(document.page(at: 1))
+        let destinationPage = try #require(document.page(at: 2))
+        let link = PDFAnnotation(bounds: CGRect(x: 180, y: 400, width: 160, height: 30),
+                                 forType: .link, withProperties: nil)
+        link.destination = PDFDestination(page: destinationPage, at: CGPoint(x: 0, y: 600))
+        page.addAnnotation(link)
+        let view = ReadrPDFViewportView(frame: CGRect(x: 0, y: 0, width: 860, height: 598))
+        view.displayMode = .singlePageContinuous
+        view.displayDirection = .vertical
+        view.document = document
+        view.autoScales = false
+        view.minScaleFactor = 0.25
+        view.maxScaleFactor = 8
+        view.scaleFactor = 2.183391495869619
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        view.viewportConnection = connection
+        // The owner receives a new unmounted native view, as the bridge does;
+        // no native child is harvested from a SwiftUI representable.
+        try #require(view.superview == nil)
+        let surface = ReadrPDFNativeSurfaceView(pdfView: view)
+        surface.frame = CGRect(x: 0, y: 0, width: 860, height: 714)
+        surface.updatePresentation(showsThumbnails: true, footerHeight: 0,
+            hidesNativePDF: false, thumbnailBackgroundColor: .white, separatorColor: .gray)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1200, height: 1200))
+        let controller = UIViewController()
+        window.rootViewController = controller
+        controller.view.addSubview(surface)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        surface.layoutIfNeeded()
+        let coordinator = PDFViewBridge.Coordinator(readerToken: UUID())
+        coordinator.pdfView = view
+        coordinator.viewConnection = connection
+        let fixture = Fixture(window: window, surface: surface, connection: connection,
+            coordinator: coordinator, document: document, page: page, link: link)
+        do {
+            let pageBounds = page.bounds(for: .mediaBox)
+            let target = PDFDestination(page: page,
+                at: CGPoint(x: pageBounds.minX + 48, y: pageBounds.maxY - 64))
+            target.zoom = view.scaleFactor
+            view.go(to: target)
+            window.layoutIfNeeded()
+            try #require(view.currentPage === page)
+            try #require(view.bounds.intersects(fixture.linkFrame))
+            try #require(surface.thumbnailView?.pdfView === view)
+        } catch {
+            fixture.close()
+            throw error
+        }
+        return fixture
+    }
+}
+
 #endif

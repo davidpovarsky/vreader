@@ -76,7 +76,12 @@ struct PDFViewBridge: UIViewRepresentable {
     var modeReturnRequest: ReadrPDFModeReturnRequest? = nil
     var onModeReturnSettled: ((UUID, Int) -> Void)? = nil
 
-    func makeUIView(context: Context) -> PDFView {
+    /// Presentation geometry only; the existing PDF/coordinator/document stay
+    /// mounted inside one owned native layout root with the native strip.
+    var showsThumbnails = false
+    var bilingualFooterHeight: CGFloat = 0
+
+    func makeUIView(context: Context) -> ReadrPDFNativeSurfaceView {
         let pdfView = ReadrPDFViewportView()
         pdfView.viewportConnection = viewConnection
         pdfView.autoScales = true
@@ -148,7 +153,23 @@ struct PDFViewBridge: UIViewRepresentable {
 
         loadDocument(into: pdfView, coordinator: context.coordinator)
 
-        return pdfView
+        let surface = ReadrPDFNativeSurfaceView(pdfView: pdfView)
+        updateSurfacePresentation(surface)
+        return surface
+    }
+
+    func updateUIView(_ surface: ReadrPDFNativeSurfaceView, context: Context) {
+        updateUIView(surface.pdfView, context: context)
+        updateSurfacePresentation(surface)
+    }
+
+    private func updateSurfacePresentation(_ surface: ReadrPDFNativeSurfaceView) {
+        let palette = ReadrPalette(theme: theme ?? .paper)
+        surface.updatePresentation(showsThumbnails: showsThumbnails,
+            footerHeight: bilingualFooterHeight,
+            hidesNativePDF: hidesNativeAccessibility,
+            thumbnailBackgroundColor: UIColor(palette.elevated),
+            separatorColor: UIColor(palette.line))
     }
 
     func updateUIView(_ pdfView: PDFView, context: Context) {
@@ -325,6 +346,12 @@ struct PDFViewBridge: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator {
         Coordinator(readerToken: readerToken ?? UUID())
+    }
+
+    static func dismantleUIView(_ surface: ReadrPDFNativeSurfaceView, coordinator: Coordinator) {
+        // Keep the existing PDF lifecycle and stale-connection protections.
+        dismantleUIView(surface.pdfView, coordinator: coordinator)
+        surface.invalidate()
     }
 
     static func dismantleUIView(_ pdfView: PDFView, coordinator: Coordinator) {

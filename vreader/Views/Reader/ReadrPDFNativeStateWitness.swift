@@ -1,6 +1,7 @@
 // DEBUG-only, read-only evidence for the actual mounted PDFKit surface.
 // There is no navigation, zoom, document replacement or fixture command here.
 #if canImport(UIKit) && DEBUG
+import Foundation
 import PDFKit
 import SwiftUI
 
@@ -25,6 +26,7 @@ struct ReadrPDFNativeState: Codable, Equatable {
 
     @MainActor
     static func capture(_ connection: ReadrPDFViewConnection) -> Self? {
+        connection.recordNativeWitnessPrelude()
         guard let view = connection.pdfView, let document = view.document,
               let page = view.currentPage else { return nil }
         let index = document.index(for: page)
@@ -97,9 +99,32 @@ struct ReadrPDFViewportDiagnosticSnapshot: Codable, Equatable {
         let documentViewIdentity: String?
         let values: [String: Double]
     }
+    /// The stack belongs to the first recorded observation of a changed offset,
+    /// not necessarily to the call that assigned it.
+    struct OffsetChangeStack: Codable, Equatable {
+        let sequence: Int
+        let event: String
+        let phase: Int
+        let uptime: Double
+        let previousSequence: Int
+        let previousEvent: String
+        let previousUptime: Double
+        let scrollIdentity: String
+        let documentViewIdentity: String?
+        let oldOffset: CGPoint
+        let newOffset: CGPoint
+        let isMainThread: Bool
+        let symbols: [String]
+    }
     let capacity: Int
     let droppedEvents: Int
     let events: [Event]
+    let offsetStackPhase: Int
+    let offsetStackPerPhaseLimit: Int
+    let offsetStackGlobalLimit: Int
+    let offsetStacksCapturedInPhase: Int
+    let offsetStackDroppedChanges: Int
+    let offsetChangeStacks: [OffsetChangeStack]
 }
 
 @MainActor
@@ -112,6 +137,12 @@ final class ReadrPDFViewportDiagnostic {
     private var sequence = 0
     private var droppedEvents = 0
     private let capacity = 128
+    private var offsetStackPhase = 0
+    private var offsetStacksCapturedInPhase = 0
+    private var offsetStackDroppedChanges = 0
+    private var offsetChangeStacks: [ReadrPDFViewportDiagnosticSnapshot.OffsetChangeStack] = []
+    private let offsetStackPerPhaseLimit = 4
+    private let offsetStackGlobalLimit = 12
 
     static func makeIfEnabled() -> ReadrPDFViewportDiagnostic? {
         isEnabled ? ReadrPDFViewportDiagnostic() : nil
@@ -123,7 +154,13 @@ final class ReadrPDFViewportDiagnostic {
     }
 
     var snapshot: ReadrPDFViewportDiagnosticSnapshot {
-        .init(capacity: capacity, droppedEvents: droppedEvents, events: events)
+        .init(capacity: capacity, droppedEvents: droppedEvents, events: events,
+            offsetStackPhase: offsetStackPhase,
+            offsetStackPerPhaseLimit: offsetStackPerPhaseLimit,
+            offsetStackGlobalLimit: offsetStackGlobalLimit,
+            offsetStacksCapturedInPhase: offsetStacksCapturedInPhase,
+            offsetStackDroppedChanges: offsetStackDroppedChanges,
+            offsetChangeStacks: offsetChangeStacks)
     }
 
     func record(_ event: String, view: UIView, measurements: [String: Double] = [:]) {
@@ -162,15 +199,54 @@ final class ReadrPDFViewportDiagnostic {
             values["documentView.transform.ty"] = Double(transform.ty)
         }
         sequence += 1
-        events.append(.init(sequence: sequence, event: event,
+        let recordedEvent = ReadrPDFViewportDiagnosticSnapshot.Event(
+            sequence: sequence, event: event,
             uptime: ProcessInfo.processInfo.systemUptime, windowAttached: view.window != nil,
             scrollIdentity: scroll.map { String(describing: ObjectIdentifier($0)) },
             documentViewIdentity: documentView.map { String(describing: ObjectIdentifier($0)) },
-            values: values.filter { $0.value.isFinite }))
+            values: values.filter { $0.value.isFinite })
+        captureOffsetChange(previous: events.last, current: recordedEvent)
+        events.append(recordedEvent)
         if events.count > capacity {
             events.removeFirst(events.count - capacity)
             droppedEvents += 1
         }
+    }
+
+    private func captureOffsetChange(
+        previous: ReadrPDFViewportDiagnosticSnapshot.Event?,
+        current: ReadrPDFViewportDiagnosticSnapshot.Event
+    ) {
+        if current.event == "attachment.scope.before-change" {
+            offsetStackPhase += 1
+            offsetStacksCapturedInPhase = 0
+            return
+        }
+        guard offsetStackPhase > 0, let previous,
+              let scrollIdentity = current.scrollIdentity,
+              previous.scrollIdentity == scrollIdentity,
+              let oldX = previous.values["scroll.offset.x"],
+              let oldY = previous.values["scroll.offset.y"],
+              let newX = current.values["scroll.offset.x"],
+              let newY = current.values["scroll.offset.y"],
+              oldX != newX || oldY != newY else { return }
+        guard offsetStacksCapturedInPhase < offsetStackPerPhaseLimit,
+              offsetChangeStacks.count < offsetStackGlobalLimit else {
+            offsetStackDroppedChanges += 1
+            return
+        }
+        offsetStacksCapturedInPhase += 1
+        // Separate from the 128-event ring so later witness reads cannot evict
+        // a captured stack. No view, document, observer or closure is retained.
+        let symbols = Thread.callStackSymbols.prefix(32).map { String($0.prefix(512)) }
+        offsetChangeStacks.append(.init(
+            sequence: current.sequence, event: current.event, phase: offsetStackPhase,
+            uptime: current.uptime, previousSequence: previous.sequence,
+            previousEvent: previous.event, previousUptime: previous.uptime,
+            scrollIdentity: scrollIdentity,
+            documentViewIdentity: current.documentViewIdentity,
+            oldOffset: CGPoint(x: oldX, y: oldY), newOffset: CGPoint(x: newX, y: newY),
+            isMainThread: Thread.isMainThread, symbols: symbols))
     }
 
     private static func rect(_ rect: CGRect, prefix: String, into values: inout [String: Double]) {

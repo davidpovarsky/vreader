@@ -1289,3 +1289,58 @@ Neither addition is a product fix, a causal warning diagnosis, a resolved memory
 DEBUG UI-test launch seeding now schedules and waits for the existing asynchronous seed work only when one of its actual seed-work flags is enabled. Plain UI-test launches retain the synchronous preference, locale, AI, TTS and layout overrides without creating an empty worker/semaphore wait. The eleven book branches, replacement-rule seed and existing five-second seed deadline remain unchanged. This narrowly addresses the no-seed launch QoS warning path; it does not resolve the separate SwiftUI Publishing warning.
 
 The existing six-close PDF UI test also has an opt-in, failure-only teardown observer. With READR_PDF_CAPTURE_ALL_BOOKS_FAILURE=1 in the UI runner EnvironmentVariables, a navigation assertion failure first saves the actual screen and then requests one accessibility hierarchy. The original five-second assertion, six-close body and navigation helper remain unchanged; it performs no retry, reactivation, reset or success-path query. A stalled accessibility request remains subject to the existing outer watchdog. This observer provides evidence only and cannot convert the failed assertion into acceptance.
+
+
+## PDF offset-change call stacks — diagnostic continuation, 2026-12-08
+
+The closed whole6fd application trace preserves a real change between sequence437
+(thumbnail layout exit) and438 (the next same-size geometry begin): the native
+scroll offset changes from (247, 28964.5) to (493.5, 28010) in1.282833ms while
+document/PDF geometry and manual zoom remain unchanged. The previous synchronous
+settles requested zero delta. This establishes the observation boundary, not an
+initiating native API or a causal stack.
+
+Under the existing DEBUG + --uitesting + READR_PDF_VIEWPORT_TRACE=1 gate, the
+read-only diagnostic now retains bounded call-stack strings when consecutive
+records for the same cached native scroll view observe an offset change.
+Attachment scopes rearm a four-stack per-phase budget, with twelve retained
+stacks total and32 symbols of at most512 characters each. Stack metadata records
+both event sequences, phase, timestamps and measured old/new offsets; dropped
+changes are explicit. The separate value-only array survives the128-event ring.
+It adds no KVO token, delegate, strong view/document reference, navigation,
+offset correction or deferred restoration. A witness-entry record uses the
+connection's existing weak attached view before the witness's validating
+connection/document/currentPage getters, without adding a PDFKit getter.
+An observation stack may still follow the setter and must not be labelled the
+causal stack without runtime evidence. Symbolication and allocation perturb
+timing; this opt-in run is diagnostic, not uninstrumented acceptance.
+
+The original mounted-strip test remains unchanged and failed four Y expectations
+in one invocation (absolute error32points) in the closed34/35-method,45/46-invocation
+run. The original viewport UI also remains0/1; rotation was not reached.
+Its fresh attached link displacement (-246.5,+954.5) is separate from the older
+whole82d (-246.5,+203) result. The six-reader-close whole6fd UI independently
+passed1/1, with seven process witnesses matching PID72387 and a graph captured
+after the sixth close; offline retained-object analysis is pending and the
+Publishing warning remains. Prior broad/combined weak-lifetime failures remain.
+
+
+### Native thumbnail initial frame — unverified product candidate
+
+The native Readr thumbnail factory now passes a finite, positive live PDFView
+width and the original116-point strip height to PDFThumbnailView(frame:) before
+assigning its pdfView. The previous factory connected a zero-size native view
+and only later received its real frame/window. This small candidate tests whether
+that initial ordering contributes to deferred native selection/layout changes;
+it is not a claim that PDFKit documents such causality. A missing or unsized live
+view retains the original zero-frame fallback. Final frame ownership stays with
+SwiftUI/the caller; no width is pinned after creation, no component is replaced,
+and synchronization/disconnection/manual-viewport guards remain unchanged.
+The DEBUG diagnostic subclass receives the same initial frame.
+
+The already-failed mounted recreation method and original viewport UI are
+unchanged acceptance oracles. Initial attachment, remount, resizing, deliberate
+thumbnail/page navigation, automatic fitting and weak ownership still require
+the new product's affected native results. The retained-branch alternative
+remains unapplied. Observation stacks are diagnostic and cannot qualify a fix
+without a normal, uninstrumented UI pass.

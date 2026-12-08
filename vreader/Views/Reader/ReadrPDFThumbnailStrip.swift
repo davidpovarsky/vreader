@@ -23,11 +23,21 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
     }
 
     static func makeNativeView(pdfView: PDFView?) -> PDFThumbnailView {
+        // Give PDFKit the known strip geometry before connecting the document.
+        // The SwiftUI host still owns the final frame, including later resizing.
+        let initialFrame: CGRect
+        if let width = pdfView?.bounds.width, width.isFinite, width > 0 {
+            initialFrame = CGRect(x: 0, y: 0, width: width, height: 116)
+        } else {
+            initialFrame = .zero
+        }
         let view: PDFThumbnailView
 #if DEBUG
-        view = ReadrPDFViewportDiagnostic.isEnabled ? ReadrPDFDiagnosticThumbnailView() : PDFThumbnailView()
+        view = ReadrPDFViewportDiagnostic.isEnabled
+            ? ReadrPDFDiagnosticThumbnailView(frame: initialFrame)
+            : PDFThumbnailView(frame: initialFrame)
 #else
-        view = PDFThumbnailView()
+        view = PDFThumbnailView(frame: initialFrame)
 #endif
         view.thumbnailSize = CGSize(width: 96, height: 128)
         view.layoutMode = .horizontal

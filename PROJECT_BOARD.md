@@ -90,3 +90,39 @@ Older completed/superseded items that still have historical value.
 - Next evidence needed: ordered layout/assignment/offset records spanning restoration, actual link/page assertions, and a separate uninstrumented acceptance after any justified product correction. Native thumbnail tap behavior remains covered by its existing dedicated lifecycle UI gate.
 - Three isolated old53e ownership controls, combined82d weak failure, original 1357/1360 and 19/21 results remain separate. No prior failure is converted to a pass.
 - The newly closed six-close82d case was reported by root as **0/1 before graph capture**, with an All Books navigation failure and one Publishing warning; this addendum has not independently read that case and grants no memory acceptance.
+
+
+## PDF diagnostic continuation — closed whole6fd evidence
+
+- Source540061 / manifest30182c3: actual whole-product transfer verified580 entries.
+  Unit scope34/35 methods and45/46 invocations passed,0skips; one mounted-strip
+  invocation failed four Y expectations (absolute32points). Original assertions
+  are unchanged; the stronger mounted test remains open.
+- Original viewport UI0/1, one Publishing warning, rotation not reached.
+  Scroll offset changes after thumbnail.layout.exit437 and before geometry.begin438
+  in1.282833ms, with unchanged document geometry and zoom. Causal API remains unknown.
+  New attached-link delta(-246.5,+954.5) is distinct from old82d(-246.5,+203).
+  Three actual screenshots were reviewed; all precede the failure.
+- Whole6fd six-close UI passed1/1 with0skips and one Publishing warning.
+  Seven original witnesses match PID72387; graph c0b981c3f1600a46e0c53bc4d022ec1b137a1a00077201b9aaf697008c0331bf
+  was captured after six closes. Root physical closure e821a06a449c641874b364bad84a0e2e8eef11aef839c7a89d2cd215801e0422
+  verifies the six known native/capture processes absent twice. Offline graph
+  analysis remains pending; prior All Books and weak-lifetime failures are preserved.
+- New DEBUG-only observation-stack and witness-prelude source is not yet built
+  or run at intake. It retains bounded strings, not UIKit/PDFKit objects; no
+  KVO/delegate or queued restore. Root must distinguish observation from causality.
+- Retaining the native thumbnail branch is an isolated, unapplied candidate.
+  It could avoid repeated recreation but does not by itself fix first attachment
+  or the existing mounted recreation oracle. No release acceptance follows from it.
+
+
+### Candidate for the zero-size thumbnail connection
+
+- The actual native PDFThumbnailView is now initialized with the current finite,
+  positive PDFView width and original116-point height before the document is
+  connected. Unsized/nil connections keep the previous zero-frame fallback.
+  The caller still sets final geometry; no delayed correction is added.
+- This is a narrowly scoped, unverified product hypothesis. The mounted32-point
+  failure and original75ee UI assertion remain unchanged. Run affected native
+  geometry/ownership and the original UI before treating it as a correction.
+  Record an unsuccessful hypothesis as such; do not replace the expected anchor.

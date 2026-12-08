@@ -24,6 +24,15 @@ final class ReadrPDFViewConnection {
         return capabilitySnapshot
     }
 
+#if DEBUG
+    /// Observe before the witness's validating handle reads PDFKit's document.
+    /// Use the existing weak reference; no extra PDFKit getter is evaluated.
+    func recordNativeWitnessPrelude() {
+        guard ReadrPDFViewportDiagnostic.isEnabled else { return }
+        (attachedView as? ReadrPDFViewportView)?.recordViewportDiagnostic("witness.capture.enter")
+    }
+#endif
+
     var pdfView: PDFView? {
         _ = generation
         guard let view = attachedView,

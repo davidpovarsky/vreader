@@ -35,6 +35,7 @@ struct PDFViewBridge: UIViewRepresentable {
     /// reader. nil keeps previews/source-compatible call sites working.
     var readerToken: UUID? = nil
     var restorePage: Int?
+    var hasResolvedInitialPosition = false
     var password: String?
     /// Incremented on each password submission to trigger re-unlock even with same password.
     var passwordAttemptId: Int = 0
@@ -154,6 +155,7 @@ struct PDFViewBridge: UIViewRepresentable {
         loadDocument(into: pdfView, coordinator: context.coordinator)
 
         let surface = ReadrPDFNativeSurfaceView(pdfView: pdfView)
+        context.coordinator.bindNativePresentation(to: surface)
         updateSurfacePresentation(surface)
         return surface
     }
@@ -237,9 +239,12 @@ struct PDFViewBridge: UIViewRepresentable {
            !document.isLocked {
             context.coordinator.lastRestoredPage = page
             if page >= 0, page < document.pageCount, let pdfPage = document.page(at: page) {
+                context.coordinator.cancelPendingNativePresentation(permitsSaving: true)
                 pdfView.go(to: pdfPage)
             }
         }
+        context.coordinator.resolveInitialNativePresentation(
+            canonicalPage: restorePage, isReady: hasResolvedInitialPosition)
 
         // Bind the live, unlocked PDFDocument into the renderer as soon as it's
         // available — independent of whether there are saved highlights. The
@@ -355,6 +360,8 @@ struct PDFViewBridge: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ pdfView: PDFView, coordinator: Coordinator) {
+        coordinator.saveNativePresentation()
+        coordinator.invalidateNativePresentation()
         coordinator.isDismantled = true
         (pdfView as? ReadrPDFViewportView)?.invalidateViewportPreservation()
         coordinator.synchronizeModeReturn(nil, completion: nil)
@@ -470,6 +477,15 @@ struct PDFViewBridge: UIViewRepresentable {
         var viewModel: PDFReaderViewModel?
         weak var pdfView: PDFView?
         weak var viewConnection: ReadrPDFViewConnection?
+        weak var nativeSurface: ReadrPDFNativeSurfaceView?
+        var nativePresentationStore = ReadrPDFSourceResumeStore()
+        private var didResolveNativePresentation = false
+        private var nativePresentationDocumentIdentity: UUID?
+        private var permitsNativePresentationSave = false
+        private var nativeResumeWasInterrupted = false
+        private var isApplyingNativePresentation = false
+        private var pendingNativePresentation: (identity: UUID, value: ReadrPDFPresentationResume)?
+        private weak var nativeResumePan: UIPanGestureRecognizer?
         var isDismantled = false
         var reportsPageChanges = true
         private var activeModeReturn: ReadrPDFModeReturnRequest?
@@ -534,6 +550,146 @@ struct PDFViewBridge: UIViewRepresentable {
             super.init()
         }
 
+        func bindNativePresentation(to surface: ReadrPDFNativeSurfaceView) {
+            nativeSurface = surface
+            surface.onNativeLayout = { [weak self] in
+                self?.synchronizeNativeResumePanObservation()
+                self?.applyNativePresentationIfReady()
+            }
+            surface.onWillLeaveWindow = { [weak self] in self?.saveNativePresentation() }
+            for name in [Notification.Name.PDFViewChangedHistory, .PDFViewScaleChanged, .PDFViewPageChanged] {
+                NotificationCenter.default.addObserver(self,
+                    selector: #selector(nativeResumeNavigationChanged(_:)),
+                    name: name, object: surface.pdfView)
+            }
+            NotificationCenter.default.addObserver(self,
+                selector: #selector(saveNativePresentationBeforeBackground(_:)),
+                name: UIApplication.willResignActiveNotification, object: nil)
+        }
+
+        /// Canonical page restoration remains authoritative. Only its first
+        /// resolved page can arm this subordinate presentation restore.
+        func resolveInitialNativePresentation(canonicalPage: Int?, isReady: Bool) {
+            guard isReady, !isDismantled, let viewModel, viewModel.isDocumentLoaded,
+                  let view = pdfView as? ReadrPDFViewportView,
+                  viewConnection?.pdfView === view,
+                  let identity = viewConnection?.documentIdentity,
+                  let document = view.document, !document.isLocked else { return }
+            defer { synchronizeNativeResumePanObservation() }
+            if didResolveNativePresentation {
+                if !reportsPageChanges || view.accessibilityElementsHidden {
+                    cancelPendingNativePresentation(permitsSaving: true)
+                }
+                return
+            }
+            didResolveNativePresentation = true
+            nativePresentationDocumentIdentity = identity
+            permitsNativePresentationSave = true
+            // Reading View owns its independent text resume. Do not replay a
+            // native cache when that other surface is initially active.
+            guard reportsPageChanges, !view.accessibilityElementsHidden,
+                  !nativeResumeWasInterrupted, let canonicalPage,
+                  let saved = nativePresentationStore.nativePresentation(
+                    fingerprint: viewModel.bookFingerprintKey, canonicalPage: canonicalPage),
+                  saved.pageCount == document.pageCount,
+                  saved.displayBox == Int(view.displayBox.rawValue) else { return }
+            permitsNativePresentationSave = false
+            pendingNativePresentation = (identity, saved)
+            // Request a real owned layout, not a delay or a replay loop. The
+            // callback may wait for window/document readiness; it applies once.
+            nativeSurface?.setNeedsLayout()
+        }
+
+        func applyNativePresentationIfReady() {
+            guard let pending = pendingNativePresentation else { return }
+            guard !isDismantled, reportsPageChanges,
+                  let view = pdfView as? ReadrPDFViewportView,
+                  !view.accessibilityElementsHidden,
+                  viewConnection?.pdfView === view,
+                  viewConnection?.documentIdentity == pending.identity else {
+                cancelPendingNativePresentation()
+                return
+            }
+            guard view.isReadyForPresentationResume else { return }
+            // Consume BEFORE PDFKit navigation/notifications. No later layout
+            // can replay this initial position over a user's newer navigation.
+            cancelPendingNativePresentation()
+            isApplyingNativePresentation = true
+            defer { isApplyingNativePresentation = false }
+            permitsNativePresentationSave = view.restorePresentationResume(pending.value)
+            synchronizeNativeResumePanObservation()
+        }
+
+        func cancelPendingNativePresentation(permitsSaving: Bool = false) {
+            pendingNativePresentation = nil
+            if permitsSaving && didResolveNativePresentation { permitsNativePresentationSave = true }
+            if permitsNativePresentationSave { removeNativeResumePanObservation() }
+        }
+
+        func invalidateNativePresentation() {
+            pendingNativePresentation = nil
+            removeNativeResumePanObservation()
+        }
+
+        private func removeNativeResumePanObservation() {
+            nativeResumePan?.removeTarget(self, action: #selector(nativeResumePanChanged(_:)))
+            nativeResumePan = nil
+        }
+
+        private func synchronizeNativeResumePanObservation() {
+            guard !isDismantled, !permitsNativePresentationSave else {
+                removeNativeResumePanObservation()
+                return
+            }
+            guard let view = pdfView as? ReadrPDFViewportView,
+                  let pan = view.nativePresentationPanGestureRecognizer else { return }
+            guard nativeResumePan !== pan else { return }
+            removeNativeResumePanObservation()
+            nativeResumePan = pan
+            pan.addTarget(self, action: #selector(nativeResumePanChanged(_:)))
+        }
+
+        private func nativeResumeUserNavigationBegan() {
+            nativeResumeWasInterrupted = true
+            cancelPendingNativePresentation(permitsSaving: true)
+        }
+
+        @objc func nativeResumePanChanged(_ gesture: UIPanGestureRecognizer) {
+            if gesture.state == .began || gesture.state == .changed {
+                nativeResumeUserNavigationBegan()
+            }
+        }
+
+        @objc func nativeResumeNavigationChanged(_ notification: Notification) {
+            guard !isDismantled, pendingNativePresentation != nil,
+                  (notification.object as? PDFView) === pdfView,
+                  nativeSurface?.isPerformingNativeLayout != true else { return }
+            // This also covers public destination navigation within one page.
+            // Structural layout's own fit/history callbacks are synchronous
+            // inside the owned surface and are not new user navigation.
+            // A late PDFKit callback cannot authorize overwriting the old
+            // cache with default fit. Keep the weak pan target until a real
+            // interaction (or an explicit later page request) permits capture.
+            cancelPendingNativePresentation()
+        }
+
+        func saveNativePresentation() {
+            guard !isDismantled, didResolveNativePresentation,
+                  permitsNativePresentationSave, pendingNativePresentation == nil,
+                  reportsPageChanges, let viewModel, viewModel.isDocumentLoaded,
+                  let identity = nativePresentationDocumentIdentity,
+                  viewConnection?.documentIdentity == identity,
+                  let view = pdfView as? ReadrPDFViewportView,
+                  let value = view.capturePresentationResume(),
+                  value.pageIndex == viewModel.currentPageIndex else { return }
+            nativePresentationStore.saveNativePresentation(value,
+                fingerprint: viewModel.bookFingerprintKey)
+        }
+
+        @objc func saveNativePresentationBeforeBackground(_ notification: Notification) {
+            saveNativePresentation()
+        }
+
         func attachAIDocument(
             document: PDFDocument,
             pdfView: PDFView,
@@ -585,6 +741,7 @@ struct PDFViewBridge: UIViewRepresentable {
             modeReturnTask = nil
             activeModeReturn = request
             guard let request else { return }
+            cancelPendingNativePresentation(permitsSaving: true)
             modeReturnTask = Task { @MainActor [weak self] in
                 // Bounded settle window, tied to this exact document/request;
                 // never continuously force a reading position.
@@ -644,6 +801,7 @@ struct PDFViewBridge: UIViewRepresentable {
                   !document.isLocked else { return }
             switch gesture.state {
             case .began:
+                nativeResumeUserNavigationBegan()
                 if let request = activeModeReturn {
                     modeReturnTask?.cancel()
                     completeModeReturn(request)
@@ -695,7 +853,8 @@ struct PDFViewBridge: UIViewRepresentable {
         }
 
         @objc func pageDidChange(_ notification: Notification) {
-            guard !isDismantled, reportsPageChanges, activeModeReturn == nil, let pdfView,
+            guard !isDismantled, !isApplyingNativePresentation,
+                  reportsPageChanges, activeModeReturn == nil, let pdfView,
                   let currentPage = pdfView.currentPage,
                   let document = pdfView.document else {
                 return
@@ -833,11 +992,14 @@ struct PDFViewBridge: UIViewRepresentable {
 
         func shouldReceive(_ recognizer: UIGestureRecognizer, at location: CGPoint) -> Bool {
             guard recognizer is UITapGestureRecognizer, let pdfView else { return true }
-            return !ReadrPDFNativeLinkHitTest.containsLink(at: location, in: pdfView)
+            let isNativeLink = ReadrPDFNativeLinkHitTest.containsLink(at: location, in: pdfView)
+            if isNativeLink { nativeResumeUserNavigationBegan() }
+            return !isNativeLink
         }
 
         deinit {
             MainActor.assumeIsolated {
+                invalidateNativePresentation()
                 detachAIDocument()
                 clearSearchWorkItem?.cancel()
                 clearSearchWorkItem = nil

@@ -91,6 +91,121 @@ final class ReadrPDFViewportView: PDFView {
         didSet { finishGeometryChange() }
     }
 
+    /// Capture while the mounted reader still owns its live view. The saved
+    /// point is page-space at the viewport origin, not an internal scroll offset.
+    func capturePresentationResume() -> ReadrPDFPresentationResume? {
+        guard isViewportPreservationActive, !isPreservingViewport, geometryDepth == 0,
+              window != nil, !accessibilityElementsHidden,
+              let connection = viewportConnection, connection.pdfView === self,
+              let identity = connection.documentIdentity,
+              let document, !document.isLocked, let page = currentPage,
+              bounds.minX.isFinite, bounds.minY.isFinite,
+              bounds.width.isFinite, bounds.height.isFinite,
+              bounds.width > 0, bounds.height > 0,
+              scaleFactor.isFinite, scaleFactor > 0 else { return nil }
+        isPreservingViewport = true
+        defer { isPreservingViewport = false }
+        let index = document.index(for: page)
+        guard index != NSNotFound, index >= 0, index < document.pageCount else { return nil }
+        let point = convert(bounds.origin, to: page)
+        let value = ReadrPDFPresentationResume(pageIndex: index, pageCount: document.pageCount,
+            pointX: Double(point.x), pointY: Double(point.y), scaleFactor: Double(scaleFactor),
+            autoScales: autoScales, displayBox: Int(displayBox.rawValue))
+        guard connection.pdfView === self, connection.documentIdentity == identity,
+              self.document === document else { return nil }
+        return value.isValid ? value : nil
+    }
+
+    var nativePresentationPanGestureRecognizer: UIPanGestureRecognizer? {
+        documentScrollView()?.panGestureRecognizer
+    }
+
+    var isReadyForPresentationResume: Bool {
+        guard isViewportPreservationActive, !isPreservingViewport, geometryDepth == 0,
+              window != nil, let document, !document.isLocked,
+              bounds.width.isFinite, bounds.height.isFinite,
+              bounds.width > 0, bounds.height > 0,
+              let scroll = documentScrollView() else { return false }
+        return scroll.bounds.width.isFinite && scroll.bounds.height.isFinite
+            && scroll.bounds.width > 0 && scroll.bounds.height > 0
+            && scroll.contentSize.width.isFinite && scroll.contentSize.height.isFinite
+            && scroll.contentSize.width > 0 && scroll.contentSize.height > 0
+    }
+
+    /// One initial restoration after the NEW document and owned surface have
+    /// actual layout. Construct the transient identity from this connection;
+    /// neither the old UUID nor a PDFKit object crosses the persistence seam.
+    @discardableResult
+    func restorePresentationResume(_ value: ReadrPDFPresentationResume) -> Bool {
+        guard value.isValid, isViewportPreservationActive, !isPreservingViewport,
+              geometryDepth == 0, window != nil, !accessibilityElementsHidden,
+              !Self.hasActiveInteraction(in: self),
+              let connection = viewportConnection, connection.pdfView === self,
+              let identity = connection.documentIdentity,
+              let document, !document.isLocked, document.pageCount == value.pageCount,
+              Int(displayBox.rawValue) == value.displayBox,
+              let page = document.page(at: value.pageIndex), currentPage === page,
+              bounds.width.isFinite, bounds.height.isFinite,
+              bounds.width > 0, bounds.height > 0, documentScrollView() != nil else { return false }
+        guard let before = capturePresentationResume(), before.pageIndex == value.pageIndex else { return false }
+        let previousMinimum = minScaleFactor
+        let previousMaximum = maxScaleFactor
+
+        @MainActor func place(_ candidate: ReadrPDFPresentationResume,
+                              restoringOriginalLimits: Bool = false) -> Bool {
+            guard connection.pdfView === self, connection.documentIdentity == identity,
+                  self.document === document, !Self.hasActiveInteraction(in: self) else { return false }
+            @MainActor func initializeNativeScale() {
+                isPreservingViewport = true
+                defer { isPreservingViewport = false }
+                if restoringOriginalLimits {
+                    minScaleFactor = previousMinimum
+                    maxScaleFactor = previousMaximum
+                }
+                autoScales = candidate.autoScales
+                if !candidate.autoScales {
+                    // Expand only to the scale captured from the old view.
+                    // Automatic fit instead uses this new layout's native fit.
+                    let scale = CGFloat(candidate.scaleFactor)
+                    let lower = minScaleFactor.isFinite && minScaleFactor > 0 ? minScaleFactor : scale
+                    let upper = maxScaleFactor.isFinite && maxScaleFactor > 0 ? maxScaleFactor : scale
+                    minScaleFactor = min(lower, scale)
+                    maxScaleFactor = max(upper, scale)
+                    scaleFactor = scale
+                }
+                layoutIfNeeded()
+                attachedThumbnailView?.layoutIfNeeded()
+            }
+            initializeNativeScale()
+            guard connection.pdfView === self, connection.documentIdentity == identity,
+                  self.document === document, scaleFactor.isFinite, scaleFactor > 0 else { return false }
+            let viewport = ManualViewport(documentIdentity: identity, pageIndex: candidate.pageIndex,
+                pointInPage: CGPoint(x: CGFloat(candidate.pointX), y: CGFloat(candidate.pointY)),
+                pointInView: bounds.origin, boundsOrigin: bounds.origin,
+                scaleFactor: candidate.autoScales ? scaleFactor : CGFloat(candidate.scaleFactor))
+            let settled = settle(viewport, allowingAutomaticFit: candidate.autoScales)
+            // A clamped best-effort offset must not authorize cache writes.
+            isPreservingViewport = true
+            defer { isPreservingViewport = false }
+            let actualPoint = convert(viewport.pointInPage, from: page)
+            return settled && isViewportPreservationActive && connection.pdfView === self
+                && connection.documentIdentity == identity && self.document === document
+                && currentPage === page && actualPoint.x.isFinite && actualPoint.y.isFinite
+                && abs(actualPoint.x - bounds.minX) < 0.5 && abs(actualPoint.y - bounds.minY) < 0.5
+                && autoScales == candidate.autoScales
+                && (candidate.autoScales || abs(Double(scaleFactor) - candidate.scaleFactor) < 0.001)
+        }
+        if place(value) { return true }
+        // One synchronous rollback to the observed new-reader presentation.
+        // This is not another attempt at the cached anchor and never queues
+        // navigation. The coordinator suppresses transient page publication.
+        if connection.pdfView === self, connection.documentIdentity == identity,
+           self.document === document, !Self.hasActiveInteraction(in: self) {
+            _ = place(before, restoringOriginalLimits: true)
+        }
+        return false
+    }
+
     /// Native strip connection/window changes use this nonescaping scope.
     /// A later search, page turn, scroll or pinch cannot encounter a queued
     /// restore from it.
@@ -186,17 +301,18 @@ final class ReadrPDFViewportView: PDFView {
             boundsOrigin: pointInView, scaleFactor: scaleFactor)
     }
 
-    private func settle(_ viewport: ManualViewport?) {
+    @discardableResult
+    private func settle(_ viewport: ManualViewport?, allowingAutomaticFit: Bool = false) -> Bool {
         guard let viewport, isViewportPreservationActive, !isPreservingViewport,
-              window != nil, !accessibilityElementsHidden, !autoScales,
+              window != nil, !accessibilityElementsHidden, (!autoScales || allowingAutomaticFit),
               !Self.hasActiveInteraction(in: self),
               let connection = viewportConnection, connection.pdfView === self,
               connection.documentIdentity == viewport.documentIdentity,
               let document, viewport.pageIndex >= 0, viewport.pageIndex < document.pageCount,
-              let page = document.page(at: viewport.pageIndex) else { return }
+              let page = document.page(at: viewport.pageIndex) else { return false }
         isPreservingViewport = true
         defer { isPreservingViewport = false }
-        if !scaleFactor.isFinite || abs(scaleFactor - viewport.scaleFactor) >= 0.0001 {
+        if !allowingAutomaticFit && (!scaleFactor.isFinite || abs(scaleFactor - viewport.scaleFactor) >= 0.0001) {
             scaleFactor = viewport.scaleFactor
         }
         layoutIfNeeded()
@@ -208,10 +324,10 @@ final class ReadrPDFViewportView: PDFView {
             strip.layoutIfNeeded()
         }
         guard isViewportPreservationActive, window != nil,
-              !accessibilityElementsHidden, !autoScales, connection.pdfView === self,
+              !accessibilityElementsHidden, (!autoScales || allowingAutomaticFit), connection.pdfView === self,
               connection.documentIdentity == viewport.documentIdentity,
               !Self.hasActiveInteraction(in: self),
-              let scroll = documentScrollView() else { return }
+              let scroll = documentScrollView() else { return false }
 
         let actual = convert(viewport.pointInPage, from: page)
         let desired = CGPoint(
@@ -228,7 +344,7 @@ final class ReadrPDFViewportView: PDFView {
               scroll.bounds.width.isFinite, scroll.bounds.height.isFinite,
               scroll.bounds.width > 0, scroll.bounds.height > 0,
               inset.left.isFinite, inset.right.isFinite,
-              inset.top.isFinite, inset.bottom.isFinite else { return }
+              inset.top.isFinite, inset.bottom.isFinite else { return false }
         let minimum = CGPoint(x: -inset.left, y: -inset.top)
         let maximum = CGPoint(
             x: max(minimum.x, scroll.contentSize.width - scroll.bounds.width + inset.right),
@@ -236,7 +352,7 @@ final class ReadrPDFViewportView: PDFView {
         guard delta.x.isFinite, delta.y.isFinite,
               minimum.x.isFinite, minimum.y.isFinite,
               maximum.x.isFinite, maximum.y.isFinite,
-              scroll.contentOffset.x.isFinite, scroll.contentOffset.y.isFinite else { return }
+              scroll.contentOffset.x.isFinite, scroll.contentOffset.y.isFinite else { return false }
         // When content fits on an axis, PDFKit owns its centering/alignment.
         // Preserve that axis instead of forcing it to the leading inset.
         let offset = CGPoint(
@@ -254,7 +370,7 @@ final class ReadrPDFViewportView: PDFView {
             "target.x": Double(offset.x), "target.y": Double(offset.y)])
 #endif
         guard abs(offset.x - scroll.contentOffset.x) >= 0.0001
-                || abs(offset.y - scroll.contentOffset.y) >= 0.0001 else { return }
+                || abs(offset.y - scroll.contentOffset.y) >= 0.0001 else { return true }
         scroll.setContentOffset(offset, animated: false)
 #if DEBUG
         recordViewportDiagnostic("settle.after-offset")
@@ -263,6 +379,7 @@ final class ReadrPDFViewportView: PDFView {
 #if DEBUG
         recordViewportDiagnostic("settle.after-layout")
 #endif
+        return true
     }
 
     /// Follow only the public documentView ancestry inside this PDFView.

@@ -66,6 +66,7 @@ extension PDFReaderContainerView {
             url: fileURL,
             readerToken: readerToken,
             restorePage: restoredPage,
+            hasResolvedInitialPosition: didRestorePDFPosition,
             password: submittedPassword,
             passwordAttemptId: passwordAttemptId,
             viewModel: viewModel,

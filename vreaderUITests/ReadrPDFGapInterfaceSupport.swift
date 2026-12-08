@@ -168,6 +168,16 @@ extension ReadrPDFReadingInterfaceTests {
         let screen = system.frame
         let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let startPoint = start.screenPoint
+        let measurement = XCTAttachment(string: """
+            settledWindowFrame=\(frame) currentWindowFrame=\(window.frame)
+            systemFrame=\(screen) handleFrame=\(handleFrame)
+            startScreenPoint=\(startPoint) handleLabel=\(label)
+            orientationRawValue=\(XCUIDevice.shared.orientation.rawValue)
+            requestedWidth=\(targetWidth)
+            """)
+        measurement.name = "pdf-native-resize-handle-measurement-before-assertions"
+        measurement.lifetime = .keepAlways
+        add(measurement)
         let onHorizontalEdge = abs(handleFrame.midX - frame.midX) > frame.width * 0.25
         XCTAssertTrue(onHorizontalEdge, "The actual handle must be on a horizontal window edge")
         XCTAssertTrue(handleFrame.contains(startPoint), "Start at the actual system handle")

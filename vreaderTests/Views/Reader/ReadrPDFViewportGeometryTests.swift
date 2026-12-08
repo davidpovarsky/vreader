@@ -661,4 +661,330 @@ struct ReadrPDFNativeSurfaceTests {
     }
 }
 
+
+/// Real PDFKit views and a new document/connection per reopen. These are
+/// additive gates; none of the original geometry/ownership bodies change.
+@Suite("Readr PDF device-local presentation resume", .serialized) @MainActor
+struct ReadrPDFPresentationResumeTests {
+    @Test func nativeRecordPreservesTextResumeAndRejectsAnotherCanonicalPage() throws {
+        let name = "ReadrPDFPresentationResumeTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let textKey = "readrPDFSourceResume." + ReadrPDFSourceDigest.sha256("source-A")
+        let originalTextRecord = try JSONSerialization.data(withJSONObject: [
+            "fingerprint": "source-A", "page": 1, "textSHA256": "existing-text-digest",
+            "offsetUTF16": 7
+        ])
+        defaults.set(originalTextRecord, forKey: textKey)
+        let value = ReadrPDFPresentationResume(pageIndex: 1, pageCount: 3,
+            pointX: 48, pointY: 700, scaleFactor: 2.18, autoScales: false, displayBox: 1)
+        ReadrPDFSourceResumeStore(defaults: defaults).saveNativePresentation(value, fingerprint: "source-A")
+        let reopenedDefaults = try #require(UserDefaults(suiteName: name))
+        let reopened = ReadrPDFSourceResumeStore(defaults: reopenedDefaults)
+        #expect(reopened.nativePresentation(fingerprint: "source-A", canonicalPage: 1) == value)
+        #expect(reopened.nativePresentation(fingerprint: "source-A", canonicalPage: 2) == nil)
+        #expect(reopened.nativePresentation(fingerprint: "source-B", canonicalPage: 1) == nil)
+        #expect(reopenedDefaults.data(forKey: textKey) == originalTextRecord)
+        let invalid = ReadrPDFPresentationResume(pageIndex: 1, pageCount: 3,
+            pointX: .nan, pointY: 700, scaleFactor: 2.18, autoScales: false, displayBox: 1)
+        reopened.saveNativePresentation(invalid, fingerprint: "source-A")
+        #expect(reopened.nativePresentation(fingerprint: "source-A", canonicalPage: 1) == value)
+    }
+
+    @Test func freshDocumentRestoresManualScaleAndActualPagePointAfterBackgroundSave() async throws {
+        let name = "ReadrPDFPresentationResumeTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let data = try documentData()
+        let first = try makeFixture(data: data, defaults: defaults)
+        defer { first.close() }
+        first.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        first.manualPlace()
+        let anchor = first.point
+        let value = try #require(first.view.capturePresentationResume())
+        try #require(value.pageIndex == 1)
+        let oldIdentity = first.connection.documentIdentity
+        NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
+        #expect(first.store.nativePresentation(fingerprint: first.fingerprint, canonicalPage: 1) == value)
+        first.close()
+
+        let freshDefaults = try #require(UserDefaults(suiteName: name))
+        let second = try makeFixture(data: data, defaults: freshDefaults)
+        defer { second.close() }
+        #expect(second.document !== first.document)
+        #expect(second.connection.documentIdentity != oldIdentity)
+        second.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        second.surface.layoutIfNeeded()
+        for _ in 0..<3 {
+            #expect(second.view.currentPage === second.page)
+            #expect(!second.view.autoScales)
+            #expect(abs(Double(second.view.scaleFactor) - value.scaleFactor) < 0.001)
+            expectPoint(second.point, anchor)
+            await Task.yield()
+            second.window.layoutIfNeeded()
+        }
+    }
+
+    @Test func automaticFitUsesTheNewLayoutAndLaterNativeNavigationStaysFree() async throws {
+        let name = "ReadrPDFPresentationResumeTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let data = try documentData()
+        let first = try makeFixture(data: data, defaults: defaults)
+        defer { first.close() }
+        first.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        let original = try #require(first.view.capturePresentationResume())
+        try #require(original.autoScales)
+        try #require(original.pageIndex == 1)
+        first.close() // Production dismantle saves before disconnecting.
+
+        let second = try makeFixture(data: data, defaults: defaults, width: 500)
+        defer { second.close() }
+        let newFit = second.view.scaleFactor
+        try #require(abs(Double(newFit) - original.scaleFactor) > 0.01)
+        second.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        second.surface.layoutIfNeeded()
+        #expect(second.view.autoScales)
+        #expect(abs(second.view.scaleFactor - newFit) < 0.001)
+        let destination = try #require(second.document.page(at: 2))
+        second.view.go(to: destination)
+        second.window.layoutIfNeeded()
+        let point = second.view.convert(CGPoint(x: 180, y: 400), from: destination)
+        for _ in 0..<3 {
+            await Task.yield()
+            second.surface.setNeedsLayout()
+            second.window.layoutIfNeeded()
+            #expect(second.view.currentPage === destination)
+            expectPoint(second.view.convert(CGPoint(x: 180, y: 400), from: destination), point)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func pendingResumeCannotReplayOverNewPageOrSamePageNavigation(samePage: Bool) async throws {
+        let name = "ReadrPDFPresentationResumeTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let data = try documentData()
+        let first = try makeFixture(data: data, defaults: defaults)
+        defer { first.close() }
+        first.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        first.manualPlace()
+        let savedScale = first.view.scaleFactor
+        first.close()
+        let second = try makeFixture(data: data, defaults: defaults)
+        defer { second.close() }
+        second.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        let target = try #require(second.document.page(at: samePage ? 1 : 2))
+        let destination = PDFDestination(page: target, at: CGPoint(x: 80, y: 400))
+        destination.zoom = second.view.scaleFactor
+        second.view.go(to: destination) // Actual PDFKit history/page notifications.
+        second.view.layoutIfNeeded()
+        let scale = second.view.scaleFactor
+        let point = second.view.convert(CGPoint(x: 180, y: 400), from: target)
+        try #require(abs(scale - savedScale) > 0.01)
+        second.coordinator.applyNativePresentationIfReady()
+        for _ in 0..<3 {
+            second.surface.layoutIfNeeded()
+            #expect(second.view.currentPage === target)
+            #expect(abs(second.view.scaleFactor - scale) < 0.001)
+            expectPoint(second.view.convert(CGPoint(x: 180, y: 400), from: target), point)
+            await Task.yield()
+        }
+    }
+
+    @Test func unmountedOrReplacedDocumentCannotConsumeTheOldPresentation() throws {
+        let name = "ReadrPDFPresentationResumeTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let fixture = try makeFixture(data: documentData(), defaults: defaults, mounted: false)
+        defer { fixture.close() }
+        let saved = ReadrPDFPresentationResume(pageIndex: 1, pageCount: 3,
+            pointX: 48, pointY: 700, scaleFactor: 2.18, autoScales: false, displayBox: 1)
+        fixture.store.saveNativePresentation(saved, fingerprint: fixture.fingerprint)
+        fixture.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        fixture.coordinator.applyNativePresentationIfReady()
+        #expect(fixture.view.autoScales)
+        #expect(!fixture.view.restorePresentationResume(saved))
+        let replacement = try ReadrPDFSelectionFixture.document(texts: ["Different native document"])
+        fixture.view.document = replacement
+        fixture.connection.connect(fixture.view)
+        fixture.mount()
+        fixture.coordinator.applyNativePresentationIfReady()
+        #expect(fixture.view.document === replacement)
+        #expect(fixture.view.autoScales)
+        #expect(fixture.store.nativePresentation(fingerprint: fixture.fingerprint, canonicalPage: 1) == saved)
+    }
+
+    @Test func detachCaptureRequiresResolvedVisibleSameDocumentAndCanonicalPage() throws {
+        let name = "ReadrPDFPresentationResumeTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let fixture = try makeFixture(data: documentData(), defaults: defaults)
+        defer { fixture.close() }
+        fixture.manualPlace()
+        fixture.coordinator.saveNativePresentation()
+        #expect(fixture.store.nativePresentation(fingerprint: fixture.fingerprint, canonicalPage: 1) == nil)
+        fixture.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        fixture.view.accessibilityElementsHidden = true
+        fixture.coordinator.saveNativePresentation()
+        #expect(fixture.store.nativePresentation(fingerprint: fixture.fingerprint, canonicalPage: 1) == nil)
+        fixture.view.accessibilityElementsHidden = false
+        let expected = try #require(fixture.view.capturePresentationResume())
+        fixture.surface.removeFromSuperview() // Actual willMove(toWindow: nil), before disconnect.
+        #expect(fixture.store.nativePresentation(fingerprint: fixture.fingerprint, canonicalPage: 1) == expected)
+        fixture.mount()
+        let replacement = try ReadrPDFSelectionFixture.document(texts: ["Other previous", "Other source", "Other next"])
+        fixture.view.document = replacement
+        fixture.connection.connect(fixture.view)
+        fixture.view.go(to: try #require(replacement.page(at: 1)))
+        fixture.window.layoutIfNeeded()
+        fixture.coordinator.saveNativePresentation()
+        #expect(fixture.store.nativePresentation(fingerprint: fixture.fingerprint, canonicalPage: 1) == expected,
+            "A replacement document cannot reuse the old book's save permission")
+        fixture.close()
+        fixture.coordinator.saveNativePresentation()
+        #expect(fixture.store.nativePresentation(fingerprint: fixture.fingerprint, canonicalPage: 1) == expected)
+        #expect(fixture.connection.pdfView == nil)
+        #expect(fixture.surface.onNativeLayout == nil)
+        #expect(fixture.surface.onWillLeaveWindow == nil)
+    }
+
+    @Test func clampedInitialResumeRollsBackWithoutReplacingCacheOrCanonicalPage() async throws {
+        let name = "ReadrPDFPresentationResumeTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let fixture = try makeFixture(data: documentData(), defaults: defaults)
+        defer { fixture.close() }
+        let before = fixture.point
+        let scale = fixture.view.scaleFactor
+        let impossible = ReadrPDFPresentationResume(pageIndex: 1, pageCount: 3,
+            pointX: -1_000_000, pointY: -1_000_000, scaleFactor: 2.18,
+            autoScales: false, displayBox: Int(fixture.view.displayBox.rawValue))
+        try #require(impossible.isValid) // Finite JSON can still be unreachable by native scrolling.
+        fixture.store.saveNativePresentation(impossible, fingerprint: fixture.fingerprint)
+        fixture.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        fixture.surface.layoutIfNeeded()
+        for _ in 0..<3 {
+            #expect(fixture.view.currentPage === fixture.page)
+            #expect(fixture.view.autoScales)
+            #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
+            expectPoint(fixture.point, before)
+            #expect(fixture.coordinator.viewModel?.currentPageIndex == 1)
+            fixture.coordinator.saveNativePresentation()
+            #expect(fixture.store.nativePresentation(fingerprint: fixture.fingerprint, canonicalPage: 1) == impossible)
+            await Task.yield()
+            fixture.window.layoutIfNeeded()
+        }
+    }
+
+    private func expectPoint(_ actual: CGPoint, _ expected: CGPoint,
+                             sourceLocation: SourceLocation = #_sourceLocation) {
+        #expect(abs(actual.x - expected.x) < 0.5, sourceLocation: sourceLocation)
+        #expect(abs(actual.y - expected.y) < 0.5, sourceLocation: sourceLocation)
+    }
+
+    private func documentData() throws -> Data {
+        let document = try ReadrPDFSelectionFixture.document(texts: ["Previous", "Resume source", "Next"])
+        return try #require(document.dataRepresentation())
+    }
+
+    @MainActor private final class Fixture {
+        let window: UIWindow
+        let surface: ReadrPDFNativeSurfaceView
+        let connection: ReadrPDFViewConnection
+        let coordinator: PDFViewBridge.Coordinator
+        let document: PDFDocument
+        let page: PDFPage
+        let store: ReadrPDFSourceResumeStore
+        let fingerprint: String
+        private var closed = false
+        var view: ReadrPDFViewportView { surface.pdfView }
+        var point: CGPoint { view.convert(CGPoint(x: 180, y: 400), from: page) }
+
+        init(window: UIWindow, surface: ReadrPDFNativeSurfaceView, connection: ReadrPDFViewConnection,
+             coordinator: PDFViewBridge.Coordinator, document: PDFDocument, page: PDFPage,
+             store: ReadrPDFSourceResumeStore, fingerprint: String) {
+            self.window = window; self.surface = surface; self.connection = connection
+            self.coordinator = coordinator; self.document = document; self.page = page
+            self.store = store; self.fingerprint = fingerprint
+        }
+
+        func mount() {
+            window.rootViewController?.view.addSubview(surface)
+            window.isHidden = false
+            surface.setNeedsLayout()
+            window.layoutIfNeeded()
+            surface.layoutIfNeeded()
+        }
+
+        func manualPlace() {
+            view.autoScales = false
+            view.minScaleFactor = 0.25
+            view.maxScaleFactor = 8
+            view.scaleFactor = 2.183391495869619
+            let box = page.bounds(for: .mediaBox)
+            let destination = PDFDestination(page: page,
+                at: CGPoint(x: box.minX + 48, y: box.maxY - 64))
+            destination.zoom = view.scaleFactor
+            view.go(to: destination)
+            window.layoutIfNeeded()
+        }
+
+        func close() {
+            guard !closed else { return }
+            closed = true
+            PDFViewBridge.dismantleUIView(surface, coordinator: coordinator)
+            view.document = nil
+            surface.removeFromSuperview()
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+    }
+
+    private func makeFixture(data: Data, defaults: UserDefaults,
+                             width: CGFloat = 860, mounted: Bool = true) throws -> Fixture {
+        let document = try #require(PDFDocument(data: data))
+        let page = try #require(document.page(at: 1))
+        let view = ReadrPDFViewportView(frame: CGRect(x: 0, y: 0, width: width, height: 598))
+        view.displayMode = .singlePageContinuous
+        view.displayDirection = .vertical
+        view.document = document
+        view.autoScales = true
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        view.viewportConnection = connection
+        let surface = ReadrPDFNativeSurfaceView(pdfView: view)
+        surface.frame = CGRect(x: 0, y: 0, width: width, height: 714)
+        surface.updatePresentation(showsThumbnails: true, footerHeight: 0,
+            hidesNativePDF: false, thumbnailBackgroundColor: .white, separatorColor: .gray)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1200, height: 1200))
+        window.rootViewController = UIViewController()
+        let fingerprint = DocumentFingerprint(contentSHA256: String(repeating: "a", count: 64),
+            fileByteCount: Int64(data.count), format: .pdf)
+        let model = PDFReaderViewModel(bookFingerprint: fingerprint,
+            positionStore: MockPositionStore(),
+            sessionTracker: ReadingSessionTracker(clock: MockClock(), store: MockSessionStore(),
+                deviceId: "native-presentation-test"), deviceId: "native-presentation-test")
+        model.documentDidLoad(totalPages: document.pageCount)
+        model.pageDidChange(to: 1)
+        let store = ReadrPDFSourceResumeStore(defaults: defaults)
+        let coordinator = PDFViewBridge.Coordinator(readerToken: UUID())
+        coordinator.pdfView = view
+        coordinator.viewConnection = connection
+        coordinator.viewModel = model
+        coordinator.nativePresentationStore = store
+        NotificationCenter.default.addObserver(coordinator,
+            selector: #selector(PDFViewBridge.Coordinator.pageDidChange(_:)),
+            name: .PDFViewPageChanged, object: view)
+        coordinator.bindNativePresentation(to: surface)
+        let fixture = Fixture(window: window, surface: surface, connection: connection,
+            coordinator: coordinator, document: document, page: page, store: store,
+            fingerprint: fingerprint.canonicalKey)
+        if mounted { fixture.mount() }
+        view.go(to: page)
+        view.layoutIfNeeded()
+        return fixture
+    }
+}
+
 #endif

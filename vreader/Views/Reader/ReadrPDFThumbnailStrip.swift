@@ -129,6 +129,9 @@ final class ReadrPDFNativeSurfaceView: UIView {
     private var lastLayout: Layout?
     private var isLayingOutNativeSurface = false
     private var isInvalidated = false
+    var onNativeLayout: (@MainActor () -> Void)?
+    var onWillLeaveWindow: (@MainActor () -> Void)?
+    var isPerformingNativeLayout: Bool { isLayingOutNativeSurface }
 
     init(pdfView: ReadrPDFViewportView) {
         self.pdfView = pdfView
@@ -153,6 +156,13 @@ final class ReadrPDFNativeSurfaceView: UIView {
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func willMove(toWindow newWindow: UIWindow?) {
+        // Capture before UIKit detaches the PDF and before the bridge clears
+        // its weak connection. A later dismantle is only a guarded fallback.
+        if window != nil, newWindow == nil, !isInvalidated { onWillLeaveWindow?() }
+        super.willMove(toWindow: newWindow)
+    }
 
     func updatePresentation(showsThumbnails: Bool, footerHeight: CGFloat,
                             hidesNativePDF: Bool,
@@ -195,6 +205,7 @@ final class ReadrPDFNativeSurfaceView: UIView {
             // No anchor is saved for same-size work or replayed on a later turn.
             completeNativeLayout(layout)
         }
+        onNativeLayout?()
     }
 
     private func completeNativeLayout(_ layout: Layout) {
@@ -238,6 +249,8 @@ final class ReadrPDFNativeSurfaceView: UIView {
     func invalidate() {
         guard !isInvalidated else { return }
         isInvalidated = true
+        onNativeLayout = nil
+        onWillLeaveWindow = nil
         if let strip = thumbnailView {
             ReadrPDFThumbnailStrip.disconnect(strip)
             strip.removeFromSuperview()

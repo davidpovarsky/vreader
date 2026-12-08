@@ -12,12 +12,14 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    override func tearDown() async throws {
-        if (testRun?.failureCount ?? 0) == 0, let app {
-            readrCapture(app, "pdf-reading-lifecycle-end")
-            app.terminate()
+    nonisolated override func tearDown() {
+        MainActor.assumeIsolated {
+            if (testRun?.failureCount ?? 0) == 0, let app {
+                readrCapture(app, "pdf-reading-lifecycle-end")
+                app.terminate()
+            }
+            app = nil
         }
-        app = nil
     }
 
 

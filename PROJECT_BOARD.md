@@ -181,3 +181,26 @@ Older completed/superseded items that still have historical value.
 - Next: compile diagnostic/test addition, verify affected native cases, obtain
   the actual portrait setter, apply only a justified correction, then re-run
   ordinary UI and mounted memory gates. MASTER remains open; no1067 acceptance.
+
+## PDF portrait follow-up — bounded size-scope experiment (2026-12-08)
+
+- Actual d593/source158cea/whole-a05f native19: 18/19 methods, 20/21
+  invocations passed; the new width-order method failed 64 coordinate
+  expectations. All original18 methods/20 invocations passed. Both sibling
+  orders remain failing; source-order inference is not a setter stack.
+  Closed audit a49129a3 / manifest4d0dbb3d retains all failures.
+- Actual portrait KVO phase28 prior23→change24 records offset
+  (247,28964.5)→(539.5,28010), same live PDF/document/page16/manual scale.
+  Native thumbnail child layout calls scrubber update→PDFView navigation
+  →scrollRectToVisible under adaptive split-column layout. It occurs46.066ms
+  after the stable500x116 strip-layout exit624. Formal closed trace/physical
+  custody remains a separate required receipt; no case pass is inferred.
+- Candidate56c4255b / patch6faeae9c adds only an eligible synchronous
+  thumbnail frame/bounds size scope, reusing viewportbf404. It is justified
+  as a minimal real-native experiment; later independent child layout may
+  still escape it. Existing navigation,705b tests and original75ee UI stay
+  unchanged. No all-layout interception, queued restore or new stored owner.
+- Next gates: unchanged native19, original portrait/return-wide UI, and real
+  later thumbnail navigation. Do not substitute source checks or a limited
+  unit pass for these outcomes. Prior broad1357/1360, ownership and Publishing
+  failures remain open; MASTER and build1067 acceptance remain ungranted.

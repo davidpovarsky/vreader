@@ -82,6 +82,7 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
 @MainActor
 private final class ReadrPDFNativeThumbnailView: PDFThumbnailView {
     private var isLayingOutAttachment = false
+    private var isChangingStructuralSize = false
 #if DEBUG
     weak var observedPDFView: ReadrPDFViewportView?
 
@@ -91,6 +92,53 @@ private final class ReadrPDFNativeThumbnailView: PDFThumbnailView {
         record("thumbnail.layout.exit")
     }
 #endif
+
+    override var frame: CGRect {
+        get { super.frame }
+        set {
+            preservingStructuralSize(from: super.frame.size, to: newValue.size) {
+                self.setNativeFrame(newValue)
+            }
+        }
+    }
+
+    override var bounds: CGRect {
+        get { super.bounds }
+        set {
+            preservingStructuralSize(from: super.bounds.size, to: newValue.size) {
+                self.setNativeBounds(newValue)
+            }
+        }
+    }
+
+    private func setNativeFrame(_ value: CGRect) { super.frame = value }
+    private func setNativeBounds(_ value: CGRect) { super.bounds = value }
+
+    /// Only an attached strip's real size transition owns this synchronous
+    /// anchor. Same-size layout, scrolling and ordinary selection pass through.
+    private func preservingStructuralSize(from old: CGSize, to new: CGSize,
+                                          during change: () -> Void) {
+        guard !isChangingStructuralSize, old != new,
+              old.width.isFinite, old.height.isFinite,
+              new.width.isFinite, new.height.isFinite,
+              old.width > 0, old.height > 0, new.width > 0, new.height > 0,
+              let liveView = pdfView as? ReadrPDFViewportView,
+              liveView.attachedThumbnailView === self,
+              let attachedWindow = window, attachedWindow === liveView.window else {
+            change()
+            return
+        }
+        // A frame setter can also set bounds. Keep the outer scope alive through
+        // PDF/strip settlement so nested setters cannot take a second anchor.
+        isChangingStructuralSize = true
+        defer { isChangingStructuralSize = false }
+        liveView.preservingManualViewport {
+            change()
+            guard self.pdfView === liveView, liveView.attachedThumbnailView === self,
+                  self.window === attachedWindow, liveView.window === attachedWindow else { return }
+            self.layoutIfNeeded()
+        }
+    }
 
     override func didMoveToWindow() {
 #if DEBUG

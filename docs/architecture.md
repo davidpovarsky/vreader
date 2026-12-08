@@ -1459,3 +1459,48 @@ portrait/physical-thumbnail-tap oracle and has not run at this source intake.
 Original75ee UI source, runtime observer302666, all reader engines and persisted
 identity/locator/annotation contracts remain unchanged. Release acceptance and
 build1067 remain blocked pending a justified fix and actual native results.
+
+## PDF portrait follow-up — thumbnail size-scope experiment (2026-12-08)
+
+The d5932042 / source158cea / whole-a05f native19 run is a real failure:
+18/19 methods and 20/21 invocations passed. The one added mounted-width method
+reported 64 failed coordinate expectations. All original 18 methods and their
+20 invocations passed. The complete issue order supports failures in both
+sibling orders at both widths, immediately and after three yielded layouts;
+the unit records absolute differences and no initiating setter stack.
+Native19 audit a49129a3 / manifest4d0dbb3d preserves this distinction and the
+empty official runtime-warning list without clearing raw UIKit/PDFKit notices.
+
+Root's actual portrait prior/change capture now identifies a native caller,
+separately from the older successful-remount attribution. Phase28 prior23
+to change24 moves contentOffset (247, 28964.5) to (539.5, 28010), while the
+same PDF view/document, source page16 and manual scale remain. The setter
+stack runs through PDFIconsView.layoutSubviews, its scrubber update,
+PDFView._goToPage:animated:withBackgroundUpdate: / _reflectNewPageOn,
+and UIScrollView.scrollRectToVisible, beneath adaptive split-column layout.
+The prior occurs 46.066ms after scalar624's thumbnail500x116 layout exit.
+Earlier scalar617 changes PDF860x598 to500x958; settlement622 needs zero
+correction. Same-size625 already sees displacement, and height change627
+can only capture that already changed position. This records the actual
+root-read caller evidence; final closed extraction/physical-closure receipts
+must remain separately bound at intake, rather than inferred here.
+
+Candidate56c4255b / patch6faeae9c is a minimal native experiment, not a verified
+repair. It adds preservation only around a real positive finite frame/bounds
+size transition of the registered thumbnail and live PDF in the same window.
+The existing preservingManualViewport captures before the native super setter;
+a local Bool suppresses nested frame/bounds snapshots through synchronous
+settlement. The same PDF/strip/window relation is checked again before the
+explicit pending-strip-layout flush. Existing document/manual-scale/interaction
+guards and native offset correction remain in viewportbf404, unchanged.
+No ordinary-layout wrapper, delayed anchor, private child lookup, navigation
+cancellation, fixed delta or extra stored object is added.
+
+This scope can drain work already pending during its setter. It does not
+guarantee coverage of a later independent native child-layout pass such as
+the reported adaptive transition. Original75ee UI, all705b assertions,
+both sibling orders and subsequent deliberate navigation stay unchanged.
+Required acceptance remains the actual native19 selection, original portrait
+and return-wide UI, and real later thumbnail navigation; none is credited
+from this source candidate. Historical broad1357/1360, weak-lifetime, Publishing,
+and earlier UI failures remain retained. No release/build1067 acceptance.

@@ -1376,3 +1376,36 @@ The separate nativeOffsetKVO schema does not relabel the existing observation
 stacks as setter proof. Actual KVO delivery, compilation and trace-on lifetime
 still require native evidence. This source checkpoint is diagnostic only;
 ordinary uninstrumented acceptance remains pending a justified correction.
+
+
+## Native thumbnail structural layout coordination — candidate, 2026-12-08
+
+The actual facf/e265 diagnostic UI run remains 0/1 with one Publishing warning;
+rotation was not reached. Delivered KVO prior/change pair11→12 records the
+native thumbnail child layout/scrubber calling PDFView page navigation and
+UIScrollView scrolling, changing (247,28964.5) to (493.5,28010). It begins about
+144.9ms after the outer thumbnail layout exit. Three later captured pairs have
+zero delta. Earlier scheduling frames and pre-arm changes remain outside this
+bounded observation; the KVO code itself writes no offset. Closed KVO report:
+68ae9644145a14eec553535f8757bb2f0aff5a77773b2b046a07517fce7b8d0e.
+
+The next candidate retains Readr's actual PDFThumbnailView, layout, dimensions,
+and conditional presentation. Its native subclass completes pending subtree
+layout through public layoutIfNeeded inside the existing synchronous window-
+attachment viewport scope, with a local reentrancy guard. It does not wrap
+ordinary thumbnail layout or selection in a position-preservation transaction.
+The current PDFView keeps a weak reference only to the known associated native
+thumbnail. A PDF geometry settle flushes that same thumbnail's pending layout
+before measuring its existing page/view anchor, requiring the same nonnil
+window and matching pdfView identity. Connection replacement, disconnect and
+viewport invalidation clear this weak association without clearing a newer
+strip's registration. No engine, stored locator, document identity or reading
+session semantics change; no position survives beyond the synchronous scope.
+
+Public layoutIfNeeded drains currently pending layout, not arbitrary work
+scheduled in a future turn. This is therefore an unverified product candidate
+until the original mounted-strip test and gesture UI oracle pass on its exact
+binary, including deliberate later navigation and ordinary uninstrumented UI.
+The existing c3d mounted test and75ee UI source remain byte-identical. All
+previous failures remain recorded. Native class-based lifetime audits must
+include ReadrPDFNativeThumbnailView as well as PDFThumbnailView.

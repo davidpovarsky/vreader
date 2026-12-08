@@ -61,6 +61,7 @@ final class ReadrPDFViewportView: PDFView {
     }
 
     weak var viewportConnection: ReadrPDFViewConnection?
+    weak var attachedThumbnailView: PDFThumbnailView?
     private var geometryDepth = 0
     private var geometryViewport: ManualViewport?
     private var isPreservingViewport = false
@@ -90,7 +91,7 @@ final class ReadrPDFViewportView: PDFView {
         didSet { finishGeometryChange() }
     }
 
-    /// Only native strip attachment/detachment uses this nonescaping scope.
+    /// Native strip connection/window changes use this nonescaping scope.
     /// A later search, page turn, scroll or pinch cannot encounter a queued
     /// restore from it.
     func preservingManualViewport(during change: () -> Void) {
@@ -118,6 +119,7 @@ final class ReadrPDFViewportView: PDFView {
         viewportDiagnostic?.invalidateNativeOffsetObservation()
 #endif
         geometryViewport = nil
+        attachedThumbnailView = nil
         viewportConnection = nil
     }
 
@@ -198,6 +200,13 @@ final class ReadrPDFViewportView: PDFView {
             scaleFactor = viewport.scaleFactor
         }
         layoutIfNeeded()
+        // The known native thumbnail can navigate while laying out its subtree.
+        // Drain pending work inside this same structural anchor, before measuring.
+        if let attachedWindow = window,
+           let strip = attachedThumbnailView, strip.pdfView === self,
+           strip.window === attachedWindow {
+            strip.layoutIfNeeded()
+        }
         guard isViewportPreservationActive, window != nil,
               !accessibilityElementsHidden, !autoScales, connection.pdfView === self,
               connection.documentIdentity == viewport.documentIdentity,

@@ -31,14 +31,7 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
         } else {
             initialFrame = .zero
         }
-        let view: PDFThumbnailView
-#if DEBUG
-        view = ReadrPDFViewportDiagnostic.isEnabled
-            ? ReadrPDFDiagnosticThumbnailView(frame: initialFrame)
-            : PDFThumbnailView(frame: initialFrame)
-#else
-        view = PDFThumbnailView(frame: initialFrame)
-#endif
+        let view = ReadrPDFNativeThumbnailView(frame: initialFrame)
         view.thumbnailSize = CGSize(width: 96, height: 128)
         view.layoutMode = .horizontal
         view.backgroundColor = .clear
@@ -50,28 +43,46 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
 
     static func synchronize(_ view: PDFThumbnailView, with pdfView: PDFView?) {
 #if DEBUG
-        (view as? ReadrPDFDiagnosticThumbnailView)?.observedPDFView = pdfView as? ReadrPDFViewportView
+        (view as? ReadrPDFNativeThumbnailView)?.observedPDFView =
+            ReadrPDFViewportDiagnostic.isEnabled ? pdfView as? ReadrPDFViewportView : nil
 #endif
         // Reassignment resets native scroll selection. Only change identity
         // when the actual reader/document connection changed.
         if view.pdfView !== pdfView {
+            if let previous = view.pdfView as? ReadrPDFViewportView,
+               previous.attachedThumbnailView === view {
+                previous.attachedThumbnailView = nil
+            }
             if let liveView = pdfView as? ReadrPDFViewportView {
-                liveView.preservingManualViewport { view.pdfView = pdfView }
+                liveView.preservingManualViewport {
+                    view.pdfView = pdfView
+                    liveView.attachedThumbnailView = view
+                    if view.window != nil, view.window === liveView.window {
+                        view.layoutIfNeeded()
+                    }
+                }
             } else { view.pdfView = pdfView }
         }
     }
 
     static func disconnect(_ view: PDFThumbnailView) {
         if let liveView = view.pdfView as? ReadrPDFViewportView {
-            liveView.preservingManualViewport { view.pdfView = nil }
+            liveView.preservingManualViewport {
+                if liveView.attachedThumbnailView === view {
+                    liveView.attachedThumbnailView = nil
+                }
+                view.pdfView = nil
+            }
         } else { view.pdfView = nil }
     }
 }
 
+/// Finish the pending native subtree while the existing attachment anchor is
+/// still live. Ordinary thumbnail selection/layout does not capture an anchor.
+@MainActor
+private final class ReadrPDFNativeThumbnailView: PDFThumbnailView {
+    private var isLayingOutAttachment = false
 #if DEBUG
-/// Observation only: super receives the exact same native lifecycle call.
-/// No viewport capture, restoration, navigation or deferred work is added here.
-private final class ReadrPDFDiagnosticThumbnailView: PDFThumbnailView {
     weak var observedPDFView: ReadrPDFViewportView?
 
     override func layoutSubviews() {
@@ -79,19 +90,40 @@ private final class ReadrPDFDiagnosticThumbnailView: PDFThumbnailView {
         super.layoutSubviews()
         record("thumbnail.layout.exit")
     }
+#endif
 
     override func didMoveToWindow() {
+#if DEBUG
         record("thumbnail.window.enter")
-        super.didMoveToWindow()
+#endif
+        if window != nil, !isLayingOutAttachment,
+           let liveView = pdfView as? ReadrPDFViewportView,
+           window === liveView.window {
+            isLayingOutAttachment = true
+            defer { isLayingOutAttachment = false }
+            liveView.preservingManualViewport {
+                self.completeWindowAttachment()
+            }
+        } else {
+            super.didMoveToWindow()
+        }
+#if DEBUG
         record("thumbnail.window.exit")
+#endif
     }
 
+    private func completeWindowAttachment() {
+        super.didMoveToWindow()
+        layoutIfNeeded()
+    }
+
+#if DEBUG
     private func record(_ event: String) {
         observedPDFView?.recordViewportDiagnostic(event, measurements: [
             "thumbnail.width": Double(bounds.width),
             "thumbnail.height": Double(bounds.height),
             "thumbnail.windowAttached": window == nil ? 0 : 1])
     }
-}
 #endif
+}
 #endif

@@ -143,3 +143,17 @@ Older completed/superseded items that still have historical value.
  cannot qualify a fix; original UI and all unit assertions are unchanged.
 - Three actual whole1a9 screenshots were reviewed before the failure only.
  No after-failure or rotation visual acceptance is inferred. QA remains open.
+
+
+## Native thumbnail layout coordination — 2026-12-08
+
+- Actual e265 prior/change KVO identified a native thumbnail child layout →
+  PDFView page-navigation → scroll-offset change after the outer layout ended.
+  The original UI remains0/1; rotation was not reached. The three later captured
+  setters had zero delta; earlier scheduling is not established.
+- A synchronous public-layout candidate now drains the known native thumbnail
+  during window attachment and the existing PDF geometry settle. The weak
+  association preserves ownership; ordinary thumbnail navigation keeps control.
+  Existing mounted/UI tests stay unchanged. Pending subtree layout is covered
+  by the API contract; later scheduled work still requires native acceptance.
+  See architecture section and KVO report68ae9644. No1067 release acceptance.

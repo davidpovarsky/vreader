@@ -23,7 +23,12 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
     }
 
     static func makeNativeView(pdfView: PDFView?) -> PDFThumbnailView {
-        let view = PDFThumbnailView()
+        let view: PDFThumbnailView
+#if DEBUG
+        view = ReadrPDFViewportDiagnostic.isEnabled ? ReadrPDFDiagnosticThumbnailView() : PDFThumbnailView()
+#else
+        view = PDFThumbnailView()
+#endif
         view.thumbnailSize = CGSize(width: 96, height: 128)
         view.layoutMode = .horizontal
         view.backgroundColor = .clear
@@ -34,6 +39,9 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
     }
 
     static func synchronize(_ view: PDFThumbnailView, with pdfView: PDFView?) {
+#if DEBUG
+        (view as? ReadrPDFDiagnosticThumbnailView)?.observedPDFView = pdfView as? ReadrPDFViewportView
+#endif
         // Reassignment resets native scroll selection. Only change identity
         // when the actual reader/document connection changed.
         if view.pdfView !== pdfView {
@@ -49,4 +57,31 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
         } else { view.pdfView = nil }
     }
 }
+
+#if DEBUG
+/// Observation only: super receives the exact same native lifecycle call.
+/// No viewport capture, restoration, navigation or deferred work is added here.
+private final class ReadrPDFDiagnosticThumbnailView: PDFThumbnailView {
+    weak var observedPDFView: ReadrPDFViewportView?
+
+    override func layoutSubviews() {
+        record("thumbnail.layout.enter")
+        super.layoutSubviews()
+        record("thumbnail.layout.exit")
+    }
+
+    override func didMoveToWindow() {
+        record("thumbnail.window.enter")
+        super.didMoveToWindow()
+        record("thumbnail.window.exit")
+    }
+
+    private func record(_ event: String) {
+        observedPDFView?.recordViewportDiagnostic(event, measurements: [
+            "thumbnail.width": Double(bounds.width),
+            "thumbnail.height": Double(bounds.height),
+            "thumbnail.windowAttached": window == nil ? 0 : 1])
+    }
+}
+#endif
 #endif

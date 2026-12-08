@@ -65,6 +65,20 @@ final class ReadrPDFViewportView: PDFView {
     private var geometryViewport: ManualViewport?
     private var isPreservingViewport = false
     private var isViewportPreservationActive = true
+#if DEBUG
+    private let viewportDiagnostic = ReadrPDFViewportDiagnostic.makeIfEnabled()
+    var viewportDiagnosticSnapshot: ReadrPDFViewportDiagnosticSnapshot? { viewportDiagnostic?.snapshot }
+
+    func recordViewportDiagnostic(_ event: String, measurements: [String: Double] = [:]) {
+        viewportDiagnostic?.record(event, view: self, measurements: measurements)
+    }
+
+    override func layoutSubviews() {
+        recordViewportDiagnostic("pdf.layout.enter")
+        super.layoutSubviews()
+        recordViewportDiagnostic("pdf.layout.exit")
+    }
+#endif
 
     override var frame: CGRect {
         willSet { beginGeometryChange(from: frame.size, to: newValue.size) }
@@ -82,10 +96,20 @@ final class ReadrPDFViewportView: PDFView {
     func preservingManualViewport(during change: () -> Void) {
         guard !isPreservingViewport, geometryDepth == 0 else { change(); return }
         let viewport = captureManualViewport()
+#if DEBUG
+        recordViewportDiagnostic("attachment.scope.before-change",
+                                 measurements: ["hasSnapshot": viewport == nil ? 0 : 1])
+#endif
         isPreservingViewport = true
         change()
+#if DEBUG
+        recordViewportDiagnostic("attachment.scope.after-change")
+#endif
         isPreservingViewport = false
         settle(viewport)
+#if DEBUG
+        recordViewportDiagnostic("attachment.scope.after-settle")
+#endif
     }
 
     func invalidateViewportPreservation() {
@@ -95,6 +119,12 @@ final class ReadrPDFViewportView: PDFView {
     }
 
     private func beginGeometryChange(from old: CGSize, to new: CGSize) {
+#if DEBUG
+        recordViewportDiagnostic("geometry.begin", measurements: [
+            "depth": Double(geometryDepth), "preserving": isPreservingViewport ? 1 : 0,
+            "old.width": Double(old.width), "old.height": Double(old.height),
+            "new.width": Double(new.width), "new.height": Double(new.height)])
+#endif
         guard !isPreservingViewport else { return }
         let isOuterChange = geometryDepth == 0
         geometryDepth += 1
@@ -109,6 +139,11 @@ final class ReadrPDFViewportView: PDFView {
     }
 
     private func finishGeometryChange() {
+#if DEBUG
+        recordViewportDiagnostic("geometry.finish",
+                                 measurements: ["depth": Double(geometryDepth),
+                                                "preserving": isPreservingViewport ? 1 : 0])
+#endif
         guard !isPreservingViewport, geometryDepth > 0 else { return }
         geometryDepth -= 1
         guard geometryDepth == 0 else { return }
@@ -135,6 +170,12 @@ final class ReadrPDFViewportView: PDFView {
         let pointInPage = convert(pointInView, to: page)
         guard pointInView.x.isFinite, pointInView.y.isFinite,
               pointInPage.x.isFinite, pointInPage.y.isFinite else { return nil }
+#if DEBUG
+        recordViewportDiagnostic("capture.manual", measurements: [
+            "pageIndex": Double(index), "page.x": Double(pointInPage.x),
+            "page.y": Double(pointInPage.y), "view.x": Double(pointInView.x),
+            "view.y": Double(pointInView.y)])
+#endif
         return ManualViewport(documentIdentity: identity, pageIndex: index,
             pointInPage: pointInPage, pointInView: pointInView,
             boundsOrigin: pointInView, scaleFactor: scaleFactor)
@@ -193,10 +234,23 @@ final class ReadrPDFViewportView: PDFView {
             y: maximum.y > minimum.y
                 ? min(maximum.y, max(minimum.y, scroll.contentOffset.y + delta.y))
                 : scroll.contentOffset.y)
+#if DEBUG
+        recordViewportDiagnostic("settle.offset-calculated", measurements: [
+            "delta.x": Double(delta.x), "delta.y": Double(delta.y),
+            "minimum.x": Double(minimum.x), "minimum.y": Double(minimum.y),
+            "maximum.x": Double(maximum.x), "maximum.y": Double(maximum.y),
+            "target.x": Double(offset.x), "target.y": Double(offset.y)])
+#endif
         guard abs(offset.x - scroll.contentOffset.x) >= 0.0001
                 || abs(offset.y - scroll.contentOffset.y) >= 0.0001 else { return }
         scroll.setContentOffset(offset, animated: false)
+#if DEBUG
+        recordViewportDiagnostic("settle.after-offset")
+#endif
         layoutIfNeeded()
+#if DEBUG
+        recordViewportDiagnostic("settle.after-layout")
+#endif
     }
 
     /// Follow only the public documentView ancestry inside this PDFView.
@@ -205,7 +259,12 @@ final class ReadrPDFViewportView: PDFView {
         guard let documentView, documentView.isDescendant(of: self) else { return nil }
         var ancestor: UIView? = documentView
         while let view = ancestor, view !== self {
-            if let scroll = view as? UIScrollView { return scroll }
+            if let scroll = view as? UIScrollView {
+#if DEBUG
+                viewportDiagnostic?.remember(documentView: documentView, scroll: scroll)
+#endif
+                return scroll
+            }
             ancestor = view.superview
         }
         return nil

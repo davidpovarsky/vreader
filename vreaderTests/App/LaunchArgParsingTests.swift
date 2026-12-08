@@ -220,4 +220,49 @@ struct LaunchArgParsingTests {
     }
 }
 
+@Suite("UI-test asynchronous seed work")
+struct UITestAsyncSeedWorkTests {
+    @Test func observedKeepExistingLaunchNeedsNoAsynchronousSeed() {
+        let config = TestLaunchConfig.parse([
+            "--uitesting", "--uitesting-no-seed", "--force-light",
+            "--disable-kindle-convert", "-AppleLanguages", "(he)",
+            "-AppleLocale", "he_IL"
+        ])
+        #expect(config.isUITesting)
+        #expect(config.seedKeepExisting)
+        #expect(config.hasAsynchronousSeedWork == false)
+        #expect(TestLaunchConfig.none.hasAsynchronousSeedWork == false)
+    }
+
+    @Test(arguments: [
+        "--seed-empty", "--seed-position-test", "--seed-war-and-peace",
+        "--seed-md-toc", "--seed-md-multi-page", "--seed-epub-fixture",
+        "--seed-azw3-fixture", "--seed-divider-azw3",
+        "--seed-multi-chapter-epub", "--seed-two-books", "--seed-books",
+        "--seed-replacement-rule"
+    ])
+    func explicitSeedWorkStillRunsWithOrWithoutKeepExisting(flag: String) {
+        #expect(TestLaunchConfig.parse([
+            "--uitesting", flag
+        ]).hasAsynchronousSeedWork)
+        // Preserve the existing independent flag/dispatch precedence, including
+        // replacement-rule-only requests on an already populated library.
+        #expect(TestLaunchConfig.parse([
+            "--uitesting", "--uitesting-no-seed", flag
+        ]).hasAsynchronousSeedWork)
+    }
+
+    @Test func synchronousLaunchOverridesDoNotCreateSeedWork() {
+        let config = TestLaunchConfig.parse([
+            "--uitesting", "--uitesting-no-seed", "--reset-preferences",
+            "--reader-default-layout=paged", "--tts-test-mode", "--enable-ai"
+        ])
+        #expect(config.seedResetPreferences)
+        #expect(config.defaultEPUBLayout == .paged)
+        #expect(config.ttsTestMode)
+        #expect(config.enableAI)
+        #expect(config.hasAsynchronousSeedWork == false)
+    }
+}
+
 #endif

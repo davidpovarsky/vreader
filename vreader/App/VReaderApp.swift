@@ -292,43 +292,45 @@ struct VReaderApp: App {
                 // (Applied above, OUTSIDE the isUITesting gate, so --enable-ai
                 //  also works for CU-free DebugBridge verification.)
 
-                let persistence = PersistenceActor(modelContainer: container)
-                let seedConfig = config
-                let semaphore = DispatchSemaphore(value: 0)
-                Task.detached {
-                    if seedConfig.seedEmpty {
-                        await TestSeeder.clearAllBooks(persistence: persistence)
-                    } else if seedConfig.seedPositionTest {
-                        await TestSeeder.seedPositionTest(persistence: persistence)
-                    } else if seedConfig.seedWarAndPeace {
-                        await TestSeeder.seedWarAndPeace(persistence: persistence)
-                    } else if seedConfig.seedMDTOC {
-                        await TestSeeder.seedMDWithTOC(persistence: persistence)
-                    } else if seedConfig.seedMDMultiPage {
-                        await TestSeeder.seedMDMultiPage(persistence: persistence)
-                    } else if seedConfig.seedEPUBFixture {
-                        await TestSeeder.seedMiniEPUB(persistence: persistence)
-                    } else if seedConfig.seedAZW3Fixture {
-                        await TestSeeder.seedMiniAZW3(persistence: persistence)
-                    } else if seedConfig.seedDividerAZW3 {
-                        await TestSeeder.seedDividerAZW3(persistence: persistence)
-                    } else if seedConfig.seedMultiChapterEPUB {
-                        await TestSeeder.seedMultiChapterEPUB(persistence: persistence)
-                    } else if seedConfig.seedTwoBooks {
-                        await TestSeeder.seedTwoBooks(persistence: persistence)
-                    } else if seedConfig.seedBooks {
-                        await TestSeeder.seedBooks(persistence: persistence)
+                if config.hasAsynchronousSeedWork {
+                    let persistence = PersistenceActor(modelContainer: container)
+                    let seedConfig = config
+                    let semaphore = DispatchSemaphore(value: 0)
+                    Task.detached {
+                        if seedConfig.seedEmpty {
+                            await TestSeeder.clearAllBooks(persistence: persistence)
+                        } else if seedConfig.seedPositionTest {
+                            await TestSeeder.seedPositionTest(persistence: persistence)
+                        } else if seedConfig.seedWarAndPeace {
+                            await TestSeeder.seedWarAndPeace(persistence: persistence)
+                        } else if seedConfig.seedMDTOC {
+                            await TestSeeder.seedMDWithTOC(persistence: persistence)
+                        } else if seedConfig.seedMDMultiPage {
+                            await TestSeeder.seedMDMultiPage(persistence: persistence)
+                        } else if seedConfig.seedEPUBFixture {
+                            await TestSeeder.seedMiniEPUB(persistence: persistence)
+                        } else if seedConfig.seedAZW3Fixture {
+                            await TestSeeder.seedMiniAZW3(persistence: persistence)
+                        } else if seedConfig.seedDividerAZW3 {
+                            await TestSeeder.seedDividerAZW3(persistence: persistence)
+                        } else if seedConfig.seedMultiChapterEPUB {
+                            await TestSeeder.seedMultiChapterEPUB(persistence: persistence)
+                        } else if seedConfig.seedTwoBooks {
+                            await TestSeeder.seedTwoBooks(persistence: persistence)
+                        } else if seedConfig.seedBooks {
+                            await TestSeeder.seedBooks(persistence: persistence)
+                        }
+                        // Feature #54 Phase D-1: independent of the book seed — seed a
+                        // deterministic global replacement rule for CU-free verification.
+                        if seedConfig.seedReplacementRule {
+                            await TestSeeder.seedReplacementRule(container: container)
+                        }
+                        semaphore.signal()
                     }
-                    // Feature #54 Phase D-1: independent of the book seed — seed a
-                    // deterministic global replacement rule for CU-free verification.
-                    if seedConfig.seedReplacementRule {
-                        await TestSeeder.seedReplacementRule(container: container)
+                    let waitResult = semaphore.wait(timeout: .now() + 5.0)
+                    if waitResult == .timedOut {
+                        assertionFailure("Test seeding timed out after 5 seconds")
                     }
-                    semaphore.signal()
-                }
-                let waitResult = semaphore.wait(timeout: .now() + 5.0)
-                if waitResult == .timedOut {
-                    assertionFailure("Test seeding timed out after 5 seconds")
                 }
             }
             #endif
@@ -631,6 +633,15 @@ struct TestLaunchConfig: Sendable {
     /// `FeatureFlags.kindleConvertOnImport` OFF so a seeded AZW3 stays
     /// native-Foliate for the windowed-scroll repro.
     let disableKindleConvert: Bool
+
+    /// Only flags that execute work inside the asynchronous seed closure.
+    /// Keep-existing launches and synchronous launch overrides need no task or wait.
+    var hasAsynchronousSeedWork: Bool {
+        seedEmpty || seedPositionTest || seedWarAndPeace || seedMDTOC
+            || seedMDMultiPage || seedEPUBFixture || seedAZW3Fixture
+            || seedDividerAZW3 || seedMultiChapterEPUB || seedTwoBooks
+            || seedBooks || seedReplacementRule
+    }
 
     /// Parses launch arguments into a typed config.
     /// Unknown flags are silently ignored.

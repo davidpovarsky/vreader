@@ -81,3 +81,12 @@ Example:
 ## Archive
 
 Older completed/superseded items that still have historical value.
+
+## PDF strip restoration — diagnostic follow-up
+
+- Closed whole82d viewport UI remains **0/1**. Strip collapse retained the link point; restoration displaced it by (−246.5, +203). Same PDFView/document/page/scale/bounds do not establish preservation of the within-page position.
+- Additive mounted native strip unit: source frozen, **not compiled or run at this packet's cutoff**. Existing geometry and ownership assertions are preserved.
+- Optional DEBUG trace v003: source frozen, **not compiled or run at this packet's cutoff**. Use the unchanged viewport UI selector with the explicit app environment flag; report any result as instrumented.
+- Next evidence needed: ordered layout/assignment/offset records spanning restoration, actual link/page assertions, and a separate uninstrumented acceptance after any justified product correction. Native thumbnail tap behavior remains covered by its existing dedicated lifecycle UI gate.
+- Three isolated old53e ownership controls, combined82d weak failure, original 1357/1360 and 19/21 results remain separate. No prior failure is converted to a pass.
+- The newly closed six-close82d case was reported by root as **0/1 before graph capture**, with an All Books navigation failure and one Publishing warning; this addendum has not independently read that case and grants no memory acceptance.

@@ -96,6 +96,75 @@ struct ReadrPDFViewportGeometryTests {
         #expect(fixture.view.document === fixture.document)
     }
 
+
+    /// The earlier strip case only assigns pdfView on an unmounted strip.
+    /// This case adds actual UIWindow attachment and deferred native layout.
+    /// Public PDFView navigation below is not a replacement for the UI tap gate.
+    @Test func mountedNativeStripRoundTripKeepsPointAndPermitsLaterNavigation() async throws {
+        let fixture = try makeFixture()
+        var mountedStrip: PDFThumbnailView?
+        defer {
+            if let strip = mountedStrip {
+                ReadrPDFThumbnailStrip.disconnect(strip)
+                strip.removeFromSuperview()
+            }
+            fixture.close()
+        }
+        let host = try #require(fixture.window.rootViewController?.view)
+        let initialStrip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: fixture.view)
+        mountedStrip = initialStrip
+        initialStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
+        host.addSubview(initialStrip)
+        fixture.window.layoutIfNeeded()
+        await Task.yield()
+        fixture.window.layoutIfNeeded()
+        #expect(initialStrip.window === fixture.window)
+
+        let anchor = fixture.linkFrame
+        let scale = fixture.view.scaleFactor
+        let identity = fixture.connection.documentIdentity
+        ReadrPDFThumbnailStrip.disconnect(initialStrip)
+        initialStrip.removeFromSuperview()
+        mountedStrip = nil
+        fixture.view.frame.size.height = 734
+        fixture.window.layoutIfNeeded()
+        await Task.yield()
+        fixture.window.layoutIfNeeded()
+        expectSameRect(fixture.linkFrame, anchor)
+
+        // Match the real hidden-to-shown boundary: a fresh native strip is
+        // attached, then the PDF surface gives back its 136pt presentation area.
+        let restoredStrip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: fixture.view)
+        mountedStrip = restoredStrip
+        restoredStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
+        host.addSubview(restoredStrip)
+        fixture.view.frame.size.height = 598
+        fixture.window.layoutIfNeeded()
+        expectSameRect(fixture.linkFrame, anchor)
+        for _ in 0..<3 {
+            await Task.yield()
+            fixture.window.layoutIfNeeded()
+            expectSameRect(fixture.linkFrame, anchor)
+        }
+        #expect(restoredStrip.window === fixture.window)
+        #expect(restoredStrip.pdfView === fixture.view)
+        #expect(fixture.view.document === fixture.document)
+        #expect(fixture.view.currentPage === fixture.page)
+        #expect(fixture.connection.documentIdentity == identity)
+        #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
+        #expect(!fixture.view.autoScales)
+
+        let destination = try #require(fixture.document.page(at: 2))
+        fixture.view.go(to: destination)
+        fixture.window.layoutIfNeeded()
+        await Task.yield()
+        fixture.window.layoutIfNeeded()
+        #expect(fixture.view.currentPage === destination)
+        #expect(restoredStrip.selectedPages?.contains { $0 === destination } == true)
+        #expect(fixture.view.document === fixture.document)
+        #expect(fixture.connection.documentIdentity == identity)
+    }
+
     private func expectSameRect(_ actual: CGRect, _ expected: CGRect,
                                 sourceLocation: SourceLocation = #_sourceLocation) {
         #expect(abs(actual.minX - expected.minX) < 0.5, sourceLocation: sourceLocation)

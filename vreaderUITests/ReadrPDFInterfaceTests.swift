@@ -8,6 +8,7 @@ import Darwin
 final class ReadrPDFInterfaceTests: XCTestCase {
     private var app: XCUIApplication!
     private var preserveAppForPostRunMemoryCapture = false
+    private var allBooksNavigationPending = false
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -15,6 +16,21 @@ final class ReadrPDFInterfaceTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        // Opt-in evidence only, after the unchanged navigation assertion has
+        // failed. Save the display first so one stalled AX request cannot hide it.
+        // Neither query retries navigation, activates an app, or changes a wait.
+        if allBooksNavigationPending,
+           ProcessInfo.processInfo.environment["READR_PDF_CAPTURE_ALL_BOOKS_FAILURE"] == "1",
+           (testRun?.failureCount ?? 0) > 0, let app {
+            let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            screen.name = "pdf-all-books-failure-screen"
+            screen.lifetime = .keepAlways
+            add(screen)
+            let hierarchy = XCTAttachment(string: app.debugDescription)
+            hierarchy.name = "pdf-all-books-failure-accessibility"
+            hierarchy.lifetime = .keepAlways
+            add(hierarchy)
+        }
         // Preserve the failed app for the runner's screenshot/diagnostic pass.
         // A failed AX request can itself stall a second teardown snapshot.
         if (testRun?.failureCount ?? 0) == 0, let app {
@@ -318,7 +334,9 @@ final class ReadrPDFInterfaceTests: XCTestCase {
     }
 
     private func openOnlyPDF() throws -> String {
+        allBooksNavigationPending = true
         readrShowAllBooks(in: app)
+        allBooksNavigationPending = false
         let books = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'bookCard_' OR identifier BEGINSWITH 'bookRow_'"
         ))

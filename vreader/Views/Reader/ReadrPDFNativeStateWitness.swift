@@ -224,7 +224,7 @@ final class ReadrPDFViewportDiagnostic {
         previous: ReadrPDFViewportDiagnosticSnapshot.Event?,
         current: ReadrPDFViewportDiagnosticSnapshot.Event
     ) {
-        if current.event == "attachment.scope.before-change" {
+        if Self.beginsOffsetStackPhase(current) {
             offsetStackPhase += 1
             offsetStacksCapturedInPhase = 0
             return
@@ -254,6 +254,20 @@ final class ReadrPDFViewportDiagnostic {
             documentViewIdentity: current.documentViewIdentity,
             oldOffset: CGPoint(x: oldX, y: oldY), newOffset: CGPoint(x: newX, y: newY),
             isMainThread: Thread.isMainThread, symbols: symbols))
+    }
+
+    // A real outer resize needs its own bounded diagnostic budget. The KVO
+    // observer stays disarmed until the next existing thumbnail.layout.exit,
+    // so pre-layout capture/getter notifications do not spend prior slots.
+    private static func beginsOffsetStackPhase(_ event: ReadrPDFViewportDiagnosticSnapshot.Event) -> Bool {
+        if event.event == "attachment.scope.before-change" { return true }
+        guard event.event == "geometry.begin", event.values["depth"] == 0,
+              event.values["preserving"] == 0,
+              let oldWidth = event.values["old.width"], oldWidth.isFinite, oldWidth > 0,
+              let oldHeight = event.values["old.height"], oldHeight.isFinite, oldHeight > 0,
+              let newWidth = event.values["new.width"], newWidth.isFinite, newWidth > 0,
+              let newHeight = event.values["new.height"], newHeight.isFinite, newHeight > 0 else { return false }
+        return oldWidth != newWidth || oldHeight != newHeight
     }
 
     private static func rect(_ rect: CGRect, prefix: String, into values: inout [String: Double]) {

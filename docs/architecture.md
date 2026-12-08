@@ -1409,3 +1409,53 @@ binary, including deliberate later navigation and ordinary uninstrumented UI.
 The existing c3d mounted test and75ee UI source remain byte-identical. All
 previous failures remain recorded. Native class-based lifetime audits must
 include ReadrPDFNativeThumbnailView as well as PDFThumbnailView.
+
+
+## PDF portrait offset diagnostic phase — 2026-12-08
+
+The source4f7/whole67a structural-layout candidate passed the original focused
+18 methods/20 invocations, including the mounted native strip's unchanged
+32-point assertions. The original uninstrumented viewport UI passed strip
+collapse and restoration, with byte-identical anchor/restored screenshots,
+but failed portrait by (-292.5,+954.5) points. The original diagnostic UI
+reproduced that same failure; neither reached the return-to-landscape gate.
+Both failed cases and the Publishing warning remain recorded. Their teardown
+was finalized by an exact-owned Xcode interrupt after observed stagnation;
+neither is reported as an uninterrupted passing run.
+
+Closed scalar report0ccd7d90 shows a valid manual anchor at612 and an unclamped
+zero-delta settle at616: native offset(247,28964.5) is still correct after the
+PDF becomes500x958. The thumbnail's500x116 layout exits at618 with that offset.
+The next same-size PDF geometry begin619 observes(539.5,28010),0.6813ms later;
+the subsequent904-point height change captures the already displaced anchor.
+This locates the failure after the first completed geometry transaction but
+does not identify the intervening native setter. The earlier captured native
+scrubber KVO stack belongs to the successfully corrected remount, not portrait.
+
+The DEBUG-only diagnostic now starts a fresh bounded phase for an actual outer
+positive finite PDF size change, as well as the existing attachment boundary.
+A same-size, origin-only, nested or preserving callback does not start a phase.
+The unchanged observer disarms at the phase change and re-arms only after the
+existing thumbnail.layout.exit, keeping capture/getter notices out of that
+phase's prior-stack budget. Existing limits remain4 prior stacks per phase,
+12 globally,128 scalar events and32 symbols/512 characters per stack. The
+closed portrait phase had exhausted4/4 with only4/12 globally used; three more
+prior/change pairs were therefore unrecorded. Missing/capped evidence remains
+inconclusive, and a future instrumented result cannot replace ordinary UI
+acceptance. There is no new viewport correction, native getter, strong owner,
+queued anchor, delegate or navigation change, and the entire diagnostic file
+is excluded from Release. Closed-file extractor successors recognize exactly
+the same scalar phase predicate and bind the new witness source; old reports
+and their original extractors remain unchanged.
+
+One additive native regression keeps the production strip mounted while the
+PDF and strip widths change860→500→860 in both sibling update orders. Fixed
+598/116 heights isolate width ordering. It checks the same live link rectangle,
+page midpoint, manual scale, identities and later deliberate navigation,
+immediately and across the existing three yielded layout opportunities. All
+original method bodies/assertions recover byte-for-byte by removing only the
+addition; the geometry test file itself has changed. The new method is not a
+portrait/physical-thumbnail-tap oracle and has not run at this source intake.
+Original75ee UI source, runtime observer302666, all reader engines and persisted
+identity/locator/annotation contracts remain unchanged. Release acceptance and
+build1067 remain blocked pending a justified fix and actual native results.

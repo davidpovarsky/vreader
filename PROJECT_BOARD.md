@@ -157,3 +157,27 @@ Older completed/superseded items that still have historical value.
   Existing mounted/UI tests stay unchanged. Pending subtree layout is covered
   by the API contract; later scheduled work still requires native acceptance.
   See architecture section and KVO report68ae9644. No1067 release acceptance.
+
+
+## PDF portrait follow-up — diagnostic coverage, 2026-12-08
+
+- Whole67a/source4f7: original18 methods/20 invocations passed; original UI
+  remount now preserves the actual link point. Portrait still fails by
+  (-292.5,+954.5), in both trace-off and trace-on runs; return-wide not reached.
+  Publishing1 and historical broad1357/1360/weak-lifetime failures stay open.
+- Closed0ccd scalar: capture612 and settle616 are valid/unclamped;618 still has
+  the correct offset,619 first observes drift0.6813ms later. Phase4 KVO4/4 was
+  already exhausted; no captured portrait setter. Do not reuse the earlier
+  remount scrubber stack as portrait attribution.
+- DEBUG diagnostic phase predicate now includes real outer positive finite
+  size changes, retaining4/phase12global and existing thumbnail-exit arming.
+  It changes no reader behavior. One additive real-native width-ordering test
+  covers the gap between PDF-only resize and fixed-width mounted-strip tests.
+  Original methods/assertions and75ee UI remain preserved; new source is not
+  compiled or natively verified at this intake.
+- Source4f7 capsule842a9489 was encrypted, read back, downloaded and freshly
+  restored with55 metadata entries: receipt162029516de3a6b2e041903d9bef887c49cb53f9be525cf8a7dbcae48aa8d235.
+  It depends on priorac5f; all originals and prior failures remain retained.
+- Next: compile diagnostic/test addition, verify affected native cases, obtain
+  the actual portrait setter, apply only a justified correction, then re-run
+  ordinary UI and mounted memory gates. MASTER remains open; no1067 acceptance.

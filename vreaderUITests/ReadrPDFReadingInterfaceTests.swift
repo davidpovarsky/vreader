@@ -20,6 +20,53 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
         app = nil
     }
 
+
+    /// Diagnostic evidence only: preserve the original acceptance case below.
+    func testInspectCompactOriginalPDFToolbarOnExistingBook() async throws {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let confirmation = springboard.alerts["Open in “vreader”?"]
+        if confirmation.exists {
+            let open = confirmation.buttons["Open"]
+            XCTAssertTrue(open.waitForHittable(timeout: 5))
+            open.tap()
+            XCTAssertTrue(confirmation.waitForDisappearance(timeout: 8))
+        }
+        let diagnosticApp = launchApp(seed: .keepExisting, colorScheme: .light,
+                                      resetPreferences: false, extraLaunchArguments: [
+            "--disable-kindle-convert", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
+        ])
+        app = diagnosticApp
+        let bookID = try openPDFReadingBook(surface: "pdfPageIndicator")
+        await assertOriginalPage(1, total: 40)
+        readrRevealChrome(in: diagnosticApp)
+        readrCapture(diagnosticApp, "compact-pdf-original-toolbar-before-search")
+        let ids = ["readerBackButton", "readerContentsButton",
+                   "readerPDFThumbnailsButton", "readerBookmarkButton",
+                   "readerSearchButton", "readerDisplayButton",
+                   "readerNotesButton", "readerListenButton",
+                   "readerAIButton", "readerMoreButton"]
+        let actions: [[String: Any]] = ids.map { id in
+            let matches = diagnosticApp.descendants(matching: .any).matching(identifier: id)
+            var value: [String: Any] = ["identifier": id, "count": matches.count]
+            if matches.count == 1 {
+                let element = matches.element
+                value["isHittable"] = element.isHittable
+                value["isEnabled"] = element.isEnabled
+                value["label"] = element.label
+                value["frame"] = String(describing: element.frame)
+            }
+            return value
+        }
+        let data = try JSONSerialization.data(withJSONObject: [
+            "diagnosticOnly": true, "acceptanceClaim": false,
+            "bookIdentifier": bookID, "actions": actions
+        ], options: [.prettyPrinted, .sortedKeys])
+        let attachment = XCTAttachment(string: try XCTUnwrap(String(data: data, encoding: .utf8)))
+        attachment.name = "compact-pdf-toolbar-actual-accessibility.json"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testTextPDFSearchSelectionAndReadingModeRetainOriginalPageThroughReopen() async throws {
         app = launchPDFReadingApp()
         try await importPDFReadingFixture(named: "readr-text-40-pages.pdf")

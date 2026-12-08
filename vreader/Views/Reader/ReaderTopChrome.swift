@@ -55,6 +55,10 @@ struct ReaderTopChrome: ToolbarContent {
                    identifier: ReaderTopChromeSlot.back.accessibilityIdentifier,
                    perform: onBack)
         }
+        // Keep Readr's six compact PDF bottom actions while preserving VReader's menu.
+        if !isWide && isPDFOriginal {
+            ToolbarItem(placement: .topBarLeading) { moreButton }
+        }
         ToolbarItemGroup(placement: .navigation) {
             if isWide && !isPDFOriginal {
                 contentsButton
@@ -103,7 +107,7 @@ struct ReaderTopChrome: ToolbarContent {
                 }
                 if canListen { listenButton }
                 routeButton(.ai, symbol: "sparkles", title: "AI")
-                moreButton
+                if !isPDFOriginal { moreButton }
             }
         }
         // Source PDFReaderView supplies its four actual ToolbarItems, not a

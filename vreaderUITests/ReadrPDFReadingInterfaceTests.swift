@@ -28,9 +28,24 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
     nonisolated override func tearDown() {
         let failureCount = testRun?.failureCount ?? 0
         let state = teardownState
+        let evidence: (screenshotPNGData: Data, accessibility: String)? =
+            MainActor.assumeIsolated { [state, failureCount] in
+                guard failureCount == 0, let app = state.app else { return nil }
+                return (XCUIScreen.main.screenshot().pngRepresentation, app.debugDescription)
+            }
+        if let evidence {
+            let screenshot = XCTAttachment(data: evidence.screenshotPNGData,
+                                           uniformTypeIdentifier: "public.png")
+            screenshot.name = "pdf-reading-lifecycle-end"
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+            let hierarchy = XCTAttachment(string: evidence.accessibility)
+            hierarchy.name = "pdf-reading-lifecycle-end-accessibility"
+            hierarchy.lifetime = .keepAlways
+            add(hierarchy)
+        }
         MainActor.assumeIsolated { [state, failureCount] in
             if failureCount == 0, let app = state.app {
-                readrCapture(app, "pdf-reading-lifecycle-end")
                 app.terminate()
             }
             state.app = nil

@@ -2,6 +2,7 @@
 // All VReader observers, sheets, cached AI state and file-opening gates remain
 // on this shared shell, independent of size class and selected sidebar route.
 import SwiftUI
+import NookReaderUI
 import UniformTypeIdentifiers
 
 struct LibraryView: View {
@@ -64,21 +65,27 @@ struct LibraryView: View {
             )
             .searchable(text: $searchQuery, prompt: "Title or author")
         } detail: {
-            NavigationStack(path: $navigationPath) {
-                libraryDetailRoot
-                    .navigationTitle("")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbarBackground(ReadrDesign.canvas, for: .navigationBar)
-                    .navigationDestination(for: LibraryBookItem.self) { book in
-                        ReaderContainerView(book: book)
-                    }
-                    .navigationDestination(for: ReadrCatalogReaderRoute.self) { route in
-                        CatalogTransientReaderView(book: route.book, isTransient: route.isTransient)
-                    }
-                    .refreshable {
-                        await viewModel.refresh()
-                        await checkForBookSourceUpdates()
-                    }
+            if sidebarSelection == .articles {
+                NavigationStack {
+                    ArticleWorkspace(onExitToLibrary: { sidebarSelection = .home })
+                }
+            } else {
+                NavigationStack(path: $navigationPath) {
+                    libraryDetailRoot
+                        .navigationTitle("")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbarBackground(ReadrDesign.canvas, for: .navigationBar)
+                        .navigationDestination(for: LibraryBookItem.self) { book in
+                            ReaderContainerView(book: book)
+                        }
+                        .navigationDestination(for: ReadrCatalogReaderRoute.self) { route in
+                            CatalogTransientReaderView(book: route.book, isTransient: route.isTransient)
+                        }
+                        .refreshable {
+                            await viewModel.refresh()
+                            await checkForBookSourceUpdates()
+                        }
+                }
             }
         }
         .background(ReadrDesign.canvas)

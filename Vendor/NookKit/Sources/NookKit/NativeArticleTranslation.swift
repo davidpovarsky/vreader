@@ -486,7 +486,7 @@ public final class NativeArticleTranslator {
         // Capture the provider + experimental "coherent" flag once for this run.
         provider = TranslationSettings.readerProvider()
         NaturalTranslator.prewarm(provider: provider)
-        useCoherentMode = UserDefaults.standard.bool(forKey: "coherentArticleTranslation")
+        useCoherentMode = UserDefaults.standard.bool(forKey: ReaderStore.coherentArticleTranslationKey)
         let summaryBlock = Self.summaryBlock(summary)
         hasSummary = summaryBlock != nil
         let blocks = (summaryBlock.map { [$0] } ?? []) + HTMLContentParser.parse(html, baseURL: baseURL)

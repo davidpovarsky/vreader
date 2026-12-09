@@ -5,8 +5,7 @@ struct YueduHostHomeSections: View {
     let recentBooks: [LibraryBookItem]
     let collections: [CollectionRecord]
     let openCollection: (String) -> Void
-    let importMarkdown: (URL, String?) async -> LibraryBookItem?
-    @State private var showArticleReader = false
+    let openArticles: () -> Void
     let openBook: (LibraryBookItem) -> Void
     let contextActions: (LibraryBookItem) -> AnyView
     @ObservedObject private var store = HomePageStore.shared
@@ -42,7 +41,7 @@ struct YueduHostHomeSections: View {
             HStack {
                 Text("Library").font(.title2.bold())
                 Spacer()
-                Button { showArticleReader = true } label: { Image(systemName: "doc.text.magnifyingglass") }
+                Button(action: openArticles) { Image(systemName: "doc.text.magnifyingglass") }
                     .accessibilityLabel("Read article")
                 if store.canEdit {
                     Button(editing ? String(localized: "Done") : String(localized: "Edit")) {
@@ -81,7 +80,6 @@ struct YueduHostHomeSections: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .homeEditMorph(editing)
-        .sheet(isPresented: $showArticleReader) { NookArticleReaderHost(importMarkdown: importMarkdown, openSavedBook: openBook) }
         .sheet(isPresented: $showLayouts) {
             NavigationStack {
                 if let id = selectedSection, let section = store.page?.sections.first(where: { $0.id == id }) {

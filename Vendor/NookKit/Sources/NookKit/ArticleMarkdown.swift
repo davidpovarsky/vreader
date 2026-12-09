@@ -513,6 +513,22 @@ public enum ArticleMarkdown {
     }
 }
 
+public extension ReaderStore {
+    /// Markdown for the body the native reader resolves for this article. Reader
+    /// extraction wins only when that surface is enabled (or explicitly saved
+    /// offline); otherwise the feed-provided HTML/plain paragraphs are exported.
+    func nativeReaderMarkdown(for article: Article) -> String {
+        if usesReaderContentByDefault || isOfflineSaved(article.id),
+           case .ready(let html) = readerContentState(for: article) {
+            return ArticleMarkdown.convert(html: html, baseURL: article.url)
+        }
+        if let html = article.contentHTML {
+            return ArticleMarkdown.convert(html: html, baseURL: article.url)
+        }
+        return ArticleMarkdown.convert(paragraphs: article.bodyParagraphs)
+    }
+}
+
 public struct MarkdownDocument: FileDocument {
     public static var readableContentTypes: [UTType] { [.nookMarkdown] }
     public static var writableContentTypes: [UTType] { [.nookMarkdown] }

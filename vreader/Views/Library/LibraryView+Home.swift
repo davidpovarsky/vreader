@@ -16,9 +16,7 @@ extension LibraryView {
                             emptyState.fixedSize(horizontal: false, vertical: true)
                             YueduHostHomeSections(books: viewModel.books, continueBooks: homeContinueBooks,
                                                   recentBooks: recentBooks, collections: collectionRecords,
-                                                  openCollection: { sidebarSelection = .filter(.collection($0)) }, importMarkdown: { url, title in
-                                                      await viewModel.importArticleMarkdown(url, title: title)
-                                                  }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) })
+                                                  openCollection: { sidebarSelection = .filter(.collection($0)) }, openArticles: { sidebarSelection = .articles }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) })
                             yueduConnectedSources
                             if activeProvider == nil {
                                 providerSetupCard
@@ -35,9 +33,7 @@ extension LibraryView {
                     VStack(alignment: .leading, spacing: 8) {
                         YueduHostHomeSections(books: viewModel.books, continueBooks: homeContinueBooks,
                                               recentBooks: recentBooks, collections: collectionRecords,
-                                                  openCollection: { sidebarSelection = .filter(.collection($0)) }, importMarkdown: { url, title in
-                                                      await viewModel.importArticleMarkdown(url, title: title)
-                                                  }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) })
+                                                  openCollection: { sidebarSelection = .filter(.collection($0)) }, openArticles: { sidebarSelection = .articles }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) })
                         yueduConnectedSources
                         if activeProvider == nil {
                             providerSetupCard.padding(.horizontal, homeContentInset).padding(.vertical, 12)

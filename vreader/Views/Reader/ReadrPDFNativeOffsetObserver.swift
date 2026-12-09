@@ -35,6 +35,12 @@ final class ReadrPDFNativeOffsetObserver {
         let observerActive: Bool
         let phase: Int
         let armed: Bool
+        let resumeRequestSequence: Int?
+        let resumeTriggerSequence: Int?
+        let resumeArmSequence: Int?
+        let resumeCloseSequence: Int?
+        let resumeArmNotifications: Int?
+        let resumeCloseNotifications: Int?
         let priorStackPerPhaseLimit: Int
         let priorStackGlobalLimit: Int
         let priorStacksInPhase: Int
@@ -55,6 +61,12 @@ final class ReadrPDFNativeOffsetObserver {
     private var lastScalarSequence = 0
     private var lastScalarEvent: String?
     private var armed = false
+    private var resumeRequestSequence: Int?
+    private var resumeTriggerSequence: Int?
+    private var resumeArmSequence: Int?
+    private var resumeCloseSequence: Int?
+    private var resumeArmNotifications: Int?
+    private var resumeCloseNotifications: Int?
     private var priorStacksInPhase = 0
     private var priorStacksTotal = 0
     private var notificationsSeen = 0
@@ -97,6 +109,12 @@ final class ReadrPDFNativeOffsetObserver {
         capturedPriors.removeAll()
         depth = 0
         armed = false
+        resumeRequestSequence = nil
+        resumeTriggerSequence = nil
+        resumeArmSequence = nil
+        resumeCloseSequence = nil
+        resumeArmNotifications = nil
+        resumeCloseNotifications = nil
     }
 
     func updateContext(sequence: Int, event: String, phase newPhase: Int) {
@@ -104,19 +122,56 @@ final class ReadrPDFNativeOffsetObserver {
             phase = newPhase
             priorStacksInPhase = 0
             armed = false
+            resumeRequestSequence = nil
+            resumeTriggerSequence = nil
+            resumeArmSequence = nil
+            resumeCloseSequence = nil
+            resumeArmNotifications = nil
+            resumeCloseNotifications = nil
         }
         lastScalarSequence = sequence
         lastScalarEvent = event
-        // The closed trace's first drift follows this stable lifecycle exit.
-        // Early no-op setters must not exhaust the bounded stack budget.
-        if phase > 0, event == "thumbnail.layout.exit" { armed = true }
+        // Arm once for the requested resume's next completed owner callback.
+        // A cancellation marker is an eligibility signal, not proof that go(to:) finished.
+        if phase > 0, resumeArmSequence == nil {
+            if event == "resume.pending.requested-layout" {
+                resumeRequestSequence = sequence
+                resumeTriggerSequence = nil
+            }
+            if resumeRequestSequence != nil,
+               event == "resume.apply.after-pan-observation"
+                || event == "resume.public-navigation.cancelled" {
+                resumeTriggerSequence = sequence
+            }
+            if resumeRequestSequence != nil, resumeTriggerSequence != nil,
+               event == "resume.owner.callback-complete",
+               observation != nil, scroll != nil {
+                armed = true
+                resumeArmSequence = sequence
+                resumeArmNotifications = notificationsSeen
+            }
+        }
+        // updateContext runs after this existing marker's reads; a paired change
+        // already in flight is still retained by the unchanged record method.
+        if armed, event == "resume.test.sync.checkpoint.public-read.begin" {
+            armed = false
+            resumeCloseSequence = sequence
+            resumeCloseNotifications = notificationsSeen
+        }
     }
 
     var snapshot: Snapshot {
         .init(schemaVersion: 1,
             deliveryPolicy: "synchronous-main-only; off-main delivery ignored; KVO delivery unproven",
-            armingEvent: "thumbnail.layout.exit", observerActive: observation != nil,
-            phase: phase, armed: armed, priorStackPerPhaseLimit: perPhaseLimit,
+            armingEvent: "requested-resume outcome then owner.callback-complete; closes after checkpoint.public-read.begin reads",
+            observerActive: observation != nil, phase: phase, armed: armed,
+            resumeRequestSequence: resumeRequestSequence,
+            resumeTriggerSequence: resumeTriggerSequence,
+            resumeArmSequence: resumeArmSequence,
+            resumeCloseSequence: resumeCloseSequence,
+            resumeArmNotifications: resumeArmNotifications,
+            resumeCloseNotifications: resumeCloseNotifications,
+            priorStackPerPhaseLimit: perPhaseLimit,
             priorStackGlobalLimit: globalLimit, priorStacksInPhase: priorStacksInPhase,
             priorStacksTotal: priorStacksTotal, notificationsSeen: notificationsSeen,
             priorsBeforeArming: priorsBeforeArming, priorsDroppedByCap: priorsDroppedByCap,

@@ -70,6 +70,9 @@ enum EPUBContinuousScrollJS {
                LOADED WINDOW, not the book (it jumps on every append/evict)
                — the bottom scrubber is the designed progress affordance. */
             scrollbar-width: none;
+            /* This engine compensates chapter/resize geometry itself. Native
+               scroll anchoring would apply the same displacement twice. */
+            overflow-anchor: none;
         }
         #\(scrollRootID)::-webkit-scrollbar { display: none; width: 0; }
         #\(scrollRootID) img, #\(scrollRootID) video, #\(scrollRootID) table, #\(scrollRootID) pre {
@@ -106,9 +109,9 @@ enum EPUBContinuousScrollJS {
     }
 
     /// JS that prepends `body`'s section to the START of the column (reverse
-    /// scroll into the previous chapter), compensating the scroll offset in one
-    /// transaction so the viewport does NOT jump: measure `scrollHeight` before
-    /// the insert, then add the height delta back to `scrollTop` after.
+    /// scroll into the previous chapter). Preserve the surviving visible
+    /// section's viewport coordinate, compensating only the residual movement
+    /// after the browser has laid out/clamped the changed scrollable document.
     static func prependChapterSectionJS(_ body: EPUBChapterBody, dividerTitle: String?) -> String {
         let escaped = FoliateJSEscaper.escapeForJSString(sectionHTML(body, dividerTitle: dividerTitle))
         let escapedHref = FoliateJSEscaper.escapeForJSString(body.href)
@@ -116,10 +119,20 @@ enum EPUBContinuousScrollJS {
         (function() {
             var root = document.getElementById('\(scrollRootID)');
             if (!root) { return; }
+            \(captureViewportAnchorJS(excluding: "null"))
             var before = root.scrollHeight;
+            var beforeTop = root.scrollTop;
+            var hadContent = root.childElementCount > 0;
             root.insertAdjacentHTML('afterbegin', '\(escaped)');
-            var after = root.scrollHeight;
-            root.scrollTop += (after - before);
+            if (anchor && anchor.isConnected) {
+                root.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+            } else {
+                // Empty roots stay at the first line; a non-section legacy
+                // root keeps the original height-delta fallback from its
+                // pre-mutation offset, never an already adjusted offset.
+                root.scrollTop = beforeTop
+                    + (hadContent ? root.scrollHeight - before : 0);
+            }
             \(sectionMaterializedPostJS(spineIndex: body.spineIndex, escapedHref: escapedHref))
         })();
         """
@@ -142,23 +155,26 @@ enum EPUBContinuousScrollJS {
     /// JS that removes the materialized section for `spineIndex` (far-end
     /// eviction to bound memory). No-op if the section isn't present.
     ///
-    /// Scroll compensation (Codex Gate-4): `evictTrailing` can trim the
-    /// TOP end (the `lo` side, when the reader has scrolled down). Removing a
-    /// section ABOVE the viewport collapses content upward, so — mirroring the
-    /// prepend anchor — when the removed section sits above `scrollTop` we
-    /// subtract its height delta from `scrollTop` so the viewport stays put.
-    /// Below-viewport removals need no adjustment.
+    /// Keep a surviving section at the same on-screen position. A removal can
+    /// clamp scrollTop before this code resumes, so subtracting a height delta
+    /// from the post-removal offset can compensate twice even with CSS anchoring
+    /// disabled. The fallback also starts from the pre-removal offset.
     static func removeChapterSectionJS(spineIndex: Int) -> String {
         """
         (function() {
             var root = document.getElementById('\(scrollRootID)');
             var el = document.querySelector('[data-vreader-spine-index="\(spineIndex)"]');
             if (!root || !el) { return; }
+            \(captureViewportAnchorJS(excluding: "el"))
             var wasAbove = el.offsetTop < root.scrollTop;
             var before = root.scrollHeight;
+            var beforeTop = root.scrollTop;
             el.remove();
-            if (wasAbove) {
-                root.scrollTop -= (before - root.scrollHeight);
+            if (anchor && anchor.isConnected) {
+                root.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+            } else {
+                root.scrollTop = beforeTop
+                    - (wasAbove ? before - root.scrollHeight : 0);
             }
         })();
         """
@@ -183,6 +199,28 @@ enum EPUBContinuousScrollJS {
             root.scrollTop = 0;
             \(sectionMaterializedPostJS(spineIndex: body.spineIndex, escapedHref: escapedHref))
         })();
+        """
+    }
+
+    /// Captures the first surviving section at/after the viewport top. Section
+    /// identity is transient DOM state only: no href, locator or saved position
+    /// changes. The excluded value is an internal JS expression ("null" or "el").
+    private static func captureViewportAnchorJS(excluding excluded: String) -> String {
+        """
+        var anchor = null;
+        var anchorTop = 0;
+        var viewportTop = root.getBoundingClientRect().top;
+        var sections = root.querySelectorAll('[data-vreader-spine-index]');
+        for (var i = 0; i < sections.length; i++) {
+            var section = sections[i];
+            if (section === \(excluded)) { continue; }
+            var rect = section.getBoundingClientRect();
+            if (rect.bottom > viewportTop) {
+                anchor = section;
+                anchorTop = rect.top;
+                break;
+            }
+        }
         """
     }
 

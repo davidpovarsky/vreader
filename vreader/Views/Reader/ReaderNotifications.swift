@@ -528,3 +528,9 @@ extension Notification.Name {
     static let readerSessionTimeDidChange =
         Notification.Name("vreader.reader.sessionTimeDidChange")
 }
+
+// PDF-specific position handoff. The existing excerpt notification stays intact.
+extension Notification.Name {
+    static let readerPDFListenFromHereRequested = Notification.Name("vreader.readerPDFListenFromHereRequested")
+    static let readerPDFListenFromHereResolved = Notification.Name("vreader.readerPDFListenFromHereResolved")
+}

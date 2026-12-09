@@ -480,7 +480,8 @@ struct ReaderContainerView: View {
             setInitialTab: { aiInitialTab = $0 },
             setShowAIPanel: { showAIPanel = $0 },
             setShowAIReadiness: { showAIReadiness = $0 },
-            speakSelection: { speakNarrationSelection($0) }
+            speakSelection: { speakNarrationSelection($0) },
+            listenFromPDFPosition: { listenFromPDFPosition($0) }
         ))
         .sheet(isPresented: $showDictionary) {
             DictionarySheet(word: dictionaryWord)
@@ -1266,6 +1267,7 @@ private struct ReaderAskAIReadObserver: ViewModifier {
     let setShowAIPanel: (Bool) -> Void
     let setShowAIReadiness: (Bool) -> Void
     let speakSelection: (TextSelectionInfo) -> Void
+    let listenFromPDFPosition: (Notification) -> Void
 
     func body(content: Content) -> some View {
         content
@@ -1288,6 +1290,10 @@ private struct ReaderAskAIReadObserver: ViewModifier {
                 let text = info.selectedText
                 guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
                 speakSelection(info)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .readerPDFListenFromHereResolved)) { notification in
+                guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return }
+                listenFromPDFPosition(notification)
             }
     }
 }

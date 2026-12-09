@@ -58,7 +58,8 @@ enum HighlightPopoverPresenter {
             createdAt: record.createdAt,
             chapter: chapter,
             sourceRect: sourceRect,
-            anchor: record.anchor
+            anchor: record.anchor,
+            bookFormat: record.locator.bookFingerprint.format
         )
     }
 

@@ -21,6 +21,20 @@ struct ReadrPDFTextTarget: Sendable, Equatable {
         return result
     }
 
+    /// Adapt Readr's TextRangeConvert.characterOffset (acfa21a0, MIT) exactly
+    /// before returning to VReader's UTF-16 speech-string coordinate space.
+    /// An unrepresentable Character boundary is unavailable, never rounded.
+    func narrationUTF16Offset(in pageText: String) -> Int? {
+        guard let nativeRange = validatedRange(in: pageText),
+              let insertion = Range(NSRange(location: nativeRange.location, length: 0), in: pageText) else { return nil }
+        let characterOffset = pageText.distance(from: pageText.startIndex, to: insertion.lowerBound)
+        guard let index = pageText.index(pageText.startIndex, offsetBy: characterOffset,
+                                         limitedBy: pageText.endIndex) else { return nil }
+        let offset = index.utf16Offset(in: pageText)
+        guard offset == nativeRange.location else { return nil }
+        return offset
+    }
+
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.pageIndex == rhs.pageIndex && lhs.range.startUTF16 == rhs.range.startUTF16
             && lhs.range.endUTF16 == rhs.range.endUTF16

@@ -53,6 +53,13 @@ struct HighlightPopoverContent: Identifiable, Equatable, Sendable {
     /// The tapped highlight's format-specific anchor, carried so the Foliate
     /// recolor/delete path can recover the CFI. `nil` for legacy highlights.
     let anchor: AnnotationAnchor?
+    /// Transient provenance from the owning record, independent of whether
+    /// legacy or malformed geometry can resolve a position. Never persisted.
+    var bookFormat: BookFormat? = nil
+
+    var primaryListenAction: HighlightPopoverAction {
+        bookFormat == .pdf ? .readFromHere : .read
+    }
 
     /// True when there is no note body to show — drives the empty/no-note
     /// state. Trims whitespace so a `nil` note and a `"   "` note are equal.

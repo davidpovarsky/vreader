@@ -10,6 +10,7 @@ struct ReadrNarrationSourcePlan: Equatable, Sendable {
 
 enum ReadrNarrationSourceError: Error, Equatable, LocalizedError {
     case documentUnavailable, currentPositionUnavailable, noSelectableText, noRemainingText
+    case pdfSelectionPositionUnavailable
 
     var errorDescription: String? {
         switch self {
@@ -17,6 +18,7 @@ enum ReadrNarrationSourceError: Error, Equatable, LocalizedError {
         case .currentPositionUnavailable: "The current reading position is unavailable. Move to a page and try again, or select text to listen."
         case .noSelectableText: "This page has no selectable text to read aloud. Image-only pages need text recognition first."
         case .noRemainingText: "There is no text to read from this position. Move earlier in the book or select text to listen."
+        case .pdfSelectionPositionUnavailable: "This PDF position could not be resolved. Use Read selected text in the selection menu to listen to the excerpt."
         }
     }
 }
@@ -168,17 +170,31 @@ enum ReadrNarrationSourceBuilder {
         }
     }
 
-    private static func pdfSource(_ provider: AIPDFDocumentProvider, title: String, toc: [TOCEntry]) async throws -> ReadrNarrationSourcePlan {
+    /// Continue through the existing live PDF provider from a validated page-local anchor.
+    static func buildPDF(provider: AIPDFDocumentProvider, from target: ReadrPDFTextTarget,
+                         title: String, toc: [TOCEntry]) async throws -> ReadrNarrationSourcePlan {
+        try await pdfSource(provider, title: title, toc: toc, start: target)
+    }
+
+    private static func pdfSource(_ provider: AIPDFDocumentProvider, title: String, toc: [TOCEntry],
+                                  start: ReadrPDFTextTarget? = nil) async throws -> ReadrNarrationSourcePlan {
         let facade = provider.facade
-        guard let current = facade.currentPageIndex, current >= 0, current < facade.pageCount else {
+        guard let current = start?.pageIndex ?? facade.currentPageIndex, current >= 0, current < facade.pageCount else {
             throw ReadrNarrationSourceError.currentPositionUnavailable
         }
         var pieces: [String] = []
         var length = 0
         var spans: [ReadrNarrationNavigationSpan] = []
+        var fromOffset = 0
         for page in current..<facade.pageCount {
             try Task.checkCancellation()
             let pageText = try await facade.text(forPage: page)
+            if page == current, let start {
+                guard let offset = start.narrationUTF16Offset(in: pageText) else {
+                    throw ReadrNarrationSourceError.pdfSelectionPositionUnavailable
+                }
+                fromOffset = offset
+            }
             if page == current, pageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 throw ReadrNarrationSourceError.noSelectableText
             }
@@ -194,9 +210,9 @@ enum ReadrNarrationSourceBuilder {
             await Task.yield()
         }
         let chapters = pdfChapters(spans: spans, toc: toc, fingerprint: provider.bookFingerprint, length: length)
-        return .init(text: pieces.joined(separator: "\n\n"), fromOffset: 0, context: .init(bookKey: provider.bookFingerprint.canonicalKey,
+        return .init(text: pieces.joined(separator: "\n\n"), fromOffset: fromOffset, context: .init(bookKey: provider.bookFingerprint.canonicalKey,
             title: title, chapters: chapters, navigationSpans: spans,
-            positionNotice: "Reading from the beginning of PDF page \(current + 1)",
+            positionNotice: start == nil ? "Reading from the beginning of PDF page \(current + 1)" : nil,
             initialLocator: .init(bookFingerprint: provider.bookFingerprint, page: current)))
     }
 

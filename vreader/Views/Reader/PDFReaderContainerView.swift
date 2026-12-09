@@ -126,6 +126,7 @@ struct PDFReaderContainerView: View {
             theme: settingsStore?.theme ?? .paper,
             resetID: pdfSelectionRevision,
             readerToken: readerToken,
+            supportsPDFListenFromHere: true,
             onActionDismiss: { action, token in selectionTokenCache.didDispatch(action, token: token) },
             onDismiss: { selectionTokenCache.clear() }
         )
@@ -282,6 +283,9 @@ struct PDFReaderContainerView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerAnnotationRequested)) { notification in
             handlePDFNoteRequest(notification)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .readerPDFListenFromHereRequested)) { notification in
+            handlePDFListenFromHereRequest(notification)
         }
         // Bug #88: re-render highlights after annotation import
         .onReceive(NotificationCenter.default.publisher(for: .readerHighlightsDidImport)) { _ in

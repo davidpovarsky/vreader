@@ -28,6 +28,8 @@ enum SelectionPopoverAction: Equatable, Sendable {
     case translate
     case askAI
     case read
+    /// Continue from the exact native PDF selection; read keeps excerpt playback.
+    case readFromHere
     /// Copy the captured selection verbatim; no locator mutation.
     case copy
     /// Open the existing system dictionary path.

@@ -1,5 +1,6 @@
 #if canImport(UIKit)
 import Foundation
+import PDFKit
 import Testing
 @testable import vreader
 
@@ -36,6 +37,58 @@ struct ReadrNarrationStartTests {
         #expect(service.state == .idle)
         #expect(!coordinator.isPreparing)
         #expect(coordinator.errorMessage == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func unresolvedOwnedPDFListenSupersedesPendingSource(staleDocument: Bool) async throws {
+        let fingerprint = DocumentFingerprint(contentSHA256: String(repeating: "d", count: 64),
+            fileByteCount: 100, format: .pdf)
+        let book = LibraryBookItem(fingerprintKey: fingerprint.canonicalKey, title: "PDF",
+            author: nil, coverImagePath: nil, format: "pdf", fileByteCount: 100,
+            addedAt: .distantPast, lastOpenedAt: nil, isFavorite: false,
+            totalReadingSeconds: 0, averagePagesPerHour: nil, averageWordsPerMinute: nil)
+        let document = try ReadrPDFSelectionFixture.document(texts: ["Current source."])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        let source = try #require(ReadrPDFPageSource.capture(pageIndex: 0, connection: connection))
+        let target = try #require(source.target(for: (source.text as NSString).range(of: "Current")))
+        let coordinator = ReadrNarrationStartCoordinator()
+        let probe = NarrationLoadProbe()
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() },
+            audioSession: .immediateForTesting())
+        defer {
+            coordinator.cancel()
+            probe.complete()
+            service.stop()
+            connection.disconnect(view)
+        }
+        // Initialize the existing state inputs; do not render or invoke a new engine.
+        let reader = ReaderContainerView(book: book, readerPresentationIsMounted: true,
+            pdfConnection: connection, ttsService: service, narrationStart: coordinator)
+        coordinator.start(service: service, isCurrent: { true }) { await probe.load() }
+        for _ in 0..<100 where probe.continuation == nil { await Task.yield() }
+        try #require(probe.continuation != nil)
+        #expect(coordinator.isPreparing)
+
+        // Another book cannot supersede this reader's pending intent.
+        reader.listenFromPDFPosition(Notification(name: .readerPDFListenFromHereResolved,
+            object: nil, userInfo: ["fingerprintKey": "another-book"]))
+        #expect(coordinator.isPreparing)
+        #expect(coordinator.errorMessage == nil)
+
+        // Missing target and stale document identity both fail before provider lookup.
+        reader.listenFromPDFPosition(Notification(name: .readerPDFListenFromHereResolved,
+            object: staleDocument ? target : nil,
+            userInfo: ["fingerprintKey": fingerprint.canonicalKey, "pdfDocumentIdentity": UUID()]))
+        #expect(!coordinator.isPreparing)
+        #expect(service.state == .idle)
+        #expect(coordinator.errorMessage == ReadrNarrationSourceError.pdfSelectionPositionUnavailable.errorDescription)
+        probe.complete()
+        for _ in 0..<100 { await Task.yield() }
+        #expect(service.state == .idle)
+        #expect(!coordinator.isPreparing)
+        #expect(coordinator.errorMessage == ReadrNarrationSourceError.pdfSelectionPositionUnavailable.errorDescription)
     }
 
     @Test func noSelectableTextIsVisibleAndNeverStartsSpeech() async {

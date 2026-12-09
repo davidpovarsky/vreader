@@ -37,6 +37,40 @@ extension PDFReaderContainerView {
         pdfNoteDraft = draft
     }
 
+
+    /// The menu's exact native identity is resolved before narration preparation.
+    /// Saved annotations use the existing complete-quote/geometry validator.
+    func handlePDFListenFromHereRequest(_ notification: Notification) {
+        guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
+              let selection = notification.object as? TextSelectionInfo else { return }
+        var target: ReadrPDFTextTarget?
+        if pdfViewConnection.capabilities.canSelectText {
+            if notification.userInfo?["highlightID"] != nil {
+                if let id = notification.userInfo?["highlightID"] as? UUID,
+                   let record = pdfAnnotationMirror.records.first(where: { $0.highlightId == id }),
+                   record.locator.bookFingerprint.canonicalKey == viewModel.bookFingerprintKey,
+                   record.selectedText.utf16.elementsEqual(selection.selectedText.utf16),
+                   let anchor = record.anchor,
+                   let requestedAnchor = notification.userInfo?["highlightAnchor"] as? AnnotationAnchor,
+                   anchor == requestedAnchor,
+                   let page = record.locator.page {
+                    target = ReadrPDFAnnotationNavigation.textTarget(for: .init(
+                        bookFingerprintKey: viewModel.bookFingerprintKey, pageIndex: page,
+                        anchor: anchor, expectedText: record.selectedText),
+                        fingerprint: viewModel.bookFingerprintKey, connection: pdfViewConnection)
+                }
+            } else {
+                target = selectionTokenCache.consume(
+                    token: notification.userInfo?["selectionRequestToken"] as? UUID,
+                    document: pdfViewConnection.pdfView?.document)?.narrationTarget(in: pdfViewConnection)
+            }
+        }
+        var info: [AnyHashable: Any] = ["fingerprintKey": viewModel.bookFingerprintKey]
+        if let identity = pdfViewConnection.documentIdentity { info["pdfDocumentIdentity"] = identity }
+        NotificationCenter.default.post(name: .readerPDFListenFromHereResolved, object: target,
+            userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken, merging: info))
+    }
+
     private func consumePDFSelection(_ notification: Notification) -> ReadrPDFSelectionSnapshot? {
         guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return nil }
         guard pdfViewConnection.capabilities.canCreateAnnotations else {

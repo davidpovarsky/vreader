@@ -85,6 +85,44 @@ extension ReaderContainerView {
         ttsService.startSpeaking(text: plan.text, fromOffset: plan.fromOffset, context: plan.context)
     }
 
+
+    /// Consume only this reader's resolved native PDF position. The registry lease
+    /// and original coordinator still own preparation, cancellation, and playback.
+    @MainActor
+    func listenFromPDFPosition(_ notification: Notification) {
+        guard readerPresentationIsMounted, resolvedFingerprintFormat == .pdf,
+              notification.userInfo?["fingerprintKey"] as? String == book.fingerprintKey else { return }
+        // An owned replacement intent wins even when its position is unavailable.
+        narrationStart.cancel()
+        ttsService.stop()
+        guard let target = notification.object as? ReadrPDFTextTarget,
+              let documentIdentity = notification.userInfo?["pdfDocumentIdentity"] as? UUID,
+              let connection = pdfConnection, connection.documentIdentity == documentIdentity,
+              let document = connection.pdfView?.document else {
+            narrationStart.errorMessage = ReadrNarrationSourceError.pdfSelectionPositionUnavailable.localizedDescription
+            return
+        }
+        let session = resolvedAICoordinator.documentSessionID
+        guard let provider = AIDocumentProviderRegistry.shared.resolve(session: session) as? AIPDFDocumentProvider,
+              let facade = provider.facade as? AIPDFKitDocumentFacade,
+              facade.isAttached(to: document) else {
+            narrationStart.errorMessage = ReadrNarrationSourceError.documentUnavailable.localizedDescription
+            return
+        }
+        let identity = ObjectIdentifier(provider)
+        narrationStart.start(service: ttsService, isCurrent: {
+            guard readerPresentationIsMounted, resolvedAICoordinator.documentSessionID == session,
+                  pdfConnection === connection, connection.documentIdentity == documentIdentity,
+                  let current = connection.pdfView?.document, facade.isAttached(to: current),
+                  current.allowsCopying || current.allowsContentAccessibility else { return false }
+            return AIDocumentProviderRegistry.shared.resolve(session: session)
+                .map { ObjectIdentifier($0) == identity } == true
+        }, session: session, provider: provider) {
+            try await ReadrNarrationSourceBuilder.buildPDF(provider: provider, from: target,
+                                                           title: book.title, toc: tocEntries)
+        }
+    }
+
     /// Preserve the Foliate whole-book path. It has no exact book-global CFI to
     /// UTF16 mapping, so its real start is labelled and never drives a fake 0.
     @MainActor

@@ -9,6 +9,7 @@ struct SelectionPopoverView: View {
     let theme: ReaderThemeV2
     let onAction: (SelectionPopoverAction) -> Void
     let onClose: () -> Void
+    var supportsPDFListenFromHere = false
     @State private var showsSelection = false
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     private var hasText: Bool {
@@ -35,7 +36,7 @@ struct SelectionPopoverView: View {
                 moreIdentifier: "selectionPopoverMore", removeIdentifier: "selectionPopoverRemove",
                 pressedColor: nil, onHighlight: { onAction(.highlight($0)) },
                 onNote: { onAction(.note) }, onAsk: hasText ? { onAction(.askAI) } : nil,
-                onListen: hasText ? { onAction(.read) } : nil,
+                onListen: hasText ? { onAction(supportsPDFListenFromHere ? .readFromHere : .read) } : nil,
                 onCopy: { onAction(.copy) }, onRemove: nil, additionalItems: overflowItems
             )
         }
@@ -48,7 +49,10 @@ struct SelectionPopoverView: View {
         SelectionPopoverActionRow.overflowActions.map { row in
             ReadrAnnotationMenuItem(id: row.accessibilityIdentifier, title: row.label,
                 systemImage: row.systemImage, action: { onAction(row.dispatchAction) })
-        } + [
+        } + (supportsPDFListenFromHere && hasText ? [
+            .init(id: "selectionPopoverReadSelectedText", title: "Read selected text",
+                  systemImage: "speaker.wave.2", action: { onAction(.read) })
+        ] : []) + [
             .init(id: "selectionPopoverShowText", title: showsSelection ? "Hide selected text" : "Selected text",
                 systemImage: "text.quote", action: { showsSelection.toggle() }),
             .init(id: "selectionPopoverClose", title: "Close", systemImage: "xmark", action: onClose)

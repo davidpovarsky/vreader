@@ -46,5 +46,25 @@ struct ReadrAnnotationSelectionActionTests {
         #expect(result == .dispatched(.readerDefineRequested))
         #expect(SelectionPopoverDismissPolicy.nextPending(after: result, currentPayload: payload) == nil)
     }
+
+    @Test func pdfListenPositionActionKeepsTheSelectionAndReaderTokens() {
+        let center = NotificationCenter()
+        nonisolated(unsafe) var received: [Notification] = []
+        let observer = center.addObserver(forName: nil, object: nil, queue: nil) { received.append($0) }
+        defer { center.removeObserver(observer) }
+        let token = UUID()
+        let reader = UUID()
+        let selection = TextSelectionInfo(selectedText: "Repeated phrase.", startUTF16: NSNotFound, endUTF16: NSNotFound)
+        let payload = SelectionPopoverRequestPayload(selection: selection, requestToken: token, readerToken: reader)
+        let result = SelectionPopoverActionRouter.route(action: .readFromHere, payload: payload,
+                                                         notificationCenter: center)
+        #expect(result == .dispatched(.readerPDFListenFromHereRequested))
+        #expect(received.count == 1)
+        #expect(received.first?.object as? TextSelectionInfo == selection)
+        #expect(received.first?.userInfo?["selectionRequestToken"] as? UUID == token)
+        #expect(received.first?.userInfo?["readerToken"] as? UUID == reader)
+        #expect(received.first?.name != .readerReadAloudRequested)
+    }
+
 }
 #endif

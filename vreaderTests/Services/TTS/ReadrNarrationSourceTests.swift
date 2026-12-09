@@ -1,6 +1,7 @@
 #if canImport(UIKit)
 import Foundation
 import CryptoKit
+import PDFKit
 import Testing
 @testable import vreader
 
@@ -140,6 +141,86 @@ struct ReadrNarrationSourceTests {
             TextSelectionInfo(selectedText: "Word", startUTF16: NSNotFound, endUTF16: NSNotFound),
             format: .md, bookKey: "book", title: "Book")
         #expect(missing.context.documentOffsetUTF16 == nil)
+    }
+
+
+    @Test func pdfListenFromSelectedOccurrenceContinuesAndRetainsExcerptAction() async throws {
+        let document = try ReadrPDFSelectionFixture.document(texts: [
+            "Repeat phrase. Middle. Repeat phrase. Tail words.", "Following page."
+        ])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        defer { connection.disconnect(view) }
+        let page = try #require(document.page(at: 0))
+        let firstText = try #require(page.string)
+        let lastText = try #require(document.page(at: 1)?.string)
+        let range = (firstText as NSString).range(of: "Repeat phrase.", options: .backwards)
+        try #require(range.location != NSNotFound && range.length > 0
+            && range.location < page.numberOfCharacters
+            && range.length <= page.numberOfCharacters - range.location)
+        let selected = try #require(page.selection(for: range))
+        let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selected, in: view))
+        let target = try #require(snapshot.narrationTarget(in: connection))
+        let fp = fingerprint(.pdf)
+        let provider = AIPDFDocumentProvider(fingerprint: fp,
+            facade: AIPDFKitDocumentFacade(document: document, pdfView: view))
+        let plan = try await ReadrNarrationSourceBuilder.buildPDF(
+            provider: provider, from: target, title: "PDF", toc: [])
+        #expect(target.range.startUTF16 == range.location)
+        #expect(range.location > (firstText as NSString).range(of: "Repeat phrase.").location)
+        #expect(plan.fromOffset == range.location)
+        #expect(plan.text == firstText + "\n\n" + lastText)
+        #expect((plan.text as NSString).substring(from: plan.fromOffset).contains("Tail words."))
+        #expect(plan.context.navigationSpans.map(\.locator.page) == [0, 1])
+        #expect(plan.context.documentOffsetUTF16 == nil)
+        #expect(!plan.context.isSelection)
+        #expect(plan.context.positionNotice == nil)
+
+        let excerpt = ReadrNarrationSourceBuilder.selection(
+            TextSelectionInfo(selectedText: snapshot.selectedText, startUTF16: NSNotFound, endUTF16: NSNotFound),
+            format: .pdf, bookKey: fp.canonicalKey, title: "PDF")
+        #expect(excerpt.text == snapshot.selectedText)
+        #expect(excerpt.fromOffset == 0)
+        #expect(excerpt.context.isSelection)
+
+        let event = try #require(snapshot.events.first)
+        let saved = ReadrPDFAnnotationTarget(bookFingerprintKey: fp.canonicalKey,
+            pageIndex: 0, anchor: event.anchor, expectedText: event.selectedText)
+        let savedTarget = try #require(ReadrPDFAnnotationNavigation.textTarget(
+            for: saved, fingerprint: fp.canonicalKey, connection: connection))
+        #expect(savedTarget.range.startUTF16 == range.location)
+        let missingGeometry = ReadrPDFAnnotationTarget(bookFingerprintKey: fp.canonicalKey,
+            pageIndex: 0, anchor: .pdf(page: 0, rects: []), expectedText: event.selectedText)
+        #expect(ReadrPDFAnnotationNavigation.textTarget(
+            for: missingGeometry, fingerprint: fp.canonicalKey, connection: connection) == nil)
+
+        let staleText = ReadrPDFTextTarget(pageIndex: target.pageIndex, range: target.range,
+            expectedText: target.expectedText, pageTextSHA256: String(repeating: "0", count: 64))
+        await #expect(throws: ReadrNarrationSourceError.pdfSelectionPositionUnavailable) {
+            try await ReadrNarrationSourceBuilder.buildPDF(
+                provider: provider, from: staleText, title: "PDF", toc: [])
+        }
+        let replacement = try ReadrPDFSelectionFixture.document(texts: [firstText, lastText])
+        view.document = replacement
+        connection.connect(view)
+        #expect(snapshot.narrationTarget(in: connection) == nil)
+    }
+
+    @Test(arguments: ["🌍 ", "e\u{301} ", "שָׁלוֹם 👩🏽‍💻 "])
+    func pdfListenUsesOriginalCharacterConversionWithoutInventingGlobalOffsets(prefix: String) throws {
+        let pageText = prefix + "target tail."
+        let range = (pageText as NSString).range(of: "target")
+        let target = ReadrPDFTextTarget(pageIndex: 7,
+            range: UTF16Range(startUTF16: range.location, endUTF16: NSMaxRange(range)),
+            expectedText: "target", pageTextSHA256: ReadrPDFSourceDigest.sha256(pageText))
+        #expect(prefix.utf16.count != prefix.count)
+        #expect(target.narrationUTF16Offset(in: pageText) == prefix.utf16.count)
+        #expect(target.narrationUTF16Offset(in: pageText + "changed") == nil)
+        let insideCharacter = ReadrPDFTextTarget(pageIndex: 0,
+            range: UTF16Range(startUTF16: 1, endUTF16: 2),
+            expectedText: "\u{301}", pageTextSHA256: ReadrPDFSourceDigest.sha256("e\u{301}"))
+        #expect(insideCharacter.narrationUTF16Offset(in: "e\u{301}") == nil)
     }
 
     private func fingerprint(_ format: BookFormat) -> DocumentFingerprint {

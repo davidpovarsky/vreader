@@ -136,6 +136,12 @@ enum SelectionPopoverActionRouter {
                 userInfo: makeUserInfo(token: payload.requestToken, readerToken: payload.readerToken, color: nil)
             )
             return .dispatched(.readerAskAIRequested)
+        case .readFromHere:
+            notificationCenter.post(
+                name: .readerPDFListenFromHereRequested, object: selection,
+                userInfo: makeUserInfo(token: payload.requestToken, readerToken: payload.readerToken, color: nil)
+            )
+            return .dispatched(.readerPDFListenFromHereRequested)
         case .read:
             // Feature #78: read the selection aloud via TTS
             // (`TTSService.startSpeaking(text:fromOffset:)` — preempts any

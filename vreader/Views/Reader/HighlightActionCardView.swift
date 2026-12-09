@@ -121,10 +121,14 @@ struct HighlightActionCardView: View {
             removeIdentifier: "highlightPopoverDelete", pressedColor: pressedColor,
             onHighlight: { onAction(.changeColor($0)) }, onNote: { onAction(.beginEdit) },
             onAsk: hasText ? { onAction(.askAI) } : nil,
-            onListen: hasText ? { onAction(.read) } : nil,
+            onListen: hasText ? { onAction(content.primaryListenAction) } : nil,
             onCopy: { onAction(.copy) }, onRemove: { onAction(.requestDelete) },
             additionalItems: overflowItems
         )
+    }
+
+    private var isPDFHighlight: Bool {
+        content.bookFormat == .pdf
     }
 
     private var hasText: Bool {
@@ -138,6 +142,10 @@ struct HighlightActionCardView: View {
             .init(id: "highlightPopoverDetails", title: showsDetails ? "Hide details" : "Highlight details",
                   systemImage: "info.circle", action: { showsDetails.toggle() })
         ]
+        if isPDFHighlight && hasText {
+            items.append(.init(id: "highlightPopoverReadSelectedText", title: "Read selected text",
+                               systemImage: "speaker.wave.2", action: { onAction(.read) }))
+        }
         if !showsDetails {
             items.append(.init(id: "highlightPopoverClose", title: "Close",
                                systemImage: "xmark", action: onDismiss))

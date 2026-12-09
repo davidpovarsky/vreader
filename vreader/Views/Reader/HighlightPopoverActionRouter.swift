@@ -145,7 +145,7 @@ final class HighlightPopoverActionRouter {
         case .copy:
             UIPasteboard.general.string = current.highlightedText
             dismiss()
-        case .askAI, .read:
+        case .askAI, .read, .readFromHere:
             guard let pending = ReadrAnnotationReaderAction(action: action, content: current,
                 readerToken: readerToken) else { return }
             dismiss()

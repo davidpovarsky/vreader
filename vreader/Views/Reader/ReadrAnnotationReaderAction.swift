@@ -14,6 +14,9 @@ struct ReadrAnnotationReaderAction: Equatable, Sendable {
         switch action {
         case .askAI: notificationName = .readerAskAIRequested
         case .read: notificationName = .readerReadAloudRequested
+        case .readFromHere:
+            guard content.bookFormat == .pdf else { return nil }
+            notificationName = .readerPDFListenFromHereRequested
         default: return nil
         }
         guard !content.highlightedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -23,7 +26,7 @@ struct ReadrAnnotationReaderAction: Equatable, Sendable {
         anchor = content.anchor
         self.readerToken = readerToken
         let offsets: (Int, Int)
-        if let anchor = content.anchor, case let .text(_, start, end) = anchor {
+        if action != .readFromHere, let anchor = content.anchor, case let .text(_, start, end) = anchor {
             offsets = (start, end)
         } else {
             offsets = (NSNotFound, NSNotFound)

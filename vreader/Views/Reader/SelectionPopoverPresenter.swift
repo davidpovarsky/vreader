@@ -209,6 +209,7 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
     let theme: ReaderThemeV2
     let resetID: Int
     let readerToken: UUID?
+    let supportsPDFListenFromHere: Bool
     /// Called when the sheet closes by any means (close button,
     /// drag-down, tap-outside, or after a dispatched action). WI-7c5b:
     /// the EPUB container uses this to `clear()` its
@@ -344,7 +345,8 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
                     else { onDismiss?() }
                 }
             },
-            onClose: { dismiss() }
+            onClose: { dismiss() },
+            supportsPDFListenFromHere: supportsPDFListenFromHere
         )
         .padding(.horizontal, 18)
         .padding(.bottom, 100)
@@ -401,11 +403,13 @@ extension View {
         theme: ReaderThemeV2,
         resetID: Int = 0,
         readerToken: UUID? = nil,
+        supportsPDFListenFromHere: Bool = false,
         onActionDismiss: ((SelectionPopoverAction, UUID?) -> Void)? = nil,
         onDismiss: (() -> Void)? = nil
     ) -> some View {
         modifier(SelectionPopoverPresenterModifier(theme: theme, resetID: resetID,
-            readerToken: readerToken, onDismiss: onDismiss, onActionDismiss: onActionDismiss))
+            readerToken: readerToken, supportsPDFListenFromHere: supportsPDFListenFromHere,
+            onDismiss: onDismiss, onActionDismiss: onActionDismiss))
     }
 }
 

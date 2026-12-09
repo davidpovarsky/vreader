@@ -46,6 +46,8 @@ enum HighlightPopoverAction: Equatable, Sendable {
     case askAI
     /// Read this stored excerpt using the existing narration provider.
     case read
+    /// Continue from this PDF highlight's validated native position.
+    case readFromHere
     /// User tapped Delete — enter the `confirmingDelete` sub-state.
     case requestDelete
     /// User confirmed deletion in the confirm sub-state — actually delete.

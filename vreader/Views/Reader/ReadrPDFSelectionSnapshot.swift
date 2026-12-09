@@ -58,6 +58,28 @@ struct ReadrPDFSelectionSnapshot {
         candidate === document && !document.isLocked && document.allowsCopying
     }
 
+    /// A native range, never a quote search or a TXT-style document offset.
+    /// Reject a glyph/string-index mismatch instead of reading another occurrence.
+    func narrationTarget(in connection: ReadrPDFViewConnection) -> ReadrPDFTextTarget? {
+        guard belongs(to: connection.pdfView?.document),
+              let page = nativeSelection.pages.min(by: { document.index(for: $0) < document.index(for: $1) }),
+              let source = ReadrPDFPageSource.capture(pageIndex: document.index(for: page), connection: connection),
+              source.livePage(in: connection) === page else { return nil }
+        if nativeSelection.pages.count == 1 {
+            guard let reconstructed = Self.text(on: page, in: nativeSelection, document: document),
+                  reconstructed.utf16.elementsEqual(selectedText.utf16) else { return nil }
+        }
+        var first: ReadrPDFTextTarget?
+        for index in 0..<nativeSelection.numberOfTextRanges(on: page) {
+            guard let target = source.target(for: nativeSelection.range(at: index, on: page)),
+                  target.narrationUTF16Offset(in: source.text) != nil,
+                  ReadrPDFNavigationResolver.selection(for: target, in: connection) != nil else { return nil }
+            if let first, first.range.startUTF16 <= target.range.startUTF16 { continue }
+            first = target
+        }
+        return first
+    }
+
     /// Reconstruct only this page's native text ranges. Joining line.string
     /// would invent whitespace and can repeat a cross-page line's text.
     private static func text(on page: PDFPage, in selection: PDFSelection,
@@ -100,7 +122,7 @@ struct ReadrPDFSelectionCache {
     mutating func didDispatch(_ action: SelectionPopoverAction, token: UUID?) {
         guard let token, entry?.token == token else { return }
         switch action {
-        case .note, .highlight: break
+        case .note, .highlight, .readFromHere: break
         case .copy, .define, .translate, .askAI, .read: clear()
         }
     }

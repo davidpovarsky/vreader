@@ -64,6 +64,7 @@ final class ReadrPDFViewportView: PDFView {
     weak var attachedThumbnailView: PDFThumbnailView?
     var onWillPerformPublicNavigation: (@MainActor () -> Void)?
     private var geometryDepth = 0
+    private var publicNavigationDepth = 0
     private var geometryViewport: ManualViewport?
     private var isPreservingViewport = false
     private var isViewportPreservationActive = true
@@ -96,13 +97,33 @@ final class ReadrPDFViewportView: PDFView {
     // changing PDFKit's page/history/scale notification state. Cancel an
     // outstanding initial resume before super can begin that newer movement.
     override func go(to destination: PDFDestination) {
+        publicNavigationDepth += 1
+        defer { finishPublicNavigation() }
         willPerformPublicNavigation()
         super.go(to: destination)
     }
 
     override func go(to page: PDFPage) {
+        publicNavigationDepth += 1
+        defer { finishPublicNavigation() }
         willPerformPublicNavigation()
         super.go(to: page)
+    }
+
+    private func finishPublicNavigation() {
+        publicNavigationDepth -= 1
+        guard publicNavigationDepth == 0, isViewportPreservationActive,
+              !isPreservingViewport, geometryDepth == 0,
+              let strip = attachedThumbnailView, strip.pdfView === self,
+              let attachedWindow = window, strip.window === attachedWindow,
+              !Self.hasActiveInteraction(in: strip) else { return }
+        // Preserve the result of this NEW native navigation, including a
+        // same-page destination or native thumbnail tap. Never reuse a saved
+        // resume or an earlier structural anchor. Nested PDFKit go calls
+        // during settlement still execute, but cannot begin another settle.
+        let allowsAutomaticFit = autoScales
+        let viewport = captureManualViewport(allowingAutomaticFit: allowsAutomaticFit)
+        _ = settle(viewport, allowingAutomaticFit: allowsAutomaticFit)
     }
 
     private func willPerformPublicNavigation() {
@@ -356,9 +377,9 @@ final class ReadrPDFViewportView: PDFView {
         settle(viewport)
     }
 
-    private func captureManualViewport() -> ManualViewport? {
+    private func captureManualViewport(allowingAutomaticFit: Bool = false) -> ManualViewport? {
         guard isViewportPreservationActive, !isPreservingViewport,
-              window != nil, !accessibilityElementsHidden, !autoScales,
+              window != nil, !accessibilityElementsHidden, (!autoScales || allowingAutomaticFit),
               !Self.hasActiveInteraction(in: self),
               let connection = viewportConnection, connection.pdfView === self else { return nil }
         // PDFKit coordinate getters can lay out their native views. Keep
@@ -388,7 +409,8 @@ final class ReadrPDFViewportView: PDFView {
     @discardableResult
     private func settle(_ viewport: ManualViewport?, allowingAutomaticFit: Bool = false) -> Bool {
         guard let viewport, isViewportPreservationActive, !isPreservingViewport,
-              window != nil, !accessibilityElementsHidden, (!autoScales || allowingAutomaticFit),
+              let attachedWindow = window, !accessibilityElementsHidden,
+              (!autoScales || allowingAutomaticFit),
               !Self.hasActiveInteraction(in: self),
               let connection = viewportConnection, connection.pdfView === self,
               connection.documentIdentity == viewport.documentIdentity,
@@ -399,75 +421,126 @@ final class ReadrPDFViewportView: PDFView {
         if !allowingAutomaticFit && (!scaleFactor.isFinite || abs(scaleFactor - viewport.scaleFactor) >= 0.0001) {
             scaleFactor = viewport.scaleFactor
         }
-        layoutIfNeeded()
-        // The known native thumbnail can navigate while laying out its subtree.
-        // Drain pending work inside this same structural anchor, before measuring.
-        if let attachedWindow = window,
-           let strip = attachedThumbnailView, strip.pdfView === self,
-           strip.window === attachedWindow {
-            strip.layoutIfNeeded()
+        let settledBounds = bounds
+        let settledAutomaticFit = autoScales
+        let initialAttachedStrip = attachedThumbnailView
+        let strip = initialAttachedStrip.flatMap {
+            $0.pdfView === self && $0.window === attachedWindow ? $0 : nil
         }
-        guard isViewportPreservationActive, window != nil,
-              !accessibilityElementsHidden, (!autoScales || allowingAutomaticFit), connection.pdfView === self,
-              connection.documentIdentity == viewport.documentIdentity,
-              !Self.hasActiveInteraction(in: self),
-              let scroll = documentScrollView() else { return false }
 
-        let actual = convert(viewport.pointInPage, from: page)
-        let desired = CGPoint(
-            x: viewport.pointInView.x + bounds.minX - viewport.boundsOrigin.x,
-            y: viewport.pointInView.y + bounds.minY - viewport.boundsOrigin.y)
-        // UIScrollView's offset is in its own coordinate space, which may
-        // differ from PDFView's. Subtract converted points, not raw page units.
-        let actualInScroll = convert(actual, to: scroll)
-        let desiredInScroll = convert(desired, to: scroll)
-        let delta = CGPoint(x: actualInScroll.x - desiredInScroll.x,
-                            y: actualInScroll.y - desiredInScroll.y)
-        let inset = scroll.adjustedContentInset
-        guard scroll.contentSize.width.isFinite, scroll.contentSize.height.isFinite,
-              scroll.bounds.width.isFinite, scroll.bounds.height.isFinite,
-              scroll.bounds.width > 0, scroll.bounds.height > 0,
-              inset.left.isFinite, inset.right.isFinite,
-              inset.top.isFinite, inset.bottom.isFinite else { return false }
-        let minimum = CGPoint(x: -inset.left, y: -inset.top)
-        let maximum = CGPoint(
-            x: max(minimum.x, scroll.contentSize.width - scroll.bounds.width + inset.right),
-            y: max(minimum.y, scroll.contentSize.height - scroll.bounds.height + inset.bottom))
-        guard delta.x.isFinite, delta.y.isFinite,
-              minimum.x.isFinite, minimum.y.isFinite,
-              maximum.x.isFinite, maximum.y.isFinite,
-              scroll.contentOffset.x.isFinite, scroll.contentOffset.y.isFinite else { return false }
-        // When content fits on an axis, PDFKit owns its centering/alignment.
-        // Preserve that axis instead of forcing it to the leading inset.
-        let offset = CGPoint(
-            x: maximum.x > minimum.x
-                ? min(maximum.x, max(minimum.x, scroll.contentOffset.x + delta.x))
-                : scroll.contentOffset.x,
-            y: maximum.y > minimum.y
-                ? min(maximum.y, max(minimum.y, scroll.contentOffset.y + delta.y))
-                : scroll.contentOffset.y)
+        @MainActor func contextIsValid(checkingInteraction: Bool = true) -> Bool {
+            guard isViewportPreservationActive, window === attachedWindow,
+                  !accessibilityElementsHidden, viewportConnection === connection,
+                  connection.pdfView === self,
+                  connection.documentIdentity == viewport.documentIdentity,
+                  self.document === document, bounds == settledBounds,
+                  attachedThumbnailView === initialAttachedStrip,
+                  bounds.width.isFinite, bounds.height.isFinite,
+                  bounds.width > 0, bounds.height > 0,
+                  autoScales == settledAutomaticFit,
+                  scaleFactor.isFinite, scaleFactor > 0,
+                  abs(scaleFactor - viewport.scaleFactor) < 0.0001 else { return false }
+            if let strip {
+                guard strip.pdfView === self,
+                      strip.window === attachedWindow else { return false }
+            }
+            if checkingInteraction {
+                guard !Self.hasActiveInteraction(in: self) else { return false }
+                if let strip {
+                    guard !Self.hasActiveInteraction(in: strip) else { return false }
+                }
+            }
+            return true
+        }
+
+        @MainActor func drainThumbnailSubtree(_ view: UIView) -> Bool {
+            guard contextIsValid(checkingInteraction: false) else { return false }
+            view.layoutIfNeeded()
+            guard contextIsValid(checkingInteraction: false) else { return false }
+            // A thumbnail descendant may remain dirty after its root's own
+            // layout callback. Walk only this attached public UIView subtree.
+            for child in view.subviews {
+                guard child.superview === view else { continue }
+                guard drainThumbnailSubtree(child) else { return false }
+            }
+            return true
+        }
+
+        // Final offset changes can dirty thumbnail descendants. Complete
+        // their native layout inside this same transaction, then correct only
+        // the measured residual. Never queue an anchor or silently accept an
+        // unstable/clamped result. Three synchronous passes bound the work.
+        for _ in 0..<3 {
+            guard contextIsValid() else { return false }
+            layoutIfNeeded()
+            if let strip, !drainThumbnailSubtree(strip) { return false }
+            guard contextIsValid(), let scroll = documentScrollView() else { return false }
+
+            let actual = convert(viewport.pointInPage, from: page)
+            let desired = CGPoint(
+                x: viewport.pointInView.x + bounds.minX - viewport.boundsOrigin.x,
+                y: viewport.pointInView.y + bounds.minY - viewport.boundsOrigin.y)
+            // UIScrollView's offset is in its own coordinate space, which may
+            // differ from PDFView's. Subtract converted points, not raw page units.
+            let actualInScroll = convert(actual, to: scroll)
+            let desiredInScroll = convert(desired, to: scroll)
+            let delta = CGPoint(x: actualInScroll.x - desiredInScroll.x,
+                                y: actualInScroll.y - desiredInScroll.y)
+            let inset = scroll.adjustedContentInset
+            guard contextIsValid(),
+                  scroll.contentSize.width.isFinite, scroll.contentSize.height.isFinite,
+                  scroll.bounds.width.isFinite, scroll.bounds.height.isFinite,
+                  scroll.bounds.width > 0, scroll.bounds.height > 0,
+                  inset.left.isFinite, inset.right.isFinite,
+                  inset.top.isFinite, inset.bottom.isFinite else { return false }
+            let minimum = CGPoint(x: -inset.left, y: -inset.top)
+            let maximum = CGPoint(
+                x: max(minimum.x, scroll.contentSize.width - scroll.bounds.width + inset.right),
+                y: max(minimum.y, scroll.contentSize.height - scroll.bounds.height + inset.bottom))
+            guard delta.x.isFinite, delta.y.isFinite,
+                  minimum.x.isFinite, minimum.y.isFinite,
+                  maximum.x.isFinite, maximum.y.isFinite,
+                  scroll.contentOffset.x.isFinite, scroll.contentOffset.y.isFinite else { return false }
+            // When content fits on an axis, PDFKit owns its centering/alignment.
+            let offset = CGPoint(
+                x: maximum.x > minimum.x
+                    ? min(maximum.x, max(minimum.x, scroll.contentOffset.x + delta.x))
+                    : scroll.contentOffset.x,
+                y: maximum.y > minimum.y
+                    ? min(maximum.y, max(minimum.y, scroll.contentOffset.y + delta.y))
+                    : scroll.contentOffset.y)
 #if DEBUG
-        recordViewportDiagnostic("settle.offset-calculated", measurements: [
-            "actual.view.x": Double(actual.x), "actual.view.y": Double(actual.y),
-            "desired.view.x": Double(desired.x), "desired.view.y": Double(desired.y),
-            "actual.scroll.x": Double(actualInScroll.x), "actual.scroll.y": Double(actualInScroll.y),
-            "desired.scroll.x": Double(desiredInScroll.x), "desired.scroll.y": Double(desiredInScroll.y),
-            "delta.x": Double(delta.x), "delta.y": Double(delta.y),
-            "minimum.x": Double(minimum.x), "minimum.y": Double(minimum.y),
-            "maximum.x": Double(maximum.x), "maximum.y": Double(maximum.y),
-            "target.x": Double(offset.x), "target.y": Double(offset.y)])
+            recordViewportDiagnostic("settle.offset-calculated", measurements: [
+                "actual.view.x": Double(actual.x), "actual.view.y": Double(actual.y),
+                "desired.view.x": Double(desired.x), "desired.view.y": Double(desired.y),
+                "actual.scroll.x": Double(actualInScroll.x), "actual.scroll.y": Double(actualInScroll.y),
+                "desired.scroll.x": Double(desiredInScroll.x), "desired.scroll.y": Double(desiredInScroll.y),
+                "delta.x": Double(delta.x), "delta.y": Double(delta.y),
+                "minimum.x": Double(minimum.x), "minimum.y": Double(minimum.y),
+                "maximum.x": Double(maximum.x), "maximum.y": Double(maximum.y),
+                "target.x": Double(offset.x), "target.y": Double(offset.y)])
 #endif
-        guard abs(offset.x - scroll.contentOffset.x) >= 0.0001
-                || abs(offset.y - scroll.contentOffset.y) >= 0.0001 else { return true }
-        scroll.setContentOffset(offset, animated: false)
+            if abs(offset.x - scroll.contentOffset.x) >= 0.0001
+                || abs(offset.y - scroll.contentOffset.y) >= 0.0001 {
+                scroll.setContentOffset(offset, animated: false)
 #if DEBUG
-        recordViewportDiagnostic("settle.after-offset")
+                recordViewportDiagnostic("settle.after-offset")
 #endif
-        layoutIfNeeded()
+            }
+            layoutIfNeeded()
+            if let strip, !drainThumbnailSubtree(strip) { return false }
 #if DEBUG
-        recordViewportDiagnostic("settle.after-layout")
+            recordViewportDiagnostic("settle.after-layout")
 #endif
-        return true
+            guard contextIsValid(), documentScrollView() === scroll else { return false }
+            let settledPoint = convert(viewport.pointInPage, from: page)
+            guard contextIsValid(), settledPoint.x.isFinite, settledPoint.y.isFinite else { return false }
+            if abs(settledPoint.x - desired.x) < 0.5
+                && abs(settledPoint.y - desired.y) < 0.5 {
+                return true
+            }
+        }
+        return false
     }
 
     /// Follow only the public documentView ancestry inside this PDFView.

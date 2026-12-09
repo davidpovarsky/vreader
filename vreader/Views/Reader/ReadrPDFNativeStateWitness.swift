@@ -326,6 +326,8 @@ final class ReadrPDFViewportDiagnostic {
     private let offsetStackPerPhaseLimit = 4
     private let offsetStackGlobalLimit = 12
     private let nativeOffsetObserver = ReadrPDFNativeOffsetObserver()
+    private var readOrderRecords = 0
+    private let readOrderRecordLimit = 12
 
     static func makeIfEnabled() -> ReadrPDFViewportDiagnostic? {
         isEnabled ? ReadrPDFViewportDiagnostic() : nil
@@ -352,6 +354,21 @@ final class ReadrPDFViewportDiagnostic {
 
     func record(_ event: String, view: UIView, measurements: [String: Double] = [:]) {
         var values = measurements.filter { $0.value.isFinite }
+        // Two existing markers only; no extra event, PDF getter or layout request.
+        let readOrderRequested = event == "resume.owner.callback-complete"
+            || event == "resume.test.sync.checkpoint.public-read.begin"
+        let readOrderEnabled = readOrderRequested && readOrderRecords < readOrderRecordLimit
+        if readOrderRequested {
+            values["readOrder.requested"] = 1
+            values["readOrder.limit"] = Double(readOrderRecordLimit)
+            values["readOrder.sampled"] = readOrderEnabled ? 1 : 0
+        }
+        if readOrderEnabled { readOrderRecords += 1 }
+        let readOrderIdentity = readOrderEnabled ? scroll.map { ObjectIdentifier($0) } : nil
+        if readOrderEnabled {
+            values["readOrder.record"] = Double(readOrderRecords)
+            sampleCachedOffset("entry", identity: readOrderIdentity, into: &values)
+        }
         Self.rect(view.frame, prefix: "pdf.frame", into: &values)
         Self.rect(view.bounds, prefix: "pdf.bounds", into: &values)
         if let scroll {
@@ -361,7 +378,13 @@ final class ReadrPDFViewportDiagnostic {
             values["scroll.offset.y"] = Double(scroll.contentOffset.y)
             values["scroll.content.width"] = Double(scroll.contentSize.width)
             values["scroll.content.height"] = Double(scroll.contentSize.height)
+            if readOrderEnabled {
+                sampleCachedOffset("beforeInset", identity: readOrderIdentity, into: &values)
+            }
             let inset = scroll.adjustedContentInset
+            if readOrderEnabled {
+                sampleCachedOffset("afterInset", identity: readOrderIdentity, into: &values)
+            }
             values["scroll.inset.left"] = Double(inset.left)
             values["scroll.inset.right"] = Double(inset.right)
             values["scroll.inset.top"] = Double(inset.top)
@@ -385,12 +408,21 @@ final class ReadrPDFViewportDiagnostic {
             values["documentView.transform.tx"] = Double(transform.tx)
             values["documentView.transform.ty"] = Double(transform.ty)
         }
+        if readOrderEnabled {
+            sampleCachedOffset("afterDocumentGeometry", identity: readOrderIdentity, into: &values)
+        }
         sequence += 1
+        // Keep the original metadata-read order, then sample before bookkeeping.
+        let uptime = ProcessInfo.processInfo.systemUptime
+        let windowAttached = view.window != nil
+        let scrollIdentity = scroll.map { String(describing: ObjectIdentifier($0)) }
+        let documentViewIdentity = documentView.map { String(describing: ObjectIdentifier($0)) }
+        if readOrderEnabled {
+            sampleCachedOffset("afterOriginalReads", identity: readOrderIdentity, into: &values)
+        }
         let recordedEvent = ReadrPDFViewportDiagnosticSnapshot.Event(
-            sequence: sequence, event: event,
-            uptime: ProcessInfo.processInfo.systemUptime, windowAttached: view.window != nil,
-            scrollIdentity: scroll.map { String(describing: ObjectIdentifier($0)) },
-            documentViewIdentity: documentView.map { String(describing: ObjectIdentifier($0)) },
+            sequence: sequence, event: event, uptime: uptime, windowAttached: windowAttached,
+            scrollIdentity: scrollIdentity, documentViewIdentity: documentViewIdentity,
             values: values.filter { $0.value.isFinite })
         captureOffsetChange(previous: events.last, current: recordedEvent)
         nativeOffsetObserver.updateContext(sequence: recordedEvent.sequence, event: event, phase: offsetStackPhase)
@@ -398,6 +430,24 @@ final class ReadrPDFViewportDiagnostic {
         if events.count > capacity {
             events.removeFirst(events.count - capacity)
             droppedEvents += 1
+        }
+    }
+
+    // Cached weak reference only. Each sample reads contentOffset once and
+    // retains no UIKit object after returning; the extra read may still perturb
+    // native behavior, so these values bracket observations, not setter stacks.
+    private func sampleCachedOffset(
+        _ stage: String, identity: ObjectIdentifier?, into values: inout [String: Double]
+    ) {
+        let prefix = "readOrder." + stage
+        guard let scroll else { values[prefix + ".present"] = 0; return }
+        let offset = scroll.contentOffset
+        values[prefix + ".present"] = 1
+        values[prefix + ".sameScroll"] = identity == ObjectIdentifier(scroll) ? 1 : 0
+        values[prefix + ".finite"] = offset.x.isFinite && offset.y.isFinite ? 1 : 0
+        if offset.x.isFinite && offset.y.isFinite {
+            values[prefix + ".x"] = Double(offset.x)
+            values[prefix + ".y"] = Double(offset.y)
         }
     }
 

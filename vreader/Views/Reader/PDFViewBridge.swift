@@ -911,7 +911,10 @@ struct PDFViewBridge: UIViewRepresentable {
                 // cannot expose text from an accessibility-only PDF.
                 if pdfView.currentSelection != nil { pdfView.clearSelection() }
                 selectionObserver.invalidate(notify: false)
-                Task { @MainActor [weak self] in self?.onSelectionSettled?(nil) }
+                Task { @MainActor [weak self] in
+                    guard let self, !self.isDismantled else { return }
+                    self.onSelectionSettled?(nil)
+                }
                 return
             }
             // PDFKit can emit this synchronously during updateUIView's page

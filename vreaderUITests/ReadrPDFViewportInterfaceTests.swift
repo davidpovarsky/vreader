@@ -96,7 +96,7 @@ extension ReadrPDFReadingInterfaceTests {
                 ])
         }
         @MainActor func actualPID(_ label: String) throws -> Int {
-            let text = app.debugDescription
+            let text = try XCTUnwrap(app).debugDescription
             let rawProcessDescription = XCTAttachment(string: text)
             rawProcessDescription.name = label + "-raw-process-description"
             rawProcessDescription.lifetime = .keepAlways

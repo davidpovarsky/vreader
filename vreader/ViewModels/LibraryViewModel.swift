@@ -241,6 +241,20 @@ final class LibraryViewModel {
         }
     }
 
+    /// Import an extracted article as an existing Markdown document, retaining
+    /// the canonical fingerprint and the standard notes/AI reader pipeline.
+    func importArticleMarkdown(_ url: URL, title: String?) async -> LibraryBookItem? {
+        guard let importer else { return nil }
+        do {
+            let result = try await importer.importFile(at: url, source: .filesApp, titleOverride: title)
+            await loadBooks()
+            return books.first { $0.fingerprintKey == result.fingerprintKey }
+        } catch {
+            errorMessage = ErrorMessageAuditor.sanitize(error)
+            return nil
+        }
+    }
+
     /// Toggles between grid and list view modes.
     func toggleViewMode() {
         viewMode = viewMode == .grid ? .list : .grid

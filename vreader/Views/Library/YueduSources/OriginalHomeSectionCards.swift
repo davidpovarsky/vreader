@@ -39,6 +39,7 @@ struct HomeSectionCards: View {
     /// What a shelf copy's ••• offers on 精簡閱讀卡片; none in a fixture or a loading row.
     var bookActions: HomeBookActions?
     var contextActions: ((LibraryBookItem) -> AnyView)?
+    var cardIdentifierPrefix: String?
     /// 呈現方式's gallery: the rows a layout read downwards shows (`HomeLayoutPreview`).
     var previewRows: Int?
     /// The colour of the band the row draws, the first cover's, which the first cover reports
@@ -138,7 +139,7 @@ struct HomeSectionCards: View {
         .accessibilityActions {
             ForEach(menu) { item in Button(item.title, action: item.perform) }
         }
-        .accessibilityIdentifier("home.card.\(card.id.instance.type.rawValue).\(card.id.item)")
+        .accessibilityIdentifier((cardIdentifierPrefix ?? "home.card.\(card.id.instance.type.rawValue).") + card.id.item)
     }
 
     // MARK: 主打卡片

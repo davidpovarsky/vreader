@@ -58,6 +58,8 @@ struct YueduHostHomeSections: View {
                 }
             }.padding(.horizontal, DSSpacing.lg)
             ForEach(entries) { entry in
+                let identifiers = YueduHomeSectionIdentifiers(
+                    section: entry.section, sections: (store.page ?? HomePageStore.initialPage).sections)
                 HomeSectionSlot(entry: entry, isEditing: editing, pageWidth: width, count: store.page?.editableSections.count ?? 0,
                                 openSettings: { selectedSection = $0; showLayouts = true }) { group in
                     VStack(alignment: .leading, spacing: DSSpacing.md) {
@@ -72,9 +74,12 @@ struct YueduHostHomeSections: View {
                         } else {
                             HomeSectionCards(layout: group.section.layout, cards: group.cards,
                                              rowID: group.section.id.uuidString, hasShowAll: false,
-                                             open: { card, _ in if let book = card.shelfBook { openBook(book) } }, contextActions: contextActions)
+                                             open: { card, _ in if let book = card.shelfBook { openBook(book) } }, contextActions: contextActions,
+                                             cardIdentifierPrefix: identifiers.cardPrefix)
                         }
                     }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier(identifiers.shelf)
                 }
             }
         }
@@ -103,5 +108,30 @@ struct YueduHostHomeSections: View {
     }
     private func add(_ binding: HomeSectionBinding) {
         store.edit { $0.appendSection(HomeSection(layout: HomeSectionLayout(style: .row), binding: binding)) }
+    }
+}
+
+
+// Keep the existing shelf/card contract on one eligible section per binding.
+// Additional editable sections use their persisted identity, without duplicate IDs.
+struct YueduHomeSectionIdentifiers: Equatable {
+    let shelf: String
+    let cardPrefix: String
+
+    init(section: HomeSection, sections: [HomeSection]) {
+        let firstBookSection = sections.first {
+            $0.isEnabled && !$0.layout.style.drawsLists && $0.binding == section.binding
+        }
+        if section.isEnabled, !section.layout.style.drawsLists, firstBookSection?.id == section.id {
+            switch section.binding {
+            case .continueReading:
+                shelf = "continueReadingRail"; cardPrefix = "continueCard_"; return
+            case .latest:
+                shelf = "recentlyAddedRail"; cardPrefix = "recentCard_"; return
+            default: break
+            }
+        }
+        shelf = "yueduHomeSection.\(section.id.uuidString)"
+        cardPrefix = "home.card.\(section.id.uuidString).library."
     }
 }

@@ -157,6 +157,11 @@ final class ReadrPDFViewportView: PDFView {
     /// neither the old UUID nor a PDFKit object crosses the persistence seam.
     @discardableResult
     func restorePresentationResume(_ value: ReadrPDFPresentationResume) -> Bool {
+#if DEBUG
+        recordViewportDiagnostic("resume.restore.enter", measurements: [
+            "page": Double(value.pageIndex), "point.x": value.pointX, "point.y": value.pointY,
+            "scale": value.scaleFactor, "automatic": value.autoScales ? 1 : 0])
+#endif
         guard value.isValid, isViewportPreservationActive, !isPreservingViewport,
               geometryDepth == 0, window != nil, !accessibilityElementsHidden,
               !Self.hasActiveInteraction(in: self),
@@ -166,15 +171,36 @@ final class ReadrPDFViewportView: PDFView {
               Int(displayBox.rawValue) == value.displayBox,
               let page = document.page(at: value.pageIndex), currentPage === page,
               bounds.width.isFinite, bounds.height.isFinite,
-              bounds.width > 0, bounds.height > 0, documentScrollView() != nil else { return false }
-        guard let before = capturePresentationResume(), before.pageIndex == value.pageIndex else { return false }
+              bounds.width > 0, bounds.height > 0, documentScrollView() != nil else {
+#if DEBUG
+            recordViewportDiagnostic("resume.restore.rejected")
+#endif
+            return false
+        }
+        guard let before = capturePresentationResume(), before.pageIndex == value.pageIndex else {
+#if DEBUG
+            recordViewportDiagnostic("resume.restore.capture-rejected")
+#endif
+            return false
+        }
+#if DEBUG
+        recordViewportDiagnostic("resume.restore.before", measurements: [
+            "page": Double(before.pageIndex), "point.x": before.pointX, "point.y": before.pointY,
+            "scale": before.scaleFactor, "automatic": before.autoScales ? 1 : 0])
+#endif
         let previousMinimum = minScaleFactor
         let previousMaximum = maxScaleFactor
 
         @MainActor func place(_ candidate: ReadrPDFPresentationResume,
                               restoringOriginalLimits: Bool = false) -> Bool {
             guard connection.pdfView === self, connection.documentIdentity == identity,
-                  self.document === document, !Self.hasActiveInteraction(in: self) else { return false }
+                  self.document === document, !Self.hasActiveInteraction(in: self) else {
+#if DEBUG
+                recordViewportDiagnostic("resume.place.rejected", measurements: [
+                    "rollback": restoringOriginalLimits ? 1 : 0])
+#endif
+                return false
+            }
             @MainActor func initializeNativeScale() {
                 isPreservingViewport = true
                 defer { isPreservingViewport = false }
@@ -198,7 +224,13 @@ final class ReadrPDFViewportView: PDFView {
             }
             initializeNativeScale()
             guard connection.pdfView === self, connection.documentIdentity == identity,
-                  self.document === document, scaleFactor.isFinite, scaleFactor > 0 else { return false }
+                  self.document === document, scaleFactor.isFinite, scaleFactor > 0 else {
+#if DEBUG
+                recordViewportDiagnostic("resume.place.scale-rejected", measurements: [
+                    "rollback": restoringOriginalLimits ? 1 : 0])
+#endif
+                return false
+            }
             let viewport = ManualViewport(documentIdentity: identity, pageIndex: candidate.pageIndex,
                 pointInPage: CGPoint(x: CGFloat(candidate.pointX), y: CGFloat(candidate.pointY)),
                 pointInView: bounds.origin, boundsOrigin: bounds.origin,
@@ -208,21 +240,52 @@ final class ReadrPDFViewportView: PDFView {
             isPreservingViewport = true
             defer { isPreservingViewport = false }
             let actualPoint = convert(viewport.pointInPage, from: page)
+#if DEBUG
+            let succeeded = settled && isViewportPreservationActive && connection.pdfView === self
+                && connection.documentIdentity == identity && self.document === document
+                && currentPage === page && actualPoint.x.isFinite && actualPoint.y.isFinite
+                && abs(actualPoint.x - bounds.minX) < 0.5 && abs(actualPoint.y - bounds.minY) < 0.5
+                && autoScales == candidate.autoScales
+                && (candidate.autoScales || abs(Double(scaleFactor) - candidate.scaleFactor) < 0.001)
+            recordViewportDiagnostic("resume.place.result", measurements: [
+                "rollback": restoringOriginalLimits ? 1 : 0, "settled": settled ? 1 : 0,
+                "succeeded": succeeded ? 1 : 0,
+                "actual.x": Double(actualPoint.x), "actual.y": Double(actualPoint.y),
+                "storedTarget.x": Double(viewport.pointInView.x), "storedTarget.y": Double(viewport.pointInView.y)])
+            return succeeded
+#else
             return settled && isViewportPreservationActive && connection.pdfView === self
                 && connection.documentIdentity == identity && self.document === document
                 && currentPage === page && actualPoint.x.isFinite && actualPoint.y.isFinite
                 && abs(actualPoint.x - bounds.minX) < 0.5 && abs(actualPoint.y - bounds.minY) < 0.5
                 && autoScales == candidate.autoScales
                 && (candidate.autoScales || abs(Double(scaleFactor) - candidate.scaleFactor) < 0.001)
+#endif
         }
-        if place(value) { return true }
+        if place(value) {
+            return true
+        }
+#if DEBUG
+        var rollbackAttempted = false
+#endif
         // One synchronous rollback to the observed new-reader presentation.
         // This is not another attempt at the cached anchor and never queues
         // navigation. The coordinator suppresses transient page publication.
         if connection.pdfView === self, connection.documentIdentity == identity,
            self.document === document, !Self.hasActiveInteraction(in: self) {
+#if DEBUG
+            rollbackAttempted = true
+            let rollbackSucceeded = place(before, restoringOriginalLimits: true)
+            recordViewportDiagnostic("resume.rollback.result", measurements: [
+                "succeeded": rollbackSucceeded ? 1 : 0])
+#else
             _ = place(before, restoringOriginalLimits: true)
+#endif
         }
+#if DEBUG
+        recordViewportDiagnostic("resume.restore.failed", measurements: [
+            "rollbackAttempted": rollbackAttempted ? 1 : 0])
+#endif
         return false
     }
 
@@ -385,6 +448,10 @@ final class ReadrPDFViewportView: PDFView {
                 : scroll.contentOffset.y)
 #if DEBUG
         recordViewportDiagnostic("settle.offset-calculated", measurements: [
+            "actual.view.x": Double(actual.x), "actual.view.y": Double(actual.y),
+            "desired.view.x": Double(desired.x), "desired.view.y": Double(desired.y),
+            "actual.scroll.x": Double(actualInScroll.x), "actual.scroll.y": Double(actualInScroll.y),
+            "desired.scroll.x": Double(desiredInScroll.x), "desired.scroll.y": Double(desiredInScroll.y),
             "delta.x": Double(delta.x), "delta.y": Double(delta.y),
             "minimum.x": Double(minimum.x), "minimum.y": Double(minimum.y),
             "maximum.x": Double(maximum.x), "maximum.y": Double(maximum.y),

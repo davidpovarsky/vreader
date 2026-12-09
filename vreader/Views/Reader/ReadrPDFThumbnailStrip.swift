@@ -198,6 +198,12 @@ final class ReadrPDFNativeSurfaceView: UIView {
         let structuralChange = lastLayout.map { layout.structurallyDiffers(from: $0) } ?? false
         isLayingOutNativeSurface = true
         defer { isLayingOutNativeSurface = false }
+#if DEBUG
+        pdfView.recordViewportDiagnostic("resume.owner.enter", measurements: [
+            "structural": structuralChange ? 1 : 0,
+            "owner.width": Double(layout.bounds.width), "owner.height": Double(layout.bounds.height),
+            "footerHeight": Double(layout.footerHeight), "thumbnails": layout.showsThumbnails ? 1 : 0])
+#endif
         if structuralChange {
             pdfView.preservingManualViewport { self.completeNativeLayout(layout) }
         } else {
@@ -205,7 +211,13 @@ final class ReadrPDFNativeSurfaceView: UIView {
             // No anchor is saved for same-size work or replayed on a later turn.
             completeNativeLayout(layout)
         }
+#if DEBUG
+        pdfView.recordViewportDiagnostic("resume.owner.children-complete")
+#endif
         onNativeLayout?()
+#if DEBUG
+        pdfView.recordViewportDiagnostic("resume.owner.callback-complete")
+#endif
     }
 
     private func completeNativeLayout(_ layout: Layout) {

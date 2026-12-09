@@ -164,9 +164,9 @@ extension ReadrPDFReadingInterfaceTests {
             .firstMatch.waitForDisappearance(timeout: 10))
         XCTAssertEqual(try openPDFReadingBook(surface: "readerBackButton"), bookID)
         let reopened = try await pdfGapState("resume-after-reader-reopen")
+        readrCapture(app, "resume-after-reader-reopen")
         try assertPresentation(reopened, manual)
         XCTAssertEqual(try actualPID("resume-after-reader-reopen"), firstPID)
-        readrCapture(app, "resume-after-reader-reopen")
 
         // Change the within-page position after that close saved it. The
         // next check therefore needs background capture, not the old record.

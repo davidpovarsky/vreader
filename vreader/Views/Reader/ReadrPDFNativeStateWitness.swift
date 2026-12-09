@@ -23,9 +23,11 @@ struct ReadrPDFNativeState: Codable, Equatable {
     let frameInWindow: CGRect
     let links: [Link]
     let viewportDiagnostics: ReadrPDFViewportDiagnosticSnapshot?
+    let layoutGeometry: ReadrPDFLayoutGeometrySnapshot?
 
     @MainActor
-    static func capture(_ connection: ReadrPDFViewConnection) -> Self? {
+    static func capture(_ connection: ReadrPDFViewConnection,
+                        routeGeometry: ReadrPDFLayoutGeometrySnapshot.Route? = nil) -> Self? {
         connection.recordNativeWitnessPrelude()
         guard let view = connection.pdfView, let document = view.document,
               let page = view.currentPage else { return nil }
@@ -52,7 +54,10 @@ struct ReadrPDFNativeState: Codable, Equatable {
             scaleFactor: Double(view.scaleFactor), autoScales: view.autoScales,
             minScaleFactor: Double(view.minScaleFactor), maxScaleFactor: Double(view.maxScaleFactor),
             bounds: view.bounds, frameInWindow: view.convert(view.bounds, to: view.window), links: links,
-            viewportDiagnostics: diagnosticView?.viewportDiagnosticSnapshot)
+            viewportDiagnostics: diagnosticView?.viewportDiagnosticSnapshot,
+            layoutGeometry: routeGeometry.map {
+                ReadrPDFLayoutGeometrySnapshot.capture(from: view, route: $0)
+            })
     }
 }
 
@@ -60,28 +65,156 @@ struct ReadrPDFNativeState: Codable, Equatable {
 /// PDFKit at the instant the native test reads them; no cached expected values.
 struct ReadrPDFNativeStateWitness: UIViewRepresentable {
     let connection: ReadrPDFViewConnection
+    let routeGeometry: ReadrPDFLayoutGeometrySnapshot.Route?
+
+    init(connection: ReadrPDFViewConnection,
+         routeGeometry: ReadrPDFLayoutGeometrySnapshot.Route? = nil) {
+        self.connection = connection
+        self.routeGeometry = routeGeometry
+    }
+
     func makeUIView(context: Context) -> WitnessView {
         let view = WitnessView()
         view.connection = connection
+        view.routeGeometry = routeGeometry
         view.isUserInteractionEnabled = false
         view.isAccessibilityElement = true
         view.accessibilityLabel = "PDF rendering state"
         view.accessibilityIdentifier = "readrPDFNativeStateWitness"
         return view
     }
-    func updateUIView(_ view: WitnessView, context: Context) { view.connection = connection }
-    static func dismantleUIView(_ view: WitnessView, coordinator: ()) { view.connection = nil }
+    func updateUIView(_ view: WitnessView, context: Context) {
+        view.connection = connection
+        view.routeGeometry = routeGeometry
+    }
+    static func dismantleUIView(_ view: WitnessView, coordinator: ()) {
+        view.connection = nil
+        view.routeGeometry = nil
+    }
 
     final class WitnessView: UIView {
         weak var connection: ReadrPDFViewConnection?
+        var routeGeometry: ReadrPDFLayoutGeometrySnapshot.Route?
         override var accessibilityValue: String? {
             get {
-                guard let connection, let snapshot = ReadrPDFNativeState.capture(connection),
+                guard let connection, let snapshot = ReadrPDFNativeState.capture(
+                    connection, routeGeometry: routeGeometry),
                       let data = try? JSONEncoder().encode(snapshot) else { return nil }
                 return String(data: data, encoding: .utf8)
             }
             set { }
         }
+    }
+}
+
+/// DEBUG-only scalar evidence. The route is the latest SwiftUI evaluation;
+/// UIKit values are read sequentially after the original native witness fields.
+/// No layout is requested, and no PDFKit descendants are inspected.
+struct ReadrPDFLayoutGeometrySnapshot: Codable, Equatable {
+    struct Scalars: Codable, Equatable {
+        let values: [String: Double]
+        let omittedNonFiniteKeys: [String]
+
+        init(_ values: [String: Double]) {
+            self.values = values.filter { $0.value.isFinite }
+            omittedNonFiniteKeys = values.filter { !$0.value.isFinite }.keys.sorted()
+        }
+
+        static func rect(_ value: CGRect, prefix: String) -> [String: Double] {
+            [prefix + ".x": Double(value.origin.x), prefix + ".y": Double(value.origin.y),
+             prefix + ".width": Double(value.size.width), prefix + ".height": Double(value.size.height)]
+        }
+    }
+
+    struct Route: Codable, Equatable {
+        let samplingBasis: String
+        let geometry: Scalars
+        let layout: Scalars
+
+        init(size: CGSize, safeAreaInsets: EdgeInsets, frameInGlobal: CGRect,
+             pdfFrame: CGRect, footerHeight: CGFloat, thumbnailHeight: CGFloat) {
+            samplingBasis = "latest SwiftUI GeometryReader evaluation, not an atomic UIKit sample"
+            var values = Scalars.rect(frameInGlobal, prefix: "frameInGlobal")
+            values["size.width"] = Double(size.width)
+            values["size.height"] = Double(size.height)
+            values["safeAreaInsets.top"] = Double(safeAreaInsets.top)
+            values["safeAreaInsets.leading"] = Double(safeAreaInsets.leading)
+            values["safeAreaInsets.bottom"] = Double(safeAreaInsets.bottom)
+            values["safeAreaInsets.trailing"] = Double(safeAreaInsets.trailing)
+            geometry = Scalars(values)
+            var reserve = Scalars.rect(pdfFrame, prefix: "pdfFrame")
+            reserve["footerHeight"] = Double(footerHeight)
+            reserve["thumbnailHeight"] = Double(thumbnailHeight)
+            layout = Scalars(reserve)
+        }
+    }
+
+    struct NativeView: Codable, Equatable {
+        let identity: String
+        let runtimeType: String
+        let depthFromPDF: Int?
+        let isOwnedSurface: Bool
+        let isWindow: Bool
+        let windowIdentity: String?
+        let geometry: Scalars
+
+        @MainActor
+        init(_ view: UIView, depthFromPDF: Int?) {
+            identity = String(describing: ObjectIdentifier(view))
+            runtimeType = String(describing: type(of: view))
+            self.depthFromPDF = depthFromPDF
+            isOwnedSurface = view is ReadrPDFNativeSurfaceView
+            isWindow = view is UIWindow
+            let frame = view.frame
+            let bounds = view.bounds
+            let insets = view.safeAreaInsets
+            let transform = view.transform
+            let window = view.window
+            windowIdentity = window.map { String(describing: ObjectIdentifier($0)) }
+            var values = Scalars.rect(frame, prefix: "frameInSuperview")
+            values.merge(Scalars.rect(bounds, prefix: "bounds")) { _, new in new }
+            values["safeAreaInsets.top"] = Double(insets.top)
+            values["safeAreaInsets.left"] = Double(insets.left)
+            values["safeAreaInsets.bottom"] = Double(insets.bottom)
+            values["safeAreaInsets.right"] = Double(insets.right)
+            values["transform.a"] = Double(transform.a)
+            values["transform.b"] = Double(transform.b)
+            values["transform.c"] = Double(transform.c)
+            values["transform.d"] = Double(transform.d)
+            values["transform.tx"] = Double(transform.tx)
+            values["transform.ty"] = Double(transform.ty)
+            if let window {
+                values.merge(Scalars.rect(view.convert(bounds, to: window), prefix: "frameInWindow")) {
+                    _, new in new
+                }
+            }
+            geometry = Scalars(values)
+        }
+    }
+
+    let route: Route
+    let nativeViewsFromPDF: [NativeView]
+    let publicAncestorLimit: Int
+    let ancestorChainTruncated: Bool
+    let ownedSurface: NativeView?
+    let window: NativeView?
+
+    @MainActor
+    static func capture(from pdfView: UIView, route: Route) -> Self {
+        let limit = 12
+        var samples: [NativeView] = []
+        var cursor: UIView? = pdfView
+        var ownedSurface: NativeView?
+        while let view = cursor, samples.count < limit {
+            let sample = NativeView(view, depthFromPDF: samples.count)
+            samples.append(sample)
+            if sample.isOwnedSurface { ownedSurface = sample }
+            cursor = view.superview
+        }
+        return Self(route: route, nativeViewsFromPDF: samples,
+            publicAncestorLimit: limit, ancestorChainTruncated: cursor != nil,
+            ownedSurface: ownedSurface,
+            window: pdfView.window.map { NativeView($0, depthFromPDF: nil) })
     }
 }
 

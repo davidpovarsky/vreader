@@ -942,6 +942,16 @@ struct ReadrPDFPresentationResumeTests {
         private var emittedCap = false
         private let eventLimit = 32
         private let byteLimit = 8192
+#if DEBUG
+        private var snapshotKeys: Set<String> = []
+        private let snapshotLimit = 4
+        private let snapshotByteLimit = 524_288
+        private let snapshotPhases: Set<String> = [
+            "first.after.capture", "second.after.resolve.before.layout", "second.after.layout",
+            "pending.after.navigation.layout.before.apply", "pending.after.apply.before.layout",
+            "pending.after.observation.layout", "clamped.after.resolve.before.layout", "clamped.after.layout"
+        ]
+#endif
 
         init(method: String, samePage: Bool? = nil) {
             self.method = method
@@ -1020,7 +1030,60 @@ struct ReadrPDFPresentationResumeTests {
                 return
             }
             print("READR_PDF_RESUME_DIAGNOSTIC " + text)
+#if DEBUG
+            emitCachedDiagnosticSnapshot(event: event, originalRow: row)
+#endif
         }
+
+#if DEBUG
+        // Diagnostic-only export of cached value records. No witness capture,
+        // PDFKit getter, coordinate conversion, layout or navigation is added.
+        private func emitCachedDiagnosticSnapshot(event: String, originalRow: [String: Any]) {
+            let selectedCheckpoint = event == "checkpoint" && snapshotPhases.contains(phase)
+            let firstComparison = event == "original.point.comparison" && comparison == 1
+            guard selectedCheckpoint || firstComparison else { return }
+            let key = event + "|" + phase
+            guard !snapshotKeys.contains(key), snapshotKeys.count < snapshotLimit else { return }
+            snapshotKeys.insert(key)
+            let enabled = ReadrPDFViewportDiagnostic.isEnabled
+            var row: [String: Any] = [
+                "schema": 1, "method": method, "invocation": invocation,
+                "event": event, "phase": phase, "test_sequence": sequence,
+                "comparison": comparison, "snapshot_ordinal": snapshotKeys.count,
+                "snapshot_limit": snapshotLimit, "snapshot_byte_limit": snapshotByteLimit,
+                "trace_enabled": enabled, "state": enabled ? "snapshot_nil" : "disabled"
+            ]
+            row["view_identity"] = originalRow["view_identity"]
+            row["document_identity"] = originalRow["document_identity"]
+            if enabled, let snapshot = fixture?.view.viewportDiagnosticSnapshot {
+                do {
+                    let data = try JSONEncoder().encode(snapshot)
+                    row["snapshot_encoded_bytes"] = data.count
+                    if data.count <= snapshotByteLimit {
+                        row["viewportDiagnostics"] = try JSONSerialization.jsonObject(with: data)
+                        row["state"] = "snapshot"
+                    } else {
+                        row["state"] = "snapshot_byte_limit"
+                    }
+                } catch {
+                    row["state"] = "snapshot_encoding_error"
+                }
+            }
+            var data = try? JSONSerialization.data(withJSONObject: row, options: [.sortedKeys])
+            if let encoded = data, encoded.count > snapshotByteLimit {
+                row.removeValue(forKey: "viewportDiagnostics")
+                row["state"] = "record_byte_limit"
+                row["record_encoded_bytes"] = encoded.count
+                data = try? JSONSerialization.data(withJSONObject: row, options: [.sortedKeys])
+            }
+            guard let data, data.count <= snapshotByteLimit,
+                  let text = String(data: data, encoding: .utf8) else {
+                print("READR_PDF_RESUME_TRACE_SNAPSHOT {\"schema\":1,\"state\":\"envelope_encoding_error\"}")
+                return
+            }
+            print("READR_PDF_RESUME_TRACE_SNAPSHOT " + text)
+        }
+#endif
 
         private func scalar(_ value: CGFloat) -> Any {
             if value.isFinite { return Double(value) }

@@ -32,7 +32,12 @@ extension PDFReaderContainerView {
                     .frame(width: layout.pdfFrame.width, height: layout.pdfHeight)
                     .overlay(alignment: .topLeading) {
                         #if DEBUG
-                        ReadrPDFNativeStateWitness(connection: pdfViewConnection)
+                        ReadrPDFNativeStateWitness(connection: pdfViewConnection,
+                            routeGeometry: .init(size: geometry.size,
+                                safeAreaInsets: geometry.safeAreaInsets,
+                                frameInGlobal: geometry.frame(in: .global),
+                                pdfFrame: layout.pdfFrame, footerHeight: layout.footerHeight,
+                                thumbnailHeight: layout.thumbnailHeight))
                             .frame(width: 1, height: 1).allowsHitTesting(false)
                         #endif
                     }

@@ -562,6 +562,10 @@ struct PDFViewBridge: UIViewRepresentable {
                 // Cancellation is not permission to overwrite a protected
                 // cache. Existing real-interaction/explicit-page gates decide it.
                 self.cancelPendingNativePresentation()
+#if DEBUG
+                surface.pdfView.recordViewportDiagnostic("resume.public-navigation.cancelled", measurements: [
+                    "pending": self.pendingNativePresentation == nil ? 0 : 1])
+#endif
             }
             surface.onNativeLayout = { [weak self] in
                 self?.synchronizeNativeResumePanObservation()
@@ -609,26 +613,50 @@ struct PDFViewBridge: UIViewRepresentable {
             // Request a real owned layout, not a delay or a replay loop. The
             // callback may wait for window/document readiness; it applies once.
             nativeSurface?.setNeedsLayout()
+#if DEBUG
+            view.recordViewportDiagnostic("resume.pending.requested-layout", measurements: [
+                "pending": 1, "page": Double(saved.pageIndex)])
+#endif
         }
 
         func applyNativePresentationIfReady() {
+#if DEBUG
+            (pdfView as? ReadrPDFViewportView)?.recordViewportDiagnostic("resume.apply.enter", measurements: [
+                "pending": pendingNativePresentation == nil ? 0 : 1])
+#endif
             guard let pending = pendingNativePresentation else { return }
             guard !isDismantled, reportsPageChanges,
                   let view = pdfView as? ReadrPDFViewportView,
                   !view.accessibilityElementsHidden,
                   viewConnection?.pdfView === view,
                   viewConnection?.documentIdentity == pending.identity else {
+#if DEBUG
+                (pdfView as? ReadrPDFViewportView)?.recordViewportDiagnostic("resume.apply.rejected")
+#endif
                 cancelPendingNativePresentation()
                 return
             }
-            guard view.isReadyForPresentationResume else { return }
+            guard view.isReadyForPresentationResume else {
+#if DEBUG
+                view.recordViewportDiagnostic("resume.apply.waiting-layout")
+#endif
+                return
+            }
             // Consume BEFORE PDFKit navigation/notifications. No later layout
             // can replay this initial position over a user's newer navigation.
             cancelPendingNativePresentation()
             isApplyingNativePresentation = true
             defer { isApplyingNativePresentation = false }
             permitsNativePresentationSave = view.restorePresentationResume(pending.value)
+#if DEBUG
+            view.recordViewportDiagnostic("resume.apply.result", measurements: [
+                "restoreSucceeded": permitsNativePresentationSave ? 1 : 0])
+#endif
             synchronizeNativeResumePanObservation()
+#if DEBUG
+            view.recordViewportDiagnostic("resume.apply.after-pan-observation", measurements: [
+                "restoreSucceeded": permitsNativePresentationSave ? 1 : 0])
+#endif
         }
 
         func cancelPendingNativePresentation(permitsSaving: Bool = false) {

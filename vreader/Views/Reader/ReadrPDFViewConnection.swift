@@ -16,12 +16,49 @@ final class ReadrPDFViewConnection {
     private(set) var generation: UInt64 = 0
     private(set) var documentIdentity: UUID?
     private var capabilitySnapshot = ReadrPDFCapabilities.unavailable
+    @ObservationIgnored private var keyboardRegionExpansionSnapshot = false
 
     var capabilities: ReadrPDFCapabilities {
         _ = generation
         guard let view = attachedView, let document = view.document,
               document === attachedDocument else { return .unavailable }
         return capabilitySnapshot
+    }
+
+    /// A document-level policy, never a claim about the current first responder.
+    /// Unknown or stale connections keep SwiftUI's original keyboard avoidance.
+    var permitsKeyboardRegionExpansion: Bool {
+        _ = generation
+        guard let view = attachedView, let document = view.document,
+              document === attachedDocument, !document.isLocked else { return false }
+        return keyboardRegionExpansionSnapshot
+    }
+
+    /// Inspect only the public catalog, once per document or lock transition.
+    /// Any form entry is conservative: even an empty, read-only, or malformed one.
+    private static func hasNonFormCatalog(_ document: PDFDocument) -> Bool {
+        guard !document.isLocked, let reference = document.documentRef,
+              !reference.isEncrypted || reference.isUnlocked,
+              let catalog = reference.catalog else { return false }
+        var typeName: UnsafePointer<CChar>?
+        guard CGPDFDictionaryGetName(catalog, "Type", &typeName),
+              let typeName, String(cString: typeName) == "Catalog" else { return false }
+
+        // Enumerate exposed keys instead of requiring a typed form dictionary.
+        // Present wrong-typed keys still block; PDF null entries may normalize away.
+        // XFA normally lives in AcroForm;
+        // an unexpected catalog-level XFA entry also keeps the conservative policy.
+        var hasFormEntry = false
+        withUnsafeMutablePointer(to: &hasFormEntry) { state in
+            CGPDFDictionaryApplyFunction(catalog, { key, _, context in
+                guard let context else { return }
+                let name = String(cString: key)
+                if name == "AcroForm" || name == "XFA" {
+                    context.assumingMemoryBound(to: Bool.self).pointee = true
+                }
+            }, state)
+        }
+        return !hasFormEntry
     }
 
 #if DEBUG
@@ -69,6 +106,7 @@ final class ReadrPDFViewConnection {
                 clearOriginalSource()
                 documentIdentity = nil
                 capabilitySnapshot = .unavailable
+                keyboardRegionExpansionSnapshot = false
                 generation &+= 1
             }
             return
@@ -78,6 +116,9 @@ final class ReadrPDFViewConnection {
             allowsContentAccessibility: document.allowsContentAccessibility,
             allowsCommenting: document.allowsCommenting)
         guard attachedView !== view || attachedDocument !== document || capabilities != capabilitySnapshot else { return }
+        if attachedDocument !== document || capabilities.isLocked != capabilitySnapshot.isLocked {
+            keyboardRegionExpansionSnapshot = Self.hasNonFormCatalog(document)
+        }
         if attachedDocument !== document {
             documentIdentity = UUID()
             clearOriginalSource()
@@ -100,6 +141,7 @@ final class ReadrPDFViewConnection {
         clearOriginalSource()
         documentIdentity = nil
         capabilitySnapshot = .unavailable
+        keyboardRegionExpansionSnapshot = false
         generation &+= 1
     }
 }

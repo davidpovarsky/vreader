@@ -80,6 +80,12 @@ extension PDFReaderContainerView {
             }
             #endif
         }
+        // Keep the native reading route independent of a keyboard-only inset.
+        // Forms, unknown catalogs, and the reader's inline editors retain avoidance.
+        .ignoresSafeArea(.keyboard, edges:
+            viewModel.isDocumentLoaded && !viewModel.needsPassword
+                && !usesPDFReadingView && pdfViewConnection.permitsKeyboardRegionExpansion
+                ? .bottom : [])
     }
 
     private var nativePDFSurface: some View {

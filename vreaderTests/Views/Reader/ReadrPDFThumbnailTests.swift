@@ -159,3 +159,183 @@ struct ReadrPDFThumbnailTests {
     }
 }
 #endif
+
+#if canImport(UIKit)
+import CoreGraphics
+
+extension ReadrPDFThumbnailTests {
+    @Test func keyboardRegionExpansionAllowsPlainPDFAndKeepsTheLiveIdentity() throws {
+        let document = try keyboardPolicyDocument()
+        let reference = try #require(document.documentRef)
+        let catalog = try #require(reference.catalog)
+        var form: CGPDFObjectRef?
+        #expect(!CGPDFDictionaryGetObject(catalog, "AcroForm", &form))
+        let view = makeView(document: document)
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+
+        #expect(connection.permitsKeyboardRegionExpansion)
+        #expect(connection.pdfView === view)
+        #expect(connection.pdfView?.document === document)
+        let identity = connection.documentIdentity
+        let generation = connection.generation
+        connection.connect(view)
+        #expect(connection.permitsKeyboardRegionExpansion)
+        #expect(connection.documentIdentity == identity)
+        #expect(connection.generation == generation)
+    }
+
+    @Test func keyboardRegionExpansionKeepsRealTextWidgetsKeyboardAware() throws {
+        let document = try keyboardPolicyDocument(
+            catalogEntries: "/AcroForm << /Fields [5 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >> >>", includesTextWidget: true)
+        let page = try #require(document.page(at: 0))
+        let annotation = try #require(page.annotations.first)
+        #expect(annotation.widgetFieldType == .text)
+        #expect(!annotation.isReadOnly)
+        let view = makeView(document: document)
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+
+        #expect(!connection.permitsKeyboardRegionExpansion)
+        #expect(connection.pdfView === view)
+        #expect(connection.pdfView?.document === document)
+    }
+
+    @Test func keyboardRegionExpansionRejectsWrongTypedAndNullFormEntries() throws {
+        // Each case is a real parsed one-page PDF; the decision is not substituted.
+        for entry in ["/AcroForm true", "/AcroForm null", "/XFA (unexpected)"] {
+            let document = try keyboardPolicyDocument(catalogEntries: entry)
+            let reference = try #require(document.documentRef)
+            let catalog = try #require(reference.catalog)
+            let key = entry.hasPrefix("/XFA") ? "XFA" : "AcroForm"
+            // Fixture requirement, not a skip: a normalized-away key cannot
+            // establish rejection of a present malformed form entry.
+            try #require(keyboardPolicyCatalogKeys(catalog).contains(key))
+            let view = makeView(document: document)
+            let connection = ReadrPDFViewConnection()
+            connection.connect(view)
+            #expect(!connection.permitsKeyboardRegionExpansion)
+            #expect(connection.pdfView?.document === document)
+        }
+    }
+
+    @Test func keyboardRegionExpansionFailsClosedWithoutDocumentOrCatalog() throws {
+        let connection = ReadrPDFViewConnection()
+        let view = PDFView(frame: CGRect(x: 0, y: 0, width: 612, height: 792))
+        #expect(!connection.permitsKeyboardRegionExpansion)
+        connection.connect(view)
+        #expect(!connection.permitsKeyboardRegionExpansion)
+        #expect(connection.documentIdentity == nil)
+
+        // Require an actual absent catalog rather than substituting the decision.
+        let empty = PDFDocument()
+        try #require(empty.documentRef?.catalog == nil)
+        view.document = empty
+        connection.connect(view)
+        #expect(!connection.permitsKeyboardRegionExpansion)
+
+        view.document = nil
+        #expect(!connection.permitsKeyboardRegionExpansion)
+        connection.connect(view)
+        #expect(connection.documentIdentity == nil)
+        #expect(!connection.permitsKeyboardRegionExpansion)
+    }
+
+    @Test func keyboardRegionExpansionReevaluatesTheSameDocumentAfterUnlock() throws {
+        let plain = try keyboardPolicyDocument()
+        let data = try #require(plain.dataRepresentation(options: [
+            PDFDocumentWriteOption.userPasswordOption: "reader-keyboard-policy",
+            PDFDocumentWriteOption.ownerPasswordOption: "owner-keyboard-policy"
+        ]))
+        let locked = try #require(PDFDocument(data: data))
+        try #require(locked.isLocked)
+        let view = makeView(document: locked)
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        let identity = connection.documentIdentity
+        #expect(!connection.permitsKeyboardRegionExpansion)
+
+        try #require(locked.unlock(withPassword: "reader-keyboard-policy"))
+        connection.connect(view)
+        #expect(connection.documentIdentity == identity)
+        #expect(connection.permitsKeyboardRegionExpansion)
+        #expect(connection.pdfView?.document === locked)
+    }
+
+    @Test func keyboardRegionExpansionRejectsStaleDocumentAndLateDisconnect() throws {
+        let plain = try keyboardPolicyDocument()
+        let form = try keyboardPolicyDocument(
+            catalogEntries: "/AcroForm << /Fields [5 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >> >>", includesTextWidget: true)
+        let first = makeView(document: plain)
+        let connection = ReadrPDFViewConnection()
+        connection.connect(first)
+        let firstIdentity = connection.documentIdentity
+        #expect(connection.permitsKeyboardRegionExpansion)
+
+        // PDFKit replacement before connect must not inherit the old true snapshot.
+        first.document = form
+        #expect(!connection.permitsKeyboardRegionExpansion)
+        connection.connect(first)
+        #expect(connection.documentIdentity != firstIdentity)
+        #expect(!connection.permitsKeyboardRegionExpansion)
+
+        let second = makeView(document: plain)
+        connection.connect(second)
+        #expect(connection.permitsKeyboardRegionExpansion)
+        connection.disconnect(first)
+        #expect(connection.pdfView === second)
+        #expect(connection.permitsKeyboardRegionExpansion)
+        connection.disconnect(second)
+        #expect(!connection.permitsKeyboardRegionExpansion)
+        #expect(connection.documentIdentity == nil)
+    }
+
+    private func keyboardPolicyCatalogKeys(_ catalog: CGPDFDictionaryRef) -> [String] {
+        var keys: [String] = []
+        withUnsafeMutablePointer(to: &keys) { state in
+            CGPDFDictionaryApplyFunction(catalog, { key, _, context in
+                guard let context else { return }
+                context.assumingMemoryBound(to: [String].self).pointee.append(String(cString: key))
+            }, state)
+        }
+        return keys
+    }
+
+    /// A small actual PDF with accurate object offsets. Optional catalog entries
+    /// deliberately include malformed form values that PDFKit's writer may repair.
+    private func keyboardPolicyDocument(
+        catalogEntries: String = "", includesTextWidget: Bool = false
+    ) throws -> PDFDocument {
+        let annotations = includesTextWidget ? "/Annots [5 0 R]" : ""
+        var objects = [
+            "<< /Type /Catalog /Pages 2 0 R \(catalogEntries) >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R \(annotations) >>",
+            "<< /Length 4 >>\nstream\nq\nQ\nendstream"
+        ]
+        if includesTextWidget {
+            objects.append(
+                "<< /Type /Annot /Subtype /Widget /FT /Tx /T (KeyboardField) /V () /Rect [32 32 240 64] /P 3 0 R /F 4 >>")
+            objects.append("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+        }
+        var data = Data("%PDF-1.7\n".utf8)
+        var offsets: [Int] = []
+        for (index, object) in objects.enumerated() {
+            offsets.append(data.count)
+            data.append(contentsOf: "\(index + 1) 0 obj\n\(object)\nendobj\n".utf8)
+        }
+        let crossReferenceOffset = data.count
+        data.append(contentsOf: "xref\n0 \(objects.count + 1)\n0000000000 65535 f \n".utf8)
+        for offset in offsets {
+            let digits = String(offset)
+            let padded = String(repeating: "0", count: 10 - digits.count) + digits
+            data.append(contentsOf: "\(padded) 00000 n \n".utf8)
+        }
+        data.append(contentsOf:
+            "trailer\n<< /Size \(objects.count + 1) /Root 1 0 R >>\nstartxref\n\(crossReferenceOffset)\n%%EOF\n".utf8)
+        let document = try #require(PDFDocument(data: data))
+        try #require(document.pageCount == 1)
+        return document
+    }
+}
+#endif

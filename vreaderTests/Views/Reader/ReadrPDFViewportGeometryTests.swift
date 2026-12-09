@@ -729,9 +729,21 @@ struct ReadrPDFPresentationResumeTests {
         second.surface.layoutIfNeeded()
         observation.checkpoint("second.after.layout", fixture: second, expected: anchor)
         for _ in 0..<3 {
+#if DEBUG
+            observation.recordCachedBoundary("original.checks.begin")
+#endif
             #expect(second.view.currentPage === second.page)
+#if DEBUG
+            observation.recordCachedBoundary("original.currentPage.check.complete")
+#endif
             #expect(!second.view.autoScales)
+#if DEBUG
+            observation.recordCachedBoundary("original.autoScales.check.complete")
+#endif
             #expect(abs(Double(second.view.scaleFactor) - value.scaleFactor) < 0.001)
+#if DEBUG
+            observation.recordCachedBoundary("original.scaleFactor.check.complete")
+#endif
             expectPoint(second.point, anchor)
             await Task.yield()
             second.window.layoutIfNeeded()
@@ -811,8 +823,17 @@ struct ReadrPDFPresentationResumeTests {
         for _ in 0..<3 {
             second.surface.layoutIfNeeded()
             observation.checkpoint("pending.after.observation.layout", fixture: second, expected: point)
+#if DEBUG
+            observation.recordCachedBoundary("original.checks.begin")
+#endif
             #expect(second.view.currentPage === target)
+#if DEBUG
+            observation.recordCachedBoundary("original.currentPage.check.complete")
+#endif
             #expect(abs(second.view.scaleFactor - scale) < 0.001)
+#if DEBUG
+            observation.recordCachedBoundary("original.scaleFactor.check.complete")
+#endif
             expectPoint(second.view.convert(CGPoint(x: 180, y: 400), from: target), point)
             await Task.yield()
             observation.checkpoint("pending.after.observation.yield", fixture: second, expected: point)
@@ -901,9 +922,21 @@ struct ReadrPDFPresentationResumeTests {
         fixture.surface.layoutIfNeeded()
         observation.checkpoint("clamped.after.layout", fixture: fixture, expected: before, value: impossible)
         for _ in 0..<3 {
+#if DEBUG
+            observation.recordCachedBoundary("original.checks.begin")
+#endif
             #expect(fixture.view.currentPage === fixture.page)
+#if DEBUG
+            observation.recordCachedBoundary("original.currentPage.check.complete")
+#endif
             #expect(fixture.view.autoScales)
+#if DEBUG
+            observation.recordCachedBoundary("original.autoScales.check.complete")
+#endif
             #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
+#if DEBUG
+            observation.recordCachedBoundary("original.scaleFactor.check.complete")
+#endif
             expectPoint(fixture.point, before)
             #expect(fixture.coordinator.viewModel?.currentPageIndex == 1)
             fixture.coordinator.saveNativePresentation()
@@ -916,6 +949,9 @@ struct ReadrPDFPresentationResumeTests {
 
     private func expectPoint(_ actual: CGPoint, _ expected: CGPoint,
                              sourceLocation: SourceLocation = #_sourceLocation) {
+#if DEBUG
+        Self.activeResumeObservation?.recordCachedBoundary("point.arguments.complete")
+#endif
         #expect(abs(actual.x - expected.x) < 0.5, sourceLocation: sourceLocation)
         #expect(abs(actual.y - expected.y) < 0.5, sourceLocation: sourceLocation)
         Self.activeResumeObservation?.compared(actual: actual, expected: expected)
@@ -958,6 +994,15 @@ struct ReadrPDFPresentationResumeTests {
             self.samePage = samePage
         }
 
+#if DEBUG
+        func recordCachedBoundary(_ boundary: String) {
+            guard comparison == 0,
+                  phase == "second.after.layout"
+                    || phase == "pending.after.observation.layout"
+                    || phase == "clamped.after.layout" else { return }
+            fixture?.view.recordViewportDiagnostic("resume.test.sync." + boundary)
+        }
+#endif
         func checkpoint(_ phase: String, fixture: Fixture,
                         actual: CGPoint? = nil, expected: CGPoint? = nil,
                         value: ReadrPDFPresentationResume? = nil,
@@ -1010,11 +1055,26 @@ struct ReadrPDFPresentationResumeTests {
                 let view = fixture.view
                 // Bounded public getters can still perturb PDFKit timing/layout.
                 // No layout request, navigation, scroller traversal or write occurs.
+#if DEBUG
+                recordCachedBoundary("checkpoint.public-read.begin")
+#endif
                 let page = view.currentPage
+#if DEBUG
+                recordCachedBoundary("checkpoint.currentPage.complete")
+#endif
                 let index = page.map { fixture.document.index(for: $0) } ?? NSNotFound
+#if DEBUG
+                recordCachedBoundary("checkpoint.documentIndex.complete")
+#endif
                 row["current_page"] = index == NSNotFound ? -1 : index
                 row["scale_factor"] = scalar(view.scaleFactor)
+#if DEBUG
+                recordCachedBoundary("checkpoint.scaleFactor.complete")
+#endif
                 row["auto_scales"] = view.autoScales
+#if DEBUG
+                recordCachedBoundary("checkpoint.autoScales.complete")
+#endif
                 row["view_bounds"] = rect(view.bounds)
                 row["view_frame"] = rect(view.frame)
                 row["surface_bounds"] = rect(fixture.surface.bounds)
@@ -1022,6 +1082,9 @@ struct ReadrPDFPresentationResumeTests {
                 row["window_attached"] = view.window != nil
                 row["view_identity"] = String(describing: ObjectIdentifier(view))
                 row["document_identity"] = String(describing: ObjectIdentifier(fixture.document))
+#if DEBUG
+                recordCachedBoundary("checkpoint.geometry.complete")
+#endif
             }
             if let value {
                 row["saved_value"] = [

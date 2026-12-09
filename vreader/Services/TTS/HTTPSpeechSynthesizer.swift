@@ -159,6 +159,9 @@ final class HTTPSpeechSynthesizer: NSObject, SpeechSynthesizing, @unchecked Send
             } catch is CancellationError {
                 // performStop() already tore everything down.
             } catch {
+                // The provider can translate cancellation into a different error type.
+                // A superseded task must not stop or cancel its replacement utterance.
+                guard self?.synthGeneration == gen else { return }
                 Self.log.error("HTTP synthesis failed: \(String(describing: error), privacy: .public)")
                 self?.handleSynthesisFailure()
             }

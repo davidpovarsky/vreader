@@ -65,14 +65,14 @@ struct Feature72CloudTTSIntegrationTests {
     @MainActor
     final class AudioFactory {
         private(set) var built: [StubAudio] = []
-        func make(_ data: Data) throws -> SpeechAudioPlaying { let a = StubAudio(); built.append(a); return a }
+        private var firstBuildWaiter: CheckedContinuation<Void, Never>?
+        func make(_ data: Data) throws -> SpeechAudioPlaying { let a = StubAudio(); built.append(a); finishFirstBuildWait(); return a }
     }
 
     private func pump(_ maxYields: Int = 300, until predicate: () -> Bool) async {
         var n = 0
         while !predicate() && n < maxYields { await Task.yield(); n += 1 }
     }
-
     @Test func cloudTTS_drivesReadAloudThroughTheRealStack() async {
         let endpoint = "https://tts.example.com/v1/speak"
         let config = HTTPTTSConfig(
@@ -109,10 +109,10 @@ struct Feature72CloudTTSIntegrationTests {
         service.startSpeaking(text: text, fromOffset: 0)
         #expect(service.state == .speaking)
 
-        // The real provider hits the stub transport per chunk; the adapter feeds
-        // each synthesized blob into the player → a stub-audio instance per
-        // chunk. `built.count == chunkCount` proves every chunk traversed the
-        // cloud path (TTSService → adapter → HTTPTTSProvider → transport).
+        #if DEBUG
+        await audio.waitForFirstBuild(orSynthesisCompletion: synth.synthesisTaskForTesting)
+        #endif
+        // Keep the original bounded observation and all playback assertions.
         await pump { audio.built.count >= 1 }
         #expect(!audio.built.isEmpty, "the cloud path produced playable audio (not the on-device voice)")
 
@@ -337,3 +337,29 @@ extension Feature72CloudTTSIntegrationTests {
     }
 }
 #endif
+
+// Acknowledge the first actual hardware-seam construction without waiting for all
+// chunks. Synthesis completion only releases the no-audio failure path; the
+// original assertion still decides whether playable audio was produced.
+extension Feature72CloudTTSIntegrationTests.AudioFactory {
+    func waitForFirstBuild(orSynthesisCompletion task: Task<Void, Never>?) async {
+        guard built.isEmpty else { return }
+        guard let task else {
+            Issue.record("No first audio or in-flight synthesis task to acknowledge")
+            return
+        }
+        let terminal = Task { @MainActor [weak self] in
+            await task.value
+            guard !Task.isCancelled else { return }
+            self?.finishFirstBuildWait()
+        }
+        defer { terminal.cancel() }
+        await withCheckedContinuation { firstBuildWaiter = $0 }
+    }
+
+    private func finishFirstBuildWait() {
+        let waiter = firstBuildWaiter
+        firstBuildWaiter = nil
+        waiter?.resume()
+    }
+}

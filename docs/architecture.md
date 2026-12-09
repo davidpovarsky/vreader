@@ -195,6 +195,22 @@ an implemented row is not an accepted visual comparison.
   handling and available voice/rate controls; reader closure stops its session.
   A selection-relative position never becomes a fabricated document offset.
   Kokoro and physical Hebrew/energy results remain an explicit assessment.
+  **PDF Listen from here candidate — uncompiled, unrun, not accepted.**
+  The Readr action sends a transient, reader-scoped request. The PDF host
+  validates its live selection token/snapshot or the saved highlight's matching
+  record, quote and anchor, producing a page-local `ReadrPDFTextTarget`.
+  The mounted parent checks reader/book ownership, cancels prior preparation
+  and playback, then validates document identity and the session's attached
+  PDF provider. `ReadrNarrationSourceBuilder.buildPDF` rechecks the page-text
+  digest, literal range and exact UTF-16/Character round trip before continuing
+  from that position through subsequent pages. Missing/stale position evidence
+  in an owned request uses the existing Read aloud error; no repeated-quote
+  guess, fabricated global offset or silent excerpt fallback is used.
+  Saved-highlight PDF classification comes from its record format even when a
+  legacy anchor is missing. More → Read selected text keeps
+  `.read`/`.readerReadAloudRequested` and the existing excerpt path. System/HTTP
+  engines, permissions and source leases, persisted locators/annotations/settings,
+  and other formats are unchanged.
 - **Per-book appearance.** The five optional appearance fields, rather than
   JSON-file presence, determine whether appearance is local. Edits stay out of
   global UserDefaults for that reader session. Disabling clears only those five
@@ -614,6 +630,8 @@ All cross-component communication uses NotificationCenter:
 | `.readerOpenAITranslate`       | nil | PDF below-page bilingual panel offline-state "Open AI tab" button → ReaderContainerView (Feature #56 WI-13 — gated on `resolvedAICoordinator.isAIAvailable`; resets `translationViewModel` then sets `aiInitialTab = .translate` + `showAIPanel = true` to open the AI Translate tab cold without a selection) |
 | `.readerAskAIRequested`        | `TextSelectionInfo` (`userInfo` may carry `selectionRequestToken`) | `SelectionPopoverActionRouter` ("Ask AI") → ReaderContainerView (Feature #78 — parks the selection in `pendingAskAIText`, targets `aiInitialTab = .chat`, then opens the AI panel (available) or routes to the #82 readiness sheet (unconfigured — seed survives the handoff); the `onChange(showAIPanel)` drain seeds the chat input AFTER `ensureAIReady`. Observed via `ReaderAskAIReadObserver`) |
 | `.readerReadAloudRequested`    | `TextSelectionInfo` | `SelectionPopoverActionRouter` ("Read") → ReaderContainerView (Feature #78 — `ttsService.startSpeaking(text:fromOffset:)`, preempts any active book-reading session, no resume) |
+| `.readerPDFListenFromHereRequested` | `TextSelectionInfo`; `userInfo`: `readerToken`, `selectionRequestToken` or `highlightID` with optional `highlightAnchor` | PDF position candidate (see Narration): `SelectionPopoverActionRouter` or the saved-highlight dismissal handoff → `PDFReaderContainerView.handlePDFListenFromHereRequest`; resolves the live native selection or revalidated saved anchor without inventing TXT offsets. |
+| `.readerPDFListenFromHereResolved` | `ReadrPDFTextTarget?` (nil when unavailable); `userInfo`: `readerToken`, `fingerprintKey`, optional `pdfDocumentIdentity` | PDF position candidate: PDF host → `ReaderAskAIReadObserver` → `ReaderContainerView.listenFromPDFPosition`; reader/book ownership precedes cancellation of the old intent, then document/provider validation and continued narration or explicit unavailable feedback. |
 | `.foliateBilingualBlocksEnumerated` | `["blocks": [BilingualBlock], "fingerprintKey": String]` | `FoliateSpikeView.Coordinator` → `FoliateBilingualContainerView` (Feature #56 WI-11 — AZW3/MOBI live `bilingualEnumerate` JS message parsed into `[BilingualBlock]`; the container caches blocks on the orchestrator and asks the bilingual VM to prefetch translations for the current unit) |
 | `.foliateRequestBilingualEvalJS` | `["js": String, "fingerprintKey": String]` | `FoliateBilingualContainerView` → `FoliateSpikeView.Coordinator` (Feature #56 WI-11 — request the live Foliate WKWebView to evaluate an enumerate / inject / clear JS payload; mirrors the `.foliateRequestAnnotationJSCreate` / `.foliateRequestAnnotationJSDelete` seam) |
 | `.foliateRequestSeekFraction`  | `["fraction": Double, "fingerprintKey": String]` | `FoliateBilingualContainerView` (bottom-chrome scrubber) → `FoliateSpikeView.Coordinator` (Bug #260 — the AZW3/MOBI reading-progress scrubber seek; the Coordinator evaluates `readerAPI.goToFraction(<clamped>)`, JS built by pure `FoliateBottomChromeSeek`; dedicated channel mirroring the Bug #239 `.readerNextPage` / `.readerPreviousPage` precedent) |

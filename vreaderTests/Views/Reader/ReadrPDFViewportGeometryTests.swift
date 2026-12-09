@@ -972,6 +972,13 @@ struct ReadrPDFPresentationResumeTests {
             comparison += 1
             // These are the exact arguments already evaluated by expectPoint.
             // No additional PDF coordinate conversion is used for comparisons.
+#if DEBUG
+            // Both original assertions already consumed these point values.
+            // Refresh only the recorder's weak cached UIKit references before
+            // emit reads public PDF state and serializes the cached snapshot.
+            fixture?.view.recordViewportDiagnostic("resume.test.after-original-comparison",
+                measurements: ["comparison": Double(comparison)])
+#endif
             emit(event: "original.point.comparison", actual: actual, expected: expected,
                  value: nil, pointSource: "original.expectPoint.arguments")
         }

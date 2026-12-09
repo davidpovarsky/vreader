@@ -27,7 +27,8 @@ struct ReadrPDFNativeState: Codable, Equatable {
 
     @MainActor
     static func capture(_ connection: ReadrPDFViewConnection,
-                        routeGeometry: ReadrPDFLayoutGeometrySnapshot.Route? = nil) -> Self? {
+                        routeGeometry: ReadrPDFLayoutGeometrySnapshot.Route? = nil,
+                        safeAreaRegionProbe: ReadrPDFLayoutGeometrySnapshot.RegionProbe? = nil) -> Self? {
         connection.recordNativeWitnessPrelude()
         guard let view = connection.pdfView, let document = view.document,
               let page = view.currentPage else { return nil }
@@ -56,7 +57,8 @@ struct ReadrPDFNativeState: Codable, Equatable {
             bounds: view.bounds, frameInWindow: view.convert(view.bounds, to: view.window), links: links,
             viewportDiagnostics: diagnosticView?.viewportDiagnosticSnapshot,
             layoutGeometry: routeGeometry.map {
-                ReadrPDFLayoutGeometrySnapshot.capture(from: view, route: $0)
+                ReadrPDFLayoutGeometrySnapshot.capture(from: view, route: $0,
+                    safeAreaRegionProbe: safeAreaRegionProbe)
             })
     }
 }
@@ -66,17 +68,21 @@ struct ReadrPDFNativeState: Codable, Equatable {
 struct ReadrPDFNativeStateWitness: UIViewRepresentable {
     let connection: ReadrPDFViewConnection
     let routeGeometry: ReadrPDFLayoutGeometrySnapshot.Route?
+    let safeAreaRegionProbe: ReadrPDFLayoutGeometrySnapshot.RegionProbe?
 
     init(connection: ReadrPDFViewConnection,
-         routeGeometry: ReadrPDFLayoutGeometrySnapshot.Route? = nil) {
+         routeGeometry: ReadrPDFLayoutGeometrySnapshot.Route? = nil,
+         safeAreaRegionProbe: ReadrPDFLayoutGeometrySnapshot.RegionProbe? = nil) {
         self.connection = connection
         self.routeGeometry = routeGeometry
+        self.safeAreaRegionProbe = safeAreaRegionProbe
     }
 
     func makeUIView(context: Context) -> WitnessView {
         let view = WitnessView()
         view.connection = connection
         view.routeGeometry = routeGeometry
+        view.safeAreaRegionProbe = safeAreaRegionProbe
         view.isUserInteractionEnabled = false
         view.isAccessibilityElement = true
         view.accessibilityLabel = "PDF rendering state"
@@ -86,19 +92,23 @@ struct ReadrPDFNativeStateWitness: UIViewRepresentable {
     func updateUIView(_ view: WitnessView, context: Context) {
         view.connection = connection
         view.routeGeometry = routeGeometry
+        view.safeAreaRegionProbe = safeAreaRegionProbe
     }
     static func dismantleUIView(_ view: WitnessView, coordinator: ()) {
         view.connection = nil
         view.routeGeometry = nil
+        view.safeAreaRegionProbe = nil
     }
 
     final class WitnessView: UIView {
         weak var connection: ReadrPDFViewConnection?
         var routeGeometry: ReadrPDFLayoutGeometrySnapshot.Route?
+        var safeAreaRegionProbe: ReadrPDFLayoutGeometrySnapshot.RegionProbe?
         override var accessibilityValue: String? {
             get {
                 guard let connection, let snapshot = ReadrPDFNativeState.capture(
-                    connection, routeGeometry: routeGeometry),
+                    connection, routeGeometry: routeGeometry,
+                    safeAreaRegionProbe: safeAreaRegionProbe),
                       let data = try? JSONEncoder().encode(snapshot) else { return nil }
                 return String(data: data, encoding: .utf8)
             }
@@ -146,6 +156,41 @@ struct ReadrPDFLayoutGeometrySnapshot: Codable, Equatable {
             reserve["footerHeight"] = Double(footerHeight)
             reserve["thumbnailHeight"] = Double(thumbnailHeight)
             layout = Scalars(reserve)
+        }
+    }
+
+    /// Counterfactual geometry belongs only to the undrawn secondary overlay.
+    /// The third sample is nested under the keyboard-filtered probe and removes
+    /// all remaining bottom regions. It is a positive control, not product layout.
+    struct RegionProbe: Codable, Equatable {
+        let samplingBasis: String
+        let evaluationUptime: Double?
+        let unfiltered: Scalars
+        let keyboardBottomIgnored: Scalars
+        let allBottomIgnored: Scalars
+
+        @MainActor
+        init(unfiltered: GeometryProxy, keyboardBottomIgnored: GeometryProxy,
+             allBottomIgnored: GeometryProxy) {
+            samplingBasis = "latest secondary-overlay SwiftUI geometry; not an atomic UIKit sample"
+            let uptime = ProcessInfo.processInfo.systemUptime
+            evaluationUptime = uptime.isFinite ? uptime : nil
+            self.unfiltered = Self.geometry(unfiltered)
+            self.keyboardBottomIgnored = Self.geometry(keyboardBottomIgnored)
+            self.allBottomIgnored = Self.geometry(allBottomIgnored)
+        }
+
+        @MainActor
+        private static func geometry(_ proxy: GeometryProxy) -> Scalars {
+            var values = Scalars.rect(proxy.frame(in: .global), prefix: "frameInGlobal")
+            values["size.width"] = Double(proxy.size.width)
+            values["size.height"] = Double(proxy.size.height)
+            let insets = proxy.safeAreaInsets
+            values["safeAreaInsets.top"] = Double(insets.top)
+            values["safeAreaInsets.leading"] = Double(insets.leading)
+            values["safeAreaInsets.bottom"] = Double(insets.bottom)
+            values["safeAreaInsets.trailing"] = Double(insets.trailing)
+            return Scalars(values)
         }
     }
 
@@ -198,9 +243,11 @@ struct ReadrPDFLayoutGeometrySnapshot: Codable, Equatable {
     let ancestorChainTruncated: Bool
     let ownedSurface: NativeView?
     let window: NativeView?
+    let safeAreaRegionProbe: RegionProbe?
 
     @MainActor
-    static func capture(from pdfView: UIView, route: Route) -> Self {
+    static func capture(from pdfView: UIView, route: Route,
+                        safeAreaRegionProbe: RegionProbe? = nil) -> Self {
         let limit = 12
         var samples: [NativeView] = []
         var cursor: UIView? = pdfView
@@ -214,7 +261,8 @@ struct ReadrPDFLayoutGeometrySnapshot: Codable, Equatable {
         return Self(route: route, nativeViewsFromPDF: samples,
             publicAncestorLimit: limit, ancestorChainTruncated: cursor != nil,
             ownedSurface: ownedSurface,
-            window: pdfView.window.map { NativeView($0, depthFromPDF: nil) })
+            window: pdfView.window.map { NativeView($0, depthFromPDF: nil) },
+            safeAreaRegionProbe: safeAreaRegionProbe)
     }
 }
 

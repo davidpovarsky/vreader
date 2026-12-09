@@ -32,13 +32,7 @@ extension PDFReaderContainerView {
                     .frame(width: layout.pdfFrame.width, height: layout.pdfHeight)
                     .overlay(alignment: .topLeading) {
                         #if DEBUG
-                        ReadrPDFNativeStateWitness(connection: pdfViewConnection,
-                            routeGeometry: .init(size: geometry.size,
-                                safeAreaInsets: geometry.safeAreaInsets,
-                                frameInGlobal: geometry.frame(in: .global),
-                                pdfFrame: layout.pdfFrame, footerHeight: layout.footerHeight,
-                                thumbnailHeight: layout.thumbnailHeight))
-                            .frame(width: 1, height: 1).allowsHitTesting(false)
+                        // The witness is in the full-route overlay below.
                         #endif
                     }
             }
@@ -60,6 +54,31 @@ extension PDFReaderContainerView {
                     }
                     .padding(.bottom, layout.thumbnailHeight)
             }
+            #if DEBUG
+            .overlay(alignment: .topLeading) {
+                // Secondary geometry fills the full route, not the PDF rectangle.
+                // Only these undrawn probes ignore regions; product layout does not.
+                GeometryReader { unfiltered in
+                    GeometryReader { keyboardBottomIgnored in
+                        GeometryReader { allBottomIgnored in
+                            ReadrPDFNativeStateWitness(connection: pdfViewConnection,
+                                routeGeometry: .init(size: geometry.size,
+                                    safeAreaInsets: geometry.safeAreaInsets,
+                                    frameInGlobal: geometry.frame(in: .global),
+                                    pdfFrame: layout.pdfFrame, footerHeight: layout.footerHeight,
+                                    thumbnailHeight: layout.thumbnailHeight),
+                                safeAreaRegionProbe: .init(unfiltered: unfiltered,
+                                    keyboardBottomIgnored: keyboardBottomIgnored,
+                                    allBottomIgnored: allBottomIgnored))
+                                .frame(width: 1, height: 1).allowsHitTesting(false)
+                        }
+                        .ignoresSafeArea(.all, edges: .bottom)
+                    }
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+                }
+                .allowsHitTesting(false)
+            }
+            #endif
         }
     }
 

@@ -355,8 +355,14 @@ struct PDFViewBridge: UIViewRepresentable {
 
     static func dismantleUIView(_ surface: ReadrPDFNativeSurfaceView, coordinator: Coordinator) {
         // Keep the existing PDF lifecycle and stale-connection protections.
+        let shouldEndEditing = !coordinator.isDismantled
         dismantleUIView(surface.pdfView, coordinator: coordinator)
         surface.invalidate()
+        // Release only the departing PDF's editor, preserving its normal veto.
+        // A callback from this request must not start another editing request.
+        if shouldEndEditing {
+            _ = surface.pdfView.endEditing(false)
+        }
     }
 
     static func dismantleUIView(_ pdfView: PDFView, coordinator: Coordinator) {

@@ -26,6 +26,7 @@ struct ReadrPDFSelectionSnapshot {
         let lines = copy.selectionsByLine()
         let pages = copy.pages.sorted { document.index(for: $0) < document.index(for: $1) }
         var events: [ReaderSelectionEvent] = []
+        var hasUnrepresentableSelectedText = false
         for page in pages {
             let bounds = page.bounds(for: .mediaBox)
             guard bounds.width.isFinite, bounds.height.isFinite,
@@ -40,9 +41,19 @@ struct ReadrPDFSelectionSnapshot {
             // For a single page PDFKit has already supplied the exact selected
             // text. Do not reconstruct it from character ranges: complex-script
             // glyph and string indices can disagree, especially with niqqud.
-            guard let firstRect = rects.first,
-                  let pageText = pages.count == 1 ? text : Self.text(on: page, in: copy, document: document),
-                  !pageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            guard let pageText = pages.count == 1 ? text : Self.text(on: page, in: copy, document: document) else {
+                // No native ranges means this page contributes no selected text.
+                // A failed round trip for actual ranges cannot be silently omitted.
+                if copy.numberOfTextRanges(on: page) > 0 {
+                    hasUnrepresentableSelectedText = true
+                }
+                continue
+            }
+            guard !pageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            guard let firstRect = rects.first else {
+                hasUnrepresentableSelectedText = true
+                continue
+            }
             let sourceRect = view.convert(view.convert(firstRect, from: page), to: nil)
             events.append(PDFAnnotationBridge.makeSelectionEvent(
                 selectedText: pageText,
@@ -50,7 +61,10 @@ struct ReadrPDFSelectionSnapshot {
                 viewRects: rects, pageBounds: bounds, sourceRect: sourceRect
             ))
         }
-        guard !events.isEmpty else { return nil }
+        guard !events.isEmpty || hasUnrepresentableSelectedText else { return nil }
+        // Keep native text/actions available, but never offer a partial annotation
+        // packet when a selected text-bearing page cannot be represented.
+        if hasUnrepresentableSelectedText { events.removeAll() }
         return Self(nativeSelection: copy, selectedText: text, events: events, document: document)
     }
 

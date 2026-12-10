@@ -208,3 +208,85 @@ struct ReadrPDFLiveSearchTests {
     }
 }
 #endif
+
+
+#if canImport(UIKit)
+extension ReadrPDFLiveSearchTests {
+    @Test(arguments: [nil, "legacy-pdf-normalization", SearchTextNormalizer.indexVersion] as [String?])
+    func sameLivePDFRefreshesObsoleteNormalizationAndReusesCurrentIndex(storedVersion: String?) async throws {
+        let core = try SearchIndexCore()
+        let store = try SearchIndexStore(core: core)
+        let service = SearchService(store: store)
+        let warmVM = makeViewModel(service)
+        let document = try ReadrPDFSelectionFixture.document(texts: ["Prefix שָׁלוֹם suffix"])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let connection = ReadrPDFViewConnection()
+        connection.connect(view)
+        defer {
+            warmVM.cancelPendingSearch()
+            connection.disconnect(view)
+            view.document = nil
+        }
+        let nativeText = try #require(document.page(at: 0)?.string)
+        try #require(SearchTextNormalizer.normalize(nativeText).contains("שלום"),
+                     "SETUP: the real PDF must retain the Hebrew query in its text layer.")
+        await ReadrPDFSearchIndexSession().prepare(fingerprint: fingerprint, connection: connection,
+            service: service, store: store, viewModel: warmVM)
+        try #require(warmVM.sourceUnavailableReason == nil)
+        let warmPage = try await service.search(query: "שלום", bookFingerprint: fingerprint, page: 0, pageSize: 20)
+        let warmTarget = try #require(warmPage.results.first?.pdfTextTarget)
+        try #require(warmPage.results.count == 1 && warmTarget.validatedRange(in: nativeText) != nil)
+        try #require(warmTarget.expectedText.unicodeScalars.contains {
+            (0x0590...0x05FF).contains($0.value) && $0.properties.generalCategory == .nonspacingMark
+        }, "SETUP: the actual PDF match must retain Hebrew marks.")
+        let key = fingerprint.canonicalKey
+        let beforeRows = try core.query(
+            "SELECT content_hash FROM search_metadata WHERE fingerprint_key = ?",
+            params: [key]) { $0.text(0) }
+        let contentHash = try #require(beforeRows.first)
+        try #require(!contentHash.isEmpty)
+
+        // Keep the exact live PDF and content digest; only simulate legacy version metadata.
+        let stamp = "cache-reuse-control"
+        try core.withLock {
+            if let storedVersion {
+                try core.execBind(
+                    "UPDATE search_metadata SET normalization_version = ?, indexed_at = ? WHERE fingerprint_key = ?",
+                    params: [storedVersion, stamp, key])
+            } else {
+                try core.execBind(
+                    "UPDATE search_metadata SET normalization_version = NULL, indexed_at = ? WHERE fingerprint_key = ?",
+                    params: [stamp, key])
+            }
+        }
+        let shouldReuse = storedVersion == SearchTextNormalizer.indexVersion
+        try #require(store.requiresNormalizationReindex(fingerprintKey: key) == !shouldReuse)
+        try #require(store.contentHashMatches(fingerprintKey: key, contentHash: contentHash))
+
+        // A new session/service models reopening a cached index, without a readyKey shortcut.
+        let reopenedService = SearchService(store: store)
+        let vm = makeViewModel(reopenedService)
+        defer { vm.cancelPendingSearch() }
+        await ReadrPDFSearchIndexSession().prepare(fingerprint: fingerprint, connection: connection,
+            service: reopenedService, store: store, viewModel: vm)
+        #expect(vm.sourceUnavailableReason == nil)
+        #expect(!store.requiresNormalizationReindex(fingerprintKey: key))
+        #expect(store.contentHashMatches(fingerprintKey: key, contentHash: contentHash))
+        let afterRows = try core.query(
+            "SELECT indexed_at FROM search_metadata WHERE fingerprint_key = ?",
+            params: [key]) { $0.text(0) }
+        let afterStamp = try #require(afterRows.first)
+        #expect((afterStamp == stamp) == shouldReuse)
+
+        vm.query = "שלום"
+        let result = try #require(await vm.submitFirstResult())
+        let target = try #require(result.pdfTextTarget)
+        #expect(vm.results.count == 1)
+        #expect(target.validatedRange(in: nativeText) == warmTarget.validatedRange(in: nativeText))
+        #expect(target.expectedText.utf16.elementsEqual(warmTarget.expectedText.utf16))
+        #expect(result.locator.bookFingerprint == fingerprint && result.locator.page == 0)
+        #expect(view.document === document)
+        #expect(document.page(at: 0)?.string?.utf16.elementsEqual(nativeText.utf16) == true)
+    }
+}
+#endif

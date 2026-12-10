@@ -155,6 +155,7 @@ final class ReadrPDFSearchIndexSession {
                 let work = Task.detached(priority: .userInitiated) {
                     try Task.checkCancellation()
                     if store.isBookIndexed(fingerprintKey: key.fingerprint),
+                       !store.requiresNormalizationReindex(fingerprintKey: key.fingerprint),
                        store.contentHashMatches(fingerprintKey: key.fingerprint, contentHash: snapshot.digest) {
                         service.markPersistentlyIndexed(fingerprint: fingerprint)
                     } else {

@@ -167,3 +167,145 @@ struct ReadrPDFSelectionSnapshotTests {
     }
 }
 #endif
+
+#if canImport(UIKit)
+extension ReadrPDFSelectionSnapshotTests {
+    @Test func unrepresentableSelectedPageKeepsNativeTextButCannotWriteAPartialAnnotation() async throws {
+        let document = try makeZeroWidthSecondPageSelectionDocument()
+        let firstPage = try #require(document.page(at: 0))
+        let secondPage = try #require(document.page(at: 1))
+        try #require(document.pageCount == 2 && !document.isLocked && document.allowsCopying)
+        try #require(firstPage.numberOfCharacters > 0 && secondPage.numberOfCharacters > 0,
+                     "SETUP: PDFKit must expose both text objects before this fixture can exercise capture.")
+        let first = try #require(firstPage.selection(for: NSRange(location: 0, length: firstPage.numberOfCharacters)))
+        let second = try #require(secondPage.selection(for: NSRange(location: 0, length: secondPage.numberOfCharacters)))
+        let firstText = try #require(first.string)
+        let secondText = try #require(second.string)
+        try #require(!firstText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                     && !secondText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                     "SETUP: the second page must contain actual selected native text, not a blank page.")
+
+        let selection = PDFSelection(document: document)
+        selection.add(first)
+        selection.add(second)
+        let nativeText = try #require(selection.string)
+        try #require(selection.pages.count == 2
+                     && selection.pages.contains(firstPage) && selection.pages.contains(secondPage))
+        try #require(nativeText.contains(firstText) && nativeText.contains(secondText))
+        try #require(selection.numberOfTextRanges(on: firstPage) > 0
+                     && selection.numberOfTextRanges(on: secondPage) > 0)
+        let lines = selection.selectionsByLine()
+        let usableRects: (PDFPage) -> [CGRect] = { page in
+            lines.filter { $0.pages.contains(page) }.map { $0.bounds(for: page) }.filter { rect in
+                rect.origin.x.isFinite && rect.origin.y.isFinite
+                    && rect.width.isFinite && rect.height.isFinite
+                    && rect.width > 0 && rect.height > 0
+            }
+        }
+        try #require(!usableRects(firstPage).isEmpty && usableRects(secondPage).isEmpty,
+                     "SETUP: zero horizontal text scale must actually produce unusable second-page geometry in PDFKit.")
+
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        let firstOnly = try #require(ReadrPDFSelectionSnapshot.capture(selection: first, in: view))
+        try #require(firstOnly.events.count == 1,
+                     "SETUP: the first page must be independently annotatable, so partial capture is observable.")
+        let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
+        #expect(snapshot.selectedText == nativeText)
+        #expect(snapshot.nativeSelection.string == nativeText)
+        #expect(snapshot.nativeSelection.pages.count == 2)
+        #expect(snapshot.events.isEmpty)
+
+        // Use the existing writer boundary; this is not database durability evidence.
+        let fingerprint = DocumentFingerprint(
+            contentSHA256: String(repeating: "a", count: 64), fileByteCount: 100, format: .pdf)
+        var writes = 0
+        let remaining = await ReadrPDFHighlightWriter.save(
+            events: snapshot.events, fingerprint: fingerprint, totalPages: document.pageCount,
+            notePage: 0, note: "Do not save only the first page"
+        ) { _, _, _ in
+            writes += 1
+            return true
+        }
+        #expect(writes == 0)
+        #expect(remaining.isEmpty)
+    }
+
+    @Test func representableEnglishAndHebrewPagesKeepTheirPacketAcrossAnEmptyPage() async throws {
+        let document = try ReadrPDFSelectionFixture.document(texts: [
+            "English selection stays on its source page.",
+            "",
+            "שלום עולם והיוצא מן הכלל",
+            "This source page is intentionally outside the selection."
+        ])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        // Reverse insertion still uses document order for canonical page events.
+        let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [2, 0])
+        let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
+        #expect(snapshot.selectedText == selection.string)
+        #expect(snapshot.nativeSelection.string == selection.string)
+        #expect(snapshot.events.count == 2)
+        let pages = snapshot.events.compactMap { event -> Int? in
+            guard case .pdf(let page, _) = event.anchor else { return nil }
+            return page
+        }
+        #expect(pages == [0, 2])
+        for event in snapshot.events {
+            guard case .pdf(let pageIndex, let rects) = event.anchor else {
+                Issue.record("Both selected source pages must retain their PDF anchors")
+                continue
+            }
+            let expected = try ReadrPDFSelectionFixture.selection(in: document, pages: [pageIndex])
+            let expectedText = try #require(expected.string)
+            try #require(!expectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            #expect(event.selectedText == expectedText)
+            #expect(!rects.isEmpty)
+        }
+
+        let fingerprint = DocumentFingerprint(
+            contentSHA256: String(repeating: "a", count: 64), fileByteCount: 100, format: .pdf)
+        var savedPages: [Int] = []
+        let remaining = await ReadrPDFHighlightWriter.save(
+            events: snapshot.events, fingerprint: fingerprint, totalPages: document.pageCount
+        ) { locator, event, _ in
+            if let page = locator.page { savedPages.append(page) }
+            #expect(locator.textQuote == event.selectedText)
+            #expect(locator.bookFingerprint == fingerprint)
+            #expect(locator.charOffsetUTF16 == nil)
+            return true
+        }
+        #expect(savedPages == [0, 2])
+        #expect(remaining.isEmpty)
+    }
+
+    /// A valid tiny PDF with a nonempty second text object and zero horizontal
+    /// glyph scale. Every platform-dependent property is required by the test.
+    private func makeZeroWidthSecondPageSelectionDocument() throws -> PDFDocument {
+        let firstStream = "BT\n/F1 14 Tf\n1 0 0 1 40 720 Tm\n(First selected source page) Tj\nET\n"
+        let secondStream = "BT\n/F1 14 Tf\n0 Tz\n1 0 0 1 40 720 Tm\n(Second selected source page) Tj\nET\n"
+        let objects = [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 800] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 800] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Length \(firstStream.utf8.count) >>\nstream\n\(firstStream)endstream",
+            "<< /Length \(secondStream.utf8.count) >>\nstream\n\(secondStream)endstream"
+        ]
+        var data = Data("%PDF-1.4\n".utf8)
+        var offsets: [Int] = []
+        for (index, object) in objects.enumerated() {
+            offsets.append(data.count)
+            data.append(Data("\(index + 1) 0 obj\n\(object)\nendobj\n".utf8))
+        }
+        let xref = data.count
+        data.append(Data("xref\n0 \(objects.count + 1)\n0000000000 65535 f \n".utf8))
+        for offset in offsets {
+            let digits = String(offset)
+            try #require(digits.count <= 10)
+            data.append(Data((String(repeating: "0", count: 10 - digits.count) + digits + " 00000 n \n").utf8))
+        }
+        data.append(Data("trailer\n<< /Size \(objects.count + 1) /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n".utf8))
+        return try #require(PDFDocument(data: data))
+    }
+}
+#endif

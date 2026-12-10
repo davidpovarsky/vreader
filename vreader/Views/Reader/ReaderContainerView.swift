@@ -133,7 +133,8 @@ struct ReaderContainerView: View {
     /// `.readerTranslateRequested` consumer; applied (or cleared) on the AI
     /// panel open in `onChange(of: showAIPanel)` so a COLD open never inherits a
     /// stale `hasExplicitSelection` from a prior selection-translate (the
-    /// translation VM is reused across opens). nil on every non-selection open.
+    /// translation VM is reused across opens). A selection survives AI readiness
+    /// setup, but is discarded when setup is abandoned or Ask AI supersedes it.
     @State var pendingTranslateSelection: String?
     #if DEBUG
     /// Bug #256 — the AI sheet's active detent, bound to its
@@ -416,21 +417,24 @@ struct ReaderContainerView: View {
         .sheet(isPresented: $showAIReadiness, onDismiss: {
             // Sibling-sheet handoff: open the AI panel only after readiness has
             // fully dismissed (matches the #81 .sheet(onDismiss:) pattern).
-            if pendingOpenAIPanelAfterReadiness {
+            if pendingOpenAIPanelAfterReadiness,
+               readerPresentationIsMounted, resolvedAICoordinator.isAIAvailable {
                 pendingOpenAIPanelAfterReadiness = false
                 showAIPanel = true
             } else {
-                // Feature #78: readiness ABANDONED (dismissed without becoming
-                // ready). Drop any parked Ask-AI seed + restore the default tab
-                // so a stale selection / `.chat` target can't leak into a later
-                // manual AI open.
+                // Abandoned or no longer ready: neither selection may leak into
+                // a later manual AI open, another action, or a departed reader.
+                pendingOpenAIPanelAfterReadiness = false
                 pendingAskAIText = nil
+                pendingTranslateSelection = nil
                 aiInitialTab = .summarize
             }
         }) {
             ReaderAIReadinessSheet(
                 theme: settingsStore.theme,
                 onReady: {
+                    guard showAIReadiness, readerPresentationIsMounted,
+                          resolvedAICoordinator.isAIAvailable else { return }
                     pendingOpenAIPanelAfterReadiness = true
                     showAIReadiness = false
                 }
@@ -447,22 +451,32 @@ struct ReaderContainerView: View {
         .onReceive(NotificationCenter.default.publisher(for: .readerTranslateRequested)) { notification in
             guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return }
             guard let info = notification.object as? TextSelectionInfo else { return }
-            // Bug #90: even if a stale UI path or out-of-tree caller posts the
-            // notification, refuse to open the panel when AI consent isn't
-            // granted. The toolbar button + edit-menu translate action both
-            // gate on AIReaderAvailability.isAvailable already; this is the
-            // defense-in-depth layer at the sheet-presentation seam.
-            guard resolvedAICoordinator.isAIAvailable else { return }
-            ensureAIReady()
-            // Bug #314: park the selection for the apply path.
-            pendingTranslateSelection = info.selectedText
+            let text = info.selectedText
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            // Keep the native text verbatim while the existing setup flow
+            // satisfies AI/consent/provider gates. The unavailable branch
+            // neither initializes AI nor sends the selection to a provider.
+            pendingAskAIText = nil
+            pendingTranslateSelection = text
             aiInitialTab = .translate // bug #95
+            guard resolvedAICoordinator.isAIAvailable else {
+                pendingOpenAIPanelAfterReadiness = false
+                showAIPanel = false
+                showAIReadiness = true
+                return
+            }
+            ensureAIReady()
             // Bug #314 (re-fix): if the panel is ALREADY open, `onChange(of:
             // showAIPanel)` will NOT fire (no state change), so apply the selection
             // NOW — otherwise a selection-translate-while-open dropped to the cold
             // context path (front-matter). For a closed panel, opening it triggers
             // onChange, which calls the same `applyPendingTranslateSelection()`.
-            if showAIPanel {
+            if showAIReadiness || pendingOpenAIPanelAfterReadiness {
+                // A newer available selection can supersede a setup request;
+                // retain the same sibling-sheet dismissal boundary.
+                pendingOpenAIPanelAfterReadiness = true
+                showAIReadiness = false
+            } else if showAIPanel {
                 applyPendingTranslateSelection()
             } else {
                 showAIPanel = true
@@ -476,10 +490,26 @@ struct ReaderContainerView: View {
         .modifier(ReaderAskAIReadObserver(
             isAIAvailable: resolvedAICoordinator.isAIAvailable,
             readerToken: readerToken,
-            setPendingAskAIText: { pendingAskAIText = $0 },
+            setPendingAskAIText: {
+                pendingTranslateSelection = nil
+                pendingAskAIText = $0
+            },
             setInitialTab: { aiInitialTab = $0 },
-            setShowAIPanel: { showAIPanel = $0 },
-            setShowAIReadiness: { showAIReadiness = $0 },
+            setShowAIPanel: {
+                if $0 && (showAIReadiness || pendingOpenAIPanelAfterReadiness) {
+                    pendingOpenAIPanelAfterReadiness = true
+                    showAIReadiness = false
+                } else {
+                    showAIPanel = $0
+                }
+            },
+            setShowAIReadiness: {
+                if $0 {
+                    pendingOpenAIPanelAfterReadiness = false
+                    showAIPanel = false
+                }
+                showAIReadiness = $0
+            },
             speakSelection: { speakNarrationSelection($0) },
             listenFromPDFPosition: { listenFromPDFPosition($0) }
         ))
@@ -812,6 +842,10 @@ struct ReaderContainerView: View {
         .onAppear { readerPresentationIsMounted = true }
         .onDisappear {
             readerPresentationIsMounted = false
+            pendingOpenAIPanelAfterReadiness = false
+            pendingAskAIText = nil
+            pendingTranslateSelection = nil
+            aiInitialTab = .summarize
             narrationStart.cancel()
             ttsService.stop()
             cancelReadrMorePresentation()

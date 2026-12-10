@@ -145,4 +145,76 @@ final class ReadrAnnotationLifecycleInterfaceTests: XCTestCase {
         XCTAssertEqual(annBooks().count, 1)
         XCTAssertEqual(annBooks().element.identifier, bookID)
     }
+
+    /// Real native selection and the production notification consumer, with AI
+    /// deliberately unavailable. The existing readrLaunch helper forces AI on,
+    /// so this case uses its underlying ordinary launchApp entry point.
+    func testUnavailableSelectionTranslateShowsReadinessAndCancelPreservesNativeCopy() async throws {
+        app = launchApp(
+            seed: .positionTest, colorScheme: .light, enableAI: false,
+            resetPreferences: true,
+            extraLaunchArguments: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        )
+        XCTAssertFalse(app.launchArguments.contains("--enable-ai"))
+        XCTAssertFalse(app.launchArguments.contains("--mock-ai"))
+        readrShowAllBooks(in: app)
+        XCTAssertTrue(annBooks().element.waitForHittable(timeout: 15))
+        XCTAssertEqual(annBooks().count, 1)
+        let bookID = annBooks().element.identifier
+        readrOpenBook(in: app)
+        try await annChooseSinglePage()
+        let original = try await annSelectNativeText()
+
+        // Translate is the regression. Ask AI is the existing setup-route
+        // control after the first readiness presentation has been abandoned.
+        for (index, action) in ["selectionPopoverTranslate", "selectionPopoverAskAI"].enumerated() {
+            if index > 0 {
+                let selected = try await annSelectNativeText()
+                XCTAssertEqual(selected, original)
+            }
+            if action == "selectionPopoverTranslate" {
+                annButton("selectionPopoverMore").tap()
+            }
+            annButton(action).tap()
+            let readiness = annUnique("readerAIReadinessView", timeout: 10)
+            let aiToggle = annUnique("readinessAIToggle")
+            XCTAssertEqual(aiToggle.value as? String, "0",
+                           "SETUP: the real readiness surface must still report AI disabled")
+            XCTAssertFalse(app.descendants(matching: .any)
+                .matching(identifier: "readrReaderInspector").element.exists,
+                "An unavailable action must show setup, not an AI result surface")
+            readrCapture(app, "selection-readiness-unavailable-\(action)")
+
+            // Dismiss the real native sheet from its navigation bar, without
+            // assuming a visible grabber or adding a test-only close control.
+            let bars = app.navigationBars.matching(identifier: "Set up translation")
+            XCTAssertEqual(bars.count, 1)
+            let bar = bars.element
+            XCTAssertTrue(bar.waitForHittable(timeout: 5))
+            let distance = app.windows.firstMatch.frame.maxY - 24 - bar.frame.midY
+            XCTAssertGreaterThan(distance, 44)
+            let start = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
+            XCTAssertTrue(readiness.waitForDisappearance(timeout: 8),
+                          "Cancellation must dismiss the actual setup sheet")
+            XCTAssertFalse(app.descendants(matching: .any)
+                .matching(identifier: "readrReaderInspector").element.exists,
+                "Abandoned setup must not open the AI panel")
+
+            let selectedAfterCancel = try await annSelectNativeText()
+            XCTAssertEqual(selectedAfterCancel, original,
+                           "Setup must not normalize or replace the native selected passage")
+            annButton("selectionPopoverCopy").tap()
+            XCTAssertTrue(app.descendants(matching: .any)
+                .matching(identifier: "selectionPopover").element.waitForDisappearance(timeout: 8))
+            try await annAssertActualPasteEquals(original)
+        }
+
+        readrRevealChrome(in: app)
+        annButton("readerBackButton").tap()
+        readrShowAllBooks(in: app)
+        XCTAssertEqual(annBooks().count, 1)
+        XCTAssertEqual(annBooks().element.identifier, bookID)
+        readrCapture(app, "selection-readiness-cancel-kept-original-book")
+    }
 }

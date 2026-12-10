@@ -1563,3 +1563,37 @@ bf404, observer302666, witness675151, every engine and persistence/identity
 contract remain unchanged. Approved crypto removal remains intact. Historical
 1357/1360 broad results and Publishing/lifetime failures stay open. MASTER stays
 open; no build1067 or TestFlight acceptance is claimed by this source candidate.
+
+## PDF annotation packet completeness
+
+ReadrPDFSelectionSnapshot keeps the frozen native selection and verbatim text
+for Copy, Ask AI and Listen. Its annotation events form one complete capture
+packet: a selected page with native ranges that cannot be reconstructed, or
+nonempty selected text without finite positive line geometry, makes the packet
+unavailable. Pages with no selected native ranges and successfully reconstructed
+whitespace-only selections contribute no annotation event.
+
+PDFReaderContainerView rejects an unavailable packet through its existing status
+path before clearing selection handles or saving a highlight/note. Canonical
+per-page locators, the existing writer and retry suffix remain unchanged. This
+capture rule does not make later database writes atomic. The bounded real-PDFKit
+regressions and original tests still require compilation and native execution.
+
+
+### Selection Translate readiness and pending-text ownership
+
+The Readr selection menu continues to route Translate through
+`readerTranslateRequested` with the existing reader token and native
+`TextSelectionInfo`. `ReaderContainerView` rejects other reader identities and
+empty selections before changing presentation. A valid selection is retained
+verbatim while the existing AI readiness sheet supplies the AI, consent and
+provider setup controls. The unavailable branch does not call `ensureAIReady`
+or submit a translation request.
+
+Readiness completion opens the existing AI panel only after sheet dismissal
+and a fresh availability/mounted-reader check. The original Translate apply
+path then consumes the parked text; the already-open panel path remains
+supported. Ask AI and Translate supersede each other's pending text.
+Abandoning readiness or leaving the reader clears both pending values and the
+handoff flag. No selected text, consent, provider, fingerprint, locator or
+annotation data is persisted by this presentation routing.

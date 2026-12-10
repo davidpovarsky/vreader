@@ -78,10 +78,15 @@ extension PDFReaderContainerView {
             invalidatePDFSelectionMenu()
             return nil
         }
-        return selectionTokenCache.consume(
+        guard let snapshot = selectionTokenCache.consume(
             token: notification.userInfo?["selectionRequestToken"] as? UUID,
             document: pdfViewConnection.pdfView?.document
-        )
+        ) else { return nil }
+        guard !snapshot.events.isEmpty else {
+            pdfReadingSession.setStatus("This selection cannot be saved across all selected pages.")
+            return nil
+        }
+        return snapshot
     }
 }
 #endif

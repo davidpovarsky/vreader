@@ -76,6 +76,13 @@ struct BookDetailsSheet: View {
     /// `internal` so `+Actions.swift` can read `fingerprintFull`.
     var viewModel: BookDetailsViewModel { BookDetailsViewModel(book: book) }
 
+    /// Manual covers live outside the immutable book projection.
+    /// Track the same version and decodable image used by the artwork.
+    private var hasCoverForActions: Bool {
+        _ = coverPickCoordinator.coverVersion
+        return CustomCoverStore.loadCover(for: book.fingerprintKey) != nil || viewModel.hasCover
+    }
+
     // MARK: - Composed rows (testing surface)
 
     /// The Metadata card's rows, in design order. The Pages row is
@@ -113,7 +120,7 @@ struct BookDetailsSheet: View {
         }
         rows.append(.init(
             kind: .cover, systemImage: "pencil",
-            label: viewModel.hasCover ? "Replace cover\u{2026}" : "Add cover\u{2026}",
+            label: hasCoverForActions ? "Replace cover\u{2026}" : "Add cover\u{2026}",
             sublabel: nil))
         rows.append(.init(
             kind: .share, systemImage: "square.and.arrow.up",
@@ -230,7 +237,7 @@ struct BookDetailsSheet: View {
         }
         .buttonStyle(.plain)
         .padding(2)
-        .accessibilityLabel(viewModel.hasCover ? "Replace cover" : "Add cover")
+        .accessibilityLabel(hasCoverForActions ? "Replace cover" : "Add cover")
         .accessibilityIdentifier("bookDetailsCoverSwap")
     }
 

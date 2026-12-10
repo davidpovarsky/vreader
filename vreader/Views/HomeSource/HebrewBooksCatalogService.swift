@@ -72,24 +72,26 @@ actor HebrewBooksCatalogService {
 
     // MARK: - Public catalog API
 
+    /// A file counts as installed only when the browsing projection is readable.
+    /// A damaged catalog must not suppress bootstrap repair or update checks.
     func databaseExists() throws -> Bool {
-        fileManager.fileExists(atPath: try databaseURL.path)
+        Self.isUsableDatabase(at: try databaseURL)
     }
 
     func cachedReleaseTag() -> String? {
         defaults.string(forKey: Self.cachedReleaseTagKey)
     }
 
-    /// Ensures a readable local database exists. If a database already exists
+    /// Ensures a readable local database exists. If a usable database already exists
     /// this does not delay the first presentation for a network version check.
     func installCatalogIfMissing() async throws {
         guard try !databaseExists() else { return }
         _ = try await refreshCatalog(force: true)
     }
 
-    /// Checks the latest GitHub release and replaces the local DB only when the
-    /// tag changed. Pull-to-refresh passes `force: true`; normal launches are
-    /// rate-limited so the catalog screen remains instant when cached.
+    /// Checks the latest GitHub release and replaces the local DB when the tag
+    /// changed or the installed catalog is unusable. Pull-to-refresh passes
+    /// `force: true`; normal launches are rate-limited when the cached DB is usable.
     @discardableResult
     func refreshCatalog(force: Bool = false) async throws -> Bool {
         let now = Date()
@@ -104,8 +106,11 @@ actor HebrewBooksCatalogService {
         let release = try await fetchLatestRelease()
         defaults.set(now, forKey: Self.lastUpdateCheckKey)
 
-        if try databaseExists(),
-           defaults.string(forKey: Self.cachedReleaseTagKey) == release.tagName {
+        guard Self.shouldInstallCatalog(
+            at: try databaseURL,
+            cachedReleaseTag: defaults.string(forKey: Self.cachedReleaseTagKey),
+            releaseTag: release.tagName
+        ) else {
             return false
         }
 
@@ -456,7 +461,7 @@ actor HebrewBooksCatalogService {
         let temporary = directory.appendingPathComponent("otzar-HB_catalog.\(UUID().uuidString).download")
         defer { try? fileManager.removeItem(at: temporary) }
         try bytes.write(to: temporary, options: .atomic)
-        try validateDatabase(at: temporary)
+        try Self.validateDatabase(at: temporary)
 
         if fileManager.fileExists(atPath: destination.path) {
             _ = try fileManager.replaceItemAt(destination, withItemAt: temporary)
@@ -465,7 +470,26 @@ actor HebrewBooksCatalogService {
         }
     }
 
-    private func validateDatabase(at url: URL) throws {
+    /// These synchronous helpers also expose the production decision to file-based
+    /// tests without fetching a release or changing the installed database.
+    nonisolated static func isUsableDatabase(at url: URL) -> Bool {
+        do {
+            try validateDatabase(at: url)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    nonisolated static func shouldInstallCatalog(
+        at url: URL,
+        cachedReleaseTag: String?,
+        releaseTag: String
+    ) -> Bool {
+        cachedReleaseTag != releaseTag || !isUsableDatabase(at: url)
+    }
+
+    nonisolated static func validateDatabase(at url: URL) throws {
         var db: OpaquePointer?
         guard sqlite3_open_v2(
             url.path,
@@ -483,7 +507,12 @@ actor HebrewBooksCatalogService {
 
         guard sqlite3_prepare_v2(
             db,
-            "SELECT id_book, title FROM hebrew_books LIMIT 1",
+            """
+            SELECT id_book, title, author, printing_place, printing_year,
+                   pub_date, tags
+            FROM hebrew_books
+            LIMIT 1
+            """,
             -1,
             &statement,
             nil

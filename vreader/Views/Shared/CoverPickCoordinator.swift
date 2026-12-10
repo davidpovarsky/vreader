@@ -1,17 +1,10 @@
-// Purpose: Feature #61 WI-2 — extracts the library cover-replace flow
-// (PhotosPicker presentation + CustomCoverStore persist + a coverVersion
-// refresh counter) out of LibraryView / LibraryViewSheets into a reusable
-// @Observable coordinator, so the reader Book Details sheet (feature #61
-// WI-4) can drive the same flow without duplicating it.
-//
-// Behavior is preserved verbatim from the pre-extraction LibraryView
-// cover-swap: present(for:) sets the target book (the picker is shown via
-// an onChange so it waits for the triggering context menu to dismiss —
-// bug #80), the picked image is persisted through CustomCoverStore, and
-// coverVersion is bumped so card / row / rail views reload the cover.
+// Purpose: Shared library / Book Details custom-cover PhotosPicker flow.
+// VReader retains its original cover store, book identity and coverVersion
+// refresh contract. Each native presentation owns an immutable request so
+// delayed selection/dismissal callbacks cannot be rebound to another book.
 //
 // @coordinates-with: LibraryView.swift, LibraryViewSheets.swift,
-//   LibraryView+Body.swift, CustomCoverStore.swift
+//   LibraryView+Body.swift, BookDetailsSheet.swift, CustomCoverStore.swift
 
 import SwiftUI
 import PhotosUI
@@ -20,30 +13,55 @@ import OSLog
 
 private let log = Logger(subsystem: "com.vreader.app", category: "CoverPickCoordinator")
 
-/// Owns the custom-cover PhotosPicker flow: which book is being
-/// re-covered, the picker presentation state, the picked item, and a
-/// `coverVersion` counter that cover-rendering views observe so they
-/// reload the cover image after a cover change.
 @Observable
 @MainActor
 final class CoverPickCoordinator {
-    /// The book whose cover is being replaced; `nil` when idle.
-    var bookForCover: LibraryBookItem?
-    /// Whether the system PhotosPicker is presented.
-    var isPickerPresented: Bool = false
-    /// The item the user picked; transient — cleared by `reset()` once
-    /// the picked image has been persisted.
-    var pickedItem: PhotosPickerItem?
-    /// Bumped on every cover change so views observing it (BookCardView,
-    /// BookRowView, ContinueReadingRail) reload the cover image.
-    private(set) var coverVersion: Int = 0
+    /// Owned by one native presentation. A plain retarget does not invalidate
+    /// this request: a valid delayed selection can still save its original book.
+    @Observable
+    @MainActor
+    final class Request {
+        let id = UUID()
+        let book: LibraryBookItem
+        fileprivate var pickedItem: PhotosPickerItem?
+        private var acceptsDelivery = true
+        private var didClaimDelivery = false
 
-    /// Starts the cover-replace flow for `book`. The picker itself is
-    /// presented by `CoverPickerModifier`'s `onChange(of: bookForCover)`
-    /// — setting the book first lets the presentation wait for the
-    /// triggering context menu to dismiss (bug #80).
+        init(book: LibraryBookItem) {
+            self.book = book
+        }
+
+        fileprivate func claimDelivery() -> Bool {
+            guard acceptsDelivery, !didClaimDelivery else { return false }
+            didClaimDelivery = true
+            return true
+        }
+
+        fileprivate func invalidateUndeliveredSelection() {
+            acceptsDelivery = false
+        }
+    }
+
+    typealias ImageLoader = @MainActor () async -> UIImage?
+    typealias SelectionReceiver = @MainActor (ImageLoader?) -> Task<Void, Never>?
+
+    /// Current presentation mirrors, retained for the existing host contract.
+    /// Selection delivery uses its captured Request.book, never this mutable book.
+    var bookForCover: LibraryBookItem?
+    var isPickerPresented: Bool = false
+    var pickedItem: PhotosPickerItem?
+    private(set) var coverVersion: Int = 0
+    private(set) var presentationRequest: Request?
+
+    var presentationRequestID: UUID? { presentationRequest?.id }
+
+    /// Every explicit action gets a new request, including retrying the same
+    /// unchanged book after cancellation. The modifier still presents later via
+    /// onChange so the triggering context menu can dismiss first (bug #80).
     func present(for book: LibraryBookItem) {
         bookForCover = book
+        pickedItem = nil
+        presentationRequest = Request(book: book)
     }
 
     /// Bumps `coverVersion` without persisting — for callers that change
@@ -75,53 +93,123 @@ final class CoverPickCoordinator {
         coverVersion += 1
     }
 
-    /// Clears the transient pick state (picked item, target book,
-    /// presentation flag) — called once the picked image is handled.
+    /// Explicitly clears current UI state. Undelivered callbacks for this
+    /// request become ineligible; an already accepted transfer is not canceled.
+    /// Native dismissal alone never calls this method.
     func reset() {
+        presentationRequest?.invalidateUndeliveredSelection()
+        presentationRequest?.pickedItem = nil
         pickedItem = nil
         bookForCover = nil
         isPickerPresented = false
+        presentationRequest = nil
+    }
+
+    func reset(ifMatching requestID: UUID) {
+        guard presentationRequestID == requestID else { return }
+        reset()
+    }
+
+    /// This is the production selection-delivery adapter. The request is
+    /// captured when the binding is built, before a native callback can be late.
+    /// A nil callback is non-consuming. A request accepts one nonnil delivery
+    /// synchronously on MainActor, even if multiple bindings deliver it.
+    func makeSelectionReceiver(
+        for request: Request,
+        baseDirectory: URL? = nil
+    ) -> SelectionReceiver {
+        { loadImage in
+            guard let loadImage, request.claimDelivery() else { return nil }
+            return Task { @MainActor in
+                defer {
+                    request.pickedItem = nil
+                    self.reset(ifMatching: request.id)
+                }
+                if let image = await loadImage() {
+                    self.applyCover(image, for: request.book, baseDirectory: baseDirectory)
+                }
+            }
+        }
+    }
+
+    /// Dismissal from an old native presentation cannot dismiss the new one.
+    func presentationBinding(for request: Request) -> Binding<Bool> {
+        Binding(
+            get: {
+                self.presentationRequestID == request.id && self.isPickerPresented
+            },
+            set: { isPresented in
+                guard self.presentationRequestID == request.id else { return }
+                self.isPickerPresented = isPresented
+            }
+        )
+    }
+
+    /// Both getter and setter belong to this immutable request. There is no
+    /// shared pickedItem onChange that could look up a different current book.
+    func selectionBinding(for request: Request) -> Binding<PhotosPickerItem?> {
+        let receive = makeSelectionReceiver(for: request)
+        return Binding(
+            get: { request.pickedItem },
+            set: { item in
+                guard let item else {
+                    request.pickedItem = nil
+                    if self.presentationRequestID == request.id { self.pickedItem = nil }
+                    return
+                }
+                guard let _ = receive({
+                    guard let data = try? await item.loadTransferable(type: Data.self) else {
+                        return nil
+                    }
+                    return UIImage(data: data)
+                }) else { return }
+                request.pickedItem = item
+                if self.presentationRequestID == request.id { self.pickedItem = item }
+            }
+        )
     }
 }
 
-/// Attaches the system PhotosPicker for the custom-cover flow and wires
-/// it to a `CoverPickCoordinator`. Apply via `.coverPicker(_:)`.
+/// Only this lightweight presenter has per-request identity. The library or
+/// Book Details content retains its own view identity and unrelated state.
+@MainActor
+private struct CoverPickerRequestHost: View {
+    let coordinator: CoverPickCoordinator
+    let request: CoverPickCoordinator.Request
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .photosPicker(
+                isPresented: coordinator.presentationBinding(for: request),
+                selection: coordinator.selectionBinding(for: request),
+                matching: .images
+            )
+    }
+}
+
 struct CoverPickerModifier: ViewModifier {
     @Bindable var coordinator: CoverPickCoordinator
 
     func body(content: Content) -> some View {
         content
-            .photosPicker(
-                isPresented: $coordinator.isPickerPresented,
-                selection: $coordinator.pickedItem,
-                matching: .images
-            )
-            // Present the picker once a book is targeted — deferred via
-            // onChange so it waits for the triggering context menu to
-            // dismiss (bug #80).
-            .onChange(of: coordinator.bookForCover) { _, newBook in
-                if newBook != nil { coordinator.isPickerPresented = true }
-            }
-            .onChange(of: coordinator.pickedItem) { _, newItem in
-                // Snapshot the target book before the async load so a
-                // retarget mid-flight cannot redirect the save — matches
-                // the pre-extraction inline behavior.
-                guard let item = newItem,
-                      let book = coordinator.bookForCover else { return }
-                Task {
-                    if let data = try? await item.loadTransferable(type: Data.self),
-                       let image = UIImage(data: data) {
-                        coordinator.applyCover(image, for: book)
-                    }
-                    coordinator.reset()
+            .background {
+                if let request = coordinator.presentationRequest {
+                    CoverPickerRequestHost(coordinator: coordinator, request: request)
+                        .id(request.id)
                 }
             }
+            .onChange(of: coordinator.presentationRequestID) { _, requestID in
+                guard let requestID,
+                      coordinator.presentationRequestID == requestID else { return }
+                coordinator.isPickerPresented = true
+            }
+        // Do not reset on isPickerPresented=false: valid selection delivery
+        // can follow dismissal. Its captured native binding retains its request.
     }
 }
 
 extension View {
-    /// Drives the custom-cover PhotosPicker flow from a shared
-    /// `CoverPickCoordinator`.
     func coverPicker(_ coordinator: CoverPickCoordinator) -> some View {
         modifier(CoverPickerModifier(coordinator: coordinator))
     }

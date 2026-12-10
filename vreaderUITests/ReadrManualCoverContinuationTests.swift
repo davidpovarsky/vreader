@@ -510,7 +510,9 @@ final class ReadrFreshManualCoverAcceptanceTests: XCTestCase {
         let appContainerReceiptSHA256: String
         let sourceHead: String
         let productReceiptSHA256: String
-        let selectedXCTestRunSHA256: String
+        // Immutable selected/relocated plan before the two runtime-binding
+        // environment additions. The final executed-plan hash stays external.
+        let selectedXCTestRunTemplateSHA256: String
         let bookSourcePath: String
         let bookSourceSHA256: String
         let bookSourceBytes: Int
@@ -534,7 +536,7 @@ final class ReadrFreshManualCoverAcceptanceTests: XCTestCase {
         let actualSHA = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
         XCTAssertEqual(actualSHA, expectedSHA, "Bind the exact immutable runtime JSON bytes")
         let fixture = try JSONDecoder().decode(RuntimeFixture.self, from: bytes)
-        XCTAssertEqual(fixture.schema, "readr-fresh-manual-cover-runtime-v2")
+        XCTAssertEqual(fixture.schema, "readr-fresh-manual-cover-runtime-v3")
         for value in [
             fixture.runID, fixture.ownedDeviceUDID, fixture.appBundleIdentifier,
             fixture.appDataContainer, fixture.bookSourcePath, fixture.photosAssetSourcePath,
@@ -546,7 +548,7 @@ final class ReadrFreshManualCoverAcceptanceTests: XCTestCase {
         }
         for value in [
             fixture.appContainerReceiptSHA256, fixture.productReceiptSHA256,
-            fixture.selectedXCTestRunSHA256, fixture.photosAXReceiptSHA256,
+            fixture.selectedXCTestRunTemplateSHA256, fixture.photosAXReceiptSHA256,
             fixture.freshHostBeforeReceiptSHA256, expectedSHA
         ] {
             XCTAssertEqual(value.count, 64)

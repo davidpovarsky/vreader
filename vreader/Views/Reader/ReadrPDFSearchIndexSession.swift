@@ -1,6 +1,7 @@
 #if canImport(PDFKit)
 import Foundation
 import PDFKit
+import os
 
 /// Adapted from Readr (MIT), acfa21a0, PDFReaderController.search.
 /// Native PDFKit literal find has substring semantics. The normalized mode
@@ -18,28 +19,29 @@ enum ReadrPDFNativeFind {
 
     static func matches(document: PDFDocument, query: String,
                         mode: ReadrPDFSearchMode,
-                        isCurrent: @MainActor () -> Bool = { true }) async throws -> [Hit] {
+                        isCurrent: @escaping @MainActor () -> Bool = { true }) async throws -> [Hit] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return [] }
         guard !document.isLocked, document.allowsCopying else { throw CancellationError() }
         var hits: [Hit] = []
         if mode == .literal {
-            // Same literal find primitive as Readr, without its 200-hit cap.
-            // PDFKit's synchronous native call cannot be interrupted in flight;
-            // generation guards below reject stale results before publication.
-            let matches = document.findString(needle, withOptions: .caseInsensitive)
+            // The same PDFKit literal/case-insensitive engine, without a hit cap.
+            // Own one asynchronous find per exact document until its end; a
+            // cancelled or superseded request can never publish partial rows.
+            let matches = try await ReadrPDFLiteralFind.selections(document: document,
+                query: needle, isCurrent: isCurrent)
             var pageTexts: [Int: String] = [:]
             for (index, match) in matches.enumerated() {
                 try Task.checkCancellation()
                 guard isCurrent() else { throw CancellationError() }
-                guard let page = match.pages.first else { continue }
-                let pageIndex = document.index(for: page)
-                guard pageIndex >= 0, pageIndex < document.pageCount else { continue }
+                let pageIndex = match.pageIndex
+                guard pageIndex >= 0, pageIndex < document.pageCount,
+                      let page = document.page(at: pageIndex) else { continue }
                 let pageText = pageTexts[pageIndex] ?? page.string ?? ""
                 pageTexts[pageIndex] = pageText
                 let range: NSRange?
-                if match.numberOfTextRanges(on: page) == 1 {
-                    let candidate = match.range(at: 0, on: page)
+                if let location = match.rangeLocation, let length = match.rangeLength {
+                    let candidate = NSRange(location: location, length: length)
                     let source = pageText as NSString
                     range = candidate.location >= 0 && candidate.location < source.length
                         && candidate.length > 0 && candidate.length <= source.length - candidate.location
@@ -52,12 +54,7 @@ enum ReadrPDFNativeFind {
                     snippet = ReadrPDFSearchRanges.snippet(in: pageText, range: range)
                 } else {
                     // Retain Readr's native fallback when PDFKit cannot supply one source range.
-                    let extended = (match.copy() as? PDFSelection) ?? match
-                    if extended !== match {
-                        extended.extend(atStart: 24)
-                        extended.extend(atEnd: 32)
-                    }
-                    snippet = (extended.string ?? match.string ?? raw)
+                    snippet = (match.extendedString ?? match.string ?? raw)
                         .split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 }
                 hits.append(Hit(pageIndex: pageIndex, range: range, rawText: raw,
@@ -97,6 +94,391 @@ enum ReadrPDFNativeFind {
         return hits
     }
 }
+/// One PDFKit find owns a document until its end notification. Notification
+/// registrations identify only our lifetime; PDFKit supplies no query ID.
+private struct ReadrPDFLiteralSelection: Sendable {
+    let pageIndex: Int
+    let rangeLocation: Int?
+    let rangeLength: Int?
+    let string: String?
+    let extendedString: String?
+}
+
+private struct ReadrPDFLiteralSignals: Sendable {
+    var cancelled = false
+    var invalidCallback = false
+}
+
+private enum ReadrPDFLiteralEvent: Sendable {
+    case began(ObjectIdentifier)
+    case match(ObjectIdentifier, ReadrPDFLiteralSelection?)
+    case ended(ObjectIdentifier, finding: Bool)
+    case invalid(ObjectIdentifier)
+}
+
+@MainActor
+private final class ReadrPDFLiteralFind {
+    @MainActor
+    private final class Request {
+        nonisolated let id = UUID()
+        nonisolated let signals = OSAllocatedUnfairLock(initialState: ReadrPDFLiteralSignals())
+        let document: PDFDocument
+        let query: String
+        var isCurrent: (@MainActor () -> Bool)?
+        var continuation: CheckedContinuation<[ReadrPDFLiteralSelection], any Error>?
+        var selections: [ReadrPDFLiteralSelection] = []
+        var sawBegin = false
+        var sawEnd = false
+        var beginInProgress = false
+        var cancelSent = false
+        var cancellationDrainDeadline: ContinuousClock.Instant?
+
+        init(document: PDFDocument, query: String,
+             isCurrent: @escaping @MainActor () -> Bool) {
+            self.document = document
+            self.query = query
+            self.isCurrent = isCurrent
+        }
+
+        var isValid: Bool {
+            let flags = signals.withLock { $0 }
+            return !flags.cancelled && !flags.invalidCallback
+                && isCurrent?() == true
+                && !document.isLocked && document.allowsCopying
+        }
+
+        func fail() {
+            let pending = continuation
+            continuation = nil
+            isCurrent = nil
+            selections.removeAll()
+            pending?.resume(throwing: CancellationError())
+        }
+
+        func succeed() {
+            let pending = continuation
+            continuation = nil
+            isCurrent = nil
+            let result = selections
+            selections.removeAll()
+            pending?.resume(returning: result)
+        }
+    }
+
+    private static var owners: [ObjectIdentifier: ReadrPDFLiteralFind] = [:]
+    private weak var document: PDFDocument?
+    private let identity: ObjectIdentifier
+    private var queue: [Request] = []
+    private var active: Request?
+    private var observers: [any NSObjectProtocol] = []
+    private var monitor: Task<Void, Never>?
+    private var startScheduled = false
+    private var quarantined = false
+
+    private init(document: PDFDocument) {
+        self.document = document
+        identity = ObjectIdentifier(document)
+    }
+
+    static func selections(document: PDFDocument, query: String,
+                           isCurrent: @escaping @MainActor () -> Bool) async throws
+        -> [ReadrPDFLiteralSelection] {
+        try Task.checkCancellation()
+        guard isCurrent(), !document.isLocked, document.allowsCopying else {
+            throw CancellationError()
+        }
+        // An empty document has no source matches. Do not depend on PDFKit
+        // producing an asynchronous begin/end pair for this boundary. The
+        // cancellation, source and permission guards above still apply.
+        guard document.pageCount > 0 else { return [] }
+        owners = owners.filter { $0.value.document != nil }
+        let identity = ObjectIdentifier(document)
+        let owner: ReadrPDFLiteralFind
+        if let current = owners[identity], current.document === document {
+            owner = current
+        } else {
+            owner = ReadrPDFLiteralFind(document: document)
+            owners[identity] = owner
+        }
+        defer { owner.retireIfIdle() }
+        let request = Request(document: document, query: query, isCurrent: isCurrent)
+        let result = try await withTaskCancellationHandler {
+            try Task.checkCancellation()
+            return try await withCheckedThrowingContinuation {
+                (continuation: CheckedContinuation<[ReadrPDFLiteralSelection], any Error>) in
+                request.continuation = continuation
+                owner.enqueue(request)
+            }
+        } onCancel: {
+            // Record cancellation immediately, even if MainActor is currently
+            // in an inline PDFKit notification. Cleanup runs on MainActor.
+            request.signals.withLock { $0.cancelled = true }
+            Task { @MainActor in owner.cancel(request.id) }
+        }
+        try Task.checkCancellation()
+        guard isCurrent(), !document.isLocked, document.allowsCopying else {
+            throw CancellationError()
+        }
+        return result
+    }
+
+    private func enqueue(_ request: Request) {
+        guard !quarantined, request.isValid else {
+            request.fail()
+            retireIfIdle()
+            return
+        }
+        queue.append(request)
+        scheduleStart()
+    }
+
+    private func scheduleStart() {
+        guard active == nil, !queue.isEmpty, !startScheduled, !quarantined else {
+            retireIfIdle()
+            return
+        }
+        startScheduled = true
+        Task { @MainActor [weak self] in
+            // Do not start a successor inside the preceding end callback.
+            await Task.yield()
+            guard let self else { return }
+            self.startScheduled = false
+            self.startNext()
+        }
+    }
+
+    private func startNext() {
+        guard active == nil, !quarantined else { return }
+        while !queue.isEmpty {
+            let request = queue.removeFirst()
+            guard request.isValid, document === request.document else {
+                request.fail()
+                continue
+            }
+            // An already-running, unowned search is never cancelled or adopted.
+            guard !request.document.isFinding else {
+                request.fail()
+                continue
+            }
+            active = request
+            installObservers(for: request)
+            guard request.isValid else {
+                request.fail()
+                finishOwnedLifetime()
+                return
+            }
+            // All state and observers exist before begin: begin and even end
+            // notifications may be delivered before this call returns.
+            request.beginInProgress = true
+            request.document.beginFindString(request.query, withOptions: .caseInsensitive)
+            request.beginInProgress = false
+            if active === request {
+                if request.sawEnd { completeEnded(request) }
+                else { startMonitor() }
+            }
+            return
+        }
+        retireIfIdle()
+    }
+
+    private func installObservers(for request: Request) {
+        let id = request.id
+        let signals = request.signals
+        for name in [Notification.Name.PDFDocumentDidBeginFind,
+                     .PDFDocumentDidFindMatch, .PDFDocumentDidEndFind] {
+            let token = NotificationCenter.default.addObserver(
+                forName: name, object: request.document, queue: nil
+            ) { [weak self, id, signals] note in
+                guard Thread.isMainThread else {
+                    // Do not touch PDFKit or move Notification/PDFSelection
+                    // across an actor boundary. This flag prevents success
+                    // before the actor can process the fault.
+                    signals.withLock { $0.invalidCallback = true }
+                    Task { @MainActor [weak self] in self?.quarantine(id) }
+                    return
+                }
+                guard let document = note.object as? PDFDocument else { return }
+                let identity = ObjectIdentifier(document)
+                let accepted = MainActor.assumeIsolated { [weak self, id, identity] in
+                    self?.accepts(id, document: identity) == true
+                }
+                guard accepted else { return }
+                let event: ReadrPDFLiteralEvent
+                if note.name == .PDFDocumentDidBeginFind {
+                    event = .began(identity)
+                } else if note.name == .PDFDocumentDidEndFind {
+                    event = .ended(identity, finding: document.isFinding)
+                } else {
+                    var value: ReadrPDFLiteralSelection?
+                    guard let selection = note.userInfo?["PDFDocumentFoundSelection"] as? PDFSelection else {
+                        MainActor.assumeIsolated { [weak self, id, identity] in
+                            self?.receive(.invalid(identity), request: id)
+                        }
+                        return
+                    }
+                    if let page = selection.pages.first {
+                        let pageIndex = document.index(for: page)
+                        if pageIndex >= 0, pageIndex < document.pageCount {
+                            let range = selection.numberOfTextRanges(on: page) == 1
+                                ? selection.range(at: 0, on: page) : nil
+                            let extended = (selection.copy() as? PDFSelection) ?? selection
+                            if extended !== selection {
+                                extended.extend(atStart: 24)
+                                extended.extend(atEnd: 32)
+                            }
+                            value = ReadrPDFLiteralSelection(pageIndex: pageIndex,
+                                rangeLocation: range?.location, rangeLength: range?.length,
+                                string: selection.string, extendedString: extended.string)
+                        }
+                    }
+                    event = .match(identity, value)
+                }
+                // Only immutable Sendable values enter the synchronous actor
+                // journal. Native selections stay on their posting thread.
+                MainActor.assumeIsolated { [weak self, id, event] in
+                    self?.receive(event, request: id)
+                }
+            }
+            observers.append(token)
+        }
+    }
+
+    private func accepts(_ id: UUID, document: ObjectIdentifier) -> Bool {
+        !quarantined && active?.id == id && identity == document
+    }
+
+    private func receive(_ event: ReadrPDFLiteralEvent, request id: UUID) {
+        guard let request = active, request.id == id, !quarantined else { return }
+        if request.signals.withLock({ $0.invalidCallback }) {
+            quarantine(id)
+            return
+        }
+        switch event {
+        case .invalid:
+            quarantine(id)
+        case .began(let document):
+            guard document == identity, !request.sawBegin else {
+                // A second begin is an ownership conflict, not our next query.
+                // Never cancel whatever that other caller has started.
+                quarantine(id)
+                return
+            }
+            request.sawBegin = true
+        case .match(let document, let value):
+            guard document == identity, request.sawBegin, !request.sawEnd else {
+                quarantine(id)
+                return
+            }
+            guard request.isValid else {
+                request.signals.withLock { $0.cancelled = true }
+                Task { @MainActor [weak self] in self?.cancel(id) }
+                return
+            }
+            if let value { request.selections.append(value) }
+        case .ended(let document, let finding):
+            guard document == identity, request.sawBegin, !request.sawEnd, !finding else {
+                quarantine(id)
+                return
+            }
+            request.sawEnd = true
+            if !request.beginInProgress { completeEnded(request) }
+        }
+    }
+
+    private func completeEnded(_ request: Request) {
+        guard active === request, request.sawEnd else { return }
+        if request.isValid { request.succeed() } else { request.fail() }
+        finishOwnedLifetime()
+    }
+
+    private func cancel(_ id: UUID) {
+        if let index = queue.firstIndex(where: { $0.id == id }) {
+            let request = queue.remove(at: index)
+            request.signals.withLock { $0.cancelled = true }
+            request.fail()
+            retireIfIdle()
+            return
+        }
+        guard let request = active, request.id == id, !quarantined else { return }
+        if request.signals.withLock({ $0.invalidCallback }) {
+            quarantine(id)
+            return
+        }
+        request.signals.withLock { $0.cancelled = true }
+        request.fail()
+        guard !request.cancelSent else { return }
+        request.cancelSent = true
+        request.cancellationDrainDeadline = ContinuousClock.now.advanced(by: .seconds(2))
+        // The lane stays occupied until its real end notification. A cancelled
+        // caller can return without letting another query overlap this find.
+        if request.document.isFinding { request.document.cancelFindString() }
+        if active === request { startMonitor() }
+    }
+
+    private func startMonitor() {
+        guard monitor == nil else { return }
+        monitor = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(nanoseconds: 20_000_000) }
+                catch { return }
+                guard self?.checkValidity() == true else { return }
+            }
+        }
+    }
+
+    private func checkValidity() -> Bool {
+        for request in queue where !request.isValid {
+            request.fail()
+        }
+        queue.removeAll { $0.continuation == nil }
+        guard let request = active else {
+            monitor = nil
+            scheduleStart()
+            return false
+        }
+        if request.signals.withLock({ $0.invalidCallback }) {
+            quarantine(request.id)
+            return false
+        }
+        if let deadline = request.cancellationDrainDeadline,
+           ContinuousClock.now >= deadline {
+            // Absence of the required end is never a success/idle barrier.
+            // Release retained callers/observers, but refuse reuse of this
+            // exact document instead of guessing that old callbacks drained.
+            quarantine(request.id)
+            return false
+        }
+        if !request.isValid { cancel(request.id) }
+        return active != nil
+    }
+
+    private func finishOwnedLifetime() {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        observers.removeAll()
+        monitor?.cancel()
+        monitor = nil
+        active = nil
+        scheduleStart()
+        retireIfIdle()
+    }
+
+    private func quarantine(_ id: UUID) {
+        guard active?.id == id else { return }
+        quarantined = true
+        active?.fail()
+        queue.forEach { $0.fail() }
+        queue.removeAll()
+        finishOwnedLifetime()
+        // The registry holds only this lane and a weak document. A replacement
+        // PDFDocument gets a fresh lane; a foreign operation is left untouched.
+    }
+
+    private func retireIfIdle() {
+        guard active == nil, queue.isEmpty, !quarantined else { return }
+        if Self.owners[identity] === self { Self.owners.removeValue(forKey: identity) }
+    }
+}
+
 #endif
 
 #if canImport(UIKit)

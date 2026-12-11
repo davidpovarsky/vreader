@@ -50,6 +50,26 @@ struct ReadrPDFNativeViewport {
 /// view and public coordinate conversions. No position is queued for later.
 @MainActor
 final class ReadrPDFViewportView: PDFView {
+    /// The reader's SearchView/coordinator owns find operations on this live
+    /// document. Keep PDFView's separate native find interaction disabled so
+    /// its keyboard/responder UI cannot cancel or replace an owned query.
+    /// Command-F remains ReaderTopChrome.onSearch; selection/navigation and
+    /// every other PDFView interaction keep their existing implementation.
+    override var isFindInteractionEnabled: Bool {
+        get { super.isFindInteractionEnabled }
+        set { super.isFindInteractionEnabled = false }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        super.isFindInteractionEnabled = false
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        super.isFindInteractionEnabled = false
+    }
+
     /// Values only: this short-lived snapshot retains no PDFKit/UIKit object.
     private struct ManualViewport {
         let documentIdentity: UUID

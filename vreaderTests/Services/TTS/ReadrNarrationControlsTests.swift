@@ -65,5 +65,157 @@ struct ReadrNarrationControlsTests {
         service.selectVoice(identifier: "invalid.uninstalled.voice")
         #expect(service.selectedVoiceIdentifier == initial)
     }
+
+    @Test func timedSleepArmedWhilePausedWaitsForPlayback() {
+        var now = Date(timeIntervalSince1970: 100)
+        let mock = MockSpeechSynthesizer()
+        let service = TTSService(synthesizerFactory: { mock }, now: { now },
+                                 audioSession: .immediateForTesting())
+        defer { service.stop() }
+        service.startSpeaking(text: "First. Second.")
+        service.simulateWillSpeakRange(location: 0, length: 5, fromOffset: 0)
+        service.pause()
+        service.setSleepMode(.after(minutes: 1))
+
+        now.addTimeInterval(120)
+        service.refreshSleepTimer()
+        #expect(service.state == .paused)
+        #expect(service.sleepMode == .after(minutes: 1))
+        #expect(service.sleepRemaining == 60)
+
+        service.resume()
+        now.addTimeInterval(59)
+        service.refreshSleepTimer()
+        #expect(service.state == .speaking)
+        #expect(service.sleepRemaining == 1)
+        now.addTimeInterval(1)
+        service.refreshSleepTimer()
+        #expect(service.state == .paused)
+        #expect(service.sleepMode == .off)
+    }
+
+    @Test func timedSleepPreservesRemainderAcrossPauseWithoutATimerTick() {
+        var now = Date(timeIntervalSince1970: 100)
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() },
+                                 now: { now }, audioSession: .immediateForTesting())
+        defer { service.stop() }
+        service.startSpeaking(text: "First. Second.")
+        service.simulateWillSpeakRange(location: 7, length: 6, fromOffset: 0)
+        service.setSleepMode(.after(minutes: 1))
+
+        // No explicit timer refresh before pause: the real playback transition
+        // must capture the elapsed twenty seconds itself.
+        now.addTimeInterval(20)
+        service.pause()
+        #expect(service.sleepRemaining == 40)
+        now.addTimeInterval(600)
+        service.refreshSleepTimer()
+        #expect(service.state == .paused)
+        #expect(service.sleepMode == .after(minutes: 1))
+        #expect(service.sleepRemaining == 40)
+
+        service.resume()
+        now.addTimeInterval(39)
+        service.refreshSleepTimer()
+        #expect(service.state == .speaking)
+        #expect(service.sleepRemaining == 1)
+        now.addTimeInterval(1)
+        service.refreshSleepTimer()
+        #expect(service.state == .paused)
+        #expect(service.currentOffsetUTF16 == 7)
+        #expect(service.sleepMode == .off)
+    }
+
+    @Test func timedSleepWaitsForInitialSpeechProgress() {
+        var now = Date(timeIntervalSince1970: 100)
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() },
+                                 now: { now }, audioSession: .immediateForTesting())
+        defer { service.stop() }
+        service.startSpeaking(text: "First. Second.")
+        #expect(service.isPreparingSpeech)
+        service.setSleepMode(.after(minutes: 1))
+
+        now.addTimeInterval(120)
+        service.refreshSleepTimer()
+        #expect(service.state == .speaking)
+        #expect(service.isPreparingSpeech)
+        #expect(service.sleepMode == .after(minutes: 1))
+        #expect(service.sleepRemaining == 60)
+
+        service.simulateWillSpeakRange(location: 0, length: 5, fromOffset: 0)
+        #expect(!service.isPreparingSpeech)
+        now.addTimeInterval(59)
+        service.refreshSleepTimer()
+        #expect(service.state == .speaking)
+        #expect(service.sleepRemaining == 1)
+        now.addTimeInterval(1)
+        service.refreshSleepTimer()
+        #expect(service.state == .paused)
+        #expect(service.sleepMode == .off)
+    }
+
+    @Test func timedSleepRetainsRemainderDuringRateRestartWithoutExtendingDeadline() {
+        var now = Date(timeIntervalSince1970: 100)
+        let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() },
+                                 now: { now }, audioSession: .immediateForTesting())
+        defer { service.stop() }
+        service.startSpeaking(text: "First. Second.")
+        service.simulateWillSpeakRange(location: 7, length: 6, fromOffset: 0)
+        service.setSleepMode(.after(minutes: 1))
+
+        now.addTimeInterval(10)
+        service.rate = 0.6
+        #expect(service.isPreparingSpeech)
+        #expect(service.currentOffsetUTF16 == 7)
+        #expect(service.sleepRemaining == 50)
+        now.addTimeInterval(120)
+        service.refreshSleepTimer()
+        #expect(service.state == .speaking)
+        #expect(service.sleepRemaining == 50)
+
+        service.simulateWillSpeakRange(location: 0, length: 1, fromOffset: 7)
+        now.addTimeInterval(10)
+        service.simulateWillSpeakRange(location: 1, length: 1, fromOffset: 7)
+        #expect(service.sleepRemaining == 40)
+        now.addTimeInterval(10)
+        service.simulateWillSpeakRange(location: 2, length: 1, fromOffset: 7)
+        #expect(service.sleepRemaining == 30)
+        now.addTimeInterval(30)
+        service.refreshSleepTimer()
+        #expect(service.state == .paused)
+        #expect(service.currentOffsetUTF16 == 9)
+        #expect(service.sleepMode == .off)
+    }
+
+
+    @Test func expiredSleepDuringRateRestartWaitsForExplicitExpiryRefresh() {
+        var now = Date(timeIntervalSince1970: 100)
+        let mock = MockSpeechSynthesizer()
+        let service = TTSService(synthesizerFactory: { mock }, now: { now },
+                                 audioSession: .immediateForTesting())
+        defer { service.stop() }
+        service.startSpeaking(text: "First. Second.")
+        service.simulateWillSpeakRange(location: 7, length: 6, fromOffset: 0)
+        service.setSleepMode(.after(minutes: 1))
+
+        // Expiry is not evaluated before restarting. Synchronizing the clock
+        // inside enqueue must remain passive until audio activation returns.
+        now.addTimeInterval(60)
+        service.rate = 0.6
+        #expect(service.state == .speaking)
+        #expect(service.isPreparingSpeech)
+        #expect(service.sleepRemaining == 0)
+        #expect(service.sleepMode == .after(minutes: 1))
+        #expect(!mock.pauseCalled)
+        #expect(mock.lastUtteranceRate == 0.6)
+
+        service.refreshSleepTimer()
+        #expect(service.state == .paused)
+        #expect(service.sleepMode == .off)
+        #expect(service.sleepRemaining == nil)
+        #expect(service.currentOffsetUTF16 == 7)
+        #expect(mock.pauseCalled)
+    }
+
 }
 #endif

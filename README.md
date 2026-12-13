@@ -240,3 +240,6 @@ Active development. See [features](docs/features.md) (52 done) and [bugs](docs/b
 ## License
 
 MIT
+
+
+[מפת הקוד · Project code atlas](CODE_ATLAS.md)

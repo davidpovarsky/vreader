@@ -69,7 +69,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/davidpovarsky/NumKong",
       "state" : {
-        "revision" : "cb62f80c80e1a9357eda94e98c03db91a3e5e037"
+        "revision" : "ac602b416c0bea8b3795e64f433e7a1bf5f044c3"
       }
     },
     {

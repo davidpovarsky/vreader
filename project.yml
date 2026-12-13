@@ -38,11 +38,11 @@ packages:
     exactVersion: "2.26.2"
   # USearch resolves upstream NumKong 7.8.2, whose header-only CNumKong
   # target fails transitive Xcode links (swift-package-manager#5706). This
-  # immutable fork commit is exactly v7.8.2 plus one substantive C marker
+  # fork integrates stable v7.8.7 and retains the substantive C marker
   # source. Remove the override when upstream NumKong#353 is resolved.
   NumKong:
     url: https://github.com/davidpovarsky/NumKong
-    revision: "cb62f80c80e1a9357eda94e98c03db91a3e5e037"
+    revision: "ac602b416c0bea8b3795e64f433e7a1bf5f044c3"
   # HomeSource/HebrewBooks: Otzaria publishes the shared HebrewBooks catalog
   # as a Zstandard-compressed SQLite database. Keep the decompressor as an SPM
   # dependency rather than vendoring C into the upstream application tree.

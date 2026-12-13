@@ -9341,7 +9341,7 @@
 			repositoryURL = "https://github.com/davidpovarsky/NumKong";
 			requirement = {
 				kind = revision;
-				revision = cb62f80c80e1a9357eda94e98c03db91a3e5e037;
+				revision = ac602b416c0bea8b3795e64f433e7a1bf5f044c3;
 			};
 		};
 		6F64EF21A809942AE323950A /* XCRemoteSwiftPackageReference "mlx-swift-lm" */ = {

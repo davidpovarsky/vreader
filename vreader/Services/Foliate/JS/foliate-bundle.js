@@ -6294,6 +6294,7 @@ ${doc.querySelector("parsererror").innerText}`);
   };
   var View2 = class extends HTMLElement {
     #root = this.attachShadow({ mode: "closed" });
+    #openToken = null;
     #sectionProgress;
     #tocProgress;
     #pageProgress;
@@ -6310,7 +6311,10 @@ ${doc.querySelector("parsererror").innerText}`);
       });
     }
     async open(book) {
+      const openToken = {};
+      this.#openToken = openToken;
       if (typeof book === "string" || typeof book.arrayBuffer === "function" || book.isDirectory) book = await makeBook(book);
+      if (this.#openToken !== openToken) return;
       this.book = book;
       this.language = languageInfo(book.metadata?.language);
       if (book.splitTOCHref && book.getTOCFragment) {
@@ -6325,6 +6329,7 @@ ${doc.querySelector("parsererror").innerText}`);
           splitHref,
           getFragment
         });
+        if (this.#openToken !== openToken) return;
         this.#pageProgress = new TOCProgress();
         await this.#pageProgress.init({
           toc: book.pageList ?? [],
@@ -6332,13 +6337,16 @@ ${doc.querySelector("parsererror").innerText}`);
           splitHref,
           getFragment
         });
+        if (this.#openToken !== openToken) return;
       }
       this.isFixedLayout = this.book.rendition?.layout === "pre-paginated";
       if (this.isFixedLayout) {
         await Promise.resolve().then(() => (init_fixed_layout(), fixed_layout_exports));
+        if (this.#openToken !== openToken) return;
         this.renderer = document.createElement("foliate-fxl");
       } else {
         await Promise.resolve().then(() => (init_paginator(), paginator_exports));
+        if (this.#openToken !== openToken) return;
         this.renderer = document.createElement("foliate-paginator");
       }
       this.renderer.setAttribute("exportparts", "head,foot,filter");
@@ -6372,6 +6380,7 @@ ${doc.querySelector("parsererror").innerText}`);
       }
     }
     close() {
+      this.#openToken = null;
       this.renderer?.destroy();
       this.renderer?.remove();
       this.#sectionProgress = null;

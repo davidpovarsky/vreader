@@ -212,6 +212,7 @@ const languageInfo = lang => {
 
 export class View extends HTMLElement {
     #root = this.attachShadow({ mode: 'closed' })
+    #openToken = null
     #sectionProgress
     #tocProgress
     #pageProgress
@@ -229,9 +230,12 @@ export class View extends HTMLElement {
         })
     }
     async open(book) {
+        const openToken = {}
+        this.#openToken = openToken
         if (typeof book === 'string'
         || typeof book.arrayBuffer === 'function'
         || book.isDirectory) book = await makeBook(book)
+        if (this.#openToken !== openToken) return
         this.book = book
         this.language = languageInfo(book.metadata?.language)
 
@@ -243,17 +247,21 @@ export class View extends HTMLElement {
             this.#tocProgress = new TOCProgress()
             await this.#tocProgress.init({
                 toc: book.toc ?? [], ids, splitHref, getFragment })
+            if (this.#openToken !== openToken) return
             this.#pageProgress = new TOCProgress()
             await this.#pageProgress.init({
                 toc: book.pageList ?? [], ids, splitHref, getFragment })
+            if (this.#openToken !== openToken) return
         }
 
         this.isFixedLayout = this.book.rendition?.layout === 'pre-paginated'
         if (this.isFixedLayout) {
             await import('./fixed-layout.js')
+            if (this.#openToken !== openToken) return
             this.renderer = document.createElement('foliate-fxl')
         } else {
             await import('./paginator.js')
+            if (this.#openToken !== openToken) return
             this.renderer = document.createElement('foliate-paginator')
         }
         this.renderer.setAttribute('exportparts', 'head,foot,filter')
@@ -293,6 +301,7 @@ export class View extends HTMLElement {
         }
     }
     close() {
+        this.#openToken = null
         this.renderer?.destroy()
         this.renderer?.remove()
         this.#sectionProgress = null

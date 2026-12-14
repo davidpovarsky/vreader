@@ -1,0 +1,16 @@
+[run-tests] project=VReaderTTSSleep.xcodeproj scheme=TTSSleep targets=-only-testing:vreaderTests configuration=Debug testability=YES conditions=default only_active_arch=YES diagnostics=on-failure udid=6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6 timeout=150s log=/Users/m1/builds/vreader-omer-v5-tts-7f1757a3/evidence/tts-red-native01.log
+----- last log lines -----
+	ReadrNarrationControlsTests.timedSleepWaitsForInitialSpeechProgress()
+	ReadrNarrationControlsTests.timedSleepWaitsForInitialSpeechProgress()
+	ReadrNarrationControlsTests.timedSleepRetainsRemainderDuringRateRestartWithoutExtendingDeadline()
+	ReadrNarrationControlsTests.timedSleepRetainsRemainderDuringRateRestartWithoutExtendingDeadline()
+	ReadrNarrationControlsTests.timedSleepRetainsRemainderDuringRateRestartWithoutExtendingDeadline()
+	ReadrNarrationControlsTests.timedSleepRetainsRemainderDuringRateRestartWithoutExtendingDeadline()
+	ReadrNarrationControlsTests.timedSleepRetainsRemainderDuringRateRestartWithoutExtendingDeadline()
+	ReadrNarrationControlsTests.expiredSleepDuringRateRestartWaitsForExplicitExpiryRefresh()
+
+** TEST EXECUTE FAILED **
+
+Testing started
+--------------------------
+RUN-TESTS RESULT: FAILED (exit 65)

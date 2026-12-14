@@ -1,0 +1,49 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun /Users/m1/caches/managed/derived/6c5077c4672d8bdf465f8664/Build/Products/PDFDebugOwnership_iphonesimulator27.0-arm64.xctestrun -configuration Debug -destination "platform=iOS Simulator,id=6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6" -parallel-testing-enabled NO -collect-test-diagnostics on-failure -resultBundlePath /Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/evidence/pdf-debug-native01.xcresult ONLY_ACTIVE_ARCH=YES ENABLE_TESTABILITY=YES "-only-testing:vreaderTests"
+
+Build settings from command line:
+    ENABLE_TESTABILITY = YES
+    ONLY_ACTIVE_ARCH = YES
+
+Writing result bundle at path:
+	/Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/evidence/pdf-debug-native01.xcresult
+
+2026-12-14 19:14:48.913939+0100 vreader[86353:609708] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-14 19:14:48.961719+0100 vreader[86353:609708] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+Test Suite 'All tests' started at 2026-12-14 19:14:49.890.
+Test Suite 'All tests' passed at 2026-12-14 19:14:49.891.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Readr PDF ownership diagnostic controls" started.
+◇ Test unconnectedLoadedViewReleasesAfterDeferredWork() started.
+READR_PDF_OWNERSHIP bare_immediate_alive=true
+2026-12-14 19:14:49.930214+0100 vreader[86353:608930] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+2026-12-14 19:14:49.933202+0100 vreader[86353:609715] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-14 19:14:50.214252+0100 vreader[86353:609715] fopen failed for data file: errno = 2 (No such file or directory)
+✔ Test unconnectedLoadedViewReleasesAfterDeferredWork() passed after 0.607 seconds.
+◇ Test observeMatchedBareAndConnectedViewsAcrossMainRunLoop() started.
+READR_PDF_OWNERSHIP elapsed_ms=0 bare_alive=true connected_alive=true handle_alive=true
+READR_PDF_OWNERSHIP elapsed_ms=50 bare_alive=true connected_alive=true handle_alive=true
+READR_PDF_OWNERSHIP elapsed_ms=250 bare_alive=true connected_alive=true handle_alive=true
+READR_PDF_OWNERSHIP elapsed_ms=500 bare_alive=true connected_alive=false handle_alive=false
+READR_PDF_OWNERSHIP elapsed_ms=1000 bare_alive=false connected_alive=false handle_alive=false
+READR_PDF_OWNERSHIP elapsed_ms=2000 bare_alive=false connected_alive=false handle_alive=false
+✔ Test observeMatchedBareAndConnectedViewsAcrossMainRunLoop() passed after 2.033 seconds.
+✔ Suite "Readr PDF ownership diagnostic controls" passed after 2.641 seconds.
+◇ Suite "Readr PDF thumbnails — live document ownership" started.
+◇ Test connectionDoesNotRetainTheReader() started.
+✔ Test connectionDoesNotRetainTheReader() passed after 0.377 seconds.
+✔ Suite "Readr PDF thumbnails — live document ownership" passed after 0.377 seconds.
+✔ Test run with 3 tests in 2 suites passed after 3.019 seconds.
+2026-12-14 19:14:53.473 xcodebuild[86298:608218] [MT] IDETestOperationsObserverDebug: 18.349 elapsed -- Testing started completed.
+2026-12-14 19:14:53.473 xcodebuild[86298:608218] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-14 19:14:53.473 xcodebuild[86298:608218] [MT] IDETestOperationsObserverDebug: 18.349 sec, +18.349 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/evidence/pdf-debug-native01.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

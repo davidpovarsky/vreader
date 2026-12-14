@@ -5322,7 +5322,7 @@ ${doc.querySelector("parsererror").innerText}`);
           this.#scrolledViews = [];
           this.#mountingIndices.clear();
           this.#windowGeneration++;
-          this.#view.destroy();
+          this.#view?.destroy();
           this.#view = null;
           this.sections[this.#index]?.unload?.();
           this.#mediaQuery.removeEventListener("change", this.#mediaQueryListener);
@@ -6690,6 +6690,11 @@ ${doc.querySelector("parsererror").innerText}`);
     }
     return out;
   }
+  function bilingualDocumentText(doc) {
+    const texts = bilingualLeafBlockElements(doc).map(bilingualNormalizeBlockText).filter(Boolean);
+    if (texts.length > 0) return texts.join("\n\n");
+    return (doc?.body?.textContent ?? "").trim();
+  }
   view.addEventListener("relocate", (e2) => {
     const d2 = e2.detail;
     post("relocate", {
@@ -6813,11 +6818,15 @@ ${doc.querySelector("parsererror").innerText}`);
   }
   var bookReady = false;
   var currentBook = null;
+  var checkedSectionSource = null;
   window.readerAPI = {
     // Open a book from URL (fetched by Foliate-js)
     async open(url) {
+      const checkedSource = { book: null, ready: false };
+      checkedSectionSource = checkedSource;
       try {
         await view.open(url);
+        if (checkedSectionSource !== checkedSource) return;
         bookReady = true;
         currentBook = view.book;
         const meta = currentBook.metadata ?? {};
@@ -6830,7 +6839,10 @@ ${doc.querySelector("parsererror").innerText}`);
           sections: currentBook.sections?.length ?? 0,
           layout: currentBook.rendition?.layout ?? "reflowable"
         });
+        checkedSource.book = currentBook;
+        checkedSource.ready = true;
       } catch (e2) {
+        if (checkedSectionSource !== checkedSource) return;
         post("error", {
           message: e2.message ?? String(e2),
           type: e2.constructor?.name ?? "Error"
@@ -7004,12 +7016,43 @@ ${doc.querySelector("parsererror").innerText}`);
       if (typeof s2?.createDocument !== "function") return "";
       try {
         const doc = await s2.createDocument();
-        const texts = bilingualLeafBlockElements(doc).map(bilingualNormalizeBlockText).filter(Boolean);
-        if (texts.length > 0) return texts.join("\n\n");
-        return (doc?.body?.textContent ?? "").trim();
+        const root = doc?.body || doc;
+        if (!doc || doc.nodeType !== 9 || typeof root?.getElementsByTagName !== "function" || doc.querySelector?.("parsererror")) return "";
+        return bilingualDocumentText(doc);
       } catch (e2) {
         console.warn("[foliate-host] bilingualSectionText section failed:", e2);
         return "";
+      }
+    },
+    // Checked opt-in: success includes a genuinely empty/image-only section.
+    // Keep the existing String facade and its degraded translation behavior.
+    async bilingualSectionTextResult(unitID) {
+      const source = checkedSectionSource;
+      const book = currentBook;
+      if (!source?.ready || source.book !== book || !bookReady || !book?.sections) {
+        return { status: "failure", reason: "notReady" };
+      }
+      const idx = parseInt(unitID, 10);
+      if (isNaN(idx) || idx < 0 || idx >= book.sections.length) {
+        return { status: "failure", reason: "unknownSection" };
+      }
+      const section = book.sections[idx];
+      if (typeof section?.createDocument !== "function") {
+        return { status: "failure", reason: "unknownSection" };
+      }
+      try {
+        const doc = await section.createDocument();
+        if (checkedSectionSource !== source || !bookReady || currentBook !== book || book.sections[idx] !== section) {
+          return { status: "failure", reason: "sourceChanged" };
+        }
+        const root = doc?.body || doc;
+        if (!doc || doc.nodeType !== 9 || typeof root?.getElementsByTagName !== "function" || doc.querySelector?.("parsererror")) {
+          return { status: "failure", reason: "invalidDocument" };
+        }
+        return { status: "success", text: bilingualDocumentText(doc) };
+      } catch (e2) {
+        console.warn("[foliate-host] bilingualSectionTextResult section failed:", e2);
+        return { status: "failure", reason: "extractionFailed" };
       }
     },
     // Feature #56 WI-11: walk a specific section's rendered DOM,
@@ -7303,6 +7346,7 @@ ${doc.querySelector("parsererror").innerText}`);
     },
     // Cleanup
     close() {
+      checkedSectionSource = null;
       view.close();
       bookReady = false;
       currentBook = null;

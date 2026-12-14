@@ -1789,7 +1789,7 @@ export class Paginator extends HTMLElement {
         this.#scrolledViews = []
         this.#mountingIndices.clear()
         this.#windowGeneration++ // Gate-4 H1: invalidate any in-flight neighbour mounts
-        this.#view.destroy()
+        this.#view?.destroy()
         this.#view = null
         this.sections[this.#index]?.unload?.()
         this.#mediaQuery.removeEventListener('change', this.#mediaQueryListener)

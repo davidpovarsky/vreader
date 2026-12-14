@@ -61,6 +61,26 @@ function bilingualLeafBlockElements(doc) {
     return out
 }
 
+// Shared exact text calculation for legacy and checked extraction.
+function bilingualDocumentText(doc) {
+    // Bug #334: extract ONE paragraph per leaf block, joined by a blank
+    // line, instead of the whole-body `textContent` (which mushes every
+    // paragraph into a single string with no boundaries). Swift's
+    // `ChapterSegmenter.paragraphs` splits on blank lines, so this makes
+    // the translate's segment count EQUAL the `bilingualEnumerate` block
+    // count — without that equality the 1:1 inject pairing returns an
+    // empty map and the loading shimmer never gets replaced. Uses the
+    // SAME shared selector as the enumerate so the two can't drift.
+    const texts = bilingualLeafBlockElements(doc)
+        .map(bilingualNormalizeBlockText)
+        .filter(Boolean)
+    if (texts.length > 0) return texts.join('\n\n')
+    // Fallback: a section with no recognized leaf blocks (rare — e.g. a
+    // cover page that's pure text) keeps the legacy whole-body behavior
+    // so it still translates as a single segment.
+    return (doc?.body?.textContent ?? '').trim()
+}
+
 // --- Event Forwarding ---
 
 view.addEventListener('relocate', e => {
@@ -274,12 +294,18 @@ import { Overlayer } from './overlayer.js'
 
 let bookReady = false
 let currentBook = null
+// Private readiness token for checked extraction; legacy state stays intact.
+let checkedSectionSource = null
 
 window.readerAPI = {
     // Open a book from URL (fetched by Foliate-js)
     async open(url) {
+        const checkedSource = { book: null, ready: false }
+        checkedSectionSource = checkedSource
         try {
             await view.open(url)
+            // A closed or replaced open must not publish into the current host.
+            if (checkedSectionSource !== checkedSource) return
             bookReady = true
             currentBook = view.book
 
@@ -296,7 +322,10 @@ window.readerAPI = {
                 sections: currentBook.sections?.length ?? 0,
                 layout: currentBook.rendition?.layout ?? 'reflowable',
             })
+            checkedSource.book = currentBook
+            checkedSource.ready = true
         } catch (e) {
+            if (checkedSectionSource !== checkedSource) return
             post('error', {
                 message: e.message ?? String(e),
                 type: e.constructor?.name ?? 'Error',
@@ -456,25 +485,54 @@ window.readerAPI = {
         if (typeof s?.createDocument !== 'function') return ''
         try {
             const doc = await s.createDocument()
-            // Bug #334: extract ONE paragraph per leaf block, joined by a blank
-            // line, instead of the whole-body `textContent` (which mushes every
-            // paragraph into a single string with no boundaries). Swift's
-            // `ChapterSegmenter.paragraphs` splits on blank lines, so this makes
-            // the translate's segment count EQUAL the `bilingualEnumerate` block
-            // count — without that equality the 1:1 inject pairing returns an
-            // empty map and the loading shimmer never gets replaced. Uses the
-            // SAME shared selector as the enumerate so the two can't drift.
-            const texts = bilingualLeafBlockElements(doc)
-                .map(bilingualNormalizeBlockText)
-                .filter(Boolean)
-            if (texts.length > 0) return texts.join('\n\n')
-            // Fallback: a section with no recognized leaf blocks (rare — e.g. a
-            // cover page that's pure text) keeps the legacy whole-body behavior
-            // so it still translates as a single segment.
-            return (doc?.body?.textContent ?? '').trim()
+            // DOMParser parse failures are Documents, not thrown exceptions.
+            // Keep browser error text out of the legacy String facade.
+            const root = doc?.body || doc
+            if (!doc || doc.nodeType !== 9 ||
+                typeof root?.getElementsByTagName !== 'function' ||
+                doc.querySelector?.('parsererror')) return ''
+            return bilingualDocumentText(doc)
         } catch (e) {
             console.warn('[foliate-host] bilingualSectionText section failed:', e)
             return ''
+        }
+    },
+
+
+    // Checked opt-in: success includes a genuinely empty/image-only section.
+    // Keep the existing String facade and its degraded translation behavior.
+    async bilingualSectionTextResult(unitID) {
+        const source = checkedSectionSource
+        const book = currentBook
+        if (!source?.ready || source.book !== book || !bookReady || !book?.sections) {
+            return { status: 'failure', reason: 'notReady' }
+        }
+        const idx = parseInt(unitID, 10)
+        if (isNaN(idx) || idx < 0 || idx >= book.sections.length) {
+            return { status: 'failure', reason: 'unknownSection' }
+        }
+        const section = book.sections[idx]
+        if (typeof section?.createDocument !== 'function') {
+            return { status: 'failure', reason: 'unknownSection' }
+        }
+        try {
+            const doc = await section.createDocument()
+            if (checkedSectionSource !== source || !bookReady ||
+                currentBook !== book || book.sections[idx] !== section) {
+                return { status: 'failure', reason: 'sourceChanged' }
+            }
+            // A bodyless XML/SVG Document is valid. A missing/non-document
+            // extraction result is not evidence that the section is empty.
+            const root = doc?.body || doc
+            if (!doc || doc.nodeType !== 9 ||
+                typeof root?.getElementsByTagName !== 'function' ||
+                doc.querySelector?.('parsererror')) {
+                return { status: 'failure', reason: 'invalidDocument' }
+            }
+            return { status: 'success', text: bilingualDocumentText(doc) }
+        } catch (e) {
+            console.warn('[foliate-host] bilingualSectionTextResult section failed:', e)
+            return { status: 'failure', reason: 'extractionFailed' }
         }
     },
 
@@ -831,6 +889,7 @@ window.readerAPI = {
 
     // Cleanup
     close() {
+        checkedSectionSource = null
         view.close()
         bookReady = false
         currentBook = null

@@ -18,6 +18,8 @@ settings:
 # ReadiumStreamer (parsing/opening) + ReadiumNavigator (rendering) are linked;
 # ReadiumLCP and the GCDWebServer adapter are intentionally NOT linked.
 packages:
+  NookKit:
+    path: Vendor/NookKit
   Readium:
     path: Vendor/Readium
   MCP:
@@ -121,6 +123,10 @@ targets:
           - randombytes.c
           - sha1.c
     dependencies:
+      - package: NookKit
+        product: NookKit
+      - package: NookKit
+        product: NookReaderUI
       # Feature #42 Phase 1: Readium Swift Toolkit products. ReadiumShared
       # supplies the Locator/Publication model; ReadiumStreamer supplies
       # AssetRetriever / PublicationOpener / DefaultPublicationParser (opening);
@@ -409,6 +415,8 @@ targets:
           - "ViewModels/LibraryViewModelPersistenceTests.swift"
     dependencies:
       - target: vreader
+      - package: NookKit
+        product: NookKit
       # Feature #42 WI-1: the Readium open-smoke test imports ReadiumShared +
       # ReadiumStreamer directly, so the test target must link them explicitly
       # (relying on host-app transitive exposure is fragile — Gate-4 audit).

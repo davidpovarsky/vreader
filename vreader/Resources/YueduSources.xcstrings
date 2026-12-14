@@ -1,0 +1,426 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "All Books": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל הספרים"
+          }
+        }
+      }
+    },
+    "Sources": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקורות"
+          }
+        }
+      }
+    },
+    "Manage Catalogs": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניהול קטלוגים"
+          }
+        }
+      }
+    },
+    "Source layout and settings": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פריסת מקורות והגדרות"
+          }
+        }
+      }
+    },
+    "Grid": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשת"
+          }
+        }
+      }
+    },
+    "%d columns": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d עמודות"
+          }
+        }
+      }
+    },
+    "Columns": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עמודות"
+          }
+        }
+      }
+    },
+    "Large reading cards": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרטיסי קריאה גדולים"
+          }
+        }
+      }
+    },
+    "Compact reading cards": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרטיסי קריאה קומפקטיים"
+          }
+        }
+      }
+    },
+    "Horizontal shelf": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מדף אופקי"
+          }
+        }
+      }
+    },
+    "Multi-row shelf": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מדף רב־שורות"
+          }
+        }
+      }
+    },
+    "Cover grid": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשת כריכות"
+          }
+        }
+      }
+    },
+    "Detailed list": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשימה מפורטת"
+          }
+        }
+      }
+    },
+    "Featured": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מומלצים"
+          }
+        }
+      }
+    },
+    "Large covers": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כריכות גדולות"
+          }
+        }
+      }
+    },
+    "Color band": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מדף צבעוני"
+          }
+        }
+      }
+    },
+    "One large, four small": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחד גדול וארבעה קטנים"
+          }
+        }
+      }
+    },
+    "Hero cards": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרטיסים ראשיים"
+          }
+        }
+      }
+    },
+    "Collections": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אוספים"
+          }
+        }
+      }
+    },
+    "Category cards": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרטיסי קטגוריות"
+          }
+        }
+      }
+    },
+    "Collage cards": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרטיסי קולאז׳"
+          }
+        }
+      }
+    },
+    "Banner cards": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרטיסי תמונה גדולים"
+          }
+        }
+      }
+    },
+    "Charts": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דירוגים"
+          }
+        }
+      }
+    },
+    "Grouped shelves": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מדפים מקובצים"
+          }
+        }
+      }
+    },
+    "Genres": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשימת סוגים"
+          }
+        }
+      }
+    },
+    "Visible": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוצג"
+          }
+        }
+      }
+    },
+    "Hidden": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוסתר"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות"
+          }
+        }
+      }
+    },
+    "Move up": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העבר למעלה"
+          }
+        }
+      }
+    },
+    "Move down": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העבר למטה"
+          }
+        }
+      }
+    },
+    "Delete “%@”?": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את ״%@״?"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקה"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול"
+          }
+        }
+      }
+    },
+    "Open book": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת ספר"
+          }
+        }
+      }
+    },
+    "Remove from Continue Reading": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסר מהמשך קריאה"
+          }
+        }
+      }
+    },
+    "Mark as finished": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סמן כנקרא"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד"
+          }
+        }
+      }
+    },
+    "Add list": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסף רשימה"
+          }
+        }
+      }
+    },
+    "See all": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצג הכול"
+          }
+        }
+      }
+    },
+    "%d books": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d ספרים"
+          }
+        }
+      }
+    },
+    "Unread": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נקרא"
+          }
+        }
+      }
+    },
+    "Layout": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פריסה"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

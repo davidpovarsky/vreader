@@ -14,6 +14,10 @@ extension LibraryView {
                     ScrollView {
                         VStack(spacing: 0) {
                             emptyState.fixedSize(horizontal: false, vertical: true)
+                            YueduHostHomeSections(books: viewModel.books, continueBooks: homeContinueBooks,
+                                                  recentBooks: recentBooks, collections: collectionRecords,
+                                                  openCollection: { sidebarSelection = .filter(.collection($0)) }, openArticles: { sidebarSelection = .articles }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) })
+                            yueduConnectedSources
                             if activeProvider == nil {
                                 providerSetupCard
                                     .padding(.horizontal, 32)
@@ -27,46 +31,12 @@ extension LibraryView {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
-                        if !homeContinueBooks.isEmpty {
-                            ReadrLibraryShelf(title: "Continue Reading", count: homeContinueBooks.count,
-                                              inset: homeContentInset, identifier: "continueReadingRail") {
-                                ForEach(homeContinueBooks) { book in
-                                    LibraryContinueCard(
-                                        book: book, coverVersion: coverPickCoordinator.coverVersion,
-                                        onOpen: openBook
-                                    )
-                                    .contextMenu { bookContextMenu(for: book) }
-                                }
-                            }
-                        }
+                        YueduHostHomeSections(books: viewModel.books, continueBooks: homeContinueBooks,
+                                              recentBooks: recentBooks, collections: collectionRecords,
+                                                  openCollection: { sidebarSelection = .filter(.collection($0)) }, openArticles: { sidebarSelection = .articles }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) })
+                        yueduConnectedSources
                         if activeProvider == nil {
                             providerSetupCard.padding(.horizontal, homeContentInset).padding(.vertical, 12)
-                        }
-                        ReadrLibraryShelf(title: "Recently Added", count: viewModel.books.count,
-                                          inset: homeContentInset, identifier: "recentlyAddedRail") {
-                            ForEach(recentBooks) { book in
-                                Button { openBook(book) } label: {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        BookCoverArtView(
-                                            image: CustomCoverStore.loadCover(for: book.fingerprintKey),
-                                            fingerprintKey: book.fingerprintKey,
-                                            title: book.title, author: book.author,
-                                            previewSource: book.isReadable ? .local(format: book.format) : nil
-                                        )
-                                        ReadrBookCaption(title: book.title, author: book.author, spacing: 8)
-                                    }
-                                    .frame(width: 150)
-                                }
-                                .buttonStyle(.plain)
-                                .contextMenu { bookContextMenu(for: book) }
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(AccessibilityFormatters.accessibleBookDescription(
-                                    title: book.title, author: book.author, format: book.format,
-                                    readingTimeSeconds: book.totalReadingSeconds
-                                ))
-                                .accessibilityHint("Double tap to open")
-                                .accessibilityIdentifier("recentCard_\(book.fingerprintKey)")
-                            }
                         }
                     }
                     .padding(.vertical, 12)

@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-14T18:20:17.763886+00:00",
+  "exact_pid_absence_via_kill_zero": {
+    "88131": true,
+    "88350": true
+  },
+  "owned_pgid_absent": 88350,
+  "remaining_phase_ram_bytes": 0,
+  "remaining_phase_new_bytes": 0,
+  "simulator_shutdown": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "source_and_cache_retained": true
+}

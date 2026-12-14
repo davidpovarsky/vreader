@@ -1,0 +1,427 @@
+import SwiftUI
+
+#if os(macOS)
+import AppKit
+#endif
+
+/// Coalescing state shared by the macOS bridge and its regression tests. The
+/// first sample belongs to the row's initial layout and needs no cache
+/// invalidation; only a later reveal frame or surrounding-content revision does.
+struct ListRowHeightInvalidationTracker {
+    private var lastSample: (progress: CGFloat, layoutRevision: Int)?
+
+    mutating func consume(progress: CGFloat, layoutRevision: Int) -> Bool {
+        defer { lastSample = (progress, layoutRevision) }
+        guard let lastSample else { return false }
+        return abs(progress - lastSample.progress) > 0.000_1
+            || layoutRevision != lastSample.layoutRevision
+    }
+}
+
+/// Carries the animated reveal sample from a translated child to the outer
+/// macOS list row, where the native container can remeasure the actual row.
+public enum NativeListRowRevealProgressKey: PreferenceKey {
+    public static let defaultValue: CGFloat = 0
+
+    public static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// Lays out a single subview at its natural height scaled by `progress` (0…1),
+/// computed synchronously in the same layout pass. Because the height is known
+/// the moment the row is laid out — not measured asynchronously and fed back
+/// through `@State` — a `List` row never lays out short and then grows a pass
+/// later, which is what made macOS `NSTableView` re-anchor and judder while
+/// scrolling up. `progress` is animatable, so a live reveal can still grow.
+private struct IntrinsicRevealLayout: Layout {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        let clamped = min(max(progress, 0), 1)
+        // Collapsed (the common case for every non-translating row while scrolling):
+        // height is zero regardless of content, so skip the expensive text
+        // measurement entirely. This is what stops a streamed update from making
+        // every visible row re-measure.
+        guard clamped > 0 else { return CGSize(width: proposal.width ?? 0, height: 0) }
+        let natural = subview.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? natural.width, height: natural.height * clamped)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let subview = subviews.first else { return }
+        // Place at full natural height, top-anchored; the (shorter) bounds clip it,
+        // so the content is revealed from the top as `progress` grows.
+        subview.place(
+            at: CGPoint(x: bounds.minX, y: bounds.minY),
+            anchor: .topLeading,
+            proposal: ProposedViewSize(width: bounds.width, height: nil)
+        )
+    }
+}
+
+#if os(macOS)
+/// A zero-size probe embedded in one SwiftUI `List` row. SwiftUI correctly
+/// recomputes the hosting view's fitting size while `IntrinsicRevealLayout`
+/// animates, but its AppKit-backed list can retain the row height that was cached
+/// when a newly inserted row was first measured. Explicitly invalidating only
+/// this row keeps the public `NSTableView` cache in lockstep with the SwiftUI
+/// animation without reloading the list or disturbing selection/scroll position.
+private struct MacListRowHeightInvalidator: NSViewRepresentable {
+    let progress: CGFloat
+    let layoutRevision: Int
+
+    func makeNSView(context: Context) -> ProbeView {
+        ProbeView()
+    }
+
+    func updateNSView(_ nsView: ProbeView, context: Context) {
+        nsView.receive(progress: progress, layoutRevision: layoutRevision)
+    }
+
+    @MainActor
+    final class ProbeView: NSView {
+        private var tracker = ListRowHeightInvalidationTracker()
+        fileprivate var needsAttachmentRetry = false
+
+        override var isFlipped: Bool { true }
+
+        func receive(progress: CGFloat, layoutRevision: Int) {
+            guard tracker.consume(
+                progress: progress,
+                layoutRevision: layoutRevision
+            ) else { return }
+            MacListRowHeightCoalescer.shared.enqueue(self)
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if window != nil, needsAttachmentRetry {
+                MacListRowHeightCoalescer.shared.enqueue(self)
+            }
+        }
+
+        /// The native container this probe's row lives in, resolved now: growth
+        /// and replacement shift row indexes, so an index is never cached.
+        fileprivate func resolveTarget() -> MacListRowHeightCoalescer.Target {
+            #if DEBUG
+            // `noteHeightOfRows` makes AppKit re-query a row's height, and re-querying
+            // one row of a table this long is not free. Counted because the field log
+            // attributed 720 of 1,167 stalled seconds to nothing this file knew about,
+            // all of it beginning while an input event was being handled — which is
+            // what scrolling is.
+            MainThreadLog.add("list.row.height", ms: 0)
+            #endif
+            invalidateHostingHierarchy()
+
+            if let tableView = enclosingView(of: NSTableView.self) {
+                let rowView = enclosingView(of: NSTableRowView.self)
+                let row = rowView.map { tableView.row(for: $0) }
+                    ?? rowAtProbe(in: tableView)
+                guard row >= 0 else {
+                    needsAttachmentRetry = true
+                    return .none
+                }
+                needsAttachmentRetry = false
+                return .table(tableView, row)
+            }
+
+            // Newer SwiftUI List implementations can be collection-backed.
+            // Invalidating the layout does not reload items or replace SwiftUI
+            // identity, so selection, scrolling, and the reveal animation remain
+            // intact.
+            if let collectionView = enclosingView(of: NSCollectionView.self) {
+                needsAttachmentRetry = false
+                return .collection(collectionView)
+            }
+
+            needsAttachmentRetry = true
+            return .none
+        }
+
+        private func invalidateHostingHierarchy() {
+            var candidate: NSView? = self
+            while let current = candidate {
+                current.invalidateIntrinsicContentSize()
+                current.needsUpdateConstraints = true
+                current.needsLayout = true
+                if current is NSTableView || current is NSCollectionView { break }
+                candidate = current.superview
+            }
+        }
+
+        private func rowAtProbe(in tableView: NSTableView) -> Int {
+            let point = convert(
+                CGPoint(x: bounds.midX, y: bounds.midY),
+                to: tableView
+            )
+            return tableView.row(at: point)
+        }
+
+        private func enclosingView<ViewType: NSView>(
+            of type: ViewType.Type
+        ) -> ViewType? {
+            var candidate: NSView? = self
+            while let current = candidate {
+                if let match = current as? ViewType { return match }
+                candidate = current.superview
+            }
+            return nil
+        }
+    }
+}
+
+/// Collects every row-height invalidation requested in one run-loop turn and
+/// applies it as one `noteHeightOfRows` per table (and one layout pass per
+/// container) after `Task.yield()`.
+///
+/// Each probe used to schedule its own task, so two rows streaming translations
+/// and every frame of a reveal each paid a synchronous layout of the whole table.
+/// The yield is kept so SwiftUI commits the sample's fitting size before AppKit
+/// queries it; the latest sample of a probe in a turn wins, as before. Row indexes
+/// are resolved when the batch runs, not when it is requested.
+@MainActor
+private final class MacListRowHeightCoalescer {
+    static let shared = MacListRowHeightCoalescer()
+
+    enum Target {
+        case table(NSTableView, Int)
+        case collection(NSCollectionView)
+        case none
+    }
+
+    private let pending = NSHashTable<MacListRowHeightInvalidator.ProbeView>.weakObjects()
+    private var flushTask: Task<Void, Never>?
+
+    func enqueue(_ probe: MacListRowHeightInvalidator.ProbeView) {
+        pending.add(probe)
+        guard flushTask == nil else { return }
+        flushTask = Task { @MainActor [weak self] in
+            await Task.yield()
+            self?.flush()
+        }
+    }
+
+    private func flush() {
+        flushTask = nil
+        let probes = pending.allObjects
+        pending.removeAllObjects()
+        guard !probes.isEmpty else { return }
+        #if DEBUG
+        // Run-loop turns that invalidated any row height: one per turn is the
+        // coalescing target, so flush < rowHeight is the healthy shape.
+        MainThreadLog.addOncePerTurn("list.row.height.flush")
+        #endif
+        var tables: [ObjectIdentifier: (view: NSTableView, rows: IndexSet)] = [:]
+        var collections: [ObjectIdentifier: NSCollectionView] = [:]
+        for probe in probes {
+            switch probe.resolveTarget() {
+            case .table(let tableView, let row):
+                tables[ObjectIdentifier(tableView), default: (tableView, IndexSet())].rows.insert(row)
+            case .collection(let collectionView):
+                collections[ObjectIdentifier(collectionView)] = collectionView
+            case .none:
+                break
+            }
+        }
+        for (tableView, rows) in tables.values {
+            let valid = rows.filteredIndexSet { $0 < tableView.numberOfRows }
+            guard !valid.isEmpty else { continue }
+            tableView.noteHeightOfRows(withIndexesChanged: valid)
+            tableView.needsLayout = true
+            // Kept, once per table per turn: dropping it would leave the new
+            // height to the next display cycle, and nothing here can show that
+            // the first layout of a cached translated row stays correct without
+            // it (see docs/perf/phase-4-implementation.md).
+            tableView.layoutSubtreeIfNeeded()
+        }
+        for collectionView in collections.values {
+            collectionView.collectionViewLayout?.invalidateLayout()
+            collectionView.needsLayout = true
+            collectionView.layoutSubtreeIfNeeded()
+        }
+    }
+}
+#endif
+
+/// Couples the animatable reveal progress to the platform list container.
+/// `AnimatableModifier` exposes every interpolated progress sample to the macOS
+/// probe; iOS keeps its native collection-view self-sizing path, which already
+/// invalidates dynamic row heights correctly.
+private struct ListRowSynchronizedReveal: @preconcurrency AnimatableModifier {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        IntrinsicRevealLayout(progress: progress) {
+            content
+        }
+        .preference(
+            key: NativeListRowRevealProgressKey.self,
+            value: progress
+        )
+    }
+}
+
+/// Reveals/hides a view without ever popping the layout: it grows from zero to
+/// its natural height, then the content fades in — reverse on hide.
+///
+/// The revealed height is intrinsic and synchronous (see ``IntrinsicRevealLayout``)
+/// so a `List` row is correct on its very first layout; `@State` is seeded from
+/// `isVisible` so an already-translated (cached) row that scrolls into view is
+/// full height immediately instead of growing in again.
+///
+/// A live reveal animates one deliberate row-height change on both platforms.
+/// Streaming text itself never owns a height animation, so macOS avoids the old
+/// `NSTableView` failure mode where every generated token remeasured the list.
+private struct ExpandRevealModifier: ViewModifier {
+    let isVisible: Bool
+    /// Whether an appearance should animate. False for a cache hit scrolling in.
+    let animateAppearance: Bool
+    let animation: Animation
+    /// Height phase: is the row grown to make room?
+    @State private var expanded: Bool
+    /// Content phase: is the content faded in?
+    @State private var revealed: Bool
+    /// Guards against a stale phase completion (e.g. a give-up collapse finishing
+    /// after the row was re-shown) acting on an out-of-date transition.
+    @State private var transitionID = 0
+
+    private let contentReveal = Animation.easeOut(duration: 0.22)
+    private let contentHide = Animation.easeIn(duration: 0.16)
+
+    /// Inserted already visible and animating: open the height at once and fade
+    /// the content in on appear (see `expandReveal(opensInsertedHeight:)`).
+    private let fadesInOnInsert: Bool
+
+    init(
+        isVisible: Bool,
+        animateAppearance: Bool,
+        animation: Animation,
+        opensInsertedHeight: Bool = false
+    ) {
+        self.isVisible = isVisible
+        self.animateAppearance = animateAppearance
+        self.animation = animation
+        fadesInOnInsert = opensInsertedHeight && isVisible && animateAppearance
+        // Seed from the prop so a cached row is correct from its first layout.
+        _expanded = State(initialValue: isVisible)
+        _revealed = State(initialValue: isVisible && !fadesInOnInsert)
+    }
+
+    func body(content: Content) -> some View {
+        content
+        .modifier(
+            ListRowSynchronizedReveal(
+                progress: expanded ? 1 : 0
+            )
+        )
+        .opacity(revealed ? 1 : 0)
+        .clipped()
+        .onAppear {
+            guard fadesInOnInsert, isVisible, !revealed else { return }
+            withAnimation(contentReveal) { revealed = true }
+        }
+        .onChange(of: isVisible) { _, nowVisible in
+            transitionID &+= 1
+            let id = transitionID
+            if nowVisible {
+                show(transitionID: id)
+            } else {
+                hide(transitionID: id)
+            }
+        }
+    }
+
+    private func show(transitionID id: Int) {
+        guard animateAppearance else {
+            setInstantly(expanded: true, revealed: true)
+            return
+        }
+        // Phase 1: grow the empty row. Phase 2: fade the content in.
+        withAnimation(animation) {
+            expanded = true
+        } completion: {
+            guard id == transitionID else { return }
+            withAnimation(contentReveal) { revealed = true }
+        }
+    }
+
+    private func hide(transitionID id: Int) {
+        // Fade the content out, then collapse the row.
+        withAnimation(contentHide) {
+            revealed = false
+        } completion: {
+            guard id == transitionID else { return }
+            withAnimation(animation) { expanded = false }
+        }
+    }
+
+    private func setInstantly(expanded expandedValue: Bool, revealed revealedValue: Bool) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            expanded = expandedValue
+            revealed = revealedValue
+        }
+    }
+}
+
+public extension View {
+    /// Connects a SwiftUI row-level layout revision to its native macOS list
+    /// container. Place this on the outer row, not only on a changing descendant,
+    /// so newly inserted rows cannot retain their initial AppKit height.
+    @ViewBuilder
+    func synchronizeNativeListRowHeight(
+        progress: CGFloat,
+        layoutRevision: Int
+    ) -> some View {
+        #if os(macOS)
+        background(
+            MacListRowHeightInvalidator(
+                progress: progress,
+                layoutRevision: layoutRevision
+            )
+        )
+        #else
+        self
+        #endif
+    }
+
+    /// Grows this view from zero to its natural height then fades its content in
+    /// (reverse on hide), without popping the layout — safe inside a `List` on both
+    /// platforms. Pass `animateAppearance: false` when the content is already known
+    /// (a cache hit) so scrolling it into view shows it instantly. See
+    /// ``ExpandRevealModifier`` for the macOS/iOS difference.
+    ///
+    /// `opensInsertedHeight`: for a view inserted already visible (it was absent
+    /// until now rather than collapsed), take the full height in the insertion's
+    /// own layout and only fade the content in. The macOS list row then changes
+    /// height once instead of once per frame of a 0.32 s grow.
+    func expandReveal(
+        isVisible: Bool,
+        animateAppearance: Bool = true,
+        animation: Animation = .smooth(duration: 0.32),
+        opensInsertedHeight: Bool = false
+    ) -> some View {
+        modifier(
+            ExpandRevealModifier(
+                isVisible: isVisible,
+                animateAppearance: animateAppearance,
+                animation: animation,
+                opensInsertedHeight: opensInsertedHeight
+            )
+        )
+    }
+}

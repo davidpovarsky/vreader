@@ -68,6 +68,7 @@ struct BookCoverArtView: View {
                 }
             }
             .accessibilityHidden(true)
+            .reportsCoverImage(artwork)
             .task(id: request) {
                 let current = request
                 previewImage = nil

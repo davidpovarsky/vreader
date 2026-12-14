@@ -1,0 +1,758 @@
+{
+  "scope": "Entire original NookKit and NookReaderUI module compile plus36 exact ReaderPresentationSession tests; no full VReader or native UI lifecycle acceptance. No original package files or licenses altered.",
+  "candidate_tree": "55b95eba7a1026ec0ab5f02ae791f476780ca90d",
+  "nook_source_commit": "3950fc33fe1468036ba6aab36bcee84a7333a97b",
+  "source_inputs": [
+    {
+      "destination": "Vendor/NookKit/LICENSE",
+      "sha256": "52df4b8d5c42ad6264cad1d0af1ad9ec28bbf370818451f554818eb5d141ee15"
+    },
+    {
+      "destination": "Vendor/NookKit/Package.resolved",
+      "sha256": "6161de171a5e2df6967b30404d44c19538e6b4aba3b51c467825cc49672f0b87"
+    },
+    {
+      "destination": "Vendor/NookKit/Package.swift",
+      "sha256": "a171c26c9f61872ef01fc541c33614d6ae23e3de3f2b14ce77acf17f845a93c5"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/AppLanguage.swift",
+      "sha256": "a989932bff7921d00428fd239872aba3883cd1001d72b6aa477246dec2c499f2"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleDateResolver.swift",
+      "sha256": "294edcc93f1b22ca47cffff4af9a4545655ce84927f01df5a7fac3a4f0daf908"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleEmptyState.swift",
+      "sha256": "bf45284d0d1ebd047f25f8b9258dac599b3229bf768b3809d8c124e99f6cf269"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleListWindow.swift",
+      "sha256": "4f82a5ebab4cfab1cba4bf80b7da41f5234d68c1c91b7e4868f19b3379ff62d5"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleMarkdown.swift",
+      "sha256": "b96b9e4a512202ee216cdb0fdfeba5b2c59db397b8c4cec3742eb5ca5b2b045f"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleMarkdownTranslation.swift",
+      "sha256": "4821363fa364d6ec2787c565ad29dbdefec022854922e6940d0c5d7b0110384c"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticlePreviewCache.swift",
+      "sha256": "3c8c6ff66e99c23985b636b6598189ff334509365e6b6e05492e69c304c677ea"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticlePreviewHTML.swift",
+      "sha256": "8c65fdc72bda1ca020c1dbcbf2c4735959fdffcd831cf39a0dd1d65ebf147b8f"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticlePreviewPolicy.swift",
+      "sha256": "cfd7e741880b4568c2fe8d6b9cd963af9c096945e272c2e3c5438fe53e8bca50"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleReadingTime.swift",
+      "sha256": "50e5ab1e2c3482e4eb3b790e836ed4fe6405eb333cbc389a0386fdb87e3a78ce"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleRulesSettingsContent.swift",
+      "sha256": "cb8c5ed6c1470b1de4acc58ed0794f96730ff44b0fd6599706321b7c184278a2"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleSearch.swift",
+      "sha256": "c0d257416a0cdddb78c4b4c474c6207bdf6fc35963cbe2826f75e44e2c44cce3"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleSearchField.swift",
+      "sha256": "e0e91a760c8b8b99c8545b22a6e0d3551c66dd6e779c827076dd5217c026dbf2"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleSummary.swift",
+      "sha256": "cbdd1440113385d0e324958545c43b06591bb11bde867263bb8b44b1fd49e4fa"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleSummaryViews.swift",
+      "sha256": "c57b24be1f1f7e16d5e8742be157023cf00cd1a24a3a9b44ca67ec0b24609b2d"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleTableLiveScroll.swift",
+      "sha256": "6f04032e2b0e4ee3dae5ee2e90b96ba44d6b5d40484661d82193556280fc0496"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleTableModel.swift",
+      "sha256": "76481f02f454dda834943358867817f3b5ab55a2bd88028ba90df5026fd818f5"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleTranslationCache.swift",
+      "sha256": "97fc2c90590140b251c1f55ba9c50d1ce17f336d4fd0955386a66249a9681d70"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ArticleWebView.swift",
+      "sha256": "57fc756b069942219fcb37166518b524d1c4c4b1a67552736772fb0745f1cb7e"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/BottomPullAffordance.swift",
+      "sha256": "f9c7b0c7063178728aada5791a86040c9a351c27cb5f5f7eead6dd40f1392897"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/Calibration/CalibrationCorpus.swift",
+      "sha256": "995f4bb72d6fb621f839ee1eafc16a7af377b6eb336ede497f36636375bea08e"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/Calibration/CalibrationEngine.swift",
+      "sha256": "017490582ccc069ed6be28bf502de1dfed6295dc1dabd1918bd2f2f2dde15c88"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/Calibration/CalibrationModels.swift",
+      "sha256": "a86bddb1881efbce40ee26049344e0b96a43ffe17d9e755ab23dccba1fd55887"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ContentShardDocument.swift",
+      "sha256": "b8b28c37b8fcfcac67e81484ef87b81de10a270ceeda4ea35854eec7b321d97e"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/DeferredHTMLContentView.swift",
+      "sha256": "1a307c31e94db080d54553db70a0613743cb0a53ec65b664afef99bcbda9e3eb"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/DeviceIdentity.swift",
+      "sha256": "59cd623916305765cc0d382aacada087958fca321782b7714311a34c5f717ef7"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/DeviceStateDocument.swift",
+      "sha256": "1cd1f57c483501635af304b45932bfc77689cbd3d450ad165c750388df5fb0ab"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ExpandReveal.swift",
+      "sha256": "ebc681c0babed0b8c3007dbdbb8f6713241a9151425051c66c712ccbd85eae99"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/FaviconService.swift",
+      "sha256": "1a14aa89cbc8a7563b69fc8b70aa2b265b4ee873bed84a6c17b3c800a2f7b1f4"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/FeedActivityFlash.swift",
+      "sha256": "31ccc621f99044f886dd0c94068ab1194723b504f7fb1dd785b173444af2624c"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/FilterGuideView.swift",
+      "sha256": "e70062167edb0d02a6989400f8c1eb43ee9f58b646ffc73ba18a07546d17d0ad"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/FilterSettingsContent.swift",
+      "sha256": "73bc0f11a49fcdbf90e7ae98f7b3f3a879e4d873e5ca8e3348e885931d516a4b"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ForegroundEngagementPolicy.swift",
+      "sha256": "caec35eb3f481a0a50e645e89d9bf83e084cb4b115b0a3bd4b8acff8608e54f6"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/GeminiMarkdownArticleTranslator.swift",
+      "sha256": "003e31b74640a0e40211be2ca15d01565d63affd2c8c1a54a095947f3b06a397"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/GeminiTranslator.swift",
+      "sha256": "3996e92d6aca37201e8cf1840bdee6eae28e6117a5cc2bc0a85b86539270a25d"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/HTMLContentText.swift",
+      "sha256": "f6aaed2c9f12433a915e70f31cc0296f42ef95769c96432e5069e841ff061863"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/HybridLogicalClock.swift",
+      "sha256": "b3ea5f13dcadd12603317255291529dbdd37fa638dbc81e375a7246526c556ee"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/LWWRegister.swift",
+      "sha256": "d97c3867ecfbabf48d82a601341bf0f4c368557376ee528a1026a568b08ebdc2"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/Legibility.html",
+      "sha256": "56c86ade4e703d7c3e572e24a894dc219519f92d618c352e64164a162887219f"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/LegibilityEngine.swift",
+      "sha256": "ff452dcc9404a1c3492d7e71d0f3d4e59a23a6c726000f45efc0ee66dbf81d18"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/LibraryFileObserver.swift",
+      "sha256": "c4251fa0254cc853515c74521bb48f00e0572821f9b94c25cfb59c7e4ccc5a23"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ListTitleTranslationBlock.swift",
+      "sha256": "9088c4873ba96b880e814c3795dd0096680aca9df72ae387351ef134d209325a"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ListTitleTranslationWorker.swift",
+      "sha256": "3157d52bd40ee224bee5f0a3ebaaceafab08a0ed89a464272ed5b14a12b71437"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ListTitleTranslator.swift",
+      "sha256": "4fcd82703392123c68ed0735123fd85ed6b9d2ebb4579a89f93911842b373fb5"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/Localizable.xcstrings",
+      "sha256": "76881cdce6e2719a3de7a508887fc869107e2043d647ac0c506744ae4b5f9535"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MacAppearancePreference.swift",
+      "sha256": "169007679416524ea63e8467a248f3f42158f1450732ecf34e9bd1f3da93140b"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MacAppearanceTour.swift",
+      "sha256": "216fe20e3d0bade732d7d4e600d9df927ffa7643b01c128d0873179f94666c73"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MacListTitleTranslationText.swift",
+      "sha256": "987646b3e472f21a24732f0db5ce1b0a1e4f02d33a28c1f793e05e665e3ecb61"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineArticleThumbnail.swift",
+      "sha256": "0744869e68b0a565682fdf5c36225d0892a91c6d59a6dd8b7d0886b00c02ac23"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineAuthorLine.swift",
+      "sha256": "06cae31f345d04dadf1b69adf48bdb660905965dec71347b8187abd6edf826f9"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineChrome.swift",
+      "sha256": "09dca13c503b257ea945a2f4af09bd0eafdc89c1e9a4f950d8668176bd186c68"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineGestureState.swift",
+      "sha256": "c3247b5e857e6ff62d8bd0177158960a93db41bbccdfd3174da39f2c30f754bd"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineHeadlineTransition.swift",
+      "sha256": "b86bd5d7c9c7686a52e541440bae4fa32eeb6db7a97e1b16210569241c2f2f71"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineInteraction.swift",
+      "sha256": "3aafbd18bfa937d5dbf609a0ee2b75d58ba8e5f0c7d805786cd2ec1630358cc9"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineMorphingMenu.swift",
+      "sha256": "78a42df0ffbb5826dd9579b420d7ef7b2fb9b5ceb558fab06e2c08a5fca88dce"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazinePreviewSettings.swift",
+      "sha256": "c5fc6f7b145caeb35318fd3dd17db0394f58627939d123edea8554ef395ac2d8"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineReaderGestures.swift",
+      "sha256": "8d4571c5cbb02c9eb61d034602796f23277062ea4e58f1ad335e5e6178614eea"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineReaderMenus.swift",
+      "sha256": "332c4aaf9081ad9f4b82612fc3ffeddf5668c819e293cdbf1b990d14c19ebe26"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineRecommendations.swift",
+      "sha256": "54e412b337444935a713e1d8f2bdc2795a6d82fcfcdae7b10b4a279d3e7a384d"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineReveal.swift",
+      "sha256": "90697f92a5cc859c93edca33e5003ccd853824a22ac2467bdca1cbc0b98a86bb"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineTranslatedHeadline.swift",
+      "sha256": "69d8f14af763a216adcef176c8be15f2cd8360d5dd42cda46dc2965bb70827e7"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineTranslatedSummary.swift",
+      "sha256": "8646d9874e028592449652c237393ae8c1e529dbbf70b4e2fc5964f2e58326d5"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MagazineTrends.swift",
+      "sha256": "d2fc20f82da4c830839e2048068bbdb7201e4e0e6adde7afe8b592a0ad7ab497"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MainThreadLog.swift",
+      "sha256": "7e496df51426085ba446d2b1411011664cb5cfa8cf6c01b11564a3224fd2c304"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/MarkdownTranslationPlayback.swift",
+      "sha256": "f9f4f65c190c5fadfc95fd790cc8b0872bdfafdc1a573ee092b2de99427300bb"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/NativeArticleTranslation.swift",
+      "sha256": "0c07225b3a3a7890bd37df01ee76e9c33506dd37315e8e81ac5eda2813208fc2"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/NativeInlineHTMLRenderer.swift",
+      "sha256": "31161c1482f4e4856b9293be6889cd08b96ba7dcfdaaabf86680195611237edc"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/NaturalTranslator.swift",
+      "sha256": "bc6d7eb9f1f8647b90cfe55df5d6e7a76e12a52d55f801ca896bffe18b982b6c"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/NewArticleNotifier.swift",
+      "sha256": "a25307e9c531534fb00a190de4df501af4958b7067ce0f82e7818ab9c7bf7400"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/NewArticleSummarizer.swift",
+      "sha256": "57983ea37d7ec66094988b96254815b1e28161bc27810a1ce5b6d1f192f3e259"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/NookPostAnchorRepair.swift",
+      "sha256": "ef0b4045a91c0b38a05f74b10d95b3420e70a78a65e66376b3dffd577924e05a"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/NookPostOrigin.swift",
+      "sha256": "ed6f8f3972d55ac0d5e441ea3b726d819d676b04ab9919d8ab4f3d52c52592f5"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/NookTheme.swift",
+      "sha256": "8fafb6313e183ca77a42b5138e03d452992bb2414d94eed865c185d67955804c"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/NotificationSchedule.swift",
+      "sha256": "bf693d06b4817e05048f8bff28f410ba3a500815729051e13bf48692dadb6148"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/OPMLService.swift",
+      "sha256": "077488653dd8741aeb6041154f35069077e2b40a431ac97bae066b35f37a7f6c"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/OfflineArticleStore.swift",
+      "sha256": "7682eb273e614f0f7e44f01876e3d5bd6e6c9b621d072b0cbe76f7cd0d097229"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/OfflineDownloadPicker.swift",
+      "sha256": "055cb3939b154870ab839719deb392ce41cf1bbde8683e1c56bbaa40c64a5b34"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/OfflineSettingsContent.swift",
+      "sha256": "ca109a4a4f581f14926502e30a9cf6b81334b80bd9c90e0e965ad82a8d6c7815"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/PerfLaunch.swift",
+      "sha256": "d5dc70c45db66b8bf6ca55be107878f5d13693029c25b7d16d2c47993265d256"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/PlatformImage.swift",
+      "sha256": "4b869959c1bde9c27147cfc907140201ffd7bc8c663951c4f0c894bb68771471"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/QuitHold.swift",
+      "sha256": "c5679222cd71ad276100825ff1383634ad605f087953ed1785784e8e1f20854e"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RSSFeedService.swift",
+      "sha256": "b062d2796a9c24ccb2fff42bfd25dbe2f8575d6b5de3b2c01d9a54149a5c10dc"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/Readability.js",
+      "sha256": "61521a78d29e60def9623a14ebcc5a54aff88c61fd11326d7c016478a4f23047"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderArticleSession.swift",
+      "sha256": "a2c35eede0013d88a3aaeea2f4e2ea337143cc17abc3bea4c79080759377c440"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderComments.swift",
+      "sha256": "9129d67e794292f4f212af5e39fc261913761bdfa31765ed154485467fe85de8"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderCommentsView.swift",
+      "sha256": "aa26793e3980926184812a42b55aacc9652685db5b03a272ffc5d7a9b6f36e5a"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderContentNotice.swift",
+      "sha256": "be42ba7a6e55c12d20948026233f4a61b17a9e112b41a72557f46472322b7937"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderContentShardDocument.swift",
+      "sha256": "e832b3d20c3e6add761972e9ddc1e1f56fb18ab449b13784e37d3741b61839b7"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderContentStore.swift",
+      "sha256": "32c470af557578f57f8013f1d2d100d288e6a8ade48d8c1f3502fdb9b7cfa060"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderControlAdaptation.swift",
+      "sha256": "f38f8057e40676cec8b773a50706466ae8101308601c5cec18fc2caa695dd8cf"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderModeExtractor.swift",
+      "sha256": "4b0157c774230ca780904fa349b43a455216e976452d488ee0e38c9f1072337a"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderModels.swift",
+      "sha256": "31c2dcbcf963c04cbcabb73317d83f45baba252b761a39bd108f13879ba8982d"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderParserEngine.swift",
+      "sha256": "1960006a8c4c1968ec9c8e9b86747ada72d3091f1cff643bd80bb13f9a51f801"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderParserMenu.swift",
+      "sha256": "e3ea5bb9e5d2a5fc5490010ef959a22f8bb909507cfeb7b0f046411889d83445"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderParserScripts.swift",
+      "sha256": "5cfcafd7deb9d69dd0ea78145fdb9e06baea931cbe5d865c71d59c978cd67785"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderParserSettings.swift",
+      "sha256": "9ed5d35803836f4f9db86d8697d5725896b8c3c0b094b12909774989747bacf1"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderPresentationSession.swift",
+      "sha256": "9a256d657f6da4af49a815de1314adf97235d06b4161180f59c29f1cc2d206bd"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderSelectionSettler.swift",
+      "sha256": "8597ac8554ff5c0ea8430fd0d98316913a244cf825676b05ed85eece80e6104d"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderStorage.swift",
+      "sha256": "4b2519abd61c91808f3d0739059e5ebdce8965b80c0a7c4cf5456ab23cd33995"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderStore.swift",
+      "sha256": "3fbb46047c5bcd52024b48a18a3672806be270fc4476bc28650f63557d0fea48"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderStreamingText.swift",
+      "sha256": "624581bd377703c0b79d5c1a74eaa09ac2d1f867c5f9717d6bc31f5e8b8c7bd4"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderStyle.swift",
+      "sha256": "e37bb378c37b547f89aa42b1e7166e9f031b0a2a77d6b86261f06a1df8c9ea59"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderSwipeNavigation.swift",
+      "sha256": "c87b66a48c25bc550c607c2b6c923b3efd0ed620a9ac1007f44c0e98b99a2ed0"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderTranslatedSummary.swift",
+      "sha256": "fcc004379d5cc64e41251c25c8ae8ee9e6f88df4e9f8a123a55baf1cad3351ec"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderTypographyPreview.swift",
+      "sha256": "bda3f71969e873ac0908d5094ec5b51378a2c21421766b4a774b56125462d393"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReaderViewMode.swift",
+      "sha256": "cff1ce7db11978a4d63f39cd236088a956e45a78e01787daf99e69c95174acf0"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecentlyReadHistory.swift",
+      "sha256": "bd48b21150f3b900181266f224f697e357924b21dfe01fb4392047e264cb2480"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/Models.json",
+      "sha256": "582c9dbb72293c13fe66af5798330a1189a36a7fde5b5bfcdcf674f9f5f96a50"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationCanvas.swift",
+      "sha256": "4a8b2ef55874a668fd518733f02b667c3bd7b390c77fcd3042f5966766c3f222"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationContentFeatures.swift",
+      "sha256": "ecd89321cd6a8bf7b5c0f0714928cdc90cfcc633b98e4545c797af204469cac7"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationContentText.swift",
+      "sha256": "2e4eedb6c9dda96a7c2d3053d9c42ac2a96ea7cbd96bc8211069ed9e8b9924a5"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationFormationLayout.swift",
+      "sha256": "f5475e4f5ea8629f208ccf66332b8cef30f87651df2a17f81c8504bc057db342"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationGraph.swift",
+      "sha256": "2dad5a04efa68a358847e8a0ddd5152e56a8154a21e9da6887ad5d26cfcca9da"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationGraphBuilder.swift",
+      "sha256": "0ddc017bb66661a35dff3fa305fcbbef73cddccc6e9e38bd6645d485193dd32e"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationGraphEngine.swift",
+      "sha256": "de66676f203907501c5f13e7d2f33118a657d4d5fa9e0251bda463e92c15ee15"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationLibrarySnapshot.swift",
+      "sha256": "419f0eaf5463b0850d8b2ca4d8646090a8a630408b3757f8088e98376b1ee334"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationLiveConnections.swift",
+      "sha256": "e86a8cc16c3808964c434aec5e0e1aab782ae5391a295ad489167b7a86beed52"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationMapController.swift",
+      "sha256": "07aeec38c41633cf9337f3b0a58fcb43f679f6b5770787b389ed6eb5ce27de5b"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationMapIntroduction.swift",
+      "sha256": "0ecdd79c47433db25ee9ad23756e6d272f55a634ea351807f58f64d2b0f54a37"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationMapNavigation.swift",
+      "sha256": "6e6787ad3e654c83a835d46d9b94df3bf27be69ac35dca4c1ff62253716008ca"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationMapPreparation.swift",
+      "sha256": "c0195590386d7ec9dc2a634cd2eb005e8d2f9019110eee17ccb079d95d4f2004"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationMapView.swift",
+      "sha256": "1aa7cc514aa66a30b3652d8f2f1afa694def64eb2a6acd46aa530103ae02a95c"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationModelAssets.swift",
+      "sha256": "20cc65d5a8d7402ac4385685d944f808b67a86878dc93a8352a5da781ee3aac5"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationModelSetup.swift",
+      "sha256": "e0d58e03dd13ec62298aea8b0794990cda2011af849c005da2d3d06db210d87e"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationNativeModels.swift",
+      "sha256": "1892abbadafeb7e493604eacd3984e39c0b81204de9a926395288632b0aafa74"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationOrbit.swift",
+      "sha256": "c2e6379fcd3cb4ca5c468d4ce4e23b50f88a32e3ea68db79af373b9e214b3e20"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationSemanticIndex.swift",
+      "sha256": "76cbddbea7c07075cebffe405dd93b1307c978f89b792eec49d1f5f1ee96f0aa"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RecommendationMap/RecommendationSphere.swift",
+      "sha256": "1da6d9312f8d60eca11231f10dc5550a045bb393404a4db6e9b648472d43f0ef"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/RelativeTimeText.swift",
+      "sha256": "6480f0f627298e1a3ca5988b42341609596b9c1268deb0b38293ed91f249d7bc"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/ReplicaStore.swift",
+      "sha256": "9653845b9e06b06da24dd633d9d5fca19433187c513c567d03df26379a040969"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/TranslateTitlesPromo.swift",
+      "sha256": "1d25874df2677814761322bb83c43a68d9546e427d3d7f11ff267c5f2c605091"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/TranslationEngineSettings.swift",
+      "sha256": "51eda4a3450a5696064d8a367b1c103cf6cc2480dff1d1395d5eedd8a73cb991"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/TranslationProvider.swift",
+      "sha256": "1d22fb9e1f8955596766c85856286cdc47a4f70bc21348930b9eb2fe0ca21ade"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/TranslationTextPlayback.swift",
+      "sha256": "69f30ff0c7bf9392fc33dc27beb57b8841cda400b7996dfd63ca87bd0b12098c"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/WebLoadingBar.swift",
+      "sha256": "10caa404ffcb26838b95d0123c0ffaa48ab3cb2f6e41c329fd1212cc8e0c30f6"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/WebViewWarmer.swift",
+      "sha256": "8fd28bf7b4bd8395d1aae2204dd0511897790466d6a4ad5f86a1c2cd33cfc6ff"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/WidgetRuntime.swift",
+      "sha256": "7d7aca6a5ee4078a7b48c3911d40a8b3e2675353fc76c614934d671254df726a"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookKit/WidgetSnapshot.swift",
+      "sha256": "220c4962c175056dd8e065148e5c48842682acd158ef3e2ed5c5e46086865005"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/AddFeedView.swift",
+      "sha256": "5e1dd71a61b71e95345762bcac187edd4d4fba2c6b3a3b4a21c268982d07e0bf"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/ArticleWorkspace.swift",
+      "sha256": "bb06ee3d6dd49acc30f5a031e7b0a51910143be4e6a83561c1d74ba519780b65"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/Assets.xcassets/AccentColor.colorset/Contents.json",
+      "sha256": "8852398ea4408160ed0665a7323f38b2be2f4117a1284237560167cd82854edc"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/Assets.xcassets/Contents.json",
+      "sha256": "81c54324c918dd55789178a4a2d951210270d905af16c1428f6192d454f76c8f"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/Assets.xcassets/ListBackground.colorset/Contents.json",
+      "sha256": "a839948ab3a2b5d2ecd08a48193cf544a6d2f6205b26a8bed214c17d2ed1f7b5"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/HapticEngine.swift",
+      "sha256": "6fa0868da3f785294aaa99c626b1d28e913a23c5c3aaa789be7fd5f1469dac30"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/Localizable.xcstrings",
+      "sha256": "f3795e9ed5a1c48ce7c4f146da1b32bfeb28583f4d95cf40b8fa49d6a7f10fa2"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/OriginalArticleList.swift",
+      "sha256": "4656b3848a085b015b2a89c355d501b0eab1f28b7f90a5eb9ae5f5d2c7738c07"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/OriginalReaderPushingList.swift",
+      "sha256": "e7a139d1b1a9e3113e18b10421a233ac25e4f19714b0814de93e1311161cce10"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/OriginalTabBarChrome.swift",
+      "sha256": "2230d54bffc1cbe61ce2c7569719d2efddeedc7f21ca4dfab112ce485acfeb2c"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/OriginalTourState.swift",
+      "sha256": "e919b308085c63a5ad0a03e468c1cec9fa4c9e7fdf5e7f7f450bed633476e2da"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/ReaderCoachMarks.swift",
+      "sha256": "6a6aeb1e61b774ff5dfb5527b815c6ce6c959f33ac3b1862840e17d014d60b1a"
+    },
+    {
+      "destination": "Vendor/NookKit/Sources/NookReaderUI/ReaderView.swift",
+      "sha256": "c9575522ae69c372947e27608342f389b1d1dcee7f0edf1982f0d306b8ac5a90"
+    },
+    {
+      "destination": "Tests/ReaderPresentationSessionTests.swift",
+      "sha256": "0f37b43e33f1881dd378c549d9ff360ae27c91d81bfd08a6c0e2a57915f5a5b6"
+    }
+  ],
+  "controller_pid": 79567,
+  "started": "2026-12-14T18:09:37.120528+00:00",
+  "forecast": {
+    "ram_bytes": 4294967296,
+    "new_bytes": 2147483648,
+    "max_wall_seconds": 600
+  },
+  "available_reclaimable_before": 23090462720,
+  "disk_free_before": 821245800448,
+  "command": [
+    "/usr/bin/python3",
+    "/Users/m1/.local/share/mac-storage/mac_storage.py",
+    "build",
+    "--workspace",
+    "/Users/m1/builds/vreader-omer-v5-nook-7f1757a3/fixture",
+    "--project",
+    "VReader",
+    "--profile",
+    "nook-ownership-Debug",
+    "--need-gib",
+    "2",
+    "--margin-gib",
+    "3",
+    "--",
+    "-project",
+    "VReaderNookOwnership.xcodeproj",
+    "-scheme",
+    "NookOwnership",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "generic/platform=iOS Simulator",
+    "-jobs",
+    "2",
+    "-parallel-testing-enabled",
+    "NO",
+    "-resultBundlePath",
+    "/Users/m1/builds/vreader-omer-v5-nook-7f1757a3/evidence/nook-bft02.xcresult",
+    "ENABLE_TESTABILITY=YES",
+    "ONLY_ACTIVE_ARCH=YES",
+    "ARCHS=arm64",
+    "CODE_SIGNING_ALLOWED=NO",
+    "build-for-testing"
+  ],
+  "plan": {
+    "workspace": "/Users/m1/builds/vreader-omer-v5-nook-7f1757a3/fixture",
+    "workspace_lock_key": "2af22100546da40a268a21f9.workspace.lock",
+    "project": "VReader",
+    "profile": "nook-ownership-Debug",
+    "job_key": "be481c849419b9f86665b925",
+    "package_key": "c64c321b3cefedb3443fbe88",
+    "derived": "/Users/m1/caches/managed/derived/be481c849419b9f86665b925",
+    "sources": "/Users/m1/caches/managed/sources/be481c849419b9f86665b925",
+    "packages": "/Users/m1/caches/managed/packages/c64c321b3cefedb3443fbe88"
+  },
+  "child_pid": 80783,
+  "child_pgid": 80783,
+  "child_identity": "80783 79567 80783 Mon Dec 14 19:09:37 2026     /usr/bin/python3 /Users/m1/.local/share/mac-storage/mac_storage.py build --workspace /Users/m1/builds/vreader-omer-v5-nook-7f1757a3/fixture --project VReader --profile nook-ownership-Debug --need-gib 2 --margin-gib 3 -- -project VReaderNookOwnership.xcodeproj -scheme NookOwnership -configuration Debug -destination generic/platform=iOS Simulator -jobs 2 -parallel-testing-enabled NO -resultBundlePath /Users/m1/builds/vreader-omer-v5-nook-7f1757a3/evidence/nook-bft02.xcresult ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing\n",
+  "exit_code": 0,
+  "elapsed_seconds": 262.405,
+  "finished": "2026-12-14T18:13:48.058912+00:00",
+  "max_child_rss_bytes": 683474944,
+  "disk_free_after": 818236563456,
+  "log_sha256": "2e4657fcfa53fccd9a684eb49daa5bb8bfa58b1c77b8a96088cbbf5c85aa4719",
+  "tail": [
+    "2026-12-14 19:13:47.846 appintentsnltrainingprocessor[85677:603281] No AppShortcuts found - Skipping.",
+    "",
+    "RegisterExecutionPolicyException /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/Debug-iphonesimulator/vreader.app/PlugIns/vreaderTests.xctest (in target 'vreaderTests' from project 'VReaderNookOwnership')",
+    "    cd /Users/m1/builds/vreader-omer-v5-nook-7f1757a3/fixture",
+    "    builtin-RegisterExecutionPolicyException /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/Debug-iphonesimulator/vreader.app/PlugIns/vreaderTests.xctest",
+    "",
+    "Touch /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/Debug-iphonesimulator/vreader.app/PlugIns/vreaderTests.xctest (in target 'vreaderTests' from project 'VReaderNookOwnership')",
+    "    cd /Users/m1/builds/vreader-omer-v5-nook-7f1757a3/fixture",
+    "    /usr/bin/touch -c /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/Debug-iphonesimulator/vreader.app/PlugIns/vreaderTests.xctest",
+    "",
+    "RegisterExecutionPolicyException /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/Debug-iphonesimulator/vreader.app (in target 'vreader' from project 'VReaderNookOwnership')",
+    "    cd /Users/m1/builds/vreader-omer-v5-nook-7f1757a3/fixture",
+    "    builtin-RegisterExecutionPolicyException /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/Debug-iphonesimulator/vreader.app",
+    "",
+    "Validate /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/Debug-iphonesimulator/vreader.app (in target 'vreader' from project 'VReaderNookOwnership')",
+    "    cd /Users/m1/builds/vreader-omer-v5-nook-7f1757a3/fixture",
+    "    builtin-validationUtility /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/Debug-iphonesimulator/vreader.app -shallow-bundle -infoplist-subpath Info.plist",
+    "",
+    "Touch /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/Debug-iphonesimulator/vreader.app (in target 'vreader' from project 'VReaderNookOwnership')",
+    "    cd /Users/m1/builds/vreader-omer-v5-nook-7f1757a3/fixture",
+    "    /usr/bin/touch -c /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/Debug-iphonesimulator/vreader.app",
+    "",
+    "PruneExplicitPrecompiledModules /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Intermediates.noindex/ExplicitPrecompiledModules",
+    "",
+    "PruneExplicitPrecompiledModules /Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules",
+    "",
+    "PruneExplicitPrecompiledModules /Users/m1/caches/managed/derived/be481c849419b9f86665b925/SDKExplicitPrecompiledModules",
+    "",
+    "/Users/m1/caches/managed/sources/be481c849419b9f86665b925/checkouts/swift-cmark/Package.swift: warning: DEFINES_MODULE was set, but no umbrella header could be found to generate the module map (in target 'cmark-gfm' from project 'cmark-gfm')",
+    "",
+    "Result bundle written to path:",
+    "\t/Users/m1/builds/vreader-omer-v5-nook-7f1757a3/evidence/nook-bft02.xcresult",
+    "",
+    "** TEST BUILD SUCCEEDED **",
+    ""
+  ],
+  "errors": [],
+  "xctestruns": [
+    "/Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/NookOwnership_iphonesimulator27.0-arm64.xctestrun"
+  ],
+  "source_unchanged": true,
+  "pins_after": {
+    "pins": [
+      {
+        "identity": "swift-cmark",
+        "kind": "remoteSourceControl",
+        "location": "https://github.com/swiftlang/swift-cmark.git",
+        "state": {
+          "revision": "924936d0427cb25a61169739a7660230bffa6ea6",
+          "version": "0.8.0"
+        }
+      },
+      {
+        "identity": "swift-markdown",
+        "kind": "remoteSourceControl",
+        "location": "https://github.com/swiftlang/swift-markdown.git",
+        "state": {
+          "revision": "3c6f9523da3a1ec2fd829673e472d95b8097a3b8",
+          "version": "0.8.0"
+        }
+      }
+    ],
+    "version": 3
+  },
+  "expected_pin_states_unchanged": true,
+  "process_identity_after": ""
+}

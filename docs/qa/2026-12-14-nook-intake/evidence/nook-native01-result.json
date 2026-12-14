@@ -1,0 +1,137 @@
+{
+  "scope": "Original complete NookKit and NookReaderUI compiled modules,36 exact ReaderPresentationSession tests in native UIKit host; no whole VReader or UI workflow acceptance",
+  "source_commit": "dda99f5051e49b3f456d68916f935a8ecf3eeb05",
+  "controller_pid": 88131,
+  "started": "2026-12-14T18:16:38.873281+00:00",
+  "forecast": {
+    "ram_bytes": 3221225472,
+    "new_bytes": 2147483648,
+    "max_wall_seconds": 300
+  },
+  "simulator": {
+    "udid": "6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6",
+    "name": "VReader-Omer-PDFOwnership-V5-7f1757a3",
+    "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+    "build": "24B8117"
+  },
+  "tests_started": true,
+  "original_test_methods": [
+    "vreaderTests/ReaderPresentationSessionTests"
+  ],
+  "xctestrun": "/Users/m1/caches/managed/derived/be481c849419b9f86665b925/Build/Products/NookOwnership_iphonesimulator27.0-arm64.xctestrun",
+  "xctestrun_sha256": "7e5ebb735a36941205f2d1350a2368aad80245bde60bcdba6dbdc31cb5da1a03",
+  "runner_sha256": "4716710fb9fce89001219830f43c18574ca16c603c045e2cb4a85768e414b70c",
+  "selectors": [
+    "vreaderTests"
+  ],
+  "available_reclaimable_before": 23300161536,
+  "disk_free_before": 815404285952,
+  "boot_request": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "boot_status": {
+    "exit_code": 0,
+    "output": "Monitoring boot status for VReader-Omer-PDFOwnership-V5-7f1757a3 (6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6).\nDevice already booted, nothing to do.\n\n"
+  },
+  "child_pid": 88350,
+  "child_pgid": 88350,
+  "child_identity": "88350 88131 88350 Mon Dec 14 19:16:56 2026     /bin/bash /Users/m1/builds/vreader-omer-v5-nook-7f1757a3/fixture/tools/run-tests-owned-no-validation-bypass.sh vreaderTests\n",
+  "watchdog_seconds": 150,
+  "log_sha256": "304d38608227adad75e9d39470c19f967da559c6902e159f340e5211a5217631",
+  "ownership_lines": [],
+  "test_lines": [
+    "◇ Test presentedBrowserModeTogglesBothWaysAndInvalidatesRequests() started.",
+    "✔ Test presentedBrowserModeTogglesBothWaysAndInvalidatesRequests() passed after 0.001 seconds.",
+    "◇ Test togglingDismissedBrowserDoesNotCreateOneOrInvalidateRequest() started.",
+    "✔ Test togglingDismissedBrowserDoesNotCreateOneOrInvalidateRequest() passed after 0.001 seconds.",
+    "◇ Test dismissAlwaysInvalidatesRequestsAndPreservesTheReader() started.",
+    "✔ Test dismissAlwaysInvalidatesRequestsAndPreservesTheReader() passed after 0.001 seconds.",
+    "◇ Test browserAdvanceResolvesModeForTheExactLiveDestination() started.",
+    "✔ Test browserAdvanceResolvesModeForTheExactLiveDestination() passed after 0.001 seconds.",
+    "◇ Test closedBrowserAdvanceDoesNotConsultBrowserPreferences() started.",
+    "✔ Test closedBrowserAdvanceDoesNotConsultBrowserPreferences() passed after 0.001 seconds.",
+    "◇ Test closeClearsAllPresentationStateAndInvalidatesEvenWhenAlreadyEmpty() started.",
+    "✔ Test closeClearsAllPresentationStateAndInvalidatesEvenWhenAlreadyEmpty() passed after 0.001 seconds.",
+    "◇ Test suspendPreservesRouteAndSnapshotButDismissesAndInvalidates() started.",
+    "✔ Test suspendPreservesRouteAndSnapshotButDismissesAndInvalidates() passed after 0.001 seconds.",
+    "◇ Test consecutiveRequestsHaveDistinctTokensAndOnlyTheLatestIsCurrent() started.",
+    "✔ Test consecutiveRequestsHaveDistinctTokensAndOnlyTheLatestIsCurrent() passed after 0.001 seconds.",
+    "◇ Test foreignTokensAreRejectedEvenAtMatchingOwnerRevisions() started.",
+    "✔ Test foreignTokensAreRejectedEvenAtMatchingOwnerRevisions() passed after 0.002 seconds.",
+    "◇ Test finishConsumesOnlyCurrentRequestWithoutChangingPresentation() started.",
+    "✔ Test finishConsumesOnlyCurrentRequestWithoutChangingPresentation() passed after 0.001 seconds.",
+    "◇ Test acceptedSaveOpensRealArticleAndRejectsDuplicateSuccessAndLateError() started.",
+    "✔ Test acceptedSaveOpensRealArticleAndRejectsDuplicateSuccessAndLateError() passed after 0.001 seconds.",
+    "◇ Test staleSaveCannotReplaceRouteOrConsumeTheNewerRequest() started.",
+    "✔ Test staleSaveCannotReplaceRouteOrConsumeTheNewerRequest() passed after 0.001 seconds.",
+    "◇ Test explicitCurrentRemovalClosesAndDoesNotUseAnyRemainingFallback() started.",
+    "✔ Test explicitCurrentRemovalClosesAndDoesNotUseAnyRemainingFallback() passed after 0.001 seconds.",
+    "◇ Test explicitNoncurrentRemovalOnlyPrunesItsQueueEntryAndInvalidates() started.",
+    "✔ Test explicitNoncurrentRemovalOnlyPrunesItsQueueEntryAndInvalidates() passed after 0.001 seconds.",
+    "◇ Test unrelatedRemovalLeavesPresentationAndPendingRequestUnchanged() started.",
+    "✔ Test unrelatedRemovalLeavesPresentationAndPendingRequestUnchanged() passed after 0.001 seconds.",
+    "◇ Test reentrantCurrentLookupCannotOverwriteAReplacementRoute() started.",
+    "✔ Test reentrantCurrentLookupCannotOverwriteAReplacementRoute() passed after 0.001 seconds.",
+    "◇ Test reentrantNeighbourLookupCannotOverwriteANewerBrowserPresentation() started.",
+    "✔ Test reentrantNeighbourLookupCannotOverwriteANewerBrowserPresentation() passed after 0.001 seconds.",
+    "◇ Test reentrantLookupRequestRevisionRejectsStepEvenIfArticleIDIsUnchanged() started.",
+    "✔ Test reentrantLookupRequestRevisionRejectsStepEvenIfArticleIDIsUnchanged() passed after 0.001 seconds.",
+    "◇ Test reentrantModeResolverCannotOverwriteNewRouteModeOrRequest() started.",
+    "✔ Test reentrantModeResolverCannotOverwriteNewRouteModeOrRequest() passed after 0.001 seconds.",
+    "◇ Test reentrantModeResolverClosingReaderCannotBeUndoneByTheOldStep() started.",
+    "✔ Test reentrantModeResolverClosingReaderCannotBeUndoneByTheOldStep() passed after 0.001 seconds.",
+    "◇ Test callbacksChangingAnotherOwnerDoNotInvalidateThisOwnersStep() started.",
+    "✔ Test callbacksChangingAnotherOwnerDoNotInvalidateThisOwnersStep() passed after 0.001 seconds.",
+    "✔ Test run with 36 tests in 1 suite passed after 0.021 seconds.",
+    "Test session results, code coverage, and logs:",
+    "** TEST EXECUTE SUCCEEDED **"
+  ],
+  "summary_exit_code": 0,
+  "test_summary": {
+    "devicesAndConfigurations": [
+      {
+        "device": {
+          "architecture": "arm64",
+          "deviceId": "6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6",
+          "deviceName": "VReader-Omer-PDFOwnership-V5-7f1757a3",
+          "modelName": "iPhone 17 Pro",
+          "osBuildNumber": "24B8117",
+          "osVersion": "27.2",
+          "platform": "iOS Simulator"
+        },
+        "expectedFailures": 0,
+        "failedTests": 0,
+        "passedTests": 36,
+        "skippedTests": 0,
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ],
+    "environmentDescription": "NookOwnership · Built with macOS 27.2.1",
+    "expectedFailures": 0,
+    "failedTests": 0,
+    "finishTime": 1797272244.737,
+    "passedTests": 36,
+    "result": "Passed",
+    "runtimeWarnings": [],
+    "skippedTests": 0,
+    "startTime": 1797272222.631,
+    "statistics": [],
+    "testFailures": [],
+    "title": "Test - NookOwnership",
+    "topInsights": [],
+    "totalTestCount": 36
+  },
+  "shutdown": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "exit_code": 0,
+  "elapsed_seconds": 49.816,
+  "finished": "2026-12-14T18:17:28.689056+00:00",
+  "max_direct_child_rss_bytes": 182681600,
+  "disk_free_after": 815051329536
+}

@@ -1545,3 +1545,41 @@ bf404, observer302666, witness675151, every engine and persistence/identity
 contract remain unchanged. Approved crypto removal remains intact. Historical
 1357/1360 broad results and Publishing/lifetime failures stay open. MASTER stays
 open; no build1067 or TestFlight acceptance is claimed by this source candidate.
+
+## Nook article presentation foundation (2026-12-14, WI1)
+
+`NookKit.ReaderPresentationSession` is the transient presentation owner intended
+for one mounted library/window. It uses the original `Article` and
+`ReaderViewMode`, retains one current Article snapshot and an ordered queue of
+Article IDs, and keeps temporary browser state separate from shared domain data.
+It does not create a Store, database, parser, translation session or persistent
+document/window identity. `ReaderStore` and `ReaderArticleSession` stay unchanged.
+
+Opening captures the actual source order, removes duplicate IDs in first-seen
+order, and uses a singleton if that source does not contain the opened article.
+An active route does not silently adopt a different window's source/filter order.
+Live matching article lookup wins; unavailable current data may use the captured
+snapshot. Confirmed deletion and mismatched IDs never use that fallback. Only
+confirmed removed neighbours may be skipped; unavailable neighbours stop
+traversal. Preview and advance share the same ordered lookup.
+
+MainActor-isolated request tokens qualify one owner and revision. A new request,
+route/presentation change or relevant removal invalidates prior completions.
+Success and error completion consume the current token once. Reentrant lookup
+and browser-preference callbacks cannot commit a stale step over a newer route.
+Explicit close clears the route; suspension keeps it and dismisses the browser.
+
+This change is the tested foundation only. Existing SwiftUI callers have not
+been rewired, so it does not yet repair the running article UI. The follow-up
+must preserve the original reader/list/browser components, distinguish stale
+nil bindings during resize from explicit Back, qualify each sheet presentation
+and saved-link side effect, reset browser content by article identity, and use
+the real Store/offline/deletion lookup. Shared filters, persisted window/scroll
+restoration, text selection, Notes, Hanlin and TTS remain separate work.
+
+`ReaderPresentationSessionTests` contains 36 focused Swift Testing cases.
+The actual component plus unchanged original model/mode files compiled and ran
+in a bounded macOS Foundation proof; original resources supplied the generated
+SwiftPM `Bundle.module` accessor. The initial missing-type compile-RED is TDD
+evidence, not a native UI reproducer. Full Nook package/app compilation and native
+navigation acceptance remain required in the coordinated integration lane.

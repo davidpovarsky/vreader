@@ -415,6 +415,8 @@ targets:
           - "ViewModels/LibraryViewModelPersistenceTests.swift"
     dependencies:
       - target: vreader
+      - package: NookKit
+        product: NookKit
       # Feature #42 WI-1: the Readium open-smoke test imports ReadiumShared +
       # ReadiumStreamer directly, so the test target must link them explicitly
       # (relying on host-app transitive exposure is fragile — Gate-4 audit).

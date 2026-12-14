@@ -2121,6 +2121,8 @@
 		FFC1BF2B3E0963AAD120E93E /* AnthropicProvider+Streaming.swift in Sources */ = {isa = PBXBuildFile; fileRef = C682F2AF644C10CEC95208AE /* AnthropicProvider+Streaming.swift */; };
 		FFCACE71EA64842074302A98 /* DebugBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1348B555C6A2C90B03ED65 /* DebugBridge.swift */; };
 		FFF583F410E0987A762830D5 /* InfoPlistDocumentTypesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B6E69931BB43A61C776F63A /* InfoPlistDocumentTypesTests.swift */; };
+		5B2623E85C9604DE1A54AB28 /* ReaderPresentationSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36B5F4EAA0E9C300BEAAFF2C /* ReaderPresentationSessionTests.swift */; };
+		ACE89DC5A55266F327F34653 /* NookKit in Frameworks */ = {isa = PBXBuildFile; productRef = 97D382444EA2BE8368662870 /* NookKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -4259,6 +4261,7 @@
 		FFD1AE78FBFF38B3616352FF /* AIConsentManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIConsentManagerTests.swift; sourceTree = "<group>"; };
 		FFE1146B1851B4122B5187A1 /* TXTServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TXTServiceProtocol.swift; sourceTree = "<group>"; };
 		FFE6D1B93EBECD18DEC00603 /* AIChatAgenticSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIChatAgenticSupport.swift; sourceTree = "<group>"; };
+		36B5F4EAA0E9C300BEAAFF2C /* ReaderPresentationSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderPresentationSessionTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -4295,6 +4298,7 @@
 				21E9686B8E3D8BFE207991B8 /* HuggingFace in Frameworks */,
 				491584D280F91CC0F39664FC /* Tokenizers in Frameworks */,
 				904679EC959DC70F723EA1B3 /* USearch in Frameworks */,
+				ACE89DC5A55266F327F34653 /* NookKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4673,6 +4677,7 @@
 				1F91A1066C385178070AEA40 /* Settings */,
 				F187D5B84B383A6703AD6CA7 /* Shared */,
 				9494F43FAAA35F4CAA3EEFEF /* Stats */,
+				36B5F4EAA0E9C300BEAAFF2C /* ReaderPresentationSessionTests.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -7751,6 +7756,7 @@
 				366592857E460A44FBF44E65 /* HuggingFace */,
 				90E02A7041AEBE0F1F54B40D /* Tokenizers */,
 				B23ABB221F82F8A786C19364 /* USearch */,
+				97D382444EA2BE8368662870 /* NookKit */,
 			);
 			productName = vreaderTests;
 			productReference = E46AADA707F0E3AF7E8AB297 /* vreaderTests.xctest */;
@@ -8791,6 +8797,7 @@
 				44AC367BDC667C1AC44DEEF8 /* YueduConnectedSourcesProjectionTests.swift in Sources */,
 				7177FAD7A60A9C9A1B5C7C1F /* YueduHomeEditorTests.swift in Sources */,
 				E153024C836519993C468665 /* ZIPReaderTests.swift in Sources */,
+				5B2623E85C9604DE1A54AB28 /* ReaderPresentationSessionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -10476,6 +10483,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AE49054BBC83756037239E5E /* XCRemoteSwiftPackageReference "swift-huggingface" */;
 			productName = HuggingFace;
+		};
+		97D382444EA2BE8368662870 /* NookKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NookKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

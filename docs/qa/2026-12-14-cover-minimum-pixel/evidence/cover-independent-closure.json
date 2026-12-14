@@ -1,0 +1,19 @@
+{
+  "observed_at": "2026-12-14T18:12:42.777721+00:00",
+  "owned_child_pids_absent": [
+    77401,
+    82701,
+    80159
+  ],
+  "red_sim_shutdown": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "green_sim_shutdown": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "remaining_phase_ram_bytes": 0,
+  "remaining_phase_new_bytes": 0,
+  "source_and_cache_retained": true
+}

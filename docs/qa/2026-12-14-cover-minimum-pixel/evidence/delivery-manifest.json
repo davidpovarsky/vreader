@@ -1,0 +1,105 @@
+{
+  "scope": "Actual native18 RED16PASS2FAIL -> GREEN18PASS, exacttwo-line CustomCoverStore clamp; full22testfile source preserved but preview/network4 not part of thiscomponent.",
+  "files": [
+    {
+      "path": "fixture/project.yml",
+      "bytes": 1463,
+      "sha256": "9f074079df6262b17eb30cf4c8a6e883ec25e81144091173b8c17acada269e51"
+    },
+    {
+      "path": "fixture/manifest.json",
+      "bytes": 2128,
+      "sha256": "763ce5c47507b709e6d4c3921c4cdacc75a69d5c80185380cc31e006698f155e"
+    },
+    {
+      "path": "fixture/Sources/OwnershipHost.swift",
+      "bytes": 1005,
+      "sha256": "80582089742b69b635a6dd8e429b99ea5548cbcc6b695acd7f160552140343e4"
+    },
+    {
+      "path": "fixture/Sources/CustomCoverStore.swift",
+      "bytes": 5510,
+      "sha256": "46e8016d0d0e14f815cbcd6c4d19ecba0bb9f6528d163b807caa26feee728809"
+    },
+    {
+      "path": "fixture/Tests/CustomCoverStoreTests.swift",
+      "bytes": 10698,
+      "sha256": "036f5b817d5d917d0a3887712b5993774636791dd275aadef0bc61993b67fda2"
+    },
+    {
+      "path": "fixture/tools/run-tests-owned-no-validation-bypass.sh",
+      "bytes": 7771,
+      "sha256": "4716710fb9fce89001219830f43c18574ca16c603c045e2cb4a85768e414b70c"
+    },
+    {
+      "path": "run-cover-bft-red.py",
+      "bytes": 5426,
+      "sha256": "05d9a28b55e5480f8d4edeab996785f116a9148241eaff58f5d608c870b2b6c5"
+    },
+    {
+      "path": "run-cover-bft-green.py",
+      "bytes": 5339,
+      "sha256": "56feb5a02884d0b5e7ac335c6c0cb8f827388b70d5426c99f805c9977a8d88ed"
+    },
+    {
+      "path": "run-component-cover-native-red01.py",
+      "bytes": 6000,
+      "sha256": "bdca6048db4382e29d6b43f1bf998ae820a5fc9727a12c9010a0d139567bfcff"
+    },
+    {
+      "path": "run-component-cover-native-green01.py",
+      "bytes": 6039,
+      "sha256": "cb72b6e03bfc596fda5f6aeedf19eb9afe6165753a6c53abfe2e997bc7f81e98"
+    },
+    {
+      "path": "evidence/cover-manifest-red.json",
+      "bytes": 2101,
+      "sha256": "96cb08d8866febf201f7fe404723623c5470cb92883379c0e86c93ab9b049702"
+    },
+    {
+      "path": "evidence/cover-bft-red-result.json",
+      "bytes": 5072,
+      "sha256": "bffae29fb4ee4938b22333ca3bcd441a560a574524b2b11a35026760c58098c0"
+    },
+    {
+      "path": "evidence/cover-bft-green-result.json",
+      "bytes": 5672,
+      "sha256": "c5032da706bb4a136e27ec34a5b90b4fbe955c8ef98ed8d7064ed19fa5e5e1e9"
+    },
+    {
+      "path": "evidence/cover-native-red01-result.json",
+      "bytes": 7885,
+      "sha256": "c36639c26982e80364a0a604e7c585c033af4784b0d695910b06d24ad8e43eac"
+    },
+    {
+      "path": "evidence/cover-native-green01-result.json",
+      "bytes": 6159,
+      "sha256": "22c9c1bd8e6b40ab53ab456c87056e533ba0f2323e57d4ab8cb3be56eade3d8d"
+    },
+    {
+      "path": "evidence/cover-native-red01-summary.json",
+      "bytes": 2385,
+      "sha256": "eaab457ec0f55bd5a83513229477577d4dfa6fd3a5c71e916730bdd5eb329ad4"
+    },
+    {
+      "path": "evidence/cover-native-green01-summary.json",
+      "bytes": 1039,
+      "sha256": "d32ea37605dae251fecd014ac1ec5bf2b03c84eb3fcc89cccf3d9cceb0062245"
+    },
+    {
+      "path": "evidence/cover-native-red01.log",
+      "bytes": 4996,
+      "sha256": "b9f1dac55f54c72d09c6321856954a959e4ac45147393d2735a13d7f7d7b6ed7"
+    },
+    {
+      "path": "evidence/cover-native-green01.log",
+      "bytes": 4050,
+      "sha256": "134e3a03c1ebaa74df087e65748beea58cb69007d97ab018966dcf43500ab151"
+    },
+    {
+      "path": "evidence/cover-independent-closure.json",
+      "bytes": 362,
+      "sha256": "764d4660727113715a401d9623557863a49e52ef1bebf7dfa69831dba5703007"
+    }
+  ]
+}

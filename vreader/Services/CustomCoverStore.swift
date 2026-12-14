@@ -113,8 +113,8 @@ enum CustomCoverStore {
 
         let ratio = min(maxDimension / pixelWidth, maxDimension / pixelHeight)
         let newSize = CGSize(
-            width: (pixelWidth * ratio).rounded(.down),
-            height: (pixelHeight * ratio).rounded(.down)
+            width: max(1, (pixelWidth * ratio).rounded(.down)),
+            height: max(1, (pixelHeight * ratio).rounded(.down))
         )
 
         // Render at scale 1.0 so the output image's point size equals its pixel size.

@@ -183,6 +183,57 @@ struct CustomCoverStoreTests {
         #expect(loadedImage!.size.height <= 512)
     }
 
+    @Test func setCover_preservesSinglePixelWidthWhenResizingTallImage() throws {
+        try assertThinCoverRoundTrip(
+            inputSize: CGSize(width: 1, height: 2048),
+            expectedWidth: 1, expectedHeight: 512,
+            key: "epub:thin_tall:2048", fileName: "epub_thin_tall_2048.jpg"
+        )
+    }
+
+    @Test func setCover_preservesSinglePixelHeightWhenResizingWideImage() throws {
+        try assertThinCoverRoundTrip(
+            inputSize: CGSize(width: 2048, height: 1),
+            expectedWidth: 512, expectedHeight: 1,
+            key: "epub:thin_wide:2048", fileName: "epub_thin_wide_2048.jpg"
+        )
+    }
+
+    private func assertThinCoverRoundTrip(
+        inputSize: CGSize, expectedWidth: Int, expectedHeight: Int,
+        key: String, fileName: String
+    ) throws {
+        let baseDir = makeTempDir()
+        defer { cleanup(baseDir) }
+        // Synthetic geometry is needed for this exact pixel-boundary regression.
+        // Both source dimensions are positive; only production resizing can zero one.
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1.0
+        let renderer = UIGraphicsImageRenderer(size: inputSize, format: format)
+        let image = renderer.image { context in
+            UIColor.blue.setFill()
+            context.fill(CGRect(origin: .zero, size: inputSize))
+        }
+        let sourcePixels = try #require(image.cgImage)
+        #expect(sourcePixels.width == Int(inputSize.width))
+        #expect(sourcePixels.height == Int(inputSize.height))
+
+        try CustomCoverStore.saveCover(image, for: key, baseDirectory: baseDir)
+        let path = CustomCoverStore.coverPath(for: key, baseDirectory: baseDir)
+        let expectedPath = baseDir.appendingPathComponent("CustomCovers", isDirectory: true)
+            .appendingPathComponent(fileName)
+        #expect(path == expectedPath)
+        #expect(CustomCoverStore.hasCover(for: key, baseDirectory: baseDir))
+        let data = try Data(contentsOf: path)
+        #expect(data.starts(with: [0xFF, 0xD8, 0xFF]), "The saved cover remains JPEG")
+        let loaded = try #require(CustomCoverStore.loadCover(for: key, baseDirectory: baseDir))
+        let pixels = try #require(loaded.cgImage)
+        #expect((1...512).contains(pixels.width))
+        #expect((1...512).contains(pixels.height))
+        #expect(pixels.width == expectedWidth)
+        #expect(pixels.height == expectedHeight)
+    }
+
     @Test func setCover_doesNotUpscaleSmallImage() throws {
         let baseDir = makeTempDir()
         defer { cleanup(baseDir) }

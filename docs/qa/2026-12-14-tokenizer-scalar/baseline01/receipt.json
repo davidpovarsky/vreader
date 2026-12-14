@@ -1,0 +1,156 @@
+{
+  "phase": "baseline01",
+  "started_at_utc": "2026-12-14T16:39:24.874715+00:00",
+  "root": "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01",
+  "budget": {
+    "RAM_bytes": 2147483648,
+    "NEW_bytes": 536870912,
+    "whole_seconds": 180
+  },
+  "inputs": {
+    "SearchTokenizer.swift": {
+      "sha256": "e432845dfd7e5d600f150e38121f697acea8cd691cf1c2571058c811b5dcf3cc",
+      "bytes": 9479
+    },
+    "SearchTextNormalizer.swift": {
+      "sha256": "3a7dfe9e6e5550245fcad004fdc17cb341b5a73c508dcfec981c4691b33f846c",
+      "bytes": 11142
+    },
+    "BaselineSearchTokenizer.swift": {
+      "sha256": "32a07638a7fd839962fc78a9d67bc5321b5271539fa013e6ac5d99eb92ca1a05",
+      "bytes": 4966
+    },
+    "PriorSearchTokenizer.swift": {
+      "sha256": "cf9889ec2fa19858187c37c1915249d9a8c2cc845fea358a87d586ace6a81f88",
+      "bytes": 9524
+    },
+    "MappedSearchTokenizer.swift": {
+      "sha256": "c2cfbe2d9bf3e4509c975b1fd84fa401ab700c37008759aa50b7eb62d6b4178b",
+      "bytes": 9462
+    },
+    "main.swift": {
+      "sha256": "df6de3376fc0ad2e13eb80755fd9e83162587dcc020289a16794d2b774d856c2",
+      "bytes": 6290
+    }
+  },
+  "steps": [
+    {
+      "kind": "compile",
+      "command": [
+        "/usr/bin/time",
+        "-l",
+        "xcrun",
+        "swiftc",
+        "-O",
+        "-module-cache-path",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/module-cache",
+        "SearchTokenizer.swift",
+        "SearchTextNormalizer.swift",
+        "BaselineSearchTokenizer.swift",
+        "PriorSearchTokenizer.swift",
+        "MappedSearchTokenizer.swift",
+        "main.swift",
+        "-o",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/baseline01/tokenizer-check"
+      ],
+      "returncode": 0,
+      "seconds": 25.688431542
+    },
+    {
+      "kind": "run",
+      "returncode": 0,
+      "seconds": 2.732674082999999
+    }
+  ],
+  "disk_free_bytes": 888153034752,
+  "vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                   373745.\nPages active:                                 687184.\nPages inactive:                               842427.\nPages speculative:                             40655.\nPages throttled:                                   0.\nPages wired down:                             105628.\nPages purgeable:                               19132.\n\"Translation faults\":                      612067591.\nPages copy-on-write:                         2242889.\nPages zero filled:                         593495782.\nPages reactivated:                            435291.\nPages purged:                                  53227.\nFile-backed pages:                           1335546.\nAnonymous pages:                              234720.\nPages stored in compressor:                     4141.\nPages occupied by compressor:                   1246.\nDecompressions:                                94441.\nCompressions:                                 423814.\nPageins:                                     3633997.\nPageouts:                                          5.\nSwapins:                                           0.\nSwapouts:                                          0.\n",
+  "swap": "vm.swapusage: total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)\n",
+  "toolchain": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)\nTarget: arm64-apple-macosx27.2.0\n",
+  "result": {
+    "assertions": 25712,
+    "checksum": 131084734000,
+    "expectation_cases": 16,
+    "failures": [],
+    "parity_cases": 12848,
+    "performance": [
+      {
+        "baseline_median_ms": 14.964680666666666,
+        "baseline_ms": [
+          15.359486333333335,
+          15.128736000000002,
+          15.087000000000002,
+          14.964680666666666,
+          14.940958333333334,
+          14.725736,
+          14.696111333333334
+        ],
+        "candidate_median_ms": 19.912847333333335,
+        "candidate_ms": [
+          20.014736,
+          19.546611000000002,
+          21.5595,
+          21.132125,
+          19.912847333333335,
+          19.35225,
+          19.226499999999998
+        ],
+        "name": "ascii",
+        "ratio": 1.3306563485640257,
+        "utf16": 94000
+      },
+      {
+        "baseline_median_ms": 13.123610999999999,
+        "baseline_ms": [
+          12.964722333333334,
+          13.084472333333332,
+          13.051499999999999,
+          13.129652666666667,
+          13.123610999999999,
+          13.229861333333334,
+          13.596639000000001
+        ],
+        "candidate_median_ms": 16.264486,
+        "candidate_ms": [
+          16.071194333333334,
+          16.136041666666667,
+          16.2975,
+          16.250958333333333,
+          16.264486,
+          16.977319333333334,
+          16.95927766666667
+        ],
+        "name": "hebrew",
+        "ratio": 1.2393300898662725,
+        "utf16": 63000
+      },
+      {
+        "baseline_median_ms": 14.501611333333335,
+        "baseline_ms": [
+          15.98325,
+          14.645986333333333,
+          14.854541666666668,
+          14.342486000000001,
+          14.280527999999999,
+          14.501611333333335,
+          14.446875
+        ],
+        "candidate_median_ms": 18.477152666666665,
+        "candidate_ms": [
+          20.50530566666667,
+          18.468597,
+          18.767347333333333,
+          18.371555666666666,
+          18.304986333333336,
+          18.477152666666665,
+          18.520333333333333
+        ],
+        "name": "hebrew_plain",
+        "ratio": 1.2741447996330704,
+        "utf16": 60000
+      }
+    ]
+  },
+  "status": "PASSED_COMPONENT",
+  "finished_at_utc": "2026-12-14T16:39:53.453714+00:00",
+  "disk_free_after": 887250087936
+}

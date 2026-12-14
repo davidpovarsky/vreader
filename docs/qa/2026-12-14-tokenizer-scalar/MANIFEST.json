@@ -1,0 +1,78 @@
+{
+  "fallback.swift": {
+    "sha256": "532f2b16dee2a1edb9dca95e3135806dfc0b713b2ec2a745ab779c5c980f016b",
+    "bytes": 2396
+  },
+  "run_foundation.py": {
+    "sha256": "a732bd94b3bfe45812d31608f6759ad311c124f8a58d3f466df23963b1837ac8",
+    "bytes": 2302
+  },
+  "run_unit_fallback.py": {
+    "sha256": "b74e46793b5a4c3340210cba4143997ce17bf4867e40ae0962e17a5a8666f082",
+    "bytes": 2325
+  },
+  "prepare.py": {
+    "sha256": "d20d842496d1ad2872866f1ea3fc57f3e72d899c350b745b6d98f954eee571c8",
+    "bytes": 2953
+  },
+  "process-closure.json": {
+    "sha256": "47549ddad07af66a8ba57201ec876fdb0752a0be220e5f7b58fdd65d9bc7efe8",
+    "bytes": 83
+  },
+  "README.md": {
+    "sha256": "94126a7a1b13c0534a15f9c4aea437ceaffb815befc324e6135ad02abe0f1900",
+    "bytes": 6040
+  },
+  "Package.swift": {
+    "sha256": "e2c3b52421e3fcb27bd3e15a465007ca8a64121293901108714bae69b321c9e3",
+    "bytes": 270
+  },
+  "parity.swift": {
+    "sha256": "df6de3376fc0ad2e13eb80755fd9e83162587dcc020289a16794d2b774d856c2",
+    "bytes": 6290
+  },
+  "candidate01/receipt.json": {
+    "sha256": "746600ecb5410cd1259878129ad14f5a3ce3108635bd01d38de5cfb1d269ebea",
+    "bytes": 5694
+  },
+  "candidate01/run.stderr": {
+    "sha256": "799c3fe4cf0c59345bbf6abab36faf7789bc656a1393bbb48485a462e9028c02",
+    "bytes": 777
+  },
+  "candidate01/compile.stderr": {
+    "sha256": "f3684677a7ed2a95f0e23ebf27dc5e556790d8fb9962e9db3fe26bbacf960c1f",
+    "bytes": 777
+  },
+  "unit-fallback01/units.stderr": {
+    "sha256": "a4e3f991ca04f0b359d8de511203eeb6e65e5eb7bc04d659c6bf953fcbf08337",
+    "bytes": 1231
+  },
+  "unit-fallback01/receipt.json": {
+    "sha256": "4ab6163987935eae681297010f86888806450e4c9a072f915e2212f265f65e15",
+    "bytes": 6500
+  },
+  "unit-fallback01/fallback.stderr": {
+    "sha256": "e8a757fb0f2ac9b0adbe174cb171cfa63a1cdbd8a003081128cc57b0db921a65",
+    "bytes": 777
+  },
+  "unit-fallback01/compile-fallback.stderr": {
+    "sha256": "12d46eae6f5872262fa0bb27471b25e9467c65fe30e3354abd0216d5c8eb6ef8",
+    "bytes": 777
+  },
+  "unit-fallback01/units.stdout": {
+    "sha256": "755f3f448175dedf5a58cecf4da770e0f7434727bb3de1d15e8d1fb09fe0dedd",
+    "bytes": 6243
+  },
+  "baseline01/receipt.json": {
+    "sha256": "f933e7d85f214cc8e5f4fe2e94579d2caa21b3496e56e8986381d41e037806fd",
+    "bytes": 5686
+  },
+  "baseline01/run.stderr": {
+    "sha256": "31f9c981669afe510fe496eea50516b3222aac0e91ef69fc2abb5a2e20a484d6",
+    "bytes": 777
+  },
+  "baseline01/compile.stderr": {
+    "sha256": "51e14dc5a5fd59530fea530a193d5cce1c3b2af3234624795ed3c8a14d8c0e66",
+    "bytes": 777
+  }
+}

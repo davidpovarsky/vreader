@@ -1,0 +1,101 @@
+Test Suite 'All tests' started at 2026-12-14 17:51:14.043.
+Test Suite 'All tests' passed at 2026-12-14 17:51:14.045.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite "SearchTextNormalizer" started.
+◇ Suite "Search tokenizer compatibility and original offsets" started.
+◇ Test segmentCJKEmpty() started.
+◇ Test segmentCJKPureLatin() started.
+◇ Test emojiPreserved() started.
+◇ Test caseFoldingGerman() started.
+◇ Test supplementaryPrefixKeepsOriginalUTF16Bounds() started.
+◇ Test diacriticFoldingAccentedVowels() started.
+◇ Test unsupportedScalarAfterEligiblePrefixRetainsTheMappedPath() started.
+◇ Test segmentCJKWithPunctuation() started.
+◇ Test hebrewYodTriangleAndYiddishLigaturesRemainLetters() started.
+◇ Test segmentCJKKoreanHangul() started.
+◇ Test fullWidthToHalfWidthDigits() started.
+◇ Test hebrewVowelsCantillationAndShinDotsFoldWithoutRemovingPunctuation() started.
+◇ Test fullWidthToHalfWidthLatinLetters() started.
+◇ Test attachedHebrewMarksAndPunctuationKeepExactBounds() started.
+◇ Test segmentCJKNumbersBetweenCJK() started.
+◇ Test fractionExpansionKeepsBothTokensAtTheOriginalGrapheme() started.
+◇ Test emptyString() started.
+◇ Test allHebrewMarksDisappearButOnlyAttachedMarksExtendTheSpan() started.
+◇ Test tokensAgreeWithWholeSourceNormalization() started.
+◇ Test compatibilityJamoComposeAcrossSourceGraphemes() started.
+◇ Test whitespaceOnly() started.
+◇ Test cjkSquareExpansionUsesOriginalUTF16Bounds() started.
+◇ Test newlinesPreserved() started.
+◇ Test normalizedTrademarkSymbolRemainsSearchable() started.
+◇ Test snippetKeepsWholeContextWordsForReadrPage17Anchor() started.
+◇ Test caseFoldingTurkish() started.
+◇ Test segmentCJKPreservesExistingSpaces() started.
+◇ Test mixedNormalization() started.
+◇ Test isolatedHebrewMarksDoNotExtendTokenSourceBounds() started.
+◇ Test nfkcNormalizesCircledLetters() started.
+◇ Test asciiCaseFoldingRetainsControlAndPunctuationBoundaries() started.
+◇ Test nfkcNormalizesCompatibilityCharacters() started.
+◇ Test segmentCJKJapaneseHiragana() started.
+◇ Test fullWidthToHalfWidthKatakana() started.
+◇ Test segmentCJKSeparatesCharacters() started.
+◇ Test cjkMixedWithLatin() started.
+◇ Test caseFolding() started.
+◇ Test isCJKCharacterDetectsIdeographs() started.
+◇ Test hebrewPunctuationSeparatesTokensWithoutEnteringTheirSpans() started.
+◇ Test segmentCJKMixedWithLatin() started.
+◇ Test segmentCJKIdempotent() started.
+◇ Test pointedHebrewAndMaqafKeepOriginalBounds() started.
+◇ Test diacriticFoldingCombiningCharacters() started.
+◇ Test diacriticFolding() started.
+◇ Test cjkPreserved() started.
+✔ Test segmentCJKEmpty() passed after 0.001 seconds.
+✔ Test diacriticFoldingAccentedVowels() passed after 0.001 seconds.
+✔ Test caseFoldingGerman() passed after 0.001 seconds.
+✔ Test emojiPreserved() passed after 0.001 seconds.
+✔ Test supplementaryPrefixKeepsOriginalUTF16Bounds() passed after 0.001 seconds.
+✔ Test fullWidthToHalfWidthDigits() passed after 0.001 seconds.
+✔ Test segmentCJKKoreanHangul() passed after 0.001 seconds.
+✔ Test segmentCJKWithPunctuation() passed after 0.001 seconds.
+✔ Test hebrewVowelsCantillationAndShinDotsFoldWithoutRemovingPunctuation() passed after 0.001 seconds.
+✔ Test attachedHebrewMarksAndPunctuationKeepExactBounds() passed after 0.001 seconds.
+✔ Test segmentCJKPureLatin() passed after 0.001 seconds.
+✔ Test hebrewYodTriangleAndYiddishLigaturesRemainLetters() passed after 0.001 seconds.
+✔ Test segmentCJKNumbersBetweenCJK() passed after 0.001 seconds.
+✔ Test emptyString() passed after 0.001 seconds.
+✔ Test cjkSquareExpansionUsesOriginalUTF16Bounds() passed after 0.001 seconds.
+✔ Test fullWidthToHalfWidthLatinLetters() passed after 0.001 seconds.
+✔ Test allHebrewMarksDisappearButOnlyAttachedMarksExtendTheSpan() passed after 0.001 seconds.
+✔ Test normalizedTrademarkSymbolRemainsSearchable() passed after 0.001 seconds.
+✔ Test whitespaceOnly() passed after 0.001 seconds.
+✔ Test segmentCJKPreservesExistingSpaces() passed after 0.001 seconds.
+✔ Test fractionExpansionKeepsBothTokensAtTheOriginalGrapheme() passed after 0.001 seconds.
+✔ Test newlinesPreserved() passed after 0.001 seconds.
+✔ Test nfkcNormalizesCircledLetters() passed after 0.001 seconds.
+✔ Test tokensAgreeWithWholeSourceNormalization() passed after 0.001 seconds.
+✔ Test compatibilityJamoComposeAcrossSourceGraphemes() passed after 0.001 seconds.
+✔ Test nfkcNormalizesCompatibilityCharacters() passed after 0.001 seconds.
+✔ Test fullWidthToHalfWidthKatakana() passed after 0.001 seconds.
+✔ Test isolatedHebrewMarksDoNotExtendTokenSourceBounds() passed after 0.001 seconds.
+✔ Test segmentCJKSeparatesCharacters() passed after 0.001 seconds.
+✔ Test cjkMixedWithLatin() passed after 0.001 seconds.
+✔ Test isCJKCharacterDetectsIdeographs() passed after 0.001 seconds.
+✔ Test segmentCJKIdempotent() passed after 0.001 seconds.
+✔ Test mixedNormalization() passed after 0.001 seconds.
+✔ Test caseFolding() passed after 0.001 seconds.
+✔ Test diacriticFolding() passed after 0.001 seconds.
+✔ Test hebrewPunctuationSeparatesTokensWithoutEnteringTheirSpans() passed after 0.001 seconds.
+✔ Test asciiCaseFoldingRetainsControlAndPunctuationBoundaries() passed after 0.001 seconds.
+✔ Test segmentCJKJapaneseHiragana() passed after 0.001 seconds.
+✔ Test caseFoldingTurkish() passed after 0.001 seconds.
+✔ Test segmentCJKMixedWithLatin() passed after 0.001 seconds.
+✔ Test pointedHebrewAndMaqafKeepOriginalBounds() passed after 0.001 seconds.
+✔ Test diacriticFoldingCombiningCharacters() passed after 0.001 seconds.
+✔ Test cjkPreserved() passed after 0.001 seconds.
+✔ Test snippetKeepsWholeContextWordsForReadrPage17Anchor() passed after 0.001 seconds.
+✔ Test unsupportedScalarAfterEligiblePrefixRetainsTheMappedPath() passed after 0.001 seconds.
+✔ Suite "Search tokenizer compatibility and original offsets" passed after 0.001 seconds.
+✔ Suite "SearchTextNormalizer" passed after 0.001 seconds.
+✔ Test run with 45 tests in 2 suites passed after 0.001 seconds.

@@ -68,46 +68,45 @@ enum SearchTokenizer {
         return tokens
     }
 
-    /// These scalar ranges have no compatibility expansions or CJK boundaries,
-    /// so the original word tokenizer can fold once per word. Everything else
-    /// retains the general mapped path, including Hebrew presentation forms.
+    /// ASCII and Hebrew have no compatibility expansions or CJK boundaries.
+    /// Fold their scalars directly while retaining attached Hebrew marks in the
+    /// source span. Any other scalar keeps the general mapped path unchanged.
     private static func tokenizeASCIIAndHebrew(_ text: String) -> [IndexedToken]? {
-        guard text.unicodeScalars.allSatisfy({
-            $0.value <= 0x7F || (0x0590...0x05FF).contains($0.value)
-        }) else { return nil }
-
         var tokens: [IndexedToken] = []
         var utf16Offset = 0
         var currentTokenStart: Int?
-        var currentTokenChars: [Character] = []
+        var currentToken = ""
 
         func flush() {
             if let start = currentTokenStart {
-                let key = SearchTextNormalizer.normalize(String(currentTokenChars))
-                    .precomposedStringWithCanonicalMapping
-                if !key.isEmpty {
-                    tokens.append(IndexedToken(normalized: key,
-                        startUTF16: start, endUTF16: utf16Offset))
-                }
+                tokens.append(IndexedToken(normalized: currentToken,
+                    startUTF16: start, endUTF16: utf16Offset))
             }
             currentTokenStart = nil
-            currentTokenChars.removeAll(keepingCapacity: true)
+            currentToken.removeAll(keepingCapacity: true)
         }
 
-        for char in text {
-            // Some standalone Hebrew marks are Alphabetic to Character.isLetter
-            // but normalize to empty. Only the mapped path excludes their raw
-            // bounds correctly; marks attached to a base remain in its grapheme.
-            if char.unicodeScalars.first?.properties.generalCategory == .nonspacingMark {
+        for scalar in text.unicodeScalars {
+            let value = scalar.value
+            guard value <= 0x7F || (0x0590...0x05FF).contains(value) else {
                 return nil
             }
-            if char.isLetter || char.isNumber {
+            switch value {
+            case 0x30...0x39, 0x61...0x7A, 0x05D0...0x05EA, 0x05EF...0x05F2:
                 if currentTokenStart == nil { currentTokenStart = utf16Offset }
-                currentTokenChars.append(char)
-            } else {
+                currentToken.unicodeScalars.append(scalar)
+            case 0x41...0x5A:
+                if currentTokenStart == nil { currentTokenStart = utf16Offset }
+                currentToken.unicodeScalars.append(UnicodeScalar(value + 0x20)!)
+            case 0x0591...0x05BD, 0x05BF, 0x05C1...0x05C2, 0x05C4...0x05C5, 0x05C7:
+                // Marks disappear from the key. Only an active token owns them;
+                // leading marks and marks following delimiters have no token.
+                break
+            default:
                 flush()
             }
-            utf16Offset += char.utf16.count
+            // Every eligible scalar is one UTF-16 code unit.
+            utf16Offset += 1
         }
         flush()
         return tokens

@@ -1,0 +1,210 @@
+{
+  "started_at_utc": "2026-12-14T16:51:02.979537+00:00",
+  "root": "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01",
+  "budget": {
+    "RAM_bytes": 2147483648,
+    "NEW_bytes": 536870912,
+    "whole_seconds": 300
+  },
+  "boundary": "Exact original production sources and Swift Testing files in a Foundation-only package; not full app or iOS/PDF acceptance.",
+  "inputs": {
+    "suite/Package.swift": {
+      "sha256": "e2c3b52421e3fcb27bd3e15a465007ca8a64121293901108714bae69b321c9e3",
+      "bytes": 270
+    },
+    "suite/Sources/vreader/SearchTextNormalizer.swift": {
+      "sha256": "3a7dfe9e6e5550245fcad004fdc17cb341b5a73c508dcfec981c4691b33f846c",
+      "bytes": 11142
+    },
+    "suite/Sources/vreader/SearchTokenizer.swift": {
+      "sha256": "c69e587cbbe27858ad61de9d9bca7bc950b6b37c92378c01238ea103623b28b9",
+      "bytes": 9484
+    },
+    "suite/Tests/vreaderTests/SearchTextNormalizerTests.swift": {
+      "sha256": "fa50cd9010e3433f16b43c1fe57c8204c85da386a5aabbeafd8052c8eda74e4f",
+      "bytes": 8170
+    },
+    "suite/Tests/vreaderTests/SearchTokenizerCompatibilityTests.swift": {
+      "sha256": "dbbab5224c172a14e754c75534bb2b29e9cb3384175d4255094f18be6a906ce4",
+      "bytes": 4227
+    },
+    "fallback/main.swift": {
+      "sha256": "532f2b16dee2a1edb9dca95e3135806dfc0b713b2ec2a745ab779c5c980f016b",
+      "bytes": 2396
+    },
+    "SearchTokenizer.swift": {
+      "sha256": "c69e587cbbe27858ad61de9d9bca7bc950b6b37c92378c01238ea103623b28b9",
+      "bytes": 9484
+    },
+    "SearchTextNormalizer.swift": {
+      "sha256": "3a7dfe9e6e5550245fcad004fdc17cb341b5a73c508dcfec981c4691b33f846c",
+      "bytes": 11142
+    },
+    "PriorSearchTokenizer.swift": {
+      "sha256": "cf9889ec2fa19858187c37c1915249d9a8c2cc845fea358a87d586ace6a81f88",
+      "bytes": 9524
+    }
+  },
+  "steps": [
+    {
+      "name": "units",
+      "command": [
+        "xcrun",
+        "swift",
+        "test",
+        "--package-path",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/suite",
+        "--scratch-path",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/suite-build",
+        "--cache-path",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/spm-cache",
+        "--disable-index-store",
+        "--jobs",
+        "1",
+        "-c",
+        "release"
+      ],
+      "returncode": 0,
+      "seconds": 11.111753083
+    },
+    {
+      "name": "compile-fallback",
+      "command": [
+        "xcrun",
+        "swiftc",
+        "-O",
+        "-module-cache-path",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/module-cache",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/SearchTokenizer.swift",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/SearchTextNormalizer.swift",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/PriorSearchTokenizer.swift",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/fallback/main.swift",
+        "-o",
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/unit-fallback01/fallback-check"
+      ],
+      "returncode": 0,
+      "seconds": 2.1220866669999996
+    },
+    {
+      "name": "fallback",
+      "command": [
+        "/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01/unit-fallback01/fallback-check"
+      ],
+      "returncode": 0,
+      "seconds": 3.762971540999999
+    }
+  ],
+  "fallback": {
+    "checksum": 23713228704,
+    "workloads": [
+      {
+        "candidate_median_ms": 20.610125,
+        "candidate_ms": [
+          20.746902666666667,
+          20.610125,
+          20.848902666666667,
+          20.820097333333333,
+          20.27777766666667,
+          20.512375000000002,
+          20.556305666666667
+        ],
+        "exact_tokens_and_ranges": true,
+        "name": "unsupported_first",
+        "prior_64cc_median_ms": 20.566166666666668,
+        "prior_64cc_ms": [
+          20.802277666666665,
+          21.043277666666665,
+          20.885902666666667,
+          20.258583333333334,
+          19.981027666666666,
+          20.566166666666668,
+          20.55665266666667
+        ],
+        "ratio": 1.0021374101477345,
+        "utf16": 29002
+      },
+      {
+        "candidate_median_ms": 20.601986333333333,
+        "candidate_ms": [
+          20.616069666666665,
+          20.665375,
+          20.601097333333332,
+          20.601986333333333,
+          20.605444666666667,
+          20.440444333333335,
+          20.236402666666667
+        ],
+        "exact_tokens_and_ranges": true,
+        "name": "unsupported_last",
+        "prior_64cc_median_ms": 20.384041666666665,
+        "prior_64cc_ms": [
+          20.432694333333334,
+          20.4315,
+          20.396528,
+          20.362264,
+          20.384041666666665,
+          20.007027666666666,
+          19.987444666666665
+        ],
+        "ratio": 1.0106919260777938,
+        "utf16": 29002
+      },
+      {
+        "candidate_median_ms": 20.639972,
+        "candidate_ms": [
+          20.796847333333336,
+          20.185930333333335,
+          20.576403,
+          21.118736000000002,
+          21.19430566666667,
+          20.618291666666668,
+          20.639972
+        ],
+        "exact_tokens_and_ranges": true,
+        "name": "compatibility_last",
+        "prior_64cc_median_ms": 20.387333333333334,
+        "prior_64cc_ms": [
+          20.005028,
+          20.647055666666667,
+          20.437472333333336,
+          20.387333333333334,
+          20.374305666666668,
+          20.871291666666668,
+          20.362166666666667
+        ],
+        "ratio": 1.0123919427095256,
+        "utf16": 29004
+      },
+      {
+        "candidate_median_ms": 17.151625,
+        "candidate_ms": [
+          17.192125,
+          17.178250000000002,
+          17.188347333333333,
+          17.045083333333334,
+          17.05068066666667,
+          17.06480566666667,
+          17.151625
+        ],
+        "exact_tokens_and_ranges": true,
+        "name": "multilingual",
+        "prior_64cc_median_ms": 17.177569333333334,
+        "prior_64cc_ms": [
+          17.228708333333334,
+          17.222416666666668,
+          17.215236,
+          17.034166666666668,
+          17.035791666666665,
+          17.177569333333334,
+          17.143402666666667
+        ],
+        "ratio": 0.9984896388522799,
+        "utf16": 21600
+      }
+    ]
+  },
+  "status": "PASSED_COMPONENT",
+  "finished_at_utc": "2026-12-14T16:51:19.983535+00:00",
+  "disk_free_after": 876763746304,
+  "owned_du_kib": "121816\t/Users/m1/builds/vreader-omer-v5-7f1757a3-tokenizer01"
+}

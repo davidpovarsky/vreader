@@ -51,6 +51,44 @@ struct SearchTokenizerCompatibilityTests {
         assertTokens("אב־\u{05B0}גד", [("אב", 0, 2), ("גד", 4, 6)])
     }
 
+    @Test func asciiCaseFoldingRetainsControlAndPunctuationBoundaries() {
+        assertTokens("ABCxyz 0123_A-Z", [
+            ("abcxyz", 0, 6), ("0123", 7, 11), ("a", 12, 13), ("z", 14, 15)
+        ])
+        assertTokens("A\u{0000}\u{05B0}B\u{001F}\u{05C7}C\u{007F}D", [
+            ("a", 0, 1), ("b", 3, 4), ("c", 6, 7), ("d", 8, 9)
+        ])
+    }
+
+    @Test func allHebrewMarksDisappearButOnlyAttachedMarksExtendTheSpan() {
+        let marks = String(String.UnicodeScalarView(
+            (0x0590...0x05FF).compactMap(UnicodeScalar.init)
+                .filter { $0.properties.generalCategory == .nonspacingMark }))
+        assertTokens(marks, [])
+        assertTokens(marks + "א", [("א", marks.utf16.count, marks.utf16.count + 1)])
+        assertTokens("א" + marks, [("א", 0, marks.utf16.count + 1)])
+        assertTokens("A" + marks + "B", [("ab", 0, marks.utf16.count + 2)])
+    }
+
+    @Test func hebrewPunctuationSeparatesTokensWithoutEnteringTheirSpans() {
+        assertTokens("אב׳גד״הו־זח׀טיכ׃למ׆נן", [
+            ("אב", 0, 2), ("גד", 3, 5), ("הו", 6, 8), ("זח", 9, 11),
+            ("טיכ", 12, 15), ("למ", 16, 18), ("נן", 19, 21)
+        ])
+    }
+
+    @Test func hebrewYodTriangleAndYiddishLigaturesRemainLetters() {
+        assertTokens("\u{05EF} \u{05F0}\u{05F1}\u{05F2}", [
+            ("\u{05EF}", 0, 1), ("\u{05F0}\u{05F1}\u{05F2}", 2, 5)
+        ])
+    }
+
+    @Test func unsupportedScalarAfterEligiblePrefixRetainsTheMappedPath() {
+        assertTokens("AB😀שָ", [("ab", 0, 2), ("ש", 4, 6)])
+        assertTokens("AB™C", [("abtmc", 0, 4)])
+        assertTokens("A½B", [("a1", 0, 2), ("2b", 1, 3)])
+    }
+
     private func assertTokens(_ text: String, _ expected: [(String, Int, Int)]) {
         let tokens = SearchTokenizer.tokenize(text)
         #expect(tokens.count == expected.count)

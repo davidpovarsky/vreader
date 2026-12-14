@@ -1,0 +1,266 @@
+{
+  "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+  "variant": "preimage",
+  "scope": "Native WebKit component for existing EPUB continuous-scroll generators:10 whole original product files, original Anchor7/Observer6 tests plus5 new native WKWebView tests (14 parameters).18 test definitions/29 parameterized invocations. Coordinator/config/evaluator dependency files compiled whole; only bridge parser called by observer test, no live coordinator or gesture acceptance. No full-app, original24h soak or release acceptance.",
+  "test_function_count": 18,
+  "expected_parameterized_invocations": 29,
+  "production_files": 10,
+  "no_product_changes": true,
+  "new_test_path": "vreaderTests/Views/Reader/EPUBContinuousScrollWebKitAnchorTests.swift",
+  "source_inputs": [
+    {
+      "path": "vreader/Views/Reader/EPUBContinuousScrollJS.swift",
+      "source_commit": "2b52ec5331e1b254fcf50c59494514d8889bb439",
+      "destination": "Sources/EPUBContinuousScrollJS.swift",
+      "sha256": "e05a765d4efa8391e293efdfa6698f31dc004b47b581352b1cd42c95cfa7d431",
+      "bytes": 23141,
+      "whole_original_file": true,
+      "preimage_control": true
+    },
+    {
+      "path": "vreader/Services/Foliate/FoliateJSEscaper.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Sources/FoliateJSEscaper.swift",
+      "sha256": "060c4e6511943a8ab38de7b935c71525fda0c17e2f03c47e03aed1c8eb37756b",
+      "bytes": 4929,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBChapterBodyRewriter.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Sources/EPUBChapterBodyRewriter.swift",
+      "sha256": "758651b6a972f2bffeac008a732e2ba4f7c25348e38d84a9ea04f746fcff898a",
+      "bytes": 18180,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBChapterCSSScoper.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Sources/EPUBChapterCSSScoper.swift",
+      "sha256": "ccf2d82e6e2e0e0bea45329dc8addc4bd3d12c1e8b944ddce20bfd880d541e4c",
+      "bytes": 13636,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBChapterResourceURL.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Sources/EPUBChapterResourceURL.swift",
+      "sha256": "6ffb0ee72e790c9092e6511d6b1bb1b08e6dd1fc5e08b90802717c1c7c8a4869",
+      "bytes": 5941,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreaderTests/Views/Reader/EPUBContinuousScrollAnchorTests.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Tests/EPUBContinuousScrollAnchorTests.swift",
+      "sha256": "45e3a7ebe2672fad30668ed3168869ef140b7e239d1ebc730f106dcb794f54b3",
+      "bytes": 7842,
+      "whole_original_file": true,
+      "preimage_control": false,
+      "test_function_count": 7
+    },
+    {
+      "path": "vreaderTests/Views/Reader/EPUBContinuousScrollObserverJSTests.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Tests/EPUBContinuousScrollObserverJSTests.swift",
+      "sha256": "b312f492c7e336690aa8a7b51d043cd5855209383a1d63dbd99ec29e942caaac",
+      "bytes": 8572,
+      "whole_original_file": true,
+      "preimage_control": false,
+      "test_function_count": 6
+    },
+    {
+      "path": "vreaderTests/Views/Reader/EPUBContinuousScrollWebKitAnchorTests.swift",
+      "destination": "Tests/EPUBContinuousScrollWebKitAnchorTests.swift",
+      "sha256": "394f530cf2686675943c1c1e9d35fa913f0c0bf6bba78de11dcef129f3ea5cdb",
+      "bytes": 15800,
+      "new_regression_test": true,
+      "test_function_count": 5,
+      "parameterized_invocations": 14
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBContinuousScrollCoordinator.swift",
+      "destination": "Sources/EPUBContinuousScrollCoordinator.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "sha256": "461bd95190f83956bb93950fa0104372db6087e5bae9086a6b7d1064c9a143ba",
+      "bytes": 39710,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBContinuousScrollBridge.swift",
+      "destination": "Sources/EPUBContinuousScrollBridge.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "sha256": "ffbbf5911929a42cffda53bb3e68f41a7442cabca8538c00620ab3d2a4097958",
+      "bytes": 15168,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBSpineWindow.swift",
+      "destination": "Sources/EPUBSpineWindow.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "sha256": "5c9f45ad925a5c1bce897e513c7841938b41fa6c0e7a43b67b75ad873b691482",
+      "bytes": 8270,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBProgressCalculator.swift",
+      "destination": "Sources/EPUBProgressCalculator.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "sha256": "bfab73e06ca4512945cf03e2224742fcd857373ceceea646ec43c0a711ec9f5e",
+      "bytes": 4252,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBWebViewEvaluatorHandle.swift",
+      "destination": "Sources/EPUBWebViewEvaluatorHandle.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "sha256": "4ab115485d0fc7360b750cceb0d7c38d55a76f0c5b268516b02df81c471b5149",
+      "bytes": 3064,
+      "whole_original_file": true,
+      "preimage_control": false
+    }
+  ],
+  "files": [
+    {
+      "path": "Sources/EPUBChapterBodyRewriter.swift",
+      "bytes": 18180,
+      "sha256": "758651b6a972f2bffeac008a732e2ba4f7c25348e38d84a9ea04f746fcff898a"
+    },
+    {
+      "path": "Sources/EPUBChapterCSSScoper.swift",
+      "bytes": 13636,
+      "sha256": "ccf2d82e6e2e0e0bea45329dc8addc4bd3d12c1e8b944ddce20bfd880d541e4c"
+    },
+    {
+      "path": "Sources/EPUBChapterResourceURL.swift",
+      "bytes": 5941,
+      "sha256": "6ffb0ee72e790c9092e6511d6b1bb1b08e6dd1fc5e08b90802717c1c7c8a4869"
+    },
+    {
+      "path": "Sources/EPUBContinuousScrollBridge.swift",
+      "bytes": 15168,
+      "sha256": "ffbbf5911929a42cffda53bb3e68f41a7442cabca8538c00620ab3d2a4097958"
+    },
+    {
+      "path": "Sources/EPUBContinuousScrollCoordinator.swift",
+      "bytes": 39710,
+      "sha256": "461bd95190f83956bb93950fa0104372db6087e5bae9086a6b7d1064c9a143ba"
+    },
+    {
+      "path": "Sources/EPUBContinuousScrollJS.swift",
+      "bytes": 23141,
+      "sha256": "e05a765d4efa8391e293efdfa6698f31dc004b47b581352b1cd42c95cfa7d431"
+    },
+    {
+      "path": "Sources/EPUBProgressCalculator.swift",
+      "bytes": 4252,
+      "sha256": "bfab73e06ca4512945cf03e2224742fcd857373ceceea646ec43c0a711ec9f5e"
+    },
+    {
+      "path": "Sources/EPUBSpineWindow.swift",
+      "bytes": 8270,
+      "sha256": "5c9f45ad925a5c1bce897e513c7841938b41fa6c0e7a43b67b75ad873b691482"
+    },
+    {
+      "path": "Sources/EPUBWebViewEvaluatorHandle.swift",
+      "bytes": 3064,
+      "sha256": "4ab115485d0fc7360b750cceb0d7c38d55a76f0c5b268516b02df81c471b5149"
+    },
+    {
+      "path": "Sources/FoliateJSEscaper.swift",
+      "bytes": 4929,
+      "sha256": "060c4e6511943a8ab38de7b935c71525fda0c17e2f03c47e03aed1c8eb37756b"
+    },
+    {
+      "path": "Sources/OwnershipHost.swift",
+      "bytes": 1005,
+      "sha256": "80582089742b69b635a6dd8e429b99ea5548cbcc6b695acd7f160552140343e4"
+    },
+    {
+      "path": "Tests/EPUBContinuousScrollAnchorTests.swift",
+      "bytes": 7842,
+      "sha256": "45e3a7ebe2672fad30668ed3168869ef140b7e239d1ebc730f106dcb794f54b3"
+    },
+    {
+      "path": "Tests/EPUBContinuousScrollObserverJSTests.swift",
+      "bytes": 8572,
+      "sha256": "b312f492c7e336690aa8a7b51d043cd5855209383a1d63dbd99ec29e942caaac"
+    },
+    {
+      "path": "Tests/EPUBContinuousScrollWebKitAnchorTests.swift",
+      "bytes": 15800,
+      "sha256": "394f530cf2686675943c1c1e9d35fa913f0c0bf6bba78de11dcef129f3ea5cdb"
+    },
+    {
+      "path": "project.yml",
+      "bytes": 1461,
+      "sha256": "7690dcb2dfd4770546d62538b4ce70e4de96aa219ba06af02d25b52a31f4e105"
+    }
+  ],
+  "new_test_initializer_fix": "Replace invalid throwing NSObject.init override with identical throwing static attached() factory and a private nonthrowing init(parent:). All test assertions, fixtures, matrix and production generators unchanged; zero tests executed before this correction.",
+  "dependency_intake": {
+    "at": "2026-12-14T20:06:45.147110+00:00",
+    "reason": "Original observer bridge parser dependencies omitted from initial isolated target; all five complete original files, no extraction or test changes. Coordinator merely compiled, no live coordinator acceptance.",
+    "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+    "source_inputs": [
+      {
+        "path": "vreader/Views/Reader/EPUBContinuousScrollCoordinator.swift",
+        "destination": "Sources/EPUBContinuousScrollCoordinator.swift",
+        "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+        "sha256": "461bd95190f83956bb93950fa0104372db6087e5bae9086a6b7d1064c9a143ba",
+        "bytes": 39710,
+        "whole_original_file": true,
+        "preimage_control": false
+      },
+      {
+        "path": "vreader/Views/Reader/EPUBContinuousScrollBridge.swift",
+        "destination": "Sources/EPUBContinuousScrollBridge.swift",
+        "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+        "sha256": "ffbbf5911929a42cffda53bb3e68f41a7442cabca8538c00620ab3d2a4097958",
+        "bytes": 15168,
+        "whole_original_file": true,
+        "preimage_control": false
+      },
+      {
+        "path": "vreader/Views/Reader/EPUBSpineWindow.swift",
+        "destination": "Sources/EPUBSpineWindow.swift",
+        "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+        "sha256": "5c9f45ad925a5c1bce897e513c7841938b41fa6c0e7a43b67b75ad873b691482",
+        "bytes": 8270,
+        "whole_original_file": true,
+        "preimage_control": false
+      },
+      {
+        "path": "vreader/Views/Reader/EPUBProgressCalculator.swift",
+        "destination": "Sources/EPUBProgressCalculator.swift",
+        "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+        "sha256": "bfab73e06ca4512945cf03e2224742fcd857373ceceea646ec43c0a711ec9f5e",
+        "bytes": 4252,
+        "whole_original_file": true,
+        "preimage_control": false
+      },
+      {
+        "path": "vreader/Views/Reader/EPUBWebViewEvaluatorHandle.swift",
+        "destination": "Sources/EPUBWebViewEvaluatorHandle.swift",
+        "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+        "sha256": "4ab115485d0fc7360b750cceb0d7c38d55a76f0c5b268516b02df81c471b5149",
+        "bytes": 3064,
+        "whole_original_file": true,
+        "preimage_control": false
+      }
+    ]
+  },
+  "fixture_line_height_correction": {
+    "old_sha256": "f9008f621c0b9dc175c8e8fe3ecbf931e38a717132c904ddefec9e32c951ef09",
+    "new_sha256": "394f530cf2686675943c1c1e9d35fa913f0c0bf6bba78de11dcef129f3ea5cdb",
+    "delta": "Single CSS line-height20px to28px, original glyph measured25px. All assertions, tolerances and case matrices unchanged. Same fixture both variants."
+  }
+}

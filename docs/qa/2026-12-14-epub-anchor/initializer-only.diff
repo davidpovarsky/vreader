@@ -1,0 +1,64 @@
+--- initial-compile-fixture.swift
++++ fixed-initializer-fixture.swift
+@@ -13,7 +13,7 @@
+ struct EPUBContinuousScrollWebKitAnchorTests {
+     @Test("prepending preserves the visible text coordinate", arguments: ["ltr", "rtl"], [275, 1375])
+     func prependPreservesVisibleText(direction: String, tailHeight: Int) async throws {
+-        let fixture = try EPUBAnchorWebKitFixture()
++        let fixture = try EPUBAnchorWebKitFixture.attached()
+         defer { fixture.close() }
+         try await fixture.load(direction: direction)
+         let before = try await fixture.prepareChapters(direction: direction, tailHeight: tailHeight)
+@@ -28,7 +28,7 @@
+ 
+     @Test("evicting above preserves text despite scrollTop clamping", arguments: ["ltr", "rtl"], [275, 1375])
+     func evictionAbovePreservesVisibleText(direction: String, tailHeight: Int) async throws {
+-        let fixture = try EPUBAnchorWebKitFixture()
++        let fixture = try EPUBAnchorWebKitFixture.attached()
+         defer { fixture.close() }
+         try await fixture.load(direction: direction)
+         let before = try await fixture.prepareChapters(direction: direction, tailHeight: tailHeight)
+@@ -41,7 +41,7 @@
+ 
+     @Test("evicting below does not move the visible source text", arguments: ["ltr", "rtl"])
+     func evictionBelowPreservesVisibleText(direction: String) async throws {
+-        let fixture = try EPUBAnchorWebKitFixture()
++        let fixture = try EPUBAnchorWebKitFixture.attached()
+         defer { fixture.close() }
+         try await fixture.load(direction: direction)
+         let before = try await fixture.prepareChapters(direction: direction, tailHeight: 275)
+@@ -54,7 +54,7 @@
+ 
+     @Test("a decoded image growing across the viewport top preserves text", arguments: ["ltr", "rtl"])
+     func delayedImagePreservesVisibleText(direction: String) async throws {
+-        let fixture = try EPUBAnchorWebKitFixture()
++        let fixture = try EPUBAnchorWebKitFixture.attached()
+         defer { fixture.close() }
+         try await fixture.load(direction: direction)
+         let before = try await fixture.prepareChapters(direction: direction, tailHeight: 275, imageAbove: true)
+@@ -89,7 +89,7 @@
+ 
+     @Test("prepending to the empty document starts at the first line", arguments: ["ltr", "rtl"])
+     func emptyRootStartsAtTop(direction: String) async throws {
+-        let fixture = try EPUBAnchorWebKitFixture()
++        let fixture = try EPUBAnchorWebKitFixture.attached()
+         defer { fixture.close() }
+         try await fixture.load(direction: direction)
+         try await fixture.execute(EPUBContinuousScrollJS.continuousScrollObserverJS)
+@@ -139,11 +139,15 @@
+     private var navigationContinuation: CheckedContinuation<Void, Error>?
+     private var navigationTimeout: Task<Void, Never>?
+ 
+-    init() throws {
++    static func attached() throws -> EPUBAnchorWebKitFixture {
+         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "SETUP: a native UIKit scene is required")
+         let parent = try #require(scene.windows.first(where: \.isKeyWindow)?.rootViewController?.view,
+                                   "SETUP: native test host must own a visible window")
++        return EPUBAnchorWebKitFixture(parent: parent)
++    }
++
++    private init(parent: UIView) {
+         let configuration = WKWebViewConfiguration()
+         configuration.websiteDataStore = .nonPersistent()
+         configuration.processPool = Self.processPool

@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-14T20:23:33.408505+00:00",
+  "source_sha256": "a2e300c1af9d9604311d0f6dc6557ee81fd323aae231e447962069a89b9b225c",
+  "plutil_lint": "/Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/evidence/whole-app-test-registration.pbxproj: OK",
+  "native_test_target": "4FB56454C67D08501FAA4E7A",
+  "build_file": "CB542D0E345139904BB252D1",
+  "file_reference": "34DE56D5D7B9ACCA13AA3298",
+  "source_phase_occurrences": 1,
+  "parent_groups": [
+    {
+      "id": "3FEBC4F34FA9A312FFFA1513",
+      "path": "Reader",
+      "name": null
+    }
+  ],
+  "scope": "Full unchanged app project plus four test-registration additions, structural validation only; no full-app build acceptance."
+}

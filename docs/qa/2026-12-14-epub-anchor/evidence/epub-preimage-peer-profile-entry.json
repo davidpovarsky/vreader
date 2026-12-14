@@ -1,0 +1,57 @@
+{
+  "attempt": "component-01",
+  "source_sha": "7f2a2afd131540aad49a87ec84040109368da3bc",
+  "own_ram_gib": 6,
+  "own_new_gib": 6,
+  "reserve_gib": 2,
+  "disk_margin_gib": 2,
+  "jobs": 2,
+  "timeout_seconds": 900,
+  "peers": {
+    "YaelRuby": {
+      "ram_gib": 2,
+      "new_gib": 3,
+      "note": "conservative declared phase pending newer closure"
+    },
+    "Gilad": {
+      "ram_gib": 2,
+      "new_gib": 2,
+      "note": "reported closure19:11; receipt not independently read, retained conservatively"
+    },
+    "Shira": {
+      "ram_gib": 1.5,
+      "new_gib": 43,
+      "note": "current1GiB plus prior0.5 copy until closure; conservative"
+    },
+    "CoreM": {
+      "ram_gib": 0.25,
+      "new_gib": 0,
+      "note": "NEW unreported; separate10GiB concurrent allowance below"
+    },
+    "NoamFutureAllowance": {
+      "ram_gib": 2,
+      "new_gib": 3,
+      "note": "proposal not asserted active; conservative cofit allowance"
+    },
+    "UnattributedStorageAllowance": {
+      "ram_gib": 0,
+      "new_gib": 10,
+      "note": "incremental disk uncertainty allowance"
+    },
+    "Naama": {
+      "ram_gib": 0,
+      "new_gib": 0,
+      "note": "confirmed0/0; stages only after our entry result"
+    },
+    "Yuval": {
+      "ram_gib": 0,
+      "new_gib": 0,
+      "note": "Today closed19:42:36; closure receiptacbaa880 verified before entry"
+    },
+    "Root": {
+      "ram_gib": 0,
+      "new_gib": 0,
+      "note": "oracle closed19:32:22; root confirmed0/0"
+    }
+  }
+}

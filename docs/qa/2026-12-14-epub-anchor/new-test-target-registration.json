@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-14T20:01:18.052292+00:00",
+  "base": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+  "new_test_path": "vreaderTests/Views/Reader/EPUBContinuousScrollWebKitAnchorTests.swift",
+  "new_test_sha256": "f9008f621c0b9dc175c8e8fe3ecbf931e38a717132c904ddefec9e32c951ef09",
+  "test_definitions": 5,
+  "parameterized_invocations": 14,
+  "pbx_before_sha256": "fdc3b56fbf86695fe0d889c3e6bc55708c8ca1c46e351f1f334bf6ce19b0557d",
+  "pbx_after_sha256": "a2e300c1af9d9604311d0f6dc6557ee81fd323aae231e447962069a89b9b225c",
+  "pbx_added_lines": 4,
+  "pbx_deleted_lines": 0,
+  "build_id": "CB542D0E345139904BB252D1",
+  "file_id": "34DE56D5D7B9ACCA13AA3298",
+  "inverse_byte_exact": true,
+  "project_yml": "Original test folder membership already covers new file; unchanged",
+  "product_source_changed": false,
+  "runtime_acceptance": "Pending; no commit or push of new test yet"
+}

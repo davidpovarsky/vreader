@@ -1,0 +1,111 @@
+{
+  "controller_pid": 17961,
+  "started": "2026-12-14T19:54:34.703549+00:00",
+  "forecast": {
+    "ram_bytes": 3221225472,
+    "new_bytes": 1073741824,
+    "max_wall_seconds": 360
+  },
+  "phase": "EPUB preimage control build-for-testing",
+  "scope": "Native WebKit component for existing EPUB continuous-scroll generators:5 whole product files, original Anchor7/Observer6 tests plus5 new native WKWebView tests (14 parameters).18 test definitions/29 parameterized invocations. No coordinator, reader gestures, full-app, original24h soak or release acceptance.",
+  "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+  "source_inputs": [
+    {
+      "path": "vreader/Views/Reader/EPUBContinuousScrollJS.swift",
+      "source_commit": "2b52ec5331e1b254fcf50c59494514d8889bb439",
+      "destination": "Sources/EPUBContinuousScrollJS.swift",
+      "sha256": "e05a765d4efa8391e293efdfa6698f31dc004b47b581352b1cd42c95cfa7d431",
+      "bytes": 23141,
+      "whole_original_file": true,
+      "preimage_control": true
+    },
+    {
+      "path": "vreader/Services/Foliate/FoliateJSEscaper.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Sources/FoliateJSEscaper.swift",
+      "sha256": "060c4e6511943a8ab38de7b935c71525fda0c17e2f03c47e03aed1c8eb37756b",
+      "bytes": 4929,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBChapterBodyRewriter.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Sources/EPUBChapterBodyRewriter.swift",
+      "sha256": "758651b6a972f2bffeac008a732e2ba4f7c25348e38d84a9ea04f746fcff898a",
+      "bytes": 18180,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBChapterCSSScoper.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Sources/EPUBChapterCSSScoper.swift",
+      "sha256": "ccf2d82e6e2e0e0bea45329dc8addc4bd3d12c1e8b944ddce20bfd880d541e4c",
+      "bytes": 13636,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreader/Views/Reader/EPUBChapterResourceURL.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Sources/EPUBChapterResourceURL.swift",
+      "sha256": "6ffb0ee72e790c9092e6511d6b1bb1b08e6dd1fc5e08b90802717c1c7c8a4869",
+      "bytes": 5941,
+      "whole_original_file": true,
+      "preimage_control": false
+    },
+    {
+      "path": "vreaderTests/Views/Reader/EPUBContinuousScrollAnchorTests.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Tests/EPUBContinuousScrollAnchorTests.swift",
+      "sha256": "45e3a7ebe2672fad30668ed3168869ef140b7e239d1ebc730f106dcb794f54b3",
+      "bytes": 7842,
+      "whole_original_file": true,
+      "preimage_control": false,
+      "test_function_count": 7
+    },
+    {
+      "path": "vreaderTests/Views/Reader/EPUBContinuousScrollObserverJSTests.swift",
+      "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+      "destination": "Tests/EPUBContinuousScrollObserverJSTests.swift",
+      "sha256": "b312f492c7e336690aa8a7b51d043cd5855209383a1d63dbd99ec29e942caaac",
+      "bytes": 8572,
+      "whole_original_file": true,
+      "preimage_control": false,
+      "test_function_count": 6
+    },
+    {
+      "path": "vreaderTests/Views/Reader/EPUBContinuousScrollWebKitAnchorTests.swift",
+      "destination": "Tests/EPUBContinuousScrollWebKitAnchorTests.swift",
+      "sha256": "f9008f621c0b9dc175c8e8fe3ecbf931e38a717132c904ddefec9e32c951ef09",
+      "bytes": 15800,
+      "new_regression_test": true,
+      "test_function_count": 5,
+      "parameterized_invocations": 14
+    }
+  ],
+  "test_function_count": 18,
+  "available_reclaimable_before": 21576237056,
+  "disk_free_before": 762095120384,
+  "memory_pressure_before": "1",
+  "join": {
+    "peer_profile": "/Users/m1/builds/hanlin-openui-recovery-daniel-v5-c82b4f9b/component-01-profile.json",
+    "peer_profile_sha256": "b8b7c1d7d858b97e80866f1211a22e2b092450a98e58ba381d50ba79a90d51ff",
+    "peer_ram_future_bytes": 14763950080,
+    "peer_new_future_bytes": 71940702208,
+    "own_ram_bytes": 3221225472,
+    "os_margin_bytes": 3221225472,
+    "other_future_growth_bytes": 2147483648,
+    "required_ram_bytes": 23353884672,
+    "required_disk_bytes": 76235669504,
+    "noam_closure_sha256": "2c5427e3662119143f032644adf4ec96b3f278c35ecb85f62a1828430598c275",
+    "rationale": "Daniel original6GiB/6GiB/900s profile plus all its declared peer allowances retained conservatively, without asserting those peers active. Noam actual baseline physically closed19:50:53. Live resident usage already subtracted from available memory."
+  },
+  "controller_error": "AssertionError((21576237056, 762095120384, 23353884672, 76235669504, '1\\n'))",
+  "exit_code": 125,
+  "elapsed_seconds": 1.623,
+  "finished": "2026-12-14T19:54:36.287969+00:00",
+  "max_direct_child_rss_bytes": 1081344,
+  "disk_free_after": 762085203968
+}

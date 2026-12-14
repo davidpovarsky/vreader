@@ -1,0 +1,163 @@
+{
+  "scope": "Native PDFKit DEBUG component: six whole original production files plus exact complete guarded ReadrPDFPresentationResume declaration; three original test bodies/fixtures/deadlines unchanged. No stubs, ports, MLX dependency or trust bypass. Not whole-app or mounted-reader UI acceptance.",
+  "source_commit": "dda99f5051e49b3f456d68916f935a8ecf3eeb05",
+  "source_inputs": [
+    {
+      "source": "vreader/Views/Reader/ReadrPDFViewConnection.swift",
+      "destination": "Sources/ReadrPDFViewConnection.swift",
+      "bytes": 6429,
+      "sha256": "cd4a01cc316e618d6c9e13bdbebf6c2a5299a196ef28bb754227ea8673ddcaf5",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Models/ReadrPDFCapabilities.swift",
+      "destination": "Sources/ReadrPDFCapabilities.swift",
+      "bytes": 1405,
+      "sha256": "34e7b6bd01f76dd6a76b3a615dca190dcd368d413983cb3ece223e9f7e76c868",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Views/Reader/ReadrPDFNativeViewport.swift",
+      "destination": "Sources/ReadrPDFNativeViewport.swift",
+      "bytes": 29449,
+      "sha256": "27f5caa48e3a325570d83492569ef005279f1f4557702edeff65a48ad4271918",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Views/Reader/ReadrPDFNativeStateWitness.swift",
+      "destination": "Sources/ReadrPDFNativeStateWitness.swift",
+      "bytes": 24693,
+      "sha256": "21be2f35b8f0e611bec210044af05da8b8163bfb5591ac47feea76592fe93e63",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Views/Reader/ReadrPDFNativeOffsetObserver.swift",
+      "destination": "Sources/ReadrPDFNativeOffsetObserver.swift",
+      "bytes": 9900,
+      "sha256": "b864738e3ccbc865b2de37acdf562aa513b798de99408172fe6df429c0ce28f2",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Views/Reader/ReadrPDFThumbnailStrip.swift",
+      "destination": "Sources/ReadrPDFThumbnailStrip.swift",
+      "bytes": 15399,
+      "sha256": "f3629413b152fb18b035e03bda185939f723e11f825403544df6c2e2c30dc94c",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Views/Reader/ReadrPDFSourceResumeStore.swift",
+      "destination": "Sources/ReadrPDFPresentationResume.swift",
+      "sha256": "2b779f3e84afa361a2bedbb6924cbd0385a67261bbfd4d98656f757c1527b4d2",
+      "bytes": 635,
+      "complete_file": false,
+      "extraction": "Exact entire ReadrPDFPresentationResume declaration, original canImport(UIKit) guard, import, documentation, all properties, conformances and computed isValid; original closing #endif. No initializer in original declaration. No reimplementation.",
+      "original_file_sha256": "d41c4f224abee0a8477871e956205241963240fc9ec8d3bbdaea867c45cd2dea",
+      "verbatim_prefix_bytes": 628
+    },
+    {
+      "destination": "Tests/ReadrPDFOwnershipDiagnostics.swift",
+      "sha256": "c8855ef11d6fb4a92510e513fc3a7c8a920d3d9c5a411623d0875282912b980c",
+      "bytes": 2766,
+      "original_ownership_component_unchanged": true
+    },
+    {
+      "destination": "Tests/ReadrPDFThumbnailTests.swift",
+      "sha256": "2e6535a5efea56f9af280261729860cc0cfe9038df786f56b52efe1716618133",
+      "bytes": 2017,
+      "original_ownership_component_unchanged": true
+    }
+  ],
+  "controller_pid": 83728,
+  "started": "2026-12-14T18:12:03.404744+00:00",
+  "forecast": {
+    "ram_bytes": 2147483648,
+    "new_bytes": 1073741824,
+    "max_wall_seconds": 300
+  },
+  "available_reclaimable_before": 20568080384,
+  "disk_free_before": 819771559936,
+  "command": [
+    "/usr/bin/python3",
+    "/Users/m1/.local/share/mac-storage/mac_storage.py",
+    "build",
+    "--workspace",
+    "/Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/fixture",
+    "--project",
+    "VReader",
+    "--profile",
+    "pdf-ownership-Debug",
+    "--need-gib",
+    "1",
+    "--margin-gib",
+    "3",
+    "--",
+    "-project",
+    "VReaderPDFDebugOwnership.xcodeproj",
+    "-scheme",
+    "PDFDebugOwnership",
+    "-configuration",
+    "Debug",
+    "-destination",
+    "generic/platform=iOS Simulator",
+    "-jobs",
+    "2",
+    "-parallel-testing-enabled",
+    "NO",
+    "-resultBundlePath",
+    "/Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/evidence/pdf-debug-bft01.xcresult",
+    "ENABLE_TESTABILITY=YES",
+    "SWIFT_OPTIMIZATION_LEVEL=-Onone",
+    "ONLY_ACTIVE_ARCH=YES",
+    "ARCHS=arm64",
+    "CODE_SIGNING_ALLOWED=NO",
+    "build-for-testing"
+  ],
+  "plan": {
+    "workspace": "/Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/fixture",
+    "workspace_lock_key": "bc2bfc3c66134ea9a7b0c0e4.workspace.lock",
+    "project": "VReader",
+    "profile": "pdf-ownership-Debug",
+    "job_key": "6c5077c4672d8bdf465f8664",
+    "package_key": "006d7794d47fa3b680fd8c05",
+    "derived": "/Users/m1/caches/managed/derived/6c5077c4672d8bdf465f8664",
+    "sources": "/Users/m1/caches/managed/sources/6c5077c4672d8bdf465f8664",
+    "packages": "/Users/m1/caches/managed/packages/006d7794d47fa3b680fd8c05"
+  },
+  "child_pid": 83800,
+  "child_pgid": 83800,
+  "child_identity": "83800 83728 83800 Mon Dec 14 19:12:03 2026     /usr/bin/python3 /Users/m1/.local/share/mac-storage/mac_storage.py build --workspace /Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/fixture --project VReader --profile pdf-ownership-Debug --need-gib 1 --margin-gib 3 -- -project VReaderPDFDebugOwnership.xcodeproj -scheme PDFDebugOwnership -configuration Debug -destination generic/platform=iOS Simulator -jobs 2 -parallel-testing-enabled NO -resultBundlePath /Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/evidence/pdf-debug-bft01.xcresult ENABLE_TESTABILITY=YES SWIFT_OPTIMIZATION_LEVEL=-Onone ONLY_ACTIVE_ARCH=YES ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing\n",
+  "exit_code": 0,
+  "elapsed_seconds": 47.092,
+  "finished": "2026-12-14T18:12:46.592072+00:00",
+  "max_child_rss_bytes": 512901120,
+  "disk_free_after": 819270176768,
+  "log_sha256": "918b2d0aac3ccc56c734abbfdbf8a543ddb87047ed1068baff305fa9fd4017fc",
+  "tail": [
+    "Validate /Users/m1/caches/managed/derived/6c5077c4672d8bdf465f8664/Build/Products/Debug-iphonesimulator/vreader.app (in target 'vreader' from project 'VReaderPDFDebugOwnership')",
+    "    cd /Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/fixture",
+    "    builtin-validationUtility /Users/m1/caches/managed/derived/6c5077c4672d8bdf465f8664/Build/Products/Debug-iphonesimulator/vreader.app -shallow-bundle -infoplist-subpath Info.plist",
+    "",
+    "Touch /Users/m1/caches/managed/derived/6c5077c4672d8bdf465f8664/Build/Products/Debug-iphonesimulator/vreader.app (in target 'vreader' from project 'VReaderPDFDebugOwnership')",
+    "    cd /Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/fixture",
+    "    /usr/bin/touch -c /Users/m1/caches/managed/derived/6c5077c4672d8bdf465f8664/Build/Products/Debug-iphonesimulator/vreader.app",
+    "",
+    "PruneExplicitPrecompiledModules /Users/m1/caches/managed/derived/6c5077c4672d8bdf465f8664/SDKExplicitPrecompiledModules",
+    "",
+    "PruneExplicitPrecompiledModules /Users/m1/caches/managed/derived/6c5077c4672d8bdf465f8664/Build/Intermediates.noindex/ExplicitPrecompiledModules",
+    "",
+    "PruneExplicitPrecompiledModules /Users/m1/caches/managed/derived/6c5077c4672d8bdf465f8664/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules",
+    "",
+    "",
+    "Result bundle written to path:",
+    "\t/Users/m1/builds/vreader-omer-v5-pdf-debug-7f1757a3/evidence/pdf-debug-bft01.xcresult",
+    "",
+    "** TEST BUILD SUCCEEDED **",
+    ""
+  ],
+  "xctestruns": [
+    "/Users/m1/caches/managed/derived/6c5077c4672d8bdf465f8664/Build/Products/PDFDebugOwnership_iphonesimulator27.0-arm64.xctestrun"
+  ],
+  "source_unchanged": true,
+  "debug_compilation_observed": true,
+  "process_identity_after": ""
+}

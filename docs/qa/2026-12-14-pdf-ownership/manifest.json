@@ -1,0 +1,222 @@
+{
+  "created": "2026-12-14T18:18:22.065591+00:00",
+  "source_commit": "dda99f5051e49b3f456d68916f935a8ecf3eeb05",
+  "scope": "Original exact3 ownership tests PASS in Release-Onone and DEBUG source component; no full-app or mounted reader memory acceptance and no PDF product fix inferred.",
+  "files": [
+    {
+      "path": "release/fixture/project.yml",
+      "bytes": 1677,
+      "sha256": "8ebc787b64d5ea1d0a660e9b2943bfdf6f7fdb8bfb6b83863e1e5b385c9ddf91"
+    },
+    {
+      "path": "release/fixture/manifest.json",
+      "bytes": 3635,
+      "sha256": "98a6e24dcadf86e4a14f5981b6d93e904661df855008513d4eba78defb42af02"
+    },
+    {
+      "path": "release/fixture/tools/run-tests-owned-no-validation-bypass.sh",
+      "bytes": 7771,
+      "sha256": "4716710fb9fce89001219830f43c18574ca16c603c045e2cb4a85768e414b70c"
+    },
+    {
+      "path": "release/fixture/Sources/OwnershipHost.swift",
+      "bytes": 1028,
+      "sha256": "d307aaa460a1d67c82e0c991b5380993cc780a7b9fdbd1559d4480dbf1057190"
+    },
+    {
+      "path": "release/fixture/Sources/ReadrPDFViewConnection.swift",
+      "bytes": 6429,
+      "sha256": "cd4a01cc316e618d6c9e13bdbebf6c2a5299a196ef28bb754227ea8673ddcaf5"
+    },
+    {
+      "path": "release/fixture/Sources/ReadrPDFCapabilities.swift",
+      "bytes": 1405,
+      "sha256": "34e7b6bd01f76dd6a76b3a615dca190dcd368d413983cb3ece223e9f7e76c868"
+    },
+    {
+      "path": "release/fixture/Tests/ReadrPDFThumbnailTests.swift",
+      "bytes": 2017,
+      "sha256": "2e6535a5efea56f9af280261729860cc0cfe9038df786f56b52efe1716618133"
+    },
+    {
+      "path": "release/fixture/Tests/ReadrPDFOwnershipDiagnostics.swift",
+      "bytes": 2766,
+      "sha256": "c8855ef11d6fb4a92510e513fc3a7c8a920d3d9c5a411623d0875282912b980c"
+    },
+    {
+      "path": "release/fixture/OriginalTests/ReadrPDFThumbnailTests.swift",
+      "bytes": 15509,
+      "sha256": "09bb187871dcaaa04c162ae3695a23e73e58023a37de44956a3fb2ff30a59b5d"
+    },
+    {
+      "path": "release/run-component-native05.py",
+      "bytes": 5914,
+      "sha256": "5b1adddee138d7c7c83979f7443ee13f8d204a9ec577419bc5d89d6fc7db2d36"
+    },
+    {
+      "path": "release/run-component-bft02.py",
+      "bytes": 6817,
+      "sha256": "315c5f32770bb8ffeab0d0c07a5bb516fcc0b57501627bc5d6e0b684cf4ab0d5"
+    },
+    {
+      "path": "release/evidence/component-bft02-result.json",
+      "bytes": 6723,
+      "sha256": "51bf10fb3c5c4b45945cb91b1c8016f6b3ce17ebc905f988c92a4e9ea1644c30"
+    },
+    {
+      "path": "release/evidence/component-bft02.log",
+      "bytes": 100905,
+      "sha256": "0bd2f1e3f2150d0131cbbd6f42a8e3c5ddec3e706cd19c26847dbafe11a07e3a"
+    },
+    {
+      "path": "release/evidence/native-original03-result.json",
+      "bytes": 24159,
+      "sha256": "56d8ebaa9737e0f932dbfc0927b360a4517c99b23bb081a31950e1141a7c53e8"
+    },
+    {
+      "path": "release/evidence/native-original04-result.json",
+      "bytes": 3896,
+      "sha256": "e12d091ae75b2f8b08492cee9748b83039c2d7993de13b0d50f8a7e9ba4c79c0"
+    },
+    {
+      "path": "release/evidence/native-original05-result.json",
+      "bytes": 4846,
+      "sha256": "66dea207e26388788e15bc7753747fca079a087580e0d5c640c9e23f9bb99022"
+    },
+    {
+      "path": "release/evidence/native-original05-summary.json",
+      "bytes": 1032,
+      "sha256": "7a3d49a36848e3c04254c7751c1958f4e687e0f422f9ab4d3ef51f7bfce63f30"
+    },
+    {
+      "path": "release/evidence/native-original05.log",
+      "bytes": 3896,
+      "sha256": "5bf49e46665c24dccf5806a23f1357c48a85fd8d9c94314ada8784e12e14c37c"
+    },
+    {
+      "path": "debug/fixture/project.yml",
+      "bytes": 1478,
+      "sha256": "abfce50ecabad805c4cf63802f395e7c6a3b0a0f23878edde57a6b5958e19de1"
+    },
+    {
+      "path": "debug/fixture/manifest.json",
+      "bytes": 5628,
+      "sha256": "705bb17497802cc1ab2a722fa77519e8bfd132b722d73436ba628457198114d9"
+    },
+    {
+      "path": "debug/fixture/tools/run-tests-owned-no-validation-bypass.sh",
+      "bytes": 7771,
+      "sha256": "4716710fb9fce89001219830f43c18574ca16c603c045e2cb4a85768e414b70c"
+    },
+    {
+      "path": "debug/fixture/Sources/ReadrPDFNativeStateWitness.swift",
+      "bytes": 24693,
+      "sha256": "21be2f35b8f0e611bec210044af05da8b8163bfb5591ac47feea76592fe93e63"
+    },
+    {
+      "path": "debug/fixture/Sources/ReadrPDFThumbnailStrip.swift",
+      "bytes": 15399,
+      "sha256": "f3629413b152fb18b035e03bda185939f723e11f825403544df6c2e2c30dc94c"
+    },
+    {
+      "path": "debug/fixture/Sources/ReadrPDFPresentationResume.swift",
+      "bytes": 635,
+      "sha256": "2b779f3e84afa361a2bedbb6924cbd0385a67261bbfd4d98656f757c1527b4d2"
+    },
+    {
+      "path": "debug/fixture/Sources/ReadrPDFNativeOffsetObserver.swift",
+      "bytes": 9900,
+      "sha256": "b864738e3ccbc865b2de37acdf562aa513b798de99408172fe6df429c0ce28f2"
+    },
+    {
+      "path": "debug/fixture/Sources/OwnershipHost.swift",
+      "bytes": 1005,
+      "sha256": "80582089742b69b635a6dd8e429b99ea5548cbcc6b695acd7f160552140343e4"
+    },
+    {
+      "path": "debug/fixture/Sources/ReadrPDFViewConnection.swift",
+      "bytes": 6429,
+      "sha256": "cd4a01cc316e618d6c9e13bdbebf6c2a5299a196ef28bb754227ea8673ddcaf5"
+    },
+    {
+      "path": "debug/fixture/Sources/ReadrPDFNativeViewport.swift",
+      "bytes": 29449,
+      "sha256": "27f5caa48e3a325570d83492569ef005279f1f4557702edeff65a48ad4271918"
+    },
+    {
+      "path": "debug/fixture/Sources/ReadrPDFCapabilities.swift",
+      "bytes": 1405,
+      "sha256": "34e7b6bd01f76dd6a76b3a615dca190dcd368d413983cb3ece223e9f7e76c868"
+    },
+    {
+      "path": "debug/fixture/Tests/ReadrPDFThumbnailTests.swift",
+      "bytes": 2017,
+      "sha256": "2e6535a5efea56f9af280261729860cc0cfe9038df786f56b52efe1716618133"
+    },
+    {
+      "path": "debug/fixture/Tests/ReadrPDFOwnershipDiagnostics.swift",
+      "bytes": 2766,
+      "sha256": "c8855ef11d6fb4a92510e513fc3a7c8a920d3d9c5a411623d0875282912b980c"
+    },
+    {
+      "path": "debug/fixture/OriginalSources/ReadrPDFSourceResumeStore.swift",
+      "bytes": 3702,
+      "sha256": "d41c4f224abee0a8477871e956205241963240fc9ec8d3bbdaea867c45cd2dea"
+    },
+    {
+      "path": "debug/run-pdf-debug-bft01.py",
+      "bytes": 5152,
+      "sha256": "4d3b51c75c9a8ed65ddec4ae268f2f3ea19a2975bc94cf9f991c84e7c82a414d"
+    },
+    {
+      "path": "debug/run-component-pdf-debug-native01.py",
+      "bytes": 6070,
+      "sha256": "eee198127333ce5ce515da0b07bfc20815accd062b2eb4bdb7dbce071227d1cc"
+    },
+    {
+      "path": "debug/evidence/pdf-debug-bft01-result.json",
+      "bytes": 7692,
+      "sha256": "9eb23b91470d891c45927ba0f7c4b48872e95891626ba333b6109cd429264b1c"
+    },
+    {
+      "path": "debug/evidence/pdf-debug-bft01.log",
+      "bytes": 113970,
+      "sha256": "918b2d0aac3ccc56c734abbfdbf8a543ddb87047ed1068baff305fa9fd4017fc"
+    },
+    {
+      "path": "debug/evidence/pdf-debug-bft01-independent-closure.json",
+      "bytes": 310,
+      "sha256": "a2a192bb2c88109259c5e6d96ea1aa6c991e849fe2c33468f6ee05d73858b029"
+    },
+    {
+      "path": "debug/evidence/pdf-debug-native01-result.json",
+      "bytes": 4631,
+      "sha256": "b6fec28ccb1e05882daca14a32e6a84d1c46b4fac9eab56d40df483daafa4980"
+    },
+    {
+      "path": "debug/evidence/pdf-debug-native01-summary.json",
+      "bytes": 1042,
+      "sha256": "4f58a46cee4d50b0dd0c38bf3cd54b3b72f670faeff61553c2814bfea0821083"
+    },
+    {
+      "path": "debug/evidence/pdf-debug-native01.log",
+      "bytes": 3891,
+      "sha256": "6b710364e3b1f98cbc4d0d3900444e51e2f20779c8fa3cff30ae72eaad6ab849"
+    },
+    {
+      "path": "debug/evidence/pdf-debug-native01-independent-closure.json",
+      "bytes": 440,
+      "sha256": "d80eee29afb2fd03e014e7ffa98010c1c00b193a2ba620992a745a6adc3200d3"
+    },
+    {
+      "path": "full-app-gate/build-for-testing-result.json",
+      "bytes": 6350,
+      "sha256": "86fdc81235860b0dcce75c03fb4ffc54d469c4bd70525e5ce5ec3fb11ef543d3"
+    },
+    {
+      "path": "full-app-gate/diagnostics.txt",
+      "bytes": 145,
+      "sha256": "c127de932a0d3587d0dd8ceeceef54ce08c6730c1b933906da37de51a54297ce"
+    }
+  ]
+}

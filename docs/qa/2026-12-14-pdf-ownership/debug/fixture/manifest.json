@@ -1,0 +1,140 @@
+{
+  "source_commit": "dda99f5051e49b3f456d68916f935a8ecf3eeb05",
+  "scope": "Native PDFKit DEBUG component: six whole original production files plus exact complete guarded ReadrPDFPresentationResume declaration; three original test bodies/fixtures/deadlines unchanged. No stubs, ports, MLX dependency or trust bypass. Not whole-app or mounted-reader UI acceptance.",
+  "source_inputs": [
+    {
+      "source": "vreader/Views/Reader/ReadrPDFViewConnection.swift",
+      "destination": "Sources/ReadrPDFViewConnection.swift",
+      "bytes": 6429,
+      "sha256": "cd4a01cc316e618d6c9e13bdbebf6c2a5299a196ef28bb754227ea8673ddcaf5",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Models/ReadrPDFCapabilities.swift",
+      "destination": "Sources/ReadrPDFCapabilities.swift",
+      "bytes": 1405,
+      "sha256": "34e7b6bd01f76dd6a76b3a615dca190dcd368d413983cb3ece223e9f7e76c868",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Views/Reader/ReadrPDFNativeViewport.swift",
+      "destination": "Sources/ReadrPDFNativeViewport.swift",
+      "bytes": 29449,
+      "sha256": "27f5caa48e3a325570d83492569ef005279f1f4557702edeff65a48ad4271918",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Views/Reader/ReadrPDFNativeStateWitness.swift",
+      "destination": "Sources/ReadrPDFNativeStateWitness.swift",
+      "bytes": 24693,
+      "sha256": "21be2f35b8f0e611bec210044af05da8b8163bfb5591ac47feea76592fe93e63",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Views/Reader/ReadrPDFNativeOffsetObserver.swift",
+      "destination": "Sources/ReadrPDFNativeOffsetObserver.swift",
+      "bytes": 9900,
+      "sha256": "b864738e3ccbc865b2de37acdf562aa513b798de99408172fe6df429c0ce28f2",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Views/Reader/ReadrPDFThumbnailStrip.swift",
+      "destination": "Sources/ReadrPDFThumbnailStrip.swift",
+      "bytes": 15399,
+      "sha256": "f3629413b152fb18b035e03bda185939f723e11f825403544df6c2e2c30dc94c",
+      "complete_file": true
+    },
+    {
+      "source": "vreader/Views/Reader/ReadrPDFSourceResumeStore.swift",
+      "destination": "Sources/ReadrPDFPresentationResume.swift",
+      "sha256": "2b779f3e84afa361a2bedbb6924cbd0385a67261bbfd4d98656f757c1527b4d2",
+      "bytes": 635,
+      "complete_file": false,
+      "extraction": "Exact entire ReadrPDFPresentationResume declaration, original canImport(UIKit) guard, import, documentation, all properties, conformances and computed isValid; original closing #endif. No initializer in original declaration. No reimplementation.",
+      "original_file_sha256": "d41c4f224abee0a8477871e956205241963240fc9ec8d3bbdaea867c45cd2dea",
+      "verbatim_prefix_bytes": 628
+    },
+    {
+      "destination": "Tests/ReadrPDFOwnershipDiagnostics.swift",
+      "sha256": "c8855ef11d6fb4a92510e513fc3a7c8a920d3d9c5a411623d0875282912b980c",
+      "bytes": 2766,
+      "original_ownership_component_unchanged": true
+    },
+    {
+      "destination": "Tests/ReadrPDFThumbnailTests.swift",
+      "sha256": "2e6535a5efea56f9af280261729860cc0cfe9038df786f56b52efe1716618133",
+      "bytes": 2017,
+      "original_ownership_component_unchanged": true
+    }
+  ],
+  "test_selectors": [
+    "vreaderTests"
+  ],
+  "original_test_methods": [
+    "vreaderTests/ReadrPDFOwnershipDiagnostics/unconnectedLoadedViewReleasesAfterDeferredWork",
+    "vreaderTests/ReadrPDFOwnershipDiagnostics/observeMatchedBareAndConnectedViewsAcrossMainRunLoop",
+    "vreaderTests/ReadrPDFThumbnailTests/connectionDoesNotRetainTheReader"
+  ],
+  "files": [
+    {
+      "path": "OriginalSources/ReadrPDFSourceResumeStore.swift",
+      "bytes": 3702,
+      "sha256": "d41c4f224abee0a8477871e956205241963240fc9ec8d3bbdaea867c45cd2dea"
+    },
+    {
+      "path": "Sources/OwnershipHost.swift",
+      "bytes": 1005,
+      "sha256": "80582089742b69b635a6dd8e429b99ea5548cbcc6b695acd7f160552140343e4"
+    },
+    {
+      "path": "Sources/ReadrPDFCapabilities.swift",
+      "bytes": 1405,
+      "sha256": "34e7b6bd01f76dd6a76b3a615dca190dcd368d413983cb3ece223e9f7e76c868"
+    },
+    {
+      "path": "Sources/ReadrPDFNativeOffsetObserver.swift",
+      "bytes": 9900,
+      "sha256": "b864738e3ccbc865b2de37acdf562aa513b798de99408172fe6df429c0ce28f2"
+    },
+    {
+      "path": "Sources/ReadrPDFNativeStateWitness.swift",
+      "bytes": 24693,
+      "sha256": "21be2f35b8f0e611bec210044af05da8b8163bfb5591ac47feea76592fe93e63"
+    },
+    {
+      "path": "Sources/ReadrPDFNativeViewport.swift",
+      "bytes": 29449,
+      "sha256": "27f5caa48e3a325570d83492569ef005279f1f4557702edeff65a48ad4271918"
+    },
+    {
+      "path": "Sources/ReadrPDFPresentationResume.swift",
+      "bytes": 635,
+      "sha256": "2b779f3e84afa361a2bedbb6924cbd0385a67261bbfd4d98656f757c1527b4d2"
+    },
+    {
+      "path": "Sources/ReadrPDFThumbnailStrip.swift",
+      "bytes": 15399,
+      "sha256": "f3629413b152fb18b035e03bda185939f723e11f825403544df6c2e2c30dc94c"
+    },
+    {
+      "path": "Sources/ReadrPDFViewConnection.swift",
+      "bytes": 6429,
+      "sha256": "cd4a01cc316e618d6c9e13bdbebf6c2a5299a196ef28bb754227ea8673ddcaf5"
+    },
+    {
+      "path": "Tests/ReadrPDFOwnershipDiagnostics.swift",
+      "bytes": 2766,
+      "sha256": "c8855ef11d6fb4a92510e513fc3a7c8a920d3d9c5a411623d0875282912b980c"
+    },
+    {
+      "path": "Tests/ReadrPDFThumbnailTests.swift",
+      "bytes": 2017,
+      "sha256": "2e6535a5efea56f9af280261729860cc0cfe9038df786f56b52efe1716618133"
+    },
+    {
+      "path": "project.yml",
+      "bytes": 1478,
+      "sha256": "abfce50ecabad805c4cf63802f395e7c6a3b0a0f23878edde57a6b5958e19de1"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+Validate plug-in “CudaBuild” in package “mlx-swift”
+** TEST BUILD FAILED **
+	Validate plug-in “CudaBuild” in package “mlx-swift”

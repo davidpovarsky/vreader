@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-14T18:17:45.220030+00:00",
+  "exact_pid_absence_via_kill_zero": {
+    "86014": true,
+    "86290": true
+  },
+  "exact_child_pgid": 86290,
+  "group_absent_via_kill_zero": true,
+  "prior_ps_read_timed_out": true,
+  "simulator_shutdown": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "remaining_phase_ram_bytes": 0,
+  "remaining_phase_new_bytes": 0,
+  "scope": "Only completed PDF DEBUG3 phase; later Nook runtime separate"
+}

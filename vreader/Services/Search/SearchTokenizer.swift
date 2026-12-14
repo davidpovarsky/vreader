@@ -3,7 +3,7 @@
 //
 // Key decisions:
 // - Splits on non-alphanumeric boundaries (whitespace, punctuation).
-// - Each token is normalized via SearchTextNormalizer.
+// - Normalize before classification, keeping original ranges through expansions.
 // - Returns UTF-16 code unit offsets matching NSString/UITextView semantics.
 // - Handles surrogate pairs correctly by operating on UTF16View indices.
 //
@@ -21,82 +21,185 @@ struct IndexedToken: Sendable {
 /// Tokenizes text for search indexing with UTF-16 offset tracking.
 enum SearchTokenizer {
 
-    /// Splits text into tokens with normalized forms and UTF-16 offsets.
-    /// Uses Character-level iteration to correctly handle surrogate pairs (non-BMP).
-    /// CJK characters are emitted as individual tokens (one per character)
-    /// to match the FTS5 indexing behavior after CJK segmentation.
+    /// Classifies the normalized stream, while every emitted bound refers to
+    /// the original text. Compatibility expansions may share an original range.
     static func tokenize(_ text: String) -> [IndexedToken] {
+        if let tokens = tokenizeASCIIAndHebrew(text) { return tokens }
+        let normalized = normalizedTextWithOrigins(text)
+        var tokens: [IndexedToken] = []
+        var utf16Offset = 0
+        var originCursor = 0
+        var currentTokenStart: Int?
+        var currentTokenEnd = 0
+        var currentToken = ""
+
+        func flush() {
+            if let start = currentTokenStart {
+                tokens.append(IndexedToken(
+                    normalized: currentToken.precomposedStringWithCanonicalMapping,
+                    startUTF16: start, endUTF16: currentTokenEnd))
+            }
+            currentTokenStart = nil
+            currentTokenEnd = 0
+            currentToken.removeAll(keepingCapacity: true)
+        }
+
+        for char in normalized.text {
+            let end = utf16Offset + char.utf16.count
+            let source = normalized.sourceRange(from: utf16Offset, to: end,
+                cursor: &originCursor)
+            if SearchTextNormalizer.isCJKCharacter(char) {
+                flush()
+                // Match the canonical bytes stored in FTS, including Hangul
+                // clusters that rejoined only after diacritic folding.
+                tokens.append(IndexedToken(
+                    normalized: String(char).precomposedStringWithCanonicalMapping,
+                    startUTF16: source.start, endUTF16: source.end))
+            } else if char.isLetter || char.isNumber {
+                currentTokenStart = min(currentTokenStart ?? source.start, source.start)
+                currentTokenEnd = max(currentTokenEnd, source.end)
+                currentToken.append(char)
+            } else {
+                flush()
+            }
+            utf16Offset = end
+        }
+        flush()
+        return tokens
+    }
+
+    /// These scalar ranges have no compatibility expansions or CJK boundaries,
+    /// so the original word tokenizer can fold once per word. Everything else
+    /// retains the general mapped path, including Hebrew presentation forms.
+    private static func tokenizeASCIIAndHebrew(_ text: String) -> [IndexedToken]? {
+        guard text.unicodeScalars.allSatisfy({
+            $0.value <= 0x7F || (0x0590...0x05FF).contains($0.value)
+        }) else { return nil }
+
         var tokens: [IndexedToken] = []
         var utf16Offset = 0
         var currentTokenStart: Int?
         var currentTokenChars: [Character] = []
 
-        for char in text {
-            let charUTF16Length = char.utf16.count
-            let isAlphanumeric = char.isLetter || char.isNumber
-            let isCJK = SearchTextNormalizer.isCJKCharacter(char)
+        func flush() {
+            if let start = currentTokenStart {
+                let key = SearchTextNormalizer.normalize(String(currentTokenChars))
+                    .precomposedStringWithCanonicalMapping
+                if !key.isEmpty {
+                    tokens.append(IndexedToken(normalized: key,
+                        startUTF16: start, endUTF16: utf16Offset))
+                }
+            }
+            currentTokenStart = nil
+            currentTokenChars.removeAll(keepingCapacity: true)
+        }
 
-            if isCJK {
-                // Flush any accumulated non-CJK token first
-                if let start = currentTokenStart {
-                    let tokenText = String(currentTokenChars)
-                    let normalized = SearchTextNormalizer.normalize(tokenText)
-                    if !normalized.isEmpty {
-                        tokens.append(IndexedToken(
-                            normalized: normalized,
-                            startUTF16: start,
-                            endUTF16: utf16Offset
-                        ))
-                    }
-                    currentTokenStart = nil
-                    currentTokenChars.removeAll()
-                }
-                // Emit CJK character as its own token
-                let normalized = SearchTextNormalizer.normalize(String(char))
-                if !normalized.isEmpty {
-                    tokens.append(IndexedToken(
-                        normalized: normalized,
-                        startUTF16: utf16Offset,
-                        endUTF16: utf16Offset + charUTF16Length
-                    ))
-                }
-            } else if isAlphanumeric {
-                if currentTokenStart == nil {
-                    currentTokenStart = utf16Offset
-                }
+        for char in text {
+            // Some standalone Hebrew marks are Alphabetic to Character.isLetter
+            // but normalize to empty. Only the mapped path excludes their raw
+            // bounds correctly; marks attached to a base remain in its grapheme.
+            if char.unicodeScalars.first?.properties.generalCategory == .nonspacingMark {
+                return nil
+            }
+            if char.isLetter || char.isNumber {
+                if currentTokenStart == nil { currentTokenStart = utf16Offset }
                 currentTokenChars.append(char)
             } else {
-                if let start = currentTokenStart {
-                    let tokenText = String(currentTokenChars)
-                    let normalized = SearchTextNormalizer.normalize(tokenText)
-                    if !normalized.isEmpty {
-                        tokens.append(IndexedToken(
-                            normalized: normalized,
-                            startUTF16: start,
-                            endUTF16: utf16Offset
-                        ))
-                    }
-                    currentTokenStart = nil
-                    currentTokenChars.removeAll()
-                }
+                flush()
             }
-            utf16Offset += charUTF16Length
+            utf16Offset += char.utf16.count
         }
-
-        // Flush trailing token
-        if let start = currentTokenStart {
-            let tokenText = String(currentTokenChars)
-            let normalized = SearchTextNormalizer.normalize(tokenText)
-            if !normalized.isEmpty {
-                tokens.append(IndexedToken(
-                    normalized: normalized,
-                    startUTF16: start,
-                    endUTF16: utf16Offset
-                ))
-            }
-        }
-
+        flush()
         return tokens
+    }
+
+    /// NFKD can turn separate source graphemes into one composition sequence:
+    /// compatibility Jamo ㄱㅏ becomes 가. Resegment the combined decomposition
+    /// before normalizing, and resegment again after folding removes marks.
+    /// Both maps are temporary for this TextUnit; no growing prefix is folded.
+    private static func normalizedTextWithOrigins(_ text: String) -> OriginMappedText {
+        var decomposed = OriginMappedText()
+        var sourceOffset = 0
+        for char in text {
+            let end = sourceOffset + char.utf16.count
+            decomposed.append(String(char).decomposedStringWithCompatibilityMapping,
+                sourceStart: sourceOffset, sourceEnd: end)
+            sourceOffset = end
+        }
+
+        var normalized = OriginMappedText()
+        var decomposedOffset = 0
+        var originCursor = 0
+        for char in decomposed.text {
+            let end = decomposedOffset + char.utf16.count
+            let source = decomposed.sourceRange(from: decomposedOffset, to: end,
+                cursor: &originCursor)
+            normalized.append(SearchTextNormalizer.normalize(String(char)),
+                sourceStart: source.start, sourceEnd: source.end)
+            decomposedOffset = end
+        }
+        return normalized
+    }
+
+    private struct OriginRun {
+        var outputEnd: Int
+        let sourceStart: Int
+        var sourceEnd: Int
+        let isOneToOne: Bool
+    }
+
+    /// Runs retain complete source graphemes for expansions and contractions.
+    /// Adjacent single-unit mappings coalesce, so ordinary text does not need
+    /// an NSRange allocation for every UTF-16 unit in either temporary map.
+    private struct OriginMappedText {
+        var text = ""
+        private var runs: [OriginRun] = []
+        private var outputLength = 0
+
+        mutating func append(_ fragment: String, sourceStart: Int, sourceEnd: Int) {
+            let length = fragment.utf16.count
+            guard length > 0 else { return }
+            text.append(fragment)
+            outputLength += length
+            let isOneToOne = length == 1 && sourceEnd - sourceStart == 1
+            if isOneToOne, let last = runs.last, last.isOneToOne,
+               last.sourceEnd == sourceStart {
+                runs[runs.count - 1].outputEnd = outputLength
+                runs[runs.count - 1].sourceEnd = sourceEnd
+            } else {
+                runs.append(OriginRun(outputEnd: outputLength,
+                    sourceStart: sourceStart, sourceEnd: sourceEnd,
+                    isOneToOne: isOneToOne))
+            }
+        }
+
+        func sourceRange(from start: Int, to end: Int,
+                         cursor: inout Int) -> (start: Int, end: Int) {
+            precondition(start >= 0 && end > start && end <= outputLength)
+            while runs[cursor].outputEnd <= start { cursor += 1 }
+            var index = cursor
+            var sourceStart = Int.max
+            var sourceEnd = 0
+            while index < runs.count {
+                let run = runs[index]
+                let outputStart = index == 0 ? 0 : runs[index - 1].outputEnd
+                if outputStart >= end { break }
+                if run.isOneToOne {
+                    sourceStart = min(sourceStart,
+                        run.sourceStart + max(start, outputStart) - outputStart)
+                    sourceEnd = max(sourceEnd,
+                        run.sourceStart + min(end, run.outputEnd) - outputStart)
+                } else {
+                    sourceStart = min(sourceStart, run.sourceStart)
+                    sourceEnd = max(sourceEnd, run.sourceEnd)
+                }
+                // Keep a shared expansion run until its final unit is read.
+                if run.outputEnd >= end { break }
+                index += 1
+            }
+            cursor = index
+            return (sourceStart, sourceEnd)
+        }
     }
 
     /// Query phrases and token spans must use the same token boundaries.

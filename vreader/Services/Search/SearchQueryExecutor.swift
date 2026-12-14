@@ -146,7 +146,8 @@ final class SearchQueryExecutor: @unchecked Sendable {
             sql += " AND normalized_token = ?"
             params.append(token)
         }
-        sql += " ORDER BY start_offset_utf16 ASC"
+        // Compatibility expansions share source offsets; retain token order.
+        sql += " ORDER BY start_offset_utf16 ASC, rowid ASC"
 
         return try core.query(sql, params: params) { row in
             TokenSpan(

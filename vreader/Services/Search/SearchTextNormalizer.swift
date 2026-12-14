@@ -19,7 +19,7 @@ import Foundation
 /// Normalizes text for search indexing and query matching.
 enum SearchTextNormalizer {
     /// Independent of TXT decoding: all persisted formats must refresh tokens.
-    static let indexVersion = "hebrew-marks-1"
+    static let indexVersion = "compatibility-spans-2"
 
     /// Applies all normalization steps to the input text.
     ///

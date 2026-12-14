@@ -160,7 +160,10 @@ final class SearchIndexStore: @unchecked Sendable {
                 let ftsSQL = "INSERT INTO search_index(fingerprint_key, source_unit_id, content) VALUES (?, ?, ?)"
                 let srcSQL = "INSERT INTO source_texts(fingerprint_key, source_unit_id, original_text) VALUES (?, ?, ?)"
                 for unit in textUnits {
+                    // SQLite token keys compare bytes, unlike Swift's canonical
+                    // String equality. Folding can leave decomposed Hangul.
                     let normalized = SearchTextNormalizer.normalize(unit.text)
+                        .precomposedStringWithCanonicalMapping
                     let segmented = SearchTextNormalizer.segmentCJK(normalized)
                     try core.execBind(ftsSQL, params: [fingerprintKey, unit.sourceUnitId, segmented])
                     try core.execBind(srcSQL, params: [fingerprintKey, unit.sourceUnitId, unit.text])

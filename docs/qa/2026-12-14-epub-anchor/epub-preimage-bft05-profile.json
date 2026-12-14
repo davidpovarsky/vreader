@@ -1,0 +1,10 @@
+{
+  "phase": "EPUB preimage control build-for-testing",
+  "controller_pid": 24552,
+  "controller_path": "/Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/run-epub-preimage-bft05.py",
+  "controller_sha256": "60297198836604679b3e3f99a3ea5075aff5eba91c9f9eec63f97ce4f5112abe",
+  "own_ram_gib": 3,
+  "own_new_gib": 1,
+  "timeout_seconds": 360,
+  "started": "2026-12-14T20:12:04.150864+00:00"
+}

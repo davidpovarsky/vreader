@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-14T19:56:25.117781+00:00",
+  "controller_pid_absent": 17961,
+  "child_never_started": true,
+  "remaining_ram_bytes": 0,
+  "remaining_new_bytes": 0,
+  "result": "Resource admission refused before compiler; original forecast unchanged"
+}

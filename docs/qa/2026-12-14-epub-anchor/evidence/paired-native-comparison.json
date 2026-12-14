@@ -1,0 +1,1064 @@
+{
+  "at": "2026-12-14T20:23:53.885370+00:00",
+  "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+  "preimage_source_sha256": "e05a765d4efa8391e293efdfa6698f31dc004b47b581352b1cd42c95cfa7d431",
+  "current_source_sha256": "a4844113a0bd54f130960fed1488437302075349de147eb0d323974341ed6f34",
+  "fixture_sha256": "394f530cf2686675943c1c1e9d35fa913f0c0bf6bba78de11dcef129f3ea5cdb",
+  "same_test_bodies": true,
+  "definitions": 18,
+  "parameter_invocations": 29,
+  "webKit_invocations": 14,
+  "preimage_definitions_pass_fail": [
+    10,
+    8
+  ],
+  "preimage_invocations_pass_fail": [
+    13,
+    16
+  ],
+  "current_definitions_pass_fail": [
+    18,
+    0
+  ],
+  "current_invocations_pass_fail": [
+    29,
+    0
+  ],
+  "pairs": [
+    {
+      "operation": "empty-prepend",
+      "direction": "ltr",
+      "tailHeight": 0,
+      "preimage_delta_css_px": null,
+      "current_delta_css_px": null,
+      "preimage_after_scrollTop": 1075,
+      "current_after_scrollTop": 0,
+      "preimage": {
+        "after": {
+          "imageHeight": 0,
+          "width": 141.15234375,
+          "viewportHeight": 900,
+          "text": "First source line",
+          "scrollTop": 1075,
+          "height": 25,
+          "top": -1073.5,
+          "indices": [
+            1
+          ],
+          "aboveHeight": 0
+        },
+        "operation": "empty-prepend",
+        "direction": "ltr",
+        "tailHeight": 0
+      },
+      "current": {
+        "tailHeight": 0,
+        "after": {
+          "top": 1.5,
+          "scrollTop": 0,
+          "imageHeight": 0,
+          "indices": [
+            1
+          ],
+          "aboveHeight": 0,
+          "width": 141.15234375,
+          "text": "First source line",
+          "viewportHeight": 900,
+          "height": 25
+        },
+        "direction": "ltr",
+        "operation": "empty-prepend"
+      }
+    },
+    {
+      "operation": "empty-prepend",
+      "direction": "rtl",
+      "tailHeight": 0,
+      "preimage_delta_css_px": null,
+      "current_delta_css_px": null,
+      "preimage_after_scrollTop": 1075,
+      "current_after_scrollTop": 0,
+      "preimage": {
+        "direction": "rtl",
+        "tailHeight": 0,
+        "after": {
+          "top": -1073.5,
+          "viewportHeight": 900,
+          "text": "First source line",
+          "width": 141.15234375,
+          "indices": [
+            1
+          ],
+          "aboveHeight": 0,
+          "height": 25,
+          "scrollTop": 1075,
+          "imageHeight": 0
+        },
+        "operation": "empty-prepend"
+      },
+      "current": {
+        "direction": "rtl",
+        "tailHeight": 0,
+        "operation": "empty-prepend",
+        "after": {
+          "top": 1.5,
+          "scrollTop": 0,
+          "imageHeight": 0,
+          "indices": [
+            1
+          ],
+          "aboveHeight": 0,
+          "width": 141.15234375,
+          "text": "First source line",
+          "viewportHeight": 900,
+          "height": 25
+        }
+      }
+    },
+    {
+      "operation": "evict-above",
+      "direction": "ltr",
+      "tailHeight": 275,
+      "preimage_delta_css_px": 160.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 0,
+      "current_after_scrollTop": 160,
+      "preimage": {
+        "direction": "ltr",
+        "tailHeight": 275,
+        "before": {
+          "viewportHeight": 900,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "scrollTop": 1750,
+          "height": 25,
+          "top": 81.5,
+          "text": "Anchored reader text",
+          "imageHeight": 0,
+          "aboveHeight": 1590,
+          "width": 186.77734375
+        },
+        "after": {
+          "viewportHeight": 900,
+          "indices": [
+            3,
+            4
+          ],
+          "scrollTop": 0,
+          "height": 25,
+          "top": 241.5,
+          "text": "Anchored reader text",
+          "imageHeight": 0,
+          "aboveHeight": 0,
+          "width": 186.77734375
+        },
+        "operation": "evict-above"
+      },
+      "current": {
+        "operation": "evict-above",
+        "direction": "ltr",
+        "tailHeight": 275,
+        "before": {
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "text": "Anchored reader text",
+          "height": 25,
+          "scrollTop": 1750,
+          "width": 186.77734375,
+          "aboveHeight": 1590,
+          "imageHeight": 0,
+          "top": 81.5,
+          "viewportHeight": 900
+        },
+        "after": {
+          "indices": [
+            3,
+            4
+          ],
+          "text": "Anchored reader text",
+          "height": 25,
+          "scrollTop": 160,
+          "width": 186.77734375,
+          "aboveHeight": 0,
+          "imageHeight": 0,
+          "top": 81.5,
+          "viewportHeight": 900
+        }
+      }
+    },
+    {
+      "operation": "evict-above",
+      "direction": "ltr",
+      "tailHeight": 1375,
+      "preimage_delta_css_px": 160.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 0,
+      "current_after_scrollTop": 160,
+      "preimage": {
+        "direction": "ltr",
+        "operation": "evict-above",
+        "tailHeight": 1375,
+        "after": {
+          "viewportHeight": 900,
+          "text": "Anchored reader text",
+          "aboveHeight": 0,
+          "scrollTop": 0,
+          "indices": [
+            3,
+            4
+          ],
+          "height": 25,
+          "width": 186.77734375,
+          "imageHeight": 0,
+          "top": 241.5
+        },
+        "before": {
+          "width": 186.77734375,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "scrollTop": 1750,
+          "height": 25,
+          "text": "Anchored reader text",
+          "top": 81.5,
+          "imageHeight": 0,
+          "aboveHeight": 1590,
+          "viewportHeight": 900
+        }
+      },
+      "current": {
+        "tailHeight": 1375,
+        "before": {
+          "imageHeight": 0,
+          "scrollTop": 1750,
+          "top": 81.5,
+          "width": 186.77734375,
+          "text": "Anchored reader text",
+          "height": 25,
+          "viewportHeight": 900,
+          "aboveHeight": 1590,
+          "indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        "direction": "ltr",
+        "after": {
+          "imageHeight": 0,
+          "scrollTop": 160,
+          "top": 81.5,
+          "width": 186.77734375,
+          "text": "Anchored reader text",
+          "height": 25,
+          "viewportHeight": 900,
+          "aboveHeight": 0,
+          "indices": [
+            3,
+            4
+          ]
+        },
+        "operation": "evict-above"
+      }
+    },
+    {
+      "operation": "evict-above",
+      "direction": "rtl",
+      "tailHeight": 275,
+      "preimage_delta_css_px": 160.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 0,
+      "current_after_scrollTop": 160,
+      "preimage": {
+        "after": {
+          "width": 131.4932861328125,
+          "height": 25,
+          "top": 241.5,
+          "aboveHeight": 0,
+          "imageHeight": 0,
+          "viewportHeight": 900,
+          "scrollTop": 0,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "indices": [
+            3,
+            4
+          ]
+        },
+        "before": {
+          "width": 131.4932861328125,
+          "height": 25,
+          "top": 81.5,
+          "aboveHeight": 1590,
+          "imageHeight": 0,
+          "viewportHeight": 900,
+          "scrollTop": 1750,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "indices": [
+            2,
+            3,
+            4
+          ]
+        },
+        "operation": "evict-above",
+        "direction": "rtl",
+        "tailHeight": 275
+      },
+      "current": {
+        "before": {
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "text": "שלום עולם הַיּוֹצֵא",
+          "height": 25,
+          "scrollTop": 1750,
+          "width": 131.4932861328125,
+          "aboveHeight": 1590,
+          "imageHeight": 0,
+          "top": 81.5,
+          "viewportHeight": 900
+        },
+        "operation": "evict-above",
+        "tailHeight": 275,
+        "direction": "rtl",
+        "after": {
+          "indices": [
+            3,
+            4
+          ],
+          "text": "שלום עולם הַיּוֹצֵא",
+          "height": 25,
+          "scrollTop": 160,
+          "width": 131.4932861328125,
+          "aboveHeight": 0,
+          "imageHeight": 0,
+          "top": 81.5,
+          "viewportHeight": 900
+        }
+      }
+    },
+    {
+      "operation": "evict-above",
+      "direction": "rtl",
+      "tailHeight": 1375,
+      "preimage_delta_css_px": 160.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 0,
+      "current_after_scrollTop": 160,
+      "preimage": {
+        "direction": "rtl",
+        "before": {
+          "viewportHeight": 900,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "scrollTop": 1750,
+          "height": 25,
+          "top": 81.5,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "imageHeight": 0,
+          "aboveHeight": 1590,
+          "width": 131.4932861328125
+        },
+        "tailHeight": 1375,
+        "operation": "evict-above",
+        "after": {
+          "viewportHeight": 900,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "aboveHeight": 0,
+          "scrollTop": 0,
+          "indices": [
+            3,
+            4
+          ],
+          "height": 25,
+          "width": 131.4932861328125,
+          "imageHeight": 0,
+          "top": 241.5
+        }
+      },
+      "current": {
+        "operation": "evict-above",
+        "before": {
+          "top": 81.5,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "scrollTop": 1750,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "height": 25,
+          "width": 131.4932861328125
+        },
+        "direction": "rtl",
+        "tailHeight": 1375,
+        "after": {
+          "top": 81.5,
+          "indices": [
+            3,
+            4
+          ],
+          "aboveHeight": 0,
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "scrollTop": 160,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "height": 25,
+          "width": 131.4932861328125
+        }
+      }
+    },
+    {
+      "operation": "evict-below",
+      "direction": "ltr",
+      "tailHeight": 275,
+      "preimage_delta_css_px": 0.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 1750,
+      "current_after_scrollTop": 1750,
+      "preimage": {
+        "before": {
+          "top": 81.5,
+          "text": "Anchored reader text",
+          "scrollTop": 1750,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "width": 186.77734375,
+          "aboveHeight": 1590,
+          "height": 25,
+          "viewportHeight": 900,
+          "imageHeight": 0
+        },
+        "after": {
+          "top": 81.5,
+          "text": "Anchored reader text",
+          "scrollTop": 1750,
+          "indices": [
+            2,
+            3
+          ],
+          "width": 186.77734375,
+          "aboveHeight": 1590,
+          "height": 25,
+          "viewportHeight": 900,
+          "imageHeight": 0
+        },
+        "operation": "evict-below",
+        "direction": "ltr",
+        "tailHeight": 275
+      },
+      "current": {
+        "operation": "evict-below",
+        "after": {
+          "top": 81.5,
+          "indices": [
+            2,
+            3
+          ],
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "scrollTop": 1750,
+          "text": "Anchored reader text",
+          "height": 25,
+          "width": 186.77734375
+        },
+        "direction": "ltr",
+        "before": {
+          "top": 81.5,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "scrollTop": 1750,
+          "text": "Anchored reader text",
+          "height": 25,
+          "width": 186.77734375
+        },
+        "tailHeight": 275
+      }
+    },
+    {
+      "operation": "evict-below",
+      "direction": "rtl",
+      "tailHeight": 275,
+      "preimage_delta_css_px": 0.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 1750,
+      "current_after_scrollTop": 1750,
+      "preimage": {
+        "tailHeight": 275,
+        "after": {
+          "viewportHeight": 900,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "aboveHeight": 1590,
+          "scrollTop": 1750,
+          "indices": [
+            2,
+            3
+          ],
+          "height": 25,
+          "width": 131.4932861328125,
+          "imageHeight": 0,
+          "top": 81.5
+        },
+        "direction": "rtl",
+        "operation": "evict-below",
+        "before": {
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "text": "שלום עולם הַיּוֹצֵא",
+          "scrollTop": 1750,
+          "viewportHeight": 900,
+          "aboveHeight": 1590,
+          "imageHeight": 0,
+          "top": 81.5,
+          "width": 131.4932861328125,
+          "height": 25
+        }
+      },
+      "current": {
+        "operation": "evict-below",
+        "after": {
+          "indices": [
+            2,
+            3
+          ],
+          "text": "שלום עולם הַיּוֹצֵא",
+          "height": 25,
+          "scrollTop": 1750,
+          "width": 131.4932861328125,
+          "aboveHeight": 1590,
+          "imageHeight": 0,
+          "top": 81.5,
+          "viewportHeight": 900
+        },
+        "direction": "rtl",
+        "before": {
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "text": "שלום עולם הַיּוֹצֵא",
+          "height": 25,
+          "scrollTop": 1750,
+          "width": 131.4932861328125,
+          "aboveHeight": 1590,
+          "imageHeight": 0,
+          "top": 81.5,
+          "viewportHeight": 900
+        },
+        "tailHeight": 275
+      }
+    },
+    {
+      "operation": "image-decode",
+      "direction": "ltr",
+      "tailHeight": 275,
+      "preimage_delta_css_px": -384.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 2518,
+      "current_after_scrollTop": 2134,
+      "preimage": {
+        "operation": "image-decode",
+        "before": {
+          "width": 186.77734375,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "text": "Anchored reader text",
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "height": 25,
+          "aboveHeight": 1590,
+          "scrollTop": 1750,
+          "top": 81.5
+        },
+        "after": {
+          "width": 186.77734375,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "text": "Anchored reader text",
+          "viewportHeight": 900,
+          "imageHeight": 384,
+          "height": 25,
+          "aboveHeight": 1974,
+          "scrollTop": 2518,
+          "top": -302.5
+        },
+        "direction": "ltr",
+        "tailHeight": 275
+      },
+      "current": {
+        "after": {
+          "aboveHeight": 1974,
+          "text": "Anchored reader text",
+          "scrollTop": 2134,
+          "height": 25,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "imageHeight": 384,
+          "viewportHeight": 900,
+          "width": 186.77734375,
+          "top": 81.5
+        },
+        "direction": "ltr",
+        "operation": "image-decode",
+        "before": {
+          "aboveHeight": 1590,
+          "text": "Anchored reader text",
+          "scrollTop": 1750,
+          "height": 25,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "imageHeight": 0,
+          "viewportHeight": 900,
+          "width": 186.77734375,
+          "top": 81.5
+        },
+        "tailHeight": 275
+      }
+    },
+    {
+      "operation": "image-decode",
+      "direction": "rtl",
+      "tailHeight": 275,
+      "preimage_delta_css_px": -384.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 2518,
+      "current_after_scrollTop": 2134,
+      "preimage": {
+        "operation": "image-decode",
+        "direction": "rtl",
+        "tailHeight": 275,
+        "before": {
+          "imageHeight": 0,
+          "top": 81.5,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "viewportHeight": 900,
+          "height": 25,
+          "width": 131.4932861328125,
+          "aboveHeight": 1590,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "scrollTop": 1750
+        },
+        "after": {
+          "imageHeight": 384,
+          "top": -302.5,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "viewportHeight": 900,
+          "height": 25,
+          "width": 131.4932861328125,
+          "aboveHeight": 1974,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "scrollTop": 2518
+        }
+      },
+      "current": {
+        "after": {
+          "viewportHeight": 900,
+          "aboveHeight": 1974,
+          "scrollTop": 2134,
+          "width": 131.4932861328125,
+          "top": 81.5,
+          "imageHeight": 384,
+          "height": 25,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "text": "שלום עולם הַיּוֹצֵא"
+        },
+        "direction": "rtl",
+        "operation": "image-decode",
+        "before": {
+          "viewportHeight": 900,
+          "aboveHeight": 1590,
+          "scrollTop": 1750,
+          "width": 131.4932861328125,
+          "top": 81.5,
+          "imageHeight": 0,
+          "height": 25,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "text": "שלום עולם הַיּוֹצֵא"
+        },
+        "tailHeight": 275
+      }
+    },
+    {
+      "operation": "prepend",
+      "direction": "ltr",
+      "tailHeight": 275,
+      "preimage_delta_css_px": -1190.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 4140,
+      "current_after_scrollTop": 2950,
+      "preimage": {
+        "direction": "ltr",
+        "after": {
+          "scrollTop": 4140,
+          "top": -1108.5,
+          "height": 25,
+          "imageHeight": 0,
+          "viewportHeight": 900,
+          "text": "Anchored reader text",
+          "width": 186.77734375,
+          "aboveHeight": 1590,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "operation": "prepend",
+        "tailHeight": 275,
+        "before": {
+          "scrollTop": 1750,
+          "top": 81.5,
+          "height": 25,
+          "imageHeight": 0,
+          "viewportHeight": 900,
+          "text": "Anchored reader text",
+          "width": 186.77734375,
+          "aboveHeight": 1590,
+          "indices": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      "current": {
+        "before": {
+          "top": 81.5,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "scrollTop": 1750,
+          "text": "Anchored reader text",
+          "height": 25,
+          "width": 186.77734375
+        },
+        "operation": "prepend",
+        "tailHeight": 275,
+        "direction": "ltr",
+        "after": {
+          "top": 81.5,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "scrollTop": 2950,
+          "text": "Anchored reader text",
+          "height": 25,
+          "width": 186.77734375
+        }
+      }
+    },
+    {
+      "operation": "prepend",
+      "direction": "ltr",
+      "tailHeight": 1375,
+      "preimage_delta_css_px": -1200.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 4150,
+      "current_after_scrollTop": 2950,
+      "preimage": {
+        "direction": "ltr",
+        "operation": "prepend",
+        "before": {
+          "scrollTop": 1750,
+          "top": 81.5,
+          "height": 25,
+          "imageHeight": 0,
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "width": 186.77734375,
+          "text": "Anchored reader text"
+        },
+        "tailHeight": 1375,
+        "after": {
+          "scrollTop": 4150,
+          "top": -1118.5,
+          "height": 25,
+          "imageHeight": 0,
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "width": 186.77734375,
+          "text": "Anchored reader text"
+        }
+      },
+      "current": {
+        "tailHeight": 1375,
+        "after": {
+          "top": 81.5,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "scrollTop": 2950,
+          "height": 25,
+          "text": "Anchored reader text",
+          "width": 186.77734375
+        },
+        "operation": "prepend",
+        "direction": "ltr",
+        "before": {
+          "top": 81.5,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "scrollTop": 1750,
+          "height": 25,
+          "text": "Anchored reader text",
+          "width": 186.77734375
+        }
+      }
+    },
+    {
+      "operation": "prepend",
+      "direction": "rtl",
+      "tailHeight": 275,
+      "preimage_delta_css_px": -1190.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 4140,
+      "current_after_scrollTop": 2950,
+      "preimage": {
+        "after": {
+          "scrollTop": 4140,
+          "top": -1108.5,
+          "height": 25,
+          "imageHeight": 0,
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "width": 131.4932861328125,
+          "text": "שלום עולם הַיּוֹצֵא"
+        },
+        "before": {
+          "scrollTop": 1750,
+          "top": 81.5,
+          "height": 25,
+          "imageHeight": 0,
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "width": 131.4932861328125,
+          "text": "שלום עולם הַיּוֹצֵא"
+        },
+        "operation": "prepend",
+        "direction": "rtl",
+        "tailHeight": 275
+      },
+      "current": {
+        "operation": "prepend",
+        "after": {
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "text": "שלום עולם הַיּוֹצֵא",
+          "height": 25,
+          "scrollTop": 2950,
+          "width": 131.4932861328125,
+          "aboveHeight": 1590,
+          "imageHeight": 0,
+          "top": 81.5,
+          "viewportHeight": 900
+        },
+        "direction": "rtl",
+        "before": {
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "text": "שלום עולם הַיּוֹצֵא",
+          "height": 25,
+          "scrollTop": 1750,
+          "width": 131.4932861328125,
+          "aboveHeight": 1590,
+          "imageHeight": 0,
+          "top": 81.5,
+          "viewportHeight": 900
+        },
+        "tailHeight": 275
+      }
+    },
+    {
+      "operation": "prepend",
+      "direction": "rtl",
+      "tailHeight": 1375,
+      "preimage_delta_css_px": -1200.0,
+      "current_delta_css_px": 0.0,
+      "preimage_after_scrollTop": 4150,
+      "current_after_scrollTop": 2950,
+      "preimage": {
+        "operation": "prepend",
+        "direction": "rtl",
+        "tailHeight": 1375,
+        "before": {
+          "viewportHeight": 900,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "scrollTop": 1750,
+          "height": 25,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "top": 81.5,
+          "imageHeight": 0,
+          "aboveHeight": 1590,
+          "width": 131.4932861328125
+        },
+        "after": {
+          "viewportHeight": 900,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "scrollTop": 4150,
+          "height": 25,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "top": -1118.5,
+          "imageHeight": 0,
+          "aboveHeight": 1590,
+          "width": 131.4932861328125
+        }
+      },
+      "current": {
+        "tailHeight": 1375,
+        "before": {
+          "top": 81.5,
+          "indices": [
+            2,
+            3,
+            4
+          ],
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "scrollTop": 1750,
+          "height": 25,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "width": 131.4932861328125
+        },
+        "operation": "prepend",
+        "after": {
+          "top": 81.5,
+          "indices": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "aboveHeight": 1590,
+          "viewportHeight": 900,
+          "imageHeight": 0,
+          "scrollTop": 2950,
+          "height": 25,
+          "text": "שלום עולם הַיּוֹצֵא",
+          "width": 131.4932861328125
+        },
+        "direction": "rtl"
+      }
+    }
+  ],
+  "scope": "Native WKWebView/JSC component; current production engine unchanged. Not a touch/gesture, coordinator, full-app, long-soak, sanitizer, physical-device or release acceptance."
+}

@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-14T20:11:21.174018+00:00",
+  "variants": {
+    "preimage": {
+      "manifest_sha256": "bc7adf2896af1d59c88d27f5cfa0ca3b92fb8d51c25875498e8a31ca2c742cfa",
+      "fixture_sha256": "394f530cf2686675943c1c1e9d35fa913f0c0bf6bba78de11dcef129f3ea5cdb",
+      "assertions_unchanged": true
+    },
+    "current": {
+      "manifest_sha256": "04126de42db9ddf4efee1c1fe69d71679be35f71d0e4cdb45e90c93e79afb217",
+      "fixture_sha256": "394f530cf2686675943c1c1e9d35fa913f0c0bf6bba78de11dcef129f3ea5cdb",
+      "assertions_unchanged": true
+    }
+  }
+}

@@ -1,0 +1,254 @@
+{
+  "controller_pid": 27461,
+  "started": "2026-12-14T20:21:12.313794+00:00",
+  "forecast": {
+    "ram_bytes": 4294967296,
+    "new_bytes": 2147483648,
+    "max_wall_seconds": 300
+  },
+  "simulator": {
+    "udid": "6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6",
+    "name": "VReader-Omer-PDFOwnership-V5-7f1757a3",
+    "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+    "build": "24B8117"
+  },
+  "tests_started": true,
+  "prior_bft_physical_closure": {
+    "at": "2026-12-14T20:21:12.411253+00:00",
+    "controller_pid_absent": 26404,
+    "child_pid_absent": 26410,
+    "child_pgid_absent": 26410,
+    "remaining_ram_bytes": 0,
+    "remaining_new_bytes": 0
+  },
+  "scope": "Native WebKit component for existing EPUB continuous-scroll generators:10 whole original product files, original Anchor7/Observer6 tests plus5 new native WKWebView tests (14 parameters).18 test definitions/29 parameterized invocations. Coordinator/config/evaluator dependency files compiled whole; only bridge parser called by observer test, no live coordinator or gesture acceptance. No full-app, original24h soak or release acceptance.",
+  "source_commit": "a99bb4e37222a9e71bc0fd6bb375daa74789efdd",
+  "source_kind": "Current production a4844113 generator and whole original dependency files; identical new WK tests and original JSC tests",
+  "test_files": [
+    "vreaderTests/Views/Reader/EPUBContinuousScrollAnchorTests.swift",
+    "vreaderTests/Views/Reader/EPUBContinuousScrollObserverJSTests.swift",
+    "vreaderTests/Views/Reader/EPUBContinuousScrollWebKitAnchorTests.swift"
+  ],
+  "test_function_count": 18,
+  "xctestrun": "/Users/m1/caches/managed/derived/164d932a3cb19a2eb1aa4cb8/Build/Products/EPUBAnchor_iphonesimulator27.0-arm64.xctestrun",
+  "xctestrun_sha256": "e065bc178500318e25f15e7473f004216be4159fd35ce54fa38a62806cd5abf1",
+  "runner_sha256": "4716710fb9fce89001219830f43c18574ca16c603c045e2cb4a85768e414b70c",
+  "selectors": [
+    "vreaderTests"
+  ],
+  "maya_original_dispatch": {
+    "path": "/Users/m1/builds/otz-maya-v5-background-query-7f1757a3-attempt01/TYPECHECK02-DISPATCH.json",
+    "sha256": "be7ad66a220e3840d839ca1d9834a3e945f247c6fddeed6c96bbe070d0130148",
+    "value": {
+      "pid": 25363,
+      "ppid": 25356,
+      "pgid": 25363,
+      "rss": 1900544,
+      "birth": "Mon Dec 14 21:15:23 2026",
+      "command": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python",
+      "root": "/Users/m1/builds/otz-maya-v5-background-query-7f1757a3-attempt01",
+      "started": "2026-12-14T20:15:23.757042+00:00",
+      "forecast": {
+        "RAM": 2147483648,
+        "NEW": 536870912
+      },
+      "whole_seconds": 180
+    }
+  },
+  "maya_physical_closure": {
+    "path": "/Users/m1/builds/otz-maya-v5-background-query-7f1757a3-attempt01/TYPECHECK02-INDEPENDENT-CLOSURE.json",
+    "sha256": "4cac42d98b83066f8808fa92e0cf8fc79d2439b6f761d88b10dbb786777ae04e",
+    "at": "2026-12-14T20:16:59.468126+00:00",
+    "future_RAM": 0,
+    "future_NEW": 0
+  },
+  "available_reclaimable_before": 17686151168,
+  "disk_free_before": 754516815872,
+  "memory_pressure_before": "1",
+  "join": {
+    "peer_profile_sha256": "7dd4445c7909b7d637c1c6468c8c08663c0237b2836c5660ee23793d220c82b6",
+    "closed_peers": [
+      "Daniel component02",
+      "GSD BFT",
+      "Cherri observed native phase",
+      "Noam Stamp"
+    ],
+    "retained_other_allowances": {
+      "YaelRuby": {
+        "ram_gib": 2,
+        "new_gib": 3,
+        "note": "conservative declared phase pending newer closure"
+      },
+      "Gilad": {
+        "ram_gib": 2,
+        "new_gib": 2,
+        "note": "reported closure19:11; receipt not independently read, retained conservatively"
+      },
+      "Shira": {
+        "ram_gib": 1.5,
+        "new_gib": 43,
+        "note": "current1GiB plus prior0.5 copy until closure; conservative"
+      },
+      "CoreM": {
+        "ram_gib": 0.25,
+        "new_gib": 0,
+        "note": "NEW unreported; separate10GiB concurrent allowance below"
+      },
+      "UnattributedStorageAllowance": {
+        "ram_gib": 0,
+        "new_gib": 10,
+        "note": "incremental disk uncertainty allowance"
+      }
+    },
+    "maya_remaining_ram_bytes": 0,
+    "maya_remaining_new_bytes": 0,
+    "own_ram_bytes": 4294967296,
+    "os_margin_bytes": 3221225472,
+    "other_future_growth_bytes": 2147483648,
+    "required_ram_bytes": 15837691904,
+    "required_disk_bytes": 67645734912,
+    "rationale": "Original own forecast/margins unchanged. Closed phases removed only after terminal receipts and exact PID absence. Other inherited allowances retained conservatively. Maya typecheck02 independently closed with source-pinned receipt; no active allocation inferred."
+  },
+  "boot_request": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "boot_status": {
+    "exit_code": 0,
+    "output": "Monitoring boot status for VReader-Omer-PDFOwnership-V5-7f1757a3 (6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6).\n[2026-12-14 20:21:26 +0000] Status=4, isTerminal=NO, Elapsed=00:11.\n\tWaiting on System App\n\n[2026-12-14 20:21:27 +0000] Status=4294967295, isTerminal=YES, Elapsed=00:12.\n\tFinished\n\n"
+  },
+  "child_pid": 27641,
+  "child_pgid": 27641,
+  "watchdog_seconds": 150,
+  "child_identity": "27641 27461 27641 Mon Dec 14 21:21:27 2026     /bin/bash /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/current/tools/run-tests-owned-no-validation-bypass.sh vreaderTests\n",
+  "log_sha256": "ad505d8e12a81c5d597a2bb7af367bca9d9a0316ac454adcbe9e2d3c158b8cf0",
+  "anchor_measurements": [
+    "VREADER_EPUB_WK_ANCHOR {\"before\":{\"top\":81.5,\"indices\":[2,3,4],\"aboveHeight\":1590,\"viewportHeight\":900,\"imageHeight\":0,\"scrollTop\":1750,\"text\":\"Anchored reader text\",\"height\":25,\"width\":186.77734375},\"operation\":\"prepend\",\"tailHeight\":275,\"direction\":\"ltr\",\"after\":{\"top\":81.5,\"indices\":[1,2,3,4],\"aboveHeight\":1590,\"viewportHeight\":900,\"imageHeight\":0,\"scrollTop\":2950,\"text\":\"Anchored reader text\",\"height\":25,\"width\":186.77734375}}",
+    "VREADER_EPUB_WK_ANCHOR {\"tailHeight\":1375,\"after\":{\"top\":81.5,\"indices\":[1,2,3,4],\"aboveHeight\":1590,\"viewportHeight\":900,\"imageHeight\":0,\"scrollTop\":2950,\"height\":25,\"text\":\"Anchored reader text\",\"width\":186.77734375},\"operation\":\"prepend\",\"direction\":\"ltr\",\"before\":{\"top\":81.5,\"indices\":[2,3,4],\"aboveHeight\":1590,\"viewportHeight\":900,\"imageHeight\":0,\"scrollTop\":1750,\"height\":25,\"text\":\"Anchored reader text\",\"width\":186.77734375}}",
+    "VREADER_EPUB_WK_ANCHOR {\"operation\":\"prepend\",\"after\":{\"indices\":[1,2,3,4],\"text\":\"שלום עולם הַיּוֹצֵא\",\"height\":25,\"scrollTop\":2950,\"width\":131.4932861328125,\"aboveHeight\":1590,\"imageHeight\":0,\"top\":81.5,\"viewportHeight\":900},\"direction\":\"rtl\",\"before\":{\"indices\":[2,3,4],\"text\":\"שלום עולם הַיּוֹצֵא\",\"height\":25,\"scrollTop\":1750,\"width\":131.4932861328125,\"aboveHeight\":1590,\"imageHeight\":0,\"top\":81.5,\"viewportHeight\":900},\"tailHeight\":275}",
+    "VREADER_EPUB_WK_ANCHOR {\"tailHeight\":1375,\"before\":{\"top\":81.5,\"indices\":[2,3,4],\"aboveHeight\":1590,\"viewportHeight\":900,\"imageHeight\":0,\"scrollTop\":1750,\"height\":25,\"text\":\"שלום עולם הַיּוֹצֵא\",\"width\":131.4932861328125},\"operation\":\"prepend\",\"after\":{\"top\":81.5,\"indices\":[1,2,3,4],\"aboveHeight\":1590,\"viewportHeight\":900,\"imageHeight\":0,\"scrollTop\":2950,\"height\":25,\"text\":\"שלום עולם הַיּוֹצֵא\",\"width\":131.4932861328125},\"direction\":\"rtl\"}",
+    "VREADER_EPUB_WK_ANCHOR {\"operation\":\"evict-above\",\"direction\":\"ltr\",\"tailHeight\":275,\"before\":{\"indices\":[2,3,4],\"text\":\"Anchored reader text\",\"height\":25,\"scrollTop\":1750,\"width\":186.77734375,\"aboveHeight\":1590,\"imageHeight\":0,\"top\":81.5,\"viewportHeight\":900},\"after\":{\"indices\":[3,4],\"text\":\"Anchored reader text\",\"height\":25,\"scrollTop\":160,\"width\":186.77734375,\"aboveHeight\":0,\"imageHeight\":0,\"top\":81.5,\"viewportHeight\":900}}",
+    "VREADER_EPUB_WK_ANCHOR {\"tailHeight\":1375,\"before\":{\"imageHeight\":0,\"scrollTop\":1750,\"top\":81.5,\"width\":186.77734375,\"text\":\"Anchored reader text\",\"height\":25,\"viewportHeight\":900,\"aboveHeight\":1590,\"indices\":[2,3,4]},\"direction\":\"ltr\",\"after\":{\"imageHeight\":0,\"scrollTop\":160,\"top\":81.5,\"width\":186.77734375,\"text\":\"Anchored reader text\",\"height\":25,\"viewportHeight\":900,\"aboveHeight\":0,\"indices\":[3,4]},\"operation\":\"evict-above\"}",
+    "VREADER_EPUB_WK_ANCHOR {\"before\":{\"indices\":[2,3,4],\"text\":\"שלום עולם הַיּוֹצֵא\",\"height\":25,\"scrollTop\":1750,\"width\":131.4932861328125,\"aboveHeight\":1590,\"imageHeight\":0,\"top\":81.5,\"viewportHeight\":900},\"operation\":\"evict-above\",\"tailHeight\":275,\"direction\":\"rtl\",\"after\":{\"indices\":[3,4],\"text\":\"שלום עולם הַיּוֹצֵא\",\"height\":25,\"scrollTop\":160,\"width\":131.4932861328125,\"aboveHeight\":0,\"imageHeight\":0,\"top\":81.5,\"viewportHeight\":900}}",
+    "VREADER_EPUB_WK_ANCHOR {\"operation\":\"evict-above\",\"before\":{\"top\":81.5,\"indices\":[2,3,4],\"aboveHeight\":1590,\"viewportHeight\":900,\"imageHeight\":0,\"scrollTop\":1750,\"text\":\"שלום עולם הַיּוֹצֵא\",\"height\":25,\"width\":131.4932861328125},\"direction\":\"rtl\",\"tailHeight\":1375,\"after\":{\"top\":81.5,\"indices\":[3,4],\"aboveHeight\":0,\"viewportHeight\":900,\"imageHeight\":0,\"scrollTop\":160,\"text\":\"שלום עולם הַיּוֹצֵא\",\"height\":25,\"width\":131.4932861328125}}",
+    "VREADER_EPUB_WK_ANCHOR {\"operation\":\"evict-below\",\"after\":{\"top\":81.5,\"indices\":[2,3],\"aboveHeight\":1590,\"viewportHeight\":900,\"imageHeight\":0,\"scrollTop\":1750,\"text\":\"Anchored reader text\",\"height\":25,\"width\":186.77734375},\"direction\":\"ltr\",\"before\":{\"top\":81.5,\"indices\":[2,3,4],\"aboveHeight\":1590,\"viewportHeight\":900,\"imageHeight\":0,\"scrollTop\":1750,\"text\":\"Anchored reader text\",\"height\":25,\"width\":186.77734375},\"tailHeight\":275}",
+    "VREADER_EPUB_WK_ANCHOR {\"operation\":\"evict-below\",\"after\":{\"indices\":[2,3],\"text\":\"שלום עולם הַיּוֹצֵא\",\"height\":25,\"scrollTop\":1750,\"width\":131.4932861328125,\"aboveHeight\":1590,\"imageHeight\":0,\"top\":81.5,\"viewportHeight\":900},\"direction\":\"rtl\",\"before\":{\"indices\":[2,3,4],\"text\":\"שלום עולם הַיּוֹצֵא\",\"height\":25,\"scrollTop\":1750,\"width\":131.4932861328125,\"aboveHeight\":1590,\"imageHeight\":0,\"top\":81.5,\"viewportHeight\":900},\"tailHeight\":275}",
+    "VREADER_EPUB_WK_ANCHOR {\"after\":{\"aboveHeight\":1974,\"text\":\"Anchored reader text\",\"scrollTop\":2134,\"height\":25,\"indices\":[2,3,4],\"imageHeight\":384,\"viewportHeight\":900,\"width\":186.77734375,\"top\":81.5},\"direction\":\"ltr\",\"operation\":\"image-decode\",\"before\":{\"aboveHeight\":1590,\"text\":\"Anchored reader text\",\"scrollTop\":1750,\"height\":25,\"indices\":[2,3,4],\"imageHeight\":0,\"viewportHeight\":900,\"width\":186.77734375,\"top\":81.5},\"tailHeight\":275}",
+    "VREADER_EPUB_WK_ANCHOR {\"after\":{\"viewportHeight\":900,\"aboveHeight\":1974,\"scrollTop\":2134,\"width\":131.4932861328125,\"top\":81.5,\"imageHeight\":384,\"height\":25,\"indices\":[2,3,4],\"text\":\"שלום עולם הַיּוֹצֵא\"},\"direction\":\"rtl\",\"operation\":\"image-decode\",\"before\":{\"viewportHeight\":900,\"aboveHeight\":1590,\"scrollTop\":1750,\"width\":131.4932861328125,\"top\":81.5,\"imageHeight\":0,\"height\":25,\"indices\":[2,3,4],\"text\":\"שלום עולם הַיּוֹצֵא\"},\"tailHeight\":275}",
+    "VREADER_EPUB_WK_ANCHOR {\"tailHeight\":0,\"after\":{\"top\":1.5,\"scrollTop\":0,\"imageHeight\":0,\"indices\":[1],\"aboveHeight\":0,\"width\":141.15234375,\"text\":\"First source line\",\"viewportHeight\":900,\"height\":25},\"direction\":\"ltr\",\"operation\":\"empty-prepend\"}",
+    "VREADER_EPUB_WK_ANCHOR {\"direction\":\"rtl\",\"tailHeight\":0,\"operation\":\"empty-prepend\",\"after\":{\"top\":1.5,\"scrollTop\":0,\"imageHeight\":0,\"indices\":[1],\"aboveHeight\":0,\"width\":141.15234375,\"text\":\"First source line\",\"viewportHeight\":900,\"height\":25}}"
+  ],
+  "setup_issue_lines": [],
+  "test_lines": [
+    "◇ Test case passing 1 argument tailHeight → 275 to \"eviction above conserves the coordinate despite browser scrollTop clamping\" started.",
+    "​◇ Test case passing 1 argument tailHeight → 1375 to \"eviction above conserves the coordinate despite browser scrollTop clamping\" started.",
+    "​✔ Test \"eviction above conserves the coordinate despite browser scrollTop clamping\" with 2 test cases passed after 0.004 seconds.",
+    "◇ Test \"eviction below does not displace the visible chapter\" started.",
+    "✔ Test \"eviction below does not displace the visible chapter\" passed after 0.001 seconds.",
+    "◇ Test \"an absent eviction target is a no-op\" started.",
+    "✔ Test \"an absent eviction target is a no-op\" passed after 0.001 seconds.",
+    "◇ Test \"prepending into an empty root starts at its first line\" started.",
+    "✔ Test \"prepending into an empty root starts at its first line\" passed after 0.040 seconds.",
+    "◇ Test \"removing the only section leaves the empty root at zero\" started.",
+    "✔ Test \"removing the only section leaves the empty root at zero\" passed after 0.001 seconds.",
+    "◇ Test touchstartOpensWindow_settleClosesAfterQuiescence() started.",
+    "✔ Test touchstartOpensWindow_settleClosesAfterQuiescence() passed after 0.002 seconds.",
+    "◇ Test retouchDuringSettle_keepsWindowOpen() started.",
+    "✔ Test retouchDuringSettle_keepsWindowOpen() passed after 0.001 seconds.",
+    "◇ Test multiTouch_secondFingerKeepsWindowOpen() started.",
+    "✔ Test multiTouch_secondFingerKeepsWindowOpen() passed after 0.001 seconds.",
+    "◇ Test resizeCompensation_queuesDuringGesture_appliesOnSettle() started.",
+    "✔ Test resizeCompensation_queuesDuringGesture_appliesOnSettle() passed after 0.005 seconds.",
+    "◇ Test resizeCompensation_appliesImmediately_whenNoGesture() started.",
+    "✔ Test resizeCompensation_appliesImmediately_whenNoGesture() passed after 0.002 seconds.",
+    "◇ Test bridgeParsesTouchActive() started.",
+    "✔ Test bridgeParsesTouchActive() passed after 0.001 seconds.",
+    "◇ Test \"prepending preserves the visible text coordinate\" started.",
+    "◇ Test case passing 2 arguments direction → \"ltr\", tailHeight → 275 to \"prepending preserves the visible text coordinate\" started.",
+    "◇ Test case passing 2 arguments direction → \"ltr\", tailHeight → 1375 to \"prepending preserves the visible text coordinate\" started.",
+    "​◇ Test case passing 2 arguments direction → \"rtl\", tailHeight → 275 to \"prepending preserves the visible text coordinate\" started.",
+    "​◇ Test case passing 2 arguments direction → \"rtl\", tailHeight → 1375 to \"prepending preserves the visible text coordinate\" started.",
+    "​✔ Test \"prepending preserves the visible text coordinate\" with 4 test cases passed after 9.285 seconds.",
+    "◇ Test \"evicting above preserves text despite scrollTop clamping\" started.",
+    "◇ Test case passing 2 arguments direction → \"ltr\", tailHeight → 275 to \"evicting above preserves text despite scrollTop clamping\" started.",
+    "​◇ Test case passing 2 arguments direction → \"ltr\", tailHeight → 1375 to \"evicting above preserves text despite scrollTop clamping\" started.",
+    "​◇ Test case passing 2 arguments direction → \"rtl\", tailHeight → 275 to \"evicting above preserves text despite scrollTop clamping\" started.",
+    "​◇ Test case passing 2 arguments direction → \"rtl\", tailHeight → 1375 to \"evicting above preserves text despite scrollTop clamping\" started.",
+    "​✔ Test \"evicting above preserves text despite scrollTop clamping\" with 4 test cases passed after 5.281 seconds.",
+    "◇ Test \"evicting below does not move the visible source text\" started.",
+    "◇ Test case passing 1 argument direction → \"ltr\" to \"evicting below does not move the visible source text\" started.",
+    "​◇ Test case passing 1 argument direction → \"rtl\" to \"evicting below does not move the visible source text\" started.",
+    "​✔ Test \"evicting below does not move the visible source text\" with 2 test cases passed after 2.267 seconds.",
+    "◇ Test \"a decoded image growing across the viewport top preserves text\" started.",
+    "◇ Test case passing 1 argument direction → \"ltr\" to \"a decoded image growing across the viewport top preserves text\" started.",
+    "​◇ Test case passing 1 argument direction → \"rtl\" to \"a decoded image growing across the viewport top preserves text\" started.",
+    "​✔ Test \"a decoded image growing across the viewport top preserves text\" with 2 test cases passed after 2.166 seconds.",
+    "◇ Test \"prepending to the empty document starts at the first line\" started.",
+    "◇ Test case passing 1 argument direction → \"ltr\" to \"prepending to the empty document starts at the first line\" started.",
+    "​◇ Test case passing 1 argument direction → \"rtl\" to \"prepending to the empty document starts at the first line\" started.",
+    "​✔ Test \"prepending to the empty document starts at the first line\" with 2 test cases passed after 2.752 seconds.",
+    "✔ Test run with 18 tests in 3 suites passed after 22.750 seconds.",
+    "Test session results, code coverage, and logs:",
+    "** TEST EXECUTE SUCCEEDED **"
+  ],
+  "summary_exit_code": 0,
+  "test_summary": {
+    "devicesAndConfigurations": [
+      {
+        "device": {
+          "architecture": "arm64",
+          "deviceId": "6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6",
+          "deviceName": "VReader-Omer-PDFOwnership-V5-7f1757a3",
+          "modelName": "iPhone 17 Pro",
+          "osBuildNumber": "24B8117",
+          "osVersion": "27.2",
+          "platform": "iOS Simulator"
+        },
+        "expectedFailures": 0,
+        "failedTests": 0,
+        "passedTests": 29,
+        "skippedTests": 0,
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ],
+    "environmentDescription": "EPUBAnchor · Built with macOS 27.2.1",
+    "expectedFailures": 0,
+    "failedTests": 0,
+    "finishTime": 1797279741.41,
+    "passedTests": 18,
+    "result": "Passed",
+    "runtimeWarnings": [],
+    "skippedTests": 0,
+    "startTime": 1797279706.451,
+    "statistics": [
+      {
+        "subtitle": "18 test runs",
+        "title": "7 tests ran with dynamic parameters"
+      }
+    ],
+    "testFailures": [],
+    "title": "Test - EPUBAnchor",
+    "topInsights": [
+      {
+        "category": "Longest Test Runs",
+        "impact": "21% of duration",
+        "text": "1 longest test run with outlier durations exceeding 3.73s (three standard deviations)"
+      }
+    ],
+    "totalTestCount": 18
+  },
+  "control_is_current_product": true,
+  "shutdown": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "source_unchanged": true,
+  "exit_code": 0,
+  "elapsed_seconds": 73.112,
+  "finished": "2026-12-14T20:22:25.350218+00:00",
+  "max_direct_child_rss_bytes": 158154752,
+  "disk_free_after": 754259460096
+}

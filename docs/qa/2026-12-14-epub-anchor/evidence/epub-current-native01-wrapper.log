@@ -1,0 +1,16 @@
+[run-tests] project=VReaderEPUBAnchor.xcodeproj scheme=EPUBAnchor targets=-only-testing:vreaderTests configuration=Debug testability=YES conditions=default only_active_arch=YES diagnostics=on-failure udid=6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6 timeout=150s log=/Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/evidence/epub-current-native01.log
+----- last log lines -----
+2026-12-14 21:22:21.007043+0100 vreader[27856:936230] [assertion] Error acquiring assertion: <Error Domain=RBSAssertionErrorDomain Code=2 "Specified target process 27974 does not exist" UserInfo={NSLocalizedFailureReason=Specified target process 27974 does not exist}>
+2026-12-14 21:22:21.027855+0100 vreader[27856:936230] [ProcessSuspension] 0x11471dc80 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'XPCConnectionTerminationWatchdog' for process with PID=27974, error: (null)
+2026-12-14 21:22:21.407 xcodebuild[27649:933453] [MT] IDETestOperationsObserverDebug: 34.741 elapsed -- Testing started completed.
+2026-12-14 21:22:21.407 xcodebuild[27649:933453] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-14 21:22:21.407 xcodebuild[27649:933453] [MT] IDETestOperationsObserverDebug: 34.741 sec, +34.741 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/evidence/epub-current-native01.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+--------------------------
+RUN-TESTS RESULT: SUCCEEDED

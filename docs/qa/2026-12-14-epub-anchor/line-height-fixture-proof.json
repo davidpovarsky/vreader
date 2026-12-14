@@ -1,0 +1,6 @@
+{
+  "source_sha256": "394f530cf2686675943c1c1e9d35fa913f0c0bf6bba78de11dcef129f3ea5cdb",
+  "bytes": 15800,
+  "prior_sha256": "f9008f621c0b9dc175c8e8fe3ecbf931e38a717132c904ddefec9e32c951ef09",
+  "only_change": "Fixture CSS line-height20px to28px to contain real25px font glyph, before current-product runtime. All test assertions, inputs, directions, heights, PNG decoding and generator calls unchanged. Preimage first native recorded line glyph top plus scrollTop=-2.5; existing >=-1 first-line visibility assertion must not fail due to undersized line box. No tolerance relaxation. Both variants will be rebuilt and run with identical revised fixture."
+}

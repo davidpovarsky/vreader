@@ -1,0 +1,551 @@
+{"managed_build": {"workspace": "/Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage", "workspace_lock_key": "c46282950d9288af061af91b.workspace.lock", "project": "VReader", "profile": "epub-anchor-preimage-Debug", "job_key": "767f723066f8937f7bcef463", "package_key": "c590785df8012ee92b08a897", "derived": "/Users/m1/caches/managed/derived/767f723066f8937f7bcef463", "sources": "/Users/m1/caches/managed/sources/767f723066f8937f7bcef463", "packages": "/Users/m1/caches/managed/packages/c590785df8012ee92b08a897"}, "available_bytes": 764022431744}
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project VReaderEPUBAnchor.xcodeproj -scheme EPUBAnchor -configuration Debug -destination "generic/platform=iOS Simulator" -jobs 2 -parallel-testing-enabled NO -resultBundlePath /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/evidence/epub-preimage-bft01.xcresult ENABLE_TESTABILITY=YES SWIFT_OPTIMIZATION_LEVEL=-Onone ONLY_ACTIVE_ARCH=YES ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing -derivedDataPath /Users/m1/caches/managed/derived/767f723066f8937f7bcef463 -clonedSourcePackagesDirPath /Users/m1/caches/managed/sources/767f723066f8937f7bcef463 -packageCachePath /Users/m1/caches/managed/packages/c590785df8012ee92b08a897
+
+Build settings from command line:
+    ARCHS = arm64
+    CODE_SIGNING_ALLOWED = NO
+    ENABLE_TESTABILITY = YES
+    ONLY_ACTIVE_ARCH = YES
+    SWIFT_OPTIMIZATION_LEVEL = -Onone
+
+Writing result bundle at path:
+	/Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/evidence/epub-preimage-bft01.xcresult
+
+Build Preparation
+Build task concurrency set to 2 via user default IDEBuildOperationMaxNumberOfConcurrentCompileTasks
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'vreaderTests' in project 'VReaderEPUBAnchor'
+        ➜ Explicit dependency on target 'vreader' in project 'VReaderEPUBAnchor'
+    Target 'vreader' in project 'VReaderEPUBAnchor' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 1ded6f65535c22550a0ec4d1d2919a76
+Build description path: /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/XCBuildData/1ded6f65535c22550a0ec4d1d2919a76.xcbuilddata
+CreateBuildDirectory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    builtin-create-build-directory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex
+
+CreateBuildDirectory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    builtin-create-build-directory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/CompilationCache.noindex
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    builtin-create-build-directory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/CompilationCache.noindex
+
+CreateBuildDirectory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    builtin-create-build-directory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products
+
+CreateBuildDirectory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    builtin-create-build-directory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -o /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache
+
+CreateBuildDirectory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    builtin-create-build-directory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/VReaderEPUBAnchor-3ccb650bc0a7983dca2489bff19e8e8a-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/VReaderEPUBAnchor-3ccb650bc0a7983dca2489bff19e8e8a-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    builtin-create-build-directory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/PrecompiledHeaders
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    builtin-create-build-directory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    builtin-create-build-directory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/VReaderEPUBAnchor.xcodeproj
+    builtin-create-build-directory /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests.hmap (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests.DependencyStaticMetadataFileList (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests.DependencyMetadataFileList (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-project-headers.hmap (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-project-headers.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-own-target-headers.hmap (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-generated-files.hmap (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-generated-files.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-all-target-headers.hmap (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-all-non-framework-target-headers.hmap (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/empty-vreaderTests.plist (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/empty-vreaderTests.plist
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests_const_extract_protocols.json (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.SwiftFileList (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.SwiftFileList
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.SwiftConstValuesFileList (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.LinkFileList (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.LinkFileList
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests-OutputFileMap.json (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader.hmap (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader.DependencyStaticMetadataFileList (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader.DependencyMetadataFileList (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-project-headers.hmap (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-project-headers.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-own-target-headers.hmap (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-generated-files.hmap (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-generated-files.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-all-target-headers.hmap (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-all-non-framework-target-headers.hmap (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-DebugDylibPath-normal-arm64.txt (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-DebugDylibInstallName-normal-arm64.txt (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-DebugDylibInstallName-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader_const_extract_protocols.json (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.SwiftFileList (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.SwiftFileList
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.SwiftConstValuesFileList (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.LinkFileList (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.LinkFileList
+
+WriteAuxiliaryFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-OutputFileMap.json (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    write-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-OutputFileMap.json
+
+MkDir /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/PlugIns/vreaderTests.xctest (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    /bin/mkdir -p /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/PlugIns/vreaderTests.xctest
+
+MkDir /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/PlugIns (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    /bin/mkdir -p /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/PlugIns
+
+MkDir /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    /bin/mkdir -p /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app
+
+Ld /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/__preview.dylib normal (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios27.0-simulator -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -F/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -install_name @rpath/vreader.debug.dylib -Xlinker -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader_dependency_info.dat -o /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/__preview.dylib
+
+ProcessInfoPlistFile /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/Info.plist /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Generated/Info.plist (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-infoPlistUtility /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Generated/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -o /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/Info.plist
+
+SwiftDriver vreader normal arm64 com.apple.xcode.tools.swift.compiler (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name vreader -Onone @/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.SwiftFileList -DDEBUG -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -F /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache -output-file-map /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex -sdk-module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader_const_extract_protocols.json -Xcc -iquote -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-generated-files.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-own-target-headers.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-all-target-headers.hmap -Xcc -iquote -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-project-headers.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources-normal/arm64 -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources/arm64 -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-Swift.h -working-directory /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/SwiftShims-284JUK8WQA2ST8JI5E2AGF6CM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_Builtin_stdbool-F3EN5NAKH2B4X75O00XQZGQH3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/ptrauth-6APH769NSSU8ZD6J6L2Y2HZMA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/DeveloperToolsSupport-CPP87ZIGLF9YWOFWOS03TK418.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_Builtin_float-7873L0BN1IE8VDLAZ5E7W3OVX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/ptrcheck-8XKZJ4K1WULOS0PGYE8DDLITU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_Builtin_stdarg-342E6JR0TGDMVYYQL3FEX31C2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_Builtin_stddef-EOOT4V3W8IZ88NLHT6F5DYVS9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-2I6PVDLVG54UURWAT8HCR4FJV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_AvailabilityInternal-5W6UMSCGU1BHYKWZQ4Z602GCN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_DarwinFoundation1-9Z14JTTHGLNP2R6PPC7YUHUPG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_Builtin_limits-2VBZPFT2B28C29A25UWAXS32T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_DarwinFoundation2-CK0267ACS8XVX3VOLLZI95AC7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_Builtin_stdint-2PQCZPST0O4JNKS2VEDEV0KNI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/string_h-6A8EK8LXQRL3OKZKD0DLHUZQX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/sys_types-ANLRNBGEEPOC5VABDCT19V742.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_Builtin_tgmath-E92J0C4WWZL2IKKD1828PU73W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_Builtin_intrinsics-EDL8T3PY311U9GM9CCMCVOI5R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_Builtin_stdatomic-25Z61RX1FH4LCQEY0CT0MA60A.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_DarwinFoundation3-5AOJEOADEXBEHAYG97ISHA534.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_Builtin_inttypes-8YTEDV09LSR9U94ZU5SOT87Z4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/simd-E1UEF3RPEVBIWWVHF8YKFMMPJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/Darwin-9OKOEKJS4VP96VO23NEDXFRCZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/ObjectiveC-2U0U3XUIRKT6ZK7O2D37SBL8P.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/MachO-4ZQMAKW1Z75OXS1VVW6T1FIKO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/os_object-C2B6RJWR2Z9BEI65J9REH2FZ4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/Spatial-18P969MGAOWXRC6NNHC3SL5TA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/os_workgroup-EUZD42WSB3CFL9J11WS3GHBF6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/Dispatch-DH3U1V471QP24BB8S1LDFAMLI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/XPC-D99X1R3FY4SM98XQV7F4K1RCS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/CoreFoundation-1CSM6FW3M8OGDZM1S6ODTVY88.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/os-765HQ40MEHZNDMVXMZD9N1XE6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/CFNetwork-24511U0ATUH91SM87BUUFWCBF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/CoreGraphics-E3IEFM5MLCUTYLO0MMSYKOGUN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/Security-AV6G9IDM7MKI2V7IVA1ZZ7RSE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/CoreText-6D3MOCTXON5VX67GWRJI6QZKH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/ImageIO-AG5EYADKLAP7E2DK05F6V4GYW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/Foundation-EUYWAVLZL53GEWDTT8COM97JT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/DataDetection-60HF6NHFHC1RXOUHZO5JYUJCV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/OSLog-66AF9RIK0VDOI350HQ036RENB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/UIUtilities-2HSN2ZX1VFR9HB6IGEAWKYE9S.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/FileProvider-3QUT6FDRBDF9BJY1XDI61YLW8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/Accessibility-92OH57OJXSK54W2ZFA0XB09AB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/Symbols-9B5RKZV13QGI2J79IR0YYMQHR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/UserNotifications-9LSSV9TPN1QGNEKOPL8T0HK58.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/OpenGLES-346HXLUO2GJ6MNCL6235LBP2Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/IOSurface-F0N7WRDH27OZ1W595F3530CA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/CoreTransferable-616OIUCN093BD04LDNMVDNWSR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-5LE5LS1CIT7PY6ZQ2W8RDW197.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/Metal-DK6GXQ24IOGQ4IGSP7OA47JBK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/_LocationEssentials-BGEO5HJQE0ZRWP270YTF5Z0UV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/CoreLocation-7VQ9EGDBNHZVOSUUNBL5CBG06.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/CoreVideo-C8PLHOC6DZHOB7JGY604VOETQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/CoreMotion-94CNO7YHMY4KVXT1WOWZSGGWR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/CoreImage-EI1XWCO1NTM0WDFRI453EEYGU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/QuartzCore-3YTC7CBJHAIRYIS2TMUVGQWUV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/UIKit-6KPCJUEN3NR16VXLM7G16C3P9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/SwiftUICore-3WMSZRQ13VQW33H3IM4T8XE7P.pcm
+
+SwiftCompile normal arm64 Compiling\ EPUBChapterResourceURL.swift /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/EPUBChapterResourceURL.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/EPUBChapterResourceURL.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-SwiftPerFileCompile EPUBChapterResourceURL.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ vreader (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    
+
+SwiftCompile normal arm64 Compiling\ EPUBChapterBodyRewriter.swift /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/EPUBChapterBodyRewriter.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/EPUBChapterBodyRewriter.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-SwiftPerFileCompile EPUBChapterBodyRewriter.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for vreader (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftDriver\ Compilation\ Requirements vreader normal arm64 com.apple.xcode.tools.swift.compiler (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name vreader -Onone @/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.SwiftFileList -DDEBUG -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -F /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache -output-file-map /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex -sdk-module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader_const_extract_protocols.json -Xcc -iquote -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-generated-files.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-own-target-headers.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-all-target-headers.hmap -Xcc -iquote -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-project-headers.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources-normal/arm64 -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources/arm64 -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-Swift.h -working-directory /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling EPUBChapterResourceURL.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 Compiling\ EPUBContinuousScrollJS.swift /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/EPUBContinuousScrollJS.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/EPUBContinuousScrollJS.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-SwiftPerFileCompile EPUBContinuousScrollJS.swift
+
+SwiftMergeGeneratedHeaders /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources/vreader-Swift.h /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-Swift.h (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-swiftHeaderTool -arch arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-Swift.h -o /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources/vreader-Swift.h
+
+SwiftDriverJobDiscovery normal arm64 Compiling EPUBChapterBodyRewriter.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+Copy /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.swiftmodule (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.swiftmodule /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.swiftdoc (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.swiftdoc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.abi.json (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.abi.json /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.swiftsourceinfo (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.swiftsourceinfo /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftCompile normal arm64 Compiling\ OwnershipHost.swift /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/OwnershipHost.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/OwnershipHost.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-SwiftPerFileCompile OwnershipHost.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling EPUBContinuousScrollJS.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 Compiling\ EPUBChapterCSSScoper.swift /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/EPUBChapterCSSScoper.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/EPUBChapterCSSScoper.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-SwiftPerFileCompile EPUBChapterCSSScoper.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling EPUBChapterCSSScoper.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 Compiling\ FoliateJSEscaper.swift /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/FoliateJSEscaper.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Sources/FoliateJSEscaper.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-SwiftPerFileCompile FoliateJSEscaper.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling FoliateJSEscaper.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftDriver vreaderTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name vreaderTests -Onone @/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache -output-file-map /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex -sdk-module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-generated-files.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-own-target-headers.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-project-headers.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/DerivedSources/arm64 -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests-Swift.h -working-directory /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/dnssd-5VDQX5PDWDSKIZQWK9VPH1O67.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/Testing-9F14NXH1WK9Q.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/JavaScriptCore-AAJEMNOLRR9EADQY5H839TVDO.pcm
+
+SwiftDriverJobDiscovery normal arm64 Compiling OwnershipHost.swift (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/Network-CHHMJA35LWNN38QQVFVHJUO0U.pcm
+
+SwiftDriver\ Compilation vreader normal arm64 com.apple.xcode.tools.swift.compiler (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name vreader -Onone @/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.SwiftFileList -DDEBUG -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -F /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache -output-file-map /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex -sdk-module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader_const_extract_protocols.json -Xcc -iquote -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-generated-files.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-own-target-headers.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-all-target-headers.hmap -Xcc -iquote -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-project-headers.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources-normal/arm64 -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources/arm64 -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader-Swift.h -working-directory /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/_Testing_CoreGraphics-HNMIT8NGM7BM.swiftmodule
+
+Ld /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/vreader.debug.dylib normal (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios27.0-simulator -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -F/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -filelist /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.LinkFileList -install_name @rpath/vreader.debug.dylib -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -o /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/vreader.debug.dylib
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/_Testing_Foundation-2XX4ZEKB0W329.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules/WebKit-63DNYSUVDVV7JG1539Y23L3U1.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/_Testing_UIKit-3OKR7QUYZOYR3.swiftmodule
+
+ConstructStubExecutorLinkFileList /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-ExecutorLinkFileList-normal-arm64.txt (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    construct-stub-executor-link-file-list /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/vreader.debug.dylib /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'vreader' from project 'VReaderEPUBAnchor')
+
+Ld /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/vreader normal (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios27.0-simulator -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -F/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader-ExecutorLinkFileList-normal-arm64.txt /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/vreader.debug.dylib -o /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/vreader
+
+ExtractAppIntentsMetadata (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.FOqoM0/Metal.xctoolchain --module-name vreader --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk --xcode-version 27A266a --platform-family iOS --deployment-target 27.0 --bundle-identifier com.vreader.epubanchor.omer7f1757a3 --output /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app --target-triple arm64-apple-ios27.0-simulator --binary-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/vreader --dependency-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader_dependency_info.dat --stringsdata-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.SwiftFileList --metadata-file-list /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader.DependencyMetadataFileList --static-metadata-file-list /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/vreader.DependencyStaticMetadataFileList --swift-const-vals-list /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/Objects-normal/arm64/vreader.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-14 20:52:09.290 appintentsmetadataprocessor[15569:850396] Starting appintentsmetadataprocessor export
+2026-12-14 20:52:09.292 appintentsmetadataprocessor[15569:850396] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CopySwiftLibs /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app (in target 'vreader' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/vreader.debug.dylib --scan-folder /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/Frameworks --scan-folder /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/PlugIns --scan-folder /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/SystemExtensions --scan-folder /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.FOqoM0/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/vreader.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreader.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ vreaderTests (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+/Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Tests/EPUBContinuousScrollWebKitAnchorTests.swift:142:5: error: overriding declaration requires an 'override' keyword
+140 |     private var navigationTimeout: Task<Void, Never>?
+141 | 
+142 |     init() throws {
+    |     `- error: overriding declaration requires an 'override' keyword
+143 |         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+144 |                                  "SETUP: a native UIKit scene is required")
+
+/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/usr/include/objc/NSObject.h:66:1: note: overridden declaration is here
+ 64 | 
+ 65 | + (void)initialize;
+ 66 | - (instancetype)init
+    | `- note: overridden declaration is here
+ 67 | #if NS_ENFORCE_NSOBJECT_DESIGNATED_INITIALIZER
+ 68 |     NS_DESIGNATED_INITIALIZER
+
+/Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Tests/EPUBContinuousScrollWebKitAnchorTests.swift:142:5: error: cannot override non-throwing initializer with throwing initializer
+140 |     private var navigationTimeout: Task<Void, Never>?
+141 | 
+142 |     init() throws {
+    |     `- error: cannot override non-throwing initializer with throwing initializer
+143 |         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+144 |                                  "SETUP: a native UIKit scene is required")
+
+/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/usr/include/objc/NSObject.h:66:1: note: overridden declaration is here
+ 64 | 
+ 65 | + (void)initialize;
+ 66 | - (instancetype)init
+    | `- note: overridden declaration is here
+ 67 | #if NS_ENFORCE_NSOBJECT_DESIGNATED_INITIALIZER
+ 68 |     NS_DESIGNATED_INITIALIZER
+
+/Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Tests/EPUBContinuousScrollWebKitAnchorTests.swift:137:38: warning: 'WKProcessPool' was deprecated in iOS 15.0: Creating and using multiple instances of WKProcessPool no longer has any effect. [#DeprecatedDeclaration]
+135 |     }
+136 |     private enum FixtureError: Error { case navigationTimeout, processTerminated, missingJavaScriptString }
+137 |     private static let processPool = WKProcessPool()
+    |                                      `- warning: 'WKProcessPool' was deprecated in iOS 15.0: Creating and using multiple instances of WKProcessPool no longer has any effect. [#DeprecatedDeclaration]
+138 |     private let webView: WKWebView
+139 |     private var navigationContinuation: CheckedContinuation<Void, Error>?
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+Failed frontend command:
+
+SwiftCompile normal arm64 (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    
+
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -emit-module -experimental-skip-non-inlinable-function-bodies-without-types /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Tests/EPUBContinuousScrollAnchorTests.swift /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Tests/EPUBContinuousScrollObserverJSTests.swift /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Tests/EPUBContinuousScrollWebKitAnchorTests.swift -target arm64-apple-ios27.0-simulator -module-can-import-version UIKit 9127.0.84.1 9127.0.84 -disable-cross-import-overlay-search -swift-module-cross-import Testing /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework/Modules/Testing.swiftcrossimport/CoreGraphics.swiftoverlay -swift-module-cross-import Testing /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework/Modules/Testing.swiftcrossimport/CoreImage.swiftoverlay -swift-module-cross-import Testing /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework/Modules/Testing.swiftcrossimport/CoreTransferable.swiftoverlay -swift-module-cross-import Testing /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework/Modules/Testing.swiftcrossimport/Foundation.swiftoverlay -swift-module-cross-import Testing /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework/Modules/Testing.swiftcrossimport/UIKit.swiftoverlay -swift-module-cross-import WebKit /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Modules/WebKit.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import WebKit /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk/System/Library/Frameworks/WebKit.framework/Modules/WebKit.swiftcrossimport/SwiftUI.swiftoverlay -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libFoundationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#FoundationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libObservationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#ObservationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libPreviewsMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#PreviewsMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftUIMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib\#\#TestingMacros -disable-implicit-swift-modules -Xcc -fno-implicit-modules -Xcc -fno-implicit-module-maps -explicit-swift-module-map-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests-dependencies-1.json -Xllvm -aarch64-use-tbi -enable-objc-interop -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk -I /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.0.sdk/Developer/Library/Frameworks -module-cache-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -no-color-diagnostics -Xcc -fno-color-diagnostics -enable-testing -g -debug-info-format\=dwarf -dwarf-version\=5 -swift-version 6 -Onone -D DEBUG -serialize-debugging-options -enable-experimental-feature DebugDescriptionMacro -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/ModuleCache.noindex/Session.modulevalidation -Xcc -working-directory -Xcc /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage -enable-anonymous-context-mangled-names -file-compilation-dir /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -Xcc -ivfsstatcache -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKStatCaches.noindex/iphonesimulator27.0-24A430-e829b21a6f8c9b70876ba0858053c0448dc58220667be655e1bcc261a7455254.sdkstatcache -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -Xcc -iquote -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-generated-files.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-own-target-headers.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/vreaderTests-project-headers.hmap -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/DerivedSources/arm64 -Xcc -I/Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/DerivedSources -Xcc -DDEBUG\=1 -no-auto-bridging-header-chaining -module-name vreaderTests -const-gather-protocols-file /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests_const_extract_protocols.json -disable-clang-spi -clang-target arm64-apple-ios27.0-simulator -target-sdk-version 27.0 -target-sdk-name iphonesimulator27.0 -in-process-plugin-server-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -emit-module-doc-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.swiftdoc -emit-module-source-info-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.swiftsourceinfo -emit-objc-header-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests-Swift.h -serialize-diagnostics-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests-primary-emit-module.dia -emit-dependencies-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests-primary-emit-module.d -o /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.swiftmodule -emit-abi-descriptor-path /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/VReaderEPUBAnchor.build/Debug-iphonesimulator/vreaderTests.build/Objects-normal/arm64/vreaderTests.abi.json
+SwiftCompile normal arm64 Compiling\ EPUBContinuousScrollAnchorTests.swift /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Tests/EPUBContinuousScrollAnchorTests.swift (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+
+SwiftCompile normal arm64 /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage/Tests/EPUBContinuousScrollAnchorTests.swift (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+    cd /Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/preimage
+    builtin-SwiftPerFileCompile EPUBContinuousScrollAnchorTests.swift
+
+PruneExplicitPrecompiledModules /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/m1/caches/managed/derived/767f723066f8937f7bcef463/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+
+Result bundle written to path:
+	/Users/m1/builds/vreader-omer-v5-epub-anchor-7f1757a3/evidence/epub-preimage-bft01.xcresult
+
+** TEST BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+	SwiftEmitModule normal arm64 Emitting\ module\ for\ vreaderTests (in target 'vreaderTests' from project 'VReaderEPUBAnchor')
+	Building project VReaderEPUBAnchor for testing with scheme EPUBAnchor
+(3 failures)

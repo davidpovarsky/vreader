@@ -1,0 +1,145 @@
+{
+  "at": "2026-12-14T20:16:35.913881+00:00",
+  "profile_path": "/Users/m1/builds/hanlin-openui-recovery-daniel-v5-c82b4f9b/component-02-profile.json",
+  "profile_sha256": "7dd4445c7909b7d637c1c6468c8c08663c0237b2836c5660ee23793d220c82b6",
+  "daniel_terminal": {
+    "started_utc": "2026-12-14T19:55:51.844870+00:00",
+    "source_sha": "f825a8ebf88e32920afbd3399277deac4ab796cc",
+    "base_sha": "3ef963d26b718128738a3d13817b4ca29a5dcf74",
+    "source_file_count": 1653,
+    "command": [
+      "/usr/bin/xcrun",
+      "swift",
+      "test",
+      "--package-path",
+      "/Users/m1/builds/hanlin-openui-recovery-daniel-v5-c82b4f9b/source/Packages/HanlinPresentationSDK",
+      "--scratch-path",
+      "/Users/m1/caches/managed/derived/47c3f8d6ef80d10d32926756",
+      "--cache-path",
+      "/Users/m1/caches/managed/packages/ddf9a1eb10c652507e27b764",
+      "--jobs",
+      "2",
+      "--filter",
+      "OpenUIDocumentRecoveryMacTests"
+    ],
+    "xcode": "Xcode 27.0\nBuild version 27A266a\n",
+    "swift": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)\nTarget: arm64-apple-macosx27.2.0\n",
+    "scope": "Original whole HanlinPresentationSDK package; macOS Refresh component tests only",
+    "app_build": false,
+    "simulator": false,
+    "signing": false,
+    "finished_utc": "2026-12-14T19:57:00.709340+00:00",
+    "exit_code": 1,
+    "stop_reason": null,
+    "seconds": 67.940959083,
+    "max_owned_rss_bytes": 1428373504,
+    "max_owned_incremental_bytes": 957181952,
+    "remaining_owned_processes": [],
+    "all_original_source_unchanged": true,
+    "memory_after": {
+      "available_bytes": 20733788160,
+      "pressure": 1,
+      "raw": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                   188422.\nPages active:                                 628837.\nPages inactive:                              1013411.\nPages speculative:                             63657.\nPages throttled:                                   0.\nPages wired down:                             136827.\nPages purgeable:                               19374.\n\"Translation faults\":                     1680916009.\nPages copy-on-write:                        58077695.\nPages zero filled:                        1280552945.\nPages reactivated:                          14024409.\nPages purged:                                 814621.\nFile-backed pages:                           1456781.\nAnonymous pages:                              249124.\nPages stored in compressor:                    58405.\nPages occupied by compressor:                  19731.\nDecompressions:                              3400972.\nCompressions:                               18227462.\nPageins:                                    24010429.\nPageouts:                                       1124.\nSwapins:                                           0.\nSwapouts:                                          0.\n",
+      "swap": "total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)"
+    },
+    "disk_free_after_bytes": 755795169280,
+    "resolution": {
+      "presentation": {
+        "bytes": 5410,
+        "sha256": "322ad4c7429c7e285b08562380f538408f1c0d302b91e0711652e105f7c8b455"
+      },
+      "workspace": {
+        "bytes": 12666,
+        "sha256": "e44d6be169d4040f998d67d72e5d39efb97e952e268b55b1b51653f743390bcc"
+      }
+    },
+    "summaries": [
+      "error: Process '/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm/swiftpm-testing-helper --test-bundle-path /Users/m1/caches/managed/derived/47c3f8d6ef80d10d32926756/out/Products/Debug/HanlinChatUITests.xctest/Contents/MacOS/HanlinChatUITests --package-path /Users/m1/builds/hanlin-openui-recovery-daniel-v5-c82b4f9b/source/Packages/HanlinPresentationSDK --scratch-path /Users/m1/caches/managed/derived/47c3f8d6ef80d10d32926756 --cache-path /Users/m1/caches/managed/packages/ddf9a1eb10c652507e27b764 --jobs 2 --filter OpenUIDocumentRecoveryMacTests /Users/m1/caches/managed/derived/47c3f8d6ef80d10d32926756/out/Products/Debug/HanlinChatUITests.xctest/Contents/MacOS/HanlinChatUITests --testing-library swift-testing' exited with unexpected signal code 11",
+      "\u25c7 Test explicitRefreshCannotCompleteAnOldSaveOrAdmitAnOldState(_:) started.",
+      "\u25c7 Test case passing 1 argument boundary \u2192 .acknowledgedCommit to explicitRefreshCannotCompleteAnOldSaveOrAdmitAnOldState(_:) started.",
+      "\u2718 Test explicitRefreshCannotCompleteAnOldSaveOrAdmitAnOldState(_:) recorded an issue with 1 argument boundary \u2192 .acknowledgedCommit at OpenUIDocumentRecoveryMacTests.swift:288:13: Expectation failed: predicate()",
+      "\u25c7 Test case passing 1 argument boundary \u2192 .unacknowledgedState to explicitRefreshCannotCompleteAnOldSaveOrAdmitAnOldState(_:) started."
+    ],
+    "log_sha256": "4558ab6cea40a50225934f7b21494bad59fddb570c8409c295a0ad3cdbc3427f",
+    "ownership_note": "RSS covers owned process descendants; no unrelated WebKit/XPC process is killed."
+  },
+  "gsd_terminal": {
+    "diagnostic": true,
+    "source_sha": "fa54d40dc0463e52bf7c5b35144f940d9c36fc6b",
+    "command": [
+      "/Users/m1/.local/bin/mac-storage",
+      "build",
+      "--workspace",
+      "/Users/m1/builds/gsd-workspace-routing-naama-v5-c82b4f9b",
+      "--project",
+      "gsd-iosapp",
+      "--profile",
+      "root-editor-ios-simulator",
+      "--dependency-file",
+      "/Users/m1/builds/gsd-workspace-routing-naama-v5-c82b4f9b/source/GSD.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+      "--need-gib",
+      "6",
+      "--margin-gib",
+      "2",
+      "--",
+      "-project",
+      "/Users/m1/builds/gsd-workspace-routing-naama-v5-c82b4f9b/source/GSD.xcodeproj",
+      "-scheme",
+      "GSDScreenshots",
+      "-configuration",
+      "Debug",
+      "-destination",
+      "generic/platform=iOS Simulator",
+      "-jobs",
+      "3",
+      "CODE_SIGNING_ALLOWED=YES",
+      "CODE_SIGN_IDENTITY=-",
+      "build-for-testing"
+    ],
+    "exit": 0,
+    "elapsed": 322.04168725013733,
+    "max_rss": 2218704896
+  },
+  "absent_exact_pids": [
+    19118,
+    19150,
+    15611,
+    15614,
+    20442,
+    20475,
+    17961
+  ],
+  "retained_other_allowances": {
+    "YaelRuby": {
+      "ram_gib": 2,
+      "new_gib": 3,
+      "note": "conservative declared phase pending newer closure"
+    },
+    "Gilad": {
+      "ram_gib": 2,
+      "new_gib": 2,
+      "note": "reported closure19:11; receipt not independently read, retained conservatively"
+    },
+    "Shira": {
+      "ram_gib": 1.5,
+      "new_gib": 43,
+      "note": "current1GiB plus prior0.5 copy until closure; conservative"
+    },
+    "CoreM": {
+      "ram_gib": 0.25,
+      "new_gib": 0,
+      "note": "NEW unreported; separate10GiB concurrent allowance below"
+    },
+    "UnattributedStorageAllowance": {
+      "ram_gib": 0,
+      "new_gib": 10,
+      "note": "incremental disk uncertainty allowance"
+    }
+  },
+  "maya_declared_not_asserted_active": {
+    "ram_gib": 2,
+    "new_gib": 0.5
+  },
+  "noam": "Both baselineM4 and candidateMac2 closed; owner message19:59:26 declares0/0, no further native phase during Git handoff",
+  "cherri": "Previously observed controller20442/xcode20475 absent; fresh20:01 process snapshot has no Apple phase"
+}

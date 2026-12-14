@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "interpreter": "python3",
+  "sudo": false,
+  "cwd": null,
+  "cleanup": true,
+  "command": [
+    "python3",
+    "/Users/m1/sentinelx/uploads/.sentinelx_uploads/script_job_c5df8143151b433ab6e4338f986dceca/script.py"
+  ],
+  "output": "Traceback (most recent call last):\n  File \"/Users/m1/sentinelx/uploads/.sentinelx_uploads/script_job_c5df8143151b433ab6e4338f986dceca/script.py\", line 10, in <module>\n    try:os.kill(pid,0);raise RuntimeError('Owned PID still exists:'+str(pid))\nRuntimeError: Owned PID still exists:22779",
+  "duration": 0.07,
+  "returncode": 1,
+  "hub_request_id": "hreq_4f15713920c941f5"
+}

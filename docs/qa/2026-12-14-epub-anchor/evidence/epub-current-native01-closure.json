@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-14T20:23:50.896446+00:00",
+  "result_sha256": "56204a80807eecbfa643fcbcb08cfc3af2e659cc8d33231e415408817ddad799",
+  "observations": [
+    {
+      "at": "2026-12-14T20:23:50.332521+00:00",
+      "pids_absent": [
+        27461,
+        27641,
+        27651
+      ],
+      "pgid_absent": 27641
+    },
+    {
+      "at": "2026-12-14T20:23:50.777620+00:00",
+      "pids_absent": [
+        27461,
+        27641,
+        27651
+      ],
+      "pgid_absent": 27641
+    }
+  ],
+  "owned_orphan_cleanup": [
+    {
+      "pid": 27651,
+      "signal": "SIGTERM",
+      "exact_identity": "27651     1 27641 Mon Dec 14 21:21:27 2026     sleep 150",
+      "reason": "Original wrapper orphan watchdog after terminal test, exact ownPG and same birth window. No foreign process targeted."
+    }
+  ],
+  "simulator": {
+    "udid": "6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6",
+    "state": "Shutdown"
+  },
+  "source_pins_exact": 13,
+  "remaining_ram_bytes": 0,
+  "remaining_new_bytes": 0
+}

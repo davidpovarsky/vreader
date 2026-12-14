@@ -1,0 +1,47 @@
+{
+  "schema": "original-component-independent-closure-v1",
+  "owner": "agent-f9f5e97be4914298805813b89af55a4b",
+  "run": "chat-f2fe07f03b0942bc81f3fcc060643833",
+  "root": "/Users/m1/builds/otz-noam-zayit-stamp-v5-7f1757a3-baseline01-mac1",
+  "controller": {
+    "pid": 15189,
+    "pgid": null,
+    "birth": null,
+    "identityQualification": "Runner PID from original RESULT; birth/PG were not sampled. Both independent snapshots require this PID absent regardless of birth."
+  },
+  "knownPIDBirth": {
+    "15209": "Mon Dec 14 20:50:13 2026",
+    "15211": "Mon Dec 14 20:50:13 2026",
+    "15216": "Mon Dec 14 20:50:14 2026",
+    "15229": "Mon Dec 14 20:50:15 2026",
+    "15189": null
+  },
+  "groups": [
+    15209,
+    15211,
+    15216,
+    15229
+  ],
+  "resultSHA256": "2e9c2dcd20cf44261b7e4deaf12812c3c7947290d58aef3ef3af2a7e4e9da1f1",
+  "first": {
+    "utc": "2026-12-14T19:50:53.083496+00:00",
+    "remaining": [],
+    "processSnapshotComplete": true
+  },
+  "second": {
+    "utc": "2026-12-14T19:50:53.365827+00:00",
+    "remaining": [],
+    "processSnapshotComplete": true
+  },
+  "sourcePins": {
+    "OriginalStamp.swift": "02af05774eeb6ea2d974c86da8fca0cc98aa68a80a11ba4e6a5a81cef908e142",
+    "StampControls.swift": "5928e7a6f92322789b538348a8acc52cb9da389e30bfb8cd546ffa8153c86082",
+    "INPUTS.json": "fb62a880dbd976f3af1a675cb46585a9a279a9babbf86ff0bc596a02d3940840"
+  },
+  "controllerSHA256": "7e46ed766e408184afc9b55cbcefa27c7e62f45f5aa2fa1cdb1167af8aebd4d3",
+  "physicallyClosed": true,
+  "futureRAMBytes": 0,
+  "futureNEWBytes": 0,
+  "retainedArtifactsDeleted": false,
+  "scope": "Only recorded exact own controller/descendants/groups; no foreign process, source, simulator, lease or cache modified"
+}

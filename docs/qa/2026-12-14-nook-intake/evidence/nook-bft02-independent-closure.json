@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-12-14T18:14:29.020397+00:00",
+  "ended": "2026-12-14T18:13:48.058912+00:00",
+  "owned_pids_absent": [
+    79567,
+    80783
+  ],
+  "remaining_phase_ram_bytes": 0,
+  "remaining_phase_new_bytes": 0,
+  "source_and_cache_retained": true,
+  "applies_only_to": "nook-bft02-result.json"
+}

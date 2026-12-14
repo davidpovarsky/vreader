@@ -1,0 +1,9 @@
+# Original Nook reader workspace — 2026-12-09
+
+User-approved architecture: one VReader outer navigation shell; original Yuedu library views; original Nook reading surfaces; existing VReader/Readr book and PDF readers.
+
+The NookKit read-only source lineage is commit 29def665f25b265ea896926a4702b9120540e5c8. MIT notice remains in Vendor/NookKit/LICENSE. NookReaderUI is a separate SwiftPM target using actual upstream ReaderView.swift (ReaderDetailView), ReaderCoachMarks.swift, HapticEngine.swift, AddFeedView.swift, and exact source sections from RootView.swift (ArticleList, ArticleRowView, DrawerSearch, ReaderPushingList, CompactSearchButton, TabBarChrome) and WelcomeTour.swift (TourFlags/TourCoordinator). Color assets use original scoped bundles. Nook's app entry, Plus account/publishing, app reset, and unrelated macOS-only functionality are not wired into the host. No dependency pin changes in the app graph.
+
+The new first-party ArticleWorkspace is a host adapter, not a recreation of the article reader. It initializes the original ReaderStore local article storage lazily, supplies the original article list/reader and uses the original feed add, parser, offline and browser facilities. The outer LibraryView provides the system sidebar. Home's article action goes to this workspace instead of the prior conversion-first sheet. The existing book/PDF paths and old Markdown importer remain intact.
+
+Acceptance status: both NookReaderUI and full vreader simulator target built successfully. Actual native route, compact/regular transitions, article state across area switches, all original source settings, article cards in home, direct Hanlin/notes/TTS, and RTL/visual verification remain outstanding. This is an isolated candidate, not a production merge or TestFlight release. Independent ROOT has separate ownership of narrow wave3 repair issues; do not apply duplicate fixes or admit the candidate before review.

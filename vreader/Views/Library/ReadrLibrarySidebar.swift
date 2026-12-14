@@ -3,7 +3,7 @@
 import SwiftUI
 
 enum ReadrLibraryDestination: Hashable {
-    case home, allBooks, books, pdfs, finished, notes
+    case home, allBooks, books, pdfs, finished, notes, articles
     case hebrewBooks, catalog(UUID), filter(LibraryFilter)
 
     func includes(_ book: LibraryBookItem) -> Bool {
@@ -46,6 +46,9 @@ struct ReadrLibrarySidebar: View {
                     .badge(books.filter { $0.format.lowercased() == "pdf" }.count)
                     .tag(ReadrLibraryDestination.pdfs)
                     .accessibilityIdentifier("readrSidebarPDFs")
+                Label("Articles", systemImage: "newspaper")
+                    .tag(ReadrLibraryDestination.articles)
+                    .accessibilityIdentifier("readrSidebarArticles")
                 Label("Finished", systemImage: "checkmark.circle")
                     .badge(books.filter { $0.readingProgressState == .finished }.count)
                     .tag(ReadrLibraryDestination.finished)

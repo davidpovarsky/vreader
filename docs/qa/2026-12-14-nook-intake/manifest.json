@@ -1,0 +1,97 @@
+{
+  "scope": "Original NookKit+NookReaderUI full module BFT and exact36 ReaderPresentationSession tests nativePASS; no full VReader build, nativeUIworkflow, sharedwindow lifecycle or release acceptance.",
+  "candidate_tree": "55b95eba7a1026ec0ab5f02ae791f476780ca90d",
+  "nook_source_commit": "3950fc33fe1468036ba6aab36bcee84a7333a97b",
+  "files": [
+    {
+      "path": "fixture/project.yml",
+      "bytes": 1674,
+      "sha256": "f8ff0834a8a1b1f932301b185e4f3d070506eca30b89daffaf060d78ec69d5aa"
+    },
+    {
+      "path": "fixture/manifest.json",
+      "bytes": 59729,
+      "sha256": "b3ba701d261d1fc7483e22c1be791dea5859f4e5349c8262c039c41018ca0cf7"
+    },
+    {
+      "path": "fixture/Sources/OwnershipHost.swift",
+      "bytes": 1110,
+      "sha256": "2c2d0ffc5e94760324cef5d9d94c44368884b0def087805ff7563ee7b040d4ff"
+    },
+    {
+      "path": "fixture/Tests/ReaderPresentationSessionTests.swift",
+      "bytes": 32967,
+      "sha256": "0f37b43e33f1881dd378c549d9ff360ae27c91d81bfd08a6c0e2a57915f5a5b6"
+    },
+    {
+      "path": "fixture/Original/WholeApp-Package.resolved.json",
+      "bytes": 7202,
+      "sha256": "e867e3c76a7b4785788cde17e30e6508eb329880ed0595dc6455755559b905e8"
+    },
+    {
+      "path": "fixture/Original/Component-Package.resolved.json",
+      "bytes": 570,
+      "sha256": "af056e168e7dd38ab97721b9a0806165a3b15789d2b104d57ba6c0fb27764f1d"
+    },
+    {
+      "path": "fixture/tools/run-tests-owned-no-validation-bypass.sh",
+      "bytes": 7771,
+      "sha256": "4716710fb9fce89001219830f43c18574ca16c603c045e2cb4a85768e414b70c"
+    },
+    {
+      "path": "run-nook-bft01.py",
+      "bytes": 4748,
+      "sha256": "b0402f80936958df7a667e2b899d61c8e2fee566c118d1eec5a6e0f6ccd991bf"
+    },
+    {
+      "path": "run-nook-bft02.py",
+      "bytes": 4801,
+      "sha256": "199a6788f7271a007a3d92fa05de6cdacdb60564ede10181a84c3daa9f54ec02"
+    },
+    {
+      "path": "run-component-nook-native01.py",
+      "bytes": 6133,
+      "sha256": "9206b4af176daef66206305fa38e59b1e100c21d8aedcad1b09d4d65040134e1"
+    },
+    {
+      "path": "evidence/nook-bft02-result.json",
+      "bytes": 34978,
+      "sha256": "63598430021f4895eb42a667eb08813ad20468ad2217f9989b877c43d15a30ae"
+    },
+    {
+      "path": "evidence/nook-bft02.log.gz",
+      "bytes": 44833,
+      "sha256": "8c9df5b3cccd7cbd3006853f5ab4bc24604b4891195f07f8031926e944351e87"
+    },
+    {
+      "path": "evidence/nook-bft02-independent-closure.json",
+      "bytes": 305,
+      "sha256": "85e82be17caf0025861a780b75bfe252207e9806cafc71d2ebd778da6d31adb4"
+    },
+    {
+      "path": "evidence/nook-native01-result.json",
+      "bytes": 7397,
+      "sha256": "06d27cb5e31ac2c8d59adc86350f279048424ee41260b96893b34c5b3f29b77f"
+    },
+    {
+      "path": "evidence/nook-native01-summary.json",
+      "bytes": 1037,
+      "sha256": "2e8dc397e57e2ed27e4047cccbb397a7070b35ae46b4381dc3851d8a83a7d6db"
+    },
+    {
+      "path": "evidence/nook-native01.log",
+      "bytes": 39232,
+      "sha256": "304d38608227adad75e9d39470c19f967da559c6902e159f340e5211a5217631"
+    },
+    {
+      "path": "evidence/nook-native01-independent-closure.json",
+      "bytes": 330,
+      "sha256": "00e7228d54cd59abcf8da35cc3f28af43d3ef96b7383a67e60abb812c9c7920b"
+    },
+    {
+      "path": "semantic-pbx-review.json",
+      "bytes": 5720,
+      "sha256": "a7607dea8a01cd17b29821ff64472b37e712b5907b4d0ac12a2de032dfc3e6ab"
+    }
+  ]
+}

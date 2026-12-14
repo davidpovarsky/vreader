@@ -32,6 +32,7 @@ extension LibraryView {
         case .pdfs: return "PDFs"
         case .finished: return "Finished"
         case .notes: return "Highlights & Notes"
+        case .articles: return "Articles"
         case .hebrewBooks: return "HebrewBooks"
         case .catalog(let id): return savedOPDSCatalogs.first { $0.id == id }?.name ?? "Catalog"
         case .filter(let filter): return filter.displayName

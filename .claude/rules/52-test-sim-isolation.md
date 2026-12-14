@@ -1,5 +1,14 @@
 # 52 — Test / Simulator Isolation (no more ghost `xcodebuild test`)
 
+## Shared-host override — 2026-12-15
+
+The owner's V6 instruction prohibits stopping peer processes. The test wrapper
+therefore retains normal package/macro validation and never terminates the
+shared SWBBuildService, even when a snapshot shows no sibling xcodebuild.
+Its watchdog stops only its owned process tree and reaps its own timer.
+Historical daemon-restart suggestions below require a separately coordinated
+host recovery with proven ownership; they are not permission for a global kill.
+
 ## The recurring failure
 
 `xcodebuild test` wedges: the process sits at **0% CPU with zero output** and

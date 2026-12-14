@@ -18,7 +18,7 @@ chmod +x "$TMP/bin/xcodebuild"
 run_fake() {
     env PATH="$TMP/bin:$PATH" \
         DEVELOPER_DIR=/fake/Xcode.app/Contents/Developer \
-        TEST_UDID=FAKE-UDID-0000 \
+        TEST_UDID=FAKE-UDID-0000 TIMEOUT_SECS=2 \
         TEST_LOG_PATH="$TMP/xcodebuild.log" \
         CAPTURE_ARGS="$1" \
         "${@:2}" \
@@ -52,5 +52,14 @@ assert_arg_pair "$TMP/focused.args" -collect-test-diagnostics always
 assert_arg_pair "$TMP/focused.args" -derivedDataPath "$TMP/DerivedData"
 assert_arg_pair "$TMP/focused.args" -clonedSourcePackagesDirPath "$TMP/SourcePackages"
 assert_arg_pair "$TMP/focused.args" -resultBundlePath "$TMP/result/Feature177.xcresult"
+
+
+# Normal Xcode package and macro trust must remain active for every mode.
+for captured in "$TMP/default.args" "$TMP/focused.args"; do
+    if grep -Eq '^-skip(PackagePlugin|Macro)Validation$' "$captured"; then
+        echo "package or macro validation bypass passed to xcodebuild" >&2
+        exit 1
+    fi
+done
 
 echo "run-tests-options: PASS"

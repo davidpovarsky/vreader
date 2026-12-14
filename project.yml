@@ -27,7 +27,7 @@ packages:
     exactVersion: "0.12.1"
   MLXSwiftLM:
     url: https://github.com/ml-explore/mlx-swift-lm
-    exactVersion: "3.31.4"
+    exactVersion: "3.32.3"
   SwiftHuggingFace:
     url: https://github.com/huggingface/swift-huggingface
     exactVersion: "0.11.0"

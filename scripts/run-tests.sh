@@ -101,8 +101,6 @@ DEVELOPER_DIR="$ACTIVE_DEVELOPER_DIR" xcodebuild "$XCODEBUILD_ACTION" \
   -configuration "$CONFIGURATION" \
   -destination "platform=iOS Simulator,id=$UDID" \
   -parallel-testing-enabled NO \
-  -skipPackagePluginValidation \
-  -skipMacroValidation \
   -collect-test-diagnostics "$COLLECT_DIAGNOSTICS" \
   "${PATH_ARGS[@]}" \
   "${BUILD_SETTING_ARGS[@]}" \
@@ -111,38 +109,21 @@ pid=$!
 
 # Watchdog: kill the exact test process tree if it exceeds the deadline.
 # Tied to THIS pid only — a future xcodebuild run cannot re-arm it (rule 49).
-# CRITICAL: a bare `kill -9 xcodebuild` orphans Xcode's build daemon
-# (SWBBuildService) in a wedged state, which then HANGS THE NEXT BUILD with the
-# sim idle (observed 2026-05-31). So the watchdog also restarts the build
-# daemon, leaving a clean environment for the next run.
+# The host's build daemon is shared. A process-name snapshot cannot prove
+# exclusive ownership, so timeout cleanup never stops SWBBuildService.
 (
-  sleep "$TIMEOUT_SECS"
+  # Keep the timer a known child so cancelling the watchdog also reaps it.
+  sleep "$TIMEOUT_SECS" &
+  timer=$!
+  trap 'kill "$timer" 2>/dev/null; wait "$timer" 2>/dev/null; exit 0' TERM INT
+  wait "$timer" 2>/dev/null || exit 0
+  trap - TERM INT
   if kill -0 "$pid" 2>/dev/null; then
-    # Sentinel FIRST: the moment we kill $pid, main's `wait` wakes and must
-    # know to let this cleanup finish instead of killing us mid-decision.
     : > "$LOG.timedout"
-    echo "[run-tests][watchdog] exceeded ${TIMEOUT_SECS}s — killing tree of $pid"
-    # Feature #130 WI-3 (rule 55): SWBBuildService is a shared singleton — a
-    # global kill would poison a CONCURRENT healthy lane's build. Decide on
-    # siblings BEFORE killing our own tree (excluding $pid + its children so
-    # we don't count ourselves).
-    # RUN_TESTS_SIBLING_CMD is injectable for the contract test — spawning
-    # real xcodebuild-named processes is unreliable on this host (freshly
-    # copied binaries wedge in uninterruptible-exit on SIGKILL).
-    kids="$(pgrep -P "$pid" 2>/dev/null | tr '\n' ' ' || true)"
-    siblings=""
-    for x in $(${RUN_TESTS_SIBLING_CMD:-pgrep -x xcodebuild} 2>/dev/null || true); do
-      [ "$x" = "$pid" ] && continue
-      case " $kids " in *" $x "*) continue ;; esac
-      siblings="$siblings $x"
-    done
+    echo "[run-tests][watchdog] exceeded ${TIMEOUT_SECS}s — killing owned tree of $pid"
     pkill -9 -P "$pid" 2>/dev/null
     kill -9 "$pid" 2>/dev/null
-    if [ -n "$siblings" ]; then
-      echo "[run-tests][watchdog] sibling xcodebuild alive ($siblings) — NOT killing SWBBuildService (a genuinely wedged daemon then needs a manual pkill once the sibling finishes — rule 52 Cause B residual)"
-    else
-      pkill -9 -x SWBBuildService 2>/dev/null   # clear the wedged build daemon
-    fi
+    echo "[run-tests][watchdog] shared SWBBuildService left running; coordinate any host recovery separately"
   fi
 ) &
 wd=$!
@@ -151,7 +132,7 @@ wait "$pid"
 rc=$?
 if [ -f "$LOG.timedout" ]; then
   # Timeout path: the watchdog is mid-cleanup — let it finish (ms), never
-  # kill it between the tree-kill and the daemon decision.
+  # interrupt its owned process cleanup.
   wait "$wd" 2>/dev/null
   rm -f "$LOG.timedout"
 else

@@ -10371,7 +10371,7 @@
 			repositoryURL = "https://github.com/ml-explore/mlx-swift-lm";
 			requirement = {
 				kind = exactVersion;
-				version = 3.31.4;
+				version = 3.32.3;
 			};
 		};
 		AE49054BBC83756037239E5E /* XCRemoteSwiftPackageReference "swift-huggingface" */ = {

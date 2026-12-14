@@ -1,0 +1,5 @@
+{
+  "test": "scripts/__tests__/run-tests-watchdog.test.sh",
+  "exit": 0,
+  "out": "ok   \u2014 wedged owned invocation reports TIMEOUT\nok   \u2014 owned child cleanup remains enabled\nok   \u2014 shared build daemon remains untouched regardless of census\nok   \u2014 timeout sentinel cleaned\nok   \u2014 wedged owned invocation reports TIMEOUT\nok   \u2014 owned child cleanup remains enabled\nok   \u2014 shared build daemon remains untouched regardless of census\nok   \u2014 timeout sentinel cleaned\nok   \u2014 natural finish reports SUCCEEDED\nok   \u2014 natural finish performs no pkill\nALL PASS\n"
+}

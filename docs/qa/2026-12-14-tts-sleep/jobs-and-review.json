@@ -1,0 +1,23 @@
+{
+  "jobs": {
+    "initial_bft": "job_1a1e7a583be3",
+    "baseline_bft": "job_3594c35906fe",
+    "baseline_native": "job_8556b60e9722",
+    "candidate_name_collision": "job_8951b2d6034e",
+    "candidate_bft": "job_ba66674bcd98",
+    "candidate_native": "job_9170dc59d812"
+  },
+  "source_review": {
+    "reviewer": "Ariel /root",
+    "result": "CLEAR",
+    "scope": "two whole files and candidate.diff; passive MainActor sync; expiry only in refresh; original84 tests unchanged"
+  },
+  "delivery_packet": {
+    "path": "/Users/m1/builds/vreader-omer-v5-tts-7f1757a3/delivery-tts-redgreen-v2.tar.gz",
+    "bytes": 70346,
+    "sha256": "4d44ead3b905f3b7bb2ca07b1a111384eba1b363a22ef864f818f855a91c0b5b",
+    "file_count": 45,
+    "manifest_sha256": "ea9edb0489789a85e75714bf4fdbc1e48545671ba72244ccc980a7f41a29e6b1",
+    "at": "2026-12-14T18:55:44.465117+00:00"
+  }
+}

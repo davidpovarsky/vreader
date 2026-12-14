@@ -1,0 +1,208 @@
+{
+  "scope": "Original TTS timing/state component:29 whole production files+exact original sentence-tokenizer;8 original test files/84 test definitions; no full-app/audio quality/ListenBar acceptance",
+  "source_commit": "13e4f3ced76fa4272c4fbaa0bfa9edb946522a67",
+  "controller_pid": 96982,
+  "started": "2026-12-14T18:44:21.951489+00:00",
+  "forecast": {
+    "ram_bytes": 4294967296,
+    "new_bytes": 2147483648,
+    "max_wall_seconds": 300
+  },
+  "simulator": {
+    "udid": "6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6",
+    "name": "VReader-Omer-PDFOwnership-V5-7f1757a3",
+    "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+    "build": "24B8117"
+  },
+  "tests_started": true,
+  "original_test_files": [
+    "vreaderTests/Services/TTS/ReadrNarrationControlsTests.swift",
+    "vreaderTests/Services/TTS/ReadrNarrationCallbackTests.swift",
+    "vreaderTests/Services/TTS/ReadrNarrationCancellationTests.swift",
+    "vreaderTests/Services/TTS/ReadrNarrationInterruptionTests.swift",
+    "vreaderTests/Services/TTS/ReadrNarrationRemoteTests.swift",
+    "vreaderTests/Services/TTS/ReadrAudioSessionServiceTests.swift",
+    "vreaderTests/Services/TTS/ReadrAudioSessionCoordinatorTests.swift",
+    "vreaderTests/Services/TTSServiceTests.swift"
+  ],
+  "original_test_function_count": 84,
+  "xctestrun": "/Users/m1/caches/managed/derived/5b5ffb65717686236a6fa030/Build/Products/TTSSleep_iphonesimulator27.0-arm64.xctestrun",
+  "xctestrun_sha256": "a73f23304f18df726d0a07946187e4d22b41ee4c543e0f27c099188ac3bd8b5d",
+  "runner_sha256": "4716710fb9fce89001219830f43c18574ca16c603c045e2cb4a85768e414b70c",
+  "selectors": [
+    "vreaderTests"
+  ],
+  "available_reclaimable_before": 18272862208,
+  "disk_free_before": 791366328320,
+  "boot_request": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "boot_status": {
+    "exit_code": 0,
+    "output": "Monitoring boot status for VReader-Omer-PDFOwnership-V5-7f1757a3 (6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6).\nDevice already booted, nothing to do.\n\n"
+  },
+  "child_pid": 97227,
+  "child_pgid": 97227,
+  "child_identity": "97227 96982 97227 Mon Dec 14 19:44:32 2026     /bin/bash /Users/m1/builds/vreader-omer-v5-tts-7f1757a3/fixture/tools/run-tests-owned-no-validation-bypass.sh vreaderTests\n",
+  "watchdog_seconds": 150,
+  "log_sha256": "6f481cb954638debf8bac76927f55bc5f188653e5b8bd48167999d70e13de642",
+  "ownership_lines": [],
+  "test_lines": [
+    "◇ Test whitespaceOnlyText_doesNotSpeak() started.",
+    "✔ Test whitespaceOnlyText_doesNotSpeak() passed after 0.011 seconds.",
+    "◇ Test formatWithoutTTS_returnsUnavailable() started.",
+    "✔ Test formatWithoutTTS_returnsUnavailable() passed after 0.001 seconds.",
+    "◇ Test formatWithTTS_txt_returnsAvailable() started.",
+    "✔ Test formatWithTTS_txt_returnsAvailable() passed after 0.001 seconds.",
+    "◇ Test formatWithTTS_md_returnsAvailable() started.",
+    "✔ Test formatWithTTS_md_returnsAvailable() passed after 0.001 seconds.",
+    "◇ Test formatWithTTS_epub_returnsAvailable() started.",
+    "✔ Test formatWithTTS_epub_returnsAvailable() passed after 0.001 seconds.",
+    "◇ Test rapidStartStop_doesNotCrash() started.",
+    "✔ Test rapidStartStop_doesNotCrash() passed after 0.014 seconds.",
+    "◇ Test rapidPauseResume_doesNotCrash() started.",
+    "✔ Test rapidPauseResume_doesNotCrash() passed after 0.015 seconds.",
+    "◇ Test stopAfterPause_goesToIdle() started.",
+    "✔ Test stopAfterPause_goesToIdle() passed after 0.042 seconds.",
+    "◇ Test startSpeaking_cjkText_works() started.",
+    "✔ Test startSpeaking_cjkText_works() passed after 0.010 seconds.",
+    "◇ Test startSpeaking_emojiText_works() started.",
+    "✔ Test startSpeaking_emojiText_works() passed after 0.018 seconds.",
+    "◇ Test negativeOffset_treatedAsZero() started.",
+    "✔ Test negativeOffset_treatedAsZero() passed after 0.017 seconds.",
+    "◇ Test offsetBeyondText_doesNotCrash() started.",
+    "✔ Test offsetBeyondText_doesNotCrash() passed after 0.018 seconds.",
+    "◇ Test startSpeaking_offsetInSurrogatePair_doesNotCrash() started.",
+    "✔ Test startSpeaking_offsetInSurrogatePair_doesNotCrash() passed after 0.023 seconds.",
+    "◇ Test startSpeaking_offsetAtHighSurrogate_doesNotCrash() started.",
+    "✔ Test startSpeaking_offsetAtHighSurrogate_doesNotCrash() passed after 0.076 seconds.",
+    "◇ Test startSpeaking_multipleEmoji_offsetMidSurrogate_doesNotCrash() started.",
+    "✔ Test startSpeaking_multipleEmoji_offsetMidSurrogate_doesNotCrash() passed after 0.017 seconds.",
+    "◇ Test extractText_offsetInSurrogatePair_doesNotCrash() started.",
+    "✔ Test extractText_offsetInSurrogatePair_doesNotCrash() passed after 0.001 seconds.",
+    "◇ Test didCancel_duringRestart_doesNotClearState() started.",
+    "✔ Test didCancel_duringRestart_doesNotClearState() passed after 0.018 seconds.",
+    "◇ Test didCancel_afterRealStop_clearsState() started.",
+    "✔ Test didCancel_afterRealStop_clearsState() passed after 0.130 seconds.",
+    "◇ Test delegateDidCancel_whileSpeaking_withoutRestart_returnsToIdle() started.",
+    "✔ Test delegateDidCancel_whileSpeaking_withoutRestart_returnsToIdle() passed after 0.048 seconds.",
+    "◇ Test delegateDidCancel_restartThenTerminal_ignoresFirst_clearsOnSecond() started.",
+    "✔ Test delegateDidCancel_restartThenTerminal_ignoresFirst_clearsOnSecond() passed after 0.159 seconds.",
+    "◇ Test restartAfterBackendQuietlyFinished_doesNotLeakRestartCancel() started.",
+    "✔ Test restartAfterBackendQuietlyFinished_doesNotLeakRestartCancel() passed after 0.012 seconds.",
+    "✘ Test run with 84 tests in 12 suites failed after 3.965 seconds with 21 issues.",
+    "Test session results, code coverage, and logs:",
+    "** TEST EXECUTE FAILED **"
+  ],
+  "summary_exit_code": 0,
+  "test_summary": {
+    "devicesAndConfigurations": [
+      {
+        "device": {
+          "architecture": "arm64",
+          "deviceId": "6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6",
+          "deviceName": "VReader-Omer-PDFOwnership-V5-7f1757a3",
+          "modelName": "iPhone 17 Pro",
+          "osBuildNumber": "24B8117",
+          "osVersion": "27.2",
+          "platform": "iOS Simulator"
+        },
+        "expectedFailures": 0,
+        "failedTests": 5,
+        "passedTests": 83,
+        "skippedTests": 0,
+        "testPlanConfiguration": {
+          "configurationId": "1",
+          "configurationName": "Test Scheme Action"
+        }
+      }
+    ],
+    "environmentDescription": "TTSSleep · Built with macOS 27.2.1",
+    "expectedFailures": 0,
+    "failedTests": 5,
+    "finishTime": 1797273923.065,
+    "passedTests": 79,
+    "result": "Failed",
+    "runtimeWarnings": [],
+    "skippedTests": 0,
+    "startTime": 1797273890.645,
+    "statistics": [
+      {
+        "subtitle": "7 test runs",
+        "title": "3 tests ran with dynamic parameters"
+      }
+    ],
+    "testFailures": [
+      {
+        "failureText": "Expectation failed: service.sleepRemaining == 0\nservice.sleepRemaining → 60.0\n0 → 0.0",
+        "targetName": "vreaderTests",
+        "testIdentifier": 32,
+        "testIdentifierString": "ReadrNarrationControlsTests/expiredSleepDuringRateRestartWaitsForExplicitExpiryRefresh()",
+        "testIdentifierURL": "test://com.apple.xcode/VReaderTTSSleep/vreaderTests/ReadrNarrationControlsTests/expiredSleepDuringRateRestartWaitsForExplicitExpiryRefresh()",
+        "testName": "expiredSleepDuringRateRestartWaitsForExplicitExpiryRefresh()"
+      },
+      {
+        "failureText": "Expectation failed: service.sleepMode == .after(minutes: 1)\nservice.sleepMode → .off",
+        "targetName": "vreaderTests",
+        "testIdentifier": 28,
+        "testIdentifierString": "ReadrNarrationControlsTests/timedSleepArmedWhilePausedWaitsForPlayback()",
+        "testIdentifierURL": "test://com.apple.xcode/VReaderTTSSleep/vreaderTests/ReadrNarrationControlsTests/timedSleepArmedWhilePausedWaitsForPlayback()",
+        "testName": "timedSleepArmedWhilePausedWaitsForPlayback()"
+      },
+      {
+        "failureText": "Expectation failed: service.sleepRemaining == 40\nservice.sleepRemaining → 60.0\n40 → 40.0",
+        "targetName": "vreaderTests",
+        "testIdentifier": 29,
+        "testIdentifierString": "ReadrNarrationControlsTests/timedSleepPreservesRemainderAcrossPauseWithoutATimerTick()",
+        "testIdentifierURL": "test://com.apple.xcode/VReaderTTSSleep/vreaderTests/ReadrNarrationControlsTests/timedSleepPreservesRemainderAcrossPauseWithoutATimerTick()",
+        "testName": "timedSleepPreservesRemainderAcrossPauseWithoutATimerTick()"
+      },
+      {
+        "failureText": "Expectation failed: service.sleepRemaining == 50\nservice.sleepRemaining → 60.0\n50 → 50.0",
+        "targetName": "vreaderTests",
+        "testIdentifier": 31,
+        "testIdentifierString": "ReadrNarrationControlsTests/timedSleepRetainsRemainderDuringRateRestartWithoutExtendingDeadline()",
+        "testIdentifierURL": "test://com.apple.xcode/VReaderTTSSleep/vreaderTests/ReadrNarrationControlsTests/timedSleepRetainsRemainderDuringRateRestartWithoutExtendingDeadline()",
+        "testName": "timedSleepRetainsRemainderDuringRateRestartWithoutExtendingDeadline()"
+      },
+      {
+        "failureText": "Expectation failed: service.state == .speaking\nservice.state → .paused",
+        "targetName": "vreaderTests",
+        "testIdentifier": 30,
+        "testIdentifierString": "ReadrNarrationControlsTests/timedSleepWaitsForInitialSpeechProgress()",
+        "testIdentifierURL": "test://com.apple.xcode/VReaderTTSSleep/vreaderTests/ReadrNarrationControlsTests/timedSleepWaitsForInitialSpeechProgress()",
+        "testName": "timedSleepWaitsForInitialSpeechProgress()"
+      }
+    ],
+    "title": "Test - TTSSleep",
+    "topInsights": [
+      {
+        "category": "Common Failures",
+        "impact": "40% of failures",
+        "text": "3 runs of 2 tests failed with Expectation failed: service.state == .speaking"
+      },
+      {
+        "category": "Common Failures",
+        "impact": "60% of failures",
+        "text": "3 runs of 3 tests failed with Expectation failed: service.sleepRemaining == 1"
+      },
+      {
+        "category": "Common Failures",
+        "impact": "60% of failures",
+        "text": "3 runs of 3 tests failed with Expectation failed: service.sleepMode == .after(minutes: 1)"
+      }
+    ],
+    "totalTestCount": 84
+  },
+  "shutdown": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "source_unchanged": true,
+  "exit_code": 1,
+  "elapsed_seconds": 65.066,
+  "finished": "2026-12-14T18:45:27.017085+00:00",
+  "max_direct_child_rss_bytes": 221954048,
+  "disk_free_after": 790041804800
+}

@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-14T18:54:24.629008+00:00",
+  "pids": [
+    {
+      "pid": 99495,
+      "present": false
+    },
+    {
+      "pid": 99625,
+      "present": false
+    }
+  ],
+  "process_groups": [
+    {
+      "pgid": 99625,
+      "present": false
+    }
+  ],
+  "simulator": {
+    "udid": "6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6",
+    "state": "Shutdown"
+  },
+  "remaining_ram_bytes": 0,
+  "remaining_new_bytes": 0,
+  "all_owned_phases_closed": true
+}

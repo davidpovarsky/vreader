@@ -114,7 +114,7 @@ final class ReadrNarrationController {
         case .off: break
         case .after(let minutes):
             sleepMode = mode
-            sleepDeadline = now().addingTimeInterval(Double(minutes) * 60)
+            sleepRemaining = Double(minutes) * 60
             refreshSleepTimer()
             sleepTask = Task { @MainActor [weak self] in
                 while !Task.isCancelled {
@@ -131,11 +131,27 @@ final class ReadrNarrationController {
         if previousBoundary != sleepBoundaryUTF16 { service.restartNarrationAtCursor() }
     }
 
+    /// Capture elapsed playback before freezing or restarting the sleep clock.
+    /// Expiry stays in refreshSleepTimer so a rate/voice restart cannot pause
+    /// reentrantly while the replacement utterance is being enqueued.
+    func synchronizeSleepClock() {
+        guard case .after = sleepMode, let service else { return }
+        let instant = now()
+        if let deadline = sleepDeadline {
+            sleepRemaining = max(0, deadline.timeIntervalSince(instant))
+        }
+        if service.state == .speaking && !service.isPreparingSpeech {
+            if sleepDeadline == nil, let remaining = sleepRemaining {
+                sleepDeadline = instant.addingTimeInterval(remaining)
+            }
+        } else {
+            sleepDeadline = nil
+        }
+    }
+
     func refreshSleepTimer() {
-        guard let deadline = sleepDeadline else { return }
-        let remaining = max(0, deadline.timeIntervalSince(now()))
-        sleepRemaining = remaining
-        if remaining == 0 {
+        synchronizeSleepClock()
+        if sleepRemaining == 0 {
             clearSleep()
             service?.pause()
         }

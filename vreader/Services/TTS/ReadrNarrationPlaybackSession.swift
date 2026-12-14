@@ -35,6 +35,7 @@ final class ReadrNarrationPlaybackSession {
 
     func didChange() {
         guard let service else { return }
+        service.narration.synchronizeSleepClock()
         remote?.publish(service: service, owner: owner)
         if service.state == .idle { events = nil; interrupted = nil }
     }

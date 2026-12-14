@@ -1258,6 +1258,8 @@
 		96F610A12CED33CA6B82C142 /* Book.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECD12F6574178C9287A93CA6 /* Book.swift */; };
 		9725D6E6D8E1A1453947BABC /* AIReadAheadAuthorizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55CC65D9806AEF02FB479E27 /* AIReadAheadAuthorizationTests.swift */; };
 		973F98FC8939CBE3B085A9E7 /* LibraryTouchTargetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E6FA59B833AC785C70A7A8 /* LibraryTouchTargetTests.swift */; };
+		37EFE3BA409EB3BE4B069917 /* SearchIndexStoreCompatibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B59633888AC0CC07A4FB8E /* SearchIndexStoreCompatibilityTests.swift */; };
+		4E3BFC1FF1524A66B7D668F1 /* SearchTokenizerCompatibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 579B5E7C096D41652E820284 /* SearchTokenizerCompatibilityTests.swift */; };
 		9760CE8C8811986D6EEECF61 /* SearchIndexStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB7031C26EB38B7B1D2A0BEF /* SearchIndexStoreTests.swift */; };
 		97731990DD3F91A22A6C9038 /* ScreenSpaceDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEED7A8EE9DAF9388DE79212 /* ScreenSpaceDemo.swift */; };
 		9774CD74FE8461EDC82A2DF4 /* ReadrAnnotationReaderAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EEA6C798CA3FF54C5273E1 /* ReadrAnnotationReaderAction.swift */; };
@@ -3615,6 +3617,8 @@
 		BB11ECCB50D770FE1E8F0B29 /* ReaderMorePopoverTTSGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderMorePopoverTTSGateTests.swift; sourceTree = "<group>"; };
 		BB34BDDB453BCFFA26B82E19 /* HighlightListViewModelFoliateOverlayStripTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightListViewModelFoliateOverlayStripTests.swift; sourceTree = "<group>"; };
 		BB4782896641E1278B54C247 /* AnnotationsSheetRouteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationsSheetRouteTests.swift; sourceTree = "<group>"; };
+		D2B59633888AC0CC07A4FB8E /* SearchIndexStoreCompatibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchIndexStoreCompatibilityTests.swift; sourceTree = "<group>"; };
+		579B5E7C096D41652E820284 /* SearchTokenizerCompatibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTokenizerCompatibilityTests.swift; sourceTree = "<group>"; };
 		BB7031C26EB38B7B1D2A0BEF /* SearchIndexStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchIndexStoreTests.swift; sourceTree = "<group>"; };
 		BB8C0771E06618E5F68C410D /* RealDebugBridgeContext+Present.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RealDebugBridgeContext+Present.swift"; sourceTree = "<group>"; };
 		BC1A76EAAFDCD3C034A5497D /* SelectionCardFallbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionCardFallbackTests.swift; sourceTree = "<group>"; };
@@ -6133,6 +6137,8 @@
 				F62B35C0E4D826A543C994CA /* ReadrPDFLiveSearchTests.swift */,
 				AAF6CB16D39C7FB79DBFA2DA /* ReadrPDFSearchMetadataTests.swift */,
 				F9102277C4126793229AEEB9 /* SearchHitToLocatorResolverTests.swift */,
+				D2B59633888AC0CC07A4FB8E /* SearchIndexStoreCompatibilityTests.swift */,
+				579B5E7C096D41652E820284 /* SearchTokenizerCompatibilityTests.swift */,
 				BB7031C26EB38B7B1D2A0BEF /* SearchIndexStoreTests.swift */,
 				C0B1246EC0EE34D326231F60 /* SearchQueryExecutorTests.swift */,
 				32DF5DC258E6460D4FE84706 /* SearchServiceTests.swift */,
@@ -8513,6 +8519,8 @@
 				E0C10040191ABF803B889B49 /* SearchCurrentBookToolTests.swift in Sources */,
 				0681EC94635E9BBB798AAB77 /* SearchHighlightDismissTests.swift in Sources */,
 				3821F3BE76B9BE588B9FA995 /* SearchHitToLocatorResolverTests.swift in Sources */,
+				37EFE3BA409EB3BE4B069917 /* SearchIndexStoreCompatibilityTests.swift in Sources */,
+				4E3BFC1FF1524A66B7D668F1 /* SearchTokenizerCompatibilityTests.swift in Sources */,
 				9760CE8C8811986D6EEECF61 /* SearchIndexStoreTests.swift in Sources */,
 				099933954CB74FAE04C6B877 /* SearchLocatorSliceTests.swift in Sources */,
 				9D19E2B1B840D00BA2D58376 /* SearchOtherBooksToolTests.swift in Sources */,

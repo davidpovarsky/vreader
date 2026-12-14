@@ -1,0 +1,59 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun /Users/m1/caches/managed/derived/fce178d2f17bf0b505e3d03e/Build/Products/PDFSelection_iphonesimulator27.0-arm64.xctestrun -configuration Debug -destination "platform=iOS Simulator,id=6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6" -parallel-testing-enabled NO -collect-test-diagnostics on-failure -resultBundlePath /Users/m1/builds/vreader-omer-v5-pdf-selection-7f1757a3/evidence/selection-native01.xcresult ONLY_ACTIVE_ARCH=YES ENABLE_TESTABILITY=YES "-only-testing:vreaderTests"
+
+Build settings from command line:
+    ENABLE_TESTABILITY = YES
+    ONLY_ACTIVE_ARCH = YES
+
+Writing result bundle at path:
+	/Users/m1/builds/vreader-omer-v5-pdf-selection-7f1757a3/evidence/selection-native01.xcresult
+
+Test Suite 'All tests' started at 2026-12-14 20:12:22.806.
+Test Suite 'All tests' passed at 2026-12-14 20:12:22.807.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+◇ Test run started.
+↳ Testing Library Version: 2084
+↳ Target Platform: arm64-apple-ios17.0-simulator
+◇ Suite "Readr PDF per-page annotation writes" started.
+◇ Test eachNativePageKeepsItsOwnCanonicalLocatorAndQuote() started.
+✔ Test eachNativePageKeepsItsOwnCanonicalLocatorAndQuote() passed after 0.052 seconds.
+◇ Test retryWritesOnlyUnsavedPagesAndKeepsTheNoteUntilLast() started.
+2026-12-14 20:12:22.872879+0100 vreader[7780:785083] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+✔ Test retryWritesOnlyUnsavedPagesAndKeepsTheNoteUntilLast() passed after 0.009 seconds.
+◇ Test outOfDocumentAnchorCannotReachPersistence() started.
+✔ Test outOfDocumentAnchorCannotReachPersistence() passed after 0.001 seconds.
+✔ Suite "Readr PDF per-page annotation writes" passed after 0.063 seconds.
+XCTestOutpu2026-12-14 20:12:22.878401+0100 vreader[7780:785263] fopen failed for data file: errno = 2 (No such file or directory)
+tBarrier◇ Suite "Readr PDF selection — real page geometry and token ownership" started.
+◇ Test capturesExactTextAndKeepsEveryPageSeparate() started.
+✔ Test capturesExactTextAndKeepsEveryPageSeparate() passed after 0.006 seconds.
+◇ Test singlePageHebrewSelectionKeepsNativeTextAndLineGeometry() started.
+✔ Test singlePageHebrewSelectionKeepsNativeTextAndLineGeometry() passed after 0.016 seconds.
+◇ Test frozenSelectionDoesNotFollowLaterNativeRangeMutation() started.
+✔ Test frozenSelectionDoesNotFollowLaterNativeRangeMutation() passed after 0.003 seconds.
+◇ Test geometryRestoresOnlyOnThePagesActuallySelected() started.
+✔ Test geometryRestoresOnlyOnThePagesActuallySelected() passed after 0.142 seconds.
+◇ Test foreignDocumentAndImageOnlySelectionsAreRejected() started.
+✔ Test foreignDocumentAndImageOnlySelectionsAreRejected() passed after 0.011 seconds.
+◇ Test latestTokenIsConsumedOnceAndCannotCrossDocuments() started.
+✔ Test latestTokenIsConsumedOnceAndCannotCrossDocuments() passed after 0.005 seconds.
+◇ Test noteAndHighlightOwnTheirSnapshotAfterMenuDismisses() started.
+✔ Test noteAndHighlightOwnTheirSnapshotAfterMenuDismisses() passed after 0.003 seconds.
+◇ Test clearReleasesTheCapturedNativeSelection() started.
+✔ Test clearReleasesTheCapturedNativeSelection() passed after 0.003 seconds.
+◇ Test unrepresentableSelectedPageKeepsNativeTextButCannotWriteAPartialAnnotation() started.
+✔ Test unrepresentableSelectedPageKeepsNativeTextButCannotWriteAPartialAnnotation() passed after 0.004 seconds.
+◇ Test representableEnglishAndHebrewPagesKeepTheirPacketAcrossAnEmptyPage() started.
+✔ Test representableEnglishAndHebrewPagesKeepTheirPacketAcrossAnEmptyPage() passed after 0.004 seconds.
+✔ Suite "Readr PDF selection — real page geometry and token ownership" passed after 0.203 seconds.
+✔ Test run with 13 tests in 2 suites passed after 0.384 seconds.
+2026-12-14 20:12:23.664 xcodebuild[7670:783597] [MT] IDETestOperationsObserverDebug: 6.467 elapsed -- Testing started completed.
+2026-12-14 20:12:23.665 xcodebuild[7670:783597] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-14 20:12:23.666 xcodebuild[7670:783597] [MT] IDETestOperationsObserverDebug: 6.467 sec, +6.467 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/m1/builds/vreader-omer-v5-pdf-selection-7f1757a3/evidence/selection-native01.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

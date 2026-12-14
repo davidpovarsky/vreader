@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-14T19:10:28.757436+00:00",
+  "root": "/Users/m1/builds/vreader-omer-v5-pdf-selection-7f1757a3",
+  "source_commit": "969f63d3318a403e8b36ebd8cf27c4873af6ec01",
+  "files_verified": 31,
+  "test_functions": 13,
+  "source_archive_sha256": "662ef02d40f926fe4f8f676cdd5fdcfb07adabedeee2128c87ee0c1f4fbaacf5",
+  "fixture_layout_correction": "Archive already carried fixture/ prefix; initial extraction made an extra envelope. Renamed the owned envelope and moved the complete inner directory without changing files. No compiler was started in the failed transfer attempt."
+}

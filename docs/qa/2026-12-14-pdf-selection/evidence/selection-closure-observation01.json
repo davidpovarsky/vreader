@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-14T19:13:48.050236+00:00",
+  "ps_rc": 0,
+  "own_pid_pg_rows": [
+    " 7676     1  7657    992 S    Mon Dec 14 20:12:04 2026     sleep 150"
+  ],
+  "simulator": {
+    "dataPath": "/Users/m1/Library/Developer/CoreSimulator/Devices/6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6/data",
+    "dataPathSize": 2785767424,
+    "logPath": "/Users/m1/Library/Logs/CoreSimulator/6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6",
+    "udid": "6957EB1B-8EB7-40C9-AAC6-93C4F1A49EE6",
+    "lastUsedAt": "2026-12-14T19:11:56Z",
+    "isAvailable": true,
+    "logPathSize": 528384,
+    "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+    "state": "Shutdown",
+    "name": "VReader-Omer-PDFOwnership-V5-7f1757a3"
+  }
+}

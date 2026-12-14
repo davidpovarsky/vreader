@@ -1,0 +1,9 @@
+{
+  "check_returncode": 2,
+  "check_output": "docs/qa/2026-12-14-pdf-selection/evidence/selection-bft01.log:369: trailing whitespace.\n+    \ndocs/qa/2026-12-14-pdf-selection/evidence/selection-bft01.log:569: trailing whitespace.\n+    \ndocs/qa/2026-12-14-pdf-selection/evidence/selection-bft01.log:709: new blank line at EOF.\ndocs/qa/2026-12-14-pdf-selection/fixture/Sources/AIDocumentSessionID.swift:11: new blank line at EOF.\n",
+  "preserved_paths": [
+    "docs/qa/2026-12-14-pdf-selection/evidence/selection-bft01.log",
+    "docs/qa/2026-12-14-pdf-selection/fixture/Sources/AIDocumentSessionID.swift"
+  ],
+  "reason": "Raw Xcode log whitespace and exact original 348-byte source prefix are immutable evidence; hashes remain verified. New authored controller/documentation paths must pass whitespace check."
+}

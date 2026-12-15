@@ -10,7 +10,7 @@
 #  - Waits on the EXACT pid (rule 49 — identity, not likeness). One job, one
 #    owner, one completion channel. The watchdog is cancelled the instant the
 #    test finishes first, so it never outlives this invocation.
-#  - Emits one unambiguous final line: "RUN-TESTS RESULT: SUCCEEDED|FAILED|TIMEOUT|NO_BOOTED_SIM".
+#  - Emits one unambiguous final line: "RUN-TESTS RESULT: SUCCEEDED|BUILD_ONLY_SUCCEEDED|FAILED|TIMEOUT|NO_BOOTED_SIM".
 #
 # Usage:
 #   scripts/run-tests.sh [only-testing-target]      # default: vreaderTests
@@ -145,7 +145,13 @@ echo "----- last log lines -----"
 tail -12 "$LOG"
 echo "--------------------------"
 
-if [ "$rc" -eq 0 ] && grep -Eq '^(\*\* TEST( EXECUTE)? SUCCEEDED \*\*|TEST( EXECUTE)? SUCCEEDED)[[:space:]]*$' "$LOG"; then
+# Xcode emits a different terminal marker when it only builds a test plan.
+# Never count this as execution, including when using an existing xctestrun.
+if [ "$rc" -eq 0 ] && [ "$XCODEBUILD_ACTION" = "build-for-testing" ] &&
+    grep -Eq '^\*\* TEST BUILD SUCCEEDED \*\*[[:space:]]*$' "$LOG"; then
+  echo "RUN-TESTS RESULT: BUILD_ONLY_SUCCEEDED"
+  exit 0
+elif [ "$rc" -eq 0 ] && [ "$XCODEBUILD_ACTION" != "build-for-testing" ] && grep -Eq '^(\*\* TEST( EXECUTE)? SUCCEEDED \*\*|TEST( EXECUTE)? SUCCEEDED)[[:space:]]*$' "$LOG"; then
   echo "RUN-TESTS RESULT: SUCCEEDED"
   exit 0
 elif [ "$rc" -eq 137 ] || [ "$rc" -eq 143 ] || [ "$rc" -eq 9 ]; then

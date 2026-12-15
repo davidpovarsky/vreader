@@ -23,7 +23,7 @@ run_fake() {
         TEST_LOG_PATH="$TMP/xcodebuild.log" \
         CAPTURE_ARGS="$1" \
         "${@:2}" \
-        bash "$RUN" Feature177CoreTests >/dev/null
+        bash "$RUN" Feature177CoreTests
 }
 
 assert_arg_pair() {
@@ -75,4 +75,21 @@ if run_fake "$TMP/diagnostic.args" FAKE_RESULT="note: ** TEST SUCCEEDED **"; the
     exit 1
 fi
 
+# A build produces a plan, not a passing test run.
+result=$(run_fake "$TMP/build.args" TEST_XCODEBUILD_ACTION=build-for-testing FAKE_RESULT="** TEST BUILD SUCCEEDED **") || exit 1
+test "$(printf '%s\n' "$result" | tail -1)" = "RUN-TESTS RESULT: BUILD_ONLY_SUCCEEDED" || exit 1
+for action in test test-without-building; do
+    if run_fake "$TMP/action.args" TEST_XCODEBUILD_ACTION="$action" FAKE_RESULT="** TEST BUILD SUCCEEDED **"; then
+        echo "a build was credited as an executed test" >&2
+        exit 1
+    fi
+done
+if run_fake "$TMP/build.args" TEST_XCODEBUILD_ACTION=build-for-testing FAKE_RESULT="** TEST BUILD SUCCEEDED **" FAKE_STATUS=65; then
+    echo "failed build credited" >&2
+    exit 1
+fi
+if run_fake "$TMP/build.args" TEST_XCODEBUILD_ACTION=build-for-testing FAKE_RESULT="** TEST EXECUTE SUCCEEDED **"; then
+    echo "wrong action marker credited" >&2
+    exit 1
+fi
 echo "run-tests-options: PASS"

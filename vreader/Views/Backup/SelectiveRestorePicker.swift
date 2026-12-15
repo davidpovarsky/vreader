@@ -55,10 +55,10 @@ struct SelectiveRestorePicker: View {
                 Button("Restore (\(selectedKeys.count))") {
                     guard hasLoaded, !submitted, viewModel.canRestoreManifest(for: backup.id) else { return }
                     submitted = true
-                    Task { [selectedKeys] in
+                    Task { [requestedKeys = selectedKeys] in
                         await viewModel.performSelectiveRestore(
                             backupId: backup.id,
-                            selectedKeys: selectedKeys,
+                            selectedKeys: requestedKeys,
                             persistence: persistence
                         )
                         if let result = viewModel.lastSelectiveRestoreSummary,

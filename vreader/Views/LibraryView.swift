@@ -62,8 +62,7 @@ struct LibraryView: View {
         // Scope secondary TabSections to the native sidebar's own lifetime.
         .tabViewSidebarFooter {
             providerFooter
-                .onAppear { sidebarPresented = true }
-                .onDisappear { sidebarPresented = false }
+                .background { SidebarPlacementReader(presented: $sidebarPresented) }
         }
         .overlay(alignment: .topLeading) { RootTabSidebarGate(visibility: rootTabBar) }
         .environment(\.rootTabBarVisibility, rootTabBar)
@@ -212,6 +211,34 @@ struct LibraryView: View {
             homeSourceSelection = .library
             if case .filter(let filter) = selection { activeFilter = filter }
             else { activeFilter = .allBooks }
+        }
+    }
+}
+
+// SwiftUI remounts the footer when a TabSection changes. Its disappearance
+// alone is therefore not a close event. Read the public placement after the
+// transaction, using only the controller belonging to this footer's window.
+private struct SidebarPlacementReader: UIViewRepresentable {
+    @Binding var presented: Bool
+
+    func makeUIView(context: Context) -> Probe { Probe() }
+
+    func updateUIView(_ probe: Probe, context: Context) {
+        probe.placement = $presented
+    }
+
+    final class Probe: UIView {
+        var placement: Binding<Bool>?
+
+        override func willMove(toWindow next: UIWindow?) {
+            super.willMove(toWindow: next)
+            guard let sceneWindow = next ?? window, let placement else { return }
+            DispatchQueue.main.async { [weak sceneWindow] in
+                guard let root = sceneWindow?.rootViewController,
+                      let tabs = UITabBarController.first(in: root) else { return }
+                let visible = !tabs.sidebar.isHidden
+                if placement.wrappedValue != visible { placement.wrappedValue = visible }
+            }
         }
     }
 }

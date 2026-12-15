@@ -106,12 +106,14 @@ extension LibraryView {
             selectRootTab(tab)
         }) {
             ForEach(RootTabItem.tabs) { tab in
-                rootTabContent(for: tab)
-                    .tag(tab)
-                    .tabItem {
-                        Label(tab.title, systemImage: tab.defaultSystemImage)
-                            .accessibilityIdentifier("yueduRootTab_" + tab.rawValue)
-                    }
+                // Keep Search at the trailing edge of the iPad strip even
+                // when the split-view sidebar compresses the remaining items.
+                Tab(value: tab, role: tab == .search ? .search : nil) {
+                    rootTabContent(for: tab)
+                } label: {
+                    Label(tab.title, systemImage: tab.defaultSystemImage)
+                }
+                .accessibilityIdentifier("yueduRootTab_" + tab.rawValue)
             }
         }
     }

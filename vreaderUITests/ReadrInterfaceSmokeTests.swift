@@ -130,9 +130,18 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
         func selectTab(_ id: String, _ title: String) {
             let byID = app.buttons["yueduRootTab_" + id].firstMatch
-            let item = byID.exists ? byID : app.tabBars.buttons[title].firstMatch
-            XCTAssertTrue(item.waitForHittable(timeout: 10), title)
-            item.tap()
+            // A narrower native tab strip paginates. Exercise its actual
+            // controls and require the same destination after paging.
+            if !byID.waitForExistence(timeout: 2) {
+                let direction = id == "search" || id == "settings" ? "Next Page" : "Previous Page"
+                let page = app.buttons[direction].firstMatch
+                XCTAssertTrue(page.waitForHittable(timeout: 5), direction)
+                page.tap()
+            }
+            XCTAssertTrue(byID.waitForHittable(timeout: 10), title)
+            XCTAssertEqual(byID.label, title)
+            XCTAssertLessThan(byID.frame.midY, app.windows.firstMatch.frame.midY, "iPad root tabs belong at the top")
+            byID.tap()
         }
 
         func openAndCancelFiles(_ id: String) {

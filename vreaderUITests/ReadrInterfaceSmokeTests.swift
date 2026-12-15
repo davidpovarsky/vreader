@@ -1625,8 +1625,17 @@ final class ReadrYueduLayoutTests: XCTestCase {
             XCTAssertEqual(matches.count, 1, title)
             matches.firstMatch.press(forDuration: 1.2)
             readrTap("addToCollectionMenu", in: app)
-            let item = app.buttons["addToCollectionMenuItem_" + name]
+            // UIKit projects nested context menus as a separate collection
+            // with the action labels and folder icons, stripping SwiftUI IDs.
+            let menus = app.collectionViews.containing(.button, identifier: collections[0])
+                .containing(.button, identifier: collections[1])
+            XCTAssertTrue(menus.firstMatch.waitForExistence(timeout: 8))
+            XCTAssertEqual(menus.count, 1)
+            let choices = menus.firstMatch.buttons.matching(NSPredicate(format: "label == %@", name))
+            XCTAssertEqual(choices.count, 1, name)
+            let item = choices.firstMatch
             XCTAssertTrue(item.waitForHittable(timeout: 8), name)
+            XCTAssertTrue(item.images["folder"].exists, name)
             item.tap()
             XCTAssertTrue(item.waitForDisappearance(timeout: 8), name)
         }

@@ -13,6 +13,8 @@
 
 import Testing
 import Foundation
+import SwiftUI
+import UIKit
 @testable import vreader
 
 @Suite("Feature #56 WI-8 — bilingual row + re-translate row contract")
@@ -406,6 +408,88 @@ struct ReaderMorePopoverBilingualTests {
         }
     }
 
+    // MARK: - Native layout
+
+    @MainActor
+    @Test func nativePDFPopoverMaterializesRowsWhenBilingualChanges() async throws {
+        // Measuring resolvedRows alone cannot exercise the SwiftUI ForEach
+        // content copy. Lay out the same native PDF content used by the reader.
+        let host = UIHostingController(rootView: makeNativePDFPopover(state: .off))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 700))
+        window.rootViewController = host
+        host.view.frame = window.bounds
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        let target = ReadrDesign.minimumTarget
+        let collapsed = try await laidOutMenuHeight(in: host, window: window) {
+            // PDF progress plus the five ordinary PDF action rows.
+            $0 >= 6 * target
+        }
+
+        host.rootView = makeNativePDFPopover(state: .on(targetLanguage: "Chinese"))
+        _ = try await laidOutMenuHeight(in: host, window: window) {
+            // Translation settings and re-translate must each take up space.
+            $0 >= collapsed + 2 * target
+        }
+
+        host.rootView = makeNativePDFPopover(state: .off)
+        _ = try await laidOutMenuHeight(in: host, window: window) {
+            abs($0 - collapsed) < 1
+        }
+    }
+
+    @MainActor
+    private func makeNativePDFPopover(state: BilingualRowState) -> ReaderMorePopover {
+        ReaderMorePopover(
+            theme: .paper, ttsPlaying: false, autoTurnOn: false,
+            autoTurnInterval: 5, formatCapabilities: .capabilities(for: .pdf),
+            bilingualState: state,
+            bilingualContext: ReaderMoreMenuBilingualContext(
+                languageDisplay: "Chinese", granularityDisplay: "Paragraph", providerDisplay: "Claude"),
+            topInset: 0, isNativePresentation: true, isPDF: true,
+            onClose: {}
+        )
+    }
+
+    @MainActor
+    private func laidOutMenuHeight(
+        in host: UIHostingController<ReaderMorePopover>, window: UIWindow,
+        matching expected: (CGFloat) -> Bool
+    ) async throws -> CGFloat {
+        // Native presentation caps the viewport height. Measuring the scroll
+        // content observes actual rows instead of the viewport's fixed size.
+        let deadline = ContinuousClock.now + .seconds(3)
+        var measured: CGFloat?
+        repeat {
+            _ = host.sizeThatFits(in: window.bounds.size)
+            host.view.setNeedsLayout()
+            window.layoutIfNeeded()
+            host.view.layoutIfNeeded()
+            measured = scrollView(in: host.view)?.contentSize.height
+            if let measured, measured.isFinite, expected(measured) {
+                return measured
+            }
+            try await Task.sleep(for: .milliseconds(15))
+        } while ContinuousClock.now < deadline
+
+        let height = try #require(measured, "The native More scroll content must be laid out")
+        try #require(height.isFinite && expected(height), "Unexpected More scroll content height: \(height)")
+        return height
+    }
+
+    @MainActor
+    private func scrollView(in view: UIView) -> UIScrollView? {
+        if let scroll = view as? UIScrollView { return scroll }
+        for child in view.subviews {
+            if let scroll = scrollView(in: child) { return scroll }
+        }
+        return nil
+    }
+
     // MARK: - Defensive: dividerAnchor fallback
 
     @Test func dividerAnchor_fallsBack_whenBothBilingualRowsHidden() {
@@ -414,12 +498,9 @@ struct ReaderMorePopoverBilingualTests {
         // row so the divider doesn't silently vanish.
         let rows: [ReaderMoreMenuRow] = [.readAloud, .autoTurnPages,
                                           .bookDetails, .shareBook, .exportAnnotations]
-        let anchor = ReaderMoreMenuRow.dividerAnchor(in: rows)
-        #expect(anchor != nil)
-        if let a = anchor {
-            #expect(rows.contains(a),
-                    "fallback anchor must be present in the visible rows")
-        }
+        #expect(ReaderMoreMenuRow.dividerAnchor(in: rows) == .autoTurnPages)
+        #expect(ReaderMoreMenuRow.dividerAnchor(in: rows.filter { $0 != .autoTurnPages }) == .readAloud)
+        #expect(ReaderMoreMenuRow.dividerAnchor(in: Array(rows.suffix(3))) == .bookDetails)
     }
 
     @Test func dividerAnchor_isNil_whenRowsEmpty() {

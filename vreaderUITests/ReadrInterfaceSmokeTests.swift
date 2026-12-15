@@ -1439,11 +1439,15 @@ final class ReadrYueduLayoutTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    override func tearDown() async throws {
-        if let app, app.state == .runningForeground {
-            if (testRun?.failureCount ?? 0) == 0 { app.terminate() }
+    override func tearDownWithError() throws {
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if let app = testCase.app, app.state == .runningForeground {
+                testCase.readrCapture(app, "layout-exit-" + testCase.name)
+                app.terminate()
+            }
+            testCase.app = nil
         }
-        app = nil
     }
 
     func testYueduExploreBookShelfLayoutsPersistAndOpenBooks() {

@@ -59,7 +59,14 @@ extension XCTestCase {
         _ tab: ReadrYueduPrimaryTab, in app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line
     ) {
-        readrYueduPrimaryControl(tab, in: app, file: file, line: line).tap()
+        let cell = app.cells.matching(identifier: tab.accessibilityID).firstMatch
+        if cell.exists && cell.isHittable {
+            readrAssertNativeControl(cell, app: app, file: file, line: line)
+            XCTAssertEqual(cell.label, tab.title, file: file, line: line)
+            cell.tap()
+        } else {
+            readrYueduPrimaryControl(tab, in: app, file: file, line: line).tap()
+        }
     }
 
     func readrYueduAssertPrimaryTabs(

@@ -3,7 +3,7 @@ import Foundation
 import AVFoundation
 import Observation
 
-struct ReadrNarrationVoice: Identifiable, Equatable {
+struct ReadrNarrationVoice: Identifiable, Equatable, Sendable {
     let id: String
     let name: String
     let language: String
@@ -39,7 +39,6 @@ final class ReadrNarrationController {
         self.preferences = preferences
         self.now = now
         selectedVoiceIdentifier = preferences?.string(forKey: Self.voiceKey)
-        refreshVoices()
     }
 
     var restoredRate: Float? {
@@ -73,10 +72,26 @@ final class ReadrNarrationController {
 
     func storeRate(_ rate: Float) { preferences?.set(rate, forKey: Self.rateKey) }
 
+    @ObservationIgnored private var loadingVoices = false
+
     func refreshVoices() {
-        voices = AVSpeechSynthesisVoice.speechVoices().map {
-            ReadrNarrationVoice(id: $0.identifier, name: $0.name, language: $0.language)
-        }.sorted { ($0.language, $0.name, $0.id) < ($1.language, $1.name, $1.id) }
+        guard supportsVoiceSelection, !loadingVoices else { return }
+        loadingVoices = true
+        // Speech inventory may block waiting for system assets. Load only when
+        // the listen menu appears, outside the main actor and cooperative pool.
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let snapshot = AVSpeechSynthesisVoice.speechVoices().map {
+                ReadrNarrationVoice(id: $0.identifier, name: $0.name, language: $0.language)
+            }.sorted { ($0.language, $0.name, $0.id) < ($1.language, $1.name, $1.id) }
+            DispatchQueue.main.async { [weak self] in
+                self?.applyVoiceInventory(snapshot)
+            }
+        }
+    }
+
+    private func applyVoiceInventory(_ snapshot: [ReadrNarrationVoice]) {
+        loadingVoices = false
+        voices = snapshot
         if let selectedVoiceIdentifier, !voices.contains(where: { $0.id == selectedVoiceIdentifier }) {
             self.selectedVoiceIdentifier = nil
         }

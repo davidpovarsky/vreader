@@ -85,6 +85,21 @@ struct ReadrNarrationControlsTests {
         #expect(service.state == (paused ? .paused : .speaking))
     }
 
+    @Test func voiceInventoryIsDeferredUntilTheListenMenuNeedsIt() {
+        let prefs = UserDefaults(suiteName: UUID().uuidString)!
+        prefs.set("offline.voice", forKey: ReadrNarrationController.voiceKey)
+        defer { prefs.removeObject(forKey: ReadrNarrationController.voiceKey) }
+        let controller = ReadrNarrationController(
+            isHTTP: false, httpVoice: nil, preferences: prefs, now: { Date() })
+        #expect(controller.voices.isEmpty)
+        #expect(controller.selectedVoiceIdentifier == "offline.voice")
+        let remote = ReadrNarrationController(
+            isHTTP: true, httpVoice: "Remote", preferences: nil, now: { Date() })
+        remote.refreshVoices()
+        #expect(remote.voices.isEmpty)
+        #expect(remote.voiceName == "Remote")
+    }
+
     @Test func uninstalledVoiceCannotReplaceCurrentSelection() {
         let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         let initial = service.selectedVoiceIdentifier

@@ -1,7 +1,8 @@
+import Foundation
 import XCTest
 
-/// Drives the Library catalog source through its real downloader, BookImporter
-/// and persistent PDF reader. The fixture server never creates app records.
+/// Drives native OPDS routes, live feeds, and persistent PDF acquisition.
+/// The loopback fixtures never create or modify app records.
 @MainActor
 final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
     var app: XCUIApplication!
@@ -89,6 +90,91 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         try await readrAttachFixtureState(fixture, name: "catalog-real-acquisition-persistence-receipt")
     }
 
+    func testNativeSidebarOPDSCatalogRoutesPaginationAndOfflineRecovery() async throws {
+        let fixture = try ReadrSidebarOPDSFixture()
+        let initial = try await fixture.state()
+        XCTAssertFalse(initial.online)
+        XCTAssertTrue(initial.requests.isEmpty, "Start a fresh sidebar OPDS fixture for this test")
+        app = readrLaunchIsolatedFixtureApp()
+        assertEmptyLibrary()
+
+        readrYueduRevealSecondary("readrSidebarCatalogs", in: app).tap()
+        let manager = app.navigationBars["OPDS Catalogs"]
+        XCTAssertTrue(manager.waitForExistence(timeout: 8))
+        saveCatalogInOpenManager(named: fixture.catalogName, url: fixture.catalogURL)
+        let catalogID = try savedCatalogID(named: fixture.catalogName)
+        readrFixtureButton("opdsCatalogsDoneButton", in: app).tap()
+        XCTAssertTrue(manager.waitForDisappearance(timeout: 8))
+
+        let firstPage = app.buttons["Open " + ReadrSidebarOPDSFixture.firstTitle]
+        let secondPage = app.buttons["Open " + ReadrSidebarOPDSFixture.secondTitle]
+        let loadMore = app.buttons["Load More"]
+
+        openSidebarCatalog(catalogID, named: fixture.catalogName)
+        assertCatalogFetchFailed()
+        XCTAssertFalse(firstPage.exists)
+        let cold = try await fixture.state()
+        XCTAssertTrue(cold.requests.contains(.init(page: 1, served: false)))
+        readrCapture(app, "opds-sidebar-cold-origin-unreachable")
+
+        try await fixture.setOnline(true)
+        app.buttons["Retry"].tap()
+        XCTAssertTrue(firstPage.waitForHittable(timeout: 15))
+        XCTAssertTrue(loadMore.waitForHittable(timeout: 8))
+        XCTAssertFalse(secondPage.exists)
+
+        try await fixture.setOnline(false)
+        XCTAssertTrue(firstPage.isHittable, "The open browser still has its already-loaded first page")
+        loadMore.tap()
+        assertCatalogFetchFailed()
+        XCTAssertFalse(firstPage.exists)
+        XCTAssertFalse(secondPage.exists)
+        let warm = try await fixture.state()
+        XCTAssertTrue(warm.requests.dropFirst(cold.requests.count).contains(.init(page: 2, served: false)))
+        readrCapture(app, "opds-sidebar-warm-pagination-origin-unreachable")
+
+        try await fixture.setOnline(true)
+        app.buttons["Retry"].tap()
+        XCTAssertTrue(firstPage.waitForHittable(timeout: 15))
+        XCTAssertFalse(secondPage.exists)
+        XCTAssertTrue(loadMore.waitForHittable(timeout: 8))
+        loadMore.tap()
+        XCTAssertTrue(secondPage.waitForHittable(timeout: 15))
+        XCTAssertTrue(firstPage.exists, "The second page must append to the first")
+        XCTAssertFalse(app.buttons["Open " + ReadrSidebarOPDSFixture.repeatedTitle].exists,
+                       "The second page repeats the first book's Atom ID with a different title")
+        XCTAssertTrue(loadMore.waitForDisappearance(timeout: 8), "The second page has no next link")
+        let paged = try await fixture.state()
+        XCTAssertEqual(paged.requests.filter(\.served).map(\.page), [1, 1, 2])
+        readrCapture(app, "opds-sidebar-real-next-page-appended")
+        assertEmptyLibrary()
+        assertLibraryTitle("All Books")
+        XCTAssertFalse(firstPage.exists)
+        XCTAssertFalse(secondPage.exists)
+
+        try await fixture.setOnline(false)
+        app.terminate()
+        app = readrLaunchIsolatedFixtureApp()
+        openSidebarCatalog(catalogID, named: fixture.catalogName)
+        assertCatalogFetchFailed()
+        XCTAssertFalse(app.buttons["Open " + ReadrSidebarOPDSFixture.firstTitle].exists,
+                       "A process restart requires the origin to load the feed again")
+        XCTAssertFalse(app.buttons["Open " + ReadrSidebarOPDSFixture.secondTitle].exists)
+        let final = try await fixture.state()
+        XCTAssertTrue(final.requests.dropFirst(paged.requests.count).contains(.init(page: 1, served: false)))
+        XCTAssertEqual(final.requests.filter(\.served).map(\.page), [1, 1, 2])
+        let receipt = XCTAttachment(data: try JSONEncoder().encode(final),
+                                    uniformTypeIdentifier: "public.json")
+        receipt.name = "opds-sidebar-origin-request-receipt"
+        receipt.lifetime = .keepAlways
+        add(receipt)
+        readrCapture(app, "opds-sidebar-saved-catalog-after-restart-origin-unreachable")
+        assertEmptyLibrary()
+        assertLibraryTitle("All Books")
+        XCTAssertFalse(app.staticTexts["Catalog Error"].exists)
+        readrCapture(app, "opds-sidebar-return-to-all-books")
+    }
+
     private var bookRows: XCUIElementQuery {
         app.buttons.matching(NSPredicate(format:
             "identifier BEGINSWITH 'bookCard_' OR identifier BEGINSWITH 'bookRow_'"))
@@ -124,22 +210,53 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         let manager = app.navigationBars.matching(identifier: "OPDS Catalogs")
         XCTAssertTrue(manager.element.waitForExistence(timeout: 8))
         XCTAssertEqual(manager.count, 1)
+        saveCatalogInOpenManager(named: ReadrUIFixtureServer.catalogTitle, url: fixture.catalogURL)
+        readrFixtureButton("opdsCatalogsDoneButton", in: app).tap()
+        XCTAssertTrue(manager.element.waitForDisappearance(timeout: 8))
+    }
+
+    private func saveCatalogInOpenManager(named catalogName: String, url catalogURL: URL) {
         _ = readrFixtureElement("opdsEmptyState", in: app)
         readrFixtureButton("opdsAddCatalog", in: app).tap()
         let name = readrFixtureElement("opdsCatalogNameField", in: app)
         name.tap()
-        name.typeText(ReadrUIFixtureServer.catalogTitle)
+        name.typeText(catalogName)
         let url = readrFixtureElement("opdsCatalogURLField", in: app)
         url.tap()
-        url.typeText(fixture.catalogURL.absoluteString)
-        XCTAssertEqual(url.value as? String, fixture.catalogURL.absoluteString)
+        url.typeText(catalogURL.absoluteString)
+        XCTAssertEqual(url.value as? String, catalogURL.absoluteString)
         readrCapture(app, "catalog-add-real-loopback-feed")
         readrFixtureButton("opdsCatalogSaveButton", in: app).tap()
         XCTAssertTrue(app.navigationBars["Add Catalog"].waitForDisappearance(timeout: 8))
         XCTAssertTrue(app.keyboards.element.waitForDisappearance(timeout: 8))
         _ = readrFixtureElement("opdsCatalogList", in: app)
-        readrFixtureButton("opdsCatalogsDoneButton", in: app).tap()
-        XCTAssertTrue(manager.element.waitForDisappearance(timeout: 8))
+    }
+
+    private func savedCatalogID(named name: String) throws -> UUID {
+        let prefix = "opdsCatalog_"
+        let matches = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label CONTAINS %@", prefix, name))
+        XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(matches.count, 1)
+        return try XCTUnwrap(UUID(uuidString: String(matches.firstMatch.identifier.dropFirst(prefix.count))))
+    }
+
+    private func openSidebarCatalog(_ id: UUID, named name: String) {
+        let row = readrYueduRevealSecondary("readrSidebarCatalog_" + id.uuidString, in: app)
+        XCTAssertEqual(row.label, name)
+        row.tap()
+        assertLibraryTitle(name)
+        XCTAssertFalse(app.navigationBars["OPDS Catalogs"].exists, "The catalog opens in the root tab")
+    }
+
+    private func assertLibraryTitle(_ expected: String) {
+        let title = app.staticTexts["readrLibraryTitle"]
+        XCTAssertTrue(title.wait(for: \.label, toEqual: expected, timeout: 8), expected)
+    }
+
+    private func assertCatalogFetchFailed() {
+        XCTAssertTrue(app.staticTexts["Catalog Error"].waitForExistence(timeout: 40))
+        XCTAssertTrue(app.buttons["Retry"].waitForHittable(timeout: 8))
     }
 
     private func openCatalogPDF() {
@@ -169,5 +286,58 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         readrRevealChrome(in: app)
         readrFixtureButton("readerBackButton", in: app).tap()
         XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
+    }
+}
+
+private struct ReadrSidebarOPDSFixture: Sendable {
+    static let firstTitle = "Sidebar OPDS First Book"
+    static let secondTitle = "Sidebar OPDS Second Book"
+    static let repeatedTitle = "Sidebar OPDS Repeated Entry"
+
+    private let fixture: ReadrUIFixtureServer
+
+    init() throws {
+        fixture = try ReadrUIFixtureServer()
+    }
+
+    var catalogName: String { "OPDS Fixture " + String(fixture.baseURL.lastPathComponent.prefix(8)) }
+    var catalogURL: URL { fixture.catalogURL }
+
+    func state() async throws -> State {
+        try await control("state")
+    }
+
+    func setOnline(_ online: Bool) async throws {
+        let result = try await control(online ? "online" : "offline", method: "POST")
+        guard result.online == online else {
+            throw ReadrUIFixtureServer.FixtureError.configuration("Sidebar OPDS origin did not change mode")
+        }
+    }
+
+    private func control(_ command: String, method: String = "GET") async throws -> State {
+        let url = fixture.baseURL.appendingPathComponent("control/" + command)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+        request.httpMethod = method
+        if method == "POST" { request.httpBody = Data() }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw ReadrUIFixtureServer.FixtureError.configuration("Start the sidebar OPDS fixture server")
+        }
+        let result = try JSONDecoder().decode(State.self, from: data)
+        guard result.runID == fixture.baseURL.lastPathComponent else {
+            throw ReadrUIFixtureServer.FixtureError.configuration("Sidebar OPDS receipt belongs to another run")
+        }
+        return result
+    }
+
+    struct State: Codable, Sendable {
+        let runID: String
+        let online: Bool
+        let requests: [Request]
+    }
+
+    struct Request: Codable, Equatable, Sendable {
+        let page: Int
+        let served: Bool
     }
 }

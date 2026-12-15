@@ -45,6 +45,34 @@ private final class FakeTapRecognizer: UITapGestureRecognizer {
 
 @MainActor
 final class NativeTextPagedViewSideTapTests: XCTestCase {
+    func testNativeSingleTapCanCoexistOnlyOnThePersistedText() throws {
+        let container = NativePagedContainer(frame: CGRect(x: 0, y: 0, width: 600, height: 500))
+        container.layoutIfNeeded()
+        let view = container.textView
+        view.setSourceText(NSAttributedString(string: "marked passage", attributes: [.font: UIFont.systemFont(ofSize: 24)]))
+        view.layoutManager.ensureLayout(for: view.textContainer)
+        let rect = view.layoutManager.boundingRect(forGlyphRange: NSRange(location: 0, length: 6), in: view.textContainer)
+        XCTAssertFalse(rect.isEmpty)
+        let tap = FakeTapRecognizer()
+        tap.stubView = container
+        tap.stubLocation = CGPoint(x: rect.midX + view.textContainerInset.left, y: rect.midY + view.textContainerInset.top)
+        let native = UITapGestureRecognizer()
+        view.addGestureRecognizer(native)
+        let installed = try XCTUnwrap(container.gestureRecognizers?.compactMap { $0 as? UITapGestureRecognizer }.first)
+        XCTAssertTrue(installed.delegate === container)
+        func allowed() -> Bool {
+            container.gestureRecognizer(tap, shouldRecognizeSimultaneouslyWith: native)
+        }
+        XCTAssertFalse(allowed())
+        container.highlightLookups[0] = [.init(id: UUID(), range: NSRange(location: 0, length: 6))]
+        XCTAssertTrue(allowed())
+        native.numberOfTapsRequired = 2
+        XCTAssertFalse(allowed())
+        native.numberOfTapsRequired = 1
+        tap.stubLocation.y += 150
+        XCTAssertFalse(allowed())
+    }
+
 
     // MARK: - Paged layout → side-tap routes to page-turn
 

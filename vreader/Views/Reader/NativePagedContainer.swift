@@ -3,7 +3,7 @@ import UIKit
 
 /// Stable native page surfaces; layout and pagination share ReadrPageSpread.
 @MainActor
-final class NativePagedContainer: UIView {
+final class NativePagedContainer: UIView, UIGestureRecognizerDelegate {
     static let textInset: CGFloat = 16
     let textView = NativePagedContainer.makeTextView(identifier: "nativeTextPagedColumn0")
     let secondTextView = NativePagedContainer.makeTextView(identifier: "nativeTextPagedColumn1")
@@ -28,6 +28,7 @@ final class NativePagedContainer: UIView {
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleContentTap(_:)))
         tap.numberOfTapsRequired = 1
         tap.cancelsTouchesInView = false
+        tap.delegate = self
         addGestureRecognizer(tap)
     }
 
@@ -79,20 +80,39 @@ final class NativePagedContainer: UIView {
         setNeedsLayout()
     }
 
-    @objc func handleContentTap(_ gesture: UITapGestureRecognizer) {
-        guard !ReaderTapZoneRouter.isSuppressed() else { return }
-        textView.clearSearchHighlight()
-        secondTextView.clearSearchHighlight()
-        onTemporaryHighlightCleared?()
+    // Let the native text interaction finish without cancelling the
+    // container's single tap on a persisted highlight. A competing drag,
+    // double tap or an ordinary page-turn zone keeps UIKit's normal rules.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        guard let tap = gestureRecognizer as? UITapGestureRecognizer, tap.view === self,
+              let native = other as? UITapGestureRecognizer, native.numberOfTapsRequired == 1,
+              let target = native.view, target.isDescendant(of: textView) || target.isDescendant(of: secondTextView),
+              !ReaderTapZoneRouter.isSuppressed() else { return false }
+        return highlightHit(tap) != nil
+    }
+
+    private func highlightHit(_ gesture: UITapGestureRecognizer) -> ReaderHighlightTapEvent? {
         for (index, view) in [textView, secondTextView].enumerated() where !view.isHidden {
             let point = gesture.location(in: view)
             guard view.bounds.contains(point) else { continue }
             if let event = TXTTextViewBridge.Coordinator.resolveHighlightTap(
                 tapPoint: point, in: view, lookup: highlightLookups[index]) {
-                NotificationCenter.default.post(name: .readerHighlightTapped, object: event,
-                    userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken))
-                return
+                return event
             }
+        }
+        return nil
+    }
+
+    @objc func handleContentTap(_ gesture: UITapGestureRecognizer) {
+        guard !ReaderTapZoneRouter.isSuppressed() else { return }
+        textView.clearSearchHighlight()
+        secondTextView.clearSearchHighlight()
+        onTemporaryHighlightCleared?()
+        if let event = highlightHit(gesture) {
+            NotificationCenter.default.post(name: .readerHighlightTapped, object: event,
+                userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken))
+            return
         }
         let location = gesture.location(in: self)
         ReaderTapZoneRouter.dispatch(x: isRTL ? bounds.width - location.x : location.x,

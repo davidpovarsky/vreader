@@ -160,7 +160,8 @@ struct BookTranslationCoordinatorTests {
         let deliveries = await notifications.deliveriesAfterEnqueuedPosts()
         #expect(deliveries.map(\.progress) == snapshots)
         #expect(deliveries.map(\.progress.completed) == [0, 1, 2, 3, 3])
-        #expect(deliveries.allSatisfy(\.wasOnMainThread))
+        let allOnMain = deliveries.allSatisfy { $0.wasOnMainThread }
+        #expect(allOnMain)
     }
 
     @Test func start_skipsAlreadyCachedUnits() async throws {
@@ -546,7 +547,8 @@ struct BookTranslationCoordinatorTests {
             .init(phase: .running, completed: 2, total: 2),
             .init(phase: .completed, completed: 2, total: 2),
         ])
-        #expect(deliveries.allSatisfy(\.wasOnMainThread))
+        let allOnMain = deliveries.allSatisfy { $0.wasOnMainThread }
+        #expect(allOnMain)
     }
 
     // MARK: - Feature #98 WI-2: interrupted-job descriptor + resume

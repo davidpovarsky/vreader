@@ -76,7 +76,7 @@ extension LibraryView {
                 .customizationBehavior(.disabled, for: .tabBar, .sidebar)
                 .accessibilityIdentifier("yueduRootTab_" + tab.rawValue)
             }
-            if !usesCompactRoutes {
+            if !usesCompactRoutes && sidebarPresented {
                 ForEach(destinationGroups) { group in
                     TabSection(group.title) {
                         ForEach(group.items) { item in

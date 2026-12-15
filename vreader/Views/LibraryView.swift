@@ -37,6 +37,7 @@ struct LibraryView: View {
     @State var articleNavigation = ArticleWorkspaceNavigation()
     @State var explorePosition = ScrollPosition()
     @State var sourcePosition = ScrollPosition()
+    @State var sidebarPresented = false
     @State var tabCustomization = TabViewCustomization()
     @StateObject var rootTabBar = RootTabBarVisibility()
     @State var libraryTabDestination: ReadrLibraryDestination = .allBooks
@@ -57,7 +58,13 @@ struct LibraryView: View {
         visibleTabsTabView
         .iPadAdaptiveRootTabStyle()
         .tabViewCustomization($tabCustomization)
-        .tabViewSidebarFooter { providerFooter }
+        // iPadOS can keep the last sidebarOnly choice in the tab strip.
+        // Scope secondary TabSections to the native sidebar's own lifetime.
+        .tabViewSidebarFooter {
+            providerFooter
+                .onAppear { sidebarPresented = true }
+                .onDisappear { sidebarPresented = false }
+        }
         .overlay(alignment: .topLeading) { RootTabSidebarGate(visibility: rootTabBar) }
         .environment(\.rootTabBarVisibility, rootTabBar)
         .background(ReadrDesign.canvas)

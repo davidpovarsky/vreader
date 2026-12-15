@@ -11,8 +11,7 @@ struct YueduHostHomeSections: View {
     @ObservedObject private var store = HomePageStore.shared
     @State private var editing = false
     @State private var width: CGFloat = 0
-    @State private var selectedSection: UUID?
-    @State private var showLayouts = false
+    @State private var selectedSection: HomeSection?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var liveCollections: [CollectionSummary] {
@@ -61,7 +60,7 @@ struct YueduHostHomeSections: View {
                 let identifiers = YueduHomeSectionIdentifiers(
                     section: entry.section, sections: (store.page ?? HomePageStore.initialPage).sections)
                 HomeSectionSlot(entry: entry, isEditing: editing, pageWidth: width, count: store.page?.editableSections.count ?? 0,
-                                openSettings: { selectedSection = $0; showLayouts = true }) { group in
+                                openSettings: { _ in selectedSection = entry.section }) { group in
                     VStack(alignment: .leading, spacing: DSSpacing.md) {
                         Text(group.section.editorTitle()).font(DSFont.title2.weight(.bold))
                             .padding(.horizontal, DSSpacing.lg)
@@ -86,21 +85,20 @@ struct YueduHostHomeSections: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .homeEditMorph(editing)
-        .sheet(isPresented: $showLayouts) {
+        .sheet(item: $selectedSection) { section in
+            let id = section.id
             NavigationStack {
-                if let id = selectedSection, let section = store.page?.sections.first(where: { $0.id == id }) {
-                    HomeLayoutChoicePage(choices: HomeLayoutStyle.allCases, current: section.layout,
-                                         sample: HomeLayoutSample(liveCards: books.map(HomeCardContent.init(book:)),
-                                                                  liveCollections: liveCollections)) { style in
-                        store.edit { $0.setLayout(HomeSectionLayout(style: style), section: id) }
-                        showLayouts = false
-                    }
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showLayouts = false } }
-                        ToolbarItem(placement: .primaryAction) {
-                            Button("Remove", role: .destructive) {
-                                store.edit { $0.removeSection(id) }; showLayouts = false
-                            }
+                HomeLayoutChoicePage(choices: HomeLayoutStyle.allCases, current: section.layout,
+                                     sample: HomeLayoutSample(liveCards: books.map(HomeCardContent.init(book:)),
+                                                              liveCollections: liveCollections)) { style in
+                    store.edit { $0.setLayout(HomeSectionLayout(style: style), section: id) }
+                    selectedSection = nil
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { selectedSection = nil } }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Remove", role: .destructive) {
+                            store.edit { $0.removeSection(id) }; selectedSection = nil
                         }
                     }
                 }

@@ -28,15 +28,14 @@
 //   so the library card's delete affordance can cancel + wipe the cache in
 //   one round-trip (plan edge case (g)).
 // - **`.readerBookTranslationProgressDidChange` posted on every snapshot**
-//   (declared in WI-8 / ReaderNotifications.swift) so a reader open on the
-//   book can drive its `ReaderTranslateBanner` without holding a direct
-//   reference to the coordinator.
+//   on the main queue so the library can refresh its translation badge.
 //
 // @coordinates-with: BookTranslationProgress.swift, ChapterTextProviding.swift,
 //   ChapterTranslationService.swift, ChapterTranslationStore.swift,
 //   ResolvedAIProviderConfig.swift, ReaderNotifications.swift,
 //   dev-docs/plans/20260519-feature-56-bilingual-reading.md (WI-14)
 
+import Dispatch
 import Foundation
 import OSLog
 
@@ -485,17 +484,19 @@ actor BookTranslationCoordinator {
         for cont in continuations[key]?.values ?? [:].values {
             cont.yield(snapshot)
         }
-        // Cross-component notification — a reader open on this book uses
-        // it to drive its `ReaderTranslateBanner`.
-        NotificationCenter.default.post(
-            name: .readerBookTranslationProgressDidChange,
-            object: nil,
-            userInfo: [
-                "fingerprintKey": key,
-                "completed": completed,
-                "total": total,
-                "phase": phase.rawValue,
-            ])
+        // LibraryView observes the notification synchronously. Enqueue each
+        // snapshot in order without suspending the coordinator's state update.
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(
+                name: .readerBookTranslationProgressDidChange,
+                object: nil,
+                userInfo: [
+                    "fingerprintKey": key,
+                    "completed": snapshot.completed,
+                    "total": snapshot.total,
+                    "phase": snapshot.phase.rawValue,
+                ])
+        }
         if phase == .completed || phase == .cancelled || phase == .failed {
             for cont in continuations[key]?.values ?? [:].values {
                 cont.finish()

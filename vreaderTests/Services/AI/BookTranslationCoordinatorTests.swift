@@ -9,6 +9,8 @@
 //   ChapterTranslationStore.swift, ResolvedAIProviderConfig.swift,
 //   dev-docs/plans/20260519-feature-56-bilingual-reading.md (WI-14)
 
+import Dispatch
+import Synchronization
 import Testing
 import Foundation
 import SwiftData
@@ -110,6 +112,11 @@ struct BookTranslationCoordinatorTests {
     // MARK: - start (happy path)
 
     @Test func start_iteratesUnitsInOrder_emitsMonotonicProgress() async throws {
+        let bookKey = "epub:\(UUID().uuidString)"
+        let notifications = BookTranslationNotificationCollector()
+        let observer = notifications.observe(bookKey: bookKey)
+        defer { NotificationCenter.default.removeObserver(observer) }
+
         let units = [Self.unit("ch1"), Self.unit("ch2"), Self.unit("ch3")]
         let provider = MockChapterTextProvider(units: units, texts: [
             units[0]: "p1.", units[1]: "p2.", units[2]: "p3."
@@ -123,14 +130,14 @@ struct BookTranslationCoordinatorTests {
 
         // Drain the AsyncStream into an actor-isolated array so the
         // Sendable check is satisfied (Swift 6 strict concurrency).
-        let stream = await coordinator.progressUpdates(forBookWithKey: Self.bookKey)
+        let stream = await coordinator.progressUpdates(forBookWithKey: bookKey)
         let collector = BookTranslationProgressCollector()
         let collectTask = Task {
             for await p in stream { await collector.append(p) }
         }
 
         await coordinator.start(
-            bookFingerprintKey: Self.bookKey,
+            bookFingerprintKey: bookKey,
             textProvider: provider,
             targetLanguage: "Chinese",
             providerProfileID: Self.providerID,
@@ -138,7 +145,7 @@ struct BookTranslationCoordinatorTests {
             style: .natural)
 
         // Wait for the job to finish (completion phase emits a final tick).
-        try await coordinator.awaitJobForTesting(bookFingerprintKey: Self.bookKey)
+        try await coordinator.awaitJobForTesting(bookFingerprintKey: bookKey)
         // The stream finishes when the coordinator records the terminal
         // phase — the collector task ends naturally.
         await collectTask.value
@@ -149,6 +156,11 @@ struct BookTranslationCoordinatorTests {
         for i in 1..<snapshots.count {
             #expect(snapshots[i].completed >= snapshots[i - 1].completed)
         }
+
+        let deliveries = await notifications.deliveriesAfterEnqueuedPosts()
+        #expect(deliveries.map(\.progress) == snapshots)
+        #expect(deliveries.map(\.progress.completed) == [0, 1, 2, 3, 3])
+        #expect(deliveries.allSatisfy(\.wasOnMainThread))
     }
 
     @Test func start_skipsAlreadyCachedUnits() async throws {
@@ -471,6 +483,11 @@ struct BookTranslationCoordinatorTests {
     /// latch is per-run by construction) and resumes from cache — only the
     /// not-yet-cached unit reaches the provider again.
     @Test func start_afterExpiryStop_resumesFromCache_withFreshLatch() async throws {
+        let bookKey = "epub:\(UUID().uuidString)"
+        let notifications = BookTranslationNotificationCollector()
+        let observer = notifications.observe(bookKey: bookKey)
+        defer { NotificationCenter.default.removeObserver(observer) }
+
         let units = [Self.unit("ch1"), Self.unit("ch2")]
         let provider = MockChapterTextProvider(units: units, texts: [
             units[0]: "p1.", units[1]: "p2."
@@ -489,7 +506,7 @@ struct BookTranslationCoordinatorTests {
 
         // Run 1: expire during unit 1's request → clean stop at 1/2.
         await coordinator.start(
-            bookFingerprintKey: Self.bookKey,
+            bookFingerprintKey: bookKey,
             textProvider: provider,
             targetLanguage: "Chinese",
             providerProfileID: Self.providerID,
@@ -498,26 +515,38 @@ struct BookTranslationCoordinatorTests {
         await sender.waitUntilGateArrived()
         await requester.fireExpiry(rawIdentifier: 1)
         await sender.release()
-        try await coordinator.awaitJobForTesting(bookFingerprintKey: Self.bookKey)
-        let afterExpiry = await coordinator.currentProgress(forBookWithKey: Self.bookKey)
+        try await coordinator.awaitJobForTesting(bookFingerprintKey: bookKey)
+        let afterExpiry = await coordinator.currentProgress(forBookWithKey: bookKey)
         #expect(afterExpiry.phase == .failed)
         #expect(afterExpiry.completed == 1)
 
         // Run 2: fresh latch — must complete, re-translating ONLY ch2.
         await coordinator.start(
-            bookFingerprintKey: Self.bookKey,
+            bookFingerprintKey: bookKey,
             textProvider: provider,
             targetLanguage: "Chinese",
             providerProfileID: Self.providerID,
             config: Self.makeConfig(),
             style: .natural)
-        try await coordinator.awaitJobForTesting(bookFingerprintKey: Self.bookKey)
+        try await coordinator.awaitJobForTesting(bookFingerprintKey: bookKey)
 
-        let final = await coordinator.currentProgress(forBookWithKey: Self.bookKey)
+        let final = await coordinator.currentProgress(forBookWithKey: bookKey)
         #expect(final.phase == .completed, "the previous run's expiry must not kill the new run")
         #expect(final.completed == 2)
         let requestCount = await sender.requestCount
         #expect(requestCount == 2, "cached unit skipped on resume — 1 request per run, not a restart")
+
+        let deliveries = await notifications.deliveriesAfterEnqueuedPosts()
+        #expect(deliveries.map(\.progress) == [
+            .init(phase: .running, completed: 0, total: 2),
+            .init(phase: .running, completed: 1, total: 2),
+            .init(phase: .failed, completed: 1, total: 2),
+            .init(phase: .running, completed: 0, total: 2),
+            .init(phase: .running, completed: 1, total: 2),
+            .init(phase: .running, completed: 2, total: 2),
+            .init(phase: .completed, completed: 2, total: 2),
+        ])
+        #expect(deliveries.allSatisfy(\.wasOnMainThread))
     }
 
     // MARK: - Feature #98 WI-2: interrupted-job descriptor + resume
@@ -872,6 +901,45 @@ struct BookTranslationCoordinatorTests {
         store.save(future)
         #expect(store.job(forBookWithKey: "future-book") == nil,
                 "unknown schema versions are ignored, not misread")
+    }
+}
+
+// MARK: - Notification capture
+
+private final class BookTranslationNotificationCollector: Sendable {
+    struct Delivery: Sendable {
+        let progress: BookTranslationProgress
+        let wasOnMainThread: Bool
+    }
+
+    private let deliveries = Mutex<[Delivery]>([])
+
+    func observe(bookKey: String) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(
+            forName: .readerBookTranslationProgressDidChange, object: nil, queue: nil
+        ) { [self] notification in
+            guard let info = notification.userInfo,
+                  info["fingerprintKey"] as? String == bookKey,
+                  let completed = info["completed"] as? Int,
+                  let total = info["total"] as? Int,
+                  let rawPhase = info["phase"] as? String,
+                  let phase = BookTranslationProgress.Phase(rawValue: rawPhase)
+            else { return }
+            let delivery = Delivery(
+                progress: .init(phase: phase, completed: completed, total: total),
+                wasOnMainThread: Thread.isMainThread)
+            deliveries.withLock { $0.append(delivery) }
+        }
+    }
+
+    // Call after awaiting the job. The main queue reaches this closure after
+    // all notifications the job submitted, including its terminal snapshot.
+    func deliveriesAfterEnqueuedPosts() async -> [Delivery] {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { [self] in
+                continuation.resume(returning: deliveries.withLock { $0 })
+            }
+        }
     }
 }
 

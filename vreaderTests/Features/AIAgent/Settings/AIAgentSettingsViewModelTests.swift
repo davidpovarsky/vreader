@@ -6,43 +6,63 @@ import Foundation
 @testable import vreader
 
 @Suite("AIAgentSettingsViewModelTests")
+@MainActor
 struct AIAgentSettingsViewModelTests {
 
-    @Test func deletionAlwaysRemainsAsk() {
-        let store = InMemoryAIAgentPreferencesStore()
+    @Test func deletionAlwaysRemainsAsk() async {
+        let store = AIAgentPreferencesStore(preferences: MockPreferenceStore())
         let vm = AIAgentSettingsViewModel(preferencesStore: store)
 
         // Attempting to set removeData to allow must be blocked or ignored
-        vm.setPermission(.removeData, policy: .allow)
+        await vm.setDecision(.allow, for: .removeData)
 
         #expect(vm.permission(for: .removeData) == .ask)
-        #expect(store.preferences.permissions[.removeData] == .ask)
+        #expect((await store.load()).permissions[.removeData] == .ask)
     }
 
-    @Test func permissionChangesPersistToStore() {
-        let store = InMemoryAIAgentPreferencesStore()
+    @Test func permissionChangesPersistToStore() async {
+        let store = AIAgentPreferencesStore(preferences: MockPreferenceStore())
         let vm = AIAgentSettingsViewModel(preferencesStore: store)
 
-        vm.setPermission(.writeAnnotations, policy: .allow)
+        await vm.setDecision(.allow, for: .writeAnnotations)
         #expect(vm.permission(for: .writeAnnotations) == .allow)
-        #expect(store.preferences.permissions[.writeAnnotations] == .allow)
+        #expect((await store.load()).permissions[.writeAnnotations] == .allow)
 
-        vm.setPermission(.writeAnnotations, policy: .deny)
+        await vm.setDecision(.deny, for: .writeAnnotations)
         #expect(vm.permission(for: .writeAnnotations) == .deny)
-        #expect(store.preferences.permissions[.writeAnnotations] == .deny)
+        #expect((await store.load()).permissions[.writeAnnotations] == .deny)
     }
 
-    @Test func readAheadModeChangesPersistToStore() {
-        let store = InMemoryAIAgentPreferencesStore()
+    @Test func readAheadModeChangesPersistToStore() async {
+        let store = AIAgentPreferencesStore(preferences: MockPreferenceStore())
         let vm = AIAgentSettingsViewModel(preferencesStore: store)
 
-        vm.setReadAheadMode(.wholeBookAllowed)
+        let allow = vm.setReadAheadMode(.wholeBookAllowed)
         #expect(vm.readAheadMode == .wholeBookAllowed)
-        #expect(store.preferences.readAheadMode == .wholeBookAllowed)
+        await allow.value
+        #expect(await store.load().readAheadMode == .wholeBookAllowed)
 
-        vm.setReadAheadMode(.neverReadAhead)
+        let deny = vm.setReadAheadMode(.neverReadAhead)
         #expect(vm.readAheadMode == .neverReadAhead)
-        #expect(store.preferences.readAheadMode == .neverReadAhead)
+        await deny.value
+        #expect(await store.load().readAheadMode == .neverReadAhead)
+    }
+
+    @Test func rapidPermissionEditsPersistInPickerOrder() async throws {
+        let store = GatedAgentPreferencesStore()
+        let vm = AIAgentSettingsViewModel(preferencesStore: store)
+
+        let allow = try #require(vm.setPermission(.writeAnnotations, policy: .allow))
+        await store.waitForFirstWrite()
+        let deny = vm.setPermission(.writeAnnotations, policy: .deny)
+        #expect(deny != nil)
+        #expect(vm.permission(for: .writeAnnotations) == .deny)
+
+        await store.releaseFirstWrite()
+        await deny?.value
+        await allow.value
+        #expect(await store.recordedDecisions == [.allow, .deny])
+        #expect(await store.load().decision(for: .writeAnnotations) == .deny)
     }
 
     @Test func capabilityTogglesAreIndependent() {
@@ -55,5 +75,43 @@ struct AIAgentSettingsViewModelTests {
 
         prefs.isOCREnabled = true
         #expect(prefs.isOCREnabled == true)
+    }
+}
+
+private actor GatedAgentPreferencesStore: AIAgentPreferencesStoring {
+    private var preferences = AIAgentPreferences.default
+    private var firstWriteStarted = false
+    private var firstWriteWaiter: CheckedContinuation<Void, Never>?
+    private var firstWriteGate: CheckedContinuation<Void, Never>?
+    private(set) var recordedDecisions: [AIToolPermissionDecision] = []
+
+    func load() -> AIAgentPreferences { preferences }
+
+    func setDecision(_ decision: AIToolPermissionDecision, for category: AIToolPermissionCategory) async {
+        if !firstWriteStarted {
+            firstWriteStarted = true
+            await withCheckedContinuation { continuation in
+                firstWriteGate = continuation
+                firstWriteWaiter?.resume()
+                firstWriteWaiter = nil
+            }
+        }
+        preferences.setDecision(decision, for: category)
+        recordedDecisions.append(decision)
+    }
+
+    func setReadAheadMode(_ mode: AIReadAheadMode) {
+        preferences.setReadAheadMode(mode)
+    }
+
+    func waitForFirstWrite() async {
+        guard !firstWriteStarted else { return }
+        await withCheckedContinuation { firstWriteWaiter = $0 }
+    }
+
+    func releaseFirstWrite() {
+        let gate = firstWriteGate
+        firstWriteGate = nil
+        gate?.resume()
     }
 }

@@ -1,10 +1,11 @@
 // Purpose: ViewModel driving the advanced AI settings, permissions, semantic model, and MCP screens.
 
 #if canImport(UIKit)
-import SwiftUI
+import Observation
 
+@MainActor
 @Observable
-final class AIAgentSettingsViewModel: @unchecked Sendable {
+final class AIAgentSettingsViewModel {
     var preferences: AIAgentPreferences = .default
     var capabilities: AIAgentCapabilityPreferences = .default
     var modelState: AISemanticModelState = .notInstalled
@@ -25,6 +26,8 @@ final class AIAgentSettingsViewModel: @unchecked Sendable {
     private let capabilityStore: AIAgentCapabilityPreferencesStore
     private let modelManager: AISemanticModelManager
     private let mcpProfileStore: MCPServerProfileStore
+    @ObservationIgnored private var pendingPreferenceWrite: Task<Void, Never>?
+    @ObservationIgnored private var preferenceWriteRevision = 0
 
     init(
         preferencesStore: any AIAgentPreferencesStoring = AIAgentPreferencesStore.shared,
@@ -36,11 +39,6 @@ final class AIAgentSettingsViewModel: @unchecked Sendable {
         self.capabilityStore = capabilityStore
         self.modelManager = modelManager
         self.mcpProfileStore = mcpProfileStore
-        if let mem = preferencesStore as? InMemoryAIAgentPreferencesStore {
-            self.preferences = mem.preferences
-        } else {
-            self.preferences = .default
-        }
         self.capabilities = .default
         self.modelState = .notInstalled
         self.modelDiskUsage = 0
@@ -49,7 +47,7 @@ final class AIAgentSettingsViewModel: @unchecked Sendable {
     }
 
     func load() async {
-        preferences = await preferencesStore.load()
+        await loadPreferences()
         capabilities = await capabilityStore.load()
         modelState = await modelManager.state
         modelDiskUsage = await modelManager.diskUsageBytes()
@@ -67,29 +65,50 @@ final class AIAgentSettingsViewModel: @unchecked Sendable {
         preferences.decision(for: category)
     }
 
-    func setPermission(_ category: AIToolPermissionCategory, policy: AIToolPermissionDecision) {
-        // Enforce that removeData is always ask
-        if category == .removeData { return }
+    @discardableResult
+    func setPermission(
+        _ category: AIToolPermissionCategory, policy: AIToolPermissionDecision
+    ) -> Task<Void, Never>? {
+        guard category != .removeData else { return nil }
         preferences.setDecision(policy, for: category)
-        if let mem = preferencesStore as? InMemoryAIAgentPreferencesStore {
-            mem.preferences.setDecision(policy, for: category)
-        }
-        Task {
-            await preferencesStore.setDecision(policy, for: category)
-        }
+        return enqueuePreferenceWrite { await $0.setDecision(policy, for: category) }
     }
 
     func setDecision(_ decision: AIToolPermissionDecision, for category: AIToolPermissionCategory) async {
-        setPermission(category, policy: decision)
+        await setPermission(category, policy: decision)?.value
     }
 
-    func setReadAheadMode(_ mode: AIReadAheadMode) {
+    @discardableResult
+    func setReadAheadMode(_ mode: AIReadAheadMode) -> Task<Void, Never> {
         preferences.setReadAheadMode(mode)
-        if let mem = preferencesStore as? InMemoryAIAgentPreferencesStore {
-            mem.preferences.setReadAheadMode(mode)
+        return enqueuePreferenceWrite { await $0.setReadAheadMode(mode) }
+    }
+
+    private func enqueuePreferenceWrite(
+        _ write: @escaping @Sendable (any AIAgentPreferencesStoring) async -> Void
+    ) -> Task<Void, Never> {
+        preferenceWriteRevision &+= 1
+        let previous = pendingPreferenceWrite
+        let store = preferencesStore
+        // The synchronous picker setters define the order users made their edits.
+        let task = Task {
+            await previous?.value
+            await write(store)
         }
-        Task {
-            await preferencesStore.setReadAheadMode(mode)
+        pendingPreferenceWrite = task
+        return task
+    }
+
+    private func loadPreferences() async {
+        while !Task.isCancelled {
+            let revision = preferenceWriteRevision
+            await pendingPreferenceWrite?.value
+            let stored = await preferencesStore.load()
+            // An edit entered while we were suspended, so read again after it persists.
+            if revision == preferenceWriteRevision {
+                preferences = stored
+                return
+            }
         }
     }
 

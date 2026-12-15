@@ -117,6 +117,9 @@ extension AIChatViewModel {
         // whole-book read (so the snapshot reflects the digest) but BEFORE the
         // async stream — so a scope/source change mid-send can't mis-stamp the reply.
         let citationSnapshot = pendingCitations
+        // A tool reply can cite the supplied book context, never a stale selection
+        // left behind after the context was cleared. Prefer actual tool sources.
+        let toolFallback = bookContext?.isEmpty == false ? citationSnapshot : []
 
         // Build context from conversation history (sliding window)
         let contextText = buildContextText()
@@ -152,7 +155,8 @@ extension AIChatViewModel {
                 if let assistant = message(withId: assistantId) {
                     var updated = assistant
                     updated.content = result.finalText
-                    updated.citations = result.citations.isEmpty ? citationSnapshot : result.citations
+                    updated.citations = result.citations.isEmpty
+                        ? (result.usedTools ? toolFallback : citationSnapshot) : result.citations
                     updated.sourceProvenance = result.sourceProvenances
                     replaceMessage(updated)
                 }
@@ -160,7 +164,7 @@ extension AIChatViewModel {
                 let (config, supportsToolUse) = try await aiService.resolveToolProvider()
                 if supportsToolUse {
                     try await runAgenticTurn(
-                        assistantId: assistantId, opId: opId, config: config, registry: registry, citationSnapshot: citationSnapshot)
+                        assistantId: assistantId, opId: opId, config: config, registry: registry, citationSnapshot: toolFallback)
                 } else {
                     try await consumeStream(
                         aiService.streamRequest(request, using: config), into: assistantId)
@@ -254,9 +258,8 @@ extension AIChatViewModel {
     }
 
     /// Feature #91: run the bounded agentic loop through the PINNED `config` and
-    /// write the single final answer into the assistant message. Suppresses the
-    /// "Drew on" citation stamp on a tool-driven reply (the pre-send snapshot
-    /// doesn't reflect what tools read — Gate-2 Medium 3).
+    /// write the single final answer into the assistant message. Only uses the pre-send snapshot
+    /// as a fallback when the corresponding book context was included.
     private func runAgenticTurn(
         assistantId: UUID,
         opId: UInt64,

@@ -145,6 +145,20 @@ struct AIChatViewModelAgenticTests {
         #expect(vm.messages.last?.citations.isEmpty == true)
     }
 
+    @Test @MainActor func toolDrivenReply_keepsSuppliedContextWhenToolHasNoSources() async {
+        let provider = ScriptedToolProvider(turns: [
+            .toolUse(blocks: [.toolUse(ToolCall(id: "c", name: "noop", input: .object([:])))]),
+            .text("done"),
+        ])
+        let vm = await makeSUT(provider: provider, registry: AIToolRegistry([NoopTool()]))
+        vm.bookContext = "Chapter 1 text"
+        let citation = ChatCitation(sourceKind: .scope, label: "Chapter 1")
+        vm.pendingCitations = [citation]
+        await vm.sendMessage("q")
+        #expect(vm.messages.last?.content == "done")
+        #expect(vm.messages.last?.citations == [citation])
+    }
+
     @Test @MainActor func agenticThrow_removesPlaceholder_setsError() async {
         let provider = ScriptedToolProvider(throwsOnTool: true)
         let vm = await makeSUT(provider: provider, registry: AIToolRegistry([NoopTool()]))

@@ -17,6 +17,13 @@ final class ReadrNarrationPlaybackSession {
         self.notificationCenter = notificationCenter
     }
 
+    deinit {
+        guard let remote else { return }
+        let token = owner
+        // A dropped playback session may never receive an explicit stop.
+        Task { @MainActor in remote.release(owner: token) }
+    }
+
     var canReleaseAudioSession: Bool { remote?.owns(owner) ?? true }
 
     @discardableResult

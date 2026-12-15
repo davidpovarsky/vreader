@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import AVFoundation
 import Foundation
 import Testing
 @testable import vreader
@@ -32,6 +33,52 @@ struct ReadrNarrationRemoteTests {
         #expect(service.state == .paused)
         #expect(try adapter.invoke(.stop))
         #expect(service.state == .idle)
+        #expect(adapter.metadata == nil)
+        #expect(adapter.handlers.isEmpty)
+    }
+
+    @Test func finalChapterSleepEndsWithNoNowPlayingOwner() async throws {
+        let adapter = NarrationRemoteProbe()
+        let coordinator = ReadrNarrationRemoteCoordinator(adapter: adapter)
+        let mock = MockSpeechSynthesizer()
+        let service = TTSService(synthesizerFactory: { mock }, enableRemoteControls: true,
+            remoteCoordinator: coordinator, audioNotificationCenter: NotificationCenter(),
+            audioSession: .immediateForTesting())
+        defer { service.stop() }
+
+        let text = "The last chapter."
+        service.startSpeaking(text: text, context: .init(title: "Book", chapters: [
+            .init(title: "Last chapter", rangeUTF16: 0..<text.utf16.count)
+        ]))
+        service.setSleepMode(.endOfChapter)
+        #expect(adapter.metadata?.chapter == "Last chapter")
+        #expect(service.sleepMode == .endOfChapter)
+        let finalUtterance = try #require(mock.lastAVUtterance)
+        service.speechSynthesizer(AVSpeechSynthesizer(), didFinish: finalUtterance)
+
+        await pollUntil { service.state == .idle }
+        #expect(service.state == .idle)
+        #expect(service.sleepMode == .off)
+        #expect(adapter.metadata == nil)
+        #expect(adapter.handlers.isEmpty)
+    }
+
+    @Test func droppedReaderReleasesNowPlayingEvenWithAnArmedSleepTimer() async {
+        let adapter = NarrationRemoteProbe()
+        let coordinator = ReadrNarrationRemoteCoordinator(adapter: adapter)
+        var service: TTSService? = TTSService(synthesizerFactory: { MockSpeechSynthesizer() },
+            enableRemoteControls: true, remoteCoordinator: coordinator,
+            audioNotificationCenter: NotificationCenter(), audioSession: .immediateForTesting())
+        weak var weakService: TTSService?
+        weakService = service
+        service?.startSpeaking(text: "Reading in progress.", context: .init(title: "Closing book"))
+        service?.setSleepMode(.after(minutes: 5))
+        #expect(service?.sleepMode == .after(minutes: 5))
+        #expect(adapter.metadata?.title == "Closing book")
+
+        service = nil
+        #expect(weakService == nil)
+        await pollUntil { adapter.metadata == nil }
         #expect(adapter.metadata == nil)
         #expect(adapter.handlers.isEmpty)
     }
@@ -83,7 +130,7 @@ private final class NarrationRemoteProbe: ReadrNarrationRemoteAdapting {
         handlers.values.first { $0.0 == command }?.1
     }
     func invoke(_ command: ReadrNarrationRemoteCommand, value: Float? = nil) throws -> Bool {
-        let handler = try #require(handler(for: command))
+        let handler = try #require(self.handler(for: command))
         return handler(value)
     }
 }

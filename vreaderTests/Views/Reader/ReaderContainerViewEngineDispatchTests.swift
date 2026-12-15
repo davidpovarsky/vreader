@@ -87,16 +87,11 @@ struct ReaderContainerViewEngineDispatchTests {
 
     @Test func dispatchDoesNotBranchOnReadingMode() throws {
         let source = try Self.loadSource("vreader/Views/Reader/ReaderContainerView.swift")
-        // The retired branch condition. After WI-3 the dispatch is
-        // unconditional — no `readingMode == .unified` test in the routing
-        // path.
+        // The PDF readingModeKey setting controls presentation within the
+        // PDF format. Match the retired shared readingMode identifier exactly.
         #expect(
-            !source.contains("readingMode == .unified"),
-            "ReaderContainerView must not branch the dispatch on `readingMode == .unified` — feature #54 WI-3 routes by ReaderEngine. Found a surviving reference."
-        )
-        #expect(
-            !source.contains(".readingMode"),
-            "ReaderContainerView dispatch path must not read `.readingMode` — the field is retired from the routing decision (feature #54 WI-3)."
+            source.range(of: #"\breadingMode\b"#, options: .regularExpression) == nil,
+            "ReaderContainerView must route by ReaderEngine independently of the retired readingMode setting (feature #54 WI-3)."
         )
     }
 

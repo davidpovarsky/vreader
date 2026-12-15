@@ -28,17 +28,10 @@ struct V6toV7MigrationTests {
         #expect(v7Names == expected)
     }
 
-    @Test func migrationPlanIncludesV7AtIndex6() {
-        // V7 is the 7th schema (index 6). It is no longer the tail — SchemaV8
-        // (feature #42) follows it; the tail assertion lives in
-        // SchemaV8MigrationTests so this stays stable as new schemas land.
-        #expect(VReaderMigrationPlan.schemas.count > 6)
-        #expect(String(describing: VReaderMigrationPlan.schemas[6]) == String(describing: SchemaV7.self))
-    }
-
-    @Test func migrationPlanLengthIsEight() {
-        // V1…V8 — eight schemas (V8 added by feature #42).
-        #expect(VReaderMigrationPlan.schemas.count == 8)
+    @Test func migrationPlanRegistersV6ThenV7() {
+        let transition = VReaderMigrationPlan.schemas.dropFirst(5).prefix(2)
+        let registeredSchemas = transition.map { ObjectIdentifier($0) }
+        #expect(registeredSchemas == [ObjectIdentifier(SchemaV6.self), ObjectIdentifier(SchemaV7.self)])
     }
 
     @Test func migrationPlanHasNoExplicitStages() {

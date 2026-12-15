@@ -5,8 +5,8 @@
 // migration stage, which cannot fire for a schema-identical data transform.
 //
 // @coordinates-with: LocatorKeyBackfillMigration.swift, Locator.swift,
-//   {Highlight,Bookmark,AnnotationNote,ReadingPosition}.swift, SchemaV1.swift
-//   (VReaderMigrationPlan)
+//   {Highlight,Bookmark,AnnotationNote,ReadingPosition}.swift,
+//   ModelContainerFactory.swift, SchemaV1.swift (VReaderMigrationPlan)
 
 import Testing
 import Foundation
@@ -26,7 +26,7 @@ struct LocatorKeyBackfillMigrationTests {
 
     private func inMemoryContainer() throws -> ModelContainer {
         try ModelContainer(
-            for: Schema(SchemaV9.models),
+            for: Schema(SchemaV10.models),
             configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
         )
     }
@@ -51,11 +51,11 @@ struct LocatorKeyBackfillMigrationTests {
                 charRangeEndUTF16: nil, textQuote: "broken", textContextBefore: nil, textContextAfter: nil)
     }
 
-    // MARK: - Plan no longer carries a custom stage (#109 pivot)
+    // MARK: - Plan uses lightweight migrations
 
-    @Test func migrationPlanStaysAtV9WithNoCustomStage() {
-        #expect(VReaderMigrationPlan.schemas.count == 9)
-        #expect(String(describing: VReaderMigrationPlan.schemas.last!) == String(describing: SchemaV9.self))
+    @Test func locatorKeyBackfillDoesNotRequireAnExplicitMigrationStage() {
+        // Feature #108 added V10 for Kindle source identity. Feature #109
+        // changes locator data and runs after the store opens.
         #expect(VReaderMigrationPlan.stages.isEmpty)
     }
 
@@ -163,13 +163,13 @@ struct LocatorKeyBackfillMigrationTests {
             .appendingPathComponent("backfill-disk-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let storeURL = dir.appendingPathComponent("store.sqlite")
+        let configuration = ModelConfiguration(url: dir.appendingPathComponent("store.sqlite"))
+        let schema = Schema(SchemaV10.models)
         let defaults = freshDefaults()   // persists across the simulated relaunches
 
         // Launch 1: seed a persisted store, then nothing else (no backfill yet).
         do {
-            let c = try ModelContainer(for: Schema(SchemaV9.models),
-                                       configurations: [ModelConfiguration(url: storeURL)])
+            let c = try ModelContainerFactory.makeContainer(schema: schema, configuration: configuration)
             let ctx = ModelContext(c)
             let book = Book(fingerprint: Self.fp, title: "Persisted",
                             provenance: ImportProvenance(source: .filesApp, importedAt: Date(timeIntervalSince1970: 1), originalURLBookmarkData: nil))
@@ -179,10 +179,9 @@ struct LocatorKeyBackfillMigrationTests {
             try ctx.save()
         }
 
-        // Launch 2 (app update): reopen a FRESH container + run the launch backfill.
+        // Launch 2: reopen through the app's factory and run the backfill.
         do {
-            let c = try ModelContainer(for: Schema(SchemaV9.models),
-                                       configurations: [ModelConfiguration(url: storeURL)])
+            let c = try ModelContainerFactory.makeContainer(schema: schema, configuration: configuration)
             LocatorKeyBackfillMigration.run(container: c, defaults: defaults)
             let ctx = ModelContext(c)
             let highlights = try ctx.fetch(FetchDescriptor<Highlight>())
@@ -198,8 +197,7 @@ struct LocatorKeyBackfillMigrationTests {
 
         // Launch 3 (normal relaunch): gate is set → no-op, rows untouched.
         do {
-            let c = try ModelContainer(for: Schema(SchemaV9.models),
-                                       configurations: [ModelConfiguration(url: storeURL)])
+            let c = try ModelContainerFactory.makeContainer(schema: schema, configuration: configuration)
             LocatorKeyBackfillMigration.run(container: c, defaults: defaults)
             let ctx = ModelContext(c)
             let highlights = try ctx.fetch(FetchDescriptor<Highlight>())

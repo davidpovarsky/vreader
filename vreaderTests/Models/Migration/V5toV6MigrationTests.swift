@@ -24,15 +24,10 @@ struct V5toV6MigrationTests {
         #expect(SchemaV6.models.count == SchemaV5.models.count)
     }
 
-    @Test func migrationPlanIncludesV6() {
-        // V6 is in the plan; SchemaV7 (feature #56) is now the tail.
-        let names = VReaderMigrationPlan.schemas.map { String(describing: $0) }
-        #expect(names.contains(String(describing: SchemaV6.self)))
-    }
-
-    @Test func migrationPlanLength() {
-        // V1…V8 — eight schemas (V8 added by feature #42, V7 by feature #56).
-        #expect(VReaderMigrationPlan.schemas.count == 8)
+    @Test func migrationPlanRegistersV5ThenV6() {
+        let transition = VReaderMigrationPlan.schemas.dropFirst(4).prefix(2)
+        let registeredSchemas = transition.map { ObjectIdentifier($0) }
+        #expect(registeredSchemas == [ObjectIdentifier(SchemaV5.self), ObjectIdentifier(SchemaV6.self)])
     }
 
     @Test func migrationPlanHasNoExplicitStages() {

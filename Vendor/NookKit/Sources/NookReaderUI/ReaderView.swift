@@ -23,6 +23,7 @@ private struct ScrollSnapshot: Equatable {
 }
 
 struct ReaderDetailView: View {
+    var toggleArticleList: (() -> Void)? = nil
     @Bindable var store: ReaderStore
     /// The article to show, as a binding the compact tab shell owns, so the pushed
     /// reader is driven by its own value — not the shared, scope-dependent
@@ -256,6 +257,9 @@ struct ReaderDetailView: View {
                 reader(article)
             } else {
                 ContentUnavailableView("Select an Article", systemImage: "newspaper")
+                    .safeAreaInset(edge: .top, alignment: .leading) {
+                        if let toggleArticleList { articleListButton(toggleArticleList) }
+                    }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -302,6 +306,78 @@ struct ReaderDetailView: View {
     private func advanceCoach(from step: ReaderCoachStep) {
         guard coachStep == step else { return }
         withAnimation(.easeInOut(duration: 0.28)) { coachStep = step.next }
+    }
+
+    private func articleListButton(_ toggle: @escaping () -> Void) -> some View {
+        Button(action: toggle) {
+            Label("Article List", systemImage: "sidebar.left")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityIdentifier("nookToggleArticleList")
+    }
+
+    private func articleActions(_ article: Article) -> some View {
+        Menu {
+            // Translation lives on the bottom bar (right side) for quick
+            // access; the menu keeps the occasional actions.
+            Button {
+                isShowingInfo = true
+            } label: {
+                Label("Article Info", systemImage: "info.circle")
+            }
+            .accessibilityIdentifier("nookArticleInfoAction")
+            Menu {
+                CategoryMenuItems(store: store, article: article)
+            } label: {
+                Label("Categories", systemImage: "tag")
+            }
+            .accessibilityIdentifier("nookArticleCategories")
+            // Only where a parser actually ran: with reader content off
+            // and no offline copy, the reader is showing the feed's own
+            // body and there is nothing to re-read.
+            if store.usesReaderContentByDefault || store.isOfflineSaved(article.id) {
+                Button {
+                    haptics.selectionChanged()
+                    store.refreshReaderContent(for: article)
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
+                .accessibilityIdentifier("nookArticleRefresh")
+                .disabled(store.isReparsing(article))
+                Menu {
+                    ReaderParserMenuItems(
+                        store: store, article: article,
+                        onChange: { haptics.selectionChanged() })
+                } label: {
+                    Label("Parser", systemImage: "text.viewfinder")
+                }
+                .accessibilityValue(Text(store.displayedReaderParser(for: article).label))
+                .accessibilityIdentifier("nookArticleParser")
+            }
+            Link(destination: article.url) {
+                Label("Open Original", systemImage: "safari")
+            }
+            .accessibilityIdentifier("nookArticleOpenOriginal")
+            if !store.isOfflineSaved(article.id) {
+                Button("Save Offline", systemImage: "arrow.down.circle") {
+                    store.saveOffline(article)
+                }
+                .accessibilityIdentifier("nookArticleSaveOffline")
+            }
+            Divider()
+            Button(role: .destructive) {
+                confirmingDelete = true
+            } label: {
+                Label("Delete Article", systemImage: "trash")
+            }
+            .accessibilityIdentifier("nookArticleDelete")
+        } label: {
+            Label("More", systemImage: "ellipsis.circle")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityIdentifier("nookArticleMore")
     }
 
     private func reader(_ article: Article) -> some View {
@@ -515,75 +591,17 @@ struct ReaderDetailView: View {
         // spotlight exactly — while never participating in layout (no shift/bounce).
         .overlay(alignment: .bottom) { readerBottomBar(article) }
         .animation(.easeInOut(duration: 0.2), value: translationBusy)
-        .toolbar {
-            // The button controls carry iOS 26 glass capsules, so remove them (not
-            // just fade them) while immersed — a fade would leave the empty pills.
-            // The system navigationTitle (below) fills the bar once the inline title
-            // scrolls away, which also keeps the bar from collapsing (no shift).
+        // In the split view the app tab strip can displace toolbar items.
+        // Keep these controls attached to the actual article instead.
+        .safeAreaInset(edge: .top, spacing: 0) {
             if !chromeHidden {
-                // Top-right stays a single, uncrowded "more" menu for the occasional
-                // actions; the frequent ones live in the bottom toolbar below.
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        // Translation lives on the bottom bar (right side) for quick
-                        // access; the menu keeps the occasional actions.
-                        Button {
-                            isShowingInfo = true
-                        } label: {
-                            Label("Article Info", systemImage: "info.circle")
-                        }
-                        .accessibilityIdentifier("nookArticleInfoAction")
-                        Menu {
-                            CategoryMenuItems(store: store, article: article)
-                        } label: {
-                            Label("Categories", systemImage: "tag")
-                        }
-                        .accessibilityIdentifier("nookArticleCategories")
-                        // Only where a parser actually ran: with reader content off
-                        // and no offline copy, the reader is showing the feed's own
-                        // body and there is nothing to re-read.
-                        if store.usesReaderContentByDefault || store.isOfflineSaved(article.id) {
-                            Button {
-                                haptics.selectionChanged()
-                                store.refreshReaderContent(for: article)
-                            } label: {
-                                Label("Refresh", systemImage: "arrow.clockwise")
-                            }
-                            .accessibilityIdentifier("nookArticleRefresh")
-                            .disabled(store.isReparsing(article))
-                            Menu {
-                                ReaderParserMenuItems(
-                                    store: store, article: article,
-                                    onChange: { haptics.selectionChanged() })
-                            } label: {
-                                Label("Parser", systemImage: "text.viewfinder")
-                            }
-                            .accessibilityValue(Text(store.displayedReaderParser(for: article).label))
-                            .accessibilityIdentifier("nookArticleParser")
-                        }
-                        Link(destination: article.url) {
-                            Label("Open Original", systemImage: "safari")
-                        }
-                        .accessibilityIdentifier("nookArticleOpenOriginal")
-                        if !store.isOfflineSaved(article.id) {
-                            Button("Save Offline", systemImage: "arrow.down.circle") {
-                                store.saveOffline(article)
-                            }
-                            .accessibilityIdentifier("nookArticleSaveOffline")
-                        }
-                        Divider()
-                        Button(role: .destructive) {
-                            confirmingDelete = true
-                        } label: {
-                            Label("Delete Article", systemImage: "trash")
-                        }
-                        .accessibilityIdentifier("nookArticleDelete")
-                    } label: {
-                        Label("More", systemImage: "ellipsis.circle")
-                            .labelStyle(.iconOnly)
-                    }
-                    .accessibilityIdentifier("nookArticleMore")
+                HStack {
+                    if let toggleArticleList { articleListButton(toggleArticleList) }
+                    Spacer()
+                    articleActions(article)
                 }
+                .padding(.horizontal, 12)
+                .background(.bar)
             }
         }
         .task(id: article.id) {

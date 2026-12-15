@@ -62,6 +62,7 @@ struct ArticleList: View {
     private var list: some View {
         List(store.visibleArticles, selection: $selection) { article in
             row(article)
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("nookArticleRow_\(article.id)")
                 // Drive the dwell-based, off-screen-cancelling title translation
                 // queue (no-op unless the experiment is enabled).

@@ -299,6 +299,12 @@ final class ReadrNookArticleInteractionTests: XCTestCase {
     }
 
     private func assertMoreOpensInfo(in app: XCUIApplication) {
+        let skip = app.buttons["Skip"].firstMatch
+        if skip.exists && skip.isHittable {
+            skip.tap()
+            XCTAssertTrue(skip.waitForDisappearance(timeout: 8))
+        }
+        readrCapture(app, "nook-article-before-more")
         let more = readrFixtureButton("nookArticleMore", in: app, timeout: 15)
         more.tap()
         let info = menuButton("nookArticleInfoAction", titled: "Article Info", in: app)

@@ -41,18 +41,10 @@ public struct ArticleWorkspace: View {
                         .frame(minWidth: 220, idealWidth: 285, maxWidth: 330)
                         Divider()
                     }
-                    ReaderDetailView(store: store)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            withAnimation(.snappy) { showsArticleList.toggle() }
-                        } label: {
-                            Label("Article List", systemImage: "sidebar.left")
-                        }
-                        .accessibilityIdentifier("nookToggleArticleList")
-                    }
+                    ReaderDetailView(toggleArticleList: {
+                        withAnimation(.snappy) { showsArticleList.toggle() }
+                    }, store: store)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
                 ReaderPushingList(store: store, pushed: $pushedArticle, onShowAllArticles: {

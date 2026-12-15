@@ -78,15 +78,20 @@ struct LibraryViewSheets: ViewModifier {
             .fileImporter(
                 isPresented: $isShowingImporter,
                 allowedContentTypes: LibraryView.importableTypes,
-                allowsMultipleSelection: true
-            ) { result in
-                switch result {
-                case .success(let urls):
-                    Task { await viewModel.importFiles(urls) }
-                case .failure(let error):
-                    viewModel.setError(ErrorMessageAuditor.sanitize(error))
+                allowsMultipleSelection: true,
+                onCompletion: { result in
+                    isShowingImporter = false
+                    switch result {
+                    case .success(let urls):
+                        Task { await viewModel.importFiles(urls) }
+                    case .failure(let error):
+                        viewModel.setError(ErrorMessageAuditor.sanitize(error))
+                    }
+                },
+                onCancellation: {
+                    isShowingImporter = false
                 }
-            }
+            )
             .coverPicker(coverPickCoordinator)
     }
 

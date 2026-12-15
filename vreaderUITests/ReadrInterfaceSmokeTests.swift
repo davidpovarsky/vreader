@@ -124,6 +124,44 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrCapture(app, "library-opds")
     }
 
+    func testRootTabsAndRepeatedImportAfterForeground() {
+        app = readrLaunch(seed: .empty)
+        XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 15))
+
+        func selectTab(_ id: String, _ title: String) {
+            let byID = app.buttons["yueduRootTab_" + id].firstMatch
+            let item = byID.exists ? byID : app.tabBars.buttons[title].firstMatch
+            XCTAssertTrue(item.waitForHittable(timeout: 10), title)
+            item.tap()
+        }
+
+        func openAndCancelFiles(_ id: String) {
+            let cancel = app.buttons["Cancel"].firstMatch
+            XCTAssertFalse(cancel.exists)
+            readrTap(id, in: app)
+            XCTAssertTrue(cancel.waitForHittable(timeout: 12))
+            readrCapture(app, "files-" + id)
+            cancel.tap()
+            XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["importBooksButton"].waitForHittable(timeout: 10))
+        }
+
+        selectTab("library", "Sources")
+        XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 10))
+        selectTab("settings", "Settings")
+        XCTAssertTrue(app.buttons["settingsDoneButton"].waitForHittable(timeout: 10))
+        selectTab("search", "Search")
+        XCTAssertTrue(app.textFields["librarySearchField"].waitForHittable(timeout: 10))
+        selectTab("bookshelf", "Library")
+        openAndCancelFiles("importBooksButton")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        selectTab("explore", "Explore")
+        openAndCancelFiles("importBooksToolbarButton")
+        readrSelectSidebarDestination("readrSidebarLibrary", in: app)
+        openAndCancelFiles("importBooksButton")
+    }
+
     func testEmptyLibraryRetainsImport() {
         app = readrLaunch(seed: .empty)
         XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 10))

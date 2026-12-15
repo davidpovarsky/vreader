@@ -346,6 +346,10 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     private func assertChapterTwo(_ reader: XCUIElement, evidence: String) async {
         readrRevealChrome(in: app)
         let metric = app.buttons["readerMetricsReadout"]
+        // The native progress label and WebKit accessibility tree load
+        // independently on reopen, just as for the first chapter.
+        XCTAssertTrue(metric.waitForExistence(timeout: 25))
+        XCTAssertTrue(reader.staticTexts["Chapter Two — BRAVO"].waitForExistence(timeout: 60))
         let ready = await readrWaitUntil(timeout: 25) {
             metric.exists && metric.label.contains("Chapter 2 of 4")
                 && reader.staticTexts["Chapter Two — BRAVO"].exists

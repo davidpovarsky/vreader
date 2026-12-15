@@ -179,6 +179,10 @@ struct EPUBReaderContainerView: View {
                     Spacer()
                     bottomOverlay
                 }
+                // The library's keyboard guide can outlive Search as its
+                // tab goes offscreen. Keep the read-only progress overlay
+                // anchored to the page, preserving the system safe area.
+                .ignoresSafeArea(.keyboard, edges: .bottom)
             }
         }
         .task {

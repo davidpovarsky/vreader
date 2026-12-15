@@ -22,6 +22,7 @@ private let log = Logger(subsystem: "com.vreader.app", category: "LibraryViewObs
 
 /// The notification-observer chain for the re-skinned `LibraryView`.
 struct LibraryViewObservers: ViewModifier {
+    @Environment(\.appearsActive) private var appearsActive
     @Environment(\.lazyDownloadCoordinator) private var lazyDownloadCoordinator
     @Environment(\.webDAVNetworkPolicy) private var webDAVNetworkPolicy
 
@@ -35,6 +36,8 @@ struct LibraryViewObservers: ViewModifier {
             // Feature #47 WI-6: row tap on a non-`.local` row → kick off
             // a lazy download. Posted from `LibraryView.openBook(_:)`.
             .onReceive(NotificationCenter.default.publisher(for: .libraryRowTappedWhileNotLocal)) { notification in
+                // Only the active scene handles navigation. Model refreshes still reach all windows.
+                guard appearsActive else { return }
                 handleRowTapWhileNotLocal(notification)
             }
             .onReceive(NotificationCenter.default.publisher(for: .readerDidClose)) { notification in
@@ -65,6 +68,8 @@ struct LibraryViewObservers: ViewModifier {
             // navigationPath route. The optional target is delivered by the new
             // reader only after its first live position event.
             .onReceive(NotificationCenter.default.publisher(for: .aiOpenBookRequested)) { notification in
+                // Only the active scene handles navigation. Model refreshes still reach all windows.
+                guard appearsActive else { return }
                 guard let request = notification.object as? AIBookOpenNavigationRequest else {
                     return
                 }
@@ -184,6 +189,7 @@ struct LibraryViewObservers: ViewModifier {
 /// rule 50 §11). The call site in `LibraryViewObservers.body` is gated to
 /// match.
 private struct LibraryDebugBridgeObservers: ViewModifier {
+    @Environment(\.appearsActive) private var appearsActive
     let viewModel: LibraryViewModel
     @Binding var isPushingReader: Bool
     @Binding var navigationPath: NavigationPath
@@ -195,6 +201,8 @@ private struct LibraryDebugBridgeObservers: ViewModifier {
             // viewModel.books FIRST so a rapid seed → open finds the
             // freshly-imported book.
             .onReceive(NotificationCenter.default.publisher(for: .debugBridgeOpenBook)) { notification in
+                // Only the active scene handles navigation. Model refreshes still reach all windows.
+                guard appearsActive else { return }
                 guard let key = notification.userInfo?["fingerprintKey"] as? String else { return }
                 Task {
                     await viewModel.loadBooks()

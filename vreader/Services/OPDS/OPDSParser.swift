@@ -27,7 +27,7 @@ enum OPDSParser {
             throw OPDSParserError.emptyData
         }
 
-        let delegate = OPDSXMLDelegate()
+        let delegate = OPDSXMLDelegate(sourceURL: baseURL)
         let parser = XMLParser(data: data)
         parser.delegate = delegate
 
@@ -70,6 +70,12 @@ private final class OPDSXMLDelegate: NSObject, XMLParserDelegate, @unchecked Sen
     private var insideAuthor = false
     private var currentElement = ""
     private var currentText = ""
+    private let sourceURL: URL?
+
+    init(sourceURL: URL?) {
+        self.sourceURL = sourceURL
+        super.init()
+    }
 
     // Nested element tracking
     private struct EntryBuilder {
@@ -103,7 +109,8 @@ private final class OPDSXMLDelegate: NSObject, XMLParserDelegate, @unchecked Sen
                 rel: attributes["rel"],
                 href: attributes["href"] ?? "",
                 type: attributes["type"],
-                title: attributes["title"]
+                title: attributes["title"],
+                sourceURL: sourceURL
             )
             if insideEntry {
                 currentEntry?.links.append(link)

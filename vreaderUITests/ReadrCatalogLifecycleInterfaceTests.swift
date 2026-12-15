@@ -108,7 +108,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
 
         let firstPage = app.buttons["Open " + ReadrSidebarOPDSFixture.firstTitle]
         let secondPage = app.buttons["Open " + ReadrSidebarOPDSFixture.secondTitle]
-        let loadMore = app.buttons["Load More"]
+        let loadMore = app.buttons["opdsLoadMore"]
 
         openSidebarCatalog(catalogID, named: fixture.catalogName)
         assertCatalogFetchFailed()
@@ -126,28 +126,37 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         try await fixture.setOnline(false)
         XCTAssertTrue(firstPage.isHittable, "The open browser still has its already-loaded first page")
         loadMore.tap()
-        assertCatalogFetchFailed()
-        XCTAssertFalse(firstPage.exists)
+        XCTAssertTrue(app.staticTexts["opdsPaginationError"].waitForExistence(timeout: 40))
+        XCTAssertTrue(loadMore.wait(for: \.label, toEqual: "Retry", timeout: 8))
+        XCTAssertTrue(firstPage.isHittable, "A failed next page must leave the existing catalog entries usable")
         XCTAssertFalse(secondPage.exists)
+        XCTAssertFalse(app.staticTexts["Catalog Error"].exists)
         let warm = try await fixture.state()
         XCTAssertTrue(warm.requests.dropFirst(cold.requests.count).contains(.init(page: 2, served: false)))
         readrCapture(app, "opds-sidebar-warm-pagination-origin-unreachable")
 
         try await fixture.setOnline(true)
-        app.buttons["Retry"].tap()
-        XCTAssertTrue(firstPage.waitForHittable(timeout: 15))
-        XCTAssertFalse(secondPage.exists)
-        XCTAssertTrue(loadMore.waitForHittable(timeout: 8))
         loadMore.tap()
         XCTAssertTrue(secondPage.waitForHittable(timeout: 15))
         XCTAssertTrue(firstPage.exists, "The second page must append to the first")
         XCTAssertFalse(app.buttons["Open " + ReadrSidebarOPDSFixture.repeatedTitle].exists,
                        "The second page repeats the first book's Atom ID with a different title")
         XCTAssertTrue(loadMore.waitForDisappearance(timeout: 8), "The second page has no next link")
+        XCTAssertFalse(app.staticTexts["opdsPaginationError"].exists)
         let paged = try await fixture.state()
-        XCTAssertEqual(paged.requests.filter(\.served).map(\.page), [1, 1, 2])
+        XCTAssertEqual(paged.requests.filter(\.served).map(\.page), [1, 2],
+                       "Retry must fetch the failed second page without reloading page one")
         readrCapture(app, "opds-sidebar-real-next-page-appended")
-        assertEmptyLibrary()
+
+        // Page two lives under another directory. Opening a page-one book
+        // after appending must still acquire it relative to page one's URL.
+        XCTAssertTrue(firstPage.waitForHittable(timeout: 8))
+        firstPage.tap()
+        let page = readrFixtureElement("pdfPageIndicator", in: app, timeout: 30)
+        XCTAssertEqual(page.label, "Page 1 of 1")
+        readrCapture(app, "opds-sidebar-page-one-acquisition-after-append")
+        closeReader()
+        await waitForEmptyLibrary()
         assertLibraryTitle("All Books")
         XCTAssertFalse(firstPage.exists)
         XCTAssertFalse(secondPage.exists)
@@ -162,7 +171,8 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         XCTAssertFalse(app.buttons["Open " + ReadrSidebarOPDSFixture.secondTitle].exists)
         let final = try await fixture.state()
         XCTAssertTrue(final.requests.dropFirst(paged.requests.count).contains(.init(page: 1, served: false)))
-        XCTAssertEqual(final.requests.filter(\.served).map(\.page), [1, 1, 2])
+        XCTAssertEqual(final.requests.filter(\.served).map(\.page), [1, 2])
+        XCTAssertEqual(final.downloads, ["catalog/current/books/first.pdf"])
         let receipt = XCTAttachment(data: try JSONEncoder().encode(final),
                                     uniformTypeIdentifier: "public.json")
         receipt.name = "opds-sidebar-origin-request-receipt"
@@ -334,6 +344,7 @@ private struct ReadrSidebarOPDSFixture: Sendable {
         let runID: String
         let online: Bool
         let requests: [Request]
+        let downloads: [String]
     }
 
     struct Request: Codable, Equatable, Sendable {

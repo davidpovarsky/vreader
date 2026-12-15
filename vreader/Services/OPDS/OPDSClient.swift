@@ -61,7 +61,7 @@ final class OPDSClient: Sendable {
             throw OPDSParserError.httpError(httpResponse.statusCode)
         }
 
-        return try OPDSParser.parse(data: data, baseURL: url)
+        return try OPDSParser.parse(data: data, baseURL: response.url ?? url)
     }
 
     // MARK: - Download Book

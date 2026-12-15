@@ -126,6 +126,114 @@ struct OPDSParserTests {
         #expect(feed.nextPageURL?.absoluteString == "https://example.com/catalog?page=2")
     }
 
+    @Test func parsedLinksKeepTheirOwnPageURLAfterPagination() throws {
+        let first = try OPDSParser.parse(
+            data: xmlData(wrapFeed(
+                feedLinks: """
+                <link rel="next" href="../shelves/page-2.xml" type="application/atom+xml"/>
+                """,
+                entries: """
+                <entry>
+                  <title>First</title><id>first</id>
+                  <link rel="subsection" href="categories/child.xml" type="application/atom+xml"/>
+                  <link rel="http://opds-spec.org/image" href="covers/first.jpg" type="image/jpeg"/>
+                  <link rel="http://opds-spec.org/acquisition" href="books/first.pdf" type="application/pdf"/>
+                </entry>
+                """
+            )),
+            baseURL: URL(string: "https://example.com/catalog/feed.xml")
+        )
+        let secondURL = try #require(first.nextPageURL)
+        #expect(secondURL.absoluteString == "https://example.com/shelves/page-2.xml")
+
+        let second = try OPDSParser.parse(
+            data: xmlData(wrapFeed(
+                feedLinks: """
+                <link rel="next" href="deep/page-3.xml" type="application/atom+xml"/>
+                <link rel="search" href="search.xml" type="application/opensearchdescription+xml"/>
+                """,
+                entries: """
+                <entry><title>Repeated first</title><id>first</id></entry>
+                <entry>
+                  <title>Second</title><id>second</id>
+                  <link rel="http://opds-spec.org/image/thumbnail" href="thumbs/second.png" type="image/png"/>
+                  <link rel="http://opds-spec.org/acquisition" href="books/second.pdf" type="application/pdf"/>
+                </entry>
+                """
+            )),
+            baseURL: secondURL
+        )
+
+        // These are the exact prior-entry lookups performed after the browser switches
+        // its feed base to the appended page. They must still use the first page's URL.
+        let retained = try #require(first.entries.first)
+        #expect(retained.navigationURL(against: second.baseURL)?.absoluteString
+                == "https://example.com/catalog/categories/child.xml")
+        #expect(retained.coverURL(against: second.baseURL)?.absoluteString
+                == "https://example.com/catalog/covers/first.jpg")
+        let acquisition = try #require(retained.acquisitionLinks.first)
+        #expect(acquisition.href == "books/first.pdf")
+        #expect(acquisition.resolvedHref(against: second.baseURL)?.absoluteString
+                == "https://example.com/catalog/books/first.pdf")
+
+        let added = try #require(second.entries.last)
+        #expect(added.coverURL(against: first.baseURL)?.absoluteString
+                == "https://example.com/shelves/thumbs/second.png")
+        #expect(added.acquisitionLinks.first?.resolvedHref(against: first.baseURL)?.absoluteString
+                == "https://example.com/shelves/books/second.pdf")
+        #expect(second.nextPageURL?.absoluteString == "https://example.com/shelves/deep/page-3.xml")
+        #expect(second.searchURL?.absoluteString == "https://example.com/shelves/search.xml")
+    }
+
+    @Test func failedNextPageRetainsRowsAndRetriesTheSameURL() throws {
+        let root = try #require(URL(string: "https://example.com/catalog/feed.xml"))
+        let first = try OPDSParser.parse(
+            data: xmlData(wrapFeed(
+                feedLinks: #"<link rel="next" href="../shelves/page-2.xml"/>"#,
+                entries: "<entry><title>First</title><id>first</id></entry>"
+            )),
+            baseURL: root
+        )
+        var browser = OPDSFeedLoadState()
+        let initial = try #require(browser.start(url: root, append: false))
+        browser.finish(initial, result: .failure(OPDSParserError.networkError("offline")))
+        #expect(browser.feed == nil)
+        #expect(browser.errorMessage != nil)
+        let recovery = try #require(browser.start(url: root, append: false))
+        browser.finish(recovery, result: .success(first))
+        #expect(browser.errorMessage == nil)
+
+        let nextURL = try #require(browser.feed?.nextPageURL)
+        #expect(browser.start(url: root, append: true) == nil)
+        let next = try #require(browser.start(url: nextURL, append: true))
+        #expect(browser.start(url: nextURL, append: true) == nil)
+        browser.finish(next, result: .failure(OPDSParserError.networkError("offline")))
+        #expect(browser.feed?.entries.map(\.title) == ["First"])
+        #expect(browser.errorMessage == nil)
+        #expect(browser.nextPageError != nil)
+        #expect(browser.feed?.nextPageURL == next.url)
+
+        let retry = try #require(browser.start(url: nextURL, append: true))
+        #expect(retry.url == next.url && retry.appends)
+        #expect(browser.nextPageError == nil)
+        browser.finish(next, result: .failure(OPDSParserError.networkError("stale")))
+        #expect(browser.isLoading)
+        let second = try OPDSParser.parse(
+            data: xmlData(wrapFeed(
+                entries: """
+                <entry><title>Repeated</title><id>first</id></entry>
+                <entry><title>Second</title><id>second</id></entry>
+                """
+            )),
+            baseURL: retry.url
+        )
+        browser.finish(retry, result: .success(second))
+        #expect(browser.feed?.entries.map(\.title) == ["First", "Second"])
+        #expect(browser.feed?.nextPageURL == nil)
+        #expect(browser.nextPageError == nil)
+        #expect(!browser.isLoading)
+    }
+
     // MARK: - Entry Metadata
 
     @Test func parseEntry_extractsMetadata() throws {

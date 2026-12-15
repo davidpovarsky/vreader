@@ -128,27 +128,6 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         app = readrLaunch(seed: .empty)
         XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 15))
 
-        func selectTab(_ id: String, _ title: String) {
-            let byID = app.buttons["yueduRootTab_" + id].firstMatch
-            // A narrower native tab strip paginates. Exercise its actual
-            // controls and require the same destination after paging.
-            if !byID.waitForExistence(timeout: 2) {
-                let direction = id == "search" || id == "settings" ? "Next Page" : "Previous Page"
-                let page = app.buttons[direction].firstMatch
-                XCTAssertTrue(page.waitForHittable(timeout: 5), direction)
-                page.tap()
-            }
-            XCTAssertTrue(byID.waitForHittable(timeout: 10), title)
-            XCTAssertEqual(byID.label, title)
-            let window = app.windows.firstMatch.frame
-            if window.width >= 700 {
-                XCTAssertLessThan(byID.frame.midY, window.midY, "Wide iPad root tabs belong at the top")
-            } else {
-                readrAssertInsideWindow(byID, app: app)
-            }
-            byID.tap()
-        }
-
         func openAndCancelFiles(_ id: String) {
             let cancel = app.buttons["Cancel"].firstMatch
             XCTAssertFalse(cancel.exists)
@@ -160,20 +139,276 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             XCTAssertTrue(app.buttons["importBooksButton"].waitForHittable(timeout: 10))
         }
 
-        selectTab("library", "Sources")
+        readrYueduTapPrimary(.sources, in: app)
         XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 10))
-        selectTab("settings", "Settings")
+        readrYueduTapPrimary(.settings, in: app)
         XCTAssertTrue(app.buttons["settingsDoneButton"].waitForHittable(timeout: 10))
-        selectTab("search", "Search")
+        readrYueduTapPrimary(.search, in: app)
         XCTAssertTrue(app.textFields["librarySearchField"].waitForHittable(timeout: 10))
-        selectTab("bookshelf", "Library")
+        readrYueduTapPrimary(.library, in: app)
         openAndCancelFiles("importBooksButton")
         XCUIDevice.shared.press(.home)
         app.activate()
-        selectTab("explore", "Explore")
+        readrYueduTapPrimary(.explore, in: app)
         openAndCancelFiles("importBooksToolbarButton")
         readrSelectSidebarDestination("readrSidebarLibrary", in: app)
         openAndCancelFiles("importBooksButton")
+    }
+
+    func testYueduRegularPrimaryTabsReachRealDestinations() {
+        app = readrLaunch(seed: .epubFixture)
+        requireRegularLandscape()
+        readrSetYueduSidebar(open: false, in: app)
+        readrYueduAssertPrimaryTabs(in: app, regular: true)
+        assertYueduPrimaryDestinations()
+        readrCapture(app, "yuedu-regular-primary")
+    }
+
+    func testYueduRegularSidebarRoutesSecondaryDestinationsAndCloses() {
+        app = readrLaunch(seed: .epubFixture)
+        requireRegularLandscape()
+        readrSetYueduSidebar(open: false, in: app)
+        let allBooks = readrYueduSecondaryControl("readrSidebarLibrary", in: app)
+        XCTAssertFalse(allBooks.exists && allBooks.isHittable)
+        readrSetYueduSidebar(open: true, in: app)
+        XCTAssertTrue(readrYueduSecondaryControl("readrSidebarLibrary", in: app)
+            .waitForHittable(timeout: 8))
+        XCTAssertFalse(app.descendants(matching: .any)["readrSidebarHome"].firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["readrLibrarySidebar"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["yueduCompactDestinations"].firstMatch.isHittable)
+        readrCapture(app, "yuedu-regular-sidebar-open")
+
+        let books = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'"))
+        assertLibraryRoute("readrSidebarLibrary", title: "All Books", expectedBooks: 1, books: books)
+        assertLibraryRoute("readrSidebarBooks", title: "Books", expectedBooks: 1, books: books)
+        assertLibraryRoute("readrSidebarPDFs", title: "PDFs", expectedBooks: 0, books: books)
+        assertLibraryRoute("readrSidebarFinished", title: "Finished", expectedBooks: 0, books: books)
+
+        readrSelectSidebarDestination("readrSidebarNotes", in: app)
+        XCTAssertTrue(exactElement("readrLibraryNotesView").waitForExistence(timeout: 8))
+        readrSelectSidebarDestination("readrSidebarHebrewBooks", in: app)
+        assertLibraryTitle("HebrewBooks")
+        readrSelectSidebarDestination("readrSidebarArticles", in: app)
+        assertNookWorkspace()
+        readrSelectSidebarDestination("readrSidebarCatalogs", in: app)
+        XCTAssertTrue(app.buttons["opdsAddCatalog"].waitForHittable(timeout: 8))
+        let catalogDone = app.buttons["opdsCatalogsDoneButton"]
+        XCTAssertTrue(catalogDone.waitForHittable(timeout: 8))
+        catalogDone.tap()
+        XCTAssertTrue(app.buttons["opdsAddCatalog"].waitForDisappearance(timeout: 8))
+
+        let collection = "Yuedu Sidebar Fixture"
+        readrSelectSidebarDestination("readrSidebarManageCollections", in: app)
+        readrTap("newCollectionButton", in: app)
+        let field = app.textFields["newCollectionTextField"]
+        XCTAssertTrue(field.waitForHittable(timeout: 8))
+        field.tap()
+        field.typeText(collection)
+        readrTap("addCollectionButton", in: app)
+        XCTAssertTrue(app.buttons["collectionFilterRow_" + collection].waitForExistence(timeout: 8))
+        readrTap("filterDoneButton", in: app)
+        XCTAssertTrue(app.buttons["newCollectionButton"].waitForDisappearance(timeout: 8))
+        assertLibraryRoute("readrSidebarCollection_" + collection, title: collection,
+                           expectedBooks: 0, books: books)
+
+        readrSelectSidebarDestination("readrSidebarSettings", in: app)
+        XCTAssertTrue(exactElement("settingsView").waitForExistence(timeout: 8))
+        let done = readrSettingsDoneButton(in: app)
+        XCTAssertTrue(done.waitForHittable(timeout: 8))
+        done.tap()
+        XCTAssertTrue(exactElement("settingsView").waitForDisappearance(timeout: 8))
+
+        readrSetYueduSidebar(open: true, in: app)
+        XCTAssertTrue(readrYueduSecondaryControl("readrSidebarLibrary", in: app)
+            .waitForHittable(timeout: 8))
+        readrSetYueduSidebar(open: false, in: app)
+        let closedRow = readrYueduSecondaryControl("readrSidebarLibrary", in: app)
+        XCTAssertFalse(closedRow.exists && closedRow.isHittable)
+        readrYueduAssertPrimaryTabs(in: app, regular: true)
+        readrYueduTapPrimary(.sources, in: app)
+        XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
+        readrCapture(app, "yuedu-regular-sidebar-closed")
+    }
+
+    func testYueduCompactKeepsFiveTabsAndSecondaryRoutesReachable() async {
+        app = readrLaunch(seed: .epubFixture)
+        if app.windows.firstMatch.frame.width >= 700 {
+            requireRegularLandscape()
+            await resizeYueduToCompact()
+        }
+        readrYueduAssertPrimaryTabs(in: app, regular: false)
+        assertYueduPrimaryDestinations()
+
+        readrYueduTapPrimary(.library, in: app)
+        assertCompactBrowse()
+        let books = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'"))
+        assertLibraryRoute("readrSidebarPDFs", title: "PDFs", expectedBooks: 0, books: books)
+        assertLibraryRoute("readrSidebarLibrary", title: "All Books", expectedBooks: 1, books: books)
+        readrSelectSidebarDestination("readrSidebarNotes", in: app)
+        XCTAssertTrue(exactElement("readrLibraryNotesView").waitForExistence(timeout: 8))
+
+        readrYueduTapPrimary(.sources, in: app)
+        assertCompactBrowse()
+        readrSelectSidebarDestination("readrSidebarArticles", in: app)
+        assertNookWorkspace()
+        readrYueduTapPrimary(.search, in: app)
+        XCTAssertTrue(app.textFields["librarySearchField"].waitForHittable(timeout: 8))
+        readrCapture(app, "yuedu-compact-secondary-routes")
+    }
+
+    func testYueduRetainsLibraryReaderAndSearchStateAcrossAdaptiveNavigation() async {
+        // One launch and one real book throughout. A chapter locator exercises
+        // restored reader position beyond merely reopening its first page.
+        app = readrLaunch(seed: .multiChapterEPUB)
+        requireRegularLandscape()
+        readrSetYueduSidebar(open: false, in: app)
+        readrYueduTapPrimary(.library, in: app)
+        readrTapLibraryAction("viewModeToggle", in: app)
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookRow_'"))
+        XCTAssertTrue(rows.firstMatch.waitForHittable(timeout: 12))
+        XCTAssertEqual(rows.count, 1)
+        let bookID = rows.firstMatch.identifier
+        XCTAssertTrue(rows.firstMatch.label.contains("Multi-Chapter EPUB Fixture"))
+        readrLibrarySortControl(in: app).tap()
+        readrTap("Date Added", in: app)
+
+        readrOpenBook(in: app)
+        readrRevealChrome(in: app)
+        let reader = app.webViews["epubReaderContainer"]
+        XCTAssertTrue(reader.staticTexts["Chapter One — ALPHA"].waitForExistence(timeout: 25))
+        readrTap("readerContentsButton", in: app)
+        let chapterTwo = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'tocRow-' AND label CONTAINS %@", "Chapter Two"))
+        XCTAssertTrue(chapterTwo.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(chapterTwo.count, 1)
+        chapterTwo.firstMatch.tap()
+        await assertChapterTwo(reader, evidence: "yuedu-chapter-two-before-switching")
+        readrTap("readerBackButton", in: app)
+        XCTAssertTrue(app.buttons[bookID].waitForHittable(timeout: 8))
+
+        readrYueduTapPrimary(.search, in: app)
+        let search = app.textFields["librarySearchField"]
+        XCTAssertTrue(search.waitForHittable(timeout: 8))
+        search.tap()
+        search.typeText("Multi-Chapter")
+        XCTAssertEqual(search.value as? String, "Multi-Chapter")
+        XCTAssertTrue(app.buttons[bookID].waitForExistence(timeout: 8))
+        readrYueduTapPrimary(.sources, in: app)
+        XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
+        readrSetYueduSidebar(open: true, in: app)
+        readrSelectSidebarDestination("readrSidebarArticles", in: app)
+        assertNookWorkspace()
+        readrSetYueduSidebar(open: false, in: app)
+        readrYueduTapPrimary(.search, in: app)
+        XCTAssertTrue(search.waitForHittable(timeout: 8))
+        XCTAssertEqual(search.value as? String, "Multi-Chapter")
+        XCTAssertTrue(app.buttons[bookID].waitForExistence(timeout: 8))
+
+        readrYueduTapPrimary(.library, in: app)
+        XCTAssertTrue(app.buttons[bookID].waitForHittable(timeout: 8))
+        XCTAssertEqual(rows.count, 1, "Keep list mode and the same underlying book identity")
+        readrLibrarySortControl(in: app).tap()
+        let sort = app.buttons["Date Added"]
+        XCTAssertTrue(sort.waitForHittable(timeout: 8))
+        XCTAssertTrue(sort.isSelected, "The selected sort must survive the shell changes")
+        sort.tap()
+        readrOpenBook(in: app)
+        await assertChapterTwo(reader, evidence: "yuedu-chapter-two-after-switching")
+    }
+
+    private func assertChapterTwo(_ reader: XCUIElement, evidence: String) async {
+        readrRevealChrome(in: app)
+        let metric = app.buttons["readerMetricsReadout"]
+        let ready = await readrWaitUntil(timeout: 25) {
+            metric.exists && metric.label.contains("Chapter 2 of 4")
+                && reader.staticTexts["Chapter Two — BRAVO"].exists
+        }
+        readrCapture(app, evidence)
+        XCTAssertTrue(ready, "The actual reading position must be in the second chapter")
+        await readrAssertEPUBHeadingNearTop(
+            "Chapter Two — BRAVO", reader: reader, app: app, label: evidence + "-placement")
+    }
+
+    private func assertYueduPrimaryDestinations() {
+        readrYueduTapPrimary(.explore, in: app)
+        XCTAssertTrue(exactElement("readrHomeView").waitForExistence(timeout: 8))
+        XCTAssertTrue(exactElement("recentlyAddedRail").waitForExistence(timeout: 8))
+        readrYueduTapPrimary(.library, in: app)
+        assertLibraryTitle("All Books")
+        let book = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")).firstMatch
+        XCTAssertTrue(book.waitForHittable(timeout: 8))
+        XCTAssertTrue(book.label.contains("Mini EPUB Fixture"))
+        readrYueduTapPrimary(.sources, in: app)
+        XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
+        XCTAssertTrue(app.buttons["yueduSourceCatalogs"].waitForHittable(timeout: 8))
+        readrYueduTapPrimary(.settings, in: app)
+        XCTAssertTrue(exactElement("settingsView").waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["settingsProfileStatsButton"].waitForHittable(timeout: 8))
+        readrYueduTapPrimary(.search, in: app)
+        XCTAssertTrue(app.textFields["librarySearchField"].waitForHittable(timeout: 8))
+    }
+
+    private func assertLibraryRoute(
+        _ identifier: String, title: String, expectedBooks: Int, books: XCUIElementQuery
+    ) {
+        readrSelectSidebarDestination(identifier, in: app)
+        assertLibraryTitle(title)
+        if expectedBooks > 0 { XCTAssertTrue(books.firstMatch.waitForHittable(timeout: 8), title) }
+        XCTAssertEqual(books.count, expectedBooks, title)
+    }
+
+    private func assertLibraryTitle(_ expected: String) {
+        let title = app.staticTexts["readrLibraryTitle"]
+        XCTAssertTrue(title.wait(for: \.label, toEqual: expected, timeout: 8), expected)
+    }
+
+    private func assertNookWorkspace() {
+        XCTAssertTrue(exactElement("nookOriginalArticleWorkspace").waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["nookWorkspaceSourceMenu"].waitForHittable(timeout: 8))
+    }
+
+    private func exactElement(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func assertCompactBrowse() {
+        let browse = app.buttons["yueduCompactDestinations"]
+        XCTAssertTrue(browse.waitForHittable(timeout: 8))
+        XCTAssertEqual(browse.label, "Browse")
+        XCTAssertEqual(app.buttons.matching(identifier: "yueduCompactDestinations").count, 1)
+        let toggle = app.buttons["ToggleSideBar"].firstMatch
+        XCTAssertFalse(toggle.exists && toggle.isHittable)
+    }
+
+    private func requireRegularLandscape() {
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 8))
+        XCTAssertGreaterThanOrEqual(window.frame.width, 700, "Use a regular iPad test destination")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let deadline = Date().addingTimeInterval(8)
+        while window.frame.width < 900 && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTAssertGreaterThanOrEqual(window.frame.width, 900)
+    }
+
+    private func resizeYueduToCompact() async {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let handles = springboard.otherElements.matching(identifier: "resize-grabber")
+        XCTAssertTrue(handles.firstMatch.waitForHittable(timeout: 8),
+                      "Enable the native window resize handle for the compact iPad test")
+        XCTAssertEqual(handles.count, 1)
+        let window = app.windows.firstMatch
+        let wide = window.frame
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        let start = origin.withOffset(CGVector(dx: wide.width - 10, dy: wide.height - 10))
+        let end = origin.withOffset(CGVector(dx: wide.width / 2 + 210, dy: wide.height - 30))
+        start.press(forDuration: 0.2, thenDragTo: end)
+        let compact = await readrWaitUntil(timeout: 8) {
+            (380...599).contains(self.app.windows.firstMatch.frame.width)
+        }
+        XCTAssertTrue(compact, "A real iPad window resize must reach compact width")
+        XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
     }
 
     func testEmptyLibraryRetainsImport() {
@@ -609,27 +844,24 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         let wideFrame = app.windows.firstMatch.frame
         XCTAssertGreaterThanOrEqual(wideFrame.width, 900)
         readrShowAllBooks(in: app)
-        XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 8))
+        readrSetYueduSidebar(open: false, in: app)
+        readrYueduAssertPrimaryTabs(in: app, regular: true)
         readrAssertToolbarControls(in: app)
 
-        let sidebarAI = try sidebarFooter("AI Chat")
-        readrAssertNativeControl(sidebarAI, app: app)
-        sidebarAI.tap()
+        readrTapLibraryAction("aiChatToolbarButton", in: app)
         let aiDone = app.buttons.matching(identifier: "aiChatDoneButton")
         XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(aiDone.count, 1)
         var input = app.textViews.firstMatch
         if !input.waitForExistence(timeout: 5) { input = app.textFields.firstMatch }
         XCTAssertTrue(input.waitForHittable(timeout: 8))
-        readrCapture(app, "window-wide-sidebar-ai")
+        readrCapture(app, "window-wide-library-ai")
         aiDone.firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
-        readrSelectSidebarDestination("readrSidebarLibrary", in: app)
-        XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 5))
-
-        let sidebarSettings = try sidebarFooter("Settings")
-        readrAssertNativeControl(sidebarSettings, app: app)
-        sidebarSettings.tap()
+        readrSetYueduSidebar(open: true, in: app)
+        XCTAssertTrue(readrYueduSecondaryControl("readrSidebarLibrary", in: app)
+            .waitForHittable(timeout: 8))
+        readrSelectSidebarDestination("readrSidebarSettings", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
         assertNativeSheetControl(app.buttons["settingsProfileStatsButton"])
         let wideSettingsDone = readrSettingsDoneButton(in: app)
@@ -637,6 +869,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrCapture(app, "window-wide-sidebar-settings")
         wideSettingsDone.tap()
         XCTAssertTrue(app.otherElements["settingsView"].waitForDisappearance(timeout: 5))
+        readrSetYueduSidebar(open: false, in: app)
 
         // Retain a nondefault sort and list mode across both window transitions.
         readrTapLibraryAction("viewModeToggle", in: app)
@@ -738,7 +971,8 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.width, 500)
         XCTAssertLessThanOrEqual(app.windows.firstMatch.frame.width, 700)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
-        XCTAssertFalse(readrSidebarRow("readrSidebarLibrary", in: app).isHittable)
+        XCTAssertTrue(app.buttons["yueduCompactDestinations"].waitForHittable(timeout: 8))
+        XCTAssertFalse(app.buttons["ToggleSideBar"].firstMatch.isHittable)
         readrAssertToolbarControls(in: app)
         // The state check reaches Sort through its actual inline/menu route.
         assertLibraryState(bookIdentifier)
@@ -855,11 +1089,19 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrCapture(app, "window-after-native-widen-drag")
         XCTAssertTrue(widened)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
-        XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 8))
+        readrSetYueduSidebar(open: true, in: app)
+        XCTAssertTrue(readrYueduSecondaryControl("readrSidebarLibrary", in: app)
+            .waitForHittable(timeout: 8))
+        readrSetYueduSidebar(open: false, in: app)
+        readrYueduAssertPrimaryTabs(in: app, regular: true)
         readrAssertToolbarControls(in: app)
         assertLibraryState(bookIdentifier)
-        readrAssertNativeControl(try sidebarFooter("AI Chat"), app: app)
-        readrAssertNativeControl(try sidebarFooter("Settings"), app: app)
+        readrTap("libraryActionsMenu", in: app)
+        readrAssertNativeControl(app.buttons["aiChatToolbarButton"], app: app)
+        app.buttons["aiChatToolbarButton"].tap()
+        XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
+        aiDone.firstMatch.tap()
+        XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
         readrCapture(app, "window-wide-restored-state")
 
         // Ask the native resize handle for less than the system's minimum width.
@@ -886,7 +1128,8 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(minimumReached, "The native minimum-width window must actually be reached")
         XCTAssertLessThan(app.windows.firstMatch.frame.width, 500)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
-        XCTAssertFalse(readrSidebarRow("readrSidebarLibrary", in: app).isHittable)
+        XCTAssertTrue(app.buttons["yueduCompactDestinations"].waitForHittable(timeout: 8))
+        XCTAssertFalse(app.buttons["ToggleSideBar"].firstMatch.isHittable)
         readrAssertToolbarControls(in: app)
         // The state check reaches Sort through its actual inline/menu route.
         assertLibraryState(bookIdentifier)
@@ -938,11 +1181,19 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrCapture(app, "window-wide-after-minimum-drag")
         XCTAssertTrue(restoredFromMinimum)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
-        XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 8))
+        readrSetYueduSidebar(open: true, in: app)
+        XCTAssertTrue(readrYueduSecondaryControl("readrSidebarLibrary", in: app)
+            .waitForHittable(timeout: 8))
+        readrSetYueduSidebar(open: false, in: app)
+        readrYueduAssertPrimaryTabs(in: app, regular: true)
         readrAssertToolbarControls(in: app)
         assertLibraryState(bookIdentifier)
-        readrAssertNativeControl(try sidebarFooter("AI Chat"), app: app)
-        readrAssertNativeControl(try sidebarFooter("Settings"), app: app)
+        readrTap("libraryActionsMenu", in: app)
+        readrAssertNativeControl(app.buttons["aiChatToolbarButton"], app: app)
+        app.buttons["aiChatToolbarButton"].tap()
+        XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
+        aiDone.firstMatch.tap()
+        XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
         readrCapture(app, "window-wide-restored-after-minimum")
 
         // Keep this same reader and AI presentation alive through real window changes.
@@ -1080,20 +1331,6 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertEqual(actual.minY, expected.minY, accuracy: 1, label, file: file, line: line)
         XCTAssertEqual(actual.width, expected.width, accuracy: 1, label, file: file, line: line)
         XCTAssertEqual(actual.height, expected.height, accuracy: 1, label, file: file, line: line)
-    }
-
-    private func sidebarFooter(_ title: String) throws -> XCUIElement {
-        let identifier = title == "AI Chat" ? "readrSidebarAI" : "readrSidebarSettings"
-        let button = app.buttons.matching(identifier: identifier).firstMatch
-        let sidebar = app.descendants(matching: .any)
-            .matching(identifier: "readrLibrarySidebar").firstMatch
-        XCTAssertTrue(sidebar.waitForHittable(timeout: 8))
-        for _ in 0..<6 where !button.exists || !button.isHittable { sidebar.swipeUp() }
-        readrAssertNativeControl(button, app: app)
-        XCTAssertTrue(sidebar.frame.minX <= button.frame.minX
-            && sidebar.frame.maxX >= button.frame.maxX,
-                      "The exact action remains in the native sidebar column")
-        return button
     }
 
     private func nativeResizeGrabber() -> XCUIElement {

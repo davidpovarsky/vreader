@@ -115,11 +115,11 @@ struct ReadrNarrationVoicePicker: View {
     var body: some View {
         Menu {
             if service.supportsVoiceSelection {
-                if let voices = service.availableNarrationVoices {
+                if service.hasLoadedNarrationVoices {
                     Picker("Voice", selection: Binding(get: { service.selectedVoiceIdentifier },
                         set: { service.selectVoice(identifier: $0) })) {
                         Text("System default").tag(nil as String?)
-                        ForEach(voices) { voice in
+                        ForEach(service.availableNarrationVoices) { voice in
                             Text("\(voice.name) (\(voice.language))").tag(Optional(voice.id))
                         }
                     }

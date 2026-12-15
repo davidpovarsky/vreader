@@ -135,28 +135,32 @@ final class PDFKitTestViewScope {
         return view
     }
 
-    fileprivate func close() {
+    fileprivate func close() -> [PDFKitFixtureViewWitness] {
+        let witnesses = views.map(PDFKitFixtureViewWitness.init)
         for view in views {
             if view.currentSelection != nil { view.clearSelection() }
             view.document = nil
         }
         views.removeAll()
+        return witnesses
     }
 }
 
 @MainActor
-func withPDFKitTestViews<Value>(_ test: @MainActor (PDFKitTestViewScope) throws -> Value) async throws -> Value {
-    let result = autoreleasepool {
+func withPDFKitTestViews<Value>(sourceLocation: SourceLocation = #_sourceLocation,
+    _ test: @MainActor (PDFKitTestViewScope) throws -> Value) async throws -> Value {
+    let (result, witnesses) = autoreleasepool {
         let scope = PDFKitTestViewScope()
-        defer { scope.close() }
-        return Result { try test(scope) }
+        let outcome = Result { try test(scope) }
+        return (outcome, scope.close())
     }
-    await yieldToPDFKitTestViewCleanup()
+    try await drainPDFKitFixtureViews(witnesses, sourceLocation: sourceLocation)
     return try result.get()
 }
 
 @MainActor
-func withAsyncPDFKitTestViews(_ test: @MainActor (PDFKitTestViewScope) async throws -> Void) async throws {
+func withAsyncPDFKitTestViews(sourceLocation: SourceLocation = #_sourceLocation,
+    _ test: @MainActor (PDFKitTestViewScope) async throws -> Void) async throws {
     let scope = PDFKitTestViewScope()
     let result: Result<Void, Error>
     do {
@@ -165,16 +169,8 @@ func withAsyncPDFKitTestViews(_ test: @MainActor (PDFKitTestViewScope) async thr
     } catch {
         result = .failure(error)
     }
-    autoreleasepool { scope.close() }
-    await yieldToPDFKitTestViewCleanup()
+    let witnesses = autoreleasepool { scope.close() }
+    try await drainPDFKitFixtureViews(witnesses, sourceLocation: sourceLocation)
     try result.get()
-}
-
-@MainActor
-private func yieldToPDFKitTestViewCleanup() async {
-    // Give work enqueued by teardown a main-queue turn before the next test.
-    await withCheckedContinuation { continuation in
-        DispatchQueue.main.async { continuation.resume() }
-    }
 }
 #endif

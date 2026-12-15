@@ -125,12 +125,12 @@ struct SelectiveRestoreCoordinator: Sendable {
             // the original "hidden until app relaunch" symptom.
             do {
                 let inserted = try await persistence.insertRemoteOnlyBookRecords(records)
-                postPreplantNotifications(for: inserted)
+                await postPreplantNotifications(for: inserted)
             } catch let PersistenceError.partialBulkInsert(insertedKeys, underlyingDescription) {
                 log.error(
                     "preplant partial-success: \(insertedKeys.count, privacy: .public)/\(records.count, privacy: .public) inserted before \(underlyingDescription, privacy: .private)"
                 )
-                postPreplantNotifications(for: insertedKeys)
+                await postPreplantNotifications(for: insertedKeys)
                 throw PersistenceError.partialBulkInsert(
                     insertedKeys: insertedKeys,
                     underlyingDescription: underlyingDescription
@@ -197,10 +197,9 @@ struct SelectiveRestoreCoordinator: Sendable {
 
     // MARK: - Notification helpers
 
-    /// Posts `.bookFileStateDidChange` for every key that actually landed
-    /// in persistence. Bug #119: separated from the call site so both the
-    /// success and partial-success branches can reuse it without
-    /// duplicating the userInfo construction.
+    /// Library subscribers receive this synchronously. Post on the main
+    /// actor after persistence has saved these keys, including a partial batch.
+    @MainActor
     private func postPreplantNotifications(for keys: [String]) {
         for key in keys {
             NotificationCenter.default.post(

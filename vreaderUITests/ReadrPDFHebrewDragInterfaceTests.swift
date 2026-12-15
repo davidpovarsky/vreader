@@ -24,22 +24,25 @@ extension ReadrPDFReadingInterfaceTests {
         }
         let fixture = try HebrewDragPDFFixture(url: URL(fileURLWithPath: path), layout: layout)
 
-        app = launchApp(seed: .empty, colorScheme: .light, resetPreferences: true, extraLaunchArguments: [
-            "--disable-kindle-convert", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
-        ])
+        var launchArguments = ["--disable-kindle-convert", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        if layout == .pages { launchArguments.append("--readr-pdf-visible-page-frames") }
+        app = launchApp(seed: .empty, colorScheme: .light, resetPreferences: true, extraLaunchArguments: launchArguments)
         try await importPDFReadingFixture(named: filename)
         _ = try openPDFReadingBook(surface: "pdfPageIndicator")
         await choosePDFMode("Original pages", normalizeScroll: true)
-        await assertOriginalPage(1, total: 3)
+        // PDFKit reports the midpoint page in continuous mode. Page 2 can
+        // be current while the entire page 1 selection start remains visible.
+        if layout != .pages { await assertOriginalPage(1, total: 3) }
 
         let window = app.windows.firstMatch
-        let before = try await pdfGapState("pdf-hebrew-drag-before")
+        let before = try await hebrewDragViewport(layout: layout, label: "pdf-hebrew-drag-before", window: window,
+                                                  reveal: [fixture.firstWord, fixture.trailingHandle, fixture.end])
         let firstWord = try fixture.coordinate(fixture.firstWord, in: before, window: window)
         firstWord.press(forDuration: 0.9)
         _ = pdfUnique("selectionPopover")
         readrCapture(app, "pdf-hebrew-drag-initial-word")
 
-        let anchored = try await pdfGapState("pdf-hebrew-drag-anchored")
+        let anchored = try await hebrewDragViewport(layout: layout, label: "pdf-hebrew-drag-anchored", window: window)
         let handle = try fixture.coordinate(fixture.trailingHandle, in: anchored, window: window)
         let end = try fixture.coordinate(fixture.end, in: anchored, window: window)
         XCTAssertGreaterThan(end.screenPoint.y - handle.screenPoint.y, 40)
@@ -56,7 +59,8 @@ extension ReadrPDFReadingInterfaceTests {
 
         // Use a separate source word to open an empty multiline editor. Paste
         // into the editor via UIKit so the test observes the app's clipboard.
-        let after = try await pdfGapState("pdf-hebrew-drag-after-copy")
+        let after = try await hebrewDragViewport(layout: layout, label: "pdf-hebrew-drag-after-copy", window: window,
+                                                 reveal: [fixture.note])
         XCTAssertEqual(after.documentIdentity, before.documentIdentity)
         let note = try fixture.coordinate(fixture.note, in: after, window: window)
         note.press(forDuration: 0.9)
@@ -91,19 +95,125 @@ extension ReadrPDFReadingInterfaceTests {
         pdfButton("pdfNoteCancelButton").tap()
         XCTAssertTrue(editor.waitForDisappearance(timeout: 8))
     }
+
+    private func hebrewDragViewport(layout: HebrewDragLayout, label: String, window: XCUIElement,
+                                    reveal targets: [HebrewDragTarget] = []) async throws -> HebrewDragViewport {
+        guard layout == .pages else { return .calibrated(try await pdfGapState(label)) }
+        let witness = pdfUnique("readrPDFNativeStateWitness", timeout: 20)
+
+        func settledViewport() async throws -> HebrewDragPageViewport {
+            var observed: HebrewDragPageViewport?
+            var repeats = 0
+            let settled = await readrWaitUntil(timeout: 10) {
+                guard let raw = witness.value as? String,
+                      let current = try? JSONDecoder().decode(HebrewDragPageViewport.self, from: Data(raw.utf8))
+                else { return false }
+                repeats = current == observed ? repeats + 1 : 0
+                observed = current
+                return repeats >= 2
+            }
+            XCTAssertTrue(settled, "The visible PDF page frames must settle")
+            return try XCTUnwrap(observed)
+        }
+
+        var viewport = try await settledViewport()
+        for _ in 0..<3 {
+            guard !viewport.shows(targets, in: window) else { break }
+            let visible = viewport.visibleArea(in: window)
+            guard !visible.isEmpty else { break }
+
+            let delta: CGFloat
+            if let missing = targets.first(where: { viewport.windowPoint(for: $0) == nil }) {
+                delta = missing.pageIndex < viewport.pageIndex ? visible.height / 2 : -visible.height / 2
+            } else if let tooHigh = targets.compactMap(viewport.windowPoint).first(where: { $0.y < visible.minY }) {
+                delta = visible.minY - tooHigh.y + 24
+            } else if let tooLow = targets.compactMap(viewport.windowPoint).first(where: { $0.y > visible.maxY }) {
+                delta = visible.maxY - tooLow.y - 24
+            } else {
+                break
+            }
+            let distance = max(-visible.height / 2, min(delta, visible.height / 2))
+            let origin = window.coordinate(withNormalizedOffset: .zero)
+            let x = visible.minX + visible.width * 0.85
+            let start = origin.withOffset(CGVector(dx: x, dy: visible.midY - distance / 2))
+            let end = origin.withOffset(CGVector(dx: x, dy: visible.midY + distance / 2))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            viewport = try await settledViewport()
+        }
+
+        let attachment = XCTAttachment(data: try JSONEncoder().encode(viewport), uniformTypeIdentifier: "public.json")
+        attachment.name = label + "-actual-pdfkit-visible-pages"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertEqual(viewport.pageCount, 3)
+        XCTAssertTrue(viewport.shows(targets, in: window),
+                      "The continuous PDF viewport must show the required gesture points")
+        return .pages(viewport)
+    }
 }
 
 private enum HebrewDragLayout: String {
     case single = "selection", columns, pages
 }
 
+private struct HebrewDragTarget {
+    let point: CGPoint
+    let pageIndex: Int
+}
+
+private enum HebrewDragViewport {
+    case calibrated(ReadrPDFObservedState)
+    case pages(HebrewDragPageViewport)
+
+    var documentIdentity: String {
+        switch self {
+        case .calibrated(let state): state.documentIdentity
+        case .pages(let state): state.documentIdentity
+        }
+    }
+}
+
+private struct HebrewDragPageViewport: Codable, Equatable {
+    struct PageFrame: Codable, Equatable {
+        let pageIndex: Int
+        let boundsInPage: CGRect
+        let frameInWindow: CGRect
+    }
+
+    let documentIdentity: String
+    let pageIndex: Int
+    let pageCount: Int
+    let frameInWindow: CGRect
+    let visiblePageFrames: [PageFrame]
+
+    @MainActor
+    func visibleArea(in window: XCUIElement) -> CGRect {
+        frameInWindow.intersection(CGRect(origin: .zero, size: window.frame.size)).insetBy(dx: 12, dy: 12)
+    }
+
+    @MainActor
+    func shows(_ targets: [HebrewDragTarget], in window: XCUIElement) -> Bool {
+        let visible = visibleArea(in: window)
+        return targets.allSatisfy { windowPoint(for: $0).map(visible.contains) ?? false }
+    }
+
+    func windowPoint(for target: HebrewDragTarget) -> CGPoint? {
+        guard let page = visiblePageFrames.first(where: { $0.pageIndex == target.pageIndex }),
+              page.boundsInPage.contains(target.point), !page.frameInWindow.isEmpty else { return nil }
+        let bounds = page.boundsInPage
+        let frame = page.frameInWindow
+        return CGPoint(x: frame.minX + (target.point.x - bounds.minX) * frame.width / bounds.width,
+                       y: frame.minY + (bounds.maxY - target.point.y) * frame.height / bounds.height)
+    }
+}
+
 @MainActor
 private struct HebrewDragPDFFixture {
     let text: String
-    let firstWord: CGPoint
-    let trailingHandle: CGPoint
-    let end: CGPoint
-    let note: CGPoint
+    let firstWord: HebrewDragTarget
+    let trailingHandle: HebrewDragTarget
+    let end: HebrewDragTarget
+    let note: HebrewDragTarget
     let near: CGPoint
     let far: CGPoint
 
@@ -117,6 +227,10 @@ private struct HebrewDragPDFFixture {
         let first = source.range(of: "DragStart")
         let acrossPages = layout == .pages
         let finalPage = try XCTUnwrap(document.page(at: acrossPages ? 1 : 0))
+        if acrossPages {
+            XCTAssertEqual(page.rotation, 0)
+            XCTAssertEqual(finalPage.rotation, 0)
+        }
         let finalText = try XCTUnwrap(finalPage.string) as NSString
         let last = finalText.range(of: "DragEnd")
         let noteRange = finalText.range(of: "NoteAnchor")
@@ -143,8 +257,9 @@ private struct HebrewDragPDFFixture {
         let firstWordBounds = try XCTUnwrap(page.selection(for: first)).bounds(for: page)
         let lastWord = try XCTUnwrap(finalPage.selection(for: last)).bounds(for: finalPage)
         let noteWord = try XCTUnwrap(finalPage.selection(for: noteRange)).bounds(for: finalPage)
-        XCTAssertTrue([firstWordBounds, lastWord, noteWord].allSatisfy {
-            !$0.isEmpty && page.bounds(for: .mediaBox).contains($0)
+        XCTAssertTrue(!firstWordBounds.isEmpty && page.bounds(for: .mediaBox).contains(firstWordBounds))
+        XCTAssertTrue([lastWord, noteWord].allSatisfy {
+            !$0.isEmpty && finalPage.bounds(for: .mediaBox).contains($0)
         })
         if layout == .columns {
             // The native PDF order crosses the gutter once. Require two
@@ -157,20 +272,19 @@ private struct HebrewDragPDFFixture {
         } else {
             XCTAssertEqual(firstWordBounds.minX, lastWord.minX, accuracy: 1)
         }
-        firstWord = CGPoint(x: firstWordBounds.midX, y: firstWordBounds.midY)
+        firstWord = HebrewDragTarget(point: CGPoint(x: firstWordBounds.midX, y: firstWordBounds.midY), pageIndex: 0)
         // The LTR guard word anchors the native trailing stem at its lower
         // right edge. Drag that stem through the two RTL rows.
-        trailingHandle = CGPoint(x: firstWordBounds.maxX, y: firstWordBounds.minY)
+        trailingHandle = HebrewDragTarget(point: CGPoint(x: firstWordBounds.maxX, y: firstWordBounds.minY),
+                                          pageIndex: 0)
         // The native magnifier offsets the grabber above the finger.
         // Use the empty gap before the note, without crossing its midpoint.
         let gap = lastWord.minY - noteWord.maxY
         XCTAssertGreaterThan(gap, 0)
-        // The test uses equal-sized pages in continuous scroll. Translate
-        // second-page hit points into the first page's calibrated space.
-        let offset = acrossPages ? page.bounds(for: .mediaBox).height : 0
-        end = CGPoint(x: lastWord.maxX + lastWord.height / 4,
-                      y: lastWord.minY - gap * 0.45 - offset)
-        note = CGPoint(x: noteWord.midX, y: noteWord.midY - offset)
+        let finalPageIndex = acrossPages ? 1 : 0
+        end = HebrewDragTarget(point: CGPoint(x: lastWord.maxX + lastWord.height / 4, y: lastWord.minY - gap * 0.45),
+                               pageIndex: finalPageIndex)
+        note = HebrewDragTarget(point: CGPoint(x: noteWord.midX, y: noteWord.midY), pageIndex: finalPageIndex)
 
         func marker(_ target: Int) throws -> CGPoint {
             let annotation = try XCTUnwrap(page.annotations.first { link in
@@ -186,8 +300,20 @@ private struct HebrewDragPDFFixture {
         XCTAssertLessThan(far.y, near.y)
     }
 
-    func coordinate(_ point: CGPoint, in state: ReadrPDFObservedState,
+    func coordinate(_ target: HebrewDragTarget, in viewport: HebrewDragViewport,
                     window: XCUIElement) throws -> XCUICoordinate {
+        switch viewport {
+        case .pages(let state):
+            let hit = try XCTUnwrap(state.windowPoint(for: target), "The gesture's source page must be visible")
+            XCTAssertTrue(state.visibleArea(in: window).contains(hit), "Offscreen PDF hit \(hit)")
+            return window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: hit.x, dy: hit.y))
+        case .calibrated(let state):
+            return try calibratedCoordinate(target.point, in: state, window: window)
+        }
+    }
+
+    private func calibratedCoordinate(_ point: CGPoint, in state: ReadrPDFObservedState,
+                                      window: XCUIElement) throws -> XCUICoordinate {
         XCTAssertEqual(state.pageIndex, 0)
         XCTAssertEqual(state.pageCount, 3)
         XCTAssertGreaterThan(state.nativeCharacterCount ?? 0, 0)

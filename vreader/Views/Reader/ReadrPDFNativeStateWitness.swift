@@ -10,6 +10,17 @@ struct ReadrPDFNativeState: Codable, Equatable {
         let destinationPageIndex: Int
         let frameInWindow: CGRect
     }
+    struct VisiblePageFrame: Codable, Equatable {
+        let pageIndex: Int
+        let boundsInPage: CGRect
+        let frameInWindow: CGRect
+    }
+
+    // The cross-page selection test needs the actual laid-out frames, including
+    // the page break. Ordinary witness consumers keep their existing reads.
+    private static let reportsVisiblePageFrames = ProcessInfo.processInfo.arguments
+        .contains("--readr-pdf-visible-page-frames")
+
     let viewIdentity: String
     let documentIdentity: String
     let pageIndex: Int
@@ -24,6 +35,7 @@ struct ReadrPDFNativeState: Codable, Equatable {
     let links: [Link]
     let viewportDiagnostics: ReadrPDFViewportDiagnosticSnapshot?
     let layoutGeometry: ReadrPDFLayoutGeometrySnapshot?
+    let visiblePageFrames: [VisiblePageFrame]?
 
     @MainActor
     static func capture(_ connection: ReadrPDFViewConnection,
@@ -59,7 +71,23 @@ struct ReadrPDFNativeState: Codable, Equatable {
             layoutGeometry: routeGeometry.map {
                 ReadrPDFLayoutGeometrySnapshot.capture(from: view, route: $0,
                     safeAreaRegionProbe: safeAreaRegionProbe)
-            })
+            },
+            visiblePageFrames: reportsVisiblePageFrames ? pageFrames(in: view, document: document) : nil)
+    }
+
+    @MainActor
+    private static func pageFrames(in view: PDFView, document: PDFDocument) -> [VisiblePageFrame] {
+        guard let window = view.window else { return [] }
+        return view.visiblePages.compactMap { page in
+            let index = document.index(for: page)
+            guard index >= 0, index < document.pageCount else { return nil }
+            let bounds = page.bounds(for: view.displayBox)
+            let frame = view.convert(view.convert(bounds, from: page), to: window)
+            let scalars = [bounds.minX, bounds.minY, bounds.width, bounds.height,
+                           frame.minX, frame.minY, frame.width, frame.height]
+            guard !bounds.isEmpty, !frame.isEmpty, scalars.allSatisfy(\.isFinite) else { return nil }
+            return VisiblePageFrame(pageIndex: index, boundsInPage: bounds, frameInWindow: frame)
+        }.sorted { $0.pageIndex < $1.pageIndex }
     }
 }
 

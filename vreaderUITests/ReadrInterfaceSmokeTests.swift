@@ -12,14 +12,18 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    @MainActor
-    override func tearDown() async throws {
-        if let app, app.state == .runningForeground {
-            readrCapture(app, "end-" + name)
-            app.terminate()
+    // A failed synchronous assertion can occupy the main actor while XCTest
+    // waits for async teardown. Capture on the same thread before terminating.
+    override func tearDownWithError() throws {
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if let app = testCase.app, app.state == .runningForeground {
+                testCase.readrCapture(app, "end-" + testCase.name)
+                app.terminate()
+            }
+            XCUIDevice.shared.orientation = .portrait
+            testCase.app = nil
         }
-        XCUIDevice.shared.orientation = .portrait
-        app = nil
     }
 
     /// Host fixture: an isolated simulator catalog containing the two
@@ -381,7 +385,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(browse.waitForHittable(timeout: 8))
         XCTAssertEqual(browse.label, "Browse")
         XCTAssertEqual(app.buttons.matching(identifier: "yueduCompactDestinations").count, 1)
-        let toggle = app.buttons["ToggleSidebar"].firstMatch
+        let toggle = readrYueduSidebarToggle(in: app).firstMatch
         XCTAssertFalse(toggle.exists && toggle.isHittable)
     }
 
@@ -985,7 +989,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertLessThanOrEqual(app.windows.firstMatch.frame.width, 700)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
         XCTAssertTrue(app.buttons["yueduCompactDestinations"].waitForHittable(timeout: 8))
-        XCTAssertFalse(app.buttons["ToggleSidebar"].firstMatch.isHittable)
+        XCTAssertFalse(readrYueduSidebarToggle(in: app).firstMatch.isHittable)
         readrAssertToolbarControls(in: app)
         // The state check reaches Sort through its actual inline/menu route.
         assertLibraryState(bookIdentifier)
@@ -1142,7 +1146,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertLessThan(app.windows.firstMatch.frame.width, 500)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
         XCTAssertTrue(app.buttons["yueduCompactDestinations"].waitForHittable(timeout: 8))
-        XCTAssertFalse(app.buttons["ToggleSidebar"].firstMatch.isHittable)
+        XCTAssertFalse(readrYueduSidebarToggle(in: app).firstMatch.isHittable)
         readrAssertToolbarControls(in: app)
         // The state check reaches Sort through its actual inline/menu route.
         assertLibraryState(bookIdentifier)

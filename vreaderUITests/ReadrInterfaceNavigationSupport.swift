@@ -18,10 +18,10 @@ extension XCTestCase {
         readrYueduSecondaryControl(identifier, in: app)
     }
 
-    private func readrYueduSidebarToggle(in app: XCUIApplication) -> XCUIElementQuery {
+    func readrYueduSidebarToggle(in app: XCUIApplication) -> XCUIElementQuery {
         // This is the system AX identifier used by Yuedu's iPad reader tests,
         // including when the software is running in Traditional Chinese.
-        app.buttons.matching(identifier: "ToggleSidebar")
+        app.buttons.matching(NSPredicate(format: "identifier IN %@", ["ToggleSidebar", "ToggleSideBar"]))
     }
 
     private func readrVisibleYueduSidebarRow(in app: XCUIApplication) -> XCUIElement? {
@@ -133,8 +133,31 @@ extension XCTestCase {
                           "Open the compact Browse menu", file: file, line: line)
             XCTAssertEqual(browse.count, 1, file: file, line: line)
             browse.element.tap()
-            row = readrYueduSecondaryControl(identifier, in: app)
-            readrAssertNativeControl(row, app: app, file: file, line: line)
+            readrCapture(app, "compact-browse-" + identifier)
+            let command = readrYueduSecondaryControl(identifier, in: app)
+            if command.exists {
+                row = command
+                readrAssertNativeControl(row, app: app, file: file, line: line)
+            } else {
+                // A toolbar menu may expose just the menu item's title. Never
+                // match the underlying screen or a duplicate menu command.
+                let titles = ["readrSidebarPDFs": "PDFs", "readrSidebarLibrary": "All Books",
+                              "readrSidebarNotes": "Highlights & Notes", "readrSidebarArticles": "Articles",
+                              "readrSidebarBooks": "Books", "readrSidebarFinished": "Finished",
+                              "readrSidebarCatalogs": "OPDS Catalogs", "readrSidebarHebrewBooks": "HebrewBooks",
+                              "readrSidebarBookSources": "Legado Book Sources",
+                              "readrSidebarManageCollections": "Manage Collections"]
+                let title = titles[identifier] ?? identifier
+                let matches = app.menus.descendants(matching: .any).matching(
+                    NSPredicate(format: "label == %@", title))
+                let actions = matches.allElementsBoundByIndex.filter {
+                    ($0.elementType == .button || $0.elementType == .menuItem) && $0.isHittable
+                }
+                XCTAssertEqual(actions.count, 1, "One compact command for " + title, file: file, line: line)
+                row = actions.first ?? command
+                XCTAssertTrue(row.isEnabled && row.isHittable, file: file, line: line)
+                XCTAssertTrue(app.windows.firstMatch.frame.contains(row.frame), file: file, line: line)
+            }
         }
         row.tap()
         return row

@@ -1,5 +1,6 @@
 #if canImport(UIKit)
 import XCTest
+import Testing
 import PDFKit
 import UIKit
 @testable import vreader

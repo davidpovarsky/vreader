@@ -184,7 +184,13 @@ extension ReadrPDFReadingInterfaceTests {
         guard !handleFrame.isEmpty else { return false }
         let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
             dx: handleFrame.midX - frame.minX, dy: handleFrame.midY - frame.minY))
-        let startPoint = start.screenPoint
+        // XCUICoordinate.screenPoint, like the system handle, is reported in
+        // physical portrait coordinates even for a landscape app window.
+        func displayPoint(_ point: CGPoint) -> CGPoint {
+            rotated ? CGPoint(x: point.y, y: rawScreen.width - point.x) : point
+        }
+        let startPoint = displayPoint(start.screenPoint)
+        XCTAssertTrue(rawHandle.contains(start.screenPoint), "Physical pointer must be inside the system grip")
         let measurement = XCTAttachment(string: """
             settledWindowFrame=\(frame) currentWindowFrame=\(window.frame)
             rawScreen=\(rawScreen) rawHandle=\(rawHandle) projected=\(projected)
@@ -209,7 +215,7 @@ extension ReadrPDFReadingInterfaceTests {
         let direction: CGFloat = handleFrame.midX > frame.midX ? 1 : -1
         let delta = direction * (targetWidth - frame.width) / 2
         let end = start.withOffset(CGVector(dx: delta, dy: 0))
-        let endPoint = end.screenPoint
+        let endPoint = displayPoint(end.screenPoint)
         XCTAssertEqual(endPoint.x, startPoint.x + delta, accuracy: 1)
         XCTAssertEqual(endPoint.y, startPoint.y, accuracy: 1)
         XCTAssertTrue(screen.contains(startPoint) && screen.contains(endPoint),

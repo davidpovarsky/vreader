@@ -45,12 +45,14 @@ struct ReadrPDFReflowAnnotationTests {
             connection.connect(view)
             defer { connection.disconnect(view) }
             let source = try #require(ReadrPDFPageSource.capture(pageIndex: 0, connection: connection))
-            try #require(source.text.contains(where: \.isNewline))
+            let multiline = source.text.contains(where: \.isNewline)
+            try #require(multiline)
             try #require(source.text.unicodeScalars.contains { (0x05B0...0x05BC).contains($0.value) })
             let info = TextSelectionInfo(selectedText: source.text, startUTF16: 0, endUTF16: source.lengthUTF16)
-            let capture = try #require(ReadrPDFReflowSelection.capture(
+            let pending = ReadrPDFReflowSelection.capture(
                 info, source: source, connection: connection, resolveNative: { _, _ in nil }
-            ))
+            )
+            let capture = try #require(pending)
             #expect(capture.snapshot == nil)
             let token = UUID()
             let readerToken = UUID()

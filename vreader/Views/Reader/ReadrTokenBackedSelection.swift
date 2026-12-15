@@ -16,9 +16,8 @@ extension SelectionPopoverRequest {
         text: String, requestToken: UUID, on notificationCenter: NotificationCenter = .default,
         readerToken: UUID? = nil
     ) {
-        post(selection: TextSelectionInfo(selectedText: text,
-            startUTF16: NSNotFound, endUTF16: NSNotFound),
-            on: notificationCenter, requestToken: requestToken, readerToken: readerToken)
+        post(payload: .tokenBacked(text: text, requestToken: requestToken, readerToken: readerToken),
+             on: notificationCenter)
     }
 
     /// Native selection invalidation only closes that selection's card. A
@@ -32,6 +31,16 @@ extension SelectionPopoverRequest {
     ) -> Bool {
         guard let token = notification?.object as? UUID else { return false }
         return pending?.requestToken == token
+    }
+}
+extension SelectionPopoverRequestPayload {
+    static func tokenBacked(
+        text: String, requestToken: UUID, readerToken: UUID?,
+        allowsSourceAnchoredActions: Bool = true
+    ) -> Self {
+        Self(selection: TextSelectionInfo(selectedText: text, startUTF16: NSNotFound, endUTF16: NSNotFound),
+             requestToken: requestToken, readerToken: readerToken,
+             allowsSourceAnchoredActions: allowsSourceAnchoredActions)
     }
 }
 #endif

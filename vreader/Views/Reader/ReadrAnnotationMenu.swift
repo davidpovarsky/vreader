@@ -45,6 +45,7 @@ struct ReadrAnnotationMenu: View {
     let onCopy: () -> Void
     let onRemove: (() -> Void)?
     let additionalItems: [ReadrAnnotationMenuItem]
+    var showsAnnotationActions = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
@@ -72,27 +73,31 @@ struct ReadrAnnotationMenu: View {
 
     private var horizontalStrip: some View {
         HStack(spacing: 8) {
-            colors
+            if showsAnnotationActions { colors }
             if let onRemove { removeButton(onRemove) }
-            Rectangle().fill(palette.line).frame(width: 1, height: 16)
+            if showsAnnotationActions || onRemove != nil {
+                Rectangle().fill(palette.line).frame(width: 1, height: 16)
+            }
             primaryActions
         }
     }
 
     private var compactStrip: some View {
         VStack(spacing: 2) {
-            HStack(spacing: 4) {
-                colors
-                if let onRemove { removeButton(onRemove) }
+            if showsAnnotationActions || onRemove != nil {
+                HStack(spacing: 4) {
+                    if showsAnnotationActions { colors }
+                    if let onRemove { removeButton(onRemove) }
+                }
+                Rectangle().fill(palette.line).frame(height: 0.5)
             }
-            Rectangle().fill(palette.line).frame(height: 0.5)
             HStack(spacing: 4) { primaryActions }
         }
     }
 
     private var accessibleStrip: some View {
         VStack(spacing: 4) {
-            HStack(spacing: 0) { colors }
+            if showsAnnotationActions { HStack(spacing: 0) { colors } }
             // Flow the real actions across full-width rows at large text sizes.
             // An adaptive grid containing a ViewBuilder with multiple controls
             // can overflow its last column and make the native More Menu inert.
@@ -118,16 +123,18 @@ struct ReadrAnnotationMenu: View {
 
     @ViewBuilder
     private var primaryActions: some View {
-        Button(action: onNote) {
-            Text(mode.hasNote ? "Edit Note" : "Note")
-                .readrSans(12, weight: .medium, relativeTo: .callout)
-                .multilineTextAlignment(.center)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+        if showsAnnotationActions {
+            Button(action: onNote) {
+                Text(mode.hasNote ? "Edit Note" : "Note")
+                    .readrSans(12, weight: .medium, relativeTo: .callout)
+                    .multilineTextAlignment(.center)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(palette.ink)
+            .accessibilityIdentifier(noteIdentifier)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(palette.ink)
-        .accessibilityIdentifier(noteIdentifier)
         if let onAsk {
             Button(action: onAsk) {
                 Text("\(ReadrDesign.aiGlyph) Ask")
@@ -142,8 +149,8 @@ struct ReadrAnnotationMenu: View {
             .accessibilityIdentifier(askIdentifier)
         }
         if let onListen {
-            iconButton("Listen from here", systemImage: "headphones",
-                identifier: listenIdentifier, action: onListen)
+            iconButton(showsAnnotationActions ? "Listen from here" : "Read selected text",
+                systemImage: "headphones", identifier: listenIdentifier, action: onListen)
         }
         iconButton("Copy", systemImage: "doc.on.doc", identifier: copyIdentifier, action: onCopy)
         if !additionalItems.isEmpty {

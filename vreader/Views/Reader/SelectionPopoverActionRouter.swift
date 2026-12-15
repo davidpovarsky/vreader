@@ -85,6 +85,7 @@ enum SelectionPopoverActionRouter {
         notificationCenter: NotificationCenter = .default,
         copyText: ((String) -> Void)? = nil
     ) -> Result {
+        guard payload.allows(action) else { return .deferredNotYetWired(action) }
         let selection = payload.selection
         switch action {
         case .copy:

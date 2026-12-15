@@ -10,6 +10,7 @@ struct SelectionPopoverView: View {
     let onAction: (SelectionPopoverAction) -> Void
     let onClose: () -> Void
     var supportsPDFListenFromHere = false
+    var showsAnnotationActions = true
     @State private var showsSelection = false
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     private var hasText: Bool {
@@ -37,7 +38,8 @@ struct SelectionPopoverView: View {
                 pressedColor: nil, onHighlight: { onAction(.highlight($0)) },
                 onNote: { onAction(.note) }, onAsk: hasText ? { onAction(.askAI) } : nil,
                 onListen: hasText ? { onAction(supportsPDFListenFromHere ? .readFromHere : .read) } : nil,
-                onCopy: { onAction(.copy) }, onRemove: nil, additionalItems: overflowItems
+                onCopy: { onAction(.copy) }, onRemove: nil, additionalItems: overflowItems,
+                showsAnnotationActions: showsAnnotationActions
             )
         }
         .frame(maxWidth: 640)

@@ -115,10 +115,10 @@ extension PDFReaderContainerView {
     func handlePDFReadingSelection(_ info: TextSelectionInfo, token: UUID, source: ReadrPDFPageSource) {
         guard usesPDFReadingView, source.id == pdfReadingSession.source?.id,
               pdfNoteDraft == nil, !isSavingPDFHighlight,
-              let snapshot = ReadrPDFReflowSelection.capture(info, source: source, connection: pdfViewConnection) else { return }
+              let capture = ReadrPDFReflowSelection.capture(info, source: source, connection: pdfViewConnection) else { return }
         invalidatePDFSelectionMenu()
-        _ = selectionTokenCache.store(snapshot, token: token)
-        SelectionPopoverRequest.postTokenBacked(text: snapshot.selectedText, requestToken: token, readerToken: readerToken)
+        _ = selectionTokenCache.store(capture.snapshot, token: token)
+        SelectionPopoverRequest.post(payload: capture.request(token: token, readerToken: readerToken))
     }
 
     func navigatePDF(_ notification: Notification) {

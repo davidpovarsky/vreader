@@ -117,10 +117,10 @@ struct ReadrPDFSelectionSnapshot {
 /// cannot consume a newer selection, and a document swap invalidates the hit.
 @MainActor
 struct ReadrPDFSelectionCache {
-    private var entry: (token: UUID, snapshot: ReadrPDFSelectionSnapshot)?
+    private var entry: (token: UUID, snapshot: ReadrPDFSelectionSnapshot?)?
     var token: UUID? { entry?.token }
 
-    mutating func store(_ snapshot: ReadrPDFSelectionSnapshot, token: UUID = UUID()) -> UUID {
+    mutating func store(_ snapshot: ReadrPDFSelectionSnapshot?, token: UUID = UUID()) -> UUID {
         entry = (token, snapshot)
         return token
     }
@@ -128,7 +128,8 @@ struct ReadrPDFSelectionCache {
     mutating func consume(token: UUID?, document: PDFDocument?) -> ReadrPDFSelectionSnapshot? {
         guard let token, let current = entry, current.token == token else { return nil }
         entry = nil
-        return current.snapshot.belongs(to: document) ? current.snapshot : nil
+        guard let snapshot = current.snapshot, snapshot.belongs(to: document) else { return nil }
+        return snapshot
     }
 
     /// SwiftUI may deliver the action notification after the floating menu closes.

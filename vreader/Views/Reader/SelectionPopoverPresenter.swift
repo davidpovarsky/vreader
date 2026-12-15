@@ -57,11 +57,22 @@ struct SelectionPopoverRequestPayload: Equatable, Sendable {
     let selection: TextSelectionInfo
     let requestToken: UUID?
     let readerToken: UUID?
+    /// A verified text range can outlive unavailable PDF page geometry.
+    let allowsSourceAnchoredActions: Bool
 
-    init(selection: TextSelectionInfo, requestToken: UUID?, readerToken: UUID? = nil) {
+    init(selection: TextSelectionInfo, requestToken: UUID?, readerToken: UUID? = nil,
+         allowsSourceAnchoredActions: Bool = true) {
         self.selection = selection
         self.requestToken = requestToken
         self.readerToken = readerToken
+        self.allowsSourceAnchoredActions = allowsSourceAnchoredActions
+    }
+
+    func allows(_ action: SelectionPopoverAction) -> Bool {
+        switch action {
+        case .highlight, .note, .readFromHere: allowsSourceAnchoredActions
+        case .copy, .define, .translate, .askAI, .read: true
+        }
     }
 }
 
@@ -87,15 +98,16 @@ enum SelectionPopoverRequest {
         requestToken: UUID? = nil,
         readerToken: UUID? = nil
     ) {
-        let payload = SelectionPopoverRequestPayload(
-            selection: selection,
-            requestToken: requestToken,
-            readerToken: readerToken
-        )
+        post(payload: SelectionPopoverRequestPayload(
+            selection: selection, requestToken: requestToken, readerToken: readerToken
+        ), on: notificationCenter)
+    }
+
+    static func post(payload: SelectionPopoverRequestPayload, on notificationCenter: NotificationCenter = .default) {
         notificationCenter.post(
             name: .readerSelectionPopoverRequested,
             object: payload,
-            userInfo: ReadrReaderEventTarget.userInfo(readerToken: readerToken)
+            userInfo: ReadrReaderEventTarget.userInfo(readerToken: payload.readerToken)
         )
     }
 
@@ -346,7 +358,8 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
                 }
             },
             onClose: { dismiss() },
-            supportsPDFListenFromHere: supportsPDFListenFromHere
+            supportsPDFListenFromHere: supportsPDFListenFromHere && payload.allowsSourceAnchoredActions,
+            showsAnnotationActions: payload.allowsSourceAnchoredActions
         )
         .padding(.horizontal, 18)
         .padding(.bottom, 100)

@@ -8,7 +8,11 @@ extension ReadrPDFReadingInterfaceTests {
         guard ProcessInfo.processInfo.environment["READR_FILES_PICKER_ISOLATED"] == "1" else {
             throw XCTSkip("Requires the isolated On My iPad Files fixture")
         }
-        app = readrLaunch(seed: .empty)
+        // Persistence across termination requires the disk-backed test store.
+        app = launchPDFReadingApp()
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 15))
+        readrShowAllBooks(in: app)
+        XCTAssertEqual(pdfBookMatches.count, 0)
         XCTAssertTrue(app.buttons["importBooksButton"].waitForHittable(timeout: 15))
         let cancel = app.buttons["Cancel"].firstMatch
         readrTap("importBooksButton", in: app)
@@ -30,6 +34,7 @@ extension ReadrPDFReadingInterfaceTests {
         confirm.tap()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 12))
         let fingerprint = "pdf:13b0ba400b9584755da4c34bd0d725563e24d361291f48fec559a49bdeb2c1d3:103793"
+        readrShowAllBooks(in: app)
         let imported = await readrWaitUntil(timeout: 30) { self.pdfBookMatches.count == 1 }
         XCTAssertTrue(imported)
         let key = pdfBookMatches.element.identifier

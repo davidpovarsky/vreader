@@ -550,6 +550,22 @@ struct EPUBContinuousScrollCoordinatorTests {
         #expect(eval.evaluatedJS.contains { $0.contains("root.scrollTop = el.offsetTop") } == false)
     }
 
+    @Test func reopeningAtSecondChapterStartRestoresItsExactBoundaryAfterPrepending() async {
+        let eval = RecordingEvaluator()
+        let c = EPUBContinuousScrollCoordinator(
+            initialWindow: EPUBSpineWindow.initial(anchor: 1, spineCount: 4)!,
+            chapterBodyProvider: { self.body($0) },
+            evaluate: { try await eval.evaluate($0) },
+            restoreFraction: 0
+        )
+
+        await c.materializeInitialWindow()
+
+        #expect(c.window.lo == 0 && c.window.anchor == 1)
+        #expect(eval.prepends.count == 1)
+        #expect(eval.evaluatedJS.last == EPUBContinuousScrollJS.scrollToSpineFractionJS(spineIndex: 1, fraction: 0))
+    }
+
     // MARK: - WI-8: continuous-mode navigation (TOC / bookmark / search jump)
 
     @Test func navigate_inWindow_scrollsAndReanchors() async {

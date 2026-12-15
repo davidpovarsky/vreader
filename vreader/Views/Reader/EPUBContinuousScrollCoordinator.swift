@@ -165,9 +165,8 @@ final class EPUBContinuousScrollCoordinator {
     private var ignoreNextNearTop = false
     private var ignoreNextNearBottom = false
 
-    /// WI-6b-iii: intra-chapter progression (0...1) to scroll the anchor section
-    /// to after the initial window materializes (saved-position restore). Nil /
-    /// ≤0 opens at the chapter top.
+    /// Saved intra-chapter progression. Nil leaves the natural initial position.
+    /// Zero restores the chapter boundary when a preceding chapter is loaded.
     private let restoreFraction: Double?
 
     init(
@@ -390,20 +389,12 @@ final class EPUBContinuousScrollCoordinator {
         return true
     }
 
-    /// Materialize the ±1 neighbours of `anchor` (already in the DOM) and scroll
-    /// it to `scrollFraction` (nil / ≤0 ⇒ chapter top). Shared by the initial
-    /// open + `navigate` after each has committed the anchor section + window.
-    /// Caller holds the mutation lane.
-    /// `force` (navigate-only): scroll to the anchor even at fraction 0. The
-    /// out-of-window rebuild PREPENDS the backward neighbour above the anchor,
-    /// and the browser's scroll-anchoring then bumps `scrollTop` to keep the
-    /// anchor visually in place — landing ~one safe-area-inset short of the
-    /// anchor's `offsetTop` (the 77px in-window/out-of-window landing
-    /// inconsistency found in device verify). Forcing the explicit scroll makes
-    /// the out-of-window landing DETERMINISTIC (exact `offsetTop`), matching the
-    /// in-window branch. `materializeInitialWindow` does NOT force: its anchor
-    /// sits at the document top, so a fraction-0/nil restore must stay at
-    /// `scrollTop` 0 (heading below the inset), not scroll to `offsetTop`.
+    /// Materialize the anchor's neighbours before applying its locator. The caller holds the mutation lane.
+    /// Explicit navigation always seeks. A saved chapter-start locator also
+    /// needs its exact offset after a prepend: compensation can leave the
+    /// preceding chapter at the viewport top, which the progress observer
+    /// reports as the current chapter. Opening at the start of the first
+    /// chapter keeps the document at scrollTop 0.
     private func fillNeighboursAndScroll(anchor: Int, scrollFraction: Double?, force: Bool = false) async {
         let gen = generation
         // Fill ±1 around the anchor (each a no-op at the respective book edge).
@@ -415,8 +406,8 @@ final class EPUBContinuousScrollCoordinator {
         guard gen == generation else { return }
         if window.canExtendBackward { await extend(forward: false) }
         guard gen == generation else { return }
-        // Best-effort scroll — a failed eval just leaves the chapter top.
-        if let fraction = scrollFraction, force || fraction > 0 {
+        // A failed seek leaves the materialized window available.
+        if let fraction = scrollFraction, force || fraction > 0 || window.lo < anchor {
             try? await evaluate(
                 EPUBContinuousScrollJS.scrollToSpineFractionJS(spineIndex: anchor, fraction: fraction)
             )

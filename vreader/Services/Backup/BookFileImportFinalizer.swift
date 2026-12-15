@@ -101,39 +101,40 @@ struct BookFileImportFinalizer: Sendable {
         )
     }
 
-    /// The importer can return a duplicate for a preplanted row before copying
-    /// the verified file. Complete that promotion before reporting success.
-    func finishSelectiveMaterialization(
+    /// The importer can reuse a row or file without copying the verified
+    /// download. Check the actual reader file before accepting its result.
+    func finishMaterialization(
         _ result: MaterializeResult,
+        at canonicalURL: URL,
         restoringTo persistence: PersistenceActor?,
-        canonicalExtension: String,
-        resolveSandboxURL: @escaping SandboxURLResolver,
-        stagedURL: URL? = nil
+        verifiedDownload: Data? = nil
     ) async -> MaterializeResult {
-        guard result.isSuccess, let persistence else { return result }
+        guard result.isSuccess else { return result }
         let entry = result.entry
-        let key = entry.fingerprintKey
         do {
+            var installedFile = false
+            if let verifiedDownload, (try? Self.localFileSHA256(at: canonicalURL)) != entry.sha256 {
+                try FileManager.default.createDirectory(
+                    at: canonicalURL.deletingLastPathComponent(), withIntermediateDirectories: true
+                )
+                // These are the bytes already verified in staging. Atomic
+                // write publishes them without first removing the old file.
+                try verifiedDownload.write(to: canonicalURL, options: .atomic)
+                installedFile = true
+            }
+            guard FileManager.default.fileExists(atPath: canonicalURL.path) else {
+                return MaterializeResult(entry: entry, outcome: .importFailed("Restored book file is missing"))
+            }
+            guard let persistence else { return result }
+
+            let key = entry.fingerprintKey
             guard let book = try await persistence.findBook(byFingerprintKey: key) else {
                 return MaterializeResult(entry: entry, outcome: .importFailed("Restored book row is missing"))
             }
-            let canonicalURL = resolveSandboxURL(key, canonicalExtension)
-            let fileExists = FileManager.default.fileExists(atPath: canonicalURL.path)
-            if fileExists, book.fileState == .local { return result }
-
-            if let stagedURL {
-                let promoter = LazyDownloadFinalizer(persistence: persistence, canonicalURLResolver: resolveSandboxURL)
-                let metadata = LazyDownloadTaskMeta(
-                    fingerprintKey: key, blobPath: entry.blobPath, expectedSHA256: entry.sha256,
-                    expectedByteCount: entry.byteCount, originalExtension: canonicalExtension
-                )
-                try await promoter.finalize(stagedURL: stagedURL, meta: metadata)
-            } else {
-                // The canonical file was verified before reimport.
-                guard fileExists else {
-                    return MaterializeResult(entry: entry, outcome: .importFailed("Restored book file is missing"))
-                }
+            if book.fileState != .local {
                 try await persistence.promoteToLocalClearBlob(fingerprintKey: key)
+            } else if !installedFile {
+                return result
             }
             await Self.postLocalFileState(for: key)
             return result

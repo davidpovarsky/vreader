@@ -96,12 +96,14 @@ struct BookFileMaterializerTests {
     }
 
     /// Returns (materializer, blobReader, importer, sandboxDir, tempDir).
-    private static func makeRig() async throws -> (BookFileMaterializer, StubBlobReader, MockPersistenceActor, URL, URL) {
+    private static func makeRig(
+        persistence: (any BookPersisting)? = nil
+    ) async throws -> (BookFileMaterializer, StubBlobReader, MockPersistenceActor, URL, URL) {
         let blobReader = StubBlobReader()
         let mockPersistence = MockPersistenceActor()
         let sandbox = try makeSandboxDir()
         let temp = try makeTempDir()
-        let importer = BookImporter(persistence: mockPersistence, sandboxBooksDirectory: sandbox)
+        let importer = BookImporter(persistence: persistence ?? mockPersistence, sandboxBooksDirectory: sandbox)
 
         // Sandbox resolver mirrors LibraryBookItem's convention but rooted at
         // our test sandbox dir — keeps tests isolated from
@@ -251,7 +253,7 @@ struct BookFileMaterializerTests {
         let entry = Self.makeEntry(data: goodPayload, format: .epub)
         // Pre-place a CORRUPT file at the resolved sandbox location (right
         // size, wrong bytes) — without preflight rehash, BookImporter
-        // would trust this file. Materializer should detect mismatch + remove.
+        // would trust this file. The materializer must verify its replacement.
         let safeName = entry.fingerprintKey.replacingOccurrences(of: ":", with: "_")
         let localURL = sandbox.appendingPathComponent(safeName).appendingPathExtension(entry.originalExtension)
         let corrupt = Data([0x50, 0x4B, 0x03, 0x04]) + Data(repeating: 0x00, count: 256)
@@ -266,6 +268,58 @@ struct BookFileMaterializerTests {
         default:
             Issue.record("expected .downloaded after preflight detected corrupt local, got \(results[0].outcome)")
         }
+    }
+
+    @Test(arguments: [false, true])
+    func materialize_invalidReplacement_preservesExistingFileUntilVerified(selectively: Bool) async throws {
+        let persistence = try CollectionTestHelper.makePersistence()
+        let (materializer, blobReader, _, sandbox, temp) = try await Self.makeRig(persistence: persistence)
+        defer { try? FileManager.default.removeItem(at: sandbox) }
+        defer { try? FileManager.default.removeItem(at: temp) }
+
+        let goodBytes = Data([0x50, 0x4B, 0x03, 0x04]) + Data(repeating: 0xA1, count: 256)
+        let oldBytes = Data([0x50, 0x4B, 0x03, 0x04]) + Data(repeating: 0xB2, count: 256)
+        let badDownload = Data([0x50, 0x4B, 0x03, 0x04]) + Data(repeating: 0xC3, count: 256)
+        let entry = Self.makeEntry(data: goodBytes)
+        _ = try await CollectionTestHelper.insertBook(
+            persistence: persistence, sha: entry.sha256, byteCount: entry.byteCount
+        )
+        let localURL = sandbox
+            .appendingPathComponent(entry.fingerprintKey.replacingOccurrences(of: ":", with: "_"))
+            .appendingPathExtension(entry.originalExtension)
+        try oldBytes.write(to: localURL)
+
+        let selectiveStore = selectively ? persistence : nil
+        let missing = await materializer.materialize([entry], restoringTo: selectiveStore) { _ in }
+        #expect(missing.first?.isSuccess == false)
+        #expect((try? Data(contentsOf: localURL)) == oldBytes)
+
+        // Restore the original bytes even when exercising a regression in
+        // the preceding attempt, so this phase independently tests rollback.
+        try oldBytes.write(to: localURL)
+        await blobReader.setBlob(badDownload, at: entry.blobPath)
+        let corrupt = await materializer.materialize([entry], restoringTo: selectiveStore) { _ in }
+        #expect(corrupt.map(\.outcome) == [.sha256Mismatch(
+            expected: entry.sha256, actual: Self.sha256Hex(badDownload)
+        )])
+        #expect((try? Data(contentsOf: localURL)) == oldBytes)
+
+        try oldBytes.write(to: localURL)
+        await blobReader.setBlob(goodBytes, at: entry.blobPath)
+        let repaired = await materializer.materialize([entry], restoringTo: selectiveStore) { _ in }
+        #expect(repaired.map(\.outcome) == [.downloaded(fingerprintKey: entry.fingerprintKey)])
+        #expect((try? Data(contentsOf: localURL)) == goodBytes)
+
+        // A directory occupying the reader path cannot be atomically
+        // replaced by a file. The restore must fail and preserve its data.
+        try FileManager.default.removeItem(at: localURL)
+        try FileManager.default.createDirectory(at: localURL, withIntermediateDirectories: false)
+        let untouched = localURL.appendingPathComponent("keep")
+        try oldBytes.write(to: untouched)
+        let blocked = await materializer.materialize([entry], restoringTo: selectiveStore) { _ in }
+        #expect(blocked.first?.isSuccess == false)
+        #expect((try? Data(contentsOf: untouched)) == oldBytes)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: temp.path).isEmpty)
     }
 
     // MARK: - Download failure

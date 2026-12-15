@@ -50,9 +50,12 @@ contracts. The original theme-only interpretation was rejected; its functional
 results are historical. The corrective source-to-component mapping is in
 [`readr-ui/COMPONENT_PARITY_2026-11-29.md`](readr-ui/COMPONENT_PARITY_2026-11-29.md).
 
-- `LibraryView` owns a native `NavigationSplitView`, a source-list sidebar and
-  one stable detail `NavigationStack`/`NavigationPath`. The reader is pushed
-  inside the detail so sidebar visibility never changes the reader's identity.
+- `LibraryView` owns the native split view and one reader path. Its sidebar and
+  [Yuedu tabs](third-party/Yuedu-root-tabs.md) use the same destination. Only
+  the active library detail binds that path. The tab bar hides during reading.
+  Sources opens live catalogs and Nook's article workspace. Settings and
+  Search use the existing VReader settings stack and library query.
+  Files presentation belongs to the outer shell across size-class changes.
   Existing library sheet/observer adapters, downloads and source selections
   remain the behavioral owners. Home adds presentation shelves over the same
   existing book records; no persisted schema or sort preference is replaced.

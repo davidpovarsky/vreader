@@ -2,7 +2,7 @@
 // All VReader observers, sheets, cached AI state and file-opening gates remain
 // on this shared shell, independent of size class and selected sidebar route.
 import SwiftUI
-import NookReaderUI
+import SwiftData
 import UniformTypeIdentifiers
 
 struct LibraryView: View {
@@ -79,8 +79,8 @@ struct LibraryView: View {
             let persistence = PersistenceActor(modelContainer: modelContext.container)
             collectionRecords = (try? await persistence.fetchAllCollections()) ?? []
         }
-        .task(id: isShowingSettings) {
-            if !isShowingSettings {
+        .task(id: isShowingSettings || sidebarSelection == .settings) {
+            if !isShowingSettings, sidebarSelection != .settings {
                 activeProvider = await ProviderProfileStore.shared.activeProfileSnapshot()
             }
         }

@@ -23,12 +23,13 @@ import PDFKit
 // These sequences are canonically equivalent to שָׁלוֹם and בְּרֵאשִׁית.
 let lineOne = "ש\u{05C1}\u{05B8}לוֹם עוֹלָם"
 let lineTwo = "ב\u{05BC}\u{05B0}רֵאש\u{05C1}\u{05B4}ית אוֹר"
+let pages = CommandLine.arguments[3] == "pages"
 let columns = CommandLine.arguments[3] == "columns"
 let authored = ["DragStart", lineOne, lineTwo, "DragEnd", "NoteAnchor"]
 let expected = authored.prefix(4).joined(separator: "\n")
-let pageBox = CGRect(x: 0, y: 0, width: 420, height: 484)
+let pageBox = CGRect(x: 0, y: 0, width: 420, height: pages ? 310 : 484)
 let markers = [
-    (name: "CalibrationPage2", bounds: CGRect(x: 16, y: 453, width: 8, height: 8)),
+    (name: "CalibrationPage2", bounds: CGRect(x: 16, y: pages ? 280 : 453, width: 8, height: 8)),
     (name: "CalibrationPage3", bounds: CGRect(x: 388, y: 161, width: 8, height: 8))
 ]
 
@@ -80,17 +81,24 @@ func render(at path: URL) throws {
     // PDFKit on the supported OS reads these blocks from left to right.
     // Both Hebrew rows keep their native RTL direction inside their blocks.
     for (index, text) in authored.prefix(4).enumerated() {
+        if pages && index >= 2 { break }
         let row = columns ? index % 2 : index
         let x: CGFloat = columns ? (index < 2 ? 28 : 237) : 112
-        draw(text, at: 397 - CGFloat(row) * 40, x: x, hebrew: index == 1 || index == 2)
+        draw(text, at: (pages ? 215 : 397) - CGFloat(row) * 40, x: x, hebrew: index == 1 || index == 2)
     }
-    draw(authored[4], at: 173, x: columns ? 237 : 112)
+    if !pages { draw(authored[4], at: 173, x: columns ? 237 : 112) }
     context.endPDFPage()
 
     for (index, marker) in markers.enumerated() {
         context.beginPDFPage(nil)
         context.addDestination(marker.name as CFString, at: .zero)
-        draw("Calibration destination \(index + 2)", at: 397)
+        if pages && index == 0 {
+            draw(authored[2], at: 245, hebrew: true)
+            draw(authored[3], at: 205)
+            draw(authored[4], at: 80)
+        } else {
+            draw("Calibration destination \(index + 2)", at: pageBox.height - 87)
+        }
         context.endPDFPage()
     }
     context.closePDF()
@@ -116,13 +124,14 @@ func nativeText(in data: Data) throws -> String? {
     guard let text = first.string else { return nil }
     let source = text as NSString
     let start = source.range(of: authored[0])
-    let end = source.range(of: authored[3])
-    let note = source.range(of: authored[4])
+    guard let last = document.page(at: pages ? 1 : 0), let tail = last.string else { return nil }
+    let end = (tail as NSString).range(of: authored[3])
+    let note = (tail as NSString).range(of: authored[4])
     guard start.location != NSNotFound, end.location != NSNotFound, note.location != NSNotFound,
-          start.location < end.location, NSMaxRange(end) <= note.location,
-          NSMaxRange(note) <= first.numberOfCharacters else { return nil }
+          (pages || start.location < end.location), NSMaxRange(end) <= note.location,
+          NSMaxRange(note) <= last.numberOfCharacters else { return nil }
     return document.selection(from: first, atCharacterIndex: start.location,
-                              to: first, atCharacterIndex: NSMaxRange(end) - 1)?.string
+                              to: last, atCharacterIndex: NSMaxRange(end) - 1)?.string
 }
 
 @MainActor
@@ -151,7 +160,9 @@ do {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--columns", action="store_true", help="Render two separate text columns")
+    layout = parser.add_mutually_exclusive_group()
+    layout.add_argument("--pages", action="store_true", help="Split the Hebrew passage over two pages")
+    layout.add_argument("--columns", action="store_true", help="Render two separate text columns")
     options = parser.parse_args()
     if platform.system() != "Darwin":
         parser.error("macOS is required to render with Core Text and verify with PDFKit")
@@ -163,7 +174,7 @@ def main():
         result = subprocess.run([
             "xcrun", "--sdk", "macosx", "swift", "-swift-version", "6",
             str(source), str(options.output.resolve()), str(scratch),
-            "columns" if options.columns else "single",
+            "columns" if options.columns else "pages" if options.pages else "single",
         ])
         return result.returncode
 

@@ -5,20 +5,24 @@ import XCTest
 extension ReadrPDFReadingInterfaceTests {
     /// Run this case with the file created by make-readr-hebrew-selection-fixture.py.
     @objc func testPDFOriginalPagesCopiesMultilineHebrewDragExactly() async throws {
-        try await copyHebrewDrag(columns: false)
+        try await copyHebrewDrag(layout: .single)
     }
 
     @objc func testPDFOriginalPagesCopiesTwoColumnHebrewDragExactly() async throws {
-        try await copyHebrewDrag(columns: true)
+        try await copyHebrewDrag(layout: .columns)
     }
 
-    private func copyHebrewDrag(columns: Bool) async throws {
-        let filename = columns ? "readr-hebrew-columns.pdf" : "readr-hebrew-selection.pdf"
+    @objc func testPDFOriginalPagesCopiesCrossPageHebrewDragExactly() async throws {
+        try await copyHebrewDrag(layout: .pages)
+    }
+
+    private func copyHebrewDrag(layout: HebrewDragLayout) async throws {
+        let filename = "readr-hebrew-\(layout.rawValue).pdf"
         guard let path = ProcessInfo.processInfo.environment["READR_PDF_FIXTURE_PATH"],
               URL(fileURLWithPath: path).lastPathComponent == filename else {
             throw XCTSkip("This case needs READR_PDF_FIXTURE_PATH pointing to \(filename)")
         }
-        let fixture = try HebrewDragPDFFixture(url: URL(fileURLWithPath: path), columns: columns)
+        let fixture = try HebrewDragPDFFixture(url: URL(fileURLWithPath: path), layout: layout)
 
         app = launchApp(seed: .empty, colorScheme: .light, resetPreferences: true, extraLaunchArguments: [
             "--disable-kindle-convert", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
@@ -89,6 +93,10 @@ extension ReadrPDFReadingInterfaceTests {
     }
 }
 
+private enum HebrewDragLayout: String {
+    case single = "selection", columns, pages
+}
+
 @MainActor
 private struct HebrewDragPDFFixture {
     let text: String
@@ -99,7 +107,7 @@ private struct HebrewDragPDFFixture {
     let near: CGPoint
     let far: CGPoint
 
-    init(url: URL, columns: Bool) throws {
+    init(url: URL, layout: HebrewDragLayout) throws {
         // Build the oracle from an independent read-only instance of the exact
         // fixture. Never ask the reader for its chosen text or range.
         let document = try XCTUnwrap(PDFDocument(url: url), "XCTest must be able to read the staged PDF")
@@ -107,16 +115,20 @@ private struct HebrewDragPDFFixture {
         let page = try XCTUnwrap(document.page(at: 0))
         let source = try XCTUnwrap(page.string) as NSString
         let first = source.range(of: "DragStart")
-        let last = source.range(of: "DragEnd")
-        let noteRange = source.range(of: "NoteAnchor")
+        let acrossPages = layout == .pages
+        let finalPage = try XCTUnwrap(document.page(at: acrossPages ? 1 : 0))
+        let finalText = try XCTUnwrap(finalPage.string) as NSString
+        let last = finalText.range(of: "DragEnd")
+        let noteRange = finalText.range(of: "NoteAnchor")
         guard first.location != NSNotFound, last.location != NSNotFound, noteRange.location != NSNotFound,
-              first.location < last.location, NSMaxRange(last) <= noteRange.location,
-              NSMaxRange(noteRange) <= page.numberOfCharacters else {
+              (acrossPages || first.location < last.location), NSMaxRange(last) <= noteRange.location,
+              NSMaxRange(noteRange) <= finalPage.numberOfCharacters else {
             throw HebrewDragFixtureError.invalidBoundaryWords
         }
         let selection = try XCTUnwrap(document.selection(
-            from: page, atCharacterIndex: first.location, to: page, atCharacterIndex: NSMaxRange(last) - 1
+            from: page, atCharacterIndex: first.location, to: finalPage, atCharacterIndex: NSMaxRange(last) - 1
         ))
+        XCTAssertEqual(selection.pages.map { document.index(for: $0) }, acrossPages ? [0, 1] : [0])
         let literal = try XCTUnwrap(selection.string)
         XCTAssertTrue(literal.hasPrefix("DragStart") && literal.hasSuffix("DragEnd"), literal.debugDescription)
         // Check the two independently authored rows, including every mark,
@@ -129,12 +141,12 @@ private struct HebrewDragPDFFixture {
         text = literal
 
         let firstWordBounds = try XCTUnwrap(page.selection(for: first)).bounds(for: page)
-        let lastWord = try XCTUnwrap(page.selection(for: last)).bounds(for: page)
-        let noteWord = try XCTUnwrap(page.selection(for: noteRange)).bounds(for: page)
+        let lastWord = try XCTUnwrap(finalPage.selection(for: last)).bounds(for: finalPage)
+        let noteWord = try XCTUnwrap(finalPage.selection(for: noteRange)).bounds(for: finalPage)
         XCTAssertTrue([firstWordBounds, lastWord, noteWord].allSatisfy {
             !$0.isEmpty && page.bounds(for: .mediaBox).contains($0)
         })
-        if columns {
+        if layout == .columns {
             // The native PDF order crosses the gutter once. Require two
             // separate text blocks, each containing a full Hebrew line.
             let boxes = selection.selectionsByLine().map { $0.bounds(for: page) }
@@ -153,9 +165,12 @@ private struct HebrewDragPDFFixture {
         // Use the empty gap before the note, without crossing its midpoint.
         let gap = lastWord.minY - noteWord.maxY
         XCTAssertGreaterThan(gap, 0)
+        // The test uses equal-sized pages in continuous scroll. Translate
+        // second-page hit points into the first page's calibrated space.
+        let offset = acrossPages ? page.bounds(for: .mediaBox).height : 0
         end = CGPoint(x: lastWord.maxX + lastWord.height / 4,
-                      y: lastWord.minY - gap * 0.45)
-        note = CGPoint(x: noteWord.midX, y: noteWord.midY)
+                      y: lastWord.minY - gap * 0.45 - offset)
+        note = CGPoint(x: noteWord.midX, y: noteWord.midY - offset)
 
         func marker(_ target: Int) throws -> CGPoint {
             let annotation = try XCTUnwrap(page.annotations.first { link in

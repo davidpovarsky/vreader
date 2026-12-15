@@ -12,6 +12,47 @@ extension ReadrPDFReadingInterfaceTests {
         try await verifyCompactPDFMorePreservation(hebrew: true)
     }
 
+    func testPDFThumbnailsFollowToolbarAfterRepeatedMoreDismissal() async throws {
+        XCTAssertEqual(ProcessInfo.processInfo.environment["READR_UI_FIXTURE_ISOLATED"], "1",
+                       "Use the already-owned isolated PDF library")
+        app = launchApp(seed: .keepExisting, colorScheme: .light,
+                        resetPreferences: false, extraLaunchArguments: ["--disable-kindle-convert"])
+        let bookID = try openPDFReadingBook(surface: "pdfPageIndicator")
+        let fingerprint = "pdf:13b0ba400b9584755da4c34bd0d725563e24d361291f48fec559a49bdeb2c1d3:103793"
+        XCTAssertTrue(["bookCard_" + fingerprint, "bookRow_" + fingerprint].contains(bookID))
+        let initial = try await pdfGapState("pdf-toolbar-visibility-before")
+        XCTAssertEqual(initial.pageCount, 40)
+        readrRevealChrome(in: app)
+        let previous = try XCTUnwrap(readrThumbnailControlState(pdfButton("readerPDFThumbnailsButton")))
+        await pdfGapSetThumbnails(true)
+        let strips = app.descendants(matching: .any).matching(identifier: "pdfThumbnailStrip")
+        let back = app.buttons["readerBackButton"]
+        let thumbnailButton = app.buttons["readerPDFThumbnailsButton"]
+
+        for _ in 0..<2 {
+            pdfButton("readerMoreButton").tap()
+            XCTAssertTrue(readrMoreContainer(in: app).firstMatch.waitForExistence(timeout: 8))
+            readrDismissMoreUsingBackdrop(in: app)
+            XCTAssertTrue(back.waitForHittable(timeout: 8))
+            XCTAssertEqual(readrThumbnailControlState(thumbnailButton), true)
+            XCTAssertEqual(strips.count, 1, "Dismissing More must retain the visible thumbnail strip")
+
+            let pdf = pdfUnique("pdfReaderContainer")
+            pdf.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            let hidden = await readrWaitUntil(timeout: 8) { !back.isHittable && strips.count == 0 }
+            XCTAssertTrue(hidden, "Hiding the toolbar must hide the original PDF's thumbnail strip")
+            pdf.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            let restored = await readrWaitUntil(timeout: 8) {
+                back.isHittable && strips.count == 1 && readrThumbnailControlState(thumbnailButton) == true
+            }
+            XCTAssertTrue(restored, "Showing the toolbar must restore the enabled thumbnail strip")
+        }
+
+        let final = try await pdfGapState("pdf-toolbar-visibility-after")
+        XCTAssertEqual(final.pageIndex, initial.pageIndex)
+        await pdfGapSetThumbnails(previous)
+    }
+
     private func verifyCompactPDFMorePreservation(hebrew: Bool) async throws {
         XCTAssertEqual(ProcessInfo.processInfo.environment["READR_UI_FIXTURE_ISOLATED"], "1",
                        "Use the already-owned isolated PDF library")

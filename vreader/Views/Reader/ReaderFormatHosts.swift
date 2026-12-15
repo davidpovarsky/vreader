@@ -64,6 +64,7 @@ struct PDFReaderHost: View {
     /// PDFView gutter on Light / Sepia / Dark switches. Optional to keep
     /// previews and ad-hoc test harnesses source-compatible.
     var settingsStore: ReaderSettingsStore?
+    let isChromeVisible: Bool
 
     @State private var viewModel: PDFReaderViewModel?
 
@@ -72,7 +73,8 @@ struct PDFReaderHost: View {
             if let viewModel {
                 PDFReaderContainerView(fileURL: fileURL, viewModel: viewModel,
                     readerToken: readerToken, onPDFConnectionChange: onPDFConnectionChange,
-                    modelContainer: modelContainer, ttsService: ttsService, settingsStore: settingsStore)
+                    modelContainer: modelContainer, ttsService: ttsService, settingsStore: settingsStore,
+                    isChromeVisible: isChromeVisible)
             } else {
                 ProgressView()
             }

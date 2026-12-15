@@ -1180,7 +1180,8 @@ struct ReaderContainerView: View {
                     pdfConnection = connection
                     refreshPDFPanelSources()
                 },
-                settingsStore: settingsStore
+                settingsStore: settingsStore,
+                isChromeVisible: isChromeVisible
             )
         case .textNative:
             TXTReaderHost(

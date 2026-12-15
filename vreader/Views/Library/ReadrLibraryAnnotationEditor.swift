@@ -42,7 +42,7 @@ private struct ReadrLibraryHighlightEditor: View {
         HighlightActionCardView(
             content: HighlightPopoverPresenter.content(for: record, sourceRect: .zero, chapter: nil),
             theme: theme, mode: .editing, form: .sheet,
-            noteDraft: draft, pressedColor: nil,
+            noteDraft: $draft, pressedColor: nil,
             onAction: { action in
                 switch action {
                 case .saveNote(let value): save(value)
@@ -50,7 +50,6 @@ private struct ReadrLibraryHighlightEditor: View {
                 default: break // Color/copy/share/delete controls are not rendered in editing mode.
                 }
             },
-            onDraftChange: { draft = $0 },
             onDismiss: { dismiss() }
         )
         .disabled(isSaving)

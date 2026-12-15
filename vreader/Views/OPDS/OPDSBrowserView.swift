@@ -19,14 +19,7 @@ struct OPDSBrowserView: View {
     let catalogName: String
     let credentials: OPDSCredentials?
 
-    @State private var feed: OPDSFeed?
-    // Bug #170 / GH #529 — Seed `isLoading = true` so the spinner renders
-    // on the very first body evaluation, before `loadFeed` actually flips
-    // the flag. Without this, the body's empty-Group branch (isLoading ==
-    // false && feed == nil && errorMessage == nil) renders a blank view in
-    // the window between view-appear and the load task starting.
-    @State private var isLoading = true
-    @State private var errorMessage: String?
+    @State private var feedState = OPDSFeedLoadState()
     @State private var searchText = ""
     // Bug #170 / GH #529 — Fire-once flag for the initial fetch. Flipped
     // synchronously in `.onAppear` BEFORE the Task launches, so a second
@@ -51,17 +44,17 @@ struct OPDSBrowserView: View {
 
     var body: some View {
         Group {
-            if isLoading && feed == nil {
+            if let error = feedState.errorMessage {
+                errorState(error)
+            } else if let feed = feedState.feed {
+                feedContent(feed)
+            } else {
                 ProgressView("Loading catalog...")
                     .accessibilityIdentifier("opdsCatalogLoading")
-            } else if let error = errorMessage {
-                errorState(error)
-            } else if let feed = feed {
-                feedContent(feed)
             }
         }
         .modifier(ReadrFormStyle())
-        .navigationTitle(feed?.title ?? catalogName)
+        .navigationTitle(feedState.feed?.title ?? catalogName)
         .navigationBarTitleDisplayMode(.inline)
         // Bug #170 / GH #529 — `.onAppear` instead of `.task`. In the nested
         // presentation chain `.sheet → NavigationStack → NavigationLink
@@ -100,8 +93,8 @@ struct OPDSBrowserView: View {
             }
             .listRowBackground(ReadrDesign.paper)
 
-            if feed.nextPageURL != nil {
-                loadMoreRow(feed: feed)
+            if let nextURL = feed.nextPageURL {
+                loadMoreRow(nextURL: nextURL)
             }
         }
         .listStyle(.plain)
@@ -195,23 +188,34 @@ struct OPDSBrowserView: View {
         .accessibilityIdentifier("opdsAcqEntry_\(entry.id)")
     }
 
-    private func loadMoreRow(feed: OPDSFeed) -> some View {
-        Button {
-            if let nextURL = feed.nextPageURL {
+    private func loadMoreRow(nextURL: URL) -> some View {
+        VStack(spacing: 8) {
+            if let error = feedState.nextPageError {
+                Text("Couldn’t load the next page")
+                    .font(.headline)
+                    .accessibilityIdentifier("opdsPaginationError")
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(ReadrDesign.muted)
+            }
+            Button {
                 Task { await loadFeed(url: nextURL, append: true) }
-            }
-        } label: {
-            HStack {
-                Spacer()
-                if isLoading {
-                    ProgressView()
-                } else {
-                    Text("Load More")
+            } label: {
+                HStack {
+                    Spacer()
+                    if feedState.isLoading {
+                        ProgressView()
+                    } else if feedState.nextPageError != nil {
+                        Text("Retry")
+                    } else {
+                        Text("Load More")
+                    }
+                    Spacer()
                 }
-                Spacer()
             }
+            .disabled(feedState.isLoading)
+            .accessibilityIdentifier("opdsLoadMore")
         }
-        .accessibilityIdentifier("opdsLoadMore")
     }
 
     // MARK: - Error State
@@ -242,32 +246,12 @@ struct OPDSBrowserView: View {
     // MARK: - Loading
 
     private func loadFeed(url: URL, append: Bool = false) async {
-        isLoading = true
-        errorMessage = nil
-
+        guard let request = feedState.start(url: url, append: append) else { return }
         do {
-            let loaded = try await client.fetchFeed(
-                url: url,
-                credentials: credentials
-            )
-            if append, let existing = feed {
-                // Merge entries for pagination
-                let merged = existing.entries + loaded.entries
-                let deduped = OPDSFeed.deduplicated(merged)
-                feed = OPDSFeed(
-                    title: existing.title,
-                    id: existing.id,
-                    links: loaded.links,
-                    entries: deduped,
-                    baseURL: loaded.baseURL
-                )
-            } else {
-                feed = loaded
-            }
+            let loaded = try await client.fetchFeed(url: request.url, credentials: credentials)
+            feedState.finish(request, result: .success(loaded))
         } catch {
-            errorMessage = error.localizedDescription
+            feedState.finish(request, result: .failure(error))
         }
-
-        isLoading = false
     }
 }

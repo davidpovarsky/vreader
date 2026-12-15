@@ -35,9 +35,8 @@ struct HomeCatalogBrowserView: View {
     @Environment(\.bookImporter) private var bookImporter
     @Environment(\.persistenceActor) private var persistenceActor
 
-    @State private var feed: OPDSFeed?
-    @State private var isLoading = true
-    @State private var errorMessage: String?
+    @State private var feedState = OPDSFeedLoadState()
+    @State private var acquisitionError: String?
     @State private var openingEntryID: String?
     @State private var openedRoute: CatalogOpenRoute?
     @State private var hasStartedInitialLoad = false
@@ -71,12 +70,12 @@ struct HomeCatalogBrowserView: View {
                 .ignoresSafeArea()
 
             Group {
-                if isLoading && feed == nil {
-                    loadingState
-                } else if let errorMessage {
-                    errorState(errorMessage)
-                } else if let feed {
+                if let error = acquisitionError ?? feedState.errorMessage {
+                    errorState(error)
+                } else if let feed = feedState.feed {
                     feedContent(feed)
+                } else {
+                    loadingState
                 }
             }
         }
@@ -358,23 +357,38 @@ struct HomeCatalogBrowserView: View {
     @ViewBuilder
     private func loadMoreIfNeeded(_ feed: OPDSFeed) -> some View {
         if let nextURL = feed.nextPageURL {
-            Button {
-                Task { await loadFeed(url: nextURL, append: true) }
-            } label: {
-                HStack(spacing: 8) {
-                    if isLoading {
-                        ProgressView()
-                            .controlSize(.small)
-                    }
-                    Text(isLoading ? "Loading…" : "Load More")
-                        .font(.system(size: LibraryCardTokens.subtitleFontSize, weight: .medium))
+            VStack(spacing: 8) {
+                if let error = feedState.nextPageError {
+                    Text("Couldn’t load the next page")
+                        .font(.headline)
+                        .accessibilityIdentifier("opdsPaginationError")
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(LibraryCardTokens.subText)
                 }
-                .foregroundStyle(LibraryCardTokens.seeAllAccent)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                Button {
+                    Task { await loadFeed(url: nextURL, append: true) }
+                } label: {
+                    HStack(spacing: 8) {
+                        if feedState.isLoading {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text("Loading…")
+                        } else if feedState.nextPageError != nil {
+                            Text("Retry")
+                        } else {
+                            Text("Load More")
+                        }
+                    }
+                    .font(.system(size: LibraryCardTokens.subtitleFontSize, weight: .medium))
+                    .foregroundStyle(LibraryCardTokens.seeAllAccent)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
+                .disabled(feedState.isLoading)
+                .accessibilityIdentifier("opdsLoadMore")
             }
-            .buttonStyle(.plain)
-            .disabled(isLoading)
         }
     }
 
@@ -440,8 +454,8 @@ struct HomeCatalogBrowserView: View {
         history.append(CatalogLocation(url: currentURL, name: currentName))
         currentURL = url
         currentName = title
-        feed = nil
-        errorMessage = nil
+        feedState = OPDSFeedLoadState()
+        acquisitionError = nil
         Task { await loadFeed(url: url) }
     }
 
@@ -449,40 +463,23 @@ struct HomeCatalogBrowserView: View {
         guard let previous = history.popLast() else { return }
         currentURL = previous.url
         currentName = previous.name
-        feed = nil
-        errorMessage = nil
+        feedState = OPDSFeedLoadState()
+        acquisitionError = nil
         Task { await loadFeed(url: previous.url) }
     }
 
     // MARK: - Loading
 
     private func loadFeed(url: URL, append: Bool = false) async {
-        isLoading = true
-        errorMessage = nil
+        guard let request = feedState.start(url: url, append: append) else { return }
+        acquisitionError = nil
 
         do {
-            let loaded = try await client.fetchFeed(
-                url: url,
-                credentials: credentials
-            )
-
-            if append, let existing = feed {
-                let merged = OPDSFeed.deduplicated(existing.entries + loaded.entries)
-                feed = OPDSFeed(
-                    title: existing.title,
-                    id: existing.id,
-                    links: loaded.links,
-                    entries: merged,
-                    baseURL: loaded.baseURL
-                )
-            } else {
-                feed = loaded
-            }
+            let loaded = try await client.fetchFeed(url: request.url, credentials: credentials)
+            feedState.finish(request, result: .success(loaded))
         } catch {
-            errorMessage = error.localizedDescription
+            feedState.finish(request, result: .failure(error))
         }
-
-        isLoading = false
     }
 
     private func filteredEntries(_ entries: [OPDSEntry]) -> [OPDSEntry] {
@@ -512,15 +509,15 @@ struct HomeCatalogBrowserView: View {
         openAfterImport: Bool
     ) async {
         guard let link = Self.preferredAcquisitionLink(for: entry) else {
-            errorMessage = "This entry has no supported EPUB or PDF download."
+            acquisitionError = "This entry has no supported EPUB or PDF download."
             return
         }
         guard let downloadURL = link.resolvedHref(against: baseURL) else {
-            errorMessage = "The catalog returned an invalid download URL."
+            acquisitionError = "The catalog returned an invalid download URL."
             return
         }
         guard let bookImporter, let persistenceActor else {
-            errorMessage = "The book importer is unavailable."
+            acquisitionError = "The book importer is unavailable."
             return
         }
 
@@ -577,7 +574,7 @@ struct HomeCatalogBrowserView: View {
                 )
             }
         } catch {
-            errorMessage = error.localizedDescription
+            acquisitionError = error.localizedDescription
         }
 
         if let namedTempURL {

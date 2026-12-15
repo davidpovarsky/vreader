@@ -28,7 +28,7 @@ struct OPDSFeed: Sendable, Equatable {
     /// Entries in this feed.
     let entries: [OPDSEntry]
 
-    /// The base URL used to resolve relative URLs.
+    /// The URL of the most recently loaded page.
     let baseURL: URL?
 
     /// Whether this is a navigation or acquisition feed.
@@ -52,6 +52,16 @@ struct OPDSFeed: Sendable, Equatable {
             .resolvedHref(against: baseURL)
     }
 
+    func appending(_ page: OPDSFeed) -> OPDSFeed {
+        OPDSFeed(
+            title: title,
+            id: id,
+            links: page.links,
+            entries: Self.deduplicated(entries + page.entries),
+            baseURL: page.baseURL
+        )
+    }
+
     /// Deduplicated entries (by id). First occurrence wins.
     static func deduplicated(_ entries: [OPDSEntry]) -> [OPDSEntry] {
         var seen = Set<String>()
@@ -67,6 +77,49 @@ struct OPDSFeed: Sendable, Equatable {
 enum OPDSFeedKind: String, Sendable, Equatable {
     case navigation
     case acquisition
+}
+
+// MARK: - Feed loading
+
+/// Keeps the last successful feed available while a next-page request is retried.
+struct OPDSFeedLoadState {
+    struct Request: Equatable {
+        fileprivate let id = UUID()
+        let url: URL
+        let appends: Bool
+    }
+
+    private(set) var feed: OPDSFeed?
+    private(set) var errorMessage: String?
+    private(set) var nextPageError: String?
+    private var activeRequest: Request?
+
+    var isLoading: Bool { activeRequest != nil }
+
+    mutating func start(url: URL, append: Bool) -> Request? {
+        guard !append || (!isLoading && feed?.nextPageURL == url) else { return nil }
+        let request = Request(url: url, appends: append)
+        activeRequest = request
+        errorMessage = nil
+        nextPageError = nil
+        return request
+    }
+
+    mutating func finish(_ request: Request, result: Result<OPDSFeed, Error>) {
+        guard activeRequest == request else { return }
+        activeRequest = nil
+
+        switch result {
+        case .success(let page):
+            feed = request.appends ? (feed?.appending(page) ?? page) : page
+        case .failure(let error):
+            if request.appends {
+                nextPageError = error.localizedDescription
+            } else {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
 }
 
 // MARK: - Entry
@@ -134,6 +187,17 @@ struct OPDSLink: Sendable, Equatable {
     /// Title attribute, if present.
     let title: String?
 
+    /// The page that supplied this link, even after its entry is appended to another page.
+    let sourceURL: URL?
+
+    init(rel: String?, href: String, type: String?, title: String?, sourceURL: URL? = nil) {
+        self.rel = rel
+        self.href = href
+        self.type = type
+        self.title = title
+        self.sourceURL = sourceURL
+    }
+
     /// Whether this is an acquisition (download) link.
     var isAcquisition: Bool {
         guard let rel = rel else { return false }
@@ -154,7 +218,7 @@ struct OPDSLink: Sendable, Equatable {
         if let absolute = URL(string: href), absolute.scheme != nil {
             return absolute
         }
-        guard let base = baseURL else {
+        guard let base = sourceURL ?? baseURL else {
             return URL(string: href)
         }
         return URL(string: href, relativeTo: base)?.absoluteURL

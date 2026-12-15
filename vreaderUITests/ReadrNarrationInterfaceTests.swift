@@ -73,15 +73,19 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
         let sentence = unique("ttsCurrentSentence").label
             .replacingOccurrences(of: "Now reading: ", with: "")
         XCTAssertFalse(sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        let mountedText: String
-        if nativeAudio {
-            mountedText = try await recognizedTXTReaderText(expectedSentence: sentence)
+        let sourceText: String
+        let sourceSentence: String
+        // TXT exposes restore diagnostics through AX with either speech provider.
+        // Prove the quote against only the visible book, never the Listen card.
+        if case .positionTest = seed {
+            let mounted = try await recognizedTXTReaderText(expectedSentence: sentence)
+            sourceText = normalizedWhitespace(mounted)
+            sourceSentence = normalizedWhitespace(sentence)
         } else {
-            mountedText = app.textViews.allElementsBoundByIndex
+            sourceText = app.textViews.allElementsBoundByIndex
                 .map { $0.value as? String ?? $0.label }.joined(separator: "\n")
+            sourceSentence = sentence
         }
-        let sourceText = nativeAudio ? normalizedWhitespace(mountedText) : mountedText
-        let sourceSentence = nativeAudio ? normalizedWhitespace(sentence) : sentence
         XCTAssertTrue(sourceText.contains(sourceSentence), "The card must quote the actual mounted reader text")
 
         let bounds = app.windows.element(boundBy: 0).frame

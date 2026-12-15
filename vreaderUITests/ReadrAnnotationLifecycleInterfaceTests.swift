@@ -11,12 +11,17 @@ final class ReadrAnnotationLifecycleInterfaceTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    override func tearDown() async throws {
-        if (testRun?.failureCount ?? 0) == 0, let app {
-            readrCapture(app, "annotation-lifecycle-complete")
-            app.terminate()
+    // Like the narration suite, avoid waiting for another MainActor task
+    // while XCTest is handling a synchronous assertion failure on that actor.
+    override func tearDownWithError() throws {
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if (testCase.testRun?.failureCount ?? 0) == 0, let app = testCase.app {
+                testCase.readrCapture(app, "annotation-lifecycle-complete")
+                app.terminate()
+            }
+            testCase.app = nil
         }
-        app = nil
     }
 
     func testTXTNativeSelectionCopyRecolorNoteCancelSaveDeleteAndReopen() async throws {

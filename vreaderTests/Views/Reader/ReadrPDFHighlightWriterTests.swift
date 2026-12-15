@@ -10,7 +10,7 @@ struct ReadrPDFHighlightWriterTests {
         contentSHA256: String(repeating: "a", count: 64), fileByteCount: 100, format: .pdf)
 
     @Test func eachNativePageKeepsItsOwnCanonicalLocatorAndQuote() async throws {
-        let events = try nativeEvents()
+        let events = try await nativeEvents()
         var locators: [Locator] = []
         let remaining = await ReadrPDFHighlightWriter.save(
             events: events, fingerprint: fingerprint, totalPages: 3
@@ -30,7 +30,7 @@ struct ReadrPDFHighlightWriterTests {
     }
 
     @Test func retryWritesOnlyUnsavedPagesAndKeepsTheNoteUntilLast() async throws {
-        let events = try nativeEvents()
+        let events = try await nativeEvents()
         // The source page carrying the note is deliberately saved last. A
         // failed earlier page leaves the editable note draft uncommitted.
         let noteOrder = [events[1], events[2], events[0]]
@@ -74,11 +74,13 @@ struct ReadrPDFHighlightWriterTests {
         #expect(remaining.count == 1)
     }
 
-    private func nativeEvents() throws -> [ReaderSelectionEvent] {
-        let document = try ReadrPDFSelectionFixture.document(texts: ["First page", "Second page", "Third page"])
-        let view = ReadrPDFSelectionFixture.view(document: document)
-        let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0, 1, 2])
-        return try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view)).events
+    private func nativeEvents() async throws -> [ReaderSelectionEvent] {
+        try await withPDFKitTestViews { views in
+            let document = try ReadrPDFSelectionFixture.document(texts: ["First page", "Second page", "Third page"])
+            let view = views.makeView(document: document)
+            let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0, 1, 2])
+            return try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view)).events
+        }
     }
 
     private func page(of event: ReaderSelectionEvent) -> Int? {

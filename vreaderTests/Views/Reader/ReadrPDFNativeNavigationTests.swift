@@ -145,14 +145,14 @@ final class PDFKitTestViewScope {
 }
 
 @MainActor
-func withPDFKitTestViews(_ test: @MainActor (PDFKitTestViewScope) throws -> Void) async throws {
+func withPDFKitTestViews<Value>(_ test: @MainActor (PDFKitTestViewScope) throws -> Value) async throws -> Value {
     let result = autoreleasepool {
         let scope = PDFKitTestViewScope()
         defer { scope.close() }
         return Result { try test(scope) }
     }
     await yieldToPDFKitTestViewCleanup()
-    try result.get()
+    return try result.get()
 }
 
 @MainActor

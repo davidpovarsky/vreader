@@ -5,6 +5,8 @@ import UIKit
 @main
 @MainActor
 struct VReaderApp: App {
+    static let libraryWindowGroupID = "vreader-library"
+
     /// Captures `application(_:handleEventsForBackgroundURLSession:completionHandler:)`
     /// so the lazy-download coordinator can invoke the handler when its
     /// background URLSession finishes delivering queued events.
@@ -456,7 +458,7 @@ struct VReaderApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: Self.libraryWindowGroupID) {
             if let modelContainer, let contentView {
                 #if DEBUG
                 contentView

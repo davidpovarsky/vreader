@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Structural acceptance for the corrective Readr composition. These checks
@@ -173,6 +174,97 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         }
         XCTAssertTrue(readrYueduSecondaryControl("yueduRootTab_bookshelf", in: app).waitForHittable(timeout: 8),
                       "The primary Library tab must return when the system sidebar is closed")
+    }
+
+    func testNewLibraryWindowKeepsIndependentDestinationsThroughSwitching() async throws {
+        app = readrLaunch(seed: .empty)
+        let libraryWindows = app.windows.containing(.any, identifier: "readrLibraryHeader")
+        XCTAssertTrue(libraryWindows.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertEqual(libraryWindows.count, 1, "Start with one library window on a clean test device")
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            readrTap("libraryActionsMenu", in: app)
+            XCTAssertFalse(app.buttons["libraryNewWindowButton"].exists)
+            return
+        }
+
+        let first = libraryWindows.element
+        let search = first.descendants(matching: .any).matching(identifier: "yueduRootTab_search").firstMatch
+        XCTAssertTrue(search.waitForHittable(timeout: 10))
+        search.tap()
+        let initialField = first.textFields["librarySearchField"]
+        XCTAssertTrue(initialField.waitForHittable(timeout: 10))
+        initialField.tap()
+        initialField.typeText("first window")
+        XCTAssertEqual(initialField.value as? String, "first window")
+
+        let firstActions = first.buttons["libraryActionsMenu"]
+        XCTAssertTrue(firstActions.waitForHittable(timeout: 8))
+        firstActions.tap()
+        let newWindow = app.buttons.matching(identifier: "libraryNewWindowButton")
+        XCTAssertTrue(newWindow.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(newWindow.count, 1)
+        newWindow.element.tap()
+        let openedSecond = await readrWaitUntil(timeout: 15) { libraryWindows.count == 2 }
+        XCTAssertTrue(openedSecond, "New Window must create a second native UIWindow")
+
+        let searchWindows = libraryWindows.containing(.textField, identifier: "librarySearchField")
+        let exploreWindows = libraryWindows.containing(.any, identifier: "readrHomeView")
+        XCTAssertTrue(exploreWindows.firstMatch.waitForHittable(timeout: 10))
+        XCTAssertEqual(exploreWindows.count, 1, "The new scene must start independently at Explore")
+        XCTAssertEqual(searchWindows.count, 1)
+        let firstField = searchWindows.element.textFields["librarySearchField"]
+        XCTAssertEqual(firstField.value as? String, "first window")
+
+        let library = exploreWindows.element.descendants(matching: .any)
+            .matching(identifier: "yueduRootTab_bookshelf").firstMatch
+        XCTAssertTrue(library.waitForHittable(timeout: 8))
+        library.tap()
+        let allBooksWindows = libraryWindows.containing(NSPredicate(
+            format: "identifier == %@ AND label == %@", "readrLibraryTitle", "All Books"))
+        XCTAssertTrue(allBooksWindows.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(allBooksWindows.count, 1)
+        XCTAssertEqual(searchWindows.count, 1)
+        XCTAssertEqual(libraryWindows.count, 2)
+        readrCapture(app, "two-native-library-windows")
+
+        // Selecting the existing Search field in window one changes that
+        // window's state. Window two must still have its own library selection.
+        await readrRevealWindowControl(firstField, moving: allBooksWindows.element)
+        firstField.tap()
+        firstField.typeText(" kept")
+        XCTAssertEqual(firstField.value as? String, "first window kept")
+        XCTAssertEqual(allBooksWindows.count, 1)
+
+        // Interact with the second window without changing its destination.
+        let secondSettings = allBooksWindows.element.buttons["settingsToolbarButton"]
+        await readrRevealWindowControl(secondSettings, moving: searchWindows.element)
+        secondSettings.tap()
+        let done = app.buttons.matching(identifier: "settingsDoneButton")
+        XCTAssertTrue(done.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(done.count, 1)
+        done.element.tap()
+        XCTAssertTrue(done.firstMatch.waitForDisappearance(timeout: 8))
+        XCTAssertTrue(secondSettings.waitForHittable(timeout: 8))
+        XCTAssertEqual(allBooksWindows.count, 1)
+        XCTAssertEqual(firstField.value as? String, "first window kept")
+        XCTAssertEqual(libraryWindows.count, 2)
+        readrCapture(app, "two-windows-retain-destinations-after-switching")
+    }
+
+    private func readrRevealWindowControl(_ control: XCUIElement, moving foreground: XCUIElement) async {
+        if control.isHittable { return }
+
+        // iPad Windowed Apps can overlap newly created windows. Move the
+        // foreground window by its system top edge to reveal the other one.
+        let frame = foreground.frame
+        let targetX = control.frame.midX
+        let direction: CGFloat = targetX < frame.midX ? 1 : -1
+        let start = foreground.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: 3))
+        let end = start.withOffset(CGVector(dx: direction * frame.width * 0.42, dy: 28))
+        start.press(forDuration: 0.1, thenDragTo: end)
+        XCTAssertTrue(control.waitForHittable(timeout: 8),
+                      "The other window's real control must be reachable in iPad Windowed Apps")
     }
 
     private func exactElement(_ identifier: String, requireExistence: Bool = true) -> XCUIElement {

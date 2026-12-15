@@ -41,6 +41,8 @@ struct PDFReaderContainerView: View {
     /// Optional to preserve source-compatibility for existing callers; nil
     /// means the bridge falls back to PDFKit's default gutter color.
     var settingsStore: ReaderSettingsStore?
+    /// The native toolbar and PDF thumbnail strip share the reader's visibility.
+    let isChromeVisible: Bool
 
     @State var password: String = ""
     @State var submittedPassword: String?
@@ -49,8 +51,6 @@ struct PDFReaderContainerView: View {
     @State var readingProgress: Double = 0
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    /// Mirrors ReaderContainerView's chrome toggle so the bottom overlay hides with the nav bar.
-    @State var isChromeVisible = true
     @State var pdfViewConnection = ReadrPDFViewConnection()
     @State var pdfReadingSession = ReadrPDFReadingSession()
     @State var nativeModeReturnRequest: ReadrPDFModeReturnRequest?
@@ -235,9 +235,6 @@ struct PDFReaderContainerView: View {
                     HapticFeedbackProvider().triggerLightImpact()
                 } catch {}
             }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .readerContentTapped)) { _ in
-            isChromeVisible.toggle()
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerNextPage)) { _ in
             guard viewModel.isDocumentLoaded else { return }

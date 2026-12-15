@@ -70,6 +70,9 @@ results are historical. The corrective source-to-component mapping is in
   the same visibility predicate as the native bottom bar. It suppresses only
   duplicated home-indicator padding when that bar already owns the safe area;
   the standalone/wide footer keeps its existing window inset fallback.
+- The PDF host passes the reader's toolbar visibility to the native thumbnail
+  strip. Content taps, More dismissal, and accessibility actions share the
+  same visibility state.
 - `ReadrReaderPanelPresentation` attaches the unchanged Search and Contents
   views to their actual toolbar buttons. Regular layouts use native popovers;
   compact layouts retain native sheets and their real `onDismiss` callback.

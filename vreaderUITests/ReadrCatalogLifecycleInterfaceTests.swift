@@ -192,7 +192,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
             .appendingPathComponent("current/public.xml")
         readrYueduRevealSecondary("readrSidebarCatalogs", in: app).tap()
         XCTAssertTrue(manager.waitForExistence(timeout: 8))
-        saveCatalogInOpenManager(named: cachedName, url: publicURL)
+        saveCatalogInOpenManager(named: cachedName, url: publicURL, existingCatalog: catalogID)
         let publicID = try savedCatalogID(named: cachedName)
         readrFixtureButton("opdsCatalogsDoneButton", in: app).tap()
         XCTAssertTrue(manager.waitForDisappearance(timeout: 8))
@@ -252,8 +252,17 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         XCTAssertTrue(manager.element.waitForDisappearance(timeout: 8))
     }
 
-    private func saveCatalogInOpenManager(named catalogName: String, url catalogURL: URL) {
-        _ = readrFixtureElement("opdsEmptyState", in: app)
+    private func saveCatalogInOpenManager(named catalogName: String, url catalogURL: URL,
+                                          existingCatalog: UUID? = nil) {
+        if let existingCatalog {
+            _ = readrFixtureElement("opdsCatalogList", in: app)
+            XCTAssertTrue(app.descendants(matching: .any)["opdsCatalog_" + existingCatalog.uuidString]
+                .firstMatch.waitForExistence(timeout: 8))
+            XCTAssertFalse(app.descendants(matching: .any)["opdsEmptyState"].firstMatch.exists)
+        } else {
+            _ = readrFixtureElement("opdsEmptyState", in: app)
+            _ = readrFixtureButton("opdsAddCatalogEmpty", in: app)
+        }
         readrFixtureButton("opdsAddCatalog", in: app).tap()
         let name = readrFixtureElement("opdsCatalogNameField", in: app)
         name.tap()

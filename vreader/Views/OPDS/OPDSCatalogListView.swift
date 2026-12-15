@@ -89,6 +89,7 @@ struct OPDSCatalogListView: View {
             .buttonStyle(ReadrPrimaryButtonStyle())
             .accessibilityIdentifier("opdsAddCatalogEmpty")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("opdsEmptyState")
     }
 

@@ -13,8 +13,8 @@ struct SelectionPopoverActionTests {
 
     // MARK: - Equatable behavior
 
-    /// The 5 design cases — highlight(yellow|pink|green|blue), note,
-    /// translate, askAI, read — must compare correctly for Equatable.
+    /// All actions, including read and readFromHere,
+    /// must compare correctly for Equatable.
     /// `.highlight(...)` distinguishes by the inner `NamedHighlightColor`.
     @Test
     func equatable_distinguishesAllCases() {
@@ -27,6 +27,7 @@ struct SelectionPopoverActionTests {
             .translate,
             .askAI,
             .read,
+            .readFromHere,
             .copy,
             .define,
         ]
@@ -57,12 +58,13 @@ struct SelectionPopoverActionTests {
             case .translate: return "translate"
             case .askAI: return "askAI"
             case .read: return "read"
+            case .readFromHere: return "readFromHere"
             case .copy: return "copy"
             case .define: return "define"
             }
         }
         let samples: [SelectionPopoverAction] = [
-            .highlight(.yellow), .note, .translate, .askAI, .read, .copy, .define,
+            .highlight(.yellow), .note, .translate, .askAI, .read, .readFromHere, .copy, .define,
         ]
         for action in samples {
             #expect(!label(for: action).isEmpty)

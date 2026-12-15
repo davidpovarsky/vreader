@@ -5,6 +5,7 @@
 import Testing
 import Foundation
 import CryptoKit
+import SwiftData
 @testable import vreader
 
 // Bug #225: this suite was test-isolation-broken.
@@ -336,40 +337,66 @@ struct SelectiveRestoreCoordinatorTests {
 
     // MARK: - Bug #116: preplant must notify Library so rows show without app relaunch
 
-    /// Reference holder for notification capture. The observer block runs
-    /// on `.main` queue but Swift concurrency doesn't see that, so we use
-    /// `nonisolated(unsafe)` access with the test confined to MainActor.
-    @MainActor
-    private final class PreplantNotificationCapture {
-        var receivedKeys: [String] = []
+    private struct PreplantDelivery {
+        let key: String
+        let announcedState: String?
+        let persistedState: String?
+        let wasOnMainThread: Bool
     }
 
-    /// Bug #225: registers a `.bookFileStateDidChange` observer that records
-    /// ONLY posts whose `fingerprintKey` is in `expectedKeys`. The suite's
-    /// other tests post `.bookFileStateDidChange` on the shared global
-    /// `NotificationCenter`, and Swift Testing runs `@Test`s in parallel —
-    /// so without a per-test filter a sibling's posts pollute this test's
-    /// `receivedKeys`. The capturing tests mint their entries from
-    /// `makeUniqueEPUBBytes()`, so `expectedKeys` are globally unique and
-    /// no sibling can ever produce a colliding key — the filter is exact.
-    /// Returns the capture object plus the observer token; caller must
-    /// `removeObserver` in a `defer`.
-    @MainActor
+    private final class PreplantNotificationCapture: @unchecked Sendable {
+        private let lock = NSLock()
+        private var storage: [PreplantDelivery] = []
+
+        func record(_ delivery: PreplantDelivery) {
+            lock.withLock { storage.append(delivery) }
+        }
+
+        var deliveries: [PreplantDelivery] {
+            lock.withLock { storage }
+        }
+    }
+
+    /// Listen on the posting thread. A main-queue observer would mask
+    /// background delivery to the library's synchronous subscriber.
+    /// Unique fingerprint keys keep parallel restore tests isolated.
     private static func observePreplant(
-        expectedKeys: Set<String>
+        expectedKeys: Set<String>,
+        container: ModelContainer
     ) -> (capture: PreplantNotificationCapture, token: NSObjectProtocol) {
         let capture = PreplantNotificationCapture()
         let token = NotificationCenter.default.addObserver(
-            forName: .bookFileStateDidChange, object: nil, queue: .main
-        ) { n in
-            let key = n.userInfo?["fingerprintKey"] as? String
-            MainActor.assumeIsolated {
-                if let key, expectedKeys.contains(key) {
-                    capture.receivedKeys.append(key)
-                }
-            }
+            forName: .bookFileStateDidChange, object: nil, queue: nil
+        ) { notification in
+            guard let key = notification.userInfo?["fingerprintKey"] as? String,
+                  expectedKeys.contains(key) else { return }
+
+            // A fresh context sees the saved row even while the restore
+            // is still running. This pins the order of save and delivery.
+            let context = ModelContext(container)
+            let descriptor = FetchDescriptor<Book>(predicate: #Predicate { $0.fingerprintKey == key })
+            let book = try? context.fetch(descriptor).first
+            capture.record(PreplantDelivery(
+                key: key,
+                announcedState: notification.userInfo?["state"] as? String,
+                persistedState: book?.fileState,
+                wasOnMainThread: Thread.isMainThread
+            ))
         }
         return (capture, token)
+    }
+
+    private static func expectRemoteOnlyDeliveries(
+        _ deliveries: [PreplantDelivery],
+        keys: Set<String>
+    ) {
+        #expect(deliveries.count == keys.count)
+        #expect(Set(deliveries.map(\.key)) == keys)
+        for delivery in deliveries {
+            #expect(delivery.wasOnMainThread, "Expected main-thread delivery for \(delivery.key)")
+            #expect(delivery.announcedState == BookFileState.remoteOnly.rawValue)
+            #expect(delivery.persistedState == BookFileState.remoteOnly.rawValue)
+        }
     }
 
     // MARK: - Bug #119: partial-success preplant still notifies for landed rows
@@ -411,7 +438,8 @@ struct SelectiveRestoreCoordinatorTests {
         // should land + notify, but including badB/goodC means a
         // regression that wrongly notifies for B or C still surfaces.
         let observed = Self.observePreplant(
-            expectedKeys: [goodA.fingerprintKey, badB.fingerprintKey, goodC.fingerprintKey]
+            expectedKeys: [goodA.fingerprintKey, badB.fingerprintKey, goodC.fingerprintKey],
+            container: await persistence.modelContainer
         )
         let capture = observed.capture
         defer { NotificationCenter.default.removeObserver(observed.token) }
@@ -431,12 +459,8 @@ struct SelectiveRestoreCoordinatorTests {
             Issue.record("unexpected error: \(error)")
         }
 
-        try? await Task.sleep(nanoseconds: 100_000_000)
-
-        // Bug #119 invariant: notifications fire for what actually
-        // landed. Row A is persisted, so the user must see it on the
-        // next library refresh — not stranded until app relaunch.
-        #expect(capture.receivedKeys == [goodA.fingerprintKey])
+        // The saved prefix must already have notified before the throw.
+        Self.expectRemoteOnlyDeliveries(capture.deliveries, keys: [goodA.fingerprintKey])
 
         // Sanity: persistence really has only row A, not B or C (the
         // throw stopped Phase 1 mid-batch).
@@ -451,7 +475,7 @@ struct SelectiveRestoreCoordinatorTests {
         // directly via PersistenceActor without notifying observers.
         // After the fix, every preplanted row posts .bookFileStateDidChange
         // so LibraryView's existing observer triggers a force-refresh.
-        let (coordinator, _, _, _) = try await Self.makeRig()
+        let (coordinator, persistence, _, _) = try await Self.makeRig()
         // Bug #225: unique bytes → globally-unique fingerprintKeys so a
         // sibling test's posts cannot collide with this test's observer.
         let entries = (0..<3).map { i in
@@ -459,7 +483,10 @@ struct SelectiveRestoreCoordinatorTests {
         }
         let expectedKeys = Set(entries.map(\.fingerprintKey))
 
-        let observed = Self.observePreplant(expectedKeys: expectedKeys)
+        let observed = Self.observePreplant(
+            expectedKeys: expectedKeys,
+            container: await persistence.modelContainer
+        )
         let capture = observed.capture
         defer { NotificationCenter.default.removeObserver(observed.token) }
 
@@ -470,15 +497,6 @@ struct SelectiveRestoreCoordinatorTests {
             progress: { _ in }
         )
 
-        // Drain the .main queue so .bookFileStateDidChange posts deliver
-        // before we assert. addObserver delivers on the next runloop tick.
-        try? await Task.sleep(nanoseconds: 100_000_000)
-
-        // Each preplanted row must post exactly once. The key-set filter in
-        // `observePreplant` already drops sibling-test pollution, so the
-        // cardinality check pins "one notification per row" — a regression
-        // that double-posts a row would slip past a bare Set comparison.
-        #expect(capture.receivedKeys.count == entries.count)
-        #expect(Set(capture.receivedKeys) == expectedKeys)
+        Self.expectRemoteOnlyDeliveries(capture.deliveries, keys: expectedKeys)
     }
 }

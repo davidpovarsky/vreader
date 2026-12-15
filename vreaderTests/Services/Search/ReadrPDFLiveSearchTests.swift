@@ -15,49 +15,50 @@ struct ReadrPDFLiveSearchTests {
         fileByteCount: 600, format: .pdf)
 
     @Test func cachedIndexIsBlockedWhileLockedAndRebuiltFromTheActualUnlockedDocument() async throws {
-        let witness = try await exercise_cachedIndexIsBlockedWhileLockedAndRebuiltFromTheActualUnlockedDocument()
-        try await drainPDFKitFixtureViews([witness])
-    }
+        try await withAsyncPDFKitTestViews { views in
+            let store = try SearchIndexStore()
+            let service = SearchService(store: store)
+            try await service.indexBook(fingerprint: fingerprint,
+                textUnits: [TextUnit(sourceUnitId: "pdf:page:0", text: "stale cached needle")], segmentBaseOffsets: nil)
+            let document = try autoreleasepool {
+                let original = try ReadrPDFSelectionFixture.document(texts: ["live needle first needle second"])
+                let data = try #require(original.dataRepresentation(options: [
+                    PDFDocumentWriteOption.userPasswordOption: "fixture-user", PDFDocumentWriteOption.ownerPasswordOption: "fixture-owner"
+                ]))
+                return try #require(PDFDocument(data: data))
+            }
+            let view = views.makeView(document: document)
+            let connection = ReadrPDFViewConnection()
+            let vm = makeViewModel(service)
+            let session = ReadrPDFSearchIndexSession()
+            defer {
+                vm.cancelPendingSearch()
+                connection.disconnect(view)
+            }
+            autoreleasepool { connection.connect(view) }
+            await session.prepare(fingerprint: fingerprint, connection: connection,
+                service: service, store: store, viewModel: vm)
+            #expect(vm.sourceUnavailableReason == "Unlock this PDF to search.")
+            vm.query = "needle"
+            #expect(await vm.submitFirstResult() == nil)
+            #expect(vm.results.isEmpty)
 
-    private func exercise_cachedIndexIsBlockedWhileLockedAndRebuiltFromTheActualUnlockedDocument() async throws -> PDFKitFixtureViewWitness {
-        let store = try SearchIndexStore()
-        let service = SearchService(store: store)
-        try await service.indexBook(fingerprint: fingerprint,
-            textUnits: [TextUnit(sourceUnitId: "pdf:page:0", text: "stale cached needle")], segmentBaseOffsets: nil)
-        let original = try ReadrPDFSelectionFixture.document(texts: ["live needle first needle second"])
-        let data = try #require(original.dataRepresentation(options: [
-            PDFDocumentWriteOption.userPasswordOption: "fixture-user", PDFDocumentWriteOption.ownerPasswordOption: "fixture-owner"
-        ]))
-        let document = try #require(PDFDocument(data: data))
-        let view = ReadrPDFSelectionFixture.view(document: document)
-        let connection = ReadrPDFViewConnection()
-        defer {
-            connection.disconnect(view)
-            view.document = nil
+            autoreleasepool {
+                #expect(document.unlock(withPassword: "fixture-user"))
+                connection.connect(view)
+            }
+            await session.prepare(fingerprint: fingerprint, connection: connection,
+                service: service, store: store, viewModel: vm)
+            #expect(vm.sourceUnavailableReason == nil)
+            _ = await vm.submitFirstResult()
+            #expect(vm.results.count == 2)
+            try autoreleasepool {
+                let text = try #require(document.page(at: 0)?.string)
+                #expect(vm.results.allSatisfy { $0.pdfTextTarget?.validatedRange(in: text) != nil })
+                #expect(vm.results.allSatisfy { !$0.snippet.contains("stale") })
+                #expect(view.document === document)
+            }
         }
-        connection.connect(view)
-        let vm = makeViewModel(service)
-        let session = ReadrPDFSearchIndexSession()
-        await session.prepare(fingerprint: fingerprint, connection: connection,
-            service: service, store: store, viewModel: vm)
-        #expect(vm.sourceUnavailableReason == "Unlock this PDF to search.")
-        vm.query = "needle"
-        #expect(await vm.submitFirstResult() == nil)
-        #expect(vm.results.isEmpty)
-
-        #expect(document.unlock(withPassword: "fixture-user"))
-        connection.connect(view)
-        await session.prepare(fingerprint: fingerprint, connection: connection,
-            service: service, store: store, viewModel: vm)
-        #expect(vm.sourceUnavailableReason == nil)
-        _ = await vm.submitFirstResult()
-        #expect(vm.results.count == 2)
-        let text = try #require(document.page(at: 0)?.string)
-        #expect(vm.results.allSatisfy { $0.pdfTextTarget?.validatedRange(in: text) != nil })
-        #expect(vm.results.allSatisfy { !$0.snippet.contains("stale") })
-        #expect(view.document === document)
-        vm.cancelPendingSearch()
-        return PDFKitFixtureViewWitness(view)
     }
 
     @Test func sameFingerprintNewDocumentReplacesOldTextAndPreservesBlankPageIndices() async throws {

@@ -287,7 +287,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
         let reader = app.webViews["epubReaderContainer"]
-        XCTAssertTrue(reader.staticTexts["Chapter One — ALPHA"].waitForExistence(timeout: 25))
+        // WebKit publishes the chapter tree separately from the native
+        // chapter metric. Require the rendering and the matching locator.
+        let initialMetric = app.buttons["readerMetricsReadout"]
+        XCTAssertTrue(initialMetric.waitForExistence(timeout: 25))
+        XCTAssertTrue(reader.staticTexts["Chapter One — ALPHA"].waitForExistence(timeout: 60))
+        XCTAssertTrue(initialMetric.label.contains("Chapter 1 of 4"))
+        readrCapture(app, "yuedu-chapter-one-before-navigation")
         readrTap("readerContentsButton", in: app)
         let chapterTwo = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'tocRow-' AND label CONTAINS %@", "Chapter Two"))

@@ -37,6 +37,7 @@ struct LibraryView: View {
     @State var articleNavigation = ArticleWorkspaceNavigation()
     @State var explorePosition = ScrollPosition()
     @State var sourcePosition = ScrollPosition()
+    @State var tabCustomization = TabViewCustomization()
     @StateObject var rootTabBar = RootTabBarVisibility()
     @State var libraryTabDestination: ReadrLibraryDestination = .allBooks
     @State var routeQueries: [ReadrLibraryDestination: String] = [:]
@@ -55,6 +56,7 @@ struct LibraryView: View {
     var body: some View {
         visibleTabsTabView
         .iPadAdaptiveRootTabStyle()
+        .tabViewCustomization($tabCustomization)
         .tabViewSidebarFooter { providerFooter }
         .overlay(alignment: .topLeading) { RootTabSidebarGate(visibility: rootTabBar) }
         .environment(\.rootTabBarVisibility, rootTabBar)

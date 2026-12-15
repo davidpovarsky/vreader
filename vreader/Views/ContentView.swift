@@ -72,6 +72,8 @@ extension LibraryView {
                 } label: {
                     rootTabItemLabel(for: tab)
                 }
+                .customizationID("root." + tab.rawValue)
+                .customizationBehavior(.disabled, for: .tabBar, .sidebar)
                 .accessibilityIdentifier("yueduRootTab_" + tab.rawValue)
             }
             if !usesCompactRoutes {
@@ -84,11 +86,17 @@ extension LibraryView {
                             } label: {
                                 Label(item.title, systemImage: item.symbol)
                             }
+                            .customizationID("destination." + item.id)
+                            .defaultVisibility(.hidden, for: .tabBar)
+                            .customizationBehavior(.disabled, for: .tabBar, .sidebar)
                             .tabPlacement(.sidebarOnly)
                             .badge(item.count.map { Text($0.formatted()) })
                             .accessibilityIdentifier(item.id)
                         }
                     }
+                    .customizationID("group." + group.id)
+                    .defaultVisibility(.hidden, for: .tabBar)
+                    .customizationBehavior(.disabled, for: .tabBar, .sidebar)
                     .tabPlacement(.sidebarOnly)
                 }
             }

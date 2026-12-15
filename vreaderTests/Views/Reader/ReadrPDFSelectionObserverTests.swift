@@ -188,4 +188,135 @@ final class ReadrPDFSelectionObserverTests: XCTestCase {
                 try ReadrPDFSelectionFixture.selection(in: document, pages: [1]))
     }
 }
+
+@MainActor
+extension ReadrPDFSelectionObserverTests {
+    func testOriginalHebrewCrossLineSelectionCopiesExactNativeText() async throws {
+        try await withPDFKitTestViews { views in
+            let document = try ReadrPDFSelectionFixture.hebrewColumnsDocument()
+            let view = views.makeView(document: document)
+            let page = try XCTUnwrap(document.page(at: 0))
+            let selection = try XCTUnwrap(page.selection(for: CGRect(x: 300, y: 641, width: 292, height: 99)))
+            view.setCurrentSelection(selection, animate: false)
+            let snapshot = try XCTUnwrap(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
+            try assertHebrewCopy(snapshot, native: selection, document: document,
+                                 pages: [0], markers: ["58101", "58102"])
+        }
+    }
+
+    func testOriginalHebrewCrossColumnSelectionCopiesExactNativeText() async throws {
+        try await withPDFKitTestViews { views in
+            let document = try ReadrPDFSelectionFixture.hebrewColumnsDocument()
+            let view = views.makeView(document: document)
+            let page = try XCTUnwrap(document.page(at: 0))
+            let selection = try XCTUnwrap(page.selection(for: CGRect(x: 24, y: 619, width: 564, height: 121)))
+            // Require real, distinct line boxes in both columns. A one-column
+            // setup should fail even if the two spans happen to copy equally.
+            let boxes = selection.selectionsByLine()
+                .filter { $0.pages.contains(page) }.map { $0.bounds(for: page) }.filter { !$0.isEmpty }
+            XCTAssertGreaterThanOrEqual(boxes.filter { $0.minX > 300 }.count, 2)
+            XCTAssertGreaterThanOrEqual(boxes.filter { $0.maxX < 300 }.count, 2)
+            view.setCurrentSelection(selection, animate: false)
+            let snapshot = try XCTUnwrap(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
+            try assertHebrewCopy(snapshot, native: selection, document: document,
+                                 pages: [0], markers: ["58101", "58102", "58201", "58202"])
+        }
+    }
+
+    func testOriginalHebrewCrossPageRefinementKeepsNativeSelectionAndCopiesExactText() async throws {
+        try await withAsyncPDFKitTestViews { views in
+            let document = try ReadrPDFSelectionFixture.hebrewColumnsDocument()
+            let view = views.makeView(document: document)
+            view.displayMode = .singlePageContinuous
+            let window = UIWindow(frame: view.bounds)
+            let host = UIViewController()
+            window.rootViewController = host
+            host.view.addSubview(view)
+            window.isHidden = false
+            window.layoutIfNeeded()
+            defer {
+                window.isHidden = true
+                view.removeFromSuperview()
+                window.rootViewController = nil
+            }
+            XCTAssertTrue(view.window === window)
+
+            let first = try XCTUnwrap(document.page(at: 0))
+            let second = try XCTUnwrap(document.page(at: 1))
+            let initial = try XCTUnwrap(first.selection(for: CGRect(x: 300, y: 680, width: 292, height: 60)))
+            XCTAssertTrue(try XCTUnwrap(initial.string).contains("58101"))
+            XCTAssertEqual(document.pageCount, 3)
+            XCTAssertGreaterThan(second.numberOfCharacters, 1)
+            let refined = try XCTUnwrap(document.selection(from: first, atCharacterIndex: 0,
+                to: second, atCharacterIndex: second.numberOfCharacters - 1))
+            let expected = try XCTUnwrap(refined.string)
+            XCTAssertFalse(expected.utf16.elementsEqual(try XCTUnwrap(initial.string).utf16))
+
+            let settled = expectation(description: "The refined native range settles once")
+            settled.assertForOverFulfill = true
+            var observed: ReadrPDFSelectionSnapshot?
+            let observer = ReadrPDFSelectionObserver(delay: .milliseconds(10)) { snapshot in
+                guard let snapshot else { return }
+                observed = snapshot
+                settled.fulfill()
+            }
+            defer { observer.invalidate(notify: false) }
+
+            view.setCurrentSelection(initial, animate: false)
+            observer.selectionDidChange(in: view)
+            view.setCurrentSelection(refined, animate: false)
+            observer.selectionDidChange(in: view)
+            await fulfillment(of: [settled], timeout: 1)
+
+            let snapshot = try XCTUnwrap(observed)
+            try assertHebrewCopy(snapshot, native: refined, document: document, pages: [0, 1],
+                markers: ["58101", "58102", "58103", "58201", "58202", "58203", "58301", "58302", "58401", "58402"])
+            let current = try XCTUnwrap(view.currentSelection, "Settling and Copy must preserve PDFKit's selection")
+            XCTAssertTrue(try XCTUnwrap(current.string).utf16.elementsEqual(expected.utf16))
+            for index in [0, 1] {
+                let page = try XCTUnwrap(document.page(at: index))
+                let count = refined.numberOfTextRanges(on: page)
+                XCTAssertEqual(current.numberOfTextRanges(on: page), count)
+                for part in 0..<min(count, current.numberOfTextRanges(on: page)) {
+                    XCTAssertEqual(current.range(at: part, on: page), refined.range(at: part, on: page))
+                }
+            }
+        }
+    }
+
+    private func assertHebrewCopy(
+        _ snapshot: ReadrPDFSelectionSnapshot, native: PDFSelection, document: PDFDocument,
+        pages: [Int], markers: Set<String>
+    ) throws {
+        let expected = try XCTUnwrap(native.string)
+        let allMarkers = ["58101", "58102", "58103", "58201", "58202", "58203",
+                          "58301", "58302", "58401", "58402", "58501"]
+        for marker in allMarkers {
+            XCTAssertEqual(expected.components(separatedBy: marker).count - 1, markers.contains(marker) ? 1 : 0,
+                           "Check inclusion and multiplicity of the fixture line \(marker)")
+        }
+        XCTAssertTrue(expected.unicodeScalars.contains {
+            (0x0590...0x05FF).contains($0.value) && $0.properties.generalCategory == .nonspacingMark
+        }, "The native selection must include Hebrew marks")
+        XCTAssertEqual(snapshot.nativeSelection.pages.map { document.index(for: $0) }.sorted(), pages)
+        XCTAssertTrue(snapshot.selectedText.utf16.elementsEqual(expected.utf16))
+        for index in pages {
+            let page = try XCTUnwrap(document.page(at: index))
+            let bounds = native.bounds(for: page)
+            XCTAssertFalse(bounds.isEmpty)
+            XCTAssertEqual(snapshot.nativeSelection.bounds(for: page), bounds)
+        }
+        let pasteboard = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: pasteboard.name) }
+        let payload = SelectionPopoverRequestPayload.tokenBacked(
+            text: snapshot.selectedText, requestToken: UUID(), readerToken: UUID()
+        )
+        let result = SelectionPopoverActionRouter.route(action: .copy, payload: payload,
+            notificationCenter: NotificationCenter(), copyText: { pasteboard.string = $0 })
+        XCTAssertEqual(result, .completed)
+        let pasted = try XCTUnwrap(pasteboard.string)
+        XCTAssertTrue(pasted.utf16.elementsEqual(expected.utf16),
+                      "The named UIKit pasteboard must preserve every UTF-16 unit of the native range")
+    }
+}
 #endif

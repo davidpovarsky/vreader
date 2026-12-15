@@ -4,12 +4,18 @@ import PDFKit
 import UIKit
 @testable import vreader
 
-@Suite("Readr PDF selection — real page geometry and token ownership")
+@Suite("Readr PDF selection — real page geometry and token ownership", .serialized)
 @MainActor
 struct ReadrPDFSelectionSnapshotTests {
-    @Test func capturesExactTextAndKeepsEveryPageSeparate() throws {
+    @Test func capturesExactTextAndKeepsEveryPageSeparate() async throws {
+        let witness = try exercise_capturesExactTextAndKeepsEveryPageSeparate()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_capturesExactTextAndKeepsEveryPageSeparate() throws -> PDFKitFixtureViewWitness {
         let document = try makeDocument()
         let view = ReadrPDFSelectionFixture.view(document: document)
+        defer { view.document = nil }
         let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0, 1])
         let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
 
@@ -32,13 +38,20 @@ struct ReadrPDFSelectionSnapshotTests {
             #expect(rects == PDFAnnotationBridge.normalizeRects(lineRects, pageBounds: page.bounds(for: .mediaBox)))
             #expect(!rects.isEmpty)
         }
+        return PDFKitFixtureViewWitness(view)
     }
 
-    @Test func singlePageHebrewSelectionKeepsNativeTextAndLineGeometry() throws {
+    @Test func singlePageHebrewSelectionKeepsNativeTextAndLineGeometry() async throws {
+        let witness = try exercise_singlePageHebrewSelectionKeepsNativeTextAndLineGeometry()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_singlePageHebrewSelectionKeepsNativeTextAndLineGeometry() throws -> PDFKitFixtureViewWitness {
         let document = try ReadrPDFSelectionFixture.document(texts: [
             "היוצא מן הכלל והיוצא מזה\nשהיוצא מן הספר הַיּוֹצֵא לעמוד\nשלום עולם והיוצא מן הכלל"
         ])
         let view = ReadrPDFSelectionFixture.view(document: document)
+        defer { view.document = nil }
         let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0])
         let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
         #expect(snapshot.selectedText == selection.string)
@@ -47,17 +60,24 @@ struct ReadrPDFSelectionSnapshotTests {
         let page = try #require(document.page(at: 0))
         guard case .pdf(let index, let rects) = snapshot.events[0].anchor else {
             Issue.record("Hebrew selection must keep its PDF page anchor")
-            return
+            return PDFKitFixtureViewWitness(view)
         }
         #expect(index == 0)
         let nativeRects = selection.selectionsByLine().map { $0.bounds(for: page) }.filter { !$0.isEmpty }
         #expect(!rects.isEmpty)
         #expect(rects == PDFAnnotationBridge.normalizeRects(nativeRects, pageBounds: page.bounds(for: .mediaBox)))
+        return PDFKitFixtureViewWitness(view)
     }
 
-    @Test func frozenSelectionDoesNotFollowLaterNativeRangeMutation() throws {
+    @Test func frozenSelectionDoesNotFollowLaterNativeRangeMutation() async throws {
+        let witness = try exercise_frozenSelectionDoesNotFollowLaterNativeRangeMutation()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_frozenSelectionDoesNotFollowLaterNativeRangeMutation() throws -> PDFKitFixtureViewWitness {
         let document = try makeDocument()
         let view = ReadrPDFSelectionFixture.view(document: document)
+        defer { view.document = nil }
         let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0])
         let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
         let originalText = selection.string
@@ -68,11 +88,18 @@ struct ReadrPDFSelectionSnapshotTests {
         #expect(snapshot.selectedText == originalText)
         #expect(snapshot.nativeSelection.string == originalText)
         #expect(snapshot.events.count == 1)
+        return PDFKitFixtureViewWitness(view)
     }
 
-    @Test func geometryRestoresOnlyOnThePagesActuallySelected() throws {
+    @Test func geometryRestoresOnlyOnThePagesActuallySelected() async throws {
+        let witness = try exercise_geometryRestoresOnlyOnThePagesActuallySelected()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_geometryRestoresOnlyOnThePagesActuallySelected() throws -> PDFKitFixtureViewWitness {
         let document = try makeDocument()
         let view = ReadrPDFSelectionFixture.view(document: document)
+        defer { view.document = nil }
         let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0, 1])
         let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
         for event in snapshot.events {
@@ -86,12 +113,19 @@ struct ReadrPDFSelectionSnapshotTests {
         #expect(document.page(at: 2)?.annotations.isEmpty == true)
         #expect(document.page(at: 0)?.annotations.isEmpty == false)
         #expect(document.page(at: 1)?.annotations.isEmpty == false)
+        return PDFKitFixtureViewWitness(view)
     }
 
-    @Test func foreignDocumentAndImageOnlySelectionsAreRejected() throws {
+    @Test func foreignDocumentAndImageOnlySelectionsAreRejected() async throws {
+        let witness = try exercise_foreignDocumentAndImageOnlySelectionsAreRejected()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_foreignDocumentAndImageOnlySelectionsAreRejected() throws -> PDFKitFixtureViewWitness {
         let document = try makeDocument()
         let foreign = try makeDocument()
         let view = ReadrPDFSelectionFixture.view(document: foreign)
+        defer { view.document = nil }
         let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0])
         #expect(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view) == nil)
 
@@ -99,11 +133,18 @@ struct ReadrPDFSelectionSnapshotTests {
         view.document = imageOnly
         #expect(ReadrPDFSelectionSnapshot.capture(
             selection: PDFSelection(document: imageOnly), in: view) == nil)
+        return PDFKitFixtureViewWitness(view)
     }
 
-    @Test func latestTokenIsConsumedOnceAndCannotCrossDocuments() throws {
+    @Test func latestTokenIsConsumedOnceAndCannotCrossDocuments() async throws {
+        let witness = try exercise_latestTokenIsConsumedOnceAndCannotCrossDocuments()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_latestTokenIsConsumedOnceAndCannotCrossDocuments() throws -> PDFKitFixtureViewWitness {
         let document = try makeDocument()
         let view = ReadrPDFSelectionFixture.view(document: document)
+        defer { view.document = nil }
         let firstSelection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0])
         let secondSelection = try ReadrPDFSelectionFixture.selection(in: document, pages: [1])
         let first = try #require(ReadrPDFSelectionSnapshot.capture(selection: firstSelection, in: view))
@@ -120,11 +161,18 @@ struct ReadrPDFSelectionSnapshotTests {
         let otherDocument = try makeDocument()
         #expect(cache.consume(token: token, document: otherDocument) == nil)
         #expect(cache.token == nil)
+        return PDFKitFixtureViewWitness(view)
     }
 
-    @Test func noteAndHighlightOwnTheirSnapshotAfterMenuDismisses() throws {
+    @Test func noteAndHighlightOwnTheirSnapshotAfterMenuDismisses() async throws {
+        let witness = try exercise_noteAndHighlightOwnTheirSnapshotAfterMenuDismisses()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_noteAndHighlightOwnTheirSnapshotAfterMenuDismisses() throws -> PDFKitFixtureViewWitness {
         let document = try makeDocument()
         let view = ReadrPDFSelectionFixture.view(document: document)
+        defer { view.document = nil }
         let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0])
         let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
         var cache = ReadrPDFSelectionCache()
@@ -140,11 +188,18 @@ struct ReadrPDFSelectionSnapshotTests {
         #expect(cache.token == current)
         cache.didDispatch(.copy, token: current)
         #expect(cache.token == nil)
+        return PDFKitFixtureViewWitness(view)
     }
 
-    @Test func clearReleasesTheCapturedNativeSelection() throws {
+    @Test func clearReleasesTheCapturedNativeSelection() async throws {
+        let witness = try exercise_clearReleasesTheCapturedNativeSelection()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_clearReleasesTheCapturedNativeSelection() throws -> PDFKitFixtureViewWitness {
         let document = try makeDocument()
         let view = ReadrPDFSelectionFixture.view(document: document)
+        defer { view.document = nil }
         var cache = ReadrPDFSelectionCache()
         weak var capturedSelection: PDFSelection?
         try autoreleasepool {
@@ -156,6 +211,7 @@ struct ReadrPDFSelectionSnapshotTests {
         #expect(capturedSelection != nil)
         cache.clear()
         #expect(capturedSelection == nil)
+        return PDFKitFixtureViewWitness(view)
     }
 
     private func makeDocument() throws -> PDFDocument {
@@ -171,6 +227,11 @@ struct ReadrPDFSelectionSnapshotTests {
 #if canImport(UIKit)
 extension ReadrPDFSelectionSnapshotTests {
     @Test func unrepresentableSelectedPageKeepsNativeTextButCannotWriteAPartialAnnotation() async throws {
+        let witness = try await exercise_unrepresentableSelectedPageKeepsNativeTextButCannotWriteAPartialAnnotation()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_unrepresentableSelectedPageKeepsNativeTextButCannotWriteAPartialAnnotation() async throws -> PDFKitFixtureViewWitness {
         let document = try makeZeroWidthSecondPageSelectionDocument()
         let firstPage = try #require(document.page(at: 0))
         let secondPage = try #require(document.page(at: 1))
@@ -206,6 +267,7 @@ extension ReadrPDFSelectionSnapshotTests {
                      "SETUP: zero horizontal text scale must actually produce unusable second-page geometry in PDFKit.")
 
         let view = ReadrPDFSelectionFixture.view(document: document)
+        defer { view.document = nil }
         let firstOnly = try #require(ReadrPDFSelectionSnapshot.capture(selection: first, in: view))
         try #require(firstOnly.events.count == 1,
                      "SETUP: the first page must be independently annotatable, so partial capture is observable.")
@@ -228,9 +290,15 @@ extension ReadrPDFSelectionSnapshotTests {
         }
         #expect(writes == 0)
         #expect(remaining.isEmpty)
+        return PDFKitFixtureViewWitness(view)
     }
 
     @Test func representableEnglishAndHebrewPagesKeepTheirPacketAcrossAnEmptyPage() async throws {
+        let witness = try await exercise_representableEnglishAndHebrewPagesKeepTheirPacketAcrossAnEmptyPage()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_representableEnglishAndHebrewPagesKeepTheirPacketAcrossAnEmptyPage() async throws -> PDFKitFixtureViewWitness {
         let document = try ReadrPDFSelectionFixture.document(texts: [
             "English selection stays on its source page.",
             "",
@@ -238,6 +306,7 @@ extension ReadrPDFSelectionSnapshotTests {
             "This source page is intentionally outside the selection."
         ])
         let view = ReadrPDFSelectionFixture.view(document: document)
+        defer { view.document = nil }
         // Reverse insertion still uses document order for canonical page events.
         let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [2, 0])
         let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
@@ -275,6 +344,7 @@ extension ReadrPDFSelectionSnapshotTests {
         }
         #expect(savedPages == [0, 2])
         #expect(remaining.isEmpty)
+        return PDFKitFixtureViewWitness(view)
     }
 
     /// A valid tiny PDF with a nonempty second text object and zero horizontal

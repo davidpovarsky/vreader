@@ -91,15 +91,16 @@ extension PersistenceActor: LibraryPersisting {
             context.delete(book)
         }
 
-        // Remove custom cover file (if any). Non-fatal — don't block book deletion.
-        try? CustomCoverStore.removeCover(for: fingerprintKey)
-
         try context.save()
-        NotificationCenter.default.post(
-            name: .libraryBookDidDelete,
-            object: fingerprintKey,
-            userInfo: ["fingerprintKey": fingerprintKey]
-        )
+        // A failed save leaves the book in the library with its cover intact.
+        try? CustomCoverStore.removeCover(for: fingerprintKey)
+        await MainActor.run {
+            NotificationCenter.default.post(
+                name: .libraryBookDidDelete,
+                object: fingerprintKey,
+                userInfo: ["fingerprintKey": fingerprintKey]
+            )
+        }
         await AIAgentProductionRuntime.shared.handleBookDeleted(fingerprintKey: fingerprintKey)
     }
 }

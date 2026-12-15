@@ -37,6 +37,25 @@ final class PersistenceActorAnnotationBusTests: XCTestCase {
         fp = nil
     }
 
+    func testLibraryDeletionDeliversSavedKeyOnMainBeforeReturning() async throws {
+        let key = fp.canonicalKey
+        let received = expectation(description: "library deletion")
+        received.assertForOverFulfill = true
+        let observer = NotificationCenter.default.addObserver(
+            forName: .libraryBookDidDelete, object: nil, queue: nil
+        ) { note in
+            guard note.object as? String == key else { return }
+            XCTAssertTrue(Thread.isMainThread)
+            XCTAssertEqual(note.userInfo?["fingerprintKey"] as? String, key)
+            received.fulfill()
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        try await persistence.deleteBook(fingerprintKey: key)
+        await fulfillment(of: [received], timeout: 0.5)
+        let books = try await persistence.fetchAllLibraryBooks()
+        XCTAssertTrue(books.isEmpty)
+    }
+
     private func locator(_ offset: Int) -> Locator {
         LocatorFactory.txtPosition(fingerprint: fp, charOffsetUTF16: offset)!
     }

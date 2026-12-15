@@ -2126,7 +2126,6 @@
 		FFCACE71EA64842074302A98 /* DebugBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1348B555C6A2C90B03ED65 /* DebugBridge.swift */; };
 		FFF583F410E0987A762830D5 /* InfoPlistDocumentTypesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B6E69931BB43A61C776F63A /* InfoPlistDocumentTypesTests.swift */; };
 		5B2623E85C9604DE1A54AB28 /* ReaderPresentationSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36B5F4EAA0E9C300BEAAFF2C /* ReaderPresentationSessionTests.swift */; };
-		ACE89DC5A55266F327F34653 /* NookKit in Frameworks */ = {isa = PBXBuildFile; productRef = 97D382444EA2BE8368662870 /* NookKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -4306,7 +4305,6 @@
 				21E9686B8E3D8BFE207991B8 /* HuggingFace in Frameworks */,
 				491584D280F91CC0F39664FC /* Tokenizers in Frameworks */,
 				904679EC959DC70F723EA1B3 /* USearch in Frameworks */,
-				ACE89DC5A55266F327F34653 /* NookKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -7756,6 +7754,7 @@
 			);
 			dependencies = (
 				80FD57C3F4ED1B28495FEE91 /* PBXTargetDependency */,
+				9C95C91D7D726545941F90EC /* PBXTargetDependency */,
 			);
 			name = vreaderTests;
 			packageProductDependencies = (
@@ -7768,7 +7767,6 @@
 				366592857E460A44FBF44E65 /* HuggingFace */,
 				90E02A7041AEBE0F1F54B40D /* Tokenizers */,
 				B23ABB221F82F8A786C19364 /* USearch */,
-				97D382444EA2BE8368662870 /* NookKit */,
 			);
 			productName = vreaderTests;
 			productReference = E46AADA707F0E3AF7E8AB297 /* vreaderTests.xctest */;
@@ -10047,6 +10045,10 @@
 			isa = PBXTargetDependency;
 			target = EBA1124C87F46CD360E5071F /* vreader */;
 			targetProxy = 3858D2F55F4556BD161ECE38 /* PBXContainerItemProxy */;
+		};
+		9C95C91D7D726545941F90EC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = 97D382444EA2BE8368662870 /* NookKit */;
 		};
 /* End PBXTargetDependency section */
 

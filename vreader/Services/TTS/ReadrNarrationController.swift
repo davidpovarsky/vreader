@@ -18,7 +18,7 @@ final class ReadrNarrationController {
     private(set) var sleepRemaining: TimeInterval?
     private(set) var sleepBoundaryUTF16: Int?
     private(set) var selectedVoiceIdentifier: String?
-    private(set) var voices: [ReadrNarrationVoice] = []
+    private(set) var voices: [ReadrNarrationVoice]?
     let supportsRateControl: Bool
     let supportsVoiceSelection: Bool
     let configuredHTTPVoice: String?
@@ -46,7 +46,8 @@ final class ReadrNarrationController {
     }
     var voiceName: String {
         if let configuredHTTPVoice { return configuredHTTPVoice }
-        return voices.first { $0.id == selectedVoiceIdentifier }?.name ?? "System default"
+        guard let selectedVoiceIdentifier else { return "System default" }
+        return voices?.first { $0.id == selectedVoiceIdentifier }?.name ?? "Loading voice…"
     }
     var currentSentence: String { cursor?.sentence(at: service?.currentOffsetUTF16 ?? 0) ?? "" }
     var progress: Double { cursor?.progress(at: service?.currentOffsetUTF16 ?? 0) ?? 0 }
@@ -78,7 +79,7 @@ final class ReadrNarrationController {
         guard supportsVoiceSelection, !loadingVoices else { return }
         loadingVoices = true
         // Speech inventory may block waiting for system assets. Load only when
-        // the listen menu appears, outside the main actor and cooperative pool.
+        // the voice picker appears, outside the main actor and cooperative pool.
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let snapshot = AVSpeechSynthesisVoice.speechVoices().map {
                 ReadrNarrationVoice(id: $0.identifier, name: $0.name, language: $0.language)
@@ -91,15 +92,15 @@ final class ReadrNarrationController {
 
     private func applyVoiceInventory(_ snapshot: [ReadrNarrationVoice]) {
         loadingVoices = false
-        voices = snapshot
-        if let selectedVoiceIdentifier, !voices.contains(where: { $0.id == selectedVoiceIdentifier }) {
+        if let selectedVoiceIdentifier, !snapshot.contains(where: { $0.id == selectedVoiceIdentifier }) {
             self.selectedVoiceIdentifier = nil
         }
+        voices = snapshot
     }
 
     func selectVoice(identifier: String?) {
         guard supportsVoiceSelection else { return }
-        if let identifier, !voices.contains(where: { $0.id == identifier }) { return }
+        if let identifier, voices?.contains(where: { $0.id == identifier }) != true { return }
         guard selectedVoiceIdentifier != identifier else { return }
         selectedVoiceIdentifier = identifier
         if let identifier { preferences?.set(identifier, forKey: Self.voiceKey) }

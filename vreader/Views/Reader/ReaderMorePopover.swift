@@ -211,6 +211,24 @@ struct ReaderMorePopover: View {
         )
     }
 
+    private struct MenuEntry: View {
+        let menu: ReaderMorePopover
+        let row: ReaderMoreMenuRow
+        let includesSettings: Bool
+        let drawsDivider: Bool
+
+        var body: some View {
+            VStack(spacing: 0) {
+                if row == .bilingual && includesSettings {
+                    menu.bilingualClusterGroup
+                } else {
+                    menu.rowButton(row)
+                }
+                if drawsDivider { menu.divider }
+            }
+        }
+    }
+
     private var popoverCard: some View {
         // Filter capability-gated rows (e.g. drop `Read aloud` for a
         // format without a wired TTS path — PDF) and gate the
@@ -219,7 +237,8 @@ struct ReaderMorePopover: View {
         // bilingual-cluster row, falling back defensively if both
         // are filtered out.
         let rows = resolvedRows
-        let dividerAnchor = ReaderMoreMenuRow.dividerAnchor(in: rows)
+        let anchor = ReaderMoreMenuRow.dividerAnchor(in: rows)
+        let dividerAnchor = anchor == .translationSettings ? .bilingual : anchor
         return VStack(spacing: 0) {
             if isPDF {
                 Toggle(isOn: $showsPDFProgress) {
@@ -233,22 +252,13 @@ struct ReaderMorePopover: View {
                 .accessibilityIdentifier("readerPDFProgressButton")
                 divider
             }
-            ForEach(rows, id: \.self) { row in
-                // Feature #99: when the settings row is visible, it and
-                // the bilingual toggle render inside ONE accent-tinted
-                // cluster group (design BSMorePopover) — the settings
-                // row is skipped in the flat loop and drawn by the
-                // cluster at the bilingual row's position.
-                if row == .translationSettings {
-                    EmptyView()
-                } else if row == .bilingual, rows.contains(.translationSettings) {
-                    bilingualClusterGroup
-                } else {
-                    rowButton(row)
-                }
-                if let anchor = dividerAnchor, row == anchor {
-                    divider
-                }
+            // Keep one concrete child per identity. Copying the nested
+            // conditional tuple in ForEach crashed before the first PDF
+            // action could render on iPadOS 27.
+            ForEach(rows.filter { $0 != .translationSettings }, id: \.self) { row in
+                MenuEntry(menu: self, row: row,
+                          includesSettings: rows.contains(.translationSettings),
+                          drawsDivider: dividerAnchor == row)
             }
         }
         .padding(.vertical, 6)

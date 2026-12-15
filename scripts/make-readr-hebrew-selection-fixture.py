@@ -23,6 +23,7 @@ import PDFKit
 // These sequences are canonically equivalent to שָׁלוֹם and בְּרֵאשִׁית.
 let lineOne = "ש\u{05C1}\u{05B8}לוֹם עוֹלָם"
 let lineTwo = "ב\u{05BC}\u{05B0}רֵאש\u{05C1}\u{05B4}ית אוֹר"
+let columns = CommandLine.arguments[3] == "columns"
 let authored = ["DragStart", lineOne, lineTwo, "DragEnd", "NoteAnchor"]
 let expected = authored.prefix(4).joined(separator: "\n")
 let pageBox = CGRect(x: 0, y: 0, width: 420, height: 484)
@@ -52,7 +53,7 @@ enum FixtureError: LocalizedError {
 
 @MainActor
 func render(at path: URL) throws {
-    guard let font = NSFont(name: "HelveticaNeue", size: 28) else { throw FixtureError.missingFont }
+    guard let font = NSFont(name: "HelveticaNeue", size: columns ? 22 : 28) else { throw FixtureError.missingFont }
     var mediaBox = pageBox
     guard let context = CGContext(path as CFURL, mediaBox: &mediaBox, nil) else {
         throw FixtureError.cannotDraw
@@ -60,13 +61,13 @@ func render(at path: URL) throws {
     let rtl = NSMutableParagraphStyle()
     rtl.baseWritingDirection = .rightToLeft
 
-    func draw(_ text: String, at baseline: CGFloat, hebrew: Bool = false) {
+    func draw(_ text: String, at baseline: CGFloat, x: CGFloat = 112, hebrew: Bool = false) {
         var attributes: [NSAttributedString.Key: Any] = [.font: font, .ligature: 0]
         if hebrew { attributes[.paragraphStyle] = rtl }
         let line = CTLineCreateWithAttributedString(
             NSAttributedString(string: text, attributes: attributes) as CFAttributedString)
         context.textMatrix = .identity
-        context.textPosition = CGPoint(x: 112, y: baseline)
+        context.textPosition = CGPoint(x: x, y: baseline)
         CTLineDraw(line, context)
     }
 
@@ -76,11 +77,14 @@ func render(at path: URL) throws {
     for marker in markers {
         context.setDestination(marker.name as CFString, for: marker.bounds)
     }
-    // Keep the boundary words and the two RTL lines in a single column.
+    // PDFKit on the supported OS reads these blocks from left to right.
+    // Both Hebrew rows keep their native RTL direction inside their blocks.
     for (index, text) in authored.prefix(4).enumerated() {
-        draw(text, at: 397 - CGFloat(index) * 40, hebrew: index == 1 || index == 2)
+        let row = columns ? index % 2 : index
+        let x: CGFloat = columns ? (index < 2 ? 28 : 237) : 112
+        draw(text, at: 397 - CGFloat(row) * 40, x: x, hebrew: index == 1 || index == 2)
     }
-    draw(authored[4], at: 173)
+    draw(authored[4], at: 173, x: columns ? 237 : 112)
     context.endPDFPage()
 
     for (index, marker) in markers.enumerated() {
@@ -147,6 +151,7 @@ do {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--columns", action="store_true", help="Render two separate text columns")
     options = parser.parse_args()
     if platform.system() != "Darwin":
         parser.error("macOS is required to render with Core Text and verify with PDFKit")
@@ -158,6 +163,7 @@ def main():
         result = subprocess.run([
             "xcrun", "--sdk", "macosx", "swift", "-swift-version", "6",
             str(source), str(options.output.resolve()), str(scratch),
+            "columns" if options.columns else "single",
         ])
         return result.returncode
 

@@ -5,12 +5,20 @@ import XCTest
 extension ReadrPDFReadingInterfaceTests {
     /// Run this case with the file created by make-readr-hebrew-selection-fixture.py.
     @objc func testPDFOriginalPagesCopiesMultilineHebrewDragExactly() async throws {
-        let filename = "readr-hebrew-selection.pdf"
+        try await copyHebrewDrag(columns: false)
+    }
+
+    @objc func testPDFOriginalPagesCopiesTwoColumnHebrewDragExactly() async throws {
+        try await copyHebrewDrag(columns: true)
+    }
+
+    private func copyHebrewDrag(columns: Bool) async throws {
+        let filename = columns ? "readr-hebrew-columns.pdf" : "readr-hebrew-selection.pdf"
         guard let path = ProcessInfo.processInfo.environment["READR_PDF_FIXTURE_PATH"],
               URL(fileURLWithPath: path).lastPathComponent == filename else {
             throw XCTSkip("This case needs READR_PDF_FIXTURE_PATH pointing to \(filename)")
         }
-        let fixture = try HebrewDragPDFFixture(url: URL(fileURLWithPath: path))
+        let fixture = try HebrewDragPDFFixture(url: URL(fileURLWithPath: path), columns: columns)
 
         app = launchApp(seed: .empty, colorScheme: .light, resetPreferences: true, extraLaunchArguments: [
             "--disable-kindle-convert", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
@@ -91,7 +99,7 @@ private struct HebrewDragPDFFixture {
     let near: CGPoint
     let far: CGPoint
 
-    init(url: URL) throws {
+    init(url: URL, columns: Bool) throws {
         // Build the oracle from an independent read-only instance of the exact
         // fixture. Never ask the reader for its chosen text or range.
         let document = try XCTUnwrap(PDFDocument(url: url), "XCTest must be able to read the staged PDF")
@@ -126,6 +134,17 @@ private struct HebrewDragPDFFixture {
         XCTAssertTrue([firstWordBounds, lastWord, noteWord].allSatisfy {
             !$0.isEmpty && page.bounds(for: .mediaBox).contains($0)
         })
+        if columns {
+            // The native PDF order crosses the gutter once. Require two
+            // separate text blocks, each containing a full Hebrew line.
+            let boxes = selection.selectionsByLine().map { $0.bounds(for: page) }
+            XCTAssertEqual(boxes.count, 4)
+            let gutter: CGFloat = page.bounds(for: .mediaBox).midX
+            XCTAssertTrue(boxes.prefix(2).allSatisfy { !$0.isEmpty && $0.maxX < gutter })
+            XCTAssertTrue(boxes.suffix(2).allSatisfy { !$0.isEmpty && $0.minX > gutter })
+        } else {
+            XCTAssertEqual(firstWordBounds.minX, lastWord.minX, accuracy: 1)
+        }
         firstWord = CGPoint(x: firstWordBounds.midX, y: firstWordBounds.midY)
         // The LTR guard word anchors the native trailing stem at its lower
         // right edge. Drag that stem through the two RTL rows.

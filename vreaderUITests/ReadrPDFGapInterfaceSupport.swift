@@ -164,12 +164,30 @@ extension ReadrPDFReadingInterfaceTests {
         let label = handle.label
         XCTAssertTrue(label.contains("vreader"))
         guard label.contains("vreader") else { return false }
-        let handleFrame = handle.frame
-        let screen = system.frame
-        let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let rawHandle = handle.frame
+        let rawScreen = system.frame
+        // SpringBoard can keep reporting portrait coordinates after the
+        // reader rotates left. Project both bounds into the app display.
+        let rotated = XCUIDevice.shared.orientation == .landscapeLeft &&
+            rawScreen.height > rawScreen.width
+        let screen = rotated
+            ? CGRect(x: 0, y: 0, width: rawScreen.height, height: rawScreen.width)
+            : rawScreen
+        let projected = rotated
+            ? CGRect(x: rawHandle.minY - rawScreen.minY, y: rawScreen.maxX - rawHandle.maxX,
+                     width: rawHandle.height, height: rawHandle.width)
+            : rawHandle
+        // The system centers the grip on the corner, partly off screen.
+        // Drag from the center of its visible portion inside this window.
+        let handleFrame = projected.intersection(screen).intersection(frame)
+        XCTAssertFalse(handleFrame.isEmpty, "Measured grip must overlap the actual app window")
+        guard !handleFrame.isEmpty else { return false }
+        let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+            dx: handleFrame.midX - frame.minX, dy: handleFrame.midY - frame.minY))
         let startPoint = start.screenPoint
         let measurement = XCTAttachment(string: """
             settledWindowFrame=\(frame) currentWindowFrame=\(window.frame)
+            rawScreen=\(rawScreen) rawHandle=\(rawHandle) projected=\(projected)
             systemFrame=\(screen) handleFrame=\(handleFrame)
             startScreenPoint=\(startPoint) handleLabel=\(label)
             orientationRawValue=\(XCUIDevice.shared.orientation.rawValue)

@@ -1629,6 +1629,46 @@ final class ReadrYueduLayoutTests: XCTestCase {
         }
     }
 
+    func testYueduDragSectionPersistsOrderAndRestoresIt() {
+        launchFixture()
+        func enterEditor() -> [XCUIElement] {
+            showExplore()
+            let edit = app.buttons["yueduHomeEdit"]
+            XCTAssertTrue(edit.waitForHittable(timeout: 8))
+            edit.tap()
+            XCTAssertTrue(edit.wait(for: \.label, toEqual: "Done", timeout: 8))
+            return ["Continue Reading", "Recently Added"].map { title in
+                let cards = app.buttons.matching(NSPredicate(
+                    format: "identifier BEGINSWITH 'homeEditor.section.' AND label == %@", title))
+                XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 8))
+                XCTAssertEqual(cards.count, 1)
+                return cards.firstMatch
+            }
+        }
+        func drag(_ cards: [XCUIElement]) {
+            let start = cards[0].coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
+            let end = cards[1].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 1.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.6)
+            XCTAssertFalse(gallery.exists)
+        }
+        let initial = enterEditor()
+        let identifiers = initial.map(\.identifier)
+        let firstWasAbove = initial[0].frame.midY < initial[1].frame.midY
+        readrCapture(app, "explore-order-before")
+        drag(initial)
+        XCTAssertNotEqual(initial[0].frame.midY < initial[1].frame.midY, firstWasAbove)
+        exitEditor()
+        app.terminate()
+        app = launchApp(seed: .keepExisting, colorScheme: .light, extraLaunchArguments: locale)
+        let restored = enterEditor()
+        XCTAssertEqual(restored.map(\.identifier), identifiers)
+        XCTAssertNotEqual(restored[0].frame.midY < restored[1].frame.midY, firstWasAbove)
+        readrCapture(app, "explore-order-after-relaunch")
+        drag(restored)
+        XCTAssertEqual(restored[0].frame.midY < restored[1].frame.midY, firstWasAbove)
+        exitEditor()
+    }
+
     private func openRecentlyAddedGallery() -> String {
         let edit = app.buttons["yueduHomeEdit"]
         // A tall layout can leave the home scrolled below the editor header.

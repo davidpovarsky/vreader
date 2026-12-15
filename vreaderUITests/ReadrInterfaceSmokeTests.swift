@@ -1647,7 +1647,9 @@ final class ReadrYueduLayoutTests: XCTestCase {
             window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
                 dx: target.midX - window.frame.minX, dy: target.midY - window.frame.minY)).tap()
         }
-        XCTAssertTrue(gallery.waitForHittable(timeout: 8))
+        let opened = gallery.waitForHittable(timeout: 8)
+        if !opened { readrCapture(app, "yuedu-editor-gallery-did-not-open") }
+        XCTAssertTrue(opened, "A physical tap on Recently Added must open its layout gallery")
         return sectionID
     }
 

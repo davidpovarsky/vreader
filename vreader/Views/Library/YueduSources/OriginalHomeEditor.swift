@@ -206,7 +206,10 @@ private struct HomeSectionEditGestures: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .gesture(TapGesture().onEnded(open), including: isEditing ? .all : .subviews)
+            .contentShape(.interaction, HomeSectionFrame())
+            // A shelf's embedded scroll view also receives the touch, including
+            // a tap between its covers. Keep its swipe and drag recognizers active.
+            .simultaneousGesture(TapGesture().onEnded(open), including: isEditing ? .all : .subviews)
             .dropDestination(for: String.self) { items, _ in
                 guard isEditing, let dragged = items.first.flatMap(UUID.init(uuidString:)) else { return false }
                 drop(dragged)

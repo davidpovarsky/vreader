@@ -9,91 +9,91 @@ import UIKit
 /// thumbnail toggle and rotation remain a separate required UI acceptance.
 @Suite("Readr PDF manual viewport survives presentation geometry", .serialized) @MainActor
 struct ReadrPDFViewportGeometryTests {
-    @Test func sizeRoundTripsRetainTheActualLinkPointZoomAndSelection() throws {
-        let fixture = try makeFixture()
-        defer { fixture.close() }
-        let selection = try #require(fixture.page.selection(for: NSRange(location: 0, length: 5)))
-        fixture.view.setCurrentSelection(selection, animate: false)
-        let selected = fixture.view.currentSelection?.string
-        let anchor = fixture.linkFrame
-        let scale = fixture.view.scaleFactor
-        let identity = fixture.connection.documentIdentity
-        for size in [CGSize(width: 860, height: 734), CGSize(width: 860, height: 598),
-                     CGSize(width: 500, height: 904), CGSize(width: 860, height: 598)] {
-            fixture.view.frame = CGRect(origin: .zero, size: size)
-            fixture.view.layoutIfNeeded()
-            expectSameRect(fixture.linkFrame, anchor)
-            #expect(fixture.view.document === fixture.document)
-            #expect(fixture.view.currentPage === fixture.page)
-            #expect(fixture.connection.documentIdentity == identity)
-            #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
-            #expect(!fixture.view.autoScales)
-            #expect(fixture.view.currentSelection?.string == selected)
+    @Test func sizeRoundTripsRetainTheActualLinkPointZoomAndSelection() async throws {
+        try await withFixture { fixture in
+            let selection = try #require(fixture.page.selection(for: NSRange(location: 0, length: 5)))
+            fixture.view.setCurrentSelection(selection, animate: false)
+            let selected = fixture.view.currentSelection?.string
+            let anchor = fixture.linkFrame
+            let scale = fixture.view.scaleFactor
+            let identity = fixture.connection.documentIdentity
+            for size in [CGSize(width: 860, height: 734), CGSize(width: 860, height: 598),
+                         CGSize(width: 500, height: 904), CGSize(width: 860, height: 598)] {
+                fixture.view.frame = CGRect(origin: .zero, size: size)
+                fixture.view.layoutIfNeeded()
+                expectSameRect(fixture.linkFrame, anchor)
+                #expect(fixture.view.document === fixture.document)
+                #expect(fixture.view.currentPage === fixture.page)
+                #expect(fixture.connection.documentIdentity == identity)
+                #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
+                #expect(!fixture.view.autoScales)
+                #expect(fixture.view.currentSelection?.string == selected)
+            }
         }
     }
 
-    @Test func nativeStripRecreationRetainsTheActualWithinPagePoint() throws {
-        let fixture = try makeFixture()
-        defer { fixture.close() }
-        let anchor = fixture.linkFrame
-        for _ in 0..<3 {
-            let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: fixture.view)
-            #expect(strip.pdfView === fixture.view)
-            #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
-            expectSameRect(fixture.linkFrame, anchor)
-            ReadrPDFThumbnailStrip.disconnect(strip)
-            #expect(strip.pdfView == nil)
-            expectSameRect(fixture.linkFrame, anchor)
+    @Test func nativeStripRecreationRetainsTheActualWithinPagePoint() async throws {
+        try await withFixture { fixture in
+            let anchor = fixture.linkFrame
+            for _ in 0..<3 {
+                let strip = fixture.makeStrip(pdfView: fixture.view)
+                #expect(strip.pdfView === fixture.view)
+                #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
+                expectSameRect(fixture.linkFrame, anchor)
+                ReadrPDFThumbnailStrip.disconnect(strip)
+                #expect(strip.pdfView == nil)
+                expectSameRect(fixture.linkFrame, anchor)
+            }
         }
     }
 
     @Test func laterSamePageNavigationIsNeverReplayedOverByAnOldResize() async throws {
-        let fixture = try makeFixture()
-        defer { fixture.close() }
-        fixture.view.frame.size.height = 734
-        let before = fixture.linkFrame
-        let pageBounds = fixture.page.bounds(for: .mediaBox)
-        let target = PDFDestination(page: fixture.page,
-            at: CGPoint(x: pageBounds.minX + 64, y: pageBounds.maxY - 140))
-        target.zoom = fixture.view.scaleFactor
-        fixture.view.go(to: target)
-        fixture.view.layoutIfNeeded()
-        let navigated = fixture.linkFrame
-        #expect(abs(navigated.minY - before.minY) > 20)
-        await Task.yield()
-        fixture.view.layoutIfNeeded()
-        expectSameRect(fixture.linkFrame, navigated)
+        try await withFixture { fixture in
+            fixture.view.frame.size.height = 734
+            let before = fixture.linkFrame
+            let pageBounds = fixture.page.bounds(for: .mediaBox)
+            let target = PDFDestination(page: fixture.page,
+                at: CGPoint(x: pageBounds.minX + 64, y: pageBounds.maxY - 140))
+            target.zoom = fixture.view.scaleFactor
+            fixture.view.go(to: target)
+            fixture.view.layoutIfNeeded()
+            let navigated = fixture.linkFrame
+            #expect(abs(navigated.minY - before.minY) > 20)
+            await Task.yield()
+            fixture.view.layoutIfNeeded()
+            expectSameRect(fixture.linkFrame, navigated)
+        }
     }
 
-    @Test func documentReplacementAndDismantlingCancelTheCapturedViewport() throws {
-        let fixture = try makeFixture()
-        defer { fixture.close() }
-        let replacement = try ReadrPDFSelectionFixture.document(texts: ["Replacement source"])
-        fixture.view.preservingManualViewport {
-            fixture.view.document = replacement
-            fixture.connection.connect(fixture.view)
-            fixture.view.autoScales = false
-            fixture.view.scaleFactor = 0.8
-        }
-        #expect(fixture.view.document === replacement)
-        #expect(abs(fixture.view.scaleFactor - 0.8) < 0.001)
+    @Test func documentReplacementAndDismantlingCancelTheCapturedViewport() async throws {
+        try await withFixture { fixture in
+            let replacement = try ReadrPDFSelectionFixture.document(texts: ["Replacement source"])
+            fixture.view.preservingManualViewport {
+                fixture.view.document = replacement
+                fixture.connection.connect(fixture.view)
+                fixture.view.autoScales = false
+                fixture.view.scaleFactor = 0.8
+            }
+            #expect(fixture.view.document === replacement)
+            #expect(abs(fixture.view.scaleFactor - 0.8) < 0.001)
 
-        fixture.view.preservingManualViewport {
-            fixture.view.invalidateViewportPreservation()
-            fixture.view.scaleFactor = 1.1
+            fixture.view.preservingManualViewport {
+                fixture.view.invalidateViewportPreservation()
+                fixture.view.scaleFactor = 1.1
+            }
+            #expect(abs(fixture.view.scaleFactor - 1.1) < 0.001)
+            #expect(fixture.view.viewportConnection == nil)
         }
-        #expect(abs(fixture.view.scaleFactor - 1.1) < 0.001)
-        #expect(fixture.view.viewportConnection == nil)
     }
 
-    @Test func automaticFitRemainsOwnedByPDFKit() throws {
-        let fixture = try makeFixture()
-        defer { fixture.close() }
-        fixture.view.autoScales = true
-        fixture.view.frame.size = CGSize(width: 500, height: 734)
-        fixture.view.layoutIfNeeded()
-        #expect(fixture.view.autoScales)
-        #expect(fixture.view.document === fixture.document)
+    @Test func automaticFitRemainsOwnedByPDFKit() async throws {
+        try await withFixture { fixture in
+            fixture.view.autoScales = true
+            fixture.view.frame.size = CGSize(width: 500, height: 734)
+            fixture.view.layoutIfNeeded()
+            #expect(fixture.view.autoScales)
+            #expect(fixture.view.document === fixture.document)
+        }
     }
 
 
@@ -101,151 +101,172 @@ struct ReadrPDFViewportGeometryTests {
     /// This case adds actual UIWindow attachment and deferred native layout.
     /// Public PDFView navigation below is not a replacement for the UI tap gate.
     @Test func mountedNativeStripRoundTripKeepsPointAndPermitsLaterNavigation() async throws {
-        let fixture = try makeFixture()
-        var mountedStrip: PDFThumbnailView?
-        defer {
-            if let strip = mountedStrip {
-                ReadrPDFThumbnailStrip.disconnect(strip)
-                strip.removeFromSuperview()
+        try await withFixture { fixture in
+            var mountedStrip: PDFThumbnailView?
+            defer {
+                if let strip = mountedStrip {
+                    ReadrPDFThumbnailStrip.disconnect(strip)
+                    strip.removeFromSuperview()
+                }
             }
-            fixture.close()
-        }
-        let host = try #require(fixture.window.rootViewController?.view)
-        let initialStrip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: fixture.view)
-        mountedStrip = initialStrip
-        initialStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
-        host.addSubview(initialStrip)
-        fixture.window.layoutIfNeeded()
-        await Task.yield()
-        fixture.window.layoutIfNeeded()
-        #expect(initialStrip.window === fixture.window)
+            let host = try #require(fixture.window.rootViewController?.view)
+            let initialStrip = fixture.makeStrip(pdfView: fixture.view)
+            mountedStrip = initialStrip
+            initialStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
+            host.addSubview(initialStrip)
+            fixture.window.layoutIfNeeded()
+            await Task.yield()
+            fixture.window.layoutIfNeeded()
+            #expect(initialStrip.window === fixture.window)
 
-        let anchor = fixture.linkFrame
-        let scale = fixture.view.scaleFactor
-        let identity = fixture.connection.documentIdentity
-        ReadrPDFThumbnailStrip.disconnect(initialStrip)
-        initialStrip.removeFromSuperview()
-        mountedStrip = nil
-        fixture.view.frame.size.height = 734
-        fixture.window.layoutIfNeeded()
-        await Task.yield()
-        fixture.window.layoutIfNeeded()
-        expectSameRect(fixture.linkFrame, anchor)
-
-        // Match the real hidden-to-shown boundary: a fresh native strip is
-        // attached, then the PDF surface gives back its 136pt presentation area.
-        let restoredStrip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: fixture.view)
-        mountedStrip = restoredStrip
-        restoredStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
-        host.addSubview(restoredStrip)
-        fixture.view.frame.size.height = 598
-        fixture.window.layoutIfNeeded()
-        expectSameRect(fixture.linkFrame, anchor)
-        for _ in 0..<3 {
+            let anchor = fixture.linkFrame
+            let scale = fixture.view.scaleFactor
+            let identity = fixture.connection.documentIdentity
+            ReadrPDFThumbnailStrip.disconnect(initialStrip)
+            initialStrip.removeFromSuperview()
+            mountedStrip = nil
+            fixture.view.frame.size.height = 734
+            fixture.window.layoutIfNeeded()
             await Task.yield()
             fixture.window.layoutIfNeeded()
             expectSameRect(fixture.linkFrame, anchor)
-        }
-        #expect(restoredStrip.window === fixture.window)
-        #expect(restoredStrip.pdfView === fixture.view)
-        #expect(fixture.view.document === fixture.document)
-        #expect(fixture.view.currentPage === fixture.page)
-        #expect(fixture.connection.documentIdentity == identity)
-        #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
-        #expect(!fixture.view.autoScales)
 
-        let destination = try #require(fixture.document.page(at: 2))
-        fixture.view.go(to: destination)
-        fixture.window.layoutIfNeeded()
-        await Task.yield()
-        fixture.window.layoutIfNeeded()
-        #expect(fixture.view.currentPage === destination)
-        #expect(restoredStrip.selectedPages?.contains { $0 === destination } == true)
-        #expect(fixture.view.document === fixture.document)
-        #expect(fixture.connection.documentIdentity == identity)
+            // Match the real hidden-to-shown boundary: a fresh native strip is
+            // attached, then the PDF surface gives back its 136pt presentation area.
+            let restoredStrip = fixture.makeStrip(pdfView: fixture.view)
+            mountedStrip = restoredStrip
+            restoredStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
+            host.addSubview(restoredStrip)
+            fixture.view.frame.size.height = 598
+            fixture.window.layoutIfNeeded()
+            expectSameRect(fixture.linkFrame, anchor)
+            for _ in 0..<3 {
+                await Task.yield()
+                fixture.window.layoutIfNeeded()
+                expectSameRect(fixture.linkFrame, anchor)
+            }
+            #expect(restoredStrip.window === fixture.window)
+            #expect(restoredStrip.pdfView === fixture.view)
+            #expect(fixture.view.document === fixture.document)
+            #expect(fixture.view.currentPage === fixture.page)
+            #expect(fixture.connection.documentIdentity == identity)
+            #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
+            #expect(!fixture.view.autoScales)
+
+            let destination = try #require(fixture.document.page(at: 2))
+            fixture.view.go(to: destination)
+            fixture.window.layoutIfNeeded()
+            await Task.yield()
+            fixture.window.layoutIfNeeded()
+            #expect(fixture.view.currentPage === destination)
+            #expect(restoredStrip.selectedPages?.contains { $0 === destination } == true)
+            #expect(fixture.view.document === fixture.document)
+            #expect(fixture.connection.documentIdentity == identity)
+        }
     }
 
     /// Keep one original native strip mounted while both sibling widths change.
     /// Each order flushes its first sibling before changing the second; constant
     /// heights isolate width ordering from rotation/window-coordinate changes.
     @Test func mountedNativeStripWidthRoundTripsPreserveAnchorInBothSiblingOrders() async throws {
-        let fixture = try makeFixture()
-        let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: fixture.connection.pdfView)
-        defer {
-            ReadrPDFThumbnailStrip.disconnect(strip)
-            strip.removeFromSuperview()
-            fixture.close()
-        }
-        let host = try #require(fixture.window.rootViewController?.view)
-        strip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
-        host.addSubview(strip)
-        fixture.window.layoutIfNeeded()
-        await Task.yield()
-        fixture.window.layoutIfNeeded()
-        try #require(strip.window === fixture.window)
-        try #require(strip.pdfView === fixture.view)
-        try #require(fixture.view.currentPage === fixture.page)
-        #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
-
-        let anchor = fixture.linkFrame
-        let linkBounds = fixture.link.bounds
-        let pointInPage = CGPoint(x: linkBounds.midX, y: linkBounds.midY)
-        let pointAnchor = fixture.view.convert(pointInPage, from: fixture.page)
-        let scale = fixture.view.scaleFactor
-        let identity = fixture.connection.documentIdentity
-        for pdfFirst in [true, false] {
-            for width in [CGFloat(500), CGFloat(860)] {
-                if pdfFirst {
-                    fixture.view.frame.size.width = width
-                    fixture.view.layoutIfNeeded()
-                    strip.frame.size.width = width
-                    strip.layoutIfNeeded()
-                } else {
-                    strip.frame.size.width = width
-                    strip.layoutIfNeeded()
-                    fixture.view.frame.size.width = width
-                    fixture.view.layoutIfNeeded()
-                }
-                // Assert immediately after both updates, then after the same
-                // three deferred layout opportunities as the mounted test.
-                for settledPass in 0..<4 {
-                    if settledPass > 0 { await Task.yield() }
-                    fixture.window.layoutIfNeeded()
-                    expectSameRect(fixture.linkFrame, anchor)
-                    let point = fixture.view.convert(pointInPage, from: fixture.page)
-                    #expect(abs(point.x - pointAnchor.x) < 0.5)
-                    #expect(abs(point.y - pointAnchor.y) < 0.5)
-                    #expect(fixture.view.bounds.width == width)
-                    #expect(strip.bounds.width == width)
-                    #expect(fixture.view.bounds.height == 598)
-                    #expect(strip.bounds.height == 116)
-                    #expect(strip.window === fixture.window)
-                    #expect(strip.pdfView === fixture.view)
-                    #expect(fixture.connection.pdfView === fixture.view)
-                    #expect(fixture.view.document === fixture.document)
-                    #expect(fixture.view.currentPage === fixture.page)
-                    #expect(fixture.connection.documentIdentity == identity)
-                    #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
-                    #expect(!fixture.view.autoScales)
-                }
+        try await withFixture { fixture in
+            let strip = fixture.makeStrip(pdfView: fixture.connection.pdfView)
+            defer {
+                ReadrPDFThumbnailStrip.disconnect(strip)
+                strip.removeFromSuperview()
             }
-        }
-
-        // Deliberate navigation after all width changes must remain effective;
-        // an old structural anchor must not replay over it on a later turn.
-        let destination = try #require(fixture.document.page(at: 2))
-        fixture.view.go(to: destination)
-        fixture.window.layoutIfNeeded()
-        for _ in 0..<3 {
+            let host = try #require(fixture.window.rootViewController?.view)
+            strip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
+            host.addSubview(strip)
+            fixture.window.layoutIfNeeded()
             await Task.yield()
             fixture.window.layoutIfNeeded()
-            #expect(fixture.view.currentPage === destination)
-            #expect(strip.selectedPages?.contains { $0 === destination } == true)
-            #expect(fixture.view.document === fixture.document)
-            #expect(fixture.connection.documentIdentity == identity)
-            #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
-            #expect(!fixture.view.autoScales)
+            try #require(strip.window === fixture.window)
+            try #require(strip.pdfView === fixture.view)
+            try #require(fixture.view.currentPage === fixture.page)
+            #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
+
+            let anchor = fixture.linkFrame
+            let linkBounds = fixture.link.bounds
+            let pointInPage = CGPoint(x: linkBounds.midX, y: linkBounds.midY)
+            let pointAnchor = fixture.view.convert(pointInPage, from: fixture.page)
+            let scale = fixture.view.scaleFactor
+            let identity = fixture.connection.documentIdentity
+            for pdfFirst in [true, false] {
+                for width in [CGFloat(500), CGFloat(860)] {
+                    if pdfFirst {
+                        fixture.view.frame.size.width = width
+                        fixture.view.layoutIfNeeded()
+                        strip.frame.size.width = width
+                        strip.layoutIfNeeded()
+                    } else {
+                        strip.frame.size.width = width
+                        strip.layoutIfNeeded()
+                        fixture.view.frame.size.width = width
+                        fixture.view.layoutIfNeeded()
+                    }
+                    // Assert immediately after both updates, then after the same
+                    // three deferred layout opportunities as the mounted test.
+                    for settledPass in 0..<4 {
+                        if settledPass > 0 { await Task.yield() }
+                        fixture.window.layoutIfNeeded()
+                        expectSameRect(fixture.linkFrame, anchor)
+                        let point = fixture.view.convert(pointInPage, from: fixture.page)
+                        #expect(abs(point.x - pointAnchor.x) < 0.5)
+                        #expect(abs(point.y - pointAnchor.y) < 0.5)
+                        #expect(fixture.view.bounds.width == width)
+                        #expect(strip.bounds.width == width)
+                        #expect(fixture.view.bounds.height == 598)
+                        #expect(strip.bounds.height == 116)
+                        #expect(strip.window === fixture.window)
+                        #expect(strip.pdfView === fixture.view)
+                        #expect(fixture.connection.pdfView === fixture.view)
+                        #expect(fixture.view.document === fixture.document)
+                        #expect(fixture.view.currentPage === fixture.page)
+                        #expect(fixture.connection.documentIdentity == identity)
+                        #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
+                        #expect(!fixture.view.autoScales)
+                    }
+                }
+            }
+
+            // Deliberate navigation after all width changes must remain effective;
+            // an old structural anchor must not replay over it on a later turn.
+            let destination = try #require(fixture.document.page(at: 2))
+            fixture.view.go(to: destination)
+            fixture.window.layoutIfNeeded()
+            for _ in 0..<3 {
+                await Task.yield()
+                fixture.window.layoutIfNeeded()
+                #expect(fixture.view.currentPage === destination)
+                #expect(strip.selectedPages?.contains { $0 === destination } == true)
+                #expect(fixture.view.document === fixture.document)
+                #expect(fixture.connection.documentIdentity == identity)
+                #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
+                #expect(!fixture.view.autoScales)
+            }
         }
+    }
+
+    private func withFixture(
+        sourceLocation: SourceLocation = #_sourceLocation,
+        _ test: (Fixture) async throws -> Void
+    ) async throws {
+        var witnesses: [PDFKitFixtureViewWitness] = []
+        let result: Result<Void, Error>
+        do {
+            let fixture = try makeFixture()
+            defer {
+                witnesses = fixture.viewWitnesses
+                autoreleasepool { fixture.close() }
+            }
+            try await test(fixture)
+            result = .success(())
+        } catch {
+            result = .failure(error)
+        }
+        try await drainPDFKitFixtureViews(witnesses, sourceLocation: sourceLocation)
+        try result.get()
     }
 
     private func expectSameRect(_ actual: CGRect, _ expected: CGRect,
@@ -263,7 +284,17 @@ struct ReadrPDFViewportGeometryTests {
         let document: PDFDocument
         let page: PDFPage
         let link: PDFAnnotation
+        private var stripWitnesses: [PDFKitFixtureViewWitness] = []
         var linkFrame: CGRect { view.convert(link.bounds, from: page) }
+        var viewWitnesses: [PDFKitFixtureViewWitness] {
+            [PDFKitFixtureViewWitness(view)] + stripWitnesses
+        }
+
+        func makeStrip(pdfView: PDFView?) -> PDFThumbnailView {
+            let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: pdfView)
+            stripWitnesses.append(PDFKitFixtureViewWitness(strip))
+            return strip
+        }
 
         init(window: UIWindow, view: ReadrPDFViewportView, connection: ReadrPDFViewConnection,
              document: PDFDocument, page: PDFPage, link: PDFAnnotation) {

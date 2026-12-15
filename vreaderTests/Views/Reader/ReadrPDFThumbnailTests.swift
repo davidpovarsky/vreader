@@ -10,98 +10,98 @@ import UIKit
 @Suite("Readr PDF thumbnails — live document ownership", .serialized)
 @MainActor
 struct ReadrPDFThumbnailTests {
-    // These fixtures create PDFThumbnailView directly, so SwiftUI never calls
-    // dismantleUIView. Mirror that teardown after each strip's assertions to
-    // keep deferred PDFKit work out of the independent reader lifetime test.
     @Test(arguments: [1, 40, 501])
-    func thumbnailUsesTheExistingDocument(pageCount: Int) throws {
-        let document = makeDocument(pageCount: pageCount)
-        let pdfView = makeView(document: document)
-        // End the large fixture's PDFKit layout session after strip teardown.
-        // The lifetime test keeps its own document attached until deallocation.
-        defer { pdfView.document = nil }
-        let connection = ReadrPDFViewConnection()
-        connection.connect(pdfView)
-        let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
-        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
+    func thumbnailUsesTheExistingDocument(pageCount: Int) async throws {
+        try await withNativeFixture { fixture in
+            let document = makeDocument(pageCount: pageCount)
+            let pdfView = fixture.trackView(makeView(document: document))
+            let connection = fixture.connection
+            connection.connect(pdfView)
+            let strip = fixture.makeStrip()
 
-        #expect(strip.pdfView === pdfView)
-        #expect(strip.pdfView?.document === document)
-        #expect(strip.pdfView?.document?.pageCount == pageCount)
-        #expect(strip.layoutMode == .horizontal)
-        #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
-    }
-
-    @Test func stripCanMountBeforeDocumentArrives() {
-        let connection = ReadrPDFViewConnection()
-        let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
-        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
-        #expect(strip.pdfView == nil)
-        let view = makeView(document: makeDocument(pageCount: 2))
-        connection.connect(view)
-        ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
-        #expect(strip.pdfView === view)
-    }
-
-    @Test func repeatedUpdateAndStripRecreationPreservePageAndZoom() throws {
-        let document = makeDocument(pageCount: 40)
-        let view = makeView(document: document)
-        let page = try #require(document.page(at: 23))
-        view.go(to: page)
-        view.scaleFactor = 1.5
-        let connection = ReadrPDFViewConnection()
-        connection.connect(view)
-        let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
-        for _ in 0..<5 {
-            ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
+            #expect(strip.pdfView === pdfView)
+            #expect(strip.pdfView?.document === document)
+            #expect(strip.pdfView?.document?.pageCount == pageCount)
+            #expect(strip.layoutMode == .horizontal)
+            #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
         }
-        ReadrPDFThumbnailStrip.disconnect(strip)
-        let reopened = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
-        defer { ReadrPDFThumbnailStrip.disconnect(reopened) }
-        #expect(reopened.pdfView === view)
-        #expect(view.currentPage === page)
-        #expect(view.scaleFactor == 1.5)
-        #expect(view.document === document)
     }
 
-    @Test func nativePageChangesShareTheSameView() throws {
-        let document = makeDocument(pageCount: 3)
-        let view = makeView(document: document)
-        let connection = ReadrPDFViewConnection()
-        connection.connect(view)
-        let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
-        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
-        let last = try #require(document.page(at: 2))
-        strip.pdfView?.go(to: last)
-        #expect(view.currentPage === last)
-        #expect(document.index(for: try #require(view.currentPage)) == 2)
+    @Test func stripCanMountBeforeDocumentArrives() async throws {
+        try await withNativeFixture { fixture in
+            let connection = fixture.connection
+            let strip = fixture.makeStrip()
+            #expect(strip.pdfView == nil)
+            let view = fixture.trackView(makeView(document: makeDocument(pageCount: 2)))
+            connection.connect(view)
+            ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
+            #expect(strip.pdfView === view)
+        }
     }
 
-    @Test func replacingDocumentRebindsWithoutCopyingIt() {
-        let first = makeView(document: makeDocument(pageCount: 1))
-        let second = makeView(document: makeDocument(pageCount: 4))
-        let connection = ReadrPDFViewConnection()
-        connection.connect(first)
-        let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
-        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
-        connection.connect(second)
-        connection.disconnect(first)
-        ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
-        #expect(connection.pdfView === second)
-        #expect(strip.pdfView === second)
-        #expect(strip.pdfView?.document === second.document)
+    @Test func repeatedUpdateAndStripRecreationPreservePageAndZoom() async throws {
+        try await withNativeFixture { fixture in
+            let document = makeDocument(pageCount: 40)
+            let view = fixture.trackView(makeView(document: document))
+            let page = try #require(document.page(at: 23))
+            view.go(to: page)
+            view.scaleFactor = 1.5
+            let connection = fixture.connection
+            connection.connect(view)
+            let strip = fixture.makeStrip()
+            for _ in 0..<5 {
+                ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
+            }
+            ReadrPDFThumbnailStrip.disconnect(strip)
+            let reopened = fixture.makeStrip()
+            #expect(reopened.pdfView === view)
+            #expect(view.currentPage === page)
+            #expect(view.scaleFactor == 1.5)
+            #expect(view.document === document)
+        }
     }
 
-    @Test func detachingBridgeReleasesTheThumbnailTarget() {
-        let view = makeView(document: makeDocument(pageCount: 1))
-        let connection = ReadrPDFViewConnection()
-        connection.connect(view)
-        let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
-        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
-        connection.disconnect(view)
-        ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
-        #expect(connection.pdfView == nil)
-        #expect(strip.pdfView == nil)
+    @Test func nativePageChangesShareTheSameView() async throws {
+        try await withNativeFixture { fixture in
+            let document = makeDocument(pageCount: 3)
+            let view = fixture.trackView(makeView(document: document))
+            let connection = fixture.connection
+            connection.connect(view)
+            let strip = fixture.makeStrip()
+            let last = try #require(document.page(at: 2))
+            strip.pdfView?.go(to: last)
+            #expect(view.currentPage === last)
+            #expect(document.index(for: try #require(view.currentPage)) == 2)
+        }
+    }
+
+    @Test func replacingDocumentRebindsWithoutCopyingIt() async throws {
+        try await withNativeFixture { fixture in
+            let first = fixture.trackView(makeView(document: makeDocument(pageCount: 1)))
+            let second = fixture.trackView(makeView(document: makeDocument(pageCount: 4)))
+            let connection = fixture.connection
+            connection.connect(first)
+            let strip = fixture.makeStrip()
+            connection.connect(second)
+            connection.disconnect(first)
+            ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
+            #expect(connection.pdfView === second)
+            #expect(strip.pdfView === second)
+            #expect(strip.pdfView?.document === second.document)
+        }
+    }
+
+    @Test func detachingBridgeReleasesTheThumbnailTarget() async throws {
+        try await withNativeFixture { fixture in
+            let view = fixture.trackView(makeView(document: makeDocument(pageCount: 1)))
+            let connection = fixture.connection
+            connection.connect(view)
+            let strip = fixture.makeStrip()
+            connection.disconnect(view)
+            ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
+            #expect(connection.pdfView == nil)
+            #expect(strip.pdfView == nil)
+        }
     }
 
     @Test func connectionDoesNotRetainTheReader() async throws {
@@ -125,33 +125,35 @@ struct ReadrPDFThumbnailTests {
         #expect(connection.pdfView == nil)
     }
 
-    @Test func noDocumentDoesNotConnectThumbnails() {
-        let connection = ReadrPDFViewConnection()
-        connection.connect(PDFView())
-        let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
-        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
-        #expect(strip.pdfView == nil)
+    @Test func noDocumentDoesNotConnectThumbnails() async throws {
+        try await withNativeFixture { fixture in
+            let connection = fixture.connection
+            connection.connect(fixture.trackView(PDFView()))
+            let strip = fixture.makeStrip()
+            #expect(strip.pdfView == nil)
+        }
     }
 
-    @Test func lockedDocumentConnectsOnlyAfterUnlock() throws {
-        let original = makeDocument(pageCount: 2)
-        let data = try #require(original.dataRepresentation(options: [
-            PDFDocumentWriteOption.userPasswordOption: "reader-password",
-            PDFDocumentWriteOption.ownerPasswordOption: "owner-password"
-        ]))
-        let locked = try #require(PDFDocument(data: data))
-        #expect(locked.isLocked)
-        let view = makeView(document: locked)
-        let connection = ReadrPDFViewConnection()
-        connection.connect(view)
-        let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
-        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
-        #expect(strip.pdfView == nil)
-        #expect(locked.unlock(withPassword: "reader-password"))
-        connection.connect(view)
-        ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
-        #expect(strip.pdfView === view)
-        #expect(strip.pdfView?.document === locked)
+    @Test func lockedDocumentConnectsOnlyAfterUnlock() async throws {
+        try await withNativeFixture { fixture in
+            let original = makeDocument(pageCount: 2)
+            let data = try #require(original.dataRepresentation(options: [
+                PDFDocumentWriteOption.userPasswordOption: "reader-password",
+                PDFDocumentWriteOption.ownerPasswordOption: "owner-password"
+            ]))
+            let locked = try #require(PDFDocument(data: data))
+            #expect(locked.isLocked)
+            let view = fixture.trackView(makeView(document: locked))
+            let connection = fixture.connection
+            connection.connect(view)
+            let strip = fixture.makeStrip()
+            #expect(strip.pdfView == nil)
+            #expect(locked.unlock(withPassword: "reader-password"))
+            connection.connect(view)
+            ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
+            #expect(strip.pdfView === view)
+            #expect(strip.pdfView?.document === locked)
+        }
     }
 
     private func makeDocument(pageCount: Int) -> PDFDocument {
@@ -171,6 +173,79 @@ struct ReadrPDFThumbnailTests {
         view.document = document
         return view
     }
+
+    private func withNativeFixture(
+        sourceLocation: SourceLocation = #_sourceLocation,
+        _ test: (NativeFixture) throws -> Void
+    ) async throws {
+        let (result, witnesses) = autoreleasepool {
+            let fixture = NativeFixture()
+            let result = Result { try test(fixture) }
+            return (result, fixture.dismantle())
+        }
+
+        try await drainPDFKitFixtureViews(witnesses, sourceLocation: sourceLocation)
+        try result.get()
+    }
+
+    @MainActor
+    private final class NativeFixture {
+        let connection = ReadrPDFViewConnection()
+        private var views: [PDFView] = []
+        private var strips: [PDFThumbnailView] = []
+
+        func trackView(_ view: PDFView) -> PDFView {
+            views.append(view)
+            return view
+        }
+
+        func makeStrip() -> PDFThumbnailView {
+            let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
+            strips.append(strip)
+            return strip
+        }
+
+        func dismantle() -> [PDFKitFixtureViewWitness] {
+            // These native strips were created directly, so SwiftUI will never
+            // call dismantleUIView. Unbind them before ending each layout session.
+            for strip in strips {
+                ReadrPDFThumbnailStrip.disconnect(strip)
+            }
+            for view in views {
+                connection.disconnect(view)
+                view.document = nil
+            }
+            let witnesses = views.map(PDFKitFixtureViewWitness.init) + strips.map(PDFKitFixtureViewWitness.init)
+            views.removeAll()
+            strips.removeAll()
+            return witnesses
+        }
+    }
+}
+
+@MainActor
+final class PDFKitFixtureViewWitness {
+    weak var view: UIView?
+
+    init(_ view: UIView) {
+        self.view = view
+    }
+}
+
+@MainActor
+func drainPDFKitFixtureViews(
+    _ witnesses: [PDFKitFixtureViewWitness], sourceLocation: SourceLocation = #_sourceLocation
+) async throws {
+    // Let enqueued native cleanup run even when the weak views are already nil.
+    await withCheckedContinuation { continuation in
+        DispatchQueue.main.async { continuation.resume() }
+    }
+    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+    while witnesses.contains(where: { $0.view != nil }) && ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(50))
+    }
+    let remaining = witnesses.filter { $0.view != nil }.count
+    #expect(remaining == 0, "PDFKit retained dismantled fixture views", sourceLocation: sourceLocation)
 }
 #endif
 
@@ -178,130 +253,142 @@ struct ReadrPDFThumbnailTests {
 import CoreGraphics
 
 extension ReadrPDFThumbnailTests {
-    @Test func keyboardRegionExpansionAllowsPlainPDFAndKeepsTheLiveIdentity() throws {
-        let document = try keyboardPolicyDocument()
-        let reference = try #require(document.documentRef)
-        let catalog = try #require(reference.catalog)
-        var form: CGPDFObjectRef?
-        #expect(!CGPDFDictionaryGetObject(catalog, "AcroForm", &form))
-        let view = makeView(document: document)
-        let connection = ReadrPDFViewConnection()
-        connection.connect(view)
-
-        #expect(connection.permitsKeyboardRegionExpansion)
-        #expect(connection.pdfView === view)
-        #expect(connection.pdfView?.document === document)
-        let identity = connection.documentIdentity
-        let generation = connection.generation
-        connection.connect(view)
-        #expect(connection.permitsKeyboardRegionExpansion)
-        #expect(connection.documentIdentity == identity)
-        #expect(connection.generation == generation)
-    }
-
-    @Test func keyboardRegionExpansionKeepsRealTextWidgetsKeyboardAware() throws {
-        let document = try keyboardPolicyDocument(
-            catalogEntries: "/AcroForm << /Fields [5 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >> >>", includesTextWidget: true)
-        let page = try #require(document.page(at: 0))
-        let annotation = try #require(page.annotations.first)
-        #expect(annotation.widgetFieldType == .text)
-        #expect(!annotation.isReadOnly)
-        let view = makeView(document: document)
-        let connection = ReadrPDFViewConnection()
-        connection.connect(view)
-
-        #expect(!connection.permitsKeyboardRegionExpansion)
-        #expect(connection.pdfView === view)
-        #expect(connection.pdfView?.document === document)
-    }
-
-    @Test func keyboardRegionExpansionRejectsWrongTypedAndNullFormEntries() throws {
-        // Each case is a real parsed one-page PDF; the decision is not substituted.
-        for entry in ["/AcroForm true", "/AcroForm null", "/XFA (unexpected)"] {
-            let document = try keyboardPolicyDocument(catalogEntries: entry)
+    @Test func keyboardRegionExpansionAllowsPlainPDFAndKeepsTheLiveIdentity() async throws {
+        try await withNativeFixture { fixture in
+            let document = try keyboardPolicyDocument()
             let reference = try #require(document.documentRef)
             let catalog = try #require(reference.catalog)
-            let key = entry.hasPrefix("/XFA") ? "XFA" : "AcroForm"
-            // Fixture requirement, not a skip: a normalized-away key cannot
-            // establish rejection of a present malformed form entry.
-            try #require(keyboardPolicyCatalogKeys(catalog).contains(key))
-            let view = makeView(document: document)
-            let connection = ReadrPDFViewConnection()
+            var form: CGPDFObjectRef?
+            #expect(!CGPDFDictionaryGetObject(catalog, "AcroForm", &form))
+            let view = fixture.trackView(makeView(document: document))
+            let connection = fixture.connection
             connection.connect(view)
+
+            #expect(connection.permitsKeyboardRegionExpansion)
+            #expect(connection.pdfView === view)
+            #expect(connection.pdfView?.document === document)
+            let identity = connection.documentIdentity
+            let generation = connection.generation
+            connection.connect(view)
+            #expect(connection.permitsKeyboardRegionExpansion)
+            #expect(connection.documentIdentity == identity)
+            #expect(connection.generation == generation)
+        }
+    }
+
+    @Test func keyboardRegionExpansionKeepsRealTextWidgetsKeyboardAware() async throws {
+        try await withNativeFixture { fixture in
+            let document = try keyboardPolicyDocument(
+                catalogEntries: "/AcroForm << /Fields [5 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >> >>", includesTextWidget: true)
+            let page = try #require(document.page(at: 0))
+            let annotation = try #require(page.annotations.first)
+            #expect(annotation.widgetFieldType == .text)
+            #expect(!annotation.isReadOnly)
+            let view = fixture.trackView(makeView(document: document))
+            let connection = fixture.connection
+            connection.connect(view)
+
             #expect(!connection.permitsKeyboardRegionExpansion)
+            #expect(connection.pdfView === view)
             #expect(connection.pdfView?.document === document)
         }
     }
 
-    @Test func keyboardRegionExpansionFailsClosedWithoutDocumentOrCatalog() throws {
-        let connection = ReadrPDFViewConnection()
-        let view = PDFView(frame: CGRect(x: 0, y: 0, width: 612, height: 792))
-        #expect(!connection.permitsKeyboardRegionExpansion)
-        connection.connect(view)
-        #expect(!connection.permitsKeyboardRegionExpansion)
-        #expect(connection.documentIdentity == nil)
-
-        // Require an actual absent catalog rather than substituting the decision.
-        let empty = PDFDocument()
-        try #require(empty.documentRef?.catalog == nil)
-        view.document = empty
-        connection.connect(view)
-        #expect(!connection.permitsKeyboardRegionExpansion)
-
-        view.document = nil
-        #expect(!connection.permitsKeyboardRegionExpansion)
-        connection.connect(view)
-        #expect(connection.documentIdentity == nil)
-        #expect(!connection.permitsKeyboardRegionExpansion)
+    @Test func keyboardRegionExpansionRejectsWrongTypedAndNullFormEntries() async throws {
+        try await withNativeFixture { fixture in
+            // Each case is a real parsed one-page PDF; the decision is not substituted.
+            for entry in ["/AcroForm true", "/AcroForm null", "/XFA (unexpected)"] {
+                let document = try keyboardPolicyDocument(catalogEntries: entry)
+                let reference = try #require(document.documentRef)
+                let catalog = try #require(reference.catalog)
+                let key = entry.hasPrefix("/XFA") ? "XFA" : "AcroForm"
+                // Fixture requirement, not a skip: a normalized-away key cannot
+                // establish rejection of a present malformed form entry.
+                try #require(keyboardPolicyCatalogKeys(catalog).contains(key))
+                let view = fixture.trackView(makeView(document: document))
+                let connection = ReadrPDFViewConnection()
+                connection.connect(view)
+                #expect(!connection.permitsKeyboardRegionExpansion)
+                #expect(connection.pdfView?.document === document)
+            }
+        }
     }
 
-    @Test func keyboardRegionExpansionReevaluatesTheSameDocumentAfterUnlock() throws {
-        let plain = try keyboardPolicyDocument()
-        let data = try #require(plain.dataRepresentation(options: [
-            PDFDocumentWriteOption.userPasswordOption: "reader-keyboard-policy",
-            PDFDocumentWriteOption.ownerPasswordOption: "owner-keyboard-policy"
-        ]))
-        let locked = try #require(PDFDocument(data: data))
-        try #require(locked.isLocked)
-        let view = makeView(document: locked)
-        let connection = ReadrPDFViewConnection()
-        connection.connect(view)
-        let identity = connection.documentIdentity
-        #expect(!connection.permitsKeyboardRegionExpansion)
+    @Test func keyboardRegionExpansionFailsClosedWithoutDocumentOrCatalog() async throws {
+        try await withNativeFixture { fixture in
+            let connection = fixture.connection
+            let view = fixture.trackView(PDFView(frame: CGRect(x: 0, y: 0, width: 612, height: 792)))
+            #expect(!connection.permitsKeyboardRegionExpansion)
+            connection.connect(view)
+            #expect(!connection.permitsKeyboardRegionExpansion)
+            #expect(connection.documentIdentity == nil)
 
-        try #require(locked.unlock(withPassword: "reader-keyboard-policy"))
-        connection.connect(view)
-        #expect(connection.documentIdentity == identity)
-        #expect(connection.permitsKeyboardRegionExpansion)
-        #expect(connection.pdfView?.document === locked)
+            // Require an actual absent catalog rather than substituting the decision.
+            let empty = PDFDocument()
+            try #require(empty.documentRef?.catalog == nil)
+            view.document = empty
+            connection.connect(view)
+            #expect(!connection.permitsKeyboardRegionExpansion)
+
+            view.document = nil
+            #expect(!connection.permitsKeyboardRegionExpansion)
+            connection.connect(view)
+            #expect(connection.documentIdentity == nil)
+            #expect(!connection.permitsKeyboardRegionExpansion)
+        }
     }
 
-    @Test func keyboardRegionExpansionRejectsStaleDocumentAndLateDisconnect() throws {
-        let plain = try keyboardPolicyDocument()
-        let form = try keyboardPolicyDocument(
-            catalogEntries: "/AcroForm << /Fields [5 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >> >>", includesTextWidget: true)
-        let first = makeView(document: plain)
-        let connection = ReadrPDFViewConnection()
-        connection.connect(first)
-        let firstIdentity = connection.documentIdentity
-        #expect(connection.permitsKeyboardRegionExpansion)
+    @Test func keyboardRegionExpansionReevaluatesTheSameDocumentAfterUnlock() async throws {
+        try await withNativeFixture { fixture in
+            let plain = try keyboardPolicyDocument()
+            let data = try #require(plain.dataRepresentation(options: [
+                PDFDocumentWriteOption.userPasswordOption: "reader-keyboard-policy",
+                PDFDocumentWriteOption.ownerPasswordOption: "owner-keyboard-policy"
+            ]))
+            let locked = try #require(PDFDocument(data: data))
+            try #require(locked.isLocked)
+            let view = fixture.trackView(makeView(document: locked))
+            let connection = fixture.connection
+            connection.connect(view)
+            let identity = connection.documentIdentity
+            #expect(!connection.permitsKeyboardRegionExpansion)
 
-        // PDFKit replacement before connect must not inherit the old true snapshot.
-        first.document = form
-        #expect(!connection.permitsKeyboardRegionExpansion)
-        connection.connect(first)
-        #expect(connection.documentIdentity != firstIdentity)
-        #expect(!connection.permitsKeyboardRegionExpansion)
+            try #require(locked.unlock(withPassword: "reader-keyboard-policy"))
+            connection.connect(view)
+            #expect(connection.documentIdentity == identity)
+            #expect(connection.permitsKeyboardRegionExpansion)
+            #expect(connection.pdfView?.document === locked)
+        }
+    }
 
-        let second = makeView(document: plain)
-        connection.connect(second)
-        #expect(connection.permitsKeyboardRegionExpansion)
-        connection.disconnect(first)
-        #expect(connection.pdfView === second)
-        #expect(connection.permitsKeyboardRegionExpansion)
-        connection.disconnect(second)
-        #expect(!connection.permitsKeyboardRegionExpansion)
-        #expect(connection.documentIdentity == nil)
+    @Test func keyboardRegionExpansionRejectsStaleDocumentAndLateDisconnect() async throws {
+        try await withNativeFixture { fixture in
+            let plain = try keyboardPolicyDocument()
+            let form = try keyboardPolicyDocument(
+                catalogEntries: "/AcroForm << /Fields [5 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >> >>", includesTextWidget: true)
+            let first = fixture.trackView(makeView(document: plain))
+            let connection = fixture.connection
+            connection.connect(first)
+            let firstIdentity = connection.documentIdentity
+            #expect(connection.permitsKeyboardRegionExpansion)
+
+            // PDFKit replacement before connect must not inherit the old true snapshot.
+            first.document = form
+            #expect(!connection.permitsKeyboardRegionExpansion)
+            connection.connect(first)
+            #expect(connection.documentIdentity != firstIdentity)
+            #expect(!connection.permitsKeyboardRegionExpansion)
+
+            let second = fixture.trackView(makeView(document: plain))
+            connection.connect(second)
+            #expect(connection.permitsKeyboardRegionExpansion)
+            connection.disconnect(first)
+            #expect(connection.pdfView === second)
+            #expect(connection.permitsKeyboardRegionExpansion)
+            connection.disconnect(second)
+            #expect(!connection.permitsKeyboardRegionExpansion)
+            #expect(connection.documentIdentity == nil)
+        }
     }
 
     private func keyboardPolicyCatalogKeys(_ catalog: CGPDFDictionaryRef) -> [String] {

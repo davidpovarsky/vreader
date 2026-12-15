@@ -37,7 +37,8 @@ public struct RSSFeedService: Sendable {
         }
 
         let valueWithScheme = trimmed.contains("://") ? trimmed : "https://\(trimmed)"
-        guard let url = URL(string: valueWithScheme), let scheme = url.scheme, !scheme.isEmpty else {
+        guard let url = URL(string: valueWithScheme), Self.isFetchableWebURL(url),
+              url.user == nil, url.password == nil else {
             throw RSSFeedError.invalidURL(value)
         }
 

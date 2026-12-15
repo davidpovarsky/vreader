@@ -184,3 +184,131 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCTAssertFalse(actual.isEmpty, label)
     }
 }
+
+
+/// Exercises the real Nook workspace with runner-owned RSS and HTML fixtures.
+@MainActor
+final class ReadrNookArticleInteractionTests: XCTestCase {
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testFeedRecoveryAndMoreRemainActionableAcrossArticleSelection() throws {
+        let fixture = try fixtureBaseURL()
+        let app = openArticles()
+        defer { readrCapture(app, "nook-feed-more-final") }
+        tapWorkspaceAction("nookFollowSiteAction", titled: "Follow a Site", in: app)
+        let field = app.textFields["nookFollowSiteURL"]
+        let invalid = "ftp://example.invalid/feed"
+        replaceText(in: field, with: invalid)
+        readrFixtureButton("nookFollowSiteSubmit", in: app).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["nookFollowSiteError"].waitForExistence(timeout: 10))
+        XCTAssertEqual(field.value as? String, invalid, "Keep the failing address editable")
+        replaceText(in: field, with: fixture.appendingPathComponent("feed.xml").absoluteString, replacing: invalid)
+        readrFixtureButton("nookFollowSiteSubmit", in: app).tap()
+        XCTAssertTrue(field.waitForDisappearance(timeout: 25))
+        // The feed routes to the exact real parser records. Select a different
+        // record even when the regular workspace has already opened its first.
+        openArticle(guid: "nook-a", title: "Nook QA Article A", in: app)
+        assertMoreOpensInfo(in: app)
+        openArticle(guid: "nook-b", title: "Nook QA Article B", in: app)
+        assertMoreOpensInfo(in: app)
+        XCTAssertEqual(app.staticTexts["nookArticleTitle"].label, "Nook QA Article B")
+    }
+
+    func testSavedWebURLRetriesInlineAndOpensAfterSheetDismissal() throws {
+        let fixture = try fixtureBaseURL()
+        let app = openArticles()
+        defer { readrCapture(app, "nook-saved-url-more-final") }
+        tapWorkspaceAction("nookSaveArticleAction", titled: "Save Web Article", in: app)
+        let field = app.textFields["nookSaveArticleURL"]
+        let invalid = "ftp://example.invalid/article"
+        replaceText(in: field, with: invalid)
+        readrFixtureButton("nookSaveArticleSubmit", in: app).tap()
+        XCTAssertTrue(app.staticTexts["nookSaveArticleError"].waitForExistence(timeout: 10))
+        XCTAssertEqual(field.value as? String, invalid, "Retry must use the same sheet and field")
+        replaceText(in: field, with: fixture.appendingPathComponent("saved.html").absoluteString, replacing: invalid)
+        readrFixtureButton("nookSaveArticleSubmit", in: app).tap()
+        XCTAssertTrue(field.waitForDisappearance(timeout: 25))
+        let title = app.staticTexts["nookArticleTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
+        XCTAssertEqual(title.label, "Nook QA Saved URL")
+        assertMoreOpensInfo(in: app)
+        XCTAssertEqual(title.label, "Nook QA Saved URL")
+    }
+
+    private func fixtureBaseURL() throws -> URL {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["READR_NOOK_FIXTURE_ISOLATED"] == "1",
+              let raw = environment["READR_NOOK_FIXTURE_URL"],
+              let url = URL(string: raw),
+              ["http", "https"].contains(url.scheme ?? ""),
+              url.host != nil, url.user == nil, url.password == nil,
+              url.query == nil, url.fragment == nil else {
+            throw ReadrUIFixtureServer.FixtureError.configuration(
+                "Set READR_NOOK_FIXTURE_URL to the owned fixture server in an isolated app container")
+        }
+        return url
+    }
+
+    private func openArticles() -> XCUIApplication {
+        let app = readrLaunchIsolatedFixtureApp()
+        readrSelectSidebarDestination("readrSidebarArticles", in: app)
+        _ = readrFixtureButton("nookWorkspaceActions", in: app, timeout: 25)
+        return app
+    }
+
+    private func tapWorkspaceAction(_ id: String, titled title: String, in app: XCUIApplication) {
+        readrFixtureButton("nookWorkspaceActions", in: app).tap()
+        menuButton(id, titled: title, in: app).tap()
+    }
+
+    private func menuButton(_ id: String, titled title: String, in app: XCUIApplication) -> XCUIElement {
+        let matches = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", id, title))
+        XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8), title)
+        XCTAssertEqual(matches.count, 1)
+        return matches.element
+    }
+
+    private func replaceText(in field: XCUIElement, with value: String, replacing previous: String = "") {
+        XCTAssertTrue(field.waitForHittable(timeout: 8))
+        field.tap()
+        if !previous.isEmpty {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count))
+        }
+        field.typeText(value)
+    }
+
+    private func openArticle(guid: String, title: String, in app: XCUIApplication) {
+        let heading = app.staticTexts["nookArticleTitle"]
+        if heading.exists, heading.label != title, !app.buttons["nookToggleArticleList"].exists {
+            // Compact width uses the existing navigation-stack Back control.
+            let back = app.navigationBars.buttons.firstMatch
+            XCTAssertTrue(back.waitForHittable(timeout: 8))
+            back.tap()
+        }
+        let row = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@", "nookArticleRow_", "#" + guid))
+        XCTAssertTrue(row.firstMatch.waitForHittable(timeout: 15))
+        XCTAssertEqual(row.count, 1)
+        if !heading.exists || heading.label != title { row.element.tap() }
+        XCTAssertTrue(heading.waitForExistence(timeout: 10))
+        XCTAssertEqual(heading.label, title)
+    }
+
+    private func assertMoreOpensInfo(in app: XCUIApplication) {
+        let more = readrFixtureButton("nookArticleMore", in: app, timeout: 15)
+        more.tap()
+        let info = menuButton("nookArticleInfoAction", titled: "Article Info", in: app)
+        _ = menuButton("nookArticleCategories", titled: "Categories", in: app)
+        _ = menuButton("nookArticleDelete", titled: "Delete Article", in: app)
+        info.tap()
+        let done = readrFixtureButton("nookArticleInfoDone", in: app)
+        XCTAssertTrue(app.navigationBars["Article Info"].exists)
+        XCTAssertTrue(app.switches["Starred"].exists)
+        done.tap()
+        XCTAssertTrue(done.waitForDisappearance(timeout: 8))
+        XCTAssertTrue(more.waitForHittable(timeout: 8))
+    }
+}

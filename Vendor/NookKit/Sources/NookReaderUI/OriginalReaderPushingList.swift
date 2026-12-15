@@ -42,19 +42,20 @@ struct ReaderPushingList<Top: View>: View {
     var onShowAllArticles: (() -> Void)? = nil
     let top: () -> Top
     /// The article captured when a row is tapped — the value the reader renders.
-    /// Local to this stack, so another tab's scope change never blanks or swaps
-    /// what this pushed reader shows.
-    @State private var pushed: Article?
+    /// The workspace also uses this destination when a saved URL sheet closes.
+    @Binding private var pushed: Article?
     @State private var isSearching = false
     @Environment(TabBarChrome.self) private var tabChrome
 
     init(
         store: ReaderStore,
+        pushed: Binding<Article?>,
         providesSearch: Bool = true,
         onShowAllArticles: (() -> Void)? = nil,
         @ViewBuilder top: @escaping () -> Top = { EmptyView() }
     ) {
         self.store = store
+        _pushed = pushed
         self.providesSearch = providesSearch
         self.onShowAllArticles = onShowAllArticles
         self.top = top

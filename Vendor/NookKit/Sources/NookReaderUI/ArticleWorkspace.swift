@@ -14,7 +14,9 @@ public struct ArticleWorkspace: View {
     @State private var link = ""
     @State private var savingLink = false
     @State private var errorText: String?
-    @State private var selectedLink: Article?
+    @State private var linkError: String?
+    @State private var savedLink: Article?
+    @State private var pushedArticle: Article?
     @State private var showsArticleList = true
     @Environment(\.horizontalSizeClass) private var sizeClass
     private let onExitToLibrary: () -> Void
@@ -32,7 +34,7 @@ public struct ArticleWorkspace: View {
                 HStack(spacing: 0) {
                     if showsArticleList {
                         VStack(spacing: 0) {
-                            sourceMenu.padding(.horizontal, 12).padding(.vertical, 8)
+                            sourceHeader
                             ArticleList(store: store, selection: $store.selectedArticleID,
                                         onShowAllArticles: { store.selectSmartSource(.all) })
                         }
@@ -53,39 +55,15 @@ public struct ArticleWorkspace: View {
                     }
                 }
             } else {
-                ReaderPushingList(store: store, onShowAllArticles: {
+                ReaderPushingList(store: store, pushed: $pushedArticle, onShowAllArticles: {
                     store.selectSmartSource(.all)
-                }) { sourceMenu.padding(.horizontal, 12).padding(.vertical, 8) }
-                // A manually saved URL follows the same original reader path.
-                .navigationDestination(item: $selectedLink) { _ in
-                    ReaderDetailView(store: store, articleOverride: $selectedLink)
-                }
+                }) { sourceHeader }
             }
         }
         .environment(tour)
         .environment(tabChrome)
         .tint(Color("AccentColor", bundle: .module))
         .accessibilityIdentifier("nookOriginalArticleWorkspace")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("Save Web Article", systemImage: "link.badge.plus") {
-                        link = ""; showingAddLink = true
-                    }
-                    Button("Follow a Site", systemImage: "plus") {
-                        showingAddFeed = true
-                    }
-                    if let article = store.selectedArticle {
-                        Button("Save Offline", systemImage: "arrow.down.circle") {
-                            store.saveOffline(article)
-                        }
-                    }
-                    Button("Library", systemImage: "books.vertical", action: onExitToLibrary)
-                } label: { Label("Articles", systemImage: "ellipsis.circle") }
-                .accessibilityIdentifier("nookWorkspaceActions")
-                .disabled(!initialized)
-            }
-        }
         .task {
             await store.bootstrap()
             await store.configureLocalStorageIfNeeded()
@@ -97,7 +75,7 @@ public struct ArticleWorkspace: View {
                 try await store.addFeed(urlString: url, toFolder: folder)
             }
         }
-        .sheet(isPresented: $showingAddLink) {
+        .sheet(isPresented: $showingAddLink, onDismiss: openSavedLink) {
             NavigationStack {
                 Form {
                     TextField("https://example.com/article", text: $link)
@@ -106,7 +84,13 @@ public struct ArticleWorkspace: View {
                         .keyboardType(.URL)
                         .disabled(savingLink)
                         .accessibilityIdentifier("nookSaveArticleURL")
+                        .onSubmit(saveLink)
                     if savingLink { ProgressView() }
+                    if let linkError {
+                        Text(linkError)
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("nookSaveArticleError")
+                    }
                 }
                 .navigationTitle("Save Web Article")
                 .navigationBarTitleDisplayMode(.inline)
@@ -115,11 +99,13 @@ public struct ArticleWorkspace: View {
                         Button("Cancel") { showingAddLink = false }.disabled(savingLink)
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") { saveLink() }
+                        Button("Save", action: saveLink)
                             .disabled(savingLink || link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .accessibilityIdentifier("nookSaveArticleSubmit")
                     }
                 }
                 .interactiveDismissDisabled(savingLink)
+                .onChange(of: link) { _, _ in linkError = nil }
             }
         }
         .alert("Articles", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
@@ -127,6 +113,31 @@ public struct ArticleWorkspace: View {
         } message: {
             Text(errorText ?? "")
         }
+    }
+
+    private var sourceHeader: some View {
+        HStack(spacing: 12) {
+            sourceMenu
+            Menu {
+                Button("Save Web Article", systemImage: "link.badge.plus") {
+                    link = ""
+                    linkError = nil
+                    showingAddLink = true
+                }
+                .accessibilityIdentifier("nookSaveArticleAction")
+                Button("Follow a Site", systemImage: "plus") {
+                    showingAddFeed = true
+                }
+                .accessibilityIdentifier("nookFollowSiteAction")
+                Button("Library", systemImage: "books.vertical", action: onExitToLibrary)
+            } label: {
+                Label("Article Actions", systemImage: "plus.circle")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityIdentifier("nookWorkspaceActions")
+        }
+        .padding(.horizontal, 12)
     }
 
     private var sourceMenu: some View {
@@ -152,29 +163,28 @@ public struct ArticleWorkspace: View {
     }
 
     private func saveLink() {
-        guard !savingLink else { return }
         let value = link.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: value),
-              let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
-              url.host != nil, url.user == nil, url.password == nil else {
-            showingAddLink = false
-            errorText = "Enter a valid HTTP or HTTPS address."
-            return
-        }
+        guard !savingLink, !value.isEmpty else { return }
         savingLink = true
+        linkError = nil
         Task { @MainActor in
             defer { savingLink = false }
             do {
                 let id = try await store.saveLink(urlString: value)
-                store.selectSmartSource(.all)
-                store.selectedArticleID = id
-                let article = store.article(withID: id)
+                savedLink = store.article(withID: id)
                 showingAddLink = false
-                if sizeClass != .regular { selectedLink = article }
             } catch {
-                showingAddLink = false
-                errorText = error.localizedDescription
+                linkError = error.localizedDescription
             }
         }
+    }
+
+    private func openSavedLink() {
+        guard let article = savedLink else { return }
+        savedLink = nil
+        store.searchText = ""
+        store.selectSmartSource(.all)
+        store.selectedArticleID = article.id
+        if sizeClass != .regular { pushedArticle = article }
     }
 }

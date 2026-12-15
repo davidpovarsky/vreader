@@ -60,6 +60,7 @@ struct AddFeedView: View {
                         .focused($focused)
                         .disabled(isSubmitting)
                         .onSubmit(add)
+                        .accessibilityIdentifier("nookFollowSiteURL")
                 }
                 // Folder choice only appears once folders exist — a first-time
                 // user shouldn't face an organizational decision before their
@@ -96,6 +97,7 @@ struct AddFeedView: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                         }
                         .foregroundStyle(.red)
+                        .accessibilityIdentifier("nookFollowSiteError")
                     } else {
                         // The one place "RSS" may appear, as reassurance for
                         // people who arrived with a feed link in hand.
@@ -121,6 +123,7 @@ struct AddFeedView: View {
                         }
                     }
                     .disabled(!canSubmit)
+                    .accessibilityIdentifier("nookFollowSiteSubmit")
                 }
             }
             .task { focused = true }

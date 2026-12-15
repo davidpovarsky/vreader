@@ -274,8 +274,11 @@ private struct HomeSectionMorph<Mark: View, Surface: View, Gestures: ViewModifie
                     // name — the long press starts on the grey.
                     HomeSectionFrame()
                         .fill(DSColor.homeEditorFrame.opacity(edited))
-                        .homeSectionDragSource(drag, in: HomeSectionFrame())
+                        .homeSectionDragSource(isOnHome ? drag : nil, in: HomeSectionFrame())
                 }
+                // An empty section has no interactive shelf. Put its original
+                // drag source above the hit shape so the placeholder can lift.
+                .homeSectionDragSource(isOnHome ? nil : drag, in: HomeSectionFrame())
                 // The sideways rows draw past their bounds (`scrollClipDisabled`): the card cuts
                 // them at its edge; on the home the cut is past the screen's.
                 .modifier(HomeSectionCut(home: 1 - edited, rowWidth: width ?? 0))

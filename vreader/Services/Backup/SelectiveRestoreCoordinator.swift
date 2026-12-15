@@ -149,7 +149,7 @@ struct SelectiveRestoreCoordinator: Sendable {
             materializeResults = []
             progress(0.85)
         } else {
-            materializeResults = await materializer.materialize(selected) { sub in
+            materializeResults = await materializer.materialize(selected, restoringTo: persistence) { sub in
                 // Map sub-progress 0..1 → 0.10..0.85.
                 progress(0.10 + sub * 0.75)
             }

@@ -1,6 +1,7 @@
 // All VReader observers, sheets, cached AI state and file-opening gates remain
 // on this shared shell, independent of size class and selected sidebar route.
 import SwiftUI
+import NookReaderUI
 import SwiftData
 import UniformTypeIdentifiers
 
@@ -33,6 +34,9 @@ struct LibraryView: View {
     @State var navigationPath = NavigationPath()
     @State var isPushingReader = false
     @State var sidebarSelection: ReadrLibraryDestination? = .home
+    @State var articleNavigation = ArticleWorkspaceNavigation()
+    @State var explorePosition = ScrollPosition()
+    @State var sourcePosition = ScrollPosition()
     @StateObject var rootTabBar = RootTabBarVisibility()
     @State var libraryTabDestination: ReadrLibraryDestination = .allBooks
     @State var routeQueries: [ReadrLibraryDestination: String] = [:]

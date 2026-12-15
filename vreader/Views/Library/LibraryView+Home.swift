@@ -27,6 +27,7 @@ extension LibraryView {
                         }
                         .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                     }
+                    .scrollPosition($explorePosition)
                 }
             } else {
                 ScrollView {
@@ -41,6 +42,7 @@ extension LibraryView {
                     }
                     .padding(.vertical, 12)
                 }
+                .scrollPosition($explorePosition)
                 .scrollDismissesKeyboard(.immediately)
             }
         }

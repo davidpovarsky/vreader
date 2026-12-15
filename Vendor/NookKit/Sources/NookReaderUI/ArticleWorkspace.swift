@@ -3,6 +3,17 @@
 import SwiftUI
 import NookKit
 
+/// Scene-owned presentation state survives a move between a native sidebar
+/// tab and the compact Library tab. Nook still owns the library and articles.
+@MainActor @Observable
+public final class ArticleWorkspaceNavigation {
+    var showsArticleList = true
+    var pushedArticle: Article?
+    var lastRegular = false
+    public init() {}
+    public var readingInCompact: Bool { !lastRegular && pushedArticle != nil }
+}
+
 @MainActor
 public struct ArticleWorkspace: View {
     @State private var store = ReaderStore.shared
@@ -16,12 +27,13 @@ public struct ArticleWorkspace: View {
     @State private var errorText: String?
     @State private var linkError: String?
     @State private var savedLink: Article?
-    @State private var pushedArticle: Article?
-    @State private var showsArticleList = true
+    @Bindable private var navigation: ArticleWorkspaceNavigation
     @Environment(\.horizontalSizeClass) private var sizeClass
     private let onExitToLibrary: () -> Void
 
-    public init(onExitToLibrary: @escaping () -> Void) {
+    public init(navigation: ArticleWorkspaceNavigation = ArticleWorkspaceNavigation(),
+                onExitToLibrary: @escaping () -> Void) {
+        self.navigation = navigation
         self.onExitToLibrary = onExitToLibrary
     }
 
@@ -32,7 +44,7 @@ public struct ArticleWorkspace: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if sizeClass == .regular {
                 HStack(spacing: 0) {
-                    if showsArticleList {
+                    if navigation.showsArticleList {
                         VStack(spacing: 0) {
                             sourceHeader
                             ArticleList(store: store, selection: $store.selectedArticleID,
@@ -42,15 +54,25 @@ public struct ArticleWorkspace: View {
                         Divider()
                     }
                     ReaderDetailView(toggleArticleList: {
-                        withAnimation(.snappy) { showsArticleList.toggle() }
+                        withAnimation(.snappy) { navigation.showsArticleList.toggle() }
                     }, store: store)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
-                ReaderPushingList(store: store, pushed: $pushedArticle, onShowAllArticles: {
+                ReaderPushingList(store: store, pushed: $navigation.pushedArticle, onShowAllArticles: {
                     store.selectSmartSource(.all)
                 }) { sourceHeader }
             }
+        }
+        .onChange(of: sizeClass, initial: true) { _, next in
+            guard let next else { return }
+            if next == .compact && navigation.lastRegular {
+                navigation.pushedArticle = store.selectedArticle
+            } else if next == .regular && !navigation.lastRegular,
+                      let article = navigation.pushedArticle, store.article(withID: article.id) != nil {
+                store.selectedArticleID = article.id
+            }
+            navigation.lastRegular = next == .regular
         }
         .environment(tour)
         .environment(tabChrome)
@@ -179,6 +201,6 @@ public struct ArticleWorkspace: View {
         guard let article = savedLink else { return }
         savedLink = nil
         store.openArticle(id: article.id)
-        if sizeClass != .regular { pushedArticle = article }
+        if sizeClass != .regular { navigation.pushedArticle = article }
     }
 }

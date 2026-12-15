@@ -110,7 +110,8 @@ extension LibraryView {
         } else if tab == .detail(.articles) ||
                     (usesCompactRoutes && tab == .primary(.bookshelf) && sidebarSelection == .articles) {
             NavigationStack {
-                ArticleWorkspace(onExitToLibrary: { selectRootTab(.detail(.allBooks)) })
+                ArticleWorkspace(navigation: articleNavigation, onExitToLibrary: { selectRootTab(.detail(.allBooks)) })
+                    .hidesRootTabBar(usesCompactRoutes && articleNavigation.readingInCompact)
                     .toolbar { compactDestinations }
             }
         } else if tab == .detail(.bookSources) ||
@@ -129,6 +130,7 @@ extension LibraryView {
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("yueduSourceCatalogs")
                 }
+                .scrollPosition($sourcePosition)
                 .navigationTitle("Sources")
                 .toolbar { compactDestinations }
             }

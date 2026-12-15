@@ -30,14 +30,14 @@ struct SchemaV9MigrationTests {
         #expect(v9Names.contains("ChatSession"))
     }
 
-    @Test func migrationPlanIncludesV9AsLast() {
-        let last = VReaderMigrationPlan.schemas.last
-        #expect(last != nil)
-        #expect(String(describing: last!) == String(describing: SchemaV9.self))
-    }
-
-    @Test func migrationPlanLengthIsNine() {
-        #expect(VReaderMigrationPlan.schemas.count == 9)
+    @Test func migrationPlanPreservesTheOrderedSchemaHistoryThroughV9() {
+        let shippedSchemas: [any VersionedSchema.Type] = [
+            SchemaV1.self, SchemaV2.self, SchemaV3.self,
+            SchemaV4.self, SchemaV5.self, SchemaV6.self,
+            SchemaV7.self, SchemaV8.self, SchemaV9.self
+        ]
+        let registeredHistory = VReaderMigrationPlan.schemas.prefix(shippedSchemas.count)
+        #expect(registeredHistory.map { ObjectIdentifier($0) } == shippedSchemas.map { ObjectIdentifier($0) })
     }
 
     @Test func migrationPlanHasNoExplicitStages() {

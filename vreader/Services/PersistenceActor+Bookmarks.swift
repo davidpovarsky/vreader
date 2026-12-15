@@ -37,9 +37,9 @@ extension PersistenceActor: BookmarkPersisting {
         book.bookmarks.append(bookmark)
         context.insert(bookmark)
         try context.save()
-        postAnnotationsDidChange()
-
-        return bookmarkToRecord(bookmark)
+        let saved = bookmarkToRecord(bookmark)
+        await Self.postAnnotationsDidChange()
+        return saved
     }
 
     func removeBookmark(bookmarkId: UUID) async throws {
@@ -55,7 +55,7 @@ extension PersistenceActor: BookmarkPersisting {
 
         context.delete(bookmark)
         try context.save()
-        postAnnotationsDidChange()
+        await Self.postAnnotationsDidChange()
     }
 
     func fetchBookmarks(forBookWithKey key: String) async throws -> [BookmarkRecord] {
@@ -101,7 +101,7 @@ extension PersistenceActor: BookmarkPersisting {
         bookmark.title = title
         bookmark.updatedAt = Date()
         try context.save()
-        postAnnotationsDidChange()
+        await Self.postAnnotationsDidChange()
     }
 
     // MARK: - Private

@@ -18,10 +18,9 @@ import Foundation
 
 extension PersistenceActor {
     /// Posts `.readerAnnotationsDidChange` after a successful annotation mutation.
-    /// `NotificationCenter.post` is thread-safe; observers register on `.main`, so
-    /// the actor never blocks on observer work. Called only after a real `save()`
-    /// (never on an idempotent no-op or a dedupe-return where nothing changed).
-    nonisolated func postAnnotationsDidChange() {
+    /// SwiftUI subscribers run on the posting thread. Deliver on the main actor
+    /// before returning to the caller, while keeping persistence on its own actor.
+    @MainActor static func postAnnotationsDidChange() {
         NotificationCenter.default.post(name: .readerAnnotationsDidChange, object: nil)
     }
 }

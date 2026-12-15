@@ -51,7 +51,10 @@ final class PersistenceActorAnnotationBusTests: XCTestCase {
         nonisolated(unsafe) var count = 0
         let token = NotificationCenter.default.addObserver(
             forName: .readerAnnotationsDidChange, object: nil, queue: nil
-        ) { _ in count += 1 }
+        ) { _ in
+            XCTAssertTrue(Thread.isMainThread, "SwiftUI consumers must receive the saved mutation on the main thread")
+            count += 1
+        }
         defer { NotificationCenter.default.removeObserver(token) }
         try await body()
         return count

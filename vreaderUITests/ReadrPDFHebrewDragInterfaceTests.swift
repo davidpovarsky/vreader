@@ -130,10 +130,12 @@ private struct HebrewDragPDFFixture {
         // The LTR guard word anchors the native trailing stem at its lower
         // right edge. Drag that stem through the two RTL rows.
         trailingHandle = CGPoint(x: firstWordBounds.maxX, y: firstWordBounds.minY)
-        // UIKit tracks the handle below the selected baseline. Aim the
-        // finger below the final word, keeping the same stem offset as
-        // the initial selection instead of dropping it at glyph center.
-        end = CGPoint(x: lastWord.maxX + 2, y: lastWord.minY - lastWord.height / 4)
+        // The native magnifier offsets the grabber above the finger.
+        // Use the empty gap before the note, without crossing its midpoint.
+        let gap = lastWord.minY - noteWord.maxY
+        XCTAssertGreaterThan(gap, 0)
+        end = CGPoint(x: lastWord.maxX + lastWord.height / 4,
+                      y: lastWord.minY - gap * 0.45)
         note = CGPoint(x: noteWord.midX, y: noteWord.midY)
 
         func marker(_ target: Int) throws -> CGPoint {

@@ -35,6 +35,43 @@ struct ReadrPDFNavigationContractTests {
         #expect(target.validatedRange(in: text) == nil)
     }
 
+    @Test(arguments: [0, 1])
+    func splitSurrogateCannotMasqueradeAsAReplacementCharacter(half: Int) {
+        let prefix = "שָׁלוֹם "
+        let text = prefix + "🙂 \u{FFFD}"
+        let digest = ReadrPDFSourceDigest.sha256(text)
+        let split = prefix.utf16.count + half
+        let invalid = ReadrPDFTextTarget(pageIndex: 0,
+            range: UTF16Range(startUTF16: split, endUTF16: split + 1),
+            expectedText: "\u{FFFD}", pageTextSHA256: digest)
+        #expect(invalid.validatedRange(in: text) == nil)
+
+        let emojiStart = prefix.utf16.count
+        let emoji = ReadrPDFTextTarget(pageIndex: 0,
+            range: UTF16Range(startUTF16: emojiStart, endUTF16: emojiStart + 2),
+            expectedText: "🙂", pageTextSHA256: digest)
+        #expect(emoji.validatedRange(in: text) == NSRange(location: emojiStart, length: 2))
+
+        let replacement = text.utf16.count - 1
+        let literal = ReadrPDFTextTarget(pageIndex: 0,
+            range: UTF16Range(startUTF16: replacement, endUTF16: replacement + 1),
+            expectedText: "\u{FFFD}", pageTextSHA256: digest)
+        #expect(literal.validatedRange(in: text) == NSRange(location: replacement, length: 1))
+    }
+
+    @Test func niqqudIsExactAtScalarBoundariesInsideTheHebrewCharacter() {
+        let base = "ש"
+        let marks = "\u{05B8}\u{05C1}"
+        let text = base + marks + "לוֹם 🙂"
+        let start = base.utf16.count
+        let length = marks.utf16.count
+        let target = ReadrPDFTextTarget(pageIndex: 0,
+            range: UTF16Range(startUTF16: start, endUTF16: start + length),
+            expectedText: marks, pageTextSHA256: ReadrPDFSourceDigest.sha256(text))
+        #expect(target.validatedRange(in: text) == NSRange(location: start, length: length))
+        #expect(target.narrationUTF16Offset(in: text) == nil)
+    }
+
     @Test func aMatchingDigestWithoutTheLiteralMatchDoesNotProveNavigation() {
         let text = "needle"
         let target = ReadrPDFTextTarget(pageIndex: 0,

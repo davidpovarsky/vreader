@@ -525,7 +525,7 @@ struct EPUBContinuousScrollCoordinatorTests {
         await c.materializeInitialWindow()
         // A scrollToSpineFraction eval (recognized by its scrollTop math) was
         // emitted, targeting the anchor section, AFTER the section appends.
-        let scrollEvals = eval.evaluatedJS.filter { $0.contains("root.scrollTop = el.offsetTop") }
+        let scrollEvals = eval.evaluatedJS.filter { $0.contains("root.scrollTop = sectionScrollOffset(") }
         #expect(scrollEvals.count == 1)
         #expect(scrollEvals.first?.contains(#"data-vreader-spine-index="2""#) == true)
         #expect(scrollEvals.first?.contains("* 0.5") == true)
@@ -535,7 +535,7 @@ struct EPUBContinuousScrollCoordinatorTests {
         let eval = RecordingEvaluator()
         let c = makeCoordinator(anchor: 2, spineCount: 5, eval: eval, provider: { self.body($0) })
         await c.materializeInitialWindow()
-        #expect(eval.evaluatedJS.contains { $0.contains("root.scrollTop = el.offsetTop") } == false)
+        #expect(eval.evaluatedJS.contains { $0.contains("root.scrollTop = sectionScrollOffset(") } == false)
     }
 
     @Test func materializeInitialWindow_zeroRestoreFraction_doesNotScroll() async {
@@ -547,7 +547,7 @@ struct EPUBContinuousScrollCoordinatorTests {
             restoreFraction: 0
         )
         await c.materializeInitialWindow()
-        #expect(eval.evaluatedJS.contains { $0.contains("root.scrollTop = el.offsetTop") } == false)
+        #expect(eval.evaluatedJS.contains { $0.contains("root.scrollTop = sectionScrollOffset(") } == false)
     }
 
     @Test func reopeningAtSecondChapterStartRestoresItsExactBoundaryAfterPrepending() async {
@@ -576,7 +576,7 @@ struct EPUBContinuousScrollCoordinatorTests {
         eval.evaluatedJS.removeAll()
         await c.navigate(toSpineIndex: 3, fraction: 0.25)
         // In-window: a single scroll to section 3, no remove/append, re-anchored.
-        let scrolls = eval.evaluatedJS.filter { $0.contains("root.scrollTop = el.offsetTop") }
+        let scrolls = eval.evaluatedJS.filter { $0.contains("root.scrollTop = sectionScrollOffset(") }
         #expect(scrolls.count == 1)
         #expect(scrolls.first?.contains(#"data-vreader-spine-index="3""#) == true)
         #expect(eval.removes.isEmpty)
@@ -604,7 +604,7 @@ struct EPUBContinuousScrollCoordinatorTests {
         #expect(eval.evaluatedJS.contains { $0.contains(#"data-vreader-spine-index="8""#) })
         #expect(eval.evaluatedJS.contains { $0.contains(#"data-vreader-spine-index="6""#) })
         #expect(eval.evaluatedJS.contains {
-            $0.contains("root.scrollTop = el.offsetTop") && $0.contains(#"data-vreader-spine-index="7""#)
+            $0.contains("root.scrollTop = sectionScrollOffset(") && $0.contains(#"data-vreader-spine-index="7""#)
         })
     }
 
@@ -674,7 +674,7 @@ struct EPUBContinuousScrollCoordinatorTests {
         #expect(c.window.anchor == 7)
         // Even at fraction 0, a scroll to section 7 is emitted (deterministic landing).
         #expect(eval.evaluatedJS.contains {
-            $0.contains("root.scrollTop = el.offsetTop") && $0.contains(#"data-vreader-spine-index="7""#)
+            $0.contains("root.scrollTop = sectionScrollOffset(") && $0.contains(#"data-vreader-spine-index="7""#)
         })
     }
 
@@ -691,7 +691,7 @@ struct EPUBContinuousScrollCoordinatorTests {
         eval.evaluatedJS.removeAll()
         // Hold the first navigate's in-window scroll eval in flight.
         eval.beforeEvaluate = { js in
-            if js.contains("root.scrollTop = el.offsetTop") { await gate.wait() }
+            if js.contains("root.scrollTop = sectionScrollOffset(") { await gate.wait() }
         }
         async let first = c.navigate(toSpineIndex: 3, fraction: 0.25)
         while !c.isExtending { await Task.yield() }
@@ -704,7 +704,7 @@ struct EPUBContinuousScrollCoordinatorTests {
         #expect(firstResult)
         // Exactly one scroll happened (the first); the second emitted nothing,
         // and the eviction anchor reflects the first target only.
-        #expect(eval.evaluatedJS.filter { $0.contains("root.scrollTop = el.offsetTop") }.count == 1)
+        #expect(eval.evaluatedJS.filter { $0.contains("root.scrollTop = sectionScrollOffset(") }.count == 1)
         #expect(c.window.anchor == 3)
     }
 

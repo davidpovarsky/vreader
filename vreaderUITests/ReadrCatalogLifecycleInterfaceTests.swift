@@ -183,6 +183,33 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         assertLibraryTitle("All Books")
         XCTAssertFalse(app.staticTexts["Catalog Error"].exists)
         readrCapture(app, "opds-sidebar-return-to-all-books")
+
+        // The second public feed explicitly permits HTTP caching. Leave it
+        // and reopen it offline so a retained view alone cannot pass.
+        try await fixture.setOnline(true)
+        let cachedName = fixture.catalogName + " Public"
+        let publicURL = fixture.catalogURL.deletingLastPathComponent()
+            .appendingPathComponent("current/public.xml")
+        readrYueduRevealSecondary("readrSidebarCatalogs", in: app).tap()
+        XCTAssertTrue(manager.waitForExistence(timeout: 8))
+        saveCatalogInOpenManager(named: cachedName, url: publicURL)
+        let publicID = try savedCatalogID(named: cachedName)
+        readrFixtureButton("opdsCatalogsDoneButton", in: app).tap()
+        XCTAssertTrue(manager.waitForDisappearance(timeout: 8))
+        openSidebarCatalog(publicID, named: cachedName)
+        let cachedEntry = app.buttons["Open " + ReadrSidebarOPDSFixture.firstTitle]
+        XCTAssertTrue(cachedEntry.waitForHittable(timeout: 15))
+        let primed = try await fixture.state()
+        XCTAssertEqual(primed.requests.dropFirst(final.requests.count).map(\.page), [3])
+        assertEmptyLibrary()
+        XCTAssertTrue(cachedEntry.waitForDisappearance(timeout: 8))
+        try await fixture.setOnline(false)
+        openSidebarCatalog(publicID, named: cachedName)
+        XCTAssertTrue(cachedEntry.waitForHittable(timeout: 15))
+        let offline = try await fixture.state()
+        XCTAssertEqual(offline.requests, primed.requests, "Fresh public feed must not contact the offline origin")
+        readrCapture(app, "opds-sidebar-public-feed-offline")
+        assertEmptyLibrary()
     }
 
     private var bookRows: XCUIElementQuery {

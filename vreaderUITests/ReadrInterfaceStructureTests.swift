@@ -81,7 +81,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let name = "Yuedu P0 Manual Source"
         let group = "Yuedu P0 Manual Group"
         openLegadoInFreshSession()
-        XCTAssertFalse(exactElement("bookSource_" + url).exists,
+        XCTAssertFalse(exactElement("bookSource_" + url, requireExistence: false).exists,
                        "Use an isolated app container without the manual fixture")
         readrTap("bookSourceAdd", in: app)
         XCTAssertTrue(app.navigationBars["New Source"].waitForExistence(timeout: 8))
@@ -124,7 +124,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let group = "Yuedu P0 Imported Group"
         let searchURL = "/search?q={{key}}"
         openLegadoInFreshSession()
-        XCTAssertFalse(exactElement("bookSource_" + url).exists,
+        XCTAssertFalse(exactElement("bookSource_" + url, requireExistence: false).exists,
                        "Use an isolated app container without the imported fixture")
         readrTap("bookSourceLegadoImport", in: app)
         let local = app.cells["DOC.sidebar.item.On My iPad"]

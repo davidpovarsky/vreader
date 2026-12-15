@@ -5,13 +5,21 @@ import UIKit
 import Testing
 @testable import vreader
 
-@Suite("Readr PDF search validates the live unlocked source before reading FTS")
+@Suite("Readr PDF search validates the live unlocked source before reading FTS", .serialized)
 @MainActor
 struct ReadrPDFLiveSearchTests {
+    // Each search case owns a real PDFKit view. Return only a weak witness
+    // from the fixture scope so deferred rendering finishes before the next
+    // case measures lifetime. The unconnected control retains its own deadline.
     private let fingerprint = DocumentFingerprint(contentSHA256: String(repeating: "e", count: 64),
         fileByteCount: 600, format: .pdf)
 
     @Test func cachedIndexIsBlockedWhileLockedAndRebuiltFromTheActualUnlockedDocument() async throws {
+        let witness = try await exercise_cachedIndexIsBlockedWhileLockedAndRebuiltFromTheActualUnlockedDocument()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_cachedIndexIsBlockedWhileLockedAndRebuiltFromTheActualUnlockedDocument() async throws -> PDFKitFixtureViewWitness {
         let store = try SearchIndexStore()
         let service = SearchService(store: store)
         try await service.indexBook(fingerprint: fingerprint,
@@ -23,6 +31,10 @@ struct ReadrPDFLiveSearchTests {
         let document = try #require(PDFDocument(data: data))
         let view = ReadrPDFSelectionFixture.view(document: document)
         let connection = ReadrPDFViewConnection()
+        defer {
+            connection.disconnect(view)
+            view.document = nil
+        }
         connection.connect(view)
         let vm = makeViewModel(service)
         let session = ReadrPDFSearchIndexSession()
@@ -45,9 +57,15 @@ struct ReadrPDFLiveSearchTests {
         #expect(vm.results.allSatisfy { !$0.snippet.contains("stale") })
         #expect(view.document === document)
         vm.cancelPendingSearch()
+        return PDFKitFixtureViewWitness(view)
     }
 
     @Test func sameFingerprintNewDocumentReplacesOldTextAndPreservesBlankPageIndices() async throws {
+        let witness = try await exercise_sameFingerprintNewDocumentReplacesOldTextAndPreservesBlankPageIndices()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_sameFingerprintNewDocumentReplacesOldTextAndPreservesBlankPageIndices() async throws -> PDFKitFixtureViewWitness {
         let store = try SearchIndexStore()
         let service = SearchService(store: store)
         let vm = makeViewModel(service)
@@ -55,6 +73,10 @@ struct ReadrPDFLiveSearchTests {
         let view = ReadrPDFSelectionFixture.view(document:
             try ReadrPDFSelectionFixture.document(texts: ["obsolete needle"]))
         let connection = ReadrPDFViewConnection()
+        defer {
+            connection.disconnect(view)
+            view.document = nil
+        }
         connection.connect(view)
         await session.prepare(fingerprint: fingerprint, connection: connection,
             service: service, store: store, viewModel: vm)
@@ -70,9 +92,15 @@ struct ReadrPDFLiveSearchTests {
         #expect(result.pdfTextTarget?.pageIndex == 1)
         #expect(!result.snippet.contains("obsolete"))
         vm.cancelPendingSearch()
+        return PDFKitFixtureViewWitness(view)
     }
 
     @Test func detachClearsPreviouslyVisibleRowsAndCannotFallBackToPersistentText() async throws {
+        let witness = try await exercise_detachClearsPreviouslyVisibleRowsAndCannotFallBackToPersistentText()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_detachClearsPreviouslyVisibleRowsAndCannotFallBackToPersistentText() async throws -> PDFKitFixtureViewWitness {
         let store = try SearchIndexStore()
         let service = SearchService(store: store)
         let vm = makeViewModel(service)
@@ -80,6 +108,10 @@ struct ReadrPDFLiveSearchTests {
         let view = ReadrPDFSelectionFixture.view(document:
             try ReadrPDFSelectionFixture.document(texts: ["needle source"]))
         let connection = ReadrPDFViewConnection()
+        defer {
+            connection.disconnect(view)
+            view.document = nil
+        }
         connection.connect(view)
         await session.prepare(fingerprint: fingerprint, connection: connection,
             service: service, store: store, viewModel: vm)
@@ -92,9 +124,15 @@ struct ReadrPDFLiveSearchTests {
         #expect(vm.results.isEmpty)
         #expect(await vm.submitFirstResult() == nil)
         #expect(store.isBookIndexed(fingerprintKey: fingerprint.canonicalKey))
+        return PDFKitFixtureViewWitness(view)
     }
 
     @Test func cancelledPreparationNeverPublishesSourceAccess() async throws {
+        let witness = try await exercise_cancelledPreparationNeverPublishesSourceAccess()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_cancelledPreparationNeverPublishesSourceAccess() async throws -> PDFKitFixtureViewWitness {
         let store = try SearchIndexStore()
         let service = SearchService(store: store)
         let vm = makeViewModel(service)
@@ -102,6 +140,10 @@ struct ReadrPDFLiveSearchTests {
         let view = ReadrPDFSelectionFixture.view(document:
             try ReadrPDFSelectionFixture.document(texts: ["needle source"]))
         let connection = ReadrPDFViewConnection()
+        defer {
+            connection.disconnect(view)
+            view.document = nil
+        }
         connection.connect(view)
         let task = Task {
             await session.prepare(fingerprint: fingerprint, connection: connection,
@@ -112,6 +154,7 @@ struct ReadrPDFLiveSearchTests {
         #expect(vm.sourceUnavailableReason != nil)
         #expect(!store.isBookIndexed(fingerprintKey: fingerprint.canonicalKey))
         #expect(view.document != nil)
+        return PDFKitFixtureViewWitness(view)
     }
 
     @Test func HebrewSpacingModeKeepsAllStrictMatchesAndLabelsOnlyAdditionalRanges() async throws {
@@ -130,6 +173,11 @@ struct ReadrPDFLiveSearchTests {
     }
 
     @Test func literalLiveFindKeepsReadablePage17ContextAndExactTarget() async throws {
+        let witness = try await exercise_literalLiveFindKeepsReadablePage17ContextAndExactTarget()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_literalLiveFindKeepsReadablePage17ContextAndExactTarget() async throws -> PDFKitFixtureViewWitness {
         let text = """
         Later on this page, needle appears again.
         Unique search anchor: readr-page-0017-alpha.
@@ -166,9 +214,15 @@ struct ReadrPDFLiveSearchTests {
         #expect(target.pageTextSHA256 == ReadrPDFSourceDigest.sha256(nativeText))
         #expect(!result.isPossiblePDFSpacingMatch)
         #expect(view.document === document)
+        return PDFKitFixtureViewWitness(view)
     }
 
     @Test func normalizedLiveFindKeepsReadableContextAndNativeAccentedTarget() async throws {
+        let witness = try await exercise_normalizedLiveFindKeepsReadableContextAndNativeAccentedTarget()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_normalizedLiveFindKeepsReadableContextAndNativeAccentedTarget() async throws -> PDFKitFixtureViewWitness {
         let document = try ReadrPDFSelectionFixture.document(texts: [
             "Beginning. Supercalifragilisticexpialidocious nearby café tail"
         ])
@@ -201,6 +255,7 @@ struct ReadrPDFLiveSearchTests {
         #expect(target.pageTextSHA256 == ReadrPDFSourceDigest.sha256(nativeText))
         #expect(!result.isPossiblePDFSpacingMatch)
         #expect(view.document === document)
+        return PDFKitFixtureViewWitness(view)
     }
 
     private func makeViewModel(_ service: SearchService) -> SearchViewModel {
@@ -215,6 +270,11 @@ struct ReadrPDFLiveSearchTests {
 extension ReadrPDFLiveSearchTests {
     @Test(arguments: [nil, "legacy-pdf-normalization", SearchTextNormalizer.indexVersion] as [String?])
     func sameLivePDFRefreshesObsoleteNormalizationAndReusesCurrentIndex(storedVersion: String?) async throws {
+        let witness = try await exercise_sameLivePDFRefreshesObsoleteNormalizationAndReusesCurrentIndex(storedVersion: storedVersion)
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_sameLivePDFRefreshesObsoleteNormalizationAndReusesCurrentIndex(storedVersion: String?) async throws -> PDFKitFixtureViewWitness {
         let core = try SearchIndexCore()
         let store = try SearchIndexStore(core: core)
         let service = SearchService(store: store)
@@ -291,6 +351,7 @@ extension ReadrPDFLiveSearchTests {
         #expect(result.locator.bookFingerprint == fingerprint && result.locator.page == 0)
         #expect(view.document === document)
         #expect(document.page(at: 0)?.string?.utf16.elementsEqual(nativeText.utf16) == true)
+        return PDFKitFixtureViewWitness(view)
     }
 }
 #endif
@@ -432,6 +493,11 @@ extension ReadrPDFLiveSearchTests {
     }
 
     @Test func liveLiteralReplacementRejectsTheOldDocumentAndUnlockRemainsRequired() async throws {
+        let witness = try await exercise_liveLiteralReplacementRejectsTheOldDocumentAndUnlockRemainsRequired()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_liveLiteralReplacementRejectsTheOldDocumentAndUnlockRemainsRequired() async throws -> PDFKitFixtureViewWitness {
         let original = try ReadrPDFSelectionFixture.document(texts:
             Array(repeating: "OLDNEEDLE", count: 384))
         let replacement = try ReadrPDFSelectionFixture.document(texts: ["NEWNEEDLE"])
@@ -489,6 +555,7 @@ extension ReadrPDFLiveSearchTests {
         #expect(unlocked.results.count == 1)
         #expect(unlocked.results.first?.pdfTextTarget?.expectedText == "NEWNEEDLE")
         #expect(view.document === locked)
+        return PDFKitFixtureViewWitness(view)
     }
 
     @Test func cancelledLiteralLifetimeReleasesItsSourceClosureAndLeavesForeignReuseIntact() async throws {
@@ -674,6 +741,11 @@ extension ReadrPDFLiveSearchTests {
     }
 
     @Test func ownedNativeViewportPreservesApplicationFindThroughPresentationAndDocumentReuse() async throws {
+        let witness = try await exercise_ownedNativeViewportPreservesApplicationFindThroughPresentationAndDocumentReuse()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_ownedNativeViewportPreservesApplicationFindThroughPresentationAndDocumentReuse() async throws -> PDFKitFixtureViewWitness {
         let document = try ReadrPDFSelectionFixture.document(texts:
             ["First OWNEDNEEDLE source", "Second OWNEDNEEDLE source"])
         let replacement = try ReadrPDFSelectionFixture.document(texts: ["REPLACEMENTNEEDLE"])
@@ -769,6 +841,7 @@ extension ReadrPDFLiveSearchTests {
         #expect(fresh.results.first?.pdfTextTarget?.expectedText == "REPLACEMENTNEEDLE")
         #expect(view.document === replacement && connection.pdfView === view)
         #expect(!baseView.isFindInteractionEnabled && !replacement.isFinding)
+        return PDFKitFixtureViewWitness(view)
     }
 }
 #endif

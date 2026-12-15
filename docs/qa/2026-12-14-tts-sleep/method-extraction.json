@@ -1,9 +1,0 @@
-{
-  "original_path": "vreader/Services/TTS/TTSHighlightCoordinator.swift",
-  "base_commit": "13e4f3ced76fa4272c4fbaa0bfa9edb946522a67",
-  "original_sha256": "a71cc5c6a12ace44e5dd826cf91ba385a5cf8756d0a4a68ebe544cc1be5095c0",
-  "method_byte_start": 5134,
-  "method_byte_end": 5563,
-  "method_sha256": "889699add39598712f0b6ed33118930587fc2ab5e1a42088fcba121ddf861610",
-  "scope": "Exact static method only. UIKit guard/imports/MainActor/type name retained; instance highlight UI excluded."
-}

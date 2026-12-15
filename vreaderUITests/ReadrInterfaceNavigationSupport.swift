@@ -86,7 +86,15 @@ extension XCTestCase {
     ) -> XCUIElement {
         readrSetYueduSidebar(open: true, in: app, file: file, line: line)
         var row = readrYueduSecondaryControl(identifier, in: app)
-        if !row.isHittable {
+        // A partially exposed sidebar footer can be hittable after closing
+        // chat. Scroll the native list until the entire target is in view.
+        let bounds = app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1)
+        func fullyVisible(_ element: XCUIElement) -> Bool {
+            guard element.isHittable else { return false }
+            let frame = element.frame
+            return !frame.isEmpty && bounds.contains(frame)
+        }
+        if !fullyVisible(row) {
             let sidebar = readrYueduSidebarFrame(in: app, file: file, line: line)
             let window = app.windows.firstMatch
             let origin = window.coordinate(withNormalizedOffset: .zero)
@@ -94,7 +102,8 @@ extension XCTestCase {
             let top = origin.withOffset(CGVector(dx: x, dy: sidebar.minY - window.frame.minY + sidebar.height * 0.25))
             let bottom = origin.withOffset(CGVector(dx: x, dy: sidebar.minY - window.frame.minY + sidebar.height * 0.8))
             for (start, end) in [(bottom, top), (top, bottom)] {
-                for _ in 0..<6 where !row.isHittable {
+                for _ in 0..<6 {
+                    if fullyVisible(row) { break }
                     start.press(forDuration: 0.02, thenDragTo: end)
                     row = readrYueduSecondaryControl(identifier, in: app)
                 }

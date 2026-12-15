@@ -7,7 +7,7 @@ extension LibraryView {
         GeometryReader { geometry in
             VStack(spacing: 0) {
                 libraryHeader(availableWidth: geometry.size.width)
-                if isSearchVisible {
+                if isSearchVisible || sidebarSelection == .search {
                     LibrarySearchBar(query: $searchQuery).padding(.bottom, 12)
                 }
                 if viewModel.isInitialLoad {
@@ -26,6 +26,9 @@ extension LibraryView {
     private var detailTitle: String {
         if containerModel.normalizedQuery != nil, homeSourceSelection == .library { return "Results" }
         switch sidebarSelection ?? .home {
+        case .sourceIndex: return "Sources"
+        case .settings: return "Settings"
+        case .search: return "Search"
         case .home: return "Home"
         case .allBooks: return "All Books"
         case .books: return "Books"
@@ -47,6 +50,11 @@ extension LibraryView {
             syncMonitor: syncMonitor,
             onSettings: { isShowingSettings = true },
             onSearchToggle: {
+                if sidebarSelection == .search {
+                    sidebarSelection = .allBooks
+                    searchQuery = ""
+                    return
+                }
                 isSearchVisible.toggle()
                 if !isSearchVisible { searchQuery = "" }
             },

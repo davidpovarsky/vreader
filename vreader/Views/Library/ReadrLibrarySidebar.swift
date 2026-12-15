@@ -4,6 +4,7 @@ import SwiftUI
 
 enum ReadrLibraryDestination: Hashable {
     case home, allBooks, books, pdfs, finished, notes, articles
+    case sourceIndex, settings, search
     case hebrewBooks, catalog(UUID), filter(LibraryFilter)
 
     func includes(_ book: LibraryBookItem) -> Bool {

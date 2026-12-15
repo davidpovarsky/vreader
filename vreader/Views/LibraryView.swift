@@ -1,4 +1,4 @@
-// Readr LibraryShell: one native source-list sidebar and one stable detail stack.
+// Readr source list and Yuedu root tabs share one VReader navigation path.
 // All VReader observers, sheets, cached AI state and file-opening gates remain
 // on this shared shell, independent of size class and selected sidebar route.
 import SwiftUI
@@ -63,30 +63,14 @@ struct LibraryView: View {
                 onCatalogs: { isShowingOPDSCatalogs = true },
                 onAI: isAIChatAvailable ? { isShowingAIChat = true } : nil
             )
-            .searchable(text: $searchQuery, prompt: "Title or author")
+            .searchable(text: Binding(get: { searchQuery }, set: { query in
+                if !query.isEmpty, sidebarSelection == .settings || sidebarSelection == .sourceIndex || sidebarSelection == .articles {
+                    sidebarSelection = .search
+                }
+                searchQuery = query
+            }), prompt: "Title or author")
         } detail: {
-            if sidebarSelection == .articles {
-                NavigationStack {
-                    ArticleWorkspace(onExitToLibrary: { sidebarSelection = .home })
-                }
-            } else {
-                NavigationStack(path: $navigationPath) {
-                    libraryDetailRoot
-                        .navigationTitle("")
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbarBackground(ReadrDesign.canvas, for: .navigationBar)
-                        .navigationDestination(for: LibraryBookItem.self) { book in
-                            ReaderContainerView(book: book)
-                        }
-                        .navigationDestination(for: ReadrCatalogReaderRoute.self) { route in
-                            CatalogTransientReaderView(book: route.book, isTransient: route.isTransient)
-                        }
-                        .refreshable {
-                            await viewModel.refresh()
-                            await checkForBookSourceUpdates()
-                        }
-                }
-            }
+            visibleTabsTabView
         }
         .background(ReadrDesign.canvas)
         .tint(ReadrDesign.ink)
@@ -102,14 +86,24 @@ struct LibraryView: View {
         }
         .onChange(of: navigationPath) { _, newPath in
             if newPath.isEmpty { isPushingReader = false }
-            else { preferredCompactColumn = .detail }
+            else {
+                if sidebarSelection == .settings || sidebarSelection == .articles || sidebarSelection == .sourceIndex {
+                    sidebarSelection = .allBooks
+                }
+                preferredCompactColumn = .detail
+            }
         }
         .onChange(of: sidebarSelection) { _, selection in
             guard let selection else { return }
+            if selection != .search && (isSearchVisible || !searchQuery.isEmpty) {
+                isSearchVisible = false
+                searchQuery = ""
+            }
             applySidebarSelection(selection)
             preferredCompactColumn = .detail
         }
         .onChange(of: homeSourceSelection) { _, _ in
+            guard sidebarSelection != .search else { return }
             isSearchVisible = false
             searchQuery = ""
         }

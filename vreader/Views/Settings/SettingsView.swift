@@ -9,6 +9,7 @@ import SwiftData
 /// App settings screen presented as a sheet (feature #60 WI-10 re-skin,
 /// feature #67 WI-4 profile card + row restyle).
 struct SettingsView: View {
+    var onRootDone: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.persistenceActor) private var persistenceActor
     @Environment(\.modelContext) var modelContext
@@ -89,7 +90,9 @@ struct SettingsView: View {
                 .navigationTitle(ReaderSheetKind.appSettings.designTitle ?? "Settings")
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { dismiss() } label: {
+                        Button {
+                            if let onRootDone { onRootDone() } else { dismiss() }
+                        } label: {
                             Text("Done")
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())

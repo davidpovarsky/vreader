@@ -48,7 +48,13 @@ class LifecycleHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(encoded)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(encoded)
+        if self.command != "HEAD":
+            self.wfile.write(encoded)
+
+    def do_HEAD(self):
+        # ReaderStore checks availability before WKWebView extraction.
+        # A probe must not count as delivery of an article or Safari proof.
+        self.do_GET()
 
     def send_receipt(self, receipt):
         self.send_body(200, "application/json", json.dumps(receipt, sort_keys=True))
@@ -63,12 +69,15 @@ class LifecycleHandler(BaseHTTPRequestHandler):
             if route == "control/receipt":
                 receipt = state.copy()
             elif route == "feed.xml":
-                state["feedRequests"] += 1
+                if self.command == "GET":
+                    state["feedRequests"] += 1
             elif route == "article.html":
                 stage = state["stage"]
-                state[f"{stage}ArticleResponses"] += 1
+                if self.command == "GET":
+                    state[f"{stage}ArticleResponses"] += 1
             elif route == "source-proof.html" and scenario == "source":
-                state["sourceProofResponses"] += 1
+                if self.command == "GET":
+                    state["sourceProofResponses"] += 1
 
         if route == "control/receipt":
             self.send_receipt(receipt)

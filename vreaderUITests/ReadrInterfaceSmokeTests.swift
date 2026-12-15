@@ -309,7 +309,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(chapterTwo.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(chapterTwo.count, 1)
         chapterTwo.firstMatch.tap()
-        await assertChapterTwo(reader, evidence: "yuedu-chapter-two-before-switching")
+        let before = await assertChapterTwo(reader, evidence: "yuedu-chapter-two-before-switching")
         readrTap("readerBackButton", in: app)
         XCTAssertTrue(app.buttons[bookID].waitForHittable(timeout: 8))
 
@@ -340,10 +340,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(sort.isSelected, "The selected sort must survive the shell changes")
         sort.tap()
         readrOpenBook(in: app)
-        await assertChapterTwo(reader, evidence: "yuedu-chapter-two-after-switching")
+        let restored = await assertChapterTwo(reader, evidence: "yuedu-chapter-two-after-switching")
+        // Same window and typography. Allow pixel rounding, not a line of drift.
+        XCTAssertEqual(restored, before, accuracy: 1,
+                       "Reopening must restore the same chapter offset within the web viewport")
     }
 
-    private func assertChapterTwo(_ reader: XCUIElement, evidence: String) async {
+    private func assertChapterTwo(_ reader: XCUIElement, evidence: String) async -> CGFloat {
         readrRevealChrome(in: app)
         let metric = app.buttons["readerMetricsReadout"]
         // The native progress label and WebKit accessibility tree load
@@ -361,6 +364,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
                              "Search must not leave a keyboard inset over the restored chapter")
         await readrAssertEPUBHeadingNearTop(
             "Chapter Two — BRAVO", reader: reader, app: app, label: evidence + "-placement")
+        return reader.staticTexts["Chapter Two — BRAVO"].frame.minY - reader.frame.minY
     }
 
     private func assertYueduPrimaryDestinations() {

@@ -1,6 +1,7 @@
 import Foundation
+import Synchronization
 import Testing
-import NookKit
+@testable import NookKit
 
 // Contract tests for WI1 plan b3a51e17b6e2906ad195460b1f8a3eccb3da50e60b505c601db44128d02a6ba1.
 // Article and ReaderViewMode come from the original NookKit production sources.
@@ -857,6 +858,292 @@ struct ReaderPresentationSessionTests {
         return { id in
             guard let article = byID[id] else { return .unavailable }
             return .found(article)
+        }
+    }
+}
+
+@Suite("Nook feed and saved URL intake")
+@MainActor
+struct NookSourceIntakeTests {
+    @Test func invalidAddressesLeaveLibraryUntouchedWithoutFetching() async throws {
+        let transport = NookSourceFixture { _, _ in .unavailable }
+        defer { transport.close() }
+        let library = try IsolatedNookLibrary(transport: transport)
+        defer { library.close() }
+
+        let host = try #require(transport.url("feed.xml").host)
+        for invalid in ["ftp://\(host)/rss", "https://", "https://reader:key@\(host)/article"] {
+            await #expect(throws: RSSFeedError.self) {
+                try await library.store.addFeed(urlString: invalid)
+            }
+            await #expect(throws: RSSFeedError.self) {
+                _ = try await library.store.saveLink(urlString: invalid)
+            }
+        }
+        #expect(transport.totalRequests == 0)
+        #expect(library.store.feeds.isEmpty)
+        #expect(library.store.libraryArticles.isEmpty)
+        #expect(library.store.selectedFeedIDs.isEmpty)
+        #expect(library.store.selectedArticleID == nil)
+    }
+
+    @Test func retryAfterHTTPFailureOpensFeedOutsideThePreviousSearch() async throws {
+        let transport = NookSourceFixture { url, attempt in
+            guard url.path == "/feed.xml", attempt == 2 else { return .unavailable }
+            return .rss([("first", "First fixture article"), ("second", "Second fixture article")])
+        }
+        defer { transport.close() }
+        let library = try IsolatedNookLibrary(transport: transport)
+        defer { library.close() }
+        let store = library.store
+        let feedURL = transport.url("feed.xml")
+        store.selectSmartSource(.unread)
+        try await installUnrelatedSearch(in: store)
+
+        await #expect(throws: RSSFeedError.self) {
+            try await store.addFeed(urlString: feedURL.absoluteString)
+        }
+        #expect(transport.requestCount(for: "/feed.xml") == 1)
+        #expect(store.feeds.isEmpty)
+        #expect(store.smartSelection == .unread)
+        #expect(store.activeSearchQuery == "unrelated fixture query")
+
+        try await store.addFeed(urlString: feedURL.absoluteString)
+        #expect(transport.requestCount(for: "/feed.xml") == 2)
+        #expect(store.exportableFeeds.map(\.id) == [feedURL.absoluteString])
+        #expect(store.selectedFeedIDs == [feedURL.absoluteString])
+        #expect(store.smartSelection == nil)
+        #expect(store.searchText.isEmpty)
+        #expect(store.activeSearchQuery.isEmpty)
+        #expect(Set(store.visibleArticles.map(\.title)) == ["First fixture article", "Second fixture article"])
+        #expect(store.selectedArticleID == feedURL.absoluteString + "#first")
+    }
+
+    @Test func failedFeedAddRestartsTheInterruptedRefresh() async throws {
+        let transport = NookSourceFixture { url, attempt in
+            guard url.path == "/existing.xml" else { return .unavailable }
+            if attempt == 2 {
+                try? await Task.sleep(for: .seconds(30))
+                return .unavailable
+            }
+            if attempt == 1 { return .rss([("original", "Original fixture article")]) }
+            return .rss([("refreshed", "Article from restarted refresh")])
+        }
+        defer { transport.close() }
+        let library = try IsolatedNookLibrary(transport: transport)
+        defer { library.close() }
+        let store = library.store
+        let existingURL = transport.url("existing.xml")
+        try await store.addFeed(urlString: existingURL.absoluteString)
+
+        let refresh = Task { await store.refreshAllAndWait() }
+        defer { refresh.cancel() }
+        try await waitForFixture { transport.requestCount(for: "/existing.xml") == 2 }
+        await #expect(throws: RSSFeedError.self) {
+            try await store.addFeed(urlString: transport.url("unavailable.xml").absoluteString)
+        }
+        await refresh.value
+
+        let restartedArticleID = existingURL.absoluteString + "#refreshed"
+        try await waitForFixture { store.article(withID: restartedArticleID) != nil }
+        #expect(transport.requestCount(for: "/existing.xml") == 3)
+        #expect(transport.requestCount(for: "/unavailable.xml") == 1)
+        #expect(store.exportableFeeds.map(\.id) == [existingURL.absoluteString])
+        #expect(store.selectedFeedIDs == [existingURL.absoluteString])
+        #expect(store.article(withID: restartedArticleID)?.title == "Article from restarted refresh")
+    }
+
+    @Test func overlappingSavedURLsKeepOneManagedArticleAndOpenOutsideThePriorSearch() async throws {
+        let titleRequests = TitleRequestGate()
+        let transport = NookSourceFixture { url, _ in
+            guard url.path == "/article.html" else { return .unavailable }
+            await titleRequests.waitForTwoRequests()
+            return .html("<html><head><title>Saved fixture &amp; title</title></head></html>")
+        }
+        defer { transport.close() }
+        let library = try IsolatedNookLibrary(transport: transport)
+        defer { library.close() }
+        let store = library.store
+        let articleURL = transport.url("article.html")
+        store.selectSmartSource(.unread)
+        try await installUnrelatedSearch(in: store)
+
+        async let first = store.saveLink(urlString: articleURL.absoluteString)
+        async let second = store.saveLink(urlString: articleURL.absoluteString)
+        let ids = try await [first, second]
+        let savedID = ReaderStore.savedLinksFeedID + "#" + articleURL.absoluteString
+        #expect(ids == [savedID, savedID])
+        #expect(transport.requestCount(for: "/article.html") == 2)
+        #expect(store.feeds.map(\.id) == [ReaderStore.savedLinksFeedID])
+        #expect(store.exportableFeeds.isEmpty)
+        #expect(store.libraryArticles.map(\.id) == [savedID])
+        #expect(store.article(withID: savedID)?.title == "Saved fixture & title")
+
+        let repeatID = try await store.saveLink(urlString: "  \(articleURL.absoluteString)\n")
+        #expect(repeatID == savedID)
+        #expect(transport.requestCount(for: "/article.html") == 2)
+
+        store.openArticle(id: repeatID)
+        #expect(store.selectedArticleID == savedID)
+        #expect(store.visibleArticles.map(\.id) == [savedID])
+        #expect(store.smartSelection == .all)
+        #expect(store.activeSearchQuery.isEmpty)
+    }
+
+    private func installUnrelatedSearch(in store: ReaderStore) async throws {
+        store.searchText = "unrelated fixture query"
+        store.debounceSearch()
+        try await waitForFixture { store.activeSearchQuery == "unrelated fixture query" }
+    }
+
+    private func waitForFixture(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !condition(), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(condition(), "The expected store or transport event must complete")
+    }
+}
+
+@MainActor
+private final class IsolatedNookLibrary {
+    let store: ReaderStore
+    private let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    private let defaultsName = "NookSourceIntakeTests.\(UUID().uuidString)"
+    private let defaults: UserDefaults
+
+    init(transport: NookSourceFixture) throws {
+        defaults = try #require(UserDefaults(suiteName: defaultsName))
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        store = ReaderStore._makeForTesting(
+            storage: ReaderStorage(directoryURL: directory), historyDefaults: defaults,
+            feedService: RSSFeedService(session: transport.session))
+    }
+
+    func close() {
+        defaults.removePersistentDomain(forName: defaultsName)
+        try? FileManager.default.removeItem(at: directory)
+    }
+}
+
+private actor TitleRequestGate {
+    private var arrivals = 0
+
+    func waitForTwoRequests() async {
+        arrivals += 1
+        let deadline = ContinuousClock.now + .seconds(5)
+        while arrivals < 2, !Task.isCancelled, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+}
+
+private final class NookSourceFixture: Sendable {
+    struct Response: Sendable {
+        let status: Int
+        let type: String
+        let body: String
+
+        static let unavailable = Response(status: 503, type: "text/plain", body: "Fixture temporarily unavailable")
+
+        static func html(_ body: String) -> Self {
+            Response(status: 200, type: "text/html", body: body)
+        }
+
+        static func rss(_ articles: [(guid: String, title: String)]) -> Self {
+            let date = Date.now
+            let items = articles.enumerated().map { index, article in
+                let publishedAt = date.addingTimeInterval(-Double(index) * 3_600)
+                    .formatted(.iso8601)
+                return """
+                <item><title>\(article.title)</title><guid isPermaLink="false">\(article.guid)</guid>
+                <link>https://localhost/\(article.guid)</link><pubDate>\(publishedAt)</pubDate>
+                <description>\(article.title) body</description></item>
+                """
+            }.joined()
+            return Response(status: 200, type: "application/rss+xml", body: """
+                <rss version="2.0"><channel><title>Nook test feed</title>
+                <link>https://localhost</link><description>Nook fixture feed</description>
+                \(items)</channel></rss>
+                """)
+        }
+    }
+
+    typealias Handler = @Sendable (URL, Int) async -> Response
+    private let host = "nook-\(UUID().uuidString.lowercased()).invalid"
+    private let counts = Mutex<[String: Int]>([:])
+    private let handler: Handler
+    let session: URLSession
+
+    init(handler: @escaping Handler) {
+        self.handler = handler
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [NookSourceFixtureProtocol.self]
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        session = URLSession(configuration: config)
+        NookSourceFixtureProtocol.fixtures.withLock { $0[host] = self }
+    }
+
+    func url(_ file: String) -> URL {
+        URL(string: "https://\(host)/\(file)")!
+    }
+
+    var totalRequests: Int {
+        counts.withLock { $0.values.reduce(0, +) }
+    }
+
+    func requestCount(for path: String) -> Int {
+        counts.withLock { $0[path, default: 0] }
+    }
+
+    func response(for url: URL) async -> Response {
+        let attempt = counts.withLock { counts in
+            counts[url.path, default: 0] += 1
+            return counts[url.path, default: 0]
+        }
+        return await handler(url, attempt)
+    }
+
+    func close() {
+        session.invalidateAndCancel()
+        NookSourceFixtureProtocol.fixtures.withLock { $0[host] = nil }
+    }
+}
+
+private final class NookSourceFixtureProtocol: URLProtocol, @unchecked Sendable {
+    static let fixtures = Mutex<[String: NookSourceFixture]>([:])
+    private let responseTask = Mutex<Task<Void, Never>?>(nil)
+
+    // Route every request from this session through the fixture, so missing
+    // responses cannot leak to DNS or an external server.
+    override class func canInit(with request: URLRequest) -> Bool { true }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let host = url.host,
+              let fixture = Self.fixtures.withLock({ $0[host] }) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.resourceUnavailable))
+            return
+        }
+        responseTask.withLock { task in
+            task = Task { [self] in
+                let reply = await fixture.response(for: url)
+                guard !Task.isCancelled,
+                      let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: "HTTP/1.1",
+                          headerFields: ["Content-Type": reply.type]) else { return }
+                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocol(self, didLoad: Data(reply.body.utf8))
+                client?.urlProtocolDidFinishLoading(self)
+            }
+        }
+    }
+
+    override func stopLoading() {
+        responseTask.withLock { task in
+            task?.cancel()
+            task = nil
         }
     }
 }

@@ -6,7 +6,7 @@ import UIKit
 /// Different media sizes expose accidental first-page normalization.
 @MainActor
 enum ReadrPDFSelectionFixture {
-    static func document(texts: [String]) throws -> PDFDocument {
+    static func document(texts: [String], font: UIFont = .systemFont(ofSize: 18)) throws -> PDFDocument {
         let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792))
         let data = renderer.pdfData { context in
             for (index, text) in texts.enumerated() {
@@ -15,7 +15,7 @@ enum ReadrPDFSelectionFixture {
                 context.beginPage(withBounds: bounds, pageInfo: [:])
                 (text as NSString).draw(
                     in: CGRect(x: 48, y: 64, width: bounds.width - 96, height: bounds.height - 128),
-                    withAttributes: [.font: UIFont.systemFont(ofSize: 18)]
+                    withAttributes: [.font: font]
                 )
             }
         }

@@ -1,6 +1,7 @@
 #if canImport(UIKit)
 import Foundation
 import PDFKit
+import UIKit
 import Testing
 @testable import vreader
 
@@ -218,7 +219,10 @@ extension ReadrPDFLiveSearchTests {
         let store = try SearchIndexStore(core: core)
         let service = SearchService(store: store)
         let warmVM = makeViewModel(service)
-        let document = try ReadrPDFSelectionFixture.document(texts: ["Prefix שָׁלוֹם suffix"])
+        // PDFKit inserts a word break after the pointed shin with the iOS 27
+        // system fallback font. This font keeps the source glyphs contiguous.
+        let hebrew = try #require(UIFont(name: "ArialHebrew", size: 18))
+        let document = try ReadrPDFSelectionFixture.document(texts: ["Prefix שָׁלוֹם suffix"], font: hebrew)
         let view = ReadrPDFSelectionFixture.view(document: document)
         let connection = ReadrPDFViewConnection()
         connection.connect(view)

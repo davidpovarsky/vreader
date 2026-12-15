@@ -32,12 +32,12 @@ struct FileSizeFormatterTests {
 
     @Test func formatsMegabytes() {
         let result = FileSizeFormatter.format(byteCount: 2_516_582)
-        #expect(result == "2.5 MB")
+        #expect(result == "2\(Locale.current.decimalSeparator ?? ".")5 MB")
     }
 
     @Test func formatsGigabytes() {
         let result = FileSizeFormatter.format(byteCount: 1_073_741_824)
-        #expect(result == "1.07 GB")
+        #expect(result == "1\(Locale.current.decimalSeparator ?? ".")07 GB")
     }
 
     @Test func formatsZeroBytes() {
@@ -106,7 +106,7 @@ struct BookInfoSheetTests {
     @Test func displaysFileSizeFromByteCount() {
         let book = LibraryBookItem.stub(format: "epub", fileByteCount: 2_516_582)
         let vm = BookInfoViewModel(book: book)
-        #expect(vm.fileSize == "2.5 MB")
+        #expect(vm.fileSize == "2\(Locale.current.decimalSeparator ?? ".")5 MB")
     }
 
     @Test func displaysUnknownFileSizeWhenZero() {

@@ -1,5 +1,0 @@
-{
-  "test": "scripts/__tests__/run-tests-options.test.sh",
-  "exit": 1,
-  "out": "package or macro validation bypass passed to xcodebuild\n"
-}

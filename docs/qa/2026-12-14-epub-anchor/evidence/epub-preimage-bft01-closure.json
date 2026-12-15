@@ -1,9 +1,0 @@
-{
-  "at": "2026-12-14T19:53:48.312893+00:00",
-  "controller_pid_absent": 15473,
-  "child_pid_absent": 15479,
-  "child_pgid_absent": 15479,
-  "remaining_ram_bytes": 0,
-  "remaining_new_bytes": 0,
-  "result": "BFT65 new test initializer compile failure, zero tests executed"
-}

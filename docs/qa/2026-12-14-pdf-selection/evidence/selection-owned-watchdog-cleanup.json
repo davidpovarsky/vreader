@@ -1,7 +1,0 @@
-{
-  "at": "2026-12-14T19:14:10.516489+00:00",
-  "before": "7676     1  7657    992 S    Mon Dec 14 20:12:04 2026     sleep 150",
-  "action": "SIGTERM exact owned watchdog sleep PID7676, group7657, birth20:12:04; native controller/wrapper already absent and own simulator Shutdown",
-  "after": "",
-  "purpose": "Finite cleanup of original wrapper orphaned watchdog sleep; no compiler or foreign process touched."
-}

@@ -1,5 +1,0 @@
-{
-  "test": "scripts/__tests__/run-tests-watchdog.test.sh",
-  "exit": 1,
-  "out": "ok   \u2014 wedged owned invocation reports TIMEOUT\nok   \u2014 owned child cleanup remains enabled\nFAIL \u2014 global shared daemon kill: -9 -P 2162903\n-9 -x SWBBuildService\nok   \u2014 timeout sentinel cleaned\nok   \u2014 wedged owned invocation reports TIMEOUT\nok   \u2014 owned child cleanup remains enabled\nok   \u2014 shared build daemon remains untouched regardless of census\nok   \u2014 timeout sentinel cleaned\nok   \u2014 natural finish reports SUCCEEDED\nok   \u2014 natural finish performs no pkill\n1 FAILURE(S)\n"
-}

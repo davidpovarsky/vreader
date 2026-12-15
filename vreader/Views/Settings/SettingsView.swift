@@ -89,15 +89,10 @@ struct SettingsView: View {
             settingsContent
                 .navigationTitle(ReaderSheetKind.appSettings.designTitle ?? "Settings")
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button {
-                            if let onRootDone { onRootDone() } else { dismiss() }
-                        } label: {
-                            Text("Done")
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
+                    if onRootDone == nil {
+                        ToolbarItem(placement: .confirmationAction) {
+                            doneButton { dismiss() }
                         }
-                        .accessibilityIdentifier("settingsDoneButton")
                     }
                 }
         }
@@ -130,9 +125,26 @@ struct SettingsView: View {
 
     // MARK: - Settings body
 
+    private func doneButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text("Done")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("settingsDoneButton")
+    }
+
     private var settingsContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                if let onRootDone {
+                    // The iPad tab strip owns the detail navigation toolbar.
+                    HStack {
+                        Text("Settings").font(.title2.bold())
+                        Spacer()
+                        doneButton(onRootDone)
+                    }
+                }
                 profileCardForTesting
                 cloudAndSyncSection
                 AISettingsSection(viewModel: viewModel)

@@ -1128,7 +1128,7 @@ private final class NookSourceFixtureProtocol: URLProtocol, @unchecked Sendable 
             return
         }
         responseTask.withLock { task in
-            task = Task { [self] in
+            task = Task { @Sendable [self, fixture, url] in
                 let reply = await fixture.response(for: url)
                 guard !Task.isCancelled,
                       let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: "HTTP/1.1",

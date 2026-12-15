@@ -255,6 +255,7 @@ final class ReadrNookArticleInteractionTests: XCTestCase {
     private func openArticles() -> XCUIApplication {
         let app = readrLaunchIsolatedFixtureApp()
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
+        readrCapture(app, "nook-workspace-on-entry")
         _ = readrFixtureButton("nookWorkspaceActions", in: app, timeout: 25)
         return app
     }

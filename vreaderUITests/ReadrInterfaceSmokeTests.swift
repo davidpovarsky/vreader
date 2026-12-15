@@ -131,6 +131,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         func openAndCancelFiles(_ id: String) {
             let cancel = app.buttons["Cancel"].firstMatch
             XCTAssertFalse(cancel.exists)
+            readrCapture(app, "before-files-" + id)
             readrTap(id, in: app)
             XCTAssertTrue(cancel.waitForHittable(timeout: 12))
             readrCapture(app, "files-" + id)
@@ -190,6 +191,10 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         assertLibraryTitle("HebrewBooks")
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
         assertNookWorkspace()
+        readrSelectSidebarDestination("readrSidebarBookSources", in: app)
+        XCTAssertTrue(app.buttons["bookSourceLegadoImport"].waitForHittable(timeout: 8))
+        XCTAssertTrue(app.buttons["bookSourceAdd"].waitForHittable(timeout: 8))
+        readrCapture(app, "yuedu-legado-book-sources")
         readrSelectSidebarDestination("readrSidebarCatalogs", in: app)
         XCTAssertTrue(app.buttons["opdsAddCatalog"].waitForHittable(timeout: 8))
         let catalogDone = app.buttons["opdsCatalogsDoneButton"]
@@ -861,6 +866,14 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrSetYueduSidebar(open: true, in: app)
         XCTAssertTrue(readrYueduSecondaryControl("readrSidebarLibrary", in: app)
             .waitForHittable(timeout: 8))
+        readrSelectSidebarDestination("readrSidebarAI", in: app)
+        XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(aiDone.count, 1)
+        readrAssertNativeControl(aiDone.firstMatch, app: app)
+        XCTAssertTrue(input.waitForHittable(timeout: 8))
+        readrCapture(app, "window-wide-sidebar-ai")
+        aiDone.firstMatch.tap()
+        XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
         readrSelectSidebarDestination("readrSidebarSettings", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
         assertNativeSheetControl(app.buttons["settingsProfileStatsButton"])

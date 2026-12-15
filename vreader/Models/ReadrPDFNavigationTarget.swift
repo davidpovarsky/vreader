@@ -10,14 +10,12 @@ struct ReadrPDFTextTarget: Sendable, Equatable {
     let pageTextSHA256: String
 
     func validatedRange(in pageText: String) -> NSRange? {
-        let source = pageText as NSString
-        guard pageIndex >= 0, range.startUTF16 >= 0,
-              range.endUTF16 > range.startUTF16, range.endUTF16 <= source.length,
-              !expectedText.isEmpty,
-              ReadrPDFSourceDigest.sha256(pageText) == pageTextSHA256 else { return nil }
+        guard pageIndex >= 0, range.startUTF16 >= 0, range.endUTF16 > range.startUTF16,
+              !expectedText.isEmpty else { return nil }
         let result = NSRange(location: range.startUTF16, length: range.endUTF16 - range.startUTF16)
-        let literal = source.substring(with: result)
-        guard literal.utf16.elementsEqual(expectedText.utf16) else { return nil }
+        guard let literal = ReadrPDFTextSlice.literal(in: pageText, range: result),
+              literal.utf16.elementsEqual(expectedText.utf16),
+              ReadrPDFSourceDigest.sha256(pageText) == pageTextSHA256 else { return nil }
         return result
     }
 
@@ -40,6 +38,21 @@ struct ReadrPDFTextTarget: Sendable, Equatable {
             && lhs.range.endUTF16 == rhs.range.endUTF16
             && lhs.expectedText.utf16.elementsEqual(rhs.expectedText.utf16)
             && lhs.pageTextSHA256 == rhs.pageTextSHA256
+    }
+}
+
+enum ReadrPDFTextSlice {
+    /// Accept Unicode scalar boundaries, including boundaries beside niqqud
+    /// inside a grapheme. Reject half of a surrogate pair before it can be
+    /// repaired to a replacement character and mistaken for literal source.
+    static func literal(in text: String, range: NSRange) -> String? {
+        let units = text.utf16
+        let length = units.count
+        guard range.location >= 0, range.location < length, range.length > 0,
+              range.length <= length - range.location else { return nil }
+        let start = units.index(units.startIndex, offsetBy: range.location)
+        let end = units.index(start, offsetBy: range.length)
+        return String(units[start..<end])
     }
 }
 

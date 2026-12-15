@@ -87,6 +87,18 @@ struct ReadrPDFNativeNavigationTests {
         #expect(ReadrPDFQuoteResolver.uniqueRange(of: "needle", in: "a needle") == NSRange(location: 2, length: 6))
     }
 
+    @Test func quoteContextCannotMatchHalfAnEmojiInHebrewText() {
+        let quote = "שָׁלוֹם"
+        let replacement = "\u{FFFD}"
+        let before = "🙂" + quote + " · " + replacement + quote
+        #expect(ReadrPDFQuoteResolver.uniqueRange(of: quote, in: before, before: replacement)
+            == (before as NSString).range(of: quote, options: .backwards))
+
+        let after = quote + "🙂 · " + quote + replacement
+        #expect(ReadrPDFQuoteResolver.uniqueRange(of: quote, in: after, after: replacement)
+            == (after as NSString).range(of: quote, options: .backwards))
+    }
+
     @Test func overlappingLiteralMatchesRemainAmbiguousUnlessContextSelectsOne() {
         #expect(ReadrPDFQuoteResolver.uniqueRange(of: "aa", in: "aaa") == nil)
         #expect(ReadrPDFQuoteResolver.uniqueRange(of: "aa", in: "aaa", before: "a")

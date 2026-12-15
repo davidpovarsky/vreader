@@ -37,11 +37,10 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
     }
 
     func target(for range: NSRange) -> ReadrPDFTextTarget? {
-        guard range.location != NSNotFound, range.location >= 0, range.length > 0,
-              range.location < lengthUTF16, range.length <= lengthUTF16 - range.location else { return nil }
+        guard let literal = ReadrPDFTextSlice.literal(in: text, range: range) else { return nil }
         return ReadrPDFTextTarget(pageIndex: pageIndex,
             range: UTF16Range(startUTF16: range.location, endUTF16: range.location + range.length),
-            expectedText: (text as NSString).substring(with: range), pageTextSHA256: textSHA256)
+            expectedText: literal, pageTextSHA256: textSHA256)
     }
 
     @MainActor

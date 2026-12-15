@@ -90,7 +90,8 @@ enum ReadrPDFQuoteResolver {
             // the match start so overlapping literals are not skipped; the
             // context after the quote still starts at its actual end.
             start = range.location + 1
-            if matchesContext(before, endingAt: range.location, in: source),
+            let beforeStart = range.location - (before?.utf16.count ?? 0)
+            if matchesContext(before, startingAt: beforeStart, in: source),
                matchesContext(after, startingAt: NSMaxRange(range), in: source) {
                 if only != nil { return nil }
                 only = range
@@ -99,18 +100,15 @@ enum ReadrPDFQuoteResolver {
         return only
     }
 
-    private static func matchesContext(_ context: String?, endingAt end: Int, in source: NSString) -> Bool {
-        guard let context, !context.isEmpty else { return true }
-        let count = (context as NSString).length
-        guard count <= end else { return false }
-        return source.substring(with: NSRange(location: end - count, length: count)).utf16.elementsEqual(context.utf16)
-    }
-
     private static func matchesContext(_ context: String?, startingAt start: Int, in source: NSString) -> Bool {
         guard let context, !context.isEmpty else { return true }
-        let count = (context as NSString).length
-        guard count <= source.length - start else { return false }
-        return source.substring(with: NSRange(location: start, length: count)).utf16.elementsEqual(context.utf16)
+        let units = context.utf16
+        guard start >= 0, start <= source.length, units.count <= source.length - start else { return false }
+        // Compare original code units, without turning a context boundary
+        // inside a surrogate pair into a replacement character.
+        return units.enumerated().allSatisfy { offset, unit in
+            source.character(at: start + offset) == unit
+        }
     }
 }
 #endif

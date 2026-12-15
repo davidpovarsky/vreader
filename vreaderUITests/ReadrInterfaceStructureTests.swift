@@ -76,6 +76,175 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         readrCapture(app, "home-continue-and-recently-added")
     }
 
+    func testYueduLegadoManualSourceActivationEditAndPersistence() {
+        let url = "http://127.0.0.1:18689/legado-manual"
+        let name = "Yuedu P0 Manual Source"
+        let group = "Yuedu P0 Manual Group"
+        openLegadoInFreshSession()
+        XCTAssertFalse(exactElement("bookSource_" + url).exists,
+                       "Use an isolated app container without the manual fixture")
+        readrTap("bookSourceAdd", in: app)
+        XCTAssertTrue(app.navigationBars["New Source"].waitForExistence(timeout: 8))
+        let save = app.buttons["bookSourceSaveButton"]
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: false, timeout: 8))
+        typeLegadoField("bookSourceURLField", text: url)
+        typeLegadoField("bookSourceNameField", text: name)
+        saveLegadoEditor()
+        XCTAssertTrue(legadoRow(url, name: name).isHittable)
+        assertLegadoEnabled(name, expected: true)
+        readrCapture(app, "yuedu-legado-created-source")
+
+        editLegadoGroup(url, name: name, group: group)
+        setLegadoEnabled(name, to: false)
+        XCTAssertTrue(app.buttons["bookSourceSearch"].wait(for: \.isEnabled, toEqual: false, timeout: 8),
+                      "After turning off the fixture, Search must be unavailable in the isolated list")
+
+        app.terminate()
+        openLegadoInFreshSession()
+        assertLegadoEnabled(name, expected: false)
+        let restored = legadoRow(url, name: name)
+        XCTAssertTrue(restored.staticTexts[group].waitForExistence(timeout: 8))
+        openLegadoEditor(url, name: name)
+        XCTAssertEqual(app.textFields["Group (optional)"].value as? String, group)
+        readrCapture(app, "yuedu-legado-manual-editor-after-relaunch")
+        readrTap("Cancel", in: app)
+        XCTAssertTrue(app.navigationBars["Edit Source"].waitForDisappearance(timeout: 8))
+
+        setLegadoEnabled(name, to: true)
+        openAndCloseLegadoSearch()
+        setLegadoEnabled(name, to: false)
+    }
+
+    /// Stage Yuedu-Legado-P0.json in the isolated simulator's On My iPad Files location.
+    /// It contains one disabled source at the loopback URL below.
+    func testYueduLegadoJSONImportActivationAndReopen() {
+        let fileName = "Yuedu-Legado-P0"
+        let url = "http://127.0.0.1:18689/legado-import"
+        let name = "Yuedu P0 Imported Source"
+        let group = "Yuedu P0 Imported Group"
+        let searchURL = "/search?q={{key}}"
+        openLegadoInFreshSession()
+        XCTAssertFalse(exactElement("bookSource_" + url).exists,
+                       "Use an isolated app container without the imported fixture")
+        readrTap("bookSourceLegadoImport", in: app)
+        let local = app.cells["DOC.sidebar.item.On My iPad"]
+        XCTAssertTrue(local.waitForHittable(timeout: 15), "Use the staged local iPad Files fixture")
+        local.tap()
+        let files = app.cells.matching(NSPredicate(
+            format: "label == %@ OR label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+            fileName, fileName + ".json", fileName + ",", fileName + ".json,"))
+        XCTAssertTrue(files.firstMatch.waitForHittable(timeout: 15),
+                      "Stage exactly one file named " + fileName + ".json")
+        let visibleFiles = files.allElementsBoundByIndex.filter { $0.isHittable }
+        XCTAssertEqual(visibleFiles.count, 1)
+        readrCapture(app, "yuedu-legado-files-picker")
+        files.firstMatch.tap()
+        // The single-select importer can dismiss on selection. A Files
+        // provider that presents an explicit Open button needs that tap.
+        let confirm = app.navigationBars.buttons["Open"].firstMatch
+        if confirm.waitForHittable(timeout: 3) { confirm.tap() }
+
+        let outcome = app.alerts["Import Result"]
+        XCTAssertTrue(outcome.waitForExistence(timeout: 15))
+        XCTAssertTrue(outcome.staticTexts["Imported 1 source(s)."].exists)
+        outcome.buttons["OK"].tap()
+        XCTAssertTrue(outcome.waitForDisappearance(timeout: 8))
+        assertLegadoEnabled(name, expected: false)
+        openLegadoEditor(url, name: name)
+        XCTAssertEqual(app.textFields["Search URL (use {{key}})"].value as? String, searchURL)
+        typeLegadoField("Group (optional)", text: group)
+        saveLegadoEditor()
+        setLegadoEnabled(name, to: true)
+        openAndCloseLegadoSearch()
+
+        app.terminate()
+        openLegadoInFreshSession()
+        assertLegadoEnabled(name, expected: true)
+        let restored = legadoRow(url, name: name)
+        XCTAssertTrue(restored.staticTexts[group].waitForExistence(timeout: 8))
+        openLegadoEditor(url, name: name)
+        XCTAssertEqual(app.textFields["Group (optional)"].value as? String, group)
+        XCTAssertEqual(app.textFields["Search URL (use {{key}})"].value as? String, searchURL)
+        readrCapture(app, "yuedu-legado-imported-editor-after-relaunch")
+        readrTap("Cancel", in: app)
+        XCTAssertTrue(app.navigationBars["Edit Source"].waitForDisappearance(timeout: 8))
+        setLegadoEnabled(name, to: false)
+    }
+
+    private func openLegadoInFreshSession() {
+        app = readrLaunchIsolatedFixtureApp()
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 15))
+        readrSelectSidebarDestination("readrSidebarBookSources", in: app)
+        XCTAssertTrue(app.navigationBars["Book Sources"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["bookSourceAdd"].waitForHittable(timeout: 8))
+    }
+
+    private func typeLegadoField(_ identifier: String, text: String) {
+        let field = app.textFields[identifier]
+        XCTAssertTrue(field.waitForHittable(timeout: 8), identifier)
+        field.tap()
+        field.typeText(text)
+        XCTAssertEqual(field.value as? String, text, identifier)
+    }
+
+    private func saveLegadoEditor() {
+        let save = app.buttons["bookSourceSaveButton"]
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: true, timeout: 8))
+        readrTap("bookSourceSaveButton", in: app)
+        XCTAssertTrue(save.waitForDisappearance(timeout: 8))
+    }
+
+    private func legadoRow(_ url: String, name: String) -> XCUIElement {
+        let matches = app.descendants(matching: .any).matching(identifier: "bookSource_" + url)
+        let row = matches.firstMatch
+        XCTAssertTrue(row.waitForHittable(timeout: 8), name)
+        XCTAssertEqual(matches.count, 1, name)
+        XCTAssertTrue(row.staticTexts[name].exists)
+        XCTAssertTrue(row.staticTexts[url].exists)
+        return row
+    }
+
+    private func openLegadoEditor(_ url: String, name: String) {
+        // The title is in the row's tap area, away from the Enable switch.
+        legadoRow(url, name: name).staticTexts[name].tap()
+        XCTAssertTrue(app.navigationBars["Edit Source"].waitForExistence(timeout: 8))
+        XCTAssertEqual(app.textFields["bookSourceURLField"].value as? String, url)
+        XCTAssertEqual(app.textFields["bookSourceNameField"].value as? String, name)
+    }
+
+    private func editLegadoGroup(_ url: String, name: String, group: String) {
+        openLegadoEditor(url, name: name)
+        typeLegadoField("Group (optional)", text: group)
+        saveLegadoEditor()
+        XCTAssertTrue(legadoRow(url, name: name).staticTexts[group].waitForExistence(timeout: 8))
+    }
+
+    private func assertLegadoEnabled(_ name: String, expected: Bool) {
+        let toggle = app.switches["Enable " + name]
+        XCTAssertTrue(toggle.waitForHittable(timeout: 8), name)
+        XCTAssertEqual(toggle.value as? String, expected ? "1" : "0", name)
+    }
+
+    private func setLegadoEnabled(_ name: String, to enabled: Bool) {
+        assertLegadoEnabled(name, expected: !enabled)
+        app.switches["Enable " + name].tap()
+        assertLegadoEnabled(name, expected: enabled)
+    }
+
+    private func openAndCloseLegadoSearch() {
+        readrTap("bookSourceSearch", in: app)
+        let field = app.textFields["Search books..."]
+        XCTAssertTrue(field.waitForHittable(timeout: 8), "Open the real enabled source's Search view")
+        readrCapture(app, "yuedu-legado-enabled-source-search")
+        let back = app.navigationBars["Search"].buttons.matching(NSPredicate(
+            format: "label == 'Book Sources' OR label == 'Back'"))
+        XCTAssertTrue(back.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(back.count, 1)
+        back.firstMatch.tap()
+        XCTAssertTrue(field.waitForDisappearance(timeout: 8))
+        XCTAssertTrue(app.buttons["bookSourceSearch"].waitForHittable(timeout: 8))
+    }
+
     func testReaderUsesNativeGroupsSlimFooterAndRetainedSidebar() async throws {
         app = readrLaunch(seed: .epubFixture)
         let portrait = app.windows.firstMatch.frame.size

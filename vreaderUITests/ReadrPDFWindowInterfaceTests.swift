@@ -100,32 +100,45 @@ extension ReadrPDFReadingInterfaceTests {
         XCTAssertEqual(title.count, 1)
         XCTAssertTrue(title.element.isHittable)
 
+        readrSetYueduSidebar(open: false, in: app)
+        XCTAssertTrue(row.waitForHittable(timeout: 8))
+        let closedRowFrame = row.frame
+        readrSetYueduSidebar(open: true, in: app)
+        XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 8))
+        XCTAssertTrue(row.waitForHittable(timeout: 8))
+        XCTAssertEqual(rows.count, 1)
+
         let window = app.windows.element(boundBy: 0)
         let windowFrame = window.frame
         let rowFrame = row.frame
-        let sidebar = pdfUnique("readrLibrarySidebar")
-        let sidebarFrame = sidebar.frame
-        XCTAssertTrue(sidebar.isHittable)
-        XCTAssertGreaterThan(sidebarFrame.midX, windowFrame.midX,
-                             "The real Hebrew sidebar must be on the right")
-        let bodyFrame = CGRect(x: windowFrame.minX, y: windowFrame.minY,
-                               width: sidebarFrame.minX - windowFrame.minX,
-                               height: windowFrame.height)
+        let sidebarFrame = readrYueduSidebarFrame(in: app)
+        let sidebarIsOnLeft = sidebarFrame.midX < windowFrame.midX
+        let sidebarEdge = sidebarIsOnLeft ? "left" : "right"
+        let bodyStart = sidebarIsOnLeft ? sidebarFrame.maxX : windowFrame.minX
+        let bodyEnd = sidebarIsOnLeft ? windowFrame.maxX : sidebarFrame.minX
+        XCTAssertGreaterThan(bodyEnd, bodyStart, "The system sidebar must leave a usable reading column")
+        let bodyFrame = CGRect(x: bodyStart, y: windowFrame.minY,
+                               width: bodyEnd - bodyStart, height: windowFrame.height)
         let visibleRow = rowFrame.intersection(bodyFrame)
         XCTAssertFalse(visibleRow.isNull)
         XCTAssertGreaterThan(visibleRow.width, 400)
         XCTAssertGreaterThanOrEqual(visibleRow.height, 44)
-        let point = CGPoint(x: visibleRow.midX, y: visibleRow.midY)
+        XCTAssertTrue(visibleRow.contains(title.element.frame))
+
+        // Choose real blank space in the remaining column on either side
+        // of the system sidebar. A title/cover tap cannot pass this test.
+        let children = row.children(matching: .any).allElementsBoundByIndex
+        XCTAssertFalse(children.isEmpty)
+        let occupiedFrames = children.map(\.frame).filter { !$0.isEmpty }.map { $0.insetBy(dx: -2, dy: -2) }
+        let candidates = [0.5, 0.42, 0.58, 0.34, 0.66, 0.25, 0.75, 0.18, 0.82].map {
+            CGPoint(x: visibleRow.minX + visibleRow.width * $0, y: visibleRow.midY)
+        }
+        let point = try XCTUnwrap(candidates.first { candidate in
+            !occupiedFrames.contains { $0.contains(candidate) }
+        }, "Find blank space outside every native row child")
         XCTAssertTrue(windowFrame.contains(point))
         XCTAssertTrue(rowFrame.contains(point))
         XCTAssertFalse(sidebarFrame.contains(point))
-        XCTAssertTrue(visibleRow.contains(title.element.frame))
-
-        // The closed baseline exposes the cover, title, progress ring and
-        // metadata as direct children. Require the chosen point to miss each
-        // actual child, so a title/cover tap cannot stand in for blank space.
-        let children = row.children(matching: .any).allElementsBoundByIndex
-        XCTAssertFalse(children.isEmpty)
         for child in children where !child.frame.isEmpty {
             XCTAssertFalse(child.frame.insetBy(dx: -2, dy: -2).contains(point),
                            "The acceptance tap must be outside the row's visible content")
@@ -137,7 +150,8 @@ extension ReadrPDFReadingInterfaceTests {
         let witness: [String: Any] = [
             "fingerprint": fingerprint, "rowIdentifier": row.identifier,
             "window": rect(windowFrame), "row": rect(rowFrame),
-            "sidebar": rect(sidebarFrame), "visibleRow": rect(visibleRow),
+            "sidebar": rect(sidebarFrame), "sidebarEdge": sidebarEdge,
+            "rowWithSidebarClosed": rect(closedRowFrame), "visibleRow": rect(visibleRow),
             "tapPoint": ["x": Double(point.x), "y": Double(point.y)],
             "originallyGrid": originallyGrid,
             "children": children.map { child in
@@ -153,6 +167,8 @@ extension ReadrPDFReadingInterfaceTests {
         readrCapture(app, "pdf-library-hebrew-blank-row-before-tap")
         XCTAssertEqual(window.frame, windowFrame, "Capture must not change window coordinates")
         XCTAssertEqual(row.frame, rowFrame, "The tapped row must retain the recorded frame")
+        XCTAssertEqual(readrYueduSidebarFrame(in: app), sidebarFrame,
+                       "The opened system sidebar must retain the recorded exclusion frame")
 
         window.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: point.x - windowFrame.minX,
@@ -173,6 +189,8 @@ extension ReadrPDFReadingInterfaceTests {
         back.element.tap()
         let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
         XCTAssertTrue(header.staticTexts["All Books"].waitForHittable(timeout: 20))
+        XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 8),
+                      "The same native sidebar must reopen after the PDF is closed")
         XCTAssertTrue(rows.element.waitForHittable(timeout: 20))
         XCTAssertEqual(rows.count, 1)
         XCTAssertEqual(pdfBookMatches.count, 1)

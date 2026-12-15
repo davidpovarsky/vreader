@@ -86,10 +86,14 @@ final class ReadrInterfaceStructureTests: XCTestCase {
                 toEqual: CGSize(width: portrait.height, height: portrait.width), timeout: 8))
         }
         readrShowAllBooks(in: app)
-        let sidebar = exactElement("readrLibrarySidebar", requireExistence: isPad)
-        let sidebarBefore = isPad ? sidebar.frame : .zero
+        let sidebarBefore: CGRect?
         if isPad {
-            XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 8))
+            readrSetYueduSidebar(open: true, in: app)
+            let allBooks = readrYueduRevealSecondary("readrSidebarLibrary", in: app)
+            XCTAssertTrue(allBooks.isHittable)
+            sidebarBefore = readrYueduSidebarFrame(in: app)
+        } else {
+            sidebarBefore = nil
         }
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
@@ -112,12 +116,13 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let back = app.buttons["readerBackButton"].frame
         let window = app.windows.firstMatch.frame
         XCTAssertLessThan(back.midY, window.midY)
+        XCTAssertFalse(readrYueduSecondaryControl("yueduRootTab_bookshelf", in: app).isHittable,
+                       "Focused reading must hide the primary tab bar")
         if isPad {
-            XCTAssertTrue(sidebar.waitForHittable(timeout: 8),
-                          "The native source sidebar must persist while a book is open")
-            XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).isHittable)
-            XCTAssertEqual(sidebar.frame.minX, sidebarBefore.minX, accuracy: 1)
-            XCTAssertEqual(sidebar.frame.width, sidebarBefore.width, accuracy: 1)
+            XCTAssertFalse(app.buttons["ToggleSideBar"].firstMatch.isHittable,
+                           "The native sidebar toggle must be out of the focused reader")
+            XCTAssertFalse(readrSidebarRow("readrSidebarLibrary", in: app).isHittable,
+                           "The open sidebar must withdraw while the reader is focused")
             XCTAssertGreaterThanOrEqual(reader.frame.width, 700,
                                         "This lane must actually exercise the wide reader composition")
             for id in allActions { assertSameRow(app.buttons[id].frame, back, label: id) }
@@ -153,10 +158,21 @@ final class ReadrInterfaceStructureTests: XCTestCase {
             XCTAssertLessThanOrEqual(footer.frame.maxY, app.buttons["readerContentsButton"].frame.minY + 1,
                                      "The progress strip must remain separate from the compact native bottom bar")
         }
-        readrCapture(app, isPad ? "reader-native-wide-groups-with-sidebar" : "reader-native-compact-groups")
+        readrCapture(app, isPad ? "reader-native-wide-groups" : "reader-native-compact-groups")
         readrTap("readerBackButton", in: app)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'"))
             .firstMatch.waitForHittable(timeout: 8), "Back must return to the same real library")
+        if let sidebarBefore {
+            XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 8),
+                          "Back must restore the previously open system sidebar without another tap")
+            let sidebarAfter = readrYueduSidebarFrame(in: app)
+            XCTAssertEqual(sidebarAfter.minX, sidebarBefore.minX, accuracy: 1)
+            XCTAssertEqual(sidebarAfter.width, sidebarBefore.width, accuracy: 1)
+            readrCapture(app, "reader-back-restored-native-sidebar")
+            readrSetYueduSidebar(open: false, in: app)
+        }
+        XCTAssertTrue(readrYueduSecondaryControl("yueduRootTab_bookshelf", in: app).waitForHittable(timeout: 8),
+                      "The primary Library tab must return when the system sidebar is closed")
     }
 
     private func exactElement(_ identifier: String, requireExistence: Bool = true) -> XCUIElement {

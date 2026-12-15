@@ -24,6 +24,7 @@ struct HomeLayoutGallery: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(DSColor.surface.ignoresSafeArea())
+        .accessibilityIdentifier(identifierPrefix + ".gallery")
     }
 
     private func choice(_ style: HomeLayoutStyle) -> some View {

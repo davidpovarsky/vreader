@@ -152,6 +152,12 @@ if [ "$rc" -eq 0 ] && [ "$XCODEBUILD_ACTION" = "build-for-testing" ] &&
   echo "RUN-TESTS RESULT: BUILD_ONLY_SUCCEEDED"
   exit 0
 elif [ "$rc" -eq 0 ] && [ "$XCODEBUILD_ACTION" != "build-for-testing" ] && grep -Eq '^(\*\* TEST( EXECUTE)? SUCCEEDED \*\*|TEST( EXECUTE)? SUCCEEDED)[[:space:]]*$' "$LOG"; then
+  # Xcode can exit zero for a selector absent from a prebuilt test bundle.
+  # Inspect both frameworks: XCTest can be empty before Swift Testing runs.
+  if ! grep -Eq '^[[:space:]]*Executed [1-9][0-9]* tests?,|^[[:space:]]*(✔ )?Test run with [1-9][0-9]* tests? (in .* )?passed after ' "$LOG"; then
+    echo "RUN-TESTS RESULT: FAILED (no positive test count in Xcode output)"
+    exit 1
+  fi
   echo "RUN-TESTS RESULT: SUCCEEDED"
   exit 0
 elif [ "$rc" -eq 137 ] || [ "$rc" -eq 143 ] || [ "$rc" -eq 9 ]; then

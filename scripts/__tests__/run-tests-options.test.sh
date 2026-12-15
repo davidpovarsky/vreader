@@ -11,6 +11,7 @@ mkdir -p "$TMP/bin"
 cat > "$TMP/bin/xcodebuild" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$CAPTURE_ARGS"
+printf '%s\n' "${FAKE_SUMMARY-Executed 1 test, with 0 failures}"
 echo "${FAKE_RESULT:-** TEST EXECUTE SUCCEEDED **}"
 exit "${FAKE_STATUS:-0}"
 EOF
@@ -92,4 +93,15 @@ if run_fake "$TMP/build.args" TEST_XCODEBUILD_ACTION=build-for-testing FAKE_RESU
     echo "wrong action marker credited" >&2
     exit 1
 fi
+# An empty XCTest suite can be followed by a real Swift Testing suite.
+for action in test test-without-building; do
+    for summary in "" "Executed 0 tests, with 0 failures" "✔ Test run with 0 tests passed after 0.1 seconds."; do
+        if run_fake "$TMP/empty.args" TEST_XCODEBUILD_ACTION="$action" FAKE_SUMMARY="$summary"; then
+            echo "empty or missing results were credited" >&2
+            exit 1
+        fi
+    done
+    run_fake "$TMP/mixed.args" TEST_XCODEBUILD_ACTION="$action" \
+        FAKE_SUMMARY=$'Executed 0 tests, with 0 failures\n✔ Test run with 15 tests in 1 suite passed after 1.610 seconds.'
+done
 echo "run-tests-options: PASS"

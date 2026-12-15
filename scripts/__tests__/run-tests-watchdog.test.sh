@@ -52,6 +52,7 @@ done
 : > "$PKILL_LOG"
 cat > "$BIN/xcodebuild" <<'EOF'
 #!/usr/bin/env bash
+echo "Executed 1 test, with 0 failures"
 echo "TEST SUCCEEDED"
 EOF
 OUT="$(env PATH="$BIN:$PATH" DEVELOPER_DIR=/fake/Xcode.app/Contents/Developer \

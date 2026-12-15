@@ -140,7 +140,12 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             }
             XCTAssertTrue(byID.waitForHittable(timeout: 10), title)
             XCTAssertEqual(byID.label, title)
-            XCTAssertLessThan(byID.frame.midY, app.windows.firstMatch.frame.midY, "iPad root tabs belong at the top")
+            let window = app.windows.firstMatch.frame
+            if window.width >= 700 {
+                XCTAssertLessThan(byID.frame.midY, window.midY, "Wide iPad root tabs belong at the top")
+            } else {
+                readrAssertInsideWindow(byID, app: app)
+            }
             byID.tap()
         }
 

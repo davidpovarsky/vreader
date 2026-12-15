@@ -1,5 +1,89 @@
 import XCTest
 
+enum ReadrYueduPrimaryTab: String, CaseIterable {
+    case explore
+    case library = "bookshelf"
+    case sources = "library"
+    case settings
+    case search
+
+    var title: String {
+        switch self {
+        case .explore: "Explore"
+        case .library: "Library"
+        case .sources: "Sources"
+        case .settings: "Settings"
+        case .search: "Search"
+        }
+    }
+
+    var accessibilityID: String { "yueduRootTab_" + rawValue }
+}
+
+@MainActor
+extension XCTestCase {
+    /// SwiftUI's native Tab may expose its label in place of the authored ID.
+    /// Resolve one actionable element and reject duplicate visible tab controls.
+    func readrYueduPrimaryControl(
+        _ tab: ReadrYueduPrimaryTab, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIElement {
+        let predicate = NSPredicate(format: "identifier == %@ OR label == %@",
+                                    tab.accessibilityID, tab.title)
+        let nativeTabs = app.tabBars.buttons.matching(predicate)
+        let authored = app.buttons.matching(identifier: tab.accessibilityID)
+        let labeled = app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != 'settingsToolbarButton'", tab.title))
+        let matches = firstHittableQuery([nativeTabs, authored, labeled])
+        XCTAssertEqual(matches.count, 1, "One visible system tab for \(tab.title)",
+                       file: file, line: line)
+        let button = matches.first ?? nativeTabs.firstMatch
+        XCTAssertTrue(button.exists && button.isHittable && button.isEnabled,
+                      "System tab must be actionable: \(tab.title)", file: file, line: line)
+        XCTAssertEqual(button.label, tab.title, file: file, line: line)
+        return button
+    }
+
+    func readrYueduTapPrimary(
+        _ tab: ReadrYueduPrimaryTab, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        readrYueduPrimaryControl(tab, in: app, file: file, line: line).tap()
+    }
+
+    func readrYueduAssertPrimaryTabs(
+        in app: XCUIApplication, regular: Bool,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let window = app.windows.firstMatch.frame
+        for tab in ReadrYueduPrimaryTab.allCases {
+            let control = readrYueduPrimaryControl(tab, in: app, file: file, line: line)
+            XCTAssertTrue(window.insetBy(dx: -1, dy: -1).contains(control.frame),
+                          tab.title, file: file, line: line)
+            if regular {
+                XCTAssertLessThan(control.frame.midY, window.midY, tab.title, file: file, line: line)
+            } else {
+                XCTAssertGreaterThan(control.frame.midY, window.midY, tab.title, file: file, line: line)
+            }
+        }
+        XCTAssertFalse(app.descendants(matching: .any)["readrLibrarySidebar"].firstMatch.exists,
+                       "The system tab sidebar is the only sidebar", file: file, line: line)
+        XCTAssertFalse(app.buttons["readrSidebarHome"].firstMatch.exists, file: file, line: line)
+    }
+
+    private func firstHittableQuery(_ queries: [XCUIElementQuery]) -> [XCUIElement] {
+        let deadline = Date().addingTimeInterval(8)
+        repeat {
+            for query in queries {
+                let matches = query.allElementsBoundByIndex.filter { $0.exists && $0.isHittable }
+                if !matches.isEmpty { return matches }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        } while Date() < deadline
+        return []
+    }
+}
+
 /// Real app interactions and retained evidence for the Readr presentation layer.
 /// CI uses bundled fixtures because the real-book folder is gitignored.
 @MainActor

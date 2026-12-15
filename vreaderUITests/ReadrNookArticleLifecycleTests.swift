@@ -214,7 +214,8 @@ private struct NookLifecycleFixture {
     }
 
     var feedURL: URL { baseURL.appendingPathComponent("feed.xml") }
-    var feedTitle: String { "Nook Lifecycle \(scenario.capitalized) Feed" }
+    // A reused simulator can keep the feeds from earlier fixture runs.
+    var feedTitle: String { "Nook Lifecycle \(scenario.capitalized) Feed \(runID)" }
     var articleTitle: String { "Nook Lifecycle \(scenario.capitalized) Article" }
     var articleID: String { feedURL.absoluteString + "#nook-lifecycle-article" }
     var companionID: String { feedURL.absoluteString + "#nook-lifecycle-companion" }

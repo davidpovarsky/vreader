@@ -281,7 +281,14 @@ struct ArticleList: View {
                     .buttonStyle(.borderedProminent)
             }
         } else {
-            ContentUnavailableView("No Articles", systemImage: "newspaper")
+            // Keep the selected collection visible after removing its last
+            // download, and distinguish an empty search from an empty feed.
+            let state = store.articleEmptyState
+            ContentUnavailableView {
+                Label { Text(verbatim: state.title) } icon: { Image(systemName: state.symbol) }
+            } description: {
+                Text(verbatim: state.message)
+            }
         }
     }
 

@@ -20,7 +20,15 @@ struct LibraryView: View {
     // Bug93: retain the same general-chat VM through sheet/route changes.
     @State var generalChatVM: AIChatViewModel?
     @State var isShowingOPDSCatalogs = false
-    @State var homeSourceSelection: HomeSourceSelection = .library
+    // A second stored selection rendered the previous catalog for one
+    // transaction in the newly selected Library tab and fetched page one.
+    var homeSourceSelection: HomeSourceSelection {
+        switch sidebarSelection {
+        case .hebrewBooks: return .hebrewBooks
+        case .catalog(let id): return .catalog(id)
+        default: return .library
+        }
+    }
     @State var isShowingCollections = false
     @State var activeFilter: LibraryFilter = .allBooks
     @State var searchQuery = ""
@@ -180,14 +188,12 @@ struct LibraryView: View {
     var collectionFilterBinding: Binding<LibraryFilter> {
         Binding(get: { activeFilter }, set: { filter in
             activeFilter = filter
-            homeSourceSelection = .library
             sidebarSelection = filter == .allBooks ? .allBooks : .filter(filter)
         })
     }
 
     var sourceSelectionBinding: Binding<HomeSourceSelection> {
         Binding(get: { homeSourceSelection }, set: { source in
-            homeSourceSelection = source
             switch source {
             case .library:
                 sidebarSelection = activeFilter == .allBooks ? .allBooks : .filter(activeFilter)
@@ -206,10 +212,8 @@ struct LibraryView: View {
         default: break
         }
         switch selection {
-        case .hebrewBooks: homeSourceSelection = .hebrewBooks
-        case .catalog(let id): homeSourceSelection = .catalog(id)
+        case .hebrewBooks, .catalog: break
         default:
-            homeSourceSelection = .library
             if case .filter(let filter) = selection { activeFilter = filter }
             else { activeFilter = .allBooks }
         }

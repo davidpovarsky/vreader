@@ -80,6 +80,7 @@ struct YueduHostHomeSections: View {
                     }
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(identifiers.shelf)
+                    .accessibilityValue(yueduSourceLocalized(group.section.layout.style.titleKey))
                 }
             }
         }

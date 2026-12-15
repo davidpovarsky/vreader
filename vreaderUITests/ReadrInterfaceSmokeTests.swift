@@ -1406,3 +1406,282 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         return condition()
     }
 }
+
+
+/// The section's actual layout picker, UserDefaults round trip, live renderer
+/// and navigation are driven through the app with two local TXT documents.
+@MainActor
+final class ReadrYueduLayoutTests: XCTestCase {
+    private var app: XCUIApplication!
+    private let locale = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    private let books = ["Per-Book Settings Test One", "Per-Book Settings Test Two"]
+    private let collections = ["Yuedu Layout One", "Yuedu Layout Two"]
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() async throws {
+        if let app, app.state == .runningForeground {
+            if (testRun?.failureCount ?? 0) == 0 { app.terminate() }
+        }
+        app = nil
+    }
+
+    func testYueduExploreBookShelfLayoutsPersistAndOpenBooks() {
+        verifyBookLayouts(["readingCard", "compactReadingCard", "row", "multiRow", "coverGrid", "list"])
+    }
+
+    func testYueduExploreFeaturedLayoutsPersistAndOpenBooks() {
+        verifyBookLayouts(["featured", "largeRow", "colorBand", "heroGrid", "heroCards"])
+    }
+
+    func testYueduExploreCollectionLayoutsPersistAndOpenRealContent() {
+        launchFixture()
+        createPopulatedCollections()
+        showExplore()
+
+        for style in ["collection", "categoryCards", "collageCards", "bannerCards",
+                      "chart", "groupedShelves", "genreList"] {
+            XCTContext.runActivity(named: "Explore layout: " + style) { _ in
+                let shelf = selectAndRestore(style, showsCollections: true)
+                let prefix: String
+                switch style {
+                case "chart": prefix = "home.chart.header."
+                case "groupedShelves": prefix = "home.shelf.header."
+                default: prefix = "home.collection.local."
+                }
+                let collection = shelf.buttons[prefix + collections[0]]
+                reveal(collection, in: explore, label: style)
+                XCTAssertEqual(shelf.buttons.matching(identifier: prefix + collections[0]).count, 1)
+                XCTAssertEqual(collection.label, collections[0])
+                if style == "chart" || style == "groupedShelves" {
+                    let renderedBook = shelf.buttons.matching(NSPredicate(
+                        format: "identifier BEGINSWITH 'home.card.library.' AND label CONTAINS %@", books[0]))
+                    XCTAssertTrue(renderedBook.firstMatch.waitForExistence(timeout: 8), style)
+                    XCTAssertEqual(renderedBook.count, 1, style)
+                }
+                readrCapture(app, "yuedu-explore-layout-" + style)
+                collection.tap()
+
+                let title = app.staticTexts["readrLibraryTitle"]
+                XCTAssertTrue(title.wait(for: \.label, toEqual: collections[0], timeout: 8), style)
+                let visibleBooks = libraryBooks()
+                let member = visibleBooks.matching(NSPredicate(format: "label CONTAINS %@", books[0]))
+                XCTAssertTrue(member.firstMatch.waitForHittable(timeout: 8), style)
+                XCTAssertEqual(visibleBooks.count, 1, "The selected collection must filter the actual library")
+                for book in visibleBooks.allElementsBoundByIndex {
+                    XCTAssertFalse(book.label.contains(books[1]), style)
+                }
+                let reader = openRealBook(member.firstMatch)
+                XCTAssertTrue(reader.waitForHittable(timeout: 8), style)
+                readrTap("readerBackButton", in: app)
+                XCTAssertTrue(member.firstMatch.waitForHittable(timeout: 8), style)
+                showExplore()
+            }
+        }
+        restoreDefaultLayout()
+    }
+
+    private func verifyBookLayouts(_ styles: [String]) {
+        launchFixture()
+        showExplore()
+        for style in styles {
+            XCTContext.runActivity(named: "Explore layout: " + style) { _ in
+                let shelf = selectAndRestore(style, showsCollections: false)
+                let book = shelf.buttons.matching(NSPredicate(
+                    format: "identifier BEGINSWITH 'recentCard_' AND label CONTAINS %@", books[1]))
+                let card = book.firstMatch
+                reveal(card, in: explore, label: style)
+                XCTAssertEqual(book.count, 1, style)
+                assertBookGeometry(style, leadingCard: card, in: shelf)
+                readrCapture(app, "yuedu-explore-layout-" + style)
+                _ = openRealBook(card)
+                readrTap("readerBackButton", in: app)
+                XCTAssertTrue(explore.waitForExistence(timeout: 8), style)
+            }
+        }
+        restoreDefaultLayout()
+    }
+
+    private func assertBookGeometry(_ style: String, leadingCard: XCUIElement, in shelf: XCUIElement) {
+        guard ["row", "multiRow", "coverGrid", "list", "heroGrid"].contains(style) else { return }
+        let otherCard = shelf.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'recentCard_' AND label CONTAINS %@", books[0])).firstMatch
+        XCTAssertTrue(otherCard.waitForExistence(timeout: 8), style)
+        let leading = leadingCard.frame
+        let other = otherCard.frame
+        XCTAssertFalse(leading.isEmpty, style)
+        XCTAssertFalse(other.isEmpty, style)
+        switch style {
+        case "row", "coverGrid":
+            XCTAssertEqual(leading.minY, other.minY, accuracy: 2, style)
+            XCTAssertLessThanOrEqual(leading.maxX, other.minX + 2, style)
+        case "multiRow", "list":
+            XCTAssertEqual(leading.minX, other.minX, accuracy: 2, style)
+            XCTAssertLessThanOrEqual(leading.maxY, other.minY + 2, style)
+        case "heroGrid":
+            XCTAssertGreaterThan(leading.width, other.width, "The lead cover must be larger")
+            XCTAssertLessThanOrEqual(leading.maxX, other.minX + 2, style)
+        default: break
+        }
+    }
+
+    private func launchFixture() {
+        app = launchApp(seed: .twoBooks, colorScheme: .light, resetPreferences: true,
+                        extraLaunchArguments: locale)
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 12))
+    }
+
+    private var explore: XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "readrHomeView").firstMatch
+    }
+
+    private var gallery: XCUIElement {
+        app.scrollViews["homeSection.layoutChoice.gallery"].firstMatch
+    }
+
+    private func showExplore() {
+        if !explore.exists { readrYueduTapPrimary(.explore, in: app) }
+        XCTAssertTrue(explore.waitForExistence(timeout: 8))
+    }
+
+    private func libraryBooks() -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'bookCard_' OR identifier BEGINSWITH 'bookRow_'"))
+    }
+
+    private func openRealBook(_ book: XCUIElement) -> XCUIElement {
+        XCTAssertTrue(book.waitForHittable(timeout: 8))
+        book.tap()
+        readrRevealChrome(in: app)
+        let text = app.textViews.firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 25))
+        XCTAssertGreaterThan(((text.value as? String) ?? text.label).count, 40)
+        XCTAssertFalse(app.descendants(matching: .any)["txtReaderError"].firstMatch.exists)
+        return text
+    }
+
+    private func createPopulatedCollections() {
+        readrYueduTapPrimary(.library, in: app)
+        readrTapLibraryAction("collectionsToolbarButton", in: app)
+        for name in collections {
+            readrTap("newCollectionButton", in: app)
+            let field = app.textFields["newCollectionTextField"]
+            XCTAssertTrue(field.waitForHittable(timeout: 8), name)
+            field.tap()
+            field.typeText(name)
+            readrTap("addCollectionButton", in: app)
+            XCTAssertTrue(app.buttons["collectionFilterRow_" + name].waitForExistence(timeout: 8))
+        }
+        readrTap("filterDoneButton", in: app)
+
+        for (name, title) in zip(collections, books) {
+            let matches = libraryBooks().matching(NSPredicate(format: "label CONTAINS %@", title))
+            XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8), title)
+            XCTAssertEqual(matches.count, 1, title)
+            matches.firstMatch.press(forDuration: 1.2)
+            readrTap("addToCollectionMenu", in: app)
+            let item = app.buttons["addToCollectionMenuItem_" + name]
+            XCTAssertTrue(item.waitForHittable(timeout: 8), name)
+            item.tap()
+            XCTAssertTrue(item.waitForDisappearance(timeout: 8), name)
+        }
+    }
+
+    private func openRecentlyAddedGallery() -> String {
+        let edit = app.buttons["yueduHomeEdit"]
+        // A tall layout can leave the home scrolled below the editor header.
+        for _ in 0..<6 where !edit.isHittable { explore.swipeDown() }
+        XCTAssertTrue(edit.waitForHittable(timeout: 8))
+        XCTAssertEqual(edit.label, "Edit")
+        edit.tap()
+        XCTAssertTrue(edit.wait(for: \.label, toEqual: "Done", timeout: 8))
+
+        let editorCards = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'homeEditor.section.' AND label == 'Recently Added'"))
+        let card = editorCards.firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 8))
+        XCTAssertEqual(editorCards.count, 1)
+        let sectionID = String(card.identifier.dropFirst("homeEditor.section.".count))
+        XCTAssertNotNil(UUID(uuidString: sectionID))
+        let window = app.windows.firstMatch
+        // The editor's AX overlay supplies VoiceOver actions. A physical
+        // tap lands on the section card gesture underneath that overlay.
+        for _ in 0..<6 where card.frame.intersection(window.frame).height < 44 { explore.swipeUp() }
+        let target = card.frame.intersection(window.frame)
+        let visibleCard = !target.isNull && target.height >= 44 && target.width >= 44
+        XCTAssertTrue(visibleCard, "The real Recently Added editor card must be on screen")
+        if visibleCard {
+            window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+                dx: target.midX - window.frame.minX, dy: target.midY - window.frame.minY)).tap()
+        }
+        XCTAssertTrue(gallery.waitForHittable(timeout: 8))
+        return sectionID
+    }
+
+    private func layoutChoice(_ style: String) -> XCUIElement {
+        let identifier = "homeSection.layoutChoice." + style
+        let matches = gallery.buttons.matching(identifier: identifier)
+        let choice = matches.firstMatch
+        reveal(choice, in: gallery, label: style, maxSwipes: 30)
+        XCTAssertEqual(matches.count, 1, style)
+        return choice
+    }
+
+    private func reveal(_ element: XCUIElement, in scroll: XCUIElement,
+                        label: String, maxSwipes: Int = 8) {
+        XCTAssertTrue(scroll.waitForHittable(timeout: 8), label)
+        for _ in 0..<maxSwipes {
+            if element.exists && element.isHittable { return }
+            scroll.swipeUp()
+        }
+        XCTAssertTrue(element.waitForHittable(timeout: 8), label)
+    }
+
+    private func exitEditor() {
+        XCTAssertTrue(gallery.waitForDisappearance(timeout: 8))
+        let done = app.buttons["yueduHomeEdit"]
+        for _ in 0..<6 where !done.isHittable { explore.swipeDown() }
+        XCTAssertTrue(done.waitForHittable(timeout: 8))
+        XCTAssertEqual(done.label, "Done")
+        done.tap()
+        XCTAssertTrue(done.wait(for: \.label, toEqual: "Edit", timeout: 8))
+    }
+
+    private func selectAndRestore(_ style: String, showsCollections: Bool) -> XCUIElement {
+        let sectionID = openRecentlyAddedGallery()
+        let choice = layoutChoice(style)
+        let layoutTitle = choice.label
+        XCTAssertFalse(layoutTitle.isEmpty, style)
+        choice.tap()
+        exitEditor()
+
+        let shelfID = showsCollections ? "yueduHomeSection." + sectionID : "recentlyAddedRail"
+        let shelf = explore.descendants(matching: .any).matching(identifier: shelfID).firstMatch
+        XCTAssertTrue(shelf.waitForExistence(timeout: 8), style)
+        XCTAssertEqual(shelf.value as? String, layoutTitle, style)
+
+        app.terminate()
+        app = launchApp(seed: .keepExisting, colorScheme: .light, extraLaunchArguments: locale)
+        showExplore()
+        XCTAssertEqual(openRecentlyAddedGallery(), sectionID, "The same persisted section must reopen")
+        let saved = layoutChoice(style)
+        XCTAssertTrue(saved.isSelected, "The native layout picker must preserve " + style + " after relaunch")
+        XCTAssertEqual(saved.label, layoutTitle)
+        readrTap("Cancel", in: app)
+        exitEditor()
+
+        let restored = explore.descendants(matching: .any).matching(identifier: shelfID).firstMatch
+        XCTAssertTrue(restored.waitForExistence(timeout: 8), style)
+        XCTAssertEqual(restored.value as? String, layoutTitle, style)
+        return restored
+    }
+
+    private func restoreDefaultLayout() {
+        _ = openRecentlyAddedGallery()
+        layoutChoice("row").tap()
+        exitEditor()
+    }
+}

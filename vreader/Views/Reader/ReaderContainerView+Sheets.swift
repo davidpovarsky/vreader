@@ -434,9 +434,8 @@ extension ReaderContainerView {
         case .toggleReadAloud:
             startTTS()
         case .toggleAutoPageTurn:
-            // The design draws an inline toggle; flipping
-            // `autoPageTurn` is live-applied by the paged TXT/MD
-            // containers' `onChange` observers.
+            // An unsupported PDF must not change the shared setting for other readers.
+            guard resolvedFingerprintFormat != .pdf || readrFormatCapabilities.contains(.autoPageTurn) else { return }
             settingsStore.autoPageTurn.toggle()
         case .toggleBilingual:
             // Feature #56 WI-8: the popover posts

@@ -13,13 +13,7 @@ extension ReadrPDFReadingInterfaceTests {
     }
 
     func testPDFThumbnailsFollowToolbarAfterRepeatedMoreDismissal() async throws {
-        XCTAssertEqual(ProcessInfo.processInfo.environment["READR_UI_FIXTURE_ISOLATED"], "1",
-                       "Use the already-owned isolated PDF library")
-        app = launchApp(seed: .keepExisting, colorScheme: .light,
-                        resetPreferences: false, extraLaunchArguments: ["--disable-kindle-convert"])
-        let bookID = try openPDFReadingBook(surface: "pdfPageIndicator")
-        let fingerprint = "pdf:13b0ba400b9584755da4c34bd0d725563e24d361291f48fec559a49bdeb2c1d3:103793"
-        XCTAssertTrue(["bookCard_" + fingerprint, "bookRow_" + fingerprint].contains(bookID))
+        _ = try openExistingPDFToolbarFixture()
         let initial = try await pdfGapState("pdf-toolbar-visibility-before")
         XCTAssertEqual(initial.pageCount, 40)
         readrRevealChrome(in: app)
@@ -51,6 +45,118 @@ extension ReadrPDFReadingInterfaceTests {
         let final = try await pdfGapState("pdf-toolbar-visibility-after")
         XCTAssertEqual(final.pageIndex, initial.pageIndex)
         await pdfGapSetThumbnails(previous)
+    }
+
+    func testPDFMoreBookDetailsAndExportOpenAgainAfterReaderReopen() async throws {
+        let bookID = try openExistingPDFToolbarFixture()
+        let initial = try await pdfGapState("pdf-toolbar-more-routes-initial")
+        for attempt in 1...2 {
+            tapPDFMoreDestination("readerMoreBookDetails")
+            let details = readrPresentationPanel("bookDetailsSheet", in: app)
+            let title = details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "readr-text-40-pages"))
+            let format = details.descendants(matching: .any).matching(identifier: "bookDetailsMetadataRow_Format")
+            XCTAssertTrue(title.firstMatch.waitForExistence(timeout: 8))
+            XCTAssertTrue(format.element.waitForExistence(timeout: 8))
+            XCTAssertEqual(format.count, 1)
+            XCTAssertTrue(format.element.label.contains("PDF"))
+            readrCapture(app, "pdf-more-book-details-\(attempt)")
+            readrDismissSheetUsingGrabber(in: app)
+            XCTAssertTrue(details.waitForDisappearance(timeout: 8))
+
+            tapPDFMoreDestination("readerMoreExportAnnotations")
+            let highlights = readrPresentationPanel("highlightsSheet", in: app)
+            _ = pdfButton("annotationsExportButton")
+            readrCapture(app, "pdf-more-export-annotations-\(attempt)")
+            readrCloseHighlights(in: app)
+            XCTAssertTrue(highlights.waitForDisappearance(timeout: 8))
+            let page = try await pdfGapState("pdf-toolbar-more-routes-\(attempt)")
+            XCTAssertEqual(page.pageIndex, initial.pageIndex)
+            if attempt == 1 {
+                readrRevealChrome(in: app)
+                pdfButton("readerBackButton").tap()
+                XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
+                XCTAssertEqual(try openPDFReadingBook(surface: "pdfPageIndicator"), bookID)
+            }
+        }
+    }
+
+    func testPDFContentsSearchHandoffNavigatesAgainAfterForeground() async throws {
+        _ = try openExistingPDFToolbarFixture()
+        let initial = try await pdfGapState("pdf-toolbar-contents-handoff-initial")
+        for page in [17, 11] {
+            let contents = pdfGapOpenContents()
+            let filter = app.textFields["tocFilterField"]
+            XCTAssertTrue(filter.waitForHittable(timeout: 8))
+            filter.tap()
+            filter.typeText("No outline entry for this phrase")
+            let empty = pdfUnique("tocFilterNoMatchState")
+            let handoff = empty.buttons["Search full text"]
+            XCTAssertTrue(handoff.waitForHittable(timeout: 8))
+            handoff.tap()
+            XCTAssertTrue(contents.waitForDisappearance(timeout: 8))
+
+            let field = pdfUnique("searchTextField", timeout: 30)
+            let unavailable = app.descendants(matching: .any).matching(identifier: "pdfSearchUnavailable").element
+            XCTAssertTrue(unavailable.waitForDisappearance(timeout: 30))
+            let clear = app.buttons["searchClearButton"]
+            if clear.exists && clear.isHittable { clear.tap() }
+            field.tap()
+            field.typeText(String(format: "readr-page-%04d-alpha", page))
+            let results = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'searchResult_'"))
+            let uniqueResult = await readrWaitUntil(timeout: 30) { results.count == 1 && results.element.isHittable }
+            XCTAssertTrue(uniqueResult)
+            results.element.tap()
+            XCTAssertTrue(field.waitForDisappearance(timeout: 10))
+            await assertOriginalPage(page, total: 40)
+            let current = try await pdfGapState("pdf-toolbar-contents-handoff-page-\(page)")
+            XCTAssertEqual(current.pageIndex, page - 1)
+            XCTAssertEqual(current.documentIdentity, initial.documentIdentity)
+            readrCapture(app, "pdf-contents-search-destination-\(page)")
+
+            if page == 17 {
+                XCUIDevice.shared.press(.home)
+                let backgrounded = await readrWaitUntil(timeout: 10) {
+                    self.app.state == .runningBackground || self.app.state == .runningBackgroundSuspended
+                }
+                XCTAssertTrue(backgrounded)
+                app.activate()
+                XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+                await assertOriginalPage(page, total: 40)
+                XCTAssertFalse(contents.exists)
+                XCTAssertFalse(field.exists)
+            }
+        }
+    }
+
+    private func openExistingPDFToolbarFixture() throws -> String {
+        XCTAssertEqual(ProcessInfo.processInfo.environment["READR_UI_FIXTURE_ISOLATED"], "1",
+                       "Use the already-owned isolated PDF library")
+        app = launchApp(seed: .keepExisting, colorScheme: .light,
+                        resetPreferences: false, extraLaunchArguments: [
+            "--disable-kindle-convert", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
+        ])
+        let bookID = try openPDFReadingBook(surface: "pdfPageIndicator")
+        let fingerprint = "pdf:13b0ba400b9584755da4c34bd0d725563e24d361291f48fec559a49bdeb2c1d3:103793"
+        XCTAssertTrue(["bookCard_" + fingerprint, "bookRow_" + fingerprint].contains(bookID))
+        return bookID
+    }
+
+    private func tapPDFMoreDestination(_ id: String) {
+        readrRevealChrome(in: app)
+        pdfButton("readerMoreButton").tap()
+        let matches = readrMoreContainer(in: app)
+        let menu = matches.firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 8))
+        XCTAssertEqual(matches.count, 1)
+        let rows = menu.buttons.matching(identifier: id)
+        for _ in 0..<5 {
+            if rows.firstMatch.exists && rows.firstMatch.isHittable { break }
+            menu.swipeUp()
+        }
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertTrue(rows.element.waitForHittable(timeout: 8))
+        rows.element.tap()
+        XCTAssertTrue(menu.waitForDisappearance(timeout: 8))
     }
 
     private func verifyCompactPDFMorePreservation(hebrew: Bool) async throws {
@@ -164,12 +270,16 @@ extension ReadrPDFReadingInterfaceTests {
         for id in rows {
             let row = app.buttons.matching(identifier: id)
             for _ in 0..<5 {
-                if row.firstMatch.exists && row.firstMatch.isHittable { break }
+                if row.firstMatch.exists && menu.frame.contains(row.firstMatch.frame) { break }
                 menu.swipeUp()
             }
             XCTAssertEqual(row.count, 1, "Retain one existing More action: \(id)")
-            readrAssertNativeControl(row.firstMatch, app: app)
             XCTAssertTrue(menu.frame.contains(row.firstMatch.frame), id)
+            if id == "readerMoreAutoTurn" {
+                XCTAssertFalse(row.firstMatch.isEnabled, "PDF without Auto-turn capability must not activate it")
+            } else {
+                readrAssertNativeControl(row.firstMatch, app: app)
+            }
         }
         readrCapture(app, "compact-pdf-\(label)-rows")
         let readAloud = app.buttons["readerMoreReadAloud"]

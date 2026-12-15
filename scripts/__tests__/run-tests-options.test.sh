@@ -11,7 +11,8 @@ mkdir -p "$TMP/bin"
 cat > "$TMP/bin/xcodebuild" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$CAPTURE_ARGS"
-echo "** TEST EXECUTE SUCCEEDED **"
+echo "${FAKE_RESULT:-** TEST EXECUTE SUCCEEDED **}"
+exit "${FAKE_STATUS:-0}"
 EOF
 chmod +x "$TMP/bin/xcodebuild"
 
@@ -61,5 +62,17 @@ for captured in "$TMP/default.args" "$TMP/focused.args"; do
         exit 1
     fi
 done
+
+# An earlier success line cannot override xcodebuild's final failure status.
+if run_fake "$TMP/failed.args" FAKE_STATUS=65; then
+    echo "xcodebuild failure reported as success" >&2
+    exit 1
+fi
+
+# Match the result line itself, not diagnostic output quoting it.
+if run_fake "$TMP/diagnostic.args" FAKE_RESULT="note: ** TEST SUCCEEDED **"; then
+    echo "quoted diagnostic reported as success" >&2
+    exit 1
+fi
 
 echo "run-tests-options: PASS"

@@ -381,7 +381,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(browse.waitForHittable(timeout: 8))
         XCTAssertEqual(browse.label, "Browse")
         XCTAssertEqual(app.buttons.matching(identifier: "yueduCompactDestinations").count, 1)
-        let toggle = app.buttons["ToggleSideBar"].firstMatch
+        let toggle = app.buttons["ToggleSidebar"].firstMatch
         XCTAssertFalse(toggle.exists && toggle.isHittable)
     }
 
@@ -985,7 +985,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertLessThanOrEqual(app.windows.firstMatch.frame.width, 700)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
         XCTAssertTrue(app.buttons["yueduCompactDestinations"].waitForHittable(timeout: 8))
-        XCTAssertFalse(app.buttons["ToggleSideBar"].firstMatch.isHittable)
+        XCTAssertFalse(app.buttons["ToggleSidebar"].firstMatch.isHittable)
         readrAssertToolbarControls(in: app)
         // The state check reaches Sort through its actual inline/menu route.
         assertLibraryState(bookIdentifier)
@@ -1142,7 +1142,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertLessThan(app.windows.firstMatch.frame.width, 500)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
         XCTAssertTrue(app.buttons["yueduCompactDestinations"].waitForHittable(timeout: 8))
-        XCTAssertFalse(app.buttons["ToggleSideBar"].firstMatch.isHittable)
+        XCTAssertFalse(app.buttons["ToggleSidebar"].firstMatch.isHittable)
         readrAssertToolbarControls(in: app)
         // The state check reaches Sort through its actual inline/menu route.
         assertLibraryState(bookIdentifier)

@@ -120,7 +120,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCTAssertFalse(readrYueduSecondaryControl("yueduRootTab_bookshelf", in: app).isHittable,
                        "Focused reading must hide the primary tab bar")
         if isPad {
-            XCTAssertFalse(app.buttons["ToggleSideBar"].firstMatch.isHittable,
+            XCTAssertFalse(app.buttons["ToggleSidebar"].firstMatch.isHittable,
                            "The native sidebar toggle must be out of the focused reader")
             XCTAssertFalse(readrSidebarRow("readrSidebarLibrary", in: app).isHittable,
                            "The open sidebar must withdraw while the reader is focused")

@@ -21,7 +21,7 @@ extension XCTestCase {
     private func readrYueduSidebarToggle(in app: XCUIApplication) -> XCUIElementQuery {
         // This is the system AX identifier used by Yuedu's iPad reader tests,
         // including when the software is running in Traditional Chinese.
-        app.buttons.matching(identifier: "ToggleSideBar")
+        app.buttons.matching(identifier: "ToggleSidebar")
     }
 
     private func readrVisibleYueduSidebarRow(in app: XCUIApplication) -> XCUIElement? {
@@ -39,7 +39,7 @@ extension XCTestCase {
         if (visibleRow != nil) == open { return }
         let toggle = readrYueduSidebarToggle(in: app)
         XCTAssertTrue(toggle.firstMatch.waitForHittable(timeout: 8),
-                      "Use the system ToggleSideBar control", file: file, line: line)
+                      "Use the system ToggleSidebar control", file: file, line: line)
         XCTAssertEqual(toggle.count, 1, file: file, line: line)
         readrAssertNativeControl(toggle.element, app: app, file: file, line: line)
         toggle.element.tap()

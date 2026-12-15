@@ -11,6 +11,7 @@ import UIKit
 import WebKit
 @testable import vreader
 
+@MainActor
 @Suite("EPUBWebViewBridge - scrollToFractionJS")
 struct EPUBWebViewBridgeScrollJSTests {
 
@@ -69,6 +70,7 @@ struct EPUBWebViewBridgeScrollJSTests {
 // Fix: parameterize on a theme-derived color so Sepia and Dark themes don't
 // expose white. The bridge stores `UIColor?` for decoupling; nil preserves
 // the prior `.clear` behaviour for back-compat.
+@MainActor
 @Suite("EPUBWebViewBridge - scrollViewBackgroundColor")
 struct EPUBWebViewBridgeScrollBackgroundTests {
 
@@ -510,6 +512,7 @@ struct EPUBWebViewBridgeScrollLockTests {
 /// Bug #279 / GH #1256: the JS that forces a non-scalable viewport meta into the
 /// legacy chapter document so the content's CSS-pixel mapping forbids zoom,
 /// matching the meta the Foliate spike and continuous bootstrap already bake in.
+@MainActor
 @Suite("EPUBWebViewBridge - viewportLockJS (bug #279)")
 struct EPUBWebViewBridgeViewportLockJSTests {
 
@@ -687,6 +690,7 @@ struct EPUBWebViewBridgeOuterScrollEnabledTests {
 
 // Bug #336: the document-language injection that makes `hyphens: auto` engage on
 // the legacy stitched host document (whose <html> has no lang of its own).
+@MainActor
 @Suite("EPUBWebViewBridge - langInjectionJS (bug #336)")
 struct EPUBWebViewBridgeLangJSTests {
 

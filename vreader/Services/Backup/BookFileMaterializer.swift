@@ -19,7 +19,6 @@
 //   BackupLibraryEntry (BackupSectionDTOs.swift),
 //   dev-docs/plans/20260503-feature-46-materializing-restore.md
 
-import CryptoKit
 import Foundation
 import OSLog
 
@@ -103,10 +102,8 @@ final class BookFileMaterializer: Sendable {
         var alreadyLocal: [BackupLibraryEntry] = []
         var needsDownload: [BackupLibraryEntry] = []
         for entry in entries {
-            let localURL = resolveSandboxURL(entry.fingerprintKey, entry.originalExtension)
-            if FileManager.default.fileExists(atPath: localURL.path),
-               let localHash = try? localFileSHA256(at: localURL),
-               localHash == entry.sha256 {
+            let localURL = canonicalFileURL(for: entry)
+            if (try? BookFileImportFinalizer.localFileSHA256(at: localURL)) == entry.sha256 {
                 alreadyLocal.append(entry)
             } else {
                 needsDownload.append(entry)
@@ -145,32 +142,14 @@ final class BookFileMaterializer: Sendable {
         _ entry: BackupLibraryEntry,
         restoringTo persistence: PersistenceActor?
     ) async -> MaterializeResult {
-        let canonicalExtension = BookFormat(rawValue: entry.format)?.fileExtensions.first
-            ?? entry.originalExtension
-        let localExtension = persistence == nil ? entry.originalExtension : canonicalExtension
-        let localURL = resolveSandboxURL(entry.fingerprintKey, localExtension)
+        let localURL = canonicalFileURL(for: entry)
 
-        // Step 1: existing local file → preflight hash + ensure SwiftData
-        // row exists for it. Bug #114: previously this short-circuited
-        // to `.alreadyLocal` whenever the file's SHA matched, but if the
-        // user had deleted the row earlier (which leaves the sandbox
-        // file behind today), the row never came back and the book
-        // stayed invisible in the library. Now we still skip the
-        // download (the bytes are good) but route through BookImporter
-        // so the row gets re-inserted on dedupe-miss. BookImporter's
-        // step 7 fast-paths the dedupe-hit case by replacing provenance.
-        if FileManager.default.fileExists(atPath: localURL.path) {
-            if let localHash = try? localFileSHA256(at: localURL), localHash == entry.sha256 {
-                let result = await reimportLocalFile(entry: entry, at: localURL)
-                return await finalizer.finishSelectiveMaterialization(
-                    result, restoringTo: persistence, canonicalExtension: canonicalExtension,
-                    resolveSandboxURL: resolveSandboxURL
-                )
-            }
-            // Corrupt local file (wrong bytes for the fingerprint). Remove
-            // before download — BookImporter would otherwise trust the
-            // existing file at the final path without rehashing.
-            try? FileManager.default.removeItem(at: localURL)
+        // A matching file still goes through the importer so it can
+        // recover a missing library row (bug #114). Leave mismatched bytes
+        // untouched until a replacement has passed verification and import.
+        if (try? BookFileImportFinalizer.localFileSHA256(at: localURL)) == entry.sha256 {
+            let result = await reimportLocalFile(entry: entry, at: localURL)
+            return await finalizer.finishMaterialization(result, at: localURL, restoringTo: persistence)
         }
 
         // Step 2: download.
@@ -218,10 +197,14 @@ final class BookFileMaterializer: Sendable {
         // trusting an in-memory hash so both paths share identical
         // verification semantics.
         let result = await finalizer.finalize(localTempURL: tempURL, entry: entry)
-        return await finalizer.finishSelectiveMaterialization(
-            result, restoringTo: persistence, canonicalExtension: canonicalExtension,
-            resolveSandboxURL: resolveSandboxURL, stagedURL: tempURL
+        return await finalizer.finishMaterialization(
+            result, at: localURL, restoringTo: persistence, verifiedDownload: bytes
         )
+    }
+
+    private func canonicalFileURL(for entry: BackupLibraryEntry) -> URL {
+        let ext = BookFormat(rawValue: entry.format)?.fileExtensions.first ?? entry.originalExtension
+        return resolveSandboxURL(entry.fingerprintKey, ext)
     }
 
     /// Bug #114: when the canonical sandbox file is already present and
@@ -271,26 +254,5 @@ final class BookFileMaterializer: Sendable {
             )
         }
         return MaterializeResult(entry: entry, outcome: .alreadyLocal)
-    }
-
-    // MARK: - Hashing helpers
-
-    /// Streaming SHA-256 of a local file (chunked so very-large blobs don't
-    /// spike memory). Returns lowercase hex matching `entry.sha256` format.
-    private func localFileSHA256(at url: URL) throws -> String {
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        var hasher = SHA256()
-        let chunkSize = 64 * 1024
-        while true {
-            let chunk = try handle.read(upToCount: chunkSize) ?? Data()
-            if chunk.isEmpty { break }
-            hasher.update(data: chunk)
-        }
-        return hexString(Data(hasher.finalize()))
-    }
-
-    private func hexString(_ data: Data) -> String {
-        data.map { String(format: "%02x", $0) }.joined()
     }
 }

@@ -166,7 +166,7 @@ enum EPUBContinuousScrollJS {
             var el = document.querySelector('[data-vreader-spine-index="\(spineIndex)"]');
             if (!root || !el) { return; }
             \(captureViewportAnchorJS(excluding: "el"))
-            var wasAbove = el.offsetTop < root.scrollTop;
+            var wasAbove = el.getBoundingClientRect().top < viewportTop;
             var before = root.scrollHeight;
             var beforeTop = root.scrollTop;
             el.remove();
@@ -209,7 +209,7 @@ enum EPUBContinuousScrollJS {
         """
         var anchor = null;
         var anchorTop = 0;
-        var viewportTop = root.getBoundingClientRect().top;
+        var viewportTop = \(scrollViewportTopJS);
         var sections = root.querySelectorAll('[data-vreader-spine-index]');
         for (var i = 0; i < sections.length; i++) {
             var section = sections[i];
@@ -223,6 +223,17 @@ enum EPUBContinuousScrollJS {
         }
         """
     }
+
+    // The themed body puts padding outside the scroll root. Section offsetTop
+    // is relative to an ancestor's padding edge, which need not be this root.
+    // Round the measured section boundary to the same CSS pixel on seek and
+    // report, so scrollTop rounding cannot report the previous chapter at zero.
+    private static let scrollViewportTopJS = "root.getBoundingClientRect().top + root.clientTop"
+    private static let sectionScrollOffsetJS = """
+    function sectionScrollOffset(section, viewportTop, scrollTop) {
+        return Math.round(section.getBoundingClientRect().top - viewportTop + scrollTop);
+    }
+    """
 
     // MARK: - scroll observer
 
@@ -249,7 +260,7 @@ enum EPUBContinuousScrollJS {
     /// after #332, justify/hyphenation re-layout after #95/#336), the content the
     /// reader is looking at would visibly shift — so the observer compensates
     /// `scrollTop` by the height delta. The "entirely above" gate uses the
-    /// PRE-resize bottom (`offsetTop + oldH`) — Codex Gate-4 High: gating on the
+    /// PRE-resize bottom (root-relative section start + oldH) — Codex Gate-4 High: gating on the
     /// post-resize bottom would skip the compensation exactly when a growth
     /// crosses the viewport top (and over-compensate the symmetric shrink).
     /// DISCONNECTED targets are skipped — an EVICTED section can fire a final
@@ -283,21 +294,24 @@ enum EPUBContinuousScrollJS {
         var fingerCount = 0;          // ALL fingers on glass (multi-touch safe)
         var settleTimer = null;
         var pendingResizeDelta = 0;
+        \(sectionScrollOffsetJS)
         function report() {
             ticking = false;
             var sections = root.querySelectorAll('[data-vreader-spine-index]');
             if (!sections.length) { return; }
             var top = root.scrollTop;
+            var viewportTop = \(scrollViewportTopJS);
             var visibleSpineIndex = parseInt(sections[0].getAttribute('data-vreader-spine-index'), 10);
             var intraFraction = 0;
             var sectionHeights = [];
             for (var i = 0; i < sections.length; i++) {
                 var s = sections[i];
                 sectionHeights.push(Math.round(s.offsetHeight || 0));
-                if (s.offsetTop <= top) {
+                var sectionTop = sectionScrollOffset(s, viewportTop, top);
+                if (sectionTop <= top) {
                     visibleSpineIndex = parseInt(s.getAttribute('data-vreader-spine-index'), 10);
                     var h = s.offsetHeight || 1;
-                    intraFraction = Math.max(0, Math.min(1, (top - s.offsetTop) / h));
+                    intraFraction = Math.max(0, Math.min(1, (top - sectionTop) / h));
                 }
             }
             var pxAbove = Math.max(0, Math.round(top));
@@ -360,6 +374,7 @@ enum EPUBContinuousScrollJS {
         root.addEventListener('touchcancel', onTouchEnd, { passive: true });
         var lastHeights = new WeakMap();
         var resizeObserver = new ResizeObserver(function(entries) {
+            var viewportTop = \(scrollViewportTopJS);
             for (var i = 0; i < entries.length; i++) {
                 var el = entries[i].target;
                 if (!el.isConnected) { continue; }
@@ -369,7 +384,9 @@ enum EPUBContinuousScrollJS {
                 if (oldH === undefined) { continue; }
                 var delta = newH - oldH;
                 if (delta === 0) { continue; }
-                if ((el.offsetTop + oldH) <= root.scrollTop) {
+                var scrollTop = root.scrollTop;
+                var sectionTop = sectionScrollOffset(el, viewportTop, scrollTop);
+                if ((sectionTop + oldH) <= scrollTop) {
                     if (touchActive) {
                         // Bug #329 round 4: a write now would be overridden by
                         // the live gesture anchor — queue it for touchend.
@@ -402,7 +419,9 @@ enum EPUBContinuousScrollJS {
             var root = document.getElementById('\(scrollRootID)');
             var el = document.querySelector('[data-vreader-spine-index="\(spineIndex)"]');
             if (!root || !el) { return; }
-            root.scrollTop = el.offsetTop + (el.offsetHeight * \(clamped));
+            \(sectionScrollOffsetJS)
+            var viewportTop = \(scrollViewportTopJS);
+            root.scrollTop = sectionScrollOffset(el, viewportTop, root.scrollTop) + (el.offsetHeight * \(clamped));
         })();
         """
     }

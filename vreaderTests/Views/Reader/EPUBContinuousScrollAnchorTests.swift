@@ -60,7 +60,7 @@ struct EPUBContinuousScrollAnchorTests {
             return section;
         }
         var __root = {
-            clientHeight: 900,
+            clientHeight: 900, clientTop: 0,
             getBoundingClientRect: function() { return { top: 37 }; },
             querySelectorAll: function() { return __sections; },
             insertAdjacentHTML: function(position, html) {

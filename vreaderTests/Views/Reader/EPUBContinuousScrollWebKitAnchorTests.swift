@@ -105,6 +105,44 @@ struct EPUBContinuousScrollWebKitAnchorTests {
         #expect(after.top >= -1 && after.top < after.viewportHeight)
     }
 
+    @Test("a chapter-start seek leaves its heading visible with body padding")
+    func chapterStartSeekUsesInnerScrollViewport() async throws {
+        let fixture = try EPUBAnchorWebKitFixture.attached()
+        defer { fixture.close() }
+        try await fixture.load(direction: "ltr", bodyTopPadding: 86)
+        let target = EPUBChapterBody(spineIndex: 1, href: "bravo.xhtml",
+            bodyHTML: "<div style=\"height:1600px\"><h1 id=\"visible-text\">Chapter Two</h1></div>",
+            scopedStyleHTML: "")
+        let following = EPUBChapterBody(spineIndex: 2, href: "charlie.xhtml",
+            bodyHTML: "<div style=\"height:1600px\">Following chapter</div>", scopedStyleHTML: "")
+        let previous = EPUBChapterBody(spineIndex: 0, href: "alpha.xhtml",
+            bodyHTML: "<div style=\"height:1200px\">Previous chapter</div>", scopedStyleHTML: "")
+        try await fixture.execute(EPUBContinuousScrollJS.appendChapterSectionJS(target, dividerTitle: "Chapter Two"))
+        try await fixture.execute(EPUBContinuousScrollJS.appendChapterSectionJS(following, dividerTitle: nil))
+        try await fixture.execute(EPUBContinuousScrollJS.prependChapterSectionJS(previous, dividerTitle: nil))
+        try await fixture.layoutFrames()
+
+        try await fixture.execute(EPUBContinuousScrollJS.scrollToSpineFractionJS(spineIndex: 1, fraction: 0))
+        try await fixture.layoutFrames()
+        let sample = try await fixture.sample()
+        let geometry = try await fixture.asyncString("""
+        const root = document.getElementById('vreader-scroll-root');
+        const section = root.querySelector('[data-vreader-spine-index="1"]');
+        return JSON.stringify([
+            root.getBoundingClientRect().top + window.scrollY,
+            section.getBoundingClientRect().top - root.getBoundingClientRect().top
+        ]);
+        """)
+        let offsets = try JSONDecoder().decode([Double].self, from: Data(geometry.utf8))
+        try #require(offsets.count == 2)
+        #expect(abs(offsets[0] - 86) <= 1, "Body padding must put the scroll root below the document origin")
+        #expect(abs(offsets[1]) <= 1, "The chapter start must align to the inner viewport")
+        #expect(sample.indices == [0, 1, 2])
+        #expect(sample.text == "Chapter Two")
+        #expect(sample.width > 0 && sample.height > 0)
+        #expect(sample.top >= 0 && sample.top + sample.height <= sample.viewportHeight / 3)
+    }
+
     private func expectStable(_ before: EPUBAnchorWebKitFixture.Sample, _ after: EPUBAnchorWebKitFixture.Sample,
                               operation: String, direction: String, tailHeight: Int) {
         EPUBAnchorWebKitFixture.record(operation: operation, direction: direction, tailHeight: tailHeight,
@@ -164,10 +202,11 @@ private final class EPUBAnchorWebKitFixture: NSObject, WKNavigationDelegate {
         webView.removeFromSuperview()
     }
 
-    func load(direction: String) async throws {
+    func load(direction: String, bodyTopPadding: Int = 0) async throws {
         try #require(direction == "ltr" || direction == "rtl")
         let html = EPUBContinuousScrollJS.bootstrapDocumentHTML(themeCSS: """
         html { direction: \(direction); }
+        body { padding-top: \(bodyTopPadding)px !important; }
         section, .vreader-chapter-content { margin: 0; padding: 0; border: 0; }
         #visible-text { font: 20px/28px sans-serif; white-space: nowrap; }
         """)

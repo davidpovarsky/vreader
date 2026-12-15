@@ -54,13 +54,18 @@ struct EPUBContinuousScrollObserverJSTests {
         window.webkit = { messageHandlers: { continuousScrollHandler: {
             postMessage: function(m) { __posts.push(m); }
         } } };
-        var __sections = [
-            { isConnected: true, offsetTop: 0, offsetHeight: 10000,
-              getAttribute: function(){ return "0"; } }
-        ];
+        function __section(index, top, height) {
+            return {
+                isConnected: true, offsetTop: top + 86, offsetHeight: height,
+                getAttribute: function() { return String(index); },
+                getBoundingClientRect: function() { return { top: 86 + top - __root.scrollTop }; }
+            };
+        }
+        var __sections = [__section(0, 0, 10000)];
         var __handlers = {};
         var __root = {
-            scrollTop: 500, scrollHeight: 10000, clientHeight: 800,
+            scrollTop: 500, scrollHeight: 10000, clientHeight: 800, clientTop: 0,
+            getBoundingClientRect: function() { return { top: 86 }; },
             __vreaderScrollObserver: false,
             querySelectorAll: function(){ return __sections; },
             addEventListener: function(type, fn) {
@@ -82,6 +87,27 @@ struct EPUBContinuousScrollObserverJSTests {
         ctx.evaluateScript("__drainRaf();")
         let v = ctx.evaluateScript("__posts.length ? __posts[__posts.length-1].touchActive : null")
         return v?.isBoolean == true ? v!.toBool() : nil
+    }
+
+    @Test func reportsChapterAndFractionFromTheInnerViewport() {
+        let ctx = makeContext()
+        ctx.evaluateScript("""
+        __sections = [__section(0, 0, 1200), __section(1, 1200.25, 1600)];
+        function seek(top) {
+            __root.scrollTop = top;
+            __fire('scroll');
+            __drainRaf();
+            return __posts[__posts.length - 1];
+        }
+        var before = seek(1199);
+        var atStart = seek(1200);
+        var atQuarter = seek(1600);
+        """)
+        #expect(ctx.evaluateScript("before.visibleSpineIndex")?.toInt32() == 0)
+        #expect(ctx.evaluateScript("atStart.visibleSpineIndex")?.toInt32() == 1)
+        #expect(ctx.evaluateScript("atStart.intraFraction")?.toDouble() == 0)
+        #expect(ctx.evaluateScript("atQuarter.visibleSpineIndex")?.toInt32() == 1)
+        #expect(ctx.evaluateScript("atQuarter.intraFraction")?.toDouble() == 0.25)
     }
 
     @Test func touchstartOpensWindow_settleClosesAfterQuiescence() {
@@ -131,7 +157,7 @@ struct EPUBContinuousScrollObserverJSTests {
     @Test func resizeCompensation_queuesDuringGesture_appliesOnSettle() {
         let ctx = makeContext()
         // Baseline observation (records oldH; never compensates).
-        ctx.evaluateScript("var el = { isConnected: true, offsetTop: 0, offsetHeight: 100 }; __resizeCB([{ target: el }]);")
+        ctx.evaluateScript("var el = __section(0, 0, 100); __resizeCB([{ target: el }]);")
         // Grow the section ENTIRELY above the viewport during a touch.
         ctx.evaluateScript("__fire('touchstart', { touches: { length: 1 } });")
         ctx.evaluateScript("el.offsetHeight = 150; __resizeCB([{ target: el }]);")
@@ -146,7 +172,7 @@ struct EPUBContinuousScrollObserverJSTests {
 
     @Test func resizeCompensation_appliesImmediately_whenNoGesture() {
         let ctx = makeContext()
-        ctx.evaluateScript("var el = { isConnected: true, offsetTop: 0, offsetHeight: 100 }; __resizeCB([{ target: el }]);")
+        ctx.evaluateScript("var el = __section(0, 0, 100); __resizeCB([{ target: el }]);")
         ctx.evaluateScript("el.offsetHeight = 160; __resizeCB([{ target: el }]);")
         let after = ctx.evaluateScript("__root.scrollTop")!.toInt32()
         #expect(after == 560, "outside a gesture the compensation is immediate (rounds 1–3 behavior)")

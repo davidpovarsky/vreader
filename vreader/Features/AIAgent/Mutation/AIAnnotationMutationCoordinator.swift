@@ -31,20 +31,20 @@ actor AIAnnotationMutationCoordinator {
             content: content,
             toBookWithKey: bookKey
         )
-        postChangeNotification()
+        await notifyIfNeeded(annotationPersisting)
         return record
     }
 
     func editNote(annotationID: UUID, content: String) async throws {
         try Task.checkCancellation()
         try await annotationPersisting.updateAnnotation(annotationId: annotationID, content: content)
-        postChangeNotification()
+        await notifyIfNeeded(annotationPersisting)
     }
 
     func deleteNote(annotationID: UUID) async throws {
         try Task.checkCancellation()
         try await annotationPersisting.removeAnnotation(annotationId: annotationID)
-        postChangeNotification()
+        await notifyIfNeeded(annotationPersisting)
     }
 
     func verifyNoteOwnership(annotationID: UUID, bookKey: String) async throws -> Bool {
@@ -70,7 +70,7 @@ actor AIAnnotationMutationCoordinator {
             note: note,
             toBookWithKey: bookKey
         )
-        postChangeNotification()
+        await notifyIfNeeded(highlightPersisting)
         return record
     }
 
@@ -80,19 +80,20 @@ actor AIAnnotationMutationCoordinator {
         color: String? = nil
     ) async throws {
         try Task.checkCancellation()
+        guard note != nil || color != nil else { return }
         if let note {
             try await highlightPersisting.updateHighlightNote(highlightId: highlightID, note: note)
         }
         if let color {
             try await highlightPersisting.updateHighlightColor(highlightId: highlightID, color: color)
         }
-        postChangeNotification()
+        await notifyIfNeeded(highlightPersisting)
     }
 
     func removeHighlight(highlightID: UUID) async throws {
         try Task.checkCancellation()
         try await highlightPersisting.removeHighlight(highlightId: highlightID)
-        postChangeNotification()
+        await notifyIfNeeded(highlightPersisting)
     }
 
     func verifyHighlightOwnership(highlightID: UUID, bookKey: String) async throws -> Bool {
@@ -114,20 +115,20 @@ actor AIAnnotationMutationCoordinator {
             title: title,
             toBookWithKey: bookKey
         )
-        postChangeNotification()
+        await notifyIfNeeded(bookmarkPersisting)
         return record
     }
 
     func updateBookmark(bookmarkID: UUID, title: String?) async throws {
         try Task.checkCancellation()
         try await bookmarkPersisting.updateBookmarkTitle(bookmarkId: bookmarkID, title: title)
-        postChangeNotification()
+        await notifyIfNeeded(bookmarkPersisting)
     }
 
     func removeBookmark(bookmarkID: UUID) async throws {
         try Task.checkCancellation()
         try await bookmarkPersisting.removeBookmark(bookmarkId: bookmarkID)
-        postChangeNotification()
+        await notifyIfNeeded(bookmarkPersisting)
     }
 
     func verifyBookmarkOwnership(bookmarkID: UUID, bookKey: String) async throws -> Bool {
@@ -136,7 +137,10 @@ actor AIAnnotationMutationCoordinator {
         return records.contains(where: { $0.id == bookmarkID })
     }
 
-    private func postChangeNotification() {
-        NotificationCenter.default.post(name: .readerAnnotationsDidChange, object: nil)
+    private func notifyIfNeeded<Store>(_ store: Store) async {
+        // PersistenceActor already posts after each save and stays silent on
+        // duplicate inserts or missing deletes. Other providers need a relay.
+        guard !(store is PersistenceActor) else { return }
+        await PersistenceActor.postAnnotationsDidChange()
     }
 }

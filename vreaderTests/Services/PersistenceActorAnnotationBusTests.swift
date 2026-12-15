@@ -84,6 +84,29 @@ final class PersistenceActorAnnotationBusTests: XCTestCase {
         XCTAssertEqual(n, 0, "\(description): expected no post, got \(n)")
     }
 
+    func test_coordinatedSavesPublishOnceAndNoOpsRemainSilent() async throws {
+        let coordinator = AIAnnotationMutationCoordinator(
+            annotationPersisting: persistence, highlightPersisting: persistence, bookmarkPersisting: persistence
+        )
+        try await expectBusPosts("coordinated note") {
+            _ = try await coordinator.createNote(bookKey: self.fp.canonicalKey,
+                locator: self.locator(12), content: "note")
+        }
+        try await expectBusPosts("coordinated highlight") {
+            _ = try await coordinator.addHighlight(bookKey: self.fp.canonicalKey,
+                locator: self.locator(24), selectedText: "phrase")
+        }
+        try await expectBusPosts("coordinated bookmark") {
+            _ = try await coordinator.addBookmark(bookKey: self.fp.canonicalKey, locator: self.locator(36))
+        }
+        try await expectBusSilent("no changes were saved") {
+            try await coordinator.removeBookmark(bookmarkID: UUID())
+            try await coordinator.updateHighlight(highlightID: UUID())
+            _ = try await coordinator.addHighlight(bookKey: self.fp.canonicalKey,
+                locator: self.locator(24), selectedText: "phrase")
+        }
+    }
+
     func test_addHighlight_postsBus() async throws {
         try await expectBusPosts("addHighlight posts") {
             _ = try await self.persistence.addHighlight(

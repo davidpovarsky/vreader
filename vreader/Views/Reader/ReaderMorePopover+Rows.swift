@@ -41,19 +41,21 @@ extension ReaderMorePopover {
     // MARK: - Rows
 
     func rowButton(_ row: ReaderMoreMenuRow) -> some View {
-        let active = row.isActive(
+        let autoTurnAllowed = !isPDF || formatCapabilities?.contains(.autoPageTurn) == true
+        let isEnabled = row != .autoTurnPages || autoTurnAllowed
+        let active = isEnabled && row.isActive(
             ttsPlaying: ttsPlaying,
             autoTurnOn: autoTurnOn,
             bilingualState: bilingualState
         )
-        let sub = row.subDetail(
+        let sub = isEnabled ? row.subDetail(
             ttsPlaying: ttsPlaying,
             autoTurnOn: autoTurnOn,
             autoTurnInterval: autoTurnInterval,
             bilingualState: bilingualState,
             bilingualContext: bilingualContext
-        )
-        let muted = isMutedRow(row)
+        ) : nil
+        let muted = !isEnabled || isMutedRow(row)
         return Button {
             // Native presentation may queue the exact notification before
             // closing. Legacy callers still post immediately, then close.
@@ -84,13 +86,14 @@ extension ReaderMorePopover {
                     }
                 }
                 Spacer(minLength: 0)
-                trailingAccessory(for: row)
+                if isEnabled { trailingAccessory(for: row) }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!isEnabled)
         .accessibilityIdentifier(row.accessibilityIdentifier)
     }
 

@@ -18,6 +18,7 @@ import Testing
 import Foundation
 import CoreGraphics
 import UIKit
+import SwiftUI
 @testable import vreader
 
 // MARK: - Helpers
@@ -205,6 +206,45 @@ struct HighlightPopoverActionRouterTests {
         #expect(router.content?.note == "saved note")
         // A successful save returns the card to the reading mode.
         #expect(router.mode == .reading)
+    }
+
+    @Test func oneDraftBindingReadsSuccessiveEditsAndSavesExactUnicode() async {
+        let mutating = MutatingMock()
+        let id = UUID()
+        let note = "שָׁלוֹם 🌍 — a note"
+        mutating.noteOutcome = .success(routerRecord(id: id, note: note))
+        let router = makeRouter(mutating: mutating)
+        router.present(routerContent(id: id))
+        let draft = router.noteDraftBinding(for: router.presentationGeneration)
+        await router.route(.beginEdit)
+
+        for input in ["ש", "ָׁ", "לוֹם", " 🌍", " — a note"] {
+            draft.wrappedValue += input
+        }
+        #expect(draft.wrappedValue.utf8.elementsEqual(note.utf8))
+
+        await router.route(.saveNote(draft.wrappedValue))
+        #expect(mutating.updateNoteCalls.count == 1)
+        #expect(mutating.updateNoteCalls.first?.id == id)
+        let saved = mutating.updateNoteCalls.first?.note
+        #expect(saved?.utf8.elementsEqual(note.utf8) == true)
+        #expect(router.content?.note?.utf8.elementsEqual(note.utf8) == true)
+    }
+
+    @Test func stoppedOrSupersededEditorCannotWriteItsDraft() async {
+        let router = makeRouter()
+        router.present(routerContent(note: "First"), initialMode: .editing)
+        let oldDraft = router.noteDraftBinding(for: router.presentationGeneration)
+        oldDraft.wrappedValue = "Discard"
+        await router.route(.cancelEdit)
+        oldDraft.wrappedValue = "Late after cancel"
+        #expect(router.noteDraft == "Discard")
+
+        router.present(routerContent(note: "Second"), initialMode: .editing)
+        let newDraft = router.noteDraftBinding(for: router.presentationGeneration)
+        oldDraft.wrappedValue = "Late after replacement"
+        #expect(oldDraft.wrappedValue == "")
+        #expect(newDraft.wrappedValue == "Second")
     }
 
     @Test func saveNote_failed_staysInEditing() async {

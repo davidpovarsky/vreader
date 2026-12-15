@@ -32,6 +32,7 @@
 
 #if canImport(UIKit)
 import Foundation
+import SwiftUI
 import UIKit
 
 /// State + dispatch core of the unified highlight-action popover.
@@ -112,8 +113,20 @@ final class HighlightPopoverActionRouter {
         return true
     }
 
-    /// Updates the router-owned draft as the user types — the modifier's
-    /// `onDraftChange` funnel.
+    /// Both the editor and Save read this live value between view updates.
+    /// Callbacks from a superseded presentation cannot alter its replacement.
+    func noteDraftBinding(for generation: UUID) -> Binding<String> {
+        Binding(
+            get: { self.presentationGeneration == generation ? self.noteDraft : "" },
+            set: { draft in
+                guard self.presentationGeneration == generation,
+                      self.mode == .editing else { return }
+                self.updateDraft(draft)
+            }
+        )
+    }
+
+    /// Updates the router-owned draft as the user types.
     func updateDraft(_ draft: String) {
         noteDraft = draft
     }

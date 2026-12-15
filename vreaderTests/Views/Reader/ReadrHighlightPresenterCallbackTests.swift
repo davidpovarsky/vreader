@@ -21,17 +21,27 @@ struct ReadrHighlightPresenterCallbackTests {
             colorName: "yellow", createdAt: .distantPast, chapter: nil,
             sourceRect: CGRect(x: 1, y: 2, width: 30, height: 14), anchor: nil)
         var oldCalls = 0, latestCalls = 0
-        presenter.presentCard(content, theme: .paper, mode: .reading, noteDraft: "",
+        let oldBinding = Binding(get: { "" }, set: { _ in oldCalls += 1 })
+        presenter.presentCard(content, theme: .paper, mode: .reading, noteDraft: oldBinding,
             pressedColor: nil, in: anchor, onAction: { _ in oldCalls += 1 },
-            onDraftChange: { _ in oldCalls += 1 }, onDismiss: { oldCalls += 1 })
+            onDismiss: { oldCalls += 1 })
         let originalHost = root.presentedViewController
-        presenter.presentCard(content, theme: .paper, mode: .editing, noteDraft: "New",
+        var latestDraft = "New"
+        let latestBinding = Binding(get: { latestDraft }, set: {
+            latestDraft = $0
+            latestCalls += 1
+        })
+        presenter.presentCard(content, theme: .paper, mode: .editing, noteDraft: latestBinding,
             pressedColor: nil, in: anchor, onAction: { _ in latestCalls += 1 },
-            onDraftChange: { _ in latestCalls += 1 }, onDismiss: { latestCalls += 1 })
+            onDismiss: { latestCalls += 1 })
         let host = try #require(root.presentedViewController as? UIHostingController<HighlightActionCardView>)
         #expect(host === originalHost)
         host.rootView.onAction(.copy)
-        host.rootView.onDraftChange("New draft")
+        let card = host.rootView
+        #expect(card.noteDraft == "New")
+        card.noteDraft = "שָׁלוֹם 🌍 — New draft"
+        #expect(card.noteDraft == latestDraft)
+        #expect(latestDraft.utf8.elementsEqual("שָׁלוֹם 🌍 — New draft".utf8))
         host.rootView.onDismiss()
         let popover = try #require(host.popoverPresentationController)
         popover.delegate?.presentationControllerDidDismiss?(popover)

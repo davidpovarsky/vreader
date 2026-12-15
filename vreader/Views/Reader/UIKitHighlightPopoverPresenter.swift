@@ -10,12 +10,9 @@
 // and `sourceRect` is the tap's `sourceRect`. Mirrors feature #55's
 // `UIKitNotePreviewPresenter`.
 //
-// R2-F6 — the card is interactive, so this presenter carries an explicit
-// idempotent `updateCard`: it reassigns the held `UIHostingController.rootView`
-// in place (a cheap SwiftUI diff, no modal transition, keyboard preserved)
-// rather than forcing a dismiss-and-re-present on every `mode` / `noteDraft`
-// change. A `presentCard` for an already-presented same-`content.id` is itself
-// treated as an `updateCard`.
+// R2-F6: updateCard applies mode and metadata changes to the existing host.
+// The editor's binding carries draft changes directly. Presenting the same
+// highlight again refreshes the live callbacks and binding in that host.
 //
 // A single serialized present/dismiss pipeline (idle / presenting /
 // dismissing) guards modal collisions under rapid taps — only the latest
@@ -40,11 +37,10 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
         let content: HighlightPopoverContent
         let theme: ReaderThemeV2
         let mode: HighlightPopoverMode
-        let noteDraft: String
+        let noteDraft: Binding<String>
         let pressedColor: NamedHighlightColor?
         let view: UIView
         let onAction: (HighlightPopoverAction) -> Void
-        let onDraftChange: (String) -> Void
         let onDismiss: () -> Void
         var isMutating = false
         var mutationErrorMessage: String? = nil
@@ -59,11 +55,11 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
     /// The `content.id` of the live card — `presentCard` for the same id is
     /// an `updateCard`.
     private var presentedContentID: UUID?
-    /// The live card's action / draft / dismiss callbacks — reused by
+    /// The live card's action and dismiss callbacks and its note binding — reused by
     /// `updateCard` so an in-place `rootView` swap keeps the same funnels.
     private var liveCallbacks: (
         onAction: (HighlightPopoverAction) -> Void,
-        onDraftChange: (String) -> Void,
+        noteDraft: Binding<String>,
         onDismiss: () -> Void
     )?
     private var liveTheme: ReaderThemeV2?
@@ -78,20 +74,19 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
         _ content: HighlightPopoverContent,
         theme: ReaderThemeV2,
         mode: HighlightPopoverMode,
-        noteDraft: String,
+        noteDraft: Binding<String>,
         pressedColor: NamedHighlightColor?,
         in view: UIView,
         onAction: @escaping (HighlightPopoverAction) -> Void,
-        onDraftChange: @escaping (String) -> Void,
         onDismiss: @escaping () -> Void
     ) {
         // Idempotent: a present for the already-live highlight is an update,
         // not a dismiss-re-present (R2-F6 — no flicker, keyboard preserved).
         if phase == .presenting, presentedContentID == content.id {
-            liveCallbacks = (onAction, onDraftChange, onDismiss)
+            liveCallbacks = (onAction, noteDraft, onDismiss)
             liveTheme = theme
             updateCard(
-                content: content, mode: mode, noteDraft: noteDraft,
+                content: content, mode: mode,
                 pressedColor: pressedColor
             )
             return
@@ -99,7 +94,7 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
         let request = CardRequest(
             content: content, theme: theme, mode: mode, noteDraft: noteDraft,
             pressedColor: pressedColor, view: view, onAction: onAction,
-            onDraftChange: onDraftChange, onDismiss: onDismiss
+            onDismiss: onDismiss
         )
         switch phase {
         case .idle:
@@ -116,7 +111,6 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
     func updateCard(
         content: HighlightPopoverContent,
         mode: HighlightPopoverMode,
-        noteDraft: String,
         pressedColor: NamedHighlightColor?
     ) {
         // In-place `rootView` reassignment — no dismiss, no re-present. A
@@ -131,9 +125,8 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
         presentedContentID = content.id
         host.rootView = HighlightActionCardView(
             content: content, theme: theme, mode: mode, form: .card,
-            noteDraft: noteDraft, pressedColor: pressedColor,
+            noteDraft: callbacks.noteDraft, pressedColor: pressedColor,
             onAction: callbacks.onAction,
-            onDraftChange: callbacks.onDraftChange,
             onDismiss: callbacks.onDismiss,
             isMutating: wasMutating, mutationErrorMessage: errorMessage
         )
@@ -210,7 +203,6 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
             mode: request.mode, form: .card,
             noteDraft: request.noteDraft, pressedColor: request.pressedColor,
             onAction: request.onAction,
-            onDraftChange: request.onDraftChange,
             onDismiss: request.onDismiss,
             isMutating: request.isMutating, mutationErrorMessage: request.mutationErrorMessage
         )
@@ -250,7 +242,7 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
 
         presentedHost = host
         presentedContentID = request.content.id
-        liveCallbacks = (request.onAction, request.onDraftChange, request.onDismiss)
+        liveCallbacks = (request.onAction, request.noteDraft, request.onDismiss)
         liveTheme = request.theme
         popoverDelegate = delegate
         phase = .presenting

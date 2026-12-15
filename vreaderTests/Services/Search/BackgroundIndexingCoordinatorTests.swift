@@ -11,9 +11,13 @@ import Foundation
 actor MockSearchService: SearchProviding {
     private(set) var indexCallCount = 0
     private(set) var indexedKeys: [String] = []
+    private(set) var indexedUnits: [[TextUnit]] = []
+    private(set) var indexingPriorities: [TaskPriority] = []
+    private(set) var isIndexingPaused = false
     private(set) var removedKeys: [String] = []
     private var indexed: Set<String> = []
-    var indexDelay: Duration?
+    private var pauseNextIndex = false
+    private var resumeIndex: CheckedContinuation<Void, Never>?
     var shouldThrow = false
 
     func indexBook(
@@ -21,14 +25,18 @@ actor MockSearchService: SearchProviding {
         textUnits: [TextUnit],
         segmentBaseOffsets: [Int: Int]?
     ) async throws {
-        if let delay = indexDelay {
-            try await Task.sleep(for: delay)
+        indexingPriorities.append(Task.currentPriority)
+        if pauseNextIndex {
+            pauseNextIndex = false
+            isIndexingPaused = true
+            await withCheckedContinuation { resumeIndex = $0 }
         }
         if shouldThrow {
             throw SearchServiceTestError.indexFailed
         }
         indexCallCount += 1
         indexedKeys.append(fingerprint.canonicalKey)
+        indexedUnits.append(textUnits)
         indexed.insert(fingerprint.canonicalKey)
     }
 
@@ -76,6 +84,7 @@ struct BackgroundIndexingCoordinatorTests {
 
     @Test func enqueueIndexingSetsStatusToIndexing() async {
         let mock = MockSearchService()
+        await mock.pauseNextIndexingCall()
         let coordinator = BackgroundIndexingCoordinator(searchService: mock)
 
         let units = [TextUnit(sourceUnitId: "txt:segment:0", text: "Hello")]
@@ -85,8 +94,8 @@ struct BackgroundIndexingCoordinatorTests {
             segmentBaseOffsets: nil
         )
 
-        // Bug #236: poll for background indexing to finish rather than a
-        // fixed sleep — the background task lags under CPU contention.
+        #expect(await coordinator.indexingStatus(fingerprint: Self.fp1) == .indexing)
+        await mock.resumeIndexing()
         await pollUntil { await coordinator.indexingStatus(fingerprint: Self.fp1) == .indexed }
 
         let status = await coordinator.indexingStatus(fingerprint: Self.fp1)
@@ -110,6 +119,9 @@ struct BackgroundIndexingCoordinatorTests {
 
         let count = await mock.indexCallCount
         #expect(count == 1)
+        let priority = await mock.indexingPriorities.first
+        #expect(priority.map { $0 >= .utility } == true,
+                "Indexing on first Search open needs utility priority or higher")
     }
 
     // MARK: - Cancel
@@ -248,13 +260,17 @@ struct BackgroundIndexingCoordinatorTests {
 
     @Test func enqueueDeduplicatesSameFingerprint() async {
         let mock = MockSearchService()
-        await mock.setDelay(.milliseconds(50))
+        await mock.pauseNextIndexingCall()
         let coordinator = BackgroundIndexingCoordinator(searchService: mock)
 
         let units1 = [TextUnit(sourceUnitId: "txt:segment:0", text: "Version 1")]
         let units2 = [TextUnit(sourceUnitId: "txt:segment:0", text: "Version 2")]
 
-        // Enqueue same fingerprint twice before processing starts
+        // Hold a different active job so both same-key enqueues are pending.
+        await coordinator.enqueueIndexing(fingerprint: Self.fp2, textUnits: [], segmentBaseOffsets: nil)
+        await pollUntil { await mock.isIndexingPaused }
+        #expect(await mock.isIndexingPaused)
+
         await coordinator.enqueueIndexing(
             fingerprint: Self.fp1,
             textUnits: units1,
@@ -266,15 +282,14 @@ struct BackgroundIndexingCoordinatorTests {
             segmentBaseOffsets: nil
         )
 
-        // Bug #236: poll for indexing to finish rather than a fixed sleep
-        // — the 50 ms-delayed background work lags under CPU contention.
+        #expect(await mock.indexCallCount == 0)
+        await mock.resumeIndexing()
         await pollUntil { await coordinator.indexingStatus(fingerprint: Self.fp1) == .indexed }
 
-        // Should only index once (deduped), not twice
-        let count = await mock.indexCallCount
-        #expect(count == 1)
-        let status = await coordinator.indexingStatus(fingerprint: Self.fp1)
-        #expect(status == .indexed)
+        #expect(await mock.indexCallCount == 2)
+        #expect(await mock.indexedKeys == [Self.fp2.canonicalKey, Self.fp1.canonicalKey])
+        #expect(await mock.indexedUnits.last == units2)
+        #expect(await coordinator.indexingStatus(fingerprint: Self.fp1) == .indexed)
     }
 
     // MARK: - Empty Text Units
@@ -360,7 +375,15 @@ extension MockSearchService {
         shouldThrow = value
     }
 
-    func setDelay(_ delay: Duration?) {
-        indexDelay = delay
+    func pauseNextIndexingCall() {
+        pauseNextIndex = true
+    }
+
+    func resumeIndexing() {
+        pauseNextIndex = false
+        isIndexingPaused = false
+        let continuation = resumeIndex
+        resumeIndex = nil
+        continuation?.resume()
     }
 }

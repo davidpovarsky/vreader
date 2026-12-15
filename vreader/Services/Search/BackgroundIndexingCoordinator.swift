@@ -4,8 +4,7 @@
 // Key decisions:
 // - Protocol `IndexingCoordinating` for testability.
 // - Uses actor isolation for thread-safe status tracking.
-// - Serial queue via AsyncStream to avoid concurrent index writes.
-// - Background priority tasks for non-blocking indexing.
+// - A detached actor drain serializes index writes at utility priority.
 // - Supports enqueue, cancel, and status checking.
 //
 // @coordinates-with SearchService.swift, SearchTextExtractor.swift
@@ -84,7 +83,10 @@ actor BackgroundIndexingCoordinator: IndexingCoordinating {
             // drain them. Once `processQueue` returns (queue empty,
             // `isProcessing = false`), the Task's strong reference drops
             // and the actor can be deallocated normally.
-            Task.detached(priority: .background) {
+            // First-time Search waits for this index. Run at utility rather
+            // than discretionary background priority so it can make progress
+            // under competing work while indexing remains off the main actor.
+            Task.detached(priority: .utility) {
                 await self.processQueue()
             }
         }

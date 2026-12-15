@@ -59,6 +59,32 @@ struct ReadrNarrationControlsTests {
         #expect(mock.lastUtteranceText == "Selection")
     }
 
+    @Test(arguments: [false, true])
+    func skippingBackCancelsSleepOnlyWhenLeavingChapter(paused: Bool) {
+        let mock = MockSpeechSynthesizer()
+        let service = TTSService(synthesizerFactory: { mock }, audioSession: .immediateForTesting())
+        let text = "First. Second. Third. Fourth."
+        let second = (text as NSString).range(of: "Second").location
+        let third = (text as NSString).range(of: "Third").location
+        let fourth = (text as NSString).range(of: "Fourth").location
+        service.startSpeaking(text: text, context: .init(documentOffsetUTF16: 0,
+            chapters: [.init(title: "One", rangeUTF16: 0..<second),
+                       .init(title: "Two", rangeUTF16: second..<fourth),
+                       .init(title: "Three", rangeUTF16: fourth..<text.utf16.count)]))
+        service.simulateWillSpeakRange(location: third, length: 5, fromOffset: 0)
+        if paused { service.pause() }
+        service.setSleepMode(.endOfChapter)
+        service.skipSentence(forward: false)
+        #expect(service.currentOffsetUTF16 == second)
+        #expect(service.sleepMode == .endOfChapter)
+        #expect(mock.lastUtteranceText == "Second. Third. ")
+        service.skipSentence(forward: false)
+        #expect(service.currentOffsetUTF16 == 0)
+        #expect(service.sleepMode == .off)
+        #expect(mock.lastUtteranceText == text)
+        #expect(service.state == (paused ? .paused : .speaking))
+    }
+
     @Test func uninstalledVoiceCannotReplaceCurrentSelection() {
         let service = TTSService(synthesizerFactory: { MockSpeechSynthesizer() }, audioSession: .immediateForTesting())
         let initial = service.selectedVoiceIdentifier

@@ -100,7 +100,10 @@ final class ReadrNarrationController {
     func skipSentence(forward: Bool) {
         guard let offset = adjacentSentenceOffset(forward: forward) else { return }
         // Skipping out of a chapter cancels that chapter's sleep boundary.
-        if let boundary = sleepBoundaryUTF16, offset >= boundary { clearSleep() }
+        if let boundary = sleepBoundaryUTF16,
+           cursor?.chapter(at: offset)?.rangeUTF16.upperBound != boundary {
+            clearSleep()
+        }
         service?.restartNarration(fromOffset: offset)
     }
 

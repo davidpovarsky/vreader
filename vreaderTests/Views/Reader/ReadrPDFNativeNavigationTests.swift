@@ -2,6 +2,7 @@
 import Foundation
 import PDFKit
 import Testing
+import UIKit
 @testable import vreader
 
 @Suite("Readr PDF navigation paints the exact native target without replacing selection")
@@ -135,24 +136,50 @@ struct ReadrPDFNativeNavigationTests {
     }
 }
 
-// Own each unmounted PDFView for one test so setup and assertion failures
+// Own each native view and any window mounted for it so assertion failures
 // still end the document's native session.
 @MainActor
 final class PDFKitTestViewScope {
     private var views: [PDFView] = []
+    private var windows: [UIWindow] = []
 
     func makeView(document: PDFDocument) -> PDFView {
-        let view = ReadrPDFSelectionFixture.view(document: document)
-        views.append(view)
-        return view
+        // Async cases do not have a single local autorelease pool around their
+        // body. End the native setup pool before the next suspension.
+        autoreleasepool {
+            let view = ReadrPDFSelectionFixture.view(document: document)
+            views.append(view)
+            return view
+        }
+    }
+
+    func mount(_ view: PDFView) -> UIWindow {
+        autoreleasepool {
+            let window = UIWindow(frame: view.bounds)
+            let host = UIViewController()
+            window.rootViewController = host
+            host.view.addSubview(view)
+            windows.append(window)
+            window.isHidden = false
+            window.layoutIfNeeded()
+            return window
+        }
     }
 
     fileprivate func close() -> [PDFKitFixtureViewWitness] {
         let witnesses = views.map(PDFKitFixtureViewWitness.init)
+        // End native selection and rendering while mounted fixtures still
+        // have their host, then detach and release the entire hierarchy.
         for view in views {
             if view.currentSelection != nil { view.clearSelection() }
             view.document = nil
+            view.removeFromSuperview()
         }
+        for window in windows {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        windows.removeAll()
         views.removeAll()
         return witnesses
     }

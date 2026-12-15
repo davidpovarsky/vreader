@@ -226,32 +226,25 @@ extension ReadrPDFSelectionObserverTests {
 
     func testOriginalHebrewCrossPageRefinementKeepsNativeSelectionAndCopiesExactText() async throws {
         try await withAsyncPDFKitTestViews { views in
-            let document = try ReadrPDFSelectionFixture.hebrewColumnsDocument()
-            let view = views.makeView(document: document)
-            view.displayMode = .singlePageContinuous
-            let window = UIWindow(frame: view.bounds)
-            let host = UIViewController()
-            window.rootViewController = host
-            host.view.addSubview(view)
-            window.isHidden = false
-            window.layoutIfNeeded()
-            defer {
-                window.isHidden = true
-                view.removeFromSuperview()
-                window.rootViewController = nil
-            }
-            XCTAssertTrue(view.window === window)
+            let (document, view, initial, refined, expected) = try autoreleasepool {
+                let document = try ReadrPDFSelectionFixture.hebrewColumnsDocument()
+                let view = views.makeView(document: document)
+                view.displayMode = .singlePageContinuous
+                let window = views.mount(view)
+                XCTAssertTrue(view.window === window)
 
-            let first = try XCTUnwrap(document.page(at: 0))
-            let second = try XCTUnwrap(document.page(at: 1))
-            let initial = try XCTUnwrap(first.selection(for: CGRect(x: 300, y: 680, width: 292, height: 60)))
-            XCTAssertTrue(try XCTUnwrap(initial.string).contains("58101"))
-            XCTAssertEqual(document.pageCount, 3)
-            XCTAssertGreaterThan(second.numberOfCharacters, 1)
-            let refined = try XCTUnwrap(document.selection(from: first, atCharacterIndex: 0,
-                to: second, atCharacterIndex: second.numberOfCharacters - 1))
-            let expected = try XCTUnwrap(refined.string)
-            XCTAssertFalse(expected.utf16.elementsEqual(try XCTUnwrap(initial.string).utf16))
+                let first = try XCTUnwrap(document.page(at: 0))
+                let second = try XCTUnwrap(document.page(at: 1))
+                let initial = try XCTUnwrap(first.selection(for: CGRect(x: 300, y: 680, width: 292, height: 60)))
+                XCTAssertTrue(try XCTUnwrap(initial.string).contains("58101"))
+                XCTAssertEqual(document.pageCount, 3)
+                XCTAssertGreaterThan(second.numberOfCharacters, 1)
+                let refined = try XCTUnwrap(document.selection(from: first, atCharacterIndex: 0,
+                    to: second, atCharacterIndex: second.numberOfCharacters - 1))
+                let expected = try XCTUnwrap(refined.string)
+                XCTAssertFalse(expected.utf16.elementsEqual(try XCTUnwrap(initial.string).utf16))
+                return (document, view, initial, refined, expected)
+            }
 
             let settled = expectation(description: "The refined native range settles once")
             settled.assertForOverFulfill = true
@@ -261,25 +254,32 @@ extension ReadrPDFSelectionObserverTests {
                 observed = snapshot
                 settled.fulfill()
             }
-            defer { observer.invalidate(notify: false) }
+            defer {
+                observer.invalidate(notify: false)
+                observed = nil
+            }
 
-            view.setCurrentSelection(initial, animate: false)
-            observer.selectionDidChange(in: view)
-            view.setCurrentSelection(refined, animate: false)
-            observer.selectionDidChange(in: view)
+            autoreleasepool {
+                view.setCurrentSelection(initial, animate: false)
+                observer.selectionDidChange(in: view)
+                view.setCurrentSelection(refined, animate: false)
+                observer.selectionDidChange(in: view)
+            }
             await fulfillment(of: [settled], timeout: 1)
 
-            let snapshot = try XCTUnwrap(observed)
-            try assertHebrewCopy(snapshot, native: refined, document: document, pages: [0, 1],
-                markers: ["58101", "58102", "58103", "58201", "58202", "58203", "58301", "58302", "58401", "58402"])
-            let current = try XCTUnwrap(view.currentSelection, "Settling and Copy must preserve PDFKit's selection")
-            XCTAssertTrue(try XCTUnwrap(current.string).utf16.elementsEqual(expected.utf16))
-            for index in [0, 1] {
-                let page = try XCTUnwrap(document.page(at: index))
-                let count = refined.numberOfTextRanges(on: page)
-                XCTAssertEqual(current.numberOfTextRanges(on: page), count)
-                for part in 0..<min(count, current.numberOfTextRanges(on: page)) {
-                    XCTAssertEqual(current.range(at: part, on: page), refined.range(at: part, on: page))
+            try autoreleasepool {
+                let snapshot = try XCTUnwrap(observed)
+                try assertHebrewCopy(snapshot, native: refined, document: document, pages: [0, 1],
+                    markers: ["58101", "58102", "58103", "58201", "58202", "58203", "58301", "58302", "58401", "58402"])
+                let current = try XCTUnwrap(view.currentSelection, "Settling and Copy must preserve PDFKit's selection")
+                XCTAssertTrue(try XCTUnwrap(current.string).utf16.elementsEqual(expected.utf16))
+                for index in [0, 1] {
+                    let page = try XCTUnwrap(document.page(at: index))
+                    let count = refined.numberOfTextRanges(on: page)
+                    XCTAssertEqual(current.numberOfTextRanges(on: page), count)
+                    for part in 0..<min(count, current.numberOfTextRanges(on: page)) {
+                        XCTAssertEqual(current.range(at: part, on: page), refined.range(at: part, on: page))
+                    }
                 }
             }
         }

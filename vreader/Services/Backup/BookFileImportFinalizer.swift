@@ -101,6 +101,56 @@ struct BookFileImportFinalizer: Sendable {
         )
     }
 
+    /// The importer can return a duplicate for a preplanted row before copying
+    /// the verified file. Complete that promotion before reporting success.
+    func finishSelectiveMaterialization(
+        _ result: MaterializeResult,
+        restoringTo persistence: PersistenceActor?,
+        canonicalExtension: String,
+        resolveSandboxURL: @escaping SandboxURLResolver,
+        stagedURL: URL? = nil
+    ) async -> MaterializeResult {
+        guard result.isSuccess, let persistence else { return result }
+        let entry = result.entry
+        let key = entry.fingerprintKey
+        do {
+            guard let book = try await persistence.findBook(byFingerprintKey: key) else {
+                return MaterializeResult(entry: entry, outcome: .importFailed("Restored book row is missing"))
+            }
+            let canonicalURL = resolveSandboxURL(key, canonicalExtension)
+            let fileExists = FileManager.default.fileExists(atPath: canonicalURL.path)
+            if fileExists, book.fileState == .local { return result }
+
+            if let stagedURL {
+                let promoter = LazyDownloadFinalizer(persistence: persistence, canonicalURLResolver: resolveSandboxURL)
+                let metadata = LazyDownloadTaskMeta(
+                    fingerprintKey: key, blobPath: entry.blobPath, expectedSHA256: entry.sha256,
+                    expectedByteCount: entry.byteCount, originalExtension: canonicalExtension
+                )
+                try await promoter.finalize(stagedURL: stagedURL, meta: metadata)
+            } else {
+                // The canonical file was verified before reimport.
+                guard fileExists else {
+                    return MaterializeResult(entry: entry, outcome: .importFailed("Restored book file is missing"))
+                }
+                try await persistence.promoteToLocalClearBlob(fingerprintKey: key)
+            }
+            await Self.postLocalFileState(for: key)
+            return result
+        } catch {
+            return MaterializeResult(entry: entry, outcome: .importFailed("File promotion failed: \(error)"))
+        }
+    }
+
+    @MainActor
+    private static func postLocalFileState(for key: String) {
+        NotificationCenter.default.post(
+            name: .bookFileStateDidChange,
+            object: nil,
+            userInfo: ["fingerprintKey": key, "state": BookFileState.local.rawValue]
+        )
+    }
+
     // MARK: - Hashing
 
     /// Streaming SHA-256 of a local file. Returns lowercase hex.

@@ -34,11 +34,13 @@ struct SelectiveRestoreCoordinatorTests {
 
     actor StubBlobReader: BackupBlobReading {
         var blobs: [String: Data] = [:]
+        private(set) var requestedPaths: [String] = []
         func setBlob(_ data: Data, at path: String) { blobs[path] = data }
         func existsWithSize(at path: String) async throws -> Int64? {
             blobs[path].map { Int64($0.count) }
         }
         func download(from path: String) async throws -> Data {
+            requestedPaths.append(path)
             guard let d = blobs[path] else {
                 throw BackupBlobStoreError.underlying("not found: \(path)")
             }
@@ -110,7 +112,7 @@ struct SelectiveRestoreCoordinatorTests {
     }
 
     /// Returns (coordinator, persistence, dataRestorer, blobReader).
-    private static func makeRig() async throws -> (
+    private static func makeRig(sandboxDirectory: URL? = nil) async throws -> (
         SelectiveRestoreCoordinator,
         PersistenceActor,
         RecordingDataRestorer,
@@ -118,7 +120,7 @@ struct SelectiveRestoreCoordinatorTests {
     ) {
         let blobReader = StubBlobReader()
         let persistence = try CollectionTestHelper.makePersistence()
-        let sandbox = try makeTempDir()
+        let sandbox = try sandboxDirectory ?? makeTempDir()
         let temp = try makeTempDir()
         let importer = BookImporter(persistence: persistence, sandboxBooksDirectory: sandbox)
         let resolver: SandboxURLResolver = { fingerprintKey, ext in
@@ -168,6 +170,90 @@ struct SelectiveRestoreCoordinatorTests {
         let remoteKeys = try await persistence.fingerprintKeys(withFileState: .remoteOnly)
         #expect(localKeys.count == 2)
         #expect(Set(remoteKeys) == Set([entries[0], entries[2], entries[4]].map(\.fingerprintKey)))
+    }
+
+    @Test func retrySelectedRemoteBook_publishesReadableCanonicalFile() async throws {
+        let sandbox = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: sandbox) }
+        let (coordinator, persistence, _, blobReader) = try await Self.makeRig(sandboxDirectory: sandbox)
+
+        let bytes = Data("A restored book \(UUID())".utf8)
+        let sha = Self.sha256Hex(bytes)
+        let entry = BackupLibraryEntry(
+            fingerprintKey: "txt:\(sha):\(bytes.count)",
+            format: "txt",
+            sha256: sha,
+            byteCount: Int64(bytes.count),
+            originalExtension: "text",
+            title: "Restore Retry",
+            author: "Manifest Author",
+            addedAt: Date(timeIntervalSince1970: 1_700_000_000),
+            lastOpenedAt: Date(timeIntervalSince1970: 1_710_000_000),
+            blobPath: BlobPath.make(format: .txt, sha256: sha, byteCount: Int64(bytes.count))
+        )
+        let key = entry.fingerprintKey
+        let canonicalFile = sandbox
+            .appendingPathComponent(key.replacingOccurrences(of: ":", with: "_"))
+            .appendingPathExtension("txt")
+
+        _ = try await coordinator.restoreSelectively(
+            manifest: [entry], selectedKeys: [], metadataSections: .init(), progress: { _ in }
+        )
+        let initialRecord = try await persistence.findBook(byFingerprintKey: key)
+        let remoteBook = try #require(initialRecord)
+        #expect(remoteBook.fileState == .remoteOnly)
+        #expect(remoteBook.blobPath == entry.blobPath)
+
+        let failed = try await coordinator.restoreSelectively(
+            manifest: [entry], selectedKeys: [key], metadataSections: .init(), progress: { _ in }
+        )
+        #expect(failed.localCount == 0)
+        #expect(try await persistence.findBook(byFingerprintKey: key) == remoteBook)
+        #expect(!FileManager.default.fileExists(atPath: canonicalFile.path))
+
+        let observed = Self.observePreplant(expectedKeys: [key], container: await persistence.modelContainer)
+        defer { NotificationCenter.default.removeObserver(observed.token) }
+
+        var corruptBytes = bytes
+        corruptBytes[corruptBytes.startIndex] ^= 0xff
+        await blobReader.setBlob(corruptBytes, at: entry.blobPath)
+        let rejected = try await coordinator.restoreSelectively(
+            manifest: [entry], selectedKeys: [key], metadataSections: .init(), progress: { _ in }
+        )
+        #expect(rejected.materialized.map(\.outcome) == [
+            .sha256Mismatch(expected: sha, actual: Self.sha256Hex(corruptBytes))
+        ])
+        #expect(try await persistence.findBook(byFingerprintKey: key) == remoteBook)
+        #expect(!FileManager.default.fileExists(atPath: canonicalFile.path))
+        #expect(observed.capture.deliveries.isEmpty)
+
+        await blobReader.setBlob(bytes, at: entry.blobPath)
+        let retried = try await coordinator.restoreSelectively(
+            manifest: [entry], selectedKeys: [key], metadataSections: .init(), progress: { _ in }
+        )
+
+        #expect(retried.localCount == 1)
+        let restoredRecord = try await persistence.findBook(byFingerprintKey: key)
+        let restoredBook = try #require(restoredRecord)
+        #expect(restoredBook.fileState == .local)
+        #expect(restoredBook.blobPath == nil)
+        #expect(restoredBook.title == remoteBook.title)
+        #expect(restoredBook.author == remoteBook.author)
+        #expect(restoredBook.lastOpenedAt == remoteBook.lastOpenedAt)
+        #expect((try? Data(contentsOf: canonicalFile)) == bytes)
+
+        let deliveries = observed.capture.deliveries
+        #expect(deliveries.count == 1)
+        #expect(deliveries.first?.wasOnMainThread == true)
+        #expect(deliveries.first?.announcedState == BookFileState.local.rawValue)
+        #expect(deliveries.first?.persistedState == BookFileState.local.rawValue)
+
+        let repeated = try await coordinator.restoreSelectively(
+            manifest: [entry], selectedKeys: [key], metadataSections: .init(), progress: { _ in }
+        )
+        #expect(repeated.materialized.map(\.outcome) == [.alreadyLocal])
+        #expect(await blobReader.requestedPaths == [entry.blobPath, entry.blobPath, entry.blobPath])
+        #expect(observed.capture.deliveries.count == 1)
     }
 
     // MARK: - Phase ordering / progress

@@ -121,6 +121,7 @@ final class BookFileMaterializer: Sendable {
     /// 0...1 across the batch.
     func materialize(
         _ entries: [BackupLibraryEntry],
+        restoringTo persistence: PersistenceActor? = nil,
         progress: @Sendable (Double) -> Void
     ) async -> [MaterializeResult] {
         var results: [MaterializeResult] = []
@@ -131,7 +132,7 @@ final class BookFileMaterializer: Sendable {
             return results
         }
         for (index, entry) in entries.enumerated() {
-            let result = await materializeOne(entry)
+            let result = await materializeOne(entry, restoringTo: persistence)
             results.append(result)
             progress(Double(index + 1) / Double(entries.count))
         }
@@ -140,8 +141,14 @@ final class BookFileMaterializer: Sendable {
 
     // MARK: - Per-entry algorithm
 
-    private func materializeOne(_ entry: BackupLibraryEntry) async -> MaterializeResult {
-        let localURL = resolveSandboxURL(entry.fingerprintKey, entry.originalExtension)
+    private func materializeOne(
+        _ entry: BackupLibraryEntry,
+        restoringTo persistence: PersistenceActor?
+    ) async -> MaterializeResult {
+        let canonicalExtension = BookFormat(rawValue: entry.format)?.fileExtensions.first
+            ?? entry.originalExtension
+        let localExtension = persistence == nil ? entry.originalExtension : canonicalExtension
+        let localURL = resolveSandboxURL(entry.fingerprintKey, localExtension)
 
         // Step 1: existing local file → preflight hash + ensure SwiftData
         // row exists for it. Bug #114: previously this short-circuited
@@ -154,7 +161,11 @@ final class BookFileMaterializer: Sendable {
         // step 7 fast-paths the dedupe-hit case by replacing provenance.
         if FileManager.default.fileExists(atPath: localURL.path) {
             if let localHash = try? localFileSHA256(at: localURL), localHash == entry.sha256 {
-                return await reimportLocalFile(entry: entry, at: localURL)
+                let result = await reimportLocalFile(entry: entry, at: localURL)
+                return await finalizer.finishSelectiveMaterialization(
+                    result, restoringTo: persistence, canonicalExtension: canonicalExtension,
+                    resolveSandboxURL: resolveSandboxURL
+                )
             }
             // Corrupt local file (wrong bytes for the fingerprint). Remove
             // before download — BookImporter would otherwise trust the
@@ -184,16 +195,15 @@ final class BookFileMaterializer: Sendable {
         }
 
         // Step 4: write to a temp file with originalExtension so BookImporter
-        // can derive format from the extension. Path includes the SHA-256 to
-        // stay unique across concurrent restores.
-        let tempURL: URL
+        // can derive format from the extension. Give each attempt its own
+        // directory so one retry cannot move or remove another's staging file.
+        let stagingDirectory = tempDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let tempURL = stagingDirectory
+            .appendingPathComponent("restore_\(entry.sha256)")
+            .appendingPathExtension(entry.originalExtension)
+        defer { try? FileManager.default.removeItem(at: stagingDirectory) }
         do {
-            try FileManager.default.createDirectory(
-                at: tempDirectory, withIntermediateDirectories: true
-            )
-            tempURL = tempDirectory
-                .appendingPathComponent("restore_\(entry.sha256)")
-                .appendingPathExtension(entry.originalExtension)
+            try FileManager.default.createDirectory(at: stagingDirectory, withIntermediateDirectories: true)
             try bytes.write(to: tempURL)
         } catch {
             return MaterializeResult(
@@ -201,14 +211,17 @@ final class BookFileMaterializer: Sendable {
                 outcome: .importFailed("temp write failed: \(error)")
             )
         }
-        defer { try? FileManager.default.removeItem(at: tempURL) }
 
         // Steps 5-7 (SHA verify + import + fingerprint match) are shared
         // with the lazy-download path (#47 WI-4b) and live in the
         // finalizer. The finalizer re-hashes the file rather than
         // trusting an in-memory hash so both paths share identical
         // verification semantics.
-        return await finalizer.finalize(localTempURL: tempURL, entry: entry)
+        let result = await finalizer.finalize(localTempURL: tempURL, entry: entry)
+        return await finalizer.finishSelectiveMaterialization(
+            result, restoringTo: persistence, canonicalExtension: canonicalExtension,
+            resolveSandboxURL: resolveSandboxURL, stagedURL: tempURL
+        )
     }
 
     /// Bug #114: when the canonical sandbox file is already present and

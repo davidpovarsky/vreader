@@ -120,21 +120,50 @@ final class BackupViewModel {
     /// backup. Sets `loadedManifest` to the decoded list on success,
     /// nil on any error. The picker view binds to `loadedManifest` and
     /// `errorMessage`.
+    private var manifestRequest: UUID?
+    private var loadedBackupID: UUID?
+
+    func canRestoreManifest(for backupId: UUID) -> Bool {
+        loadedBackupID == backupId && loadedManifest != nil &&
+            !isLoadingManifest && !isRestoringSelectively
+    }
+
     func loadManifest(for backupId: UUID) async {
-        guard let webdav = provider as? WebDAVProvider else {
-            errorMessage = "Selective restore requires a WebDAV backup."
-            return
+        await loadManifest(for: backupId) {
+            guard let webdav = self.provider as? WebDAVProvider else {
+                self.errorMessage = "Selective restore requires a WebDAV backup."
+                return nil
+            }
+            return try await webdav.loadManifest(backupId: backupId)
         }
+    }
+
+    // A dismissed sheet may finish after the next picker starts, even for
+    // the same backup. Only the newest request owns the list and spinner.
+    func loadManifest(
+        for backupId: UUID,
+        fetch: @MainActor () async throws -> [BackupLibraryEntry]?
+    ) async {
+        let request = UUID()
+        manifestRequest = request
+        loadedBackupID = nil
         isLoadingManifest = true
         errorMessage = nil
         loadedManifest = nil
-        defer { isLoadingManifest = false }
+        defer {
+            if manifestRequest == request { isLoadingManifest = false }
+        }
         do {
-            loadedManifest = try await webdav.loadManifest(backupId: backupId)
-            if loadedManifest == nil {
+            let entries = try await fetch()
+            guard manifestRequest == request, !Task.isCancelled else { return }
+            if let entries {
+                loadedManifest = entries
+                loadedBackupID = backupId
+            } else if errorMessage == nil {
                 errorMessage = "This backup has no recoverable book files (older format)."
             }
         } catch {
+            guard manifestRequest == request, !Task.isCancelled else { return }
             log.error("loadManifest failed: \(String(describing: error), privacy: .public)")
             errorMessage = userMessage(for: error, action: "Failed to load backup manifest")
         }
@@ -152,6 +181,7 @@ final class BackupViewModel {
             errorMessage = "Selective restore requires a WebDAV backup."
             return
         }
+        guard canRestoreManifest(for: backupId) else { return }
         isRestoringSelectively = true
         restoreProgress = 0.0
         errorMessage = nil

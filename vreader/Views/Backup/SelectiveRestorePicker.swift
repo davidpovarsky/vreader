@@ -19,10 +19,11 @@ struct SelectiveRestorePicker: View {
 
     @State private var selectedKeys: Set<String> = []
     @State private var hasLoaded = false
+    @State private var submitted = false
 
     var body: some View {
         Group {
-            if viewModel.isLoadingManifest {
+            if !hasLoaded || viewModel.isLoadingManifest {
                 ProgressView("Loading manifest…")
                     .padding()
             } else if let manifest = viewModel.loadedManifest {
@@ -47,10 +48,13 @@ struct SelectiveRestorePicker: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
+                    .disabled(submitted)
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Restore (\(selectedKeys.count))") {
-                    Task {
+                    guard hasLoaded, !submitted, viewModel.canRestoreManifest(for: backup.id) else { return }
+                    submitted = true
+                    Task { [selectedKeys] in
                         await viewModel.performSelectiveRestore(
                             backupId: backup.id,
                             selectedKeys: selectedKeys,
@@ -59,9 +63,10 @@ struct SelectiveRestorePicker: View {
                         dismiss()
                     }
                 }
-                .disabled(viewModel.isRestoringSelectively || !hasLoaded)
+                .disabled(submitted || !hasLoaded || !viewModel.canRestoreManifest(for: backup.id))
             }
         }
+        .interactiveDismissDisabled(submitted)
         .task {
             if !hasLoaded {
                 await viewModel.loadManifest(for: backup.id)

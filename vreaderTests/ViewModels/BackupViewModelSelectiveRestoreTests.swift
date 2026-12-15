@@ -46,4 +46,31 @@ struct BackupViewModelSelectiveRestoreTests {
         #expect(empty.isEmpty)
         #expect(legacy == nil)
     }
+
+    @Test func newestManifestOwnsPickerAfterOutOfOrderCompletion() async {
+        let vm = BackupViewModel(provider: MockBackupProvider())
+        let first = UUID(), second = UUID()
+        await vm.loadManifest(for: first) {
+            await vm.loadManifest(for: second) { [] }
+            return nil
+        }
+        #expect(vm.errorMessage == nil)
+        #expect(!vm.canRestoreManifest(for: first))
+        #expect(vm.canRestoreManifest(for: second))
+        vm.isRestoringSelectively = true
+        #expect(!vm.canRestoreManifest(for: second))
+    }
+
+    @Test func sameBackupRetryIgnoresStaleSuccessAfterFailure() async {
+        let vm = BackupViewModel(provider: MockBackupProvider())
+        let id = UUID()
+        await vm.loadManifest(for: id) {
+            await vm.loadManifest(for: id) { nil }
+            return []
+        }
+        #expect(vm.loadedManifest == nil)
+        #expect(vm.errorMessage != nil)
+        #expect(!vm.isLoadingManifest)
+        #expect(!vm.canRestoreManifest(for: id))
+    }
 }

@@ -231,6 +231,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(readrYueduSecondaryControl("readrSidebarLibrary", in: app)
             .waitForHittable(timeout: 8))
         readrSetYueduSidebar(open: false, in: app)
+        assertLibraryTitle(collection)
+        XCTAssertFalse(app.buttons["readrSidebarCollection_" + collection].firstMatch.isHittable,
+                       "The active collection must not replace any of the five primary tabs")
         let closedRow = readrYueduSecondaryControl("readrSidebarLibrary", in: app)
         XCTAssertFalse(closedRow.exists && closedRow.isHittable)
         readrYueduAssertPrimaryTabs(in: app, regular: true)

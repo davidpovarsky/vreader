@@ -34,14 +34,9 @@ extension LibraryView {
         case .sourceIndex: return .primary(.library)
         case .settings: return .primary(.settings)
         case .search: return .primary(.search)
-        case .allBooks: return .primary(.bookshelf)
-        case .filter(let filter):
-            if case .collection = filter { break }
-            return .primary(.bookshelf)
-        default: break
-        }
-        guard usesCompactRoutes else { return .detail(destination) }
-        switch destination {
+        // iPadOS temporarily promotes a selected sidebarOnly tab into the
+        // closed strip. Keep the original primary selected and let it host
+        // the exact secondary destination in both size classes.
         case .catalog, .hebrewBooks, .bookSources: return .primary(.library)
         default: return .primary(.bookshelf)
         }
@@ -89,6 +84,7 @@ extension LibraryView {
                             } label: {
                                 Label(item.title, systemImage: item.symbol)
                             }
+                            .tabPlacement(.sidebarOnly)
                             .badge(item.count.map { Text($0.formatted()) })
                             .accessibilityIdentifier(item.id)
                         }
@@ -107,17 +103,15 @@ extension LibraryView {
     private func rootTabContent(for tab: RootRoute) -> some View {
         if tab == .primary(.settings) {
             SettingsView(onRootDone: { selectRootTab(.primary(.explore)) })
-        } else if tab == .detail(.articles) ||
-                    (usesCompactRoutes && tab == .primary(.bookshelf) && sidebarSelection == .articles) {
+        } else if tab == .primary(.bookshelf) && sidebarSelection == .articles {
             NavigationStack {
                 ArticleWorkspace(navigation: articleNavigation, onExitToLibrary: { selectRootTab(.detail(.allBooks)) })
                     .hidesRootTabBar(usesCompactRoutes && articleNavigation.readingInCompact)
                     .toolbar { compactDestinations }
             }
-        } else if tab == .detail(.bookSources) ||
-                    (usesCompactRoutes && tab == .primary(.library) && sidebarSelection == .bookSources) {
+        } else if tab == .primary(.library) && sidebarSelection == .bookSources {
             NavigationStack { BookSourceListView().toolbar { compactDestinations } }
-        } else if tab == .primary(.library) && (!usesCompactRoutes || sidebarSelection == .sourceIndex) {
+        } else if tab == .primary(.library) && sidebarSelection == .sourceIndex {
             NavigationStack {
                 ScrollView {
                     yueduConnectedSources

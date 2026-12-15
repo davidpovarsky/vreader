@@ -1,6 +1,7 @@
 #if canImport(UIKit)
 import Foundation
 import PDFKit
+import QuartzCore
 import Testing
 import UIKit
 @testable import vreader
@@ -170,15 +171,22 @@ final class PDFKitTestViewScope {
         let witnesses = views.map(PDFKitFixtureViewWitness.init)
         // End native selection and rendering while mounted fixtures still
         // have their host, then detach and release the entire hierarchy.
-        for view in views {
-            if view.currentSelection != nil { view.clearSelection() }
-            view.document = nil
-            view.removeFromSuperview()
+        // End first-responder ownership before the test window leaves the
+        // scene. Teardown must not schedule a new animated selection change.
+        let wasMounted = !windows.isEmpty
+        UIView.performWithoutAnimation {
+            for window in windows { window.endEditing(true) }
+            for view in views {
+                if view.currentSelection != nil { view.clearSelection() }
+                view.document = nil
+                view.removeFromSuperview()
+            }
+            for window in windows {
+                window.isHidden = true
+                window.rootViewController = nil
+            }
         }
-        for window in windows {
-            window.isHidden = true
-            window.rootViewController = nil
-        }
+        if wasMounted { CATransaction.flush() }
         windows.removeAll()
         views.removeAll()
         return witnesses

@@ -8,7 +8,9 @@ extension LibraryView {
             VStack(spacing: 0) {
                 libraryHeader(availableWidth: geometry.size.width)
                 if isSearchVisible || sidebarSelection == .search {
-                    LibrarySearchBar(query: $searchQuery).padding(.bottom, 12)
+                    LibrarySearchBar(query: $searchQuery)
+                        .focused($librarySearchFocused)
+                        .padding(.bottom, 12)
                 }
                 if viewModel.isInitialLoad {
                     ProgressView()

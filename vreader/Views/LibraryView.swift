@@ -37,6 +37,7 @@ struct LibraryView: View {
     @State var articleNavigation = ArticleWorkspaceNavigation()
     @State var explorePosition = ScrollPosition()
     @State var sourcePosition = ScrollPosition()
+    @FocusState var librarySearchFocused: Bool
     @State var sidebarPresented = false
     @State var tabCustomization = TabViewCustomization()
     @StateObject var rootTabBar = RootTabBarVisibility()

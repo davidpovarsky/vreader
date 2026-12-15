@@ -44,6 +44,7 @@ extension LibraryView {
 
     func selectRootTab(_ route: RootRoute) {
         guard navigationPath.isEmpty else { return }
+        librarySearchFocused = false
         switch route {
         case .primary(.explore): sidebarSelection = .home
         case .primary(.bookshelf): sidebarSelection = libraryTabDestination

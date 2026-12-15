@@ -352,6 +352,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         }
         readrCapture(app, evidence)
         XCTAssertTrue(ready, "The actual reading position must be in the second chapter")
+        XCTAssertEqual(app.keyboards.count, 0)
+        XCTAssertGreaterThan(metric.frame.midY, reader.frame.maxY - 110,
+                             "Search must not leave a keyboard inset over the restored chapter")
         await readrAssertEPUBHeadingNearTop(
             "Chapter Two — BRAVO", reader: reader, app: app, label: evidence + "-placement")
     }

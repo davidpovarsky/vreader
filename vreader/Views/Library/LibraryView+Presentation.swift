@@ -26,6 +26,7 @@ extension LibraryView {
     private var detailTitle: String {
         if containerModel.normalizedQuery != nil, homeSourceSelection == .library { return "Results" }
         switch sidebarSelection ?? .home {
+        case .bookSources: return "Legado Book Sources"
         case .sourceIndex: return "Sources"
         case .settings: return "Settings"
         case .search: return "Search"
@@ -137,6 +138,7 @@ extension LibraryView {
             ScrollView {
                 gridBody.padding(.top, 6).padding(.bottom, 36)
             }
+            .scrollPosition(id: bookAnchor)
             .scrollDismissesKeyboard(.immediately)
         case .list:
             listBody

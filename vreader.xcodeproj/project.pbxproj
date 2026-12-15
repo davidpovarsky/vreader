@@ -1558,6 +1558,12 @@
 		B9A1742F9FE4FE7C89894642 /* ReaderSheetChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 765DA2396E1D41FEDF5652AD /* ReaderSheetChrome.swift */; };
 		B9BF611D570F7F9681FBEE6E /* BackupSectionDTOs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D6B83FC65D64C1271E28F4 /* BackupSectionDTOs.swift */; };
 		B9EDB6F9CB7931860668AE30 /* LibraryView+YueduSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A9F99E48DF19EA8AB98486 /* LibraryView+YueduSources.swift */; };
+		AEFB146B68FD6AB3605529F7 /* IPadAdaptiveRootTabStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F680228D8B26B0A9E4E0E32 /* IPadAdaptiveRootTabStyle.swift */; };
+		4751972AE2CB89A79992A740 /* RootTabBarVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77AC1319DDACAA8CCBC89B73 /* RootTabBarVisibility.swift */; };
+		B10961849CD9609CA91B8705 /* RootTabBarTransitionCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = D19B0AE3FF7AE32AC94BE0B2 /* RootTabBarTransitionCover.swift */; };
+		3BD22F9EC40A3D0AACC56467 /* HiddenBottomScrollEdge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3CB05801965457CB3281EBD /* HiddenBottomScrollEdge.swift */; };
+		1709D53A1D315C58FFF73AD8 /* UITabBarController+Lookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 286C479C1C8D325EE98F6B86 /* UITabBarController+Lookup.swift */; };
+		FEF783752717BD6B814FB582 /* RootTabCustomization.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7DDFDDCC4597895E6AA78B /* RootTabCustomization.swift */; };
 		BA1A8C44D94E4D7AB66AF0D7 /* TestSeederMDMultiPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A53B5CE5A37514E7E7D4BEC /* TestSeederMDMultiPageTests.swift */; };
 		BA33E6BAB723CCB5E74164C8 /* ReaderContainerView+ReTranslate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472B2F418BC1A4A274588CDF /* ReaderContainerView+ReTranslate.swift */; };
 		BA362A5ADF3EAB8C9BB92F8F /* ReadrPDFAnnotationNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E91969640FB3DDDA41E0BB51 /* ReadrPDFAnnotationNavigation.swift */; };
@@ -3480,6 +3486,12 @@
 		A0753D8C40DFE06B0323EE5B /* UnifiedScrollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnifiedScrollView.swift; sourceTree = "<group>"; };
 		A0797CB73F5D8FDAF0B7298E /* TestSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSeeder.swift; sourceTree = "<group>"; };
 		A0A9F99E48DF19EA8AB98486 /* LibraryView+YueduSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryView+YueduSources.swift"; sourceTree = "<group>"; };
+		1F680228D8B26B0A9E4E0E32 /* IPadAdaptiveRootTabStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IPadAdaptiveRootTabStyle.swift"; sourceTree = "<group>"; };
+		77AC1319DDACAA8CCBC89B73 /* RootTabBarVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootTabBarVisibility.swift"; sourceTree = "<group>"; };
+		D19B0AE3FF7AE32AC94BE0B2 /* RootTabBarTransitionCover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootTabBarTransitionCover.swift"; sourceTree = "<group>"; };
+		B3CB05801965457CB3281EBD /* HiddenBottomScrollEdge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HiddenBottomScrollEdge.swift"; sourceTree = "<group>"; };
+		286C479C1C8D325EE98F6B86 /* UITabBarController+Lookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UITabBarController+Lookup.swift"; sourceTree = "<group>"; };
+		CD7DDFDDCC4597895E6AA78B /* RootTabCustomization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootTabCustomization.swift"; sourceTree = "<group>"; };
 		A0B8C6773C23D9C1F061BF61 /* ListLibraryToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListLibraryToolTests.swift; sourceTree = "<group>"; };
 		A0FDBE03DFF8791C7027EEAD /* BookDetailsActionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookDetailsActionsTests.swift; sourceTree = "<group>"; };
 		A10804C5802C04F210A8160D /* OriginalHomeCollectionCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalHomeCollectionCards.swift; sourceTree = "<group>"; };
@@ -5358,6 +5370,12 @@
 				49602791D7B8CF064A26C2B4 /* HomePageEditing.swift */,
 				F88FB314C944B5DFE944E594 /* HomeSection.swift */,
 				A0A9F99E48DF19EA8AB98486 /* LibraryView+YueduSources.swift */,
+				1F680228D8B26B0A9E4E0E32 /* IPadAdaptiveRootTabStyle.swift */,
+				77AC1319DDACAA8CCBC89B73 /* RootTabBarVisibility.swift */,
+				D19B0AE3FF7AE32AC94BE0B2 /* RootTabBarTransitionCover.swift */,
+				B3CB05801965457CB3281EBD /* HiddenBottomScrollEdge.swift */,
+				286C479C1C8D325EE98F6B86 /* UITabBarController+Lookup.swift */,
+				CD7DDFDDCC4597895E6AA78B /* RootTabCustomization.swift */,
 				1074C21A7AB53DFFB133D0E0 /* NookArticleReaderHost.swift */,
 				F31A6DDB324E56D2BE1AED28 /* OriginalExploreTile.swift */,
 				17D026787654CCF78FAF2E3E /* OriginalExploreTileButtonStyle.swift */,
@@ -9340,6 +9358,12 @@
 				047EFBF85B15F9F5A11F5DDC /* LibraryView+Home.swift in Sources */,
 				15BF71D89FFAC526A6DBC842 /* LibraryView+Presentation.swift in Sources */,
 				B9EDB6F9CB7931860668AE30 /* LibraryView+YueduSources.swift in Sources */,
+				AEFB146B68FD6AB3605529F7 /* IPadAdaptiveRootTabStyle.swift in Sources */,
+				4751972AE2CB89A79992A740 /* RootTabBarVisibility.swift in Sources */,
+				B10961849CD9609CA91B8705 /* RootTabBarTransitionCover.swift in Sources */,
+				3BD22F9EC40A3D0AACC56467 /* HiddenBottomScrollEdge.swift in Sources */,
+				1709D53A1D315C58FFF73AD8 /* UITabBarController+Lookup.swift in Sources */,
+				FEF783752717BD6B814FB582 /* RootTabCustomization.swift in Sources */,
 				489DF72D463C495F4C94C5FB /* LibraryView.swift in Sources */,
 				0A6A74D96B7763878D13CFDD /* LibraryViewModel.swift in Sources */,
 				0E36A94CF8B59A66D58AF023 /* LibraryViewObservers.swift in Sources */,

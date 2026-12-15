@@ -1,4 +1,3 @@
-// Readr source list and Yuedu root tabs share one VReader navigation path.
 // All VReader observers, sheets, cached AI state and file-opening gates remain
 // on this shared shell, independent of size class and selected sidebar route.
 import SwiftUI
@@ -34,8 +33,11 @@ struct LibraryView: View {
     @State var navigationPath = NavigationPath()
     @State var isPushingReader = false
     @State var sidebarSelection: ReadrLibraryDestination? = .home
-    @State var columnVisibility: NavigationSplitViewVisibility = .all
-    @State var preferredCompactColumn: NavigationSplitViewColumn = .detail
+    @StateObject var rootTabBar = RootTabBarVisibility()
+    @State var libraryTabDestination: ReadrLibraryDestination = .allBooks
+    @State var routeQueries: [ReadrLibraryDestination: String] = [:]
+    @State var routeSearchBars: Set<ReadrLibraryDestination> = []
+    @State var routeAnchors: [ReadrLibraryDestination: String] = [:]
     @State var activeProvider: ProviderProfile?
     @State var annotationCount: Int?
     @State var selectedNotesBookKey: String?
@@ -47,31 +49,11 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        NavigationSplitView(
-            columnVisibility: $columnVisibility,
-            preferredCompactColumn: $preferredCompactColumn
-        ) {
-            ReadrLibrarySidebar(
-                selection: $sidebarSelection,
-                books: viewModel.books,
-                catalogs: savedOPDSCatalogs,
-                collections: collectionRecords,
-                annotationCount: annotationCount,
-                activeProvider: activeProvider,
-                onSettings: { isShowingSettings = true },
-                onCollections: { openCollections() },
-                onCatalogs: { isShowingOPDSCatalogs = true },
-                onAI: isAIChatAvailable ? { isShowingAIChat = true } : nil
-            )
-            .searchable(text: Binding(get: { searchQuery }, set: { query in
-                if !query.isEmpty, sidebarSelection == .settings || sidebarSelection == .sourceIndex || sidebarSelection == .articles {
-                    sidebarSelection = .search
-                }
-                searchQuery = query
-            }), prompt: "Title or author")
-        } detail: {
-            visibleTabsTabView
-        }
+        visibleTabsTabView
+        .iPadAdaptiveRootTabStyle()
+        .tabViewSidebarFooter { providerFooter }
+        .overlay(alignment: .topLeading) { RootTabSidebarGate(visibility: rootTabBar) }
+        .environment(\.rootTabBarVisibility, rootTabBar)
         .background(ReadrDesign.canvas)
         .tint(ReadrDesign.ink)
         .task {
@@ -87,25 +69,21 @@ struct LibraryView: View {
         .onChange(of: navigationPath) { _, newPath in
             if newPath.isEmpty { isPushingReader = false }
             else {
-                if sidebarSelection == .settings || sidebarSelection == .articles || sidebarSelection == .sourceIndex {
+                if sidebarSelection == .settings || sidebarSelection == .articles || sidebarSelection == .sourceIndex || sidebarSelection == .bookSources {
                     sidebarSelection = .allBooks
                 }
-                preferredCompactColumn = .detail
             }
         }
-        .onChange(of: sidebarSelection) { _, selection in
+        .onChange(of: sidebarSelection) { old, selection in
             guard let selection else { return }
-            if selection != .search && (isSearchVisible || !searchQuery.isEmpty) {
-                isSearchVisible = false
-                searchQuery = ""
+            if let old {
+                routeQueries[old] = searchQuery
+                if isSearchVisible { routeSearchBars.insert(old) }
+                else { routeSearchBars.remove(old) }
             }
+            searchQuery = routeQueries[selection] ?? ""
+            isSearchVisible = routeSearchBars.contains(selection)
             applySidebarSelection(selection)
-            preferredCompactColumn = .detail
-        }
-        .onChange(of: homeSourceSelection) { _, _ in
-            guard sidebarSelection != .search else { return }
-            isSearchVisible = false
-            searchQuery = ""
         }
         .onChange(of: viewModel.isEmpty) { _, isEmpty in
             if isEmpty {
@@ -188,6 +166,7 @@ struct LibraryView: View {
 
     var collectionFilterBinding: Binding<LibraryFilter> {
         Binding(get: { activeFilter }, set: { filter in
+            libraryTabDestination = filter == .allBooks ? .allBooks : .filter(filter)
             activeFilter = filter
             homeSourceSelection = .library
             sidebarSelection = filter == .allBooks ? .allBooks : .filter(filter)

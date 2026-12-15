@@ -25,6 +25,14 @@ import SwiftUI
 
 extension LibraryView {
 
+    var bookAnchor: Binding<String?> {
+        let destination = sidebarSelection ?? .home
+        return Binding(get: { routeAnchors[destination] }, set: { key in
+            guard sidebarSelection == destination, let key else { return }
+            routeAnchors[destination] = key
+        })
+    }
+
     // MARK: - Grid body
 
     /// 3-column generative-cover grid — design `GridView`'s
@@ -60,8 +68,10 @@ extension LibraryView {
                     readingTimeSeconds: book.totalReadingSeconds
                 ))
                 .accessibilityHint("Double tap to open")
+                .id(book.fingerprintKey)
             }
         }
+        .scrollTargetLayout()
         .padding(.horizontal, contentInset)
     }
 
@@ -77,12 +87,13 @@ extension LibraryView {
         List {
             Section {
                 ForEach(displayedBooks) { book in
-                    listRow(for: book)
+                    listRow(for: book).id(book.fingerprintKey)
                 }
             }
             .listRowBackground(LibraryCardTokens.listCardBackground)
             .listRowSeparatorTint(ReadrDesign.line)
         }
+        .scrollPosition(id: bookAnchor)
         .listStyle(.plain)
         .contentMargins(.horizontal, contentInset, for: .scrollContent)
         .scrollContentBackground(.hidden)

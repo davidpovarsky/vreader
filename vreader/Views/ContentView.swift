@@ -1,3 +1,9 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Adapted from Yuedu cba03375, RootTabCustomization.swift and ContentView.swift.
+// See docs/third-party/Yuedu-root-tabs.md for source and changes.
+import NookReaderUI
 import SwiftUI
 
 struct ContentView: View {
@@ -7,5 +13,152 @@ struct ContentView: View {
     var body: some View {
         LibraryView(viewModel: viewModel, syncMonitor: syncMonitor)
             .accessibilityIdentifier("libraryView")
+    }
+}
+
+// Yuedu ContentView.visibleTabsTabView. Typed Tab carries the original tag and
+// tabItem label so that SwiftUI can also host secondary TabSections.
+enum RootRoute: Hashable {
+    case primary(RootTabItem)
+    case detail(ReadrLibraryDestination)
+    case catalogs, manageCollections
+}
+
+extension LibraryView {
+    var usesCompactRoutes: Bool { horizontalSizeClass == .compact }
+
+    var selectedRootTab: RootRoute {
+        let destination = sidebarSelection ?? .home
+        switch destination {
+        case .home: return .primary(.explore)
+        case .sourceIndex: return .primary(.library)
+        case .settings: return .primary(.settings)
+        case .search: return .primary(.search)
+        case .allBooks: return .primary(.bookshelf)
+        case .filter(let filter):
+            if case .collection = filter { break }
+            return .primary(.bookshelf)
+        default: break
+        }
+        guard usesCompactRoutes else { return .detail(destination) }
+        switch destination {
+        case .catalog, .hebrewBooks, .bookSources: return .primary(.library)
+        default: return .primary(.bookshelf)
+        }
+    }
+
+    func selectRootTab(_ route: RootRoute) {
+        guard navigationPath.isEmpty else { return }
+        switch route {
+        case .primary(.explore): sidebarSelection = .home
+        case .primary(.bookshelf): sidebarSelection = libraryTabDestination
+        case .primary(.library): sidebarSelection = .sourceIndex
+        case .primary(.settings): sidebarSelection = .settings
+        case .primary(.search): sidebarSelection = .search
+        case .primary(.rss): sidebarSelection = .articles
+        case .detail(let destination):
+            if destination == .allBooks { libraryTabDestination = .allBooks }
+            sidebarSelection = destination
+        case .catalogs: isShowingOPDSCatalogs = true
+        case .manageCollections: openCollections()
+        }
+    }
+
+    var visibleTabsTabView: some View {
+        TabView(selection: Binding {
+            selectedRootTab
+        } set: { tab in
+            selectRootTab(tab)
+        }) {
+            ForEach(RootTabItem.tabs) { tab in
+                Tab(value: RootRoute.primary(tab), role: tab == .search ? .search : nil) {
+                    rootTabContent(for: .primary(tab))
+                        .background { RootTabBarHider(visibility: rootTabBar) }
+                } label: {
+                    rootTabItemLabel(for: tab)
+                }
+                .accessibilityIdentifier("yueduRootTab_" + tab.rawValue)
+            }
+            if !usesCompactRoutes {
+                ForEach(destinationGroups) { group in
+                    TabSection(group.title) {
+                        ForEach(group.items) { item in
+                            Tab(value: item.route) {
+                                rootTabContent(for: item.route)
+                                    .background { RootTabBarHider(visibility: rootTabBar) }
+                            } label: {
+                                Label(item.title, systemImage: item.symbol)
+                            }
+                            .badge(item.count.map { Text($0.formatted()) })
+                            .accessibilityIdentifier(item.id)
+                        }
+                    }
+                    .tabPlacement(.sidebarOnly)
+                }
+            }
+        }
+    }
+
+    private func rootTabItemLabel(for tab: RootTabItem) -> some View {
+        Label(tab.title, systemImage: tab.defaultSystemImage)
+    }
+
+    @ViewBuilder
+    private func rootTabContent(for tab: RootRoute) -> some View {
+        if tab == .primary(.settings) {
+            SettingsView(onRootDone: { selectRootTab(.primary(.explore)) })
+        } else if tab == .detail(.articles) ||
+                    (usesCompactRoutes && tab == .primary(.bookshelf) && sidebarSelection == .articles) {
+            NavigationStack {
+                ArticleWorkspace(onExitToLibrary: { selectRootTab(.detail(.allBooks)) })
+                    .toolbar { compactDestinations }
+            }
+        } else if tab == .detail(.bookSources) ||
+                    (usesCompactRoutes && tab == .primary(.library) && sidebarSelection == .bookSources) {
+            NavigationStack { BookSourceListView().toolbar { compactDestinations } }
+        } else if tab == .primary(.library) && (!usesCompactRoutes || sidebarSelection == .sourceIndex) {
+            NavigationStack {
+                ScrollView {
+                    yueduConnectedSources
+                    Button { sidebarSelection = .articles } label: {
+                        Label("Articles & RSS", systemImage: "newspaper")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .accessibilityIdentifier("yueduSourceArticles")
+                    Button("OPDS Catalogs") { isShowingOPDSCatalogs = true }
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("yueduSourceCatalogs")
+                }
+                .navigationTitle("Sources")
+                .toolbar { compactDestinations }
+            }
+        } else if tab == selectedRootTab {
+            // Only one mounted stack owns the VReader path. Ignore a departing
+            // stack's pop notification during a size-class transition.
+            NavigationStack(path: Binding(get: { navigationPath }, set: { path in
+                if tab == selectedRootTab { navigationPath = path }
+            })) {
+                libraryDetailRoot
+                    .navigationTitle("")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbarBackground(ReadrDesign.canvas, for: .navigationBar)
+                    .toolbar {
+                        if tab == .primary(.bookshelf) || tab == .primary(.library) {
+                            compactDestinations
+                        }
+                    }
+                    .navigationDestination(for: LibraryBookItem.self) { book in
+                        ReaderContainerView(book: book).hidesRootTabBar().keepsRootTabSidebarAway()
+                    }
+                    .navigationDestination(for: ReadrCatalogReaderRoute.self) { route in
+                        CatalogTransientReaderView(book: route.book, isTransient: route.isTransient)
+                            .hidesRootTabBar().keepsRootTabSidebarAway()
+                    }
+                    .refreshable {
+                        await viewModel.refresh()
+                        await checkForBookSourceUpdates()
+                    }
+            }
+        }
     }
 }

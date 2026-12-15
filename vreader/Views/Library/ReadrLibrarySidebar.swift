@@ -1,10 +1,11 @@
-// Native iOS List(selection:) from Readr LibraryShellView (acfa21a).
-// VReader's extra source, collection and AI routes extend the same source list.
+// Readr LibraryShellView (acfa21a) destination projection. Both compact
+// commands and Yuedu's native TabSections consume these same live records.
+import NookKit
 import SwiftUI
 
 enum ReadrLibraryDestination: Hashable {
     case home, allBooks, books, pdfs, finished, notes, articles
-    case sourceIndex, settings, search
+    case sourceIndex, bookSources, settings, search
     case hebrewBooks, catalog(UUID), filter(LibraryFilter)
 
     func includes(_ book: LibraryBookItem) -> Bool {
@@ -17,103 +18,108 @@ enum ReadrLibraryDestination: Hashable {
     }
 }
 
-struct ReadrLibrarySidebar: View {
-    @Binding var selection: ReadrLibraryDestination?
-    let books: [LibraryBookItem]
-    let catalogs: [OPDSSavedCatalog]
-    let collections: [CollectionRecord]
-    let annotationCount: Int?
-    let activeProvider: ProviderProfile?
-    let onSettings: () -> Void
-    let onCollections: () -> Void
-    let onCatalogs: () -> Void
-    let onAI: (() -> Void)?
+struct LibraryDestinationGroup: Identifiable {
+    let title: String
+    let items: [Entry]
+    var id: String { title }
 
-    var body: some View {
-        List(selection: $selection) {
-            Label("Home", systemImage: "house")
-                .tag(ReadrLibraryDestination.home)
-                .accessibilityIdentifier("readrSidebarHome")
-            Section("Library") {
-                Label("All Books", systemImage: "books.vertical")
-                    .badge(books.count)
-                    .tag(ReadrLibraryDestination.allBooks)
-                    .accessibilityIdentifier("readrSidebarLibrary")
-                Label("Books", systemImage: "book")
-                    .badge(books.filter { $0.format.lowercased() != "pdf" }.count)
-                    .tag(ReadrLibraryDestination.books)
-                    .accessibilityIdentifier("readrSidebarBooks")
-                Label("PDFs", systemImage: "doc.text")
-                    .badge(books.filter { $0.format.lowercased() == "pdf" }.count)
-                    .tag(ReadrLibraryDestination.pdfs)
-                    .accessibilityIdentifier("readrSidebarPDFs")
-                Label("Articles", systemImage: "newspaper")
-                    .tag(ReadrLibraryDestination.articles)
-                    .accessibilityIdentifier("readrSidebarArticles")
-                Label("Finished", systemImage: "checkmark.circle")
-                    .badge(books.filter { $0.readingProgressState == .finished }.count)
-                    .tag(ReadrLibraryDestination.finished)
-                    .accessibilityIdentifier("readrSidebarFinished")
-            }
-            Section("Notes") {
-                Label("Highlights & Notes", systemImage: "highlighter")
-                    .badge(annotationCount.map { Text($0.formatted()) })
-                    .tag(ReadrLibraryDestination.notes)
-                    .accessibilityIdentifier("readrSidebarNotes")
-            }
-            Section("Sources") {
-                Label("HebrewBooks", systemImage: "book.closed")
-                    .tag(ReadrLibraryDestination.hebrewBooks)
-                    .accessibilityIdentifier("readrSidebarHebrewBooks")
-                ForEach(catalogs) { catalog in
-                    Label(catalog.name, systemImage: "globe")
-                        .tag(ReadrLibraryDestination.catalog(catalog.id))
-                        .accessibilityIdentifier("readrSidebarCatalog_\(catalog.id)")
-                }
-                Button(action: onCatalogs) {
-                    Label("OPDS Catalogs", systemImage: "globe")
-                }
-                .accessibilityIdentifier("readrSidebarCatalogs")
-            }
-            Section("Collections") {
-                ForEach(collections, id: \.name) { collection in
-                    Label(collection.name, systemImage: "folder")
-                        .badge(collection.bookCount)
-                        .tag(ReadrLibraryDestination.filter(.collection(collection.name)))
-                        .accessibilityIdentifier("readrSidebarCollection_\(collection.name)")
-                }
-                Button(action: onCollections) {
-                    Label("Manage Collections", systemImage: "folder.badge.gearshape")
-                }
-                .accessibilityIdentifier("readrSidebarManageCollections")
-            }
-            if let onAI {
-                Section {
-                    Button(action: onAI) {
-                        Label {
-                            Text("AI Chat")
-                        } icon: {
-                            Text(ReadrDesign.aiGlyph).font(.system(size: 19, design: .serif))
-                        }
-                        .foregroundStyle(ReadrDesign.iris)
-                    }
-                    .accessibilityIdentifier("readrSidebarAI")
-                }
-            }
+    struct Entry: Identifiable {
+        let id: String
+        let title: String
+        let symbol: String
+        let route: RootRoute
+        let count: Int?
+
+        init(_ key: String, _ title: String, _ symbol: String, _ route: RootRoute, _ count: Int? = nil) {
+            id = "readrSidebar" + key
+            self.title = title
+            self.symbol = symbol
+            self.route = route
+            self.count = count
         }
-        .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
-        .background(ReadrDesign.canvas)
-        .safeAreaInset(edge: .bottom, spacing: 0) { providerFooter }
-        .navigationTitle("VReader")
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("readrLibrarySidebar")
+    }
+}
+
+extension LibraryView {
+    var destinationGroups: [LibraryDestinationGroup] {
+        typealias Entry = LibraryDestinationGroup.Entry
+        let books = viewModel.books
+        let pdfCount = books.filter(ReadrLibraryDestination.pdfs.includes).count
+        let catalogs = savedOPDSCatalogs.map {
+            Entry("Catalog_" + $0.id.uuidString, $0.name, "globe", .detail(.catalog($0.id)))
+        }
+        let collections = collectionRecords.map {
+            Entry("Collection_" + $0.name, $0.name, "folder", .detail(.filter(.collection($0.name))), $0.bookCount)
+        }
+        return [
+            .init(title: "Library", items: [
+                Entry("Library", "All Books", "books.vertical", .detail(.allBooks), books.count),
+                Entry("Books", "Books", "book", .detail(.books), books.count - pdfCount),
+                Entry("PDFs", "PDFs", "doc.text", .detail(.pdfs), pdfCount),
+                Entry("Articles", "Articles", "newspaper", .detail(.articles), ReaderStore.shared.count(for: .all)),
+                Entry("Finished", "Finished", "checkmark.circle", .detail(.finished),
+                      books.filter(ReadrLibraryDestination.finished.includes).count)
+            ]),
+            .init(title: "Notes", items: [
+                Entry("Notes", "Highlights & Notes", "highlighter", .detail(.notes), annotationCount)
+            ]),
+            .init(title: "Sources", items: [
+                Entry("HebrewBooks", "HebrewBooks", "book.closed", .detail(.hebrewBooks)),
+                Entry("Catalogs", "OPDS Catalogs", "globe", .catalogs),
+                Entry("BookSources", "Legado Book Sources", "books.vertical", .detail(.bookSources))
+            ] + catalogs),
+            .init(title: "Collections", items: [
+                Entry("ManageCollections", "Manage Collections", "folder.badge.gearshape", .manageCollections)
+            ] + collections)
+        ]
     }
 
-    private var providerFooter: some View {
-        Button(action: onSettings) {
+    @ToolbarContentBuilder var compactDestinations: some ToolbarContent {
+        if usesCompactRoutes {
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    ForEach(destinationGroups) { group in
+                        Section(group.title) {
+                            ForEach(group.items) { item in
+                                Button { selectRootTab(item.route) } label: {
+                                    Label(item.title, systemImage: item.symbol)
+                                }
+                                .accessibilityIdentifier(item.id)
+                            }
+                        }
+                    }
+                    Section("Hanlin AI") {
+                        Button("AI provider settings") { isShowingSettings = true }
+                            .accessibilityIdentifier("readrSidebarSettings")
+                        chatAction
+                    }
+                } label: {
+                    Label("Browse", systemImage: "rectangle.grid.1x2")
+                }
+                .accessibilityIdentifier("yueduCompactDestinations")
+            }
+        }
+    }
+
+    @ViewBuilder private var chatAction: some View {
+        if isAIChatAvailable {
+            Button { isShowingAIChat = true } label: { Label("AI Chat", systemImage: "bubble.left") }
+                .accessibilityIdentifier("readrSidebarAI")
+        }
+    }
+
+    var providerFooter: some View {
+        VStack(spacing: 0) {
+            chatAction
+            providerStatus
+        }
+    }
+
+    private var providerStatus: some View {
+        Button(action: { isShowingSettings = true }) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
+                    Text("Hanlin AI").fontWeight(.semibold)
                     Text(activeProvider.map { $0.model.isEmpty ? $0.name : $0.model }
                          ?? "No model connected")
                         .foregroundStyle(ReadrDesign.muted)
@@ -136,7 +142,7 @@ struct ReadrLibrarySidebar: View {
         .buttonStyle(.plain)
         .background(ReadrDesign.canvas)
         .overlay(alignment: .top) { ReadrDesign.line.frame(height: 1) }
-        .accessibilityLabel("AI provider settings")
+        .accessibilityHint("AI provider settings")
         .accessibilityIdentifier("readrSidebarSettings")
     }
 }

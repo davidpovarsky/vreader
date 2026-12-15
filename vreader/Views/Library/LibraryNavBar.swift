@@ -6,6 +6,8 @@ import SwiftUI
 struct LibraryNavBar: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
+    @Environment(\.openWindow) private var openWindow
     @State private var windowBarInsets = ReadrWindowBarInsets.zero
     let viewMode: LibraryViewMode
     let isAIChatAvailable: Bool
@@ -155,6 +157,12 @@ struct LibraryNavBar: View {
                 .accessibilityIdentifier("collectionsToolbarButton")
             Button(action: onOPDSCatalogs) { Label("OPDS Catalogs", systemImage: "globe") }
                 .accessibilityIdentifier("opdsCatalogsToolbarButton")
+            if supportsMultipleWindows {
+                Button("New Window", systemImage: "plus.rectangle.on.rectangle") {
+                    openWindow(id: VReaderApp.libraryWindowGroupID)
+                }
+                .accessibilityIdentifier("libraryNewWindowButton")
+            }
             if isAIChatAvailable {
                 Button(action: onAIChat) { Label("AI Chat", systemImage: "sparkles") }
                     .accessibilityIdentifier("aiChatToolbarButton")

@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import CoreText
 import PDFKit
 import UIKit
 
@@ -25,6 +26,55 @@ enum ReadrPDFSelectionFixture {
         return document
     }
 
+    /// Two columns with staggered baselines, then a different page, then an
+    /// excluded control page. Numeric line markers give tests independent
+    /// evidence of where PDFKit's selection actually reached.
+    static func hebrewColumnsDocument() throws -> PDFDocument {
+        guard let font = UIFont(name: "ArialHebrew", size: 19) else { throw FixtureError.missingHebrewFont }
+        let bounds = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let style = NSMutableParagraphStyle()
+        style.baseWritingDirection = .rightToLeft
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .paragraphStyle: style]
+        let pages: [[(text: String, right: CGFloat, baseline: CGFloat)]] = [
+            [
+                ("שָׁלוֹם עוֹלָם 58101", 560, 704),
+                ("הַיּוֹצֵא מִן הַכְּלָל 58102", 560, 664),
+                ("קוֹל מֵהַטּוּר הַיְמָנִי 58103", 560, 520),
+                ("שָׁלוֹם עוֹלָם 58201", 255, 683),
+                ("אוֹר בַּטּוּר הַשֵּׂמָאלִי 58202", 255, 643),
+                ("סוֹף הַטּוּר לְמַטָּה 58203", 255, 500)
+            ],
+            [
+                ("שָׁלוֹם עוֹלָם 58301", 560, 704),
+                ("טוּר רִאשׁוֹן בָּעַמּוּד 58302", 560, 664),
+                ("שָׁלוֹם עוֹלָם 58401", 255, 683),
+                ("טוּר שֵׁנִי בָּעַמּוּד 58402", 255, 643)
+            ],
+            [("שָׁלוֹם עוֹלָם 58501", 560, 704)]
+        ]
+        let renderer = UIGraphicsPDFRenderer(bounds: bounds)
+        let data = renderer.pdfData { rendererContext in
+            for lines in pages {
+                rendererContext.beginPage()
+                let context = rendererContext.cgContext
+                context.saveGState()
+                context.translateBy(x: 0, y: bounds.height)
+                context.scaleBy(x: 1, y: -1)
+                context.textMatrix = .identity
+                for source in lines {
+                    let line = CTLineCreateWithAttributedString(
+                        NSAttributedString(string: source.text, attributes: attributes) as CFAttributedString)
+                    let width = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+                    context.textPosition = CGPoint(x: source.right - width, y: source.baseline)
+                    CTLineDraw(line, context)
+                }
+                context.restoreGState()
+            }
+        }
+        guard let document = PDFDocument(data: data) else { throw FixtureError.invalidPDF }
+        return document
+    }
+
     static func selection(in document: PDFDocument, pages: [Int]) throws -> PDFSelection {
         let selection = PDFSelection(document: document)
         for index in pages {
@@ -44,6 +94,6 @@ enum ReadrPDFSelectionFixture {
         return view
     }
 
-    private enum FixtureError: Error { case invalidPDF, missingText }
+    private enum FixtureError: Error { case invalidPDF, missingText, missingHebrewFont }
 }
 #endif

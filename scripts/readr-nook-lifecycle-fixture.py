@@ -119,7 +119,7 @@ class LifecycleHandler(BaseHTTPRequestHandler):
         now = time()
         return f"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
-<title>{name} Feed</title>
+<title>{name} Feed {self.server.run_id}</title>
 <link>https://localhost</link>
 <description>Runner-owned Nook RSS fixture.</description>
 <item><title>{name} Article</title><link>{base}/article.html</link>

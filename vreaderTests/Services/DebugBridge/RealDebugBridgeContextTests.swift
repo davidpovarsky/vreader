@@ -224,9 +224,13 @@ final class RealDebugBridgeContextTests: XCTestCase {
     /// alone cannot prove.
     @MainActor
     func test_seed_miniAzw3_importsAzw3FromBundle() async throws {
-        // Default fixtureBundle = Bundle.main, which contains
-        // `DebugFixtures/mini-azw3.azw3` after the Debug-only pre-build rsync.
-        let context = RealDebugBridgeContext(persistence: persistence, importer: importer)
+        // Exercise the native Foliate path without changing shared user preferences.
+        let flags = FeatureFlags(environment: .prod)
+        flags.setOverride(false, for: .kindleConvertOnImport)
+        let nativeImporter = BookImporter(
+            persistence: persistence, sandboxBooksDirectory: sandboxDir, featureFlags: flags
+        )
+        let context = RealDebugBridgeContext(persistence: persistence, importer: nativeImporter)
 
         try await context.seed(fixture: "mini-azw3")
 
@@ -234,6 +238,21 @@ final class RealDebugBridgeContextTests: XCTestCase {
         XCTAssertEqual(books.count, 1, "seed must import exactly one AZW3 book")
         XCTAssertEqual(books.first?.format, "azw3",
                        "BookImporter must resolve .azw3 extension to BookFormat.azw3 (Foliate path)")
+    }
+
+    @MainActor
+    func test_seed_miniAzw3_convertsToEpubWithProductionDefaults() async throws {
+        let defaultImporter = BookImporter(
+            persistence: persistence, sandboxBooksDirectory: sandboxDir,
+            featureFlags: FeatureFlags(environment: .prod)
+        )
+        let context = RealDebugBridgeContext(persistence: persistence, importer: defaultImporter)
+
+        try await context.seed(fixture: "mini-azw3")
+
+        let books = try await persistence.fetchAllLibraryBooks()
+        XCTAssertEqual(books.count, 1)
+        XCTAssertEqual(books.first?.format, "epub", "Default Kindle import must convert this fixture to EPUB")
     }
 
     // MARK: - error propagation through DebugBridge.lastError

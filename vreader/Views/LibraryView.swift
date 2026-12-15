@@ -179,7 +179,6 @@ struct LibraryView: View {
 
     var collectionFilterBinding: Binding<LibraryFilter> {
         Binding(get: { activeFilter }, set: { filter in
-            libraryTabDestination = filter == .allBooks ? .allBooks : .filter(filter)
             activeFilter = filter
             homeSourceSelection = .library
             sidebarSelection = filter == .allBooks ? .allBooks : .filter(filter)
@@ -199,6 +198,13 @@ struct LibraryView: View {
     }
 
     func applySidebarSelection(_ selection: ReadrLibraryDestination) {
+        // Preserve the last library scope regardless of the entry point
+        // (sidebar, compact Browse menu, Explore or the filter sheet).
+        switch selection {
+        case .allBooks, .books, .pdfs, .finished, .filter:
+            libraryTabDestination = selection
+        default: break
+        }
         switch selection {
         case .hebrewBooks: homeSourceSelection = .hebrewBooks
         case .catalog(let id): homeSourceSelection = .catalog(id)

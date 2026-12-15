@@ -240,6 +240,10 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrYueduTapPrimary(.sources, in: app)
         XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
         readrCapture(app, "yuedu-regular-sidebar-closed")
+        readrYueduTapPrimary(.library, in: app)
+        assertLibraryTitle(collection)
+        XCTAssertEqual(books.count, 0)
+        readrCapture(app, "yuedu-regular-collection-restored")
     }
 
     func testYueduCompactKeepsFiveTabsAndSecondaryRoutesReachable() async {
@@ -255,6 +259,11 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         assertCompactBrowse()
         let books = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'"))
         assertLibraryRoute("readrSidebarPDFs", title: "PDFs", expectedBooks: 0, books: books)
+        readrYueduTapPrimary(.sources, in: app)
+        XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
+        readrYueduTapPrimary(.library, in: app)
+        assertLibraryTitle("PDFs")
+        XCTAssertEqual(books.count, 0)
         assertLibraryRoute("readrSidebarLibrary", title: "All Books", expectedBooks: 1, books: books)
         readrSelectSidebarDestination("readrSidebarNotes", in: app)
         XCTAssertTrue(exactElement("readrLibraryNotesView").waitForExistence(timeout: 8))

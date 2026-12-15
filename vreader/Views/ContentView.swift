@@ -52,7 +52,6 @@ extension LibraryView {
         case .primary(.search): sidebarSelection = .search
         case .primary(.rss): sidebarSelection = .articles
         case .detail(let destination):
-            if destination == .allBooks { libraryTabDestination = .allBooks }
             sidebarSelection = destination
         case .catalogs: isShowingOPDSCatalogs = true
         case .manageCollections: openCollections()

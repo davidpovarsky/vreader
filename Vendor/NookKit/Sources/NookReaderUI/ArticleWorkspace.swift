@@ -182,9 +182,7 @@ public struct ArticleWorkspace: View {
     private func openSavedLink() {
         guard let article = savedLink else { return }
         savedLink = nil
-        store.searchText = ""
-        store.selectSmartSource(.all)
-        store.selectedArticleID = article.id
+        store.openArticle(id: article.id)
         if sizeClass != .regular { pushedArticle = article }
     }
 }

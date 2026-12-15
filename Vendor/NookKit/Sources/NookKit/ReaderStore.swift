@@ -453,7 +453,7 @@ public final class ReaderStore {
         }
     }
 
-    private let feedService = RSSFeedService()
+    private let feedService: RSSFeedService
     private let faviconService = FaviconService()
     private let opmlService = OPMLService()
     private var storage: ReaderStorage?
@@ -634,7 +634,11 @@ public final class ReaderStore {
     /// App-global instance. A singleton so the separate Settings scene can reach
     /// the same feeds/state as the main window (SwiftUI scenes can't share a
     /// view's `@State`).
-    public static let shared = ReaderStore()
+    public static let shared: ReaderStore = {
+        let store = ReaderStore()
+        store.observeReaderPreferences()
+        return store
+    }()
 
     private var didBootstrap = false
     private var isBootstrapping = false
@@ -642,8 +646,14 @@ public final class ReaderStore {
     public private(set) var isPreparingLocalReset = false
     private var didQuiesceForLocalReset = false
 
-    private init(historyDefaults: UserDefaults = .standard) {
+    private init(
+        historyDefaults: UserDefaults = .standard, feedService: RSSFeedService = RSSFeedService()
+    ) {
         recentlyRead = RecentlyReadHistory(defaults: historyDefaults)
+        self.feedService = feedService
+    }
+
+    private func observeReaderPreferences() {
         // These preferences are read out of `UserDefaults` by non-view code, and
         // nothing observes that. Mirroring them here — and refreshing on the defaults
         // notification the Settings controls trigger — is what makes an open reader
@@ -2881,17 +2891,22 @@ public final class ReaderStore {
         let articleID = "\(Self.savedLinksFeedID)#\(pageURL.absoluteString)"
 
         // Already saved: just resurface it (clearing a deletion if needed).
-        if let existing = articles.first(where: { $0.id == articleID }) {
+        if articleIndexByID[articleID] != nil {
             clearArticleTombstoneIfNeeded(articleID)
-            return existing.id
+            return articleID
         }
 
         let title = await feedService.fetchPageTitle(url: pageURL)
             ?? pageURL.host(percentEncoded: false)
             ?? pageURL.absoluteString
 
-        ensureSavedLinksFeed()
+        try Task.checkCancellation()
+        guard isStorageConfigured, !isPreparingLocalReset else { throw CancellationError() }
+
+        // Another save can finish while the title request is suspended.
         clearArticleTombstoneIfNeeded(articleID)
+        guard articleIndexByID[articleID] == nil else { return articleID }
+        ensureSavedLinksFeed()
         let article = Article(
             id: articleID,
             feedID: Self.savedLinksFeedID,
@@ -2967,8 +2982,11 @@ public final class ReaderStore {
         if !folder.isEmpty {
             moveFeed(parsedFeed.feed.id, toFolder: folder)
         }
-        searchText = ""
-        selectFeed(parsedFeed.feed.id)
+        withSelectionChange {
+            searchText = ""
+            debounceSearch()
+            selectFeed(parsedFeed.feed.id)
+        }
         selectedArticleID = parsedFeed.articles.first?.id
         errorMessage = nil
     }
@@ -4433,8 +4451,7 @@ public final class ReaderStore {
             smartSelection = .all
             feedSelection = []
             searchText = ""
-            searchDebounceTask?.cancel()
-            activeSearchQuery = ""
+            debounceSearch()
         }
         selectedArticleID = id
     }
@@ -5328,9 +5345,9 @@ public final class ReaderStore {
     /// store flows on an isolated instance without touching global state.
     static func _makeForTesting(
         storage: ReaderStorage? = nil, historyDefaults: UserDefaults = .standard,
-        readerContentStore: ReaderContentStore? = nil
+        readerContentStore: ReaderContentStore? = nil, feedService: RSSFeedService = RSSFeedService()
     ) -> ReaderStore {
-        let store = ReaderStore(historyDefaults: historyDefaults)
+        let store = ReaderStore(historyDefaults: historyDefaults, feedService: feedService)
         store.storage = storage
         store.readerContentStore = readerContentStore
         if storage != nil {

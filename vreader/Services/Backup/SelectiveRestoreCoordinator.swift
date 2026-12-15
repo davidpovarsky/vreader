@@ -70,6 +70,9 @@ struct SelectiveRestoreSummary: Sendable {
     let remoteOnlyPreplantedKeys: [String]
 
     var localCount: Int { materialized.filter { $0.isSuccess }.count }
+    var failedKeys: Set<String> {
+        Set(materialized.compactMap { $0.isSuccess ? nil : $0.entry.fingerprintKey })
+    }
     var remoteOnlyCount: Int { remoteOnlyPreplantedKeys.count }
 }
 

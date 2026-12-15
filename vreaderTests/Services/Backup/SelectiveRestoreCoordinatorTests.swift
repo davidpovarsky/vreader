@@ -208,6 +208,7 @@ struct SelectiveRestoreCoordinatorTests {
             manifest: [entry], selectedKeys: [key], metadataSections: .init(), progress: { _ in }
         )
         #expect(failed.localCount == 0)
+        #expect(failed.failedKeys == [key])
         #expect(try await persistence.findBook(byFingerprintKey: key) == remoteBook)
         #expect(!FileManager.default.fileExists(atPath: canonicalFile.path))
 
@@ -233,6 +234,7 @@ struct SelectiveRestoreCoordinatorTests {
         )
 
         #expect(retried.localCount == 1)
+        #expect(retried.failedKeys.isEmpty)
         let restoredRecord = try await persistence.findBook(byFingerprintKey: key)
         let restoredBook = try #require(restoredRecord)
         #expect(restoredBook.fileState == .local)

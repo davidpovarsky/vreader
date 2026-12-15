@@ -20,6 +20,7 @@ struct SelectiveRestorePicker: View {
     @State private var selectedKeys: Set<String> = []
     @State private var hasLoaded = false
     @State private var submitted = false
+    @State private var showingPartialRestore = false
 
     var body: some View {
         Group {
@@ -60,13 +61,26 @@ struct SelectiveRestorePicker: View {
                             selectedKeys: selectedKeys,
                             persistence: persistence
                         )
-                        dismiss()
+                        if let result = viewModel.lastSelectiveRestoreSummary,
+                           !result.failedKeys.isEmpty {
+                            selectedKeys = result.failedKeys
+                            submitted = false
+                            showingPartialRestore = true
+                        } else {
+                            dismiss()
+                        }
                     }
                 }
                 .disabled(submitted || !hasLoaded || !viewModel.canRestoreManifest(for: backup.id))
             }
         }
         .interactiveDismissDisabled(submitted)
+        .alert("Some books could not be restored", isPresented: $showingPartialRestore) {
+            Button("Review selection") {}
+            Button("Done") { dismiss() }
+        } message: {
+            Text("Books still unavailable: \(selectedKeys.count). Only these books remain selected for another attempt.")
+        }
         .task {
             if !hasLoaded {
                 await viewModel.loadManifest(for: backup.id)

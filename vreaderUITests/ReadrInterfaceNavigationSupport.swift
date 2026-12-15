@@ -107,8 +107,16 @@ extension XCTestCase {
     private func readrTapYueduNavigationRoot(
         _ id: String, in app: XCUIApplication, file: StaticString, line: UInt
     ) -> XCUIElement {
-        let tab = readrYueduSecondaryControl("yueduRootTab_" + id, in: app)
-        readrAssertNativeControl(tab, app: app, file: file, line: line)
+        let tab: XCUIElement
+        let cell = app.cells.matching(identifier: "yueduRootTab_" + id).firstMatch
+        if cell.exists && cell.isHittable {
+            tab = cell
+            readrAssertNativeControl(tab, app: app, file: file, line: line)
+        } else {
+            let primary = ReadrYueduPrimaryTab(rawValue: id)
+            XCTAssertNotNil(primary, file: file, line: line)
+            tab = readrYueduPrimaryControl(primary ?? .explore, in: app, file: file, line: line)
+        }
         tab.tap()
         return tab
     }
@@ -146,13 +154,20 @@ extension XCTestCase {
                               "readrSidebarBooks": "Books", "readrSidebarFinished": "Finished",
                               "readrSidebarCatalogs": "OPDS Catalogs", "readrSidebarHebrewBooks": "HebrewBooks",
                               "readrSidebarBookSources": "Legado Book Sources",
-                              "readrSidebarManageCollections": "Manage Collections"]
-                let title = titles[identifier] ?? identifier
-                let matches = app.menus.descendants(matching: .any).matching(
-                    NSPredicate(format: "label == %@", title))
-                let actions = matches.allElementsBoundByIndex.filter {
-                    ($0.elementType == .button || $0.elementType == .menuItem) && $0.isHittable
+                              "readrSidebarManageCollections": "Manage Collections",
+                              "readrSidebarSettings": "AI provider settings", "readrSidebarAI": "AI Chat"]
+                let title = titles[identifier] ?? String(identifier.dropFirst("readrSidebarCollection_".count))
+                // iOS 27 exports the open SwiftUI toolbar menu as an
+                // AX collection view containing one button per cell.
+                let menu = app.collectionViews.containing(NSPredicate(
+                    format: "label == %@ AND elementType == %d", "PDFs", XCUIElement.ElementType.button.rawValue))
+                XCTAssertEqual(menu.count, 1, "A single visible Browse collection", file: file, line: line)
+                let matches = menu.buttons.matching(NSPredicate(format: "label == %@", title))
+                let target = matches.firstMatch
+                for _ in 0..<4 where !target.isHittable {
+                    menu.firstMatch.swipeUp()
                 }
+                let actions = matches.allElementsBoundByIndex.filter { $0.isHittable }
                 XCTAssertEqual(actions.count, 1, "One compact command for " + title, file: file, line: line)
                 row = actions.first ?? command
                 XCTAssertTrue(row.isEnabled && row.isHittable, file: file, line: line)

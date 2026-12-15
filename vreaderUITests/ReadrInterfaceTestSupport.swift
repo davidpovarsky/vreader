@@ -34,7 +34,18 @@ extension XCTestCase {
         let authored = app.buttons.matching(identifier: tab.accessibilityID)
         let labeled = app.buttons.matching(NSPredicate(
             format: "label == %@ AND identifier != 'settingsToolbarButton'", tab.title))
-        let matches = firstHittableQuery([nativeTabs, authored, labeled])
+        var matches = firstHittableQuery([nativeTabs, authored, labeled])
+        // In the iPadOS 27 top strip, a native button wraps its label in
+        // another AX button. Require an actual parent-child pair and one
+        // identical hit region. Two independent buttons still fail.
+        if matches.count == 2, matches[0].identifier == tab.accessibilityID,
+           matches[1].identifier == tab.accessibilityID,
+           matches[0].frame == matches[1].frame,
+           matches[0].label == matches[1].label,
+           matches[0].isSelected == matches[1].isSelected,
+           matches[0].buttons.matching(identifier: tab.accessibilityID).count == 1 {
+            matches = [matches[0]]
+        }
         XCTAssertEqual(matches.count, 1, "One visible system tab for \(tab.title)",
                        file: file, line: line)
         let button = matches.first ?? nativeTabs.firstMatch

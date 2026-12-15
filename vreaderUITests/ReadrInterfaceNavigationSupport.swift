@@ -1,14 +1,116 @@
 import XCTest
 
-/// Native Readr composition changes where an action lives, not its identity.
-/// These helpers exercise the real List/Menu/Popover route without relaunching.
+/// Drive the native adaptive TabView and the existing destination controls.
 @MainActor
 extension XCTestCase {
+    private var yueduSidebarWitnesses: [String] {
+        ["readrSidebarLibrary", "readrSidebarBooks", "readrSidebarPDFs",
+         "readrSidebarArticles", "readrSidebarFinished", "readrSidebarNotes",
+         "readrSidebarHebrewBooks", "readrSidebarCatalogs", "readrSidebarManageCollections"]
+    }
+
+    func readrYueduSecondaryControl(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let matches = app.descendants(matching: .any).matching(identifier: identifier)
+        return matches.allElementsBoundByIndex.first(where: \.isHittable) ?? matches.firstMatch
+    }
+
     func readrSidebarRow(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
-        let cell = app.cells.matching(identifier: identifier).firstMatch
-        // List(selection:) exposes tagged Labels as native cells on iOS.
-        // A bare Label remains a static text when no cell wrapper is exposed.
-        return cell.exists ? cell : app.staticTexts.matching(identifier: identifier).firstMatch
+        readrYueduSecondaryControl(identifier, in: app)
+    }
+
+    private func readrYueduSidebarToggle(in app: XCUIApplication) -> XCUIElementQuery {
+        // This is the system AX identifier used by Yuedu's iPad reader tests,
+        // including when the software is running in Traditional Chinese.
+        app.buttons.matching(identifier: "ToggleSideBar")
+    }
+
+    private func readrVisibleYueduSidebarRow(in app: XCUIApplication) -> XCUIElement? {
+        app.descendants(matching: .any).matching(NSPredicate(format:
+            "identifier IN %@ OR identifier BEGINSWITH %@ OR identifier BEGINSWITH %@",
+            yueduSidebarWitnesses, "readrSidebarCatalog_", "readrSidebarCollection_"))
+            .allElementsBoundByIndex.first(where: \.isHittable)
+    }
+
+    func readrSetYueduSidebar(
+        open: Bool, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let visibleRow = readrVisibleYueduSidebarRow(in: app)
+        if (visibleRow != nil) == open { return }
+        let toggle = readrYueduSidebarToggle(in: app)
+        XCTAssertTrue(toggle.firstMatch.waitForHittable(timeout: 8),
+                      "Use the system ToggleSideBar control", file: file, line: line)
+        XCTAssertEqual(toggle.count, 1, file: file, line: line)
+        readrAssertNativeControl(toggle.element, app: app, file: file, line: line)
+        toggle.element.tap()
+        if open {
+            let allBooks = readrYueduSecondaryControl("readrSidebarLibrary", in: app)
+            XCTAssertTrue(allBooks.waitForExistence(timeout: 8),
+                          "Secondary destinations must appear", file: file, line: line)
+            XCTAssertNotNil(readrVisibleYueduSidebarRow(in: app), file: file, line: line)
+        } else if let visibleRow {
+            XCTAssertTrue(visibleRow.wait(for: \.isHittable, toEqual: false, timeout: 8),
+                          "Secondary destinations must close", file: file, line: line)
+        }
+    }
+
+    func readrYueduSidebarFrame(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) -> CGRect {
+        let window = app.windows.firstMatch.frame
+        // Find the system list that owns a visible secondary destination.
+        // Require a column inside the window and allow either physical side.
+        for identifier in yueduSidebarWitnesses {
+            let row = readrYueduSecondaryControl(identifier, in: app)
+            guard row.isHittable else { continue }
+            let lists = [app.collectionViews, app.outlines, app.tables, app.scrollViews]
+            let candidate = lists
+                .flatMap { $0.containing(.any, identifier: identifier).allElementsBoundByIndex }
+                .map(\.frame)
+                .filter {
+                    !$0.isEmpty && $0.width < window.width / 2
+                    && window.insetBy(dx: -1, dy: -1).contains($0)
+                    && $0.contains(CGPoint(x: row.frame.midX, y: row.frame.midY))
+                }
+                .max { $0.height < $1.height }
+            if let candidate { return candidate }
+        }
+        XCTFail("The native sidebar must have a distinct column in the app window",
+                file: file, line: line)
+        return .zero
+    }
+
+    func readrYueduRevealSecondary(
+        _ identifier: String, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIElement {
+        readrSetYueduSidebar(open: true, in: app, file: file, line: line)
+        var row = readrYueduSecondaryControl(identifier, in: app)
+        if !row.isHittable {
+            let sidebar = readrYueduSidebarFrame(in: app, file: file, line: line)
+            let window = app.windows.firstMatch
+            let origin = window.coordinate(withNormalizedOffset: .zero)
+            let x = sidebar.midX - window.frame.minX
+            let top = origin.withOffset(CGVector(dx: x, dy: sidebar.minY - window.frame.minY + sidebar.height * 0.25))
+            let bottom = origin.withOffset(CGVector(dx: x, dy: sidebar.minY - window.frame.minY + sidebar.height * 0.8))
+            for (start, end) in [(bottom, top), (top, bottom)] {
+                for _ in 0..<6 where !row.isHittable {
+                    start.press(forDuration: 0.02, thenDragTo: end)
+                    row = readrYueduSecondaryControl(identifier, in: app)
+                }
+            }
+        }
+        readrAssertNativeControl(row, app: app, file: file, line: line)
+        return row
+    }
+
+    private func readrTapYueduNavigationRoot(
+        _ id: String, in app: XCUIApplication, file: StaticString, line: UInt
+    ) -> XCUIElement {
+        let tab = readrYueduSecondaryControl("yueduRootTab_" + id, in: app)
+        readrAssertNativeControl(tab, app: app, file: file, line: line)
+        tab.tap()
+        return tab
     }
 
     @discardableResult
@@ -16,23 +118,24 @@ extension XCTestCase {
         _ identifier: String, in app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
-        let sidebar = app.descendants(matching: .any)
-            .matching(identifier: "readrLibrarySidebar").firstMatch
-        if !sidebar.exists || !sidebar.isHittable {
-            // The native compact back title comes from the sidebar's
-            // navigationTitle("VReader"), just as Readr uses "Readr".
-            let back = app.navigationBars.buttons.matching(NSPredicate(format: "label == 'VReader'"))
-            XCTAssertTrue(back.firstMatch.waitForHittable(timeout: 8), file: file, line: line)
-            XCTAssertEqual(back.count, 1, file: file, line: line)
-            back.firstMatch.tap()
+        if identifier == "readrSidebarHome" {
+            return readrTapYueduNavigationRoot("explore", in: app, file: file, line: line)
         }
-        XCTAssertTrue(sidebar.waitForHittable(timeout: 8), file: file, line: line)
-        var row = readrSidebarRow(identifier, in: app)
-        for _ in 0..<6 where !row.exists || !row.isHittable {
-            sidebar.swipeDown()
-            row = readrSidebarRow(identifier, in: app)
+        let row: XCUIElement
+        if readrVisibleYueduSidebarRow(in: app) != nil || readrYueduSidebarToggle(in: app).firstMatch.isHittable {
+            row = readrYueduRevealSecondary(identifier, in: app, file: file, line: line)
+        } else {
+            let browse = app.buttons.matching(identifier: "yueduCompactDestinations")
+            if !browse.firstMatch.isHittable {
+                _ = readrTapYueduNavigationRoot("bookshelf", in: app, file: file, line: line)
+            }
+            XCTAssertTrue(browse.firstMatch.waitForHittable(timeout: 8),
+                          "Open the compact Browse menu", file: file, line: line)
+            XCTAssertEqual(browse.count, 1, file: file, line: line)
+            browse.element.tap()
+            row = readrYueduSecondaryControl(identifier, in: app)
+            readrAssertNativeControl(row, app: app, file: file, line: line)
         }
-        readrAssertNativeControl(row, app: app, file: file, line: line)
         row.tap()
         return row
     }

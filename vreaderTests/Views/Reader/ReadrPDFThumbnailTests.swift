@@ -7,7 +7,7 @@ import PDFKit
 import UIKit
 @testable import vreader
 
-@Suite("Readr PDF thumbnails — live document ownership")
+@Suite("Readr PDF thumbnails — live document ownership", .serialized)
 @MainActor
 struct ReadrPDFThumbnailTests {
     // These fixtures create PDFThumbnailView directly, so SwiftUI never calls
@@ -17,6 +17,9 @@ struct ReadrPDFThumbnailTests {
     func thumbnailUsesTheExistingDocument(pageCount: Int) throws {
         let document = makeDocument(pageCount: pageCount)
         let pdfView = makeView(document: document)
+        // End the large fixture's PDFKit layout session after strip teardown.
+        // The lifetime test keeps its own document attached until deallocation.
+        defer { pdfView.document = nil }
         let connection = ReadrPDFViewConnection()
         connection.connect(pdfView)
         let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)

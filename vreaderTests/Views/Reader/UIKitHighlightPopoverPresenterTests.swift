@@ -83,7 +83,7 @@ struct UIKitHighlightPopoverPresenterTests {
         // observable postcondition: the pipeline is still idle, so a
         // subsequent dismissCard completion drains synchronously.
         presenter.updateCard(
-            content: content(), mode: .editing, noteDraft: "draft", pressedColor: .pink
+            content: content(), mode: .editing, pressedColor: .pink
         )
         var ran = false
         presenter.dismissCard(completion: { ran = true })
@@ -97,9 +97,9 @@ struct UIKitHighlightPopoverPresenterTests {
         let detached = UIView()  // not in any window / view-controller hierarchy
         var dismissed = false
         presenter.presentCard(
-            content(), theme: theme(), mode: .reading, noteDraft: "",
+            content(), theme: theme(), mode: .reading, noteDraft: .constant(""),
             pressedColor: nil, in: detached,
-            onAction: { _ in }, onDraftChange: { _ in },
+            onAction: { _ in },
             onDismiss: { dismissed = true }
         )
         // No `nearestViewController` → the presenter surfaces nothing and
@@ -119,9 +119,9 @@ struct UIKitHighlightPopoverPresenterTests {
         let presenter = UIKitHighlightPopoverPresenter()
 
         presenter.presentCard(
-            content(), theme: theme(), mode: .reading, noteDraft: "",
+            content(), theme: theme(), mode: .reading, noteDraft: .constant(""),
             pressedColor: nil, in: anchor,
-            onAction: { _ in }, onDraftChange: { _ in }, onDismiss: {}
+            onAction: { _ in }, onDismiss: {}
         )
 
         // The presenter anchors a UIHostingController as the root's
@@ -136,9 +136,9 @@ struct UIKitHighlightPopoverPresenterTests {
         let id = UUID()
 
         presenter.presentCard(
-            content(id: id), theme: theme(), mode: .reading, noteDraft: "",
+            content(id: id), theme: theme(), mode: .reading, noteDraft: .constant(""),
             pressedColor: nil, in: anchor,
-            onAction: { _ in }, onDraftChange: { _ in }, onDismiss: {}
+            onAction: { _ in }, onDismiss: {}
         )
         let firstHost = root.presentedViewController
         #expect(firstHost != nil)
@@ -147,9 +147,9 @@ struct UIKitHighlightPopoverPresenterTests {
         // re-present — it routes to updateCard, keeping the same hosting
         // controller instance (R2-F6 — no flicker, keyboard preserved).
         presenter.presentCard(
-            content(id: id), theme: theme(), mode: .editing, noteDraft: "typed",
+            content(id: id), theme: theme(), mode: .editing, noteDraft: .constant("typed"),
             pressedColor: nil, in: anchor,
-            onAction: { _ in }, onDraftChange: { _ in }, onDismiss: {}
+            onAction: { _ in }, onDismiss: {}
         )
         #expect(root.presentedViewController === firstHost)
     }
@@ -161,9 +161,9 @@ struct UIKitHighlightPopoverPresenterTests {
         let id = UUID()
 
         presenter.presentCard(
-            content(id: id), theme: theme(), mode: .reading, noteDraft: "",
+            content(id: id), theme: theme(), mode: .reading, noteDraft: .constant(""),
             pressedColor: nil, in: anchor,
-            onAction: { _ in }, onDraftChange: { _ in }, onDismiss: {}
+            onAction: { _ in }, onDismiss: {}
         )
         let host = root.presentedViewController
         #expect(host != nil)
@@ -171,7 +171,7 @@ struct UIKitHighlightPopoverPresenterTests {
         // updateCard reassigns the hosting controller's rootView in place —
         // the presented controller instance is unchanged.
         presenter.updateCard(
-            content: content(id: id), mode: .confirmingDelete, noteDraft: "",
+            content: content(id: id), mode: .confirmingDelete,
             pressedColor: nil
         )
         #expect(root.presentedViewController === host)
@@ -183,15 +183,14 @@ struct UIKitHighlightPopoverPresenterTests {
         let presenter = UIKitHighlightPopoverPresenter()
         let current = content()
         presenter.presentCard(current, theme: theme(), mode: .editing,
-            noteDraft: "Keep the draft", pressedColor: nil, in: anchor,
-            onAction: { _ in }, onDraftChange: { _ in }, onDismiss: {})
+            noteDraft: .constant("Keep the draft"), pressedColor: nil, in: anchor,
+            onAction: { _ in }, onDismiss: {})
         let host = try #require(root.presentedViewController as? UIHostingController<HighlightActionCardView>)
         presenter.updateMutationFeedback(contentID: current.id, isMutating: true, errorMessage: nil)
         #expect(host.rootView.isMutating)
         presenter.updateMutationFeedback(contentID: current.id, isMutating: false,
             errorMessage: "Could not save this draft")
-        presenter.updateCard(content: current, mode: .editing,
-            noteDraft: "Keep the draft", pressedColor: nil)
+        presenter.updateCard(content: current, mode: .editing, pressedColor: nil)
         #expect(root.presentedViewController === host)
         #expect(!host.rootView.isMutating)
         #expect(host.rootView.mutationErrorMessage == "Could not save this draft")
@@ -207,9 +206,9 @@ struct UIKitHighlightPopoverPresenterTests {
         let presenter = UIKitHighlightPopoverPresenter()
 
         presenter.presentCard(
-            content(), theme: theme(), mode: .reading, noteDraft: "",
+            content(), theme: theme(), mode: .reading, noteDraft: .constant(""),
             pressedColor: nil, in: anchor,
-            onAction: { _ in }, onDraftChange: { _ in }, onDismiss: {}
+            onAction: { _ in }, onDismiss: {}
         )
         #expect(root.presentedViewController != nil)
 

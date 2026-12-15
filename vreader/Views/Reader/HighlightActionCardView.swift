@@ -6,12 +6,9 @@
 // Presentation follows the Readr catalog; the controlled draft and all
 // highlight actions retain the existing VReader contracts.
 //
-// Purely presentational — `mode`, `noteDraft`, and `pressedColor` all live in
-// the parent (`HighlightPopoverModifier`), and user taps funnel through a
-// single `(HighlightPopoverAction) -> Void`. The note editor is a *controlled*
-// component (R1-6): the draft is `noteDraft` + `onDraftChange`, not a private
-// `@State`, so a rapid second tap on a different highlight never shows the
-// previous highlight's stale draft.
+// The router owns mode, pressed color and the live note draft. User taps
+// funnel through one action callback. The generation-scoped draft binding
+// keeps the editor on the current highlight through successive input events.
 //
 // @coordinates-with: HighlightActionCardSubviews.swift,
 //   HighlightPopoverContent.swift, HighlightPopoverMode.swift,
@@ -32,11 +29,10 @@ struct HighlightActionCardView: View {
     /// `.card` (anchored, with notch) or `.sheet` (bottom) outer shell.
     let form: HighlightPopoverForm
     /// Presenter-owned note-editor draft (R1-6 — a controlled component).
-    let noteDraft: String
+    @Binding var noteDraft: String
     /// Transient press feedback on a color circle.
     let pressedColor: NamedHighlightColor?
     let onAction: (HighlightPopoverAction) -> Void
-    let onDraftChange: (String) -> Void
     let onDismiss: () -> Void
     var isMutating = false
     var mutationErrorMessage: String? = nil
@@ -171,11 +167,7 @@ struct HighlightActionCardView: View {
 
     private var editingNote: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HighlightNoteDraftEditor(
-                draft: noteDraft,
-                theme: theme,
-                onDraftChange: onDraftChange
-            )
+            HighlightNoteDraftEditor(draft: $noteDraft, theme: theme)
             HStack(spacing: 4) {
                 Spacer(minLength: 0)
                 Button {
@@ -214,22 +206,15 @@ struct HighlightActionCardView: View {
 
 }
 
-/// The inline note-editor textarea — a controlled `TextEditor`. The draft is
-/// owned by the presenter (`HighlightPopoverModifier`) and flows in via
-/// `draft` + out via `onDraftChange`, so a rapid highlight swap or a
-/// successful save never shows a stale draft (R1-6).
+/// The inline note editor reads and writes the router's current draft.
 struct HighlightNoteDraftEditor: View {
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
-    let draft: String
+    @Binding var draft: String
     let theme: ReaderThemeV2
-    let onDraftChange: (String) -> Void
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        TextEditor(text: Binding(
-            get: { draft },
-            set: { onDraftChange($0) }
-        ))
+        TextEditor(text: $draft)
         .readrSans(14, relativeTo: .body)
         .foregroundColor(palette.ink)
         .scrollContentBackground(.hidden)

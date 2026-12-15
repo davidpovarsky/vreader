@@ -158,7 +158,6 @@ struct HighlightPopoverModifier: ViewModifier {
             }
             .onChange(of: router.content) { _, _ in routePresentation() }
             .onChange(of: router.mode) { _, _ in syncLiveCard() }
-            .onChange(of: router.noteDraft) { _, _ in syncLiveCard() }
             .onChange(of: router.pressedColor) { _, _ in syncLiveCard() }
             .onChange(of: router.isMutating) { _, _ in syncLiveCard() }
             .onChange(of: router.mutationErrorMessage) { _, _ in syncLiveCard() }
@@ -168,12 +167,9 @@ struct HighlightPopoverModifier: ViewModifier {
                     theme: theme,
                     mode: router.mode,
                     form: .sheet,
-                    noteDraft: router.noteDraft,
+                    noteDraft: router.noteDraftBinding(for: presentation.id),
                     pressedColor: router.pressedColor,
                     onAction: { action in Task { await dispatch(action, generation: presentation.id) } },
-                    onDraftChange: {
-                        if router.presentationGeneration == presentation.id { router.updateDraft($0) }
-                    },
                     onDismiss: { dismissEverything(generation: presentation.id,
                         lookupRevision: presentation.lookupRevision) },
                     isMutating: router.isMutating,
@@ -235,13 +231,10 @@ struct HighlightPopoverModifier: ViewModifier {
                 content,
                 theme: theme,
                 mode: router.mode,
-                noteDraft: router.noteDraft,
+                noteDraft: router.noteDraftBinding(for: generation),
                 pressedColor: router.pressedColor,
                 in: host,
                 onAction: { action in Task { await dispatch(action, generation: generation) } },
-                onDraftChange: {
-                    if router.presentationGeneration == generation { router.updateDraft($0) }
-                },
                 onDismiss: { dismissEverything(generation: generation, lookupRevision: lookupRevision) }
             )
             cardPresenter.updateMutationFeedback(contentID: content.id,
@@ -249,15 +242,12 @@ struct HighlightPopoverModifier: ViewModifier {
         }
     }
 
-    /// Pushes a `mode` / `noteDraft` / `pressedColor` change into the live
-    /// anchored card via `updateCard` — an in-place `rootView` reassignment,
-    /// NOT a dismiss + re-present, so the keyboard is preserved (R2-F6). The
-    /// `.sheet` form re-renders itself from the `@State`, so no explicit hook
-    /// is needed there.
+    /// Applies presentation changes to the anchored card. Both forms get live
+    /// draft updates through their binding, without replacing the editor.
     private func syncLiveCard() {
         guard let content = router.content, sheets.active == nil else { return }
         cardPresenter.updateCard(
-            content: content, mode: router.mode, noteDraft: router.noteDraft,
+            content: content, mode: router.mode,
             pressedColor: router.pressedColor
         )
         cardPresenter.updateMutationFeedback(contentID: content.id,

@@ -6,21 +6,17 @@
 //
 // The modifier observes `.readerHighlightTapped`, drives a
 // `HighlightPopoverViewModel`, routes the published content to the anchored
-// presenter (`.card`) or a SwiftUI `.sheet` (`.sheet`), owns the
-// presenter-owned `mode` / `noteDraft` / `shareItem` `@State`, and dispatches
-// `HighlightPopoverAction`s into `HighlightCoordinator` / the Foliate JS
-// bridge / `UIPasteboard` / the share sheet.
+// presenter or a SwiftUI sheet. The action router owns the interaction and
+// draft, and dispatches to the highlight, reader, clipboard and share paths.
 //
 // Supersedes feature #55's `NotePreviewModifier` (deleted in WI-10). The
 // `HighlightPopoverPresenting` protocol is consumed here and realized by
 // `UIKitHighlightPopoverPresenter` in WI-5.
 //
 // Key decisions:
-// - The note draft is presenter-owned (`@State noteDraft`), reset whenever
-//   the editor opens or the presented highlight swaps (R1-6).
-// - `updateCard` is called whenever `mode` / `noteDraft` / `content` change
-//   while the anchored card is live — an in-place `rootView` reassignment, no
-//   dismiss+re-present, so the keyboard is preserved (R2-F6).
+// - The router owns a live note draft, reset when editing begins or the
+//   highlight changes. Typing does not reassign the hosting controller root.
+// - Root view updates cover presentation changes, such as reading to editing.
 // - Share goes through a SwiftUI `.sheet(item:)` hosting `HighlightActivityView`
 //   — host-view-independent, so it works whether or not a container supplies
 //   a `hostViewProvider` (R2-F7).
@@ -41,12 +37,8 @@ import UIKit
 /// Protocol so `HighlightPopoverModifier` is unit-testable against a fake;
 /// realized by `UIKitHighlightPopoverPresenter` (WI-5).
 ///
-/// R2-F6: the card is an *interactive* surface — while it stays on screen the
-/// `mode` flips reading↔editing↔confirmingDelete, the `noteDraft` updates on
-/// every keystroke, and after a recolor/save the `content` is rebuilt. So the
-/// protocol exposes an explicit idempotent `updateCard` (an in-place
-/// `rootView` reassignment, no modal transition) rather than forcing a
-/// dismiss-and-re-present on every change.
+/// The card remains on screen across interaction mode changes. Its editor
+/// reads the current draft through its binding without rebuilding the root.
 @MainActor
 protocol HighlightPopoverPresenting: AnyObject {
     /// Presents the anchored card. If a card is already presented for the
@@ -57,23 +49,17 @@ protocol HighlightPopoverPresenting: AnyObject {
         _ content: HighlightPopoverContent,
         theme: ReaderThemeV2,
         mode: HighlightPopoverMode,
-        noteDraft: String,
+        noteDraft: Binding<String>,
         pressedColor: NamedHighlightColor?,
         in view: UIView,
         onAction: @escaping (HighlightPopoverAction) -> Void,
-        onDraftChange: @escaping (String) -> Void,
         onDismiss: @escaping () -> Void
     )
 
-    /// Updates the live card's `mode` / `noteDraft` / `content` /
-    /// `pressedColor` in place by reassigning the hosting controller's
-    /// `rootView` — NO dismiss, NO re-present. A no-op if no card is currently
-    /// presented. `pressedColor` carries the design's transient swatch press
-    /// feedback into the anchored card.
+    /// Updates the live card in place when its content, mode or press state changes.
     func updateCard(
         content: HighlightPopoverContent,
         mode: HighlightPopoverMode,
-        noteDraft: String,
         pressedColor: NamedHighlightColor?
     )
 

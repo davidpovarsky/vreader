@@ -294,11 +294,7 @@ final class BookImporter: BookImporting, Sendable {
             // (selection, scroll-to-row, or just confirmation that "it's
             // already there"). The library observer treats this as a refresh
             // signal, not a row-insertion signal.
-            NotificationCenter.default.post(
-                name: .bookDidImport,
-                object: nil,
-                userInfo: ["fingerprintKey": existing.fingerprintKey]
-            )
+            await Self.postBookDidImport(fingerprintKey: existing.fingerprintKey)
 
             // Return persisted metadata. For an identical file (same SHA-256 + size),
             // detectedEncoding and other metadata are unchanged.
@@ -417,11 +413,7 @@ final class BookImporter: BookImporting, Sendable {
         // picker, Share Sheet via FileURLImportRouter, future flows) can
         // reload its book list without polling. Posted AFTER persist so
         // observers reading from SwiftData see the new row.
-        NotificationCenter.default.post(
-            name: .bookDidImport,
-            object: nil,
-            userInfo: ["fingerprintKey": persisted.fingerprintKey]
-        )
+        await Self.postBookDidImport(fingerprintKey: persisted.fingerprintKey)
 
         // Step 13: EPUB pre-extraction for instant open (WI-8)
         if persisted.fingerprint.format == .epub {
@@ -443,6 +435,16 @@ final class BookImporter: BookImporting, Sendable {
     }
 
     // MARK: - Private
+
+    /// The library's SwiftUI notification subscriber receives this synchronously.
+    @MainActor
+    private static func postBookDidImport(fingerprintKey: String) {
+        NotificationCenter.default.post(
+            name: .bookDidImport,
+            object: nil,
+            userInfo: ["fingerprintKey": fingerprintKey]
+        )
+    }
 
     /// Resolves the BookFormat from the file extension.
     private func resolveFormat(fileURL: URL) throws -> BookFormat {

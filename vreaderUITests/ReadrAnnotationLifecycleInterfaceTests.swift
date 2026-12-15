@@ -158,7 +158,10 @@ final class ReadrAnnotationLifecycleInterfaceTests: XCTestCase {
         app = launchApp(
             seed: .positionTest, colorScheme: .light, enableAI: false,
             resetPreferences: true,
-            extraLaunchArguments: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            // An earlier AI-enabled run persists its override. Use the argument
+            // domain for this launch only, preserving the saved preference.
+            extraLaunchArguments: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                                   "-com.vreader.featureFlags.aiAssistant", "NO"]
         )
         XCTAssertFalse(app.launchArguments.contains("--enable-ai"))
         XCTAssertFalse(app.launchArguments.contains("--mock-ai"))

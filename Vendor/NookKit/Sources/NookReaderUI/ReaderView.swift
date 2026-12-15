@@ -288,6 +288,7 @@ struct ReaderDetailView: View {
             if starred { advanceCoach(from: .star) }
         }
         .onChange(of: currentArticle?.id) { _, _ in
+            resetReaderChrome()
             advanceCoach(from: .pullNext)
         }
         .onChange(of: store.isBrowserPresented) { _, presented in
@@ -531,11 +532,13 @@ struct ReaderDetailView: View {
                         } label: {
                             Label("Article Info", systemImage: "info.circle")
                         }
+                        .accessibilityIdentifier("nookArticleInfoAction")
                         Menu {
                             CategoryMenuItems(store: store, article: article)
                         } label: {
                             Label("Categories", systemImage: "tag")
                         }
+                        .accessibilityIdentifier("nookArticleCategories")
                         // Only where a parser actually ran: with reader content off
                         // and no offline copy, the reader is showing the feed's own
                         // body and there is nothing to re-read.
@@ -546,6 +549,7 @@ struct ReaderDetailView: View {
                             } label: {
                                 Label("Refresh", systemImage: "arrow.clockwise")
                             }
+                            .accessibilityIdentifier("nookArticleRefresh")
                             .disabled(store.isReparsing(article))
                             Menu {
                                 ReaderParserMenuItems(
@@ -555,9 +559,17 @@ struct ReaderDetailView: View {
                                 Label("Parser", systemImage: "text.viewfinder")
                             }
                             .accessibilityValue(Text(store.displayedReaderParser(for: article).label))
+                            .accessibilityIdentifier("nookArticleParser")
                         }
                         Link(destination: article.url) {
                             Label("Open Original", systemImage: "safari")
+                        }
+                        .accessibilityIdentifier("nookArticleOpenOriginal")
+                        if !store.isOfflineSaved(article.id) {
+                            Button("Save Offline", systemImage: "arrow.down.circle") {
+                                store.saveOffline(article)
+                            }
+                            .accessibilityIdentifier("nookArticleSaveOffline")
                         }
                         Divider()
                         Button(role: .destructive) {
@@ -565,9 +577,12 @@ struct ReaderDetailView: View {
                         } label: {
                             Label("Delete Article", systemImage: "trash")
                         }
+                        .accessibilityIdentifier("nookArticleDelete")
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        Label("More", systemImage: "ellipsis.circle")
+                            .labelStyle(.iconOnly)
                     }
+                    .accessibilityIdentifier("nookArticleMore")
                 }
             }
         }
@@ -756,19 +771,21 @@ struct ReaderDetailView: View {
         guard let currentID else { return }
         guard let next = forward ? store.article(after: currentID) : store.article(before: currentID) else { return }
         readerNavForward = forward
-        // The old pull modifier may leave the hierarchy as soon as selection
-        // changes, before it gets a chance to report its final disengaged state.
-        // Reset all per-article chrome bookkeeping explicitly so the new article
-        // always starts from a stable, visible top position.
+        resetReaderChrome()
+        withAnimation(.easeInOut(duration: 0.3)) {
+            store.selectedArticleID = next.id
+            articleOverride?.wrappedValue = next
+        }
+    }
+
+    // A new article always starts with visible controls, including when a row
+    // selection replaces an immersed reader in the regular-width workspace.
+    private func resetReaderChrome() {
         bottomPullEngaged = false
         chromeHidden = false
         titleHidden = false
         scrollBook.lastY = 0
         scrollBook.accum = 0
-        withAnimation(.easeInOut(duration: 0.3)) {
-            store.selectedArticleID = next.id
-            articleOverride?.wrappedValue = next
-        }
     }
 
     /// Deletes the article (its original is gone) and leaves the reader: clears
@@ -877,6 +894,7 @@ struct ReaderDetailView: View {
             // Title first and prominent (system text style, Dynamic Type), the way
             // Safari Reader / News present an article.
             Text(displayTitle(article))
+                .accessibilityIdentifier("nookArticleTitle")
                 .font(.title.weight(.bold))
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1482,6 +1500,7 @@ struct ArticleInfoView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .accessibilityIdentifier("nookArticleInfoDone")
                 }
             }
         }

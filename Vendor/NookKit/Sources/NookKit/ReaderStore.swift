@@ -2945,14 +2945,18 @@ public final class ReaderStore {
             throw ReaderStorageError.noDirectorySelected
         }
 
+        let url = try feedService.normalizedFeedURL(from: urlString)
+
         // Adding a feed takes priority over a full refresh: cancel any in-flight
         // one so the add isn't queued behind dozens of feed fetches (and its save
         // isn't held by the batch). Re-run the refresh afterward so the rest of
         // the feeds still update.
         let interruptedRefresh = isBatchRefreshing
         allFeedsRefreshTask?.cancel()
+        defer {
+            if interruptedRefresh { startAllFeedsRefresh() }
+        }
 
-        let url = try feedService.normalizedFeedURL(from: urlString)
         // Reuse an existing feed's id when this URL normalizes to one we already
         // have (trailing slash / casing), so re-adding it doesn't split into a
         // duplicate feed identity. (OPML import already dedupes this way.)
@@ -2963,13 +2967,10 @@ public final class ReaderStore {
         if !folder.isEmpty {
             moveFeed(parsedFeed.feed.id, toFolder: folder)
         }
-        feedSelection = [parsedFeed.feed.id]
+        searchText = ""
+        selectFeed(parsedFeed.feed.id)
         selectedArticleID = parsedFeed.articles.first?.id
         errorMessage = nil
-
-        if interruptedRefresh {
-            startAllFeedsRefresh()
-        }
     }
 
     /// Result of a background refresh: how many genuinely new (previously

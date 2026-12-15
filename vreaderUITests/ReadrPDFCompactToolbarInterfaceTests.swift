@@ -146,7 +146,9 @@ extension ReadrPDFReadingInterfaceTests {
         pdfButton("readerMoreButton").tap()
         let matches = readrMoreContainer(in: app)
         let menu = matches.firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 8))
+        let appeared = menu.waitForExistence(timeout: 8)
+        if !appeared { readrCapture(app, "pdf-more-missing-" + id) }
+        XCTAssertTrue(appeared)
         XCTAssertEqual(matches.count, 1)
         let rows = menu.buttons.matching(identifier: id)
         for _ in 0..<5 {

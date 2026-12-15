@@ -19,8 +19,11 @@ struct ReadrMorePanelPresentation: ViewModifier {
     private var presentedItem: Binding<Presentation?> {
         let expectedGeneration = generation
         return Binding {
-            guard isPresented, generation == expectedGeneration else { return nil }
-            return Presentation(id: expectedGeneration)
+            // The native toolbar can retain the binding it read before the
+            // tap advanced generation. Read the current item on every get.
+            // Only dismissal writes belong to the captured generation.
+            guard isPresented else { return nil }
+            return Presentation(id: generation)
         } set: { item in
             // A previous popover's late nil write cannot close its successor.
             guard item == nil, generation == expectedGeneration else { return }

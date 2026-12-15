@@ -181,12 +181,16 @@ struct ReadrPDFContentsPanel: View {
             VStack(spacing: 4) {
                 guidance("No table of contents", detail: "Use Search to find a passage in this PDF.")
                 Button("Open Search", action: openSearch).frame(minHeight: 44)
-            }.accessibilityIdentifier("tocEmptyState")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("tocEmptyState")
         } else if projection.visible.isEmpty {
             VStack(spacing: 4) {
                 guidance("No chapters match", detail: "Try another title or search the full text.")
                 Button("Search full text", action: openSearch).frame(minHeight: 44)
-            }.accessibilityIdentifier("tocFilterNoMatchState")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("tocFilterNoMatchState")
         } else {
             ReadrPDFOutlineList(items: projection.visible, currentID: projection.current?.id,
                 bookmarkedPages: bookmarkedPages, theme: theme, onSelect: navigate)

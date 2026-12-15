@@ -10,6 +10,9 @@ import UIKit
 @Suite("Readr PDF thumbnails — live document ownership")
 @MainActor
 struct ReadrPDFThumbnailTests {
+    // These fixtures create PDFThumbnailView directly, so SwiftUI never calls
+    // dismantleUIView. Mirror that teardown after each strip's assertions to
+    // keep deferred PDFKit work out of the independent reader lifetime test.
     @Test(arguments: [1, 40, 501])
     func thumbnailUsesTheExistingDocument(pageCount: Int) throws {
         let document = makeDocument(pageCount: pageCount)
@@ -17,6 +20,7 @@ struct ReadrPDFThumbnailTests {
         let connection = ReadrPDFViewConnection()
         connection.connect(pdfView)
         let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
+        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
 
         #expect(strip.pdfView === pdfView)
         #expect(strip.pdfView?.document === document)
@@ -28,6 +32,7 @@ struct ReadrPDFThumbnailTests {
     @Test func stripCanMountBeforeDocumentArrives() {
         let connection = ReadrPDFViewConnection()
         let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
+        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
         #expect(strip.pdfView == nil)
         let view = makeView(document: makeDocument(pageCount: 2))
         connection.connect(view)
@@ -49,6 +54,7 @@ struct ReadrPDFThumbnailTests {
         }
         ReadrPDFThumbnailStrip.disconnect(strip)
         let reopened = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
+        defer { ReadrPDFThumbnailStrip.disconnect(reopened) }
         #expect(reopened.pdfView === view)
         #expect(view.currentPage === page)
         #expect(view.scaleFactor == 1.5)
@@ -61,6 +67,7 @@ struct ReadrPDFThumbnailTests {
         let connection = ReadrPDFViewConnection()
         connection.connect(view)
         let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
+        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
         let last = try #require(document.page(at: 2))
         strip.pdfView?.go(to: last)
         #expect(view.currentPage === last)
@@ -73,6 +80,7 @@ struct ReadrPDFThumbnailTests {
         let connection = ReadrPDFViewConnection()
         connection.connect(first)
         let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
+        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
         connection.connect(second)
         connection.disconnect(first)
         ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
@@ -86,6 +94,7 @@ struct ReadrPDFThumbnailTests {
         let connection = ReadrPDFViewConnection()
         connection.connect(view)
         let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
+        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
         connection.disconnect(view)
         ReadrPDFThumbnailStrip.synchronize(strip, with: connection.pdfView)
         #expect(connection.pdfView == nil)
@@ -117,6 +126,7 @@ struct ReadrPDFThumbnailTests {
         let connection = ReadrPDFViewConnection()
         connection.connect(PDFView())
         let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
+        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
         #expect(strip.pdfView == nil)
     }
 
@@ -132,6 +142,7 @@ struct ReadrPDFThumbnailTests {
         let connection = ReadrPDFViewConnection()
         connection.connect(view)
         let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: connection.pdfView)
+        defer { ReadrPDFThumbnailStrip.disconnect(strip) }
         #expect(strip.pdfView == nil)
         #expect(locked.unlock(withPassword: "reader-password"))
         connection.connect(view)

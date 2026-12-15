@@ -91,12 +91,16 @@ struct ReadrNarrationControlsTests {
         defer { prefs.removeObject(forKey: ReadrNarrationController.voiceKey) }
         let controller = ReadrNarrationController(
             isHTTP: false, httpVoice: nil, preferences: prefs, now: { Date() })
-        #expect(controller.voices.isEmpty)
+        #expect(controller.voices == nil)
         #expect(controller.selectedVoiceIdentifier == "offline.voice")
+        #expect(controller.voiceName == "Loading voice…")
+        controller.selectVoice(identifier: nil)
+        #expect(controller.voiceName == "System default")
+        #expect(prefs.string(forKey: ReadrNarrationController.voiceKey) == nil)
         let remote = ReadrNarrationController(
             isHTTP: true, httpVoice: "Remote", preferences: nil, now: { Date() })
         remote.refreshVoices()
-        #expect(remote.voices.isEmpty)
+        #expect(remote.voices == nil)
         #expect(remote.voiceName == "Remote")
     }
 

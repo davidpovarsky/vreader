@@ -12,7 +12,8 @@ extension TTSService {
     var canSkipBackward: Bool { narration.adjacentSentenceOffset(forward: false) != nil }
     var supportsRateControl: Bool { narration.supportsRateControl }
     var supportsVoiceSelection: Bool { narration.supportsVoiceSelection }
-    var availableNarrationVoices: [ReadrNarrationVoice] { narration.voices }
+    var availableNarrationVoices: [ReadrNarrationVoice] { narration.voices ?? [] }
+    var hasLoadedNarrationVoices: Bool { narration.voices != nil }
     var selectedVoiceIdentifier: String? { narration.selectedVoiceIdentifier }
     var voiceName: String { narration.voiceName }
     var sleepMode: ReadrNarrationSleepMode { narration.sleepMode }

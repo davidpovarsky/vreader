@@ -115,14 +115,21 @@ struct ReadrNarrationVoicePicker: View {
     var body: some View {
         Menu {
             if service.supportsVoiceSelection {
-                Picker("Voice", selection: Binding(get: { service.selectedVoiceIdentifier },
-                    set: { service.selectVoice(identifier: $0) })) {
-                    Text("System default").tag(nil as String?)
-                    ForEach(service.availableNarrationVoices) { voice in
-                        Text("\(voice.name) (\(voice.language))").tag(Optional(voice.id))
+                if service.hasLoadedNarrationVoices {
+                    Picker("Voice", selection: Binding(get: { service.selectedVoiceIdentifier },
+                        set: { service.selectVoice(identifier: $0) })) {
+                        Text("System default").tag(nil as String?)
+                        ForEach(service.availableNarrationVoices) { voice in
+                            Text("\(voice.name) (\(voice.language))").tag(Optional(voice.id))
+                        }
+                    }
+                    .pickerStyle(.inline)
+                } else {
+                    Text("Loading voices…")
+                    if service.selectedVoiceIdentifier != nil {
+                        Button("System default") { service.selectVoice(identifier: nil) }
                     }
                 }
-                .pickerStyle(.inline)
             } else {
                 Text("Configured provider voice: \(service.voiceName)")
                 Text("Change this voice in the speech provider settings.")

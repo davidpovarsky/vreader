@@ -301,6 +301,41 @@ public struct Feed: Identifiable, Codable, Hashable, Sendable {
         return title
     }
 
+    /// Titles for the source menu, keyed by feed ID so the menu keeps its order
+    /// and selection. Only the host component is used to describe duplicates.
+    public static func sourceMenuTitles(for feeds: [Feed]) -> [Feed.ID: String] {
+        let byTitle = Dictionary(grouping: feeds, by: \.displayTitle)
+        var usedTitles = Set(byTitle.keys)
+        var titles: [Feed.ID: String] = [:]
+
+        for (title, matching) in byTitle.sorted(by: { $0.key < $1.key }) {
+            if matching.count == 1 {
+                titles[matching[0].id] = title
+                continue
+            }
+
+            let byHost = Dictionary(grouping: matching) { $0.feedURL.host()?.lowercased() ?? "" }
+            for (host, sameHost) in byHost.sorted(by: { $0.key < $1.key }) {
+                let label = host.isEmpty ? title : "\(title) (\(host))"
+                var nextOrdinal = 1
+                for feed in sameHost.sorted(by: { $0.id < $1.id }) {
+                    if sameHost.count == 1, usedTitles.insert(label).inserted {
+                        titles[feed.id] = label
+                        continue
+                    }
+
+                    var numbered: String
+                    repeat {
+                        numbered = "\(label) \(nextOrdinal)"
+                        nextOrdinal += 1
+                    } while !usedTitles.insert(numbered).inserted
+                    titles[feed.id] = numbered
+                }
+            }
+        }
+        return titles
+    }
+
     /// The folder this feed lives in, or empty for a top-level feed. The legacy
     /// default category "Feeds" is treated as no folder.
     public var folderName: String {

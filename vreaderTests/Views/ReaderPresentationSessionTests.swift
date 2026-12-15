@@ -862,6 +862,64 @@ struct ReaderPresentationSessionTests {
     }
 }
 
+@Suite("Nook source menu feed titles")
+struct NookSourceMenuTitleTests {
+    @Test func uniqueTitlesUseTheFeedNameOrItsCustomTitleVerbatim() {
+        let original = feed("first", title: "Daily", url: "https://one.example/rss")
+        let renamed = feed("second", title: "Daily", customTitle: "My daily reading", url: "https://two.example/rss")
+        let emptyOverride = feed("third", title: "Weekly", customTitle: "", url: "https://three.example/rss")
+
+        let titles = Feed.sourceMenuTitles(for: [original, renamed, emptyOverride])
+
+        #expect(titles == ["first": "Daily", "second": "My daily reading", "third": "Weekly"])
+    }
+
+    @Test func equalDisplayTitlesUseOnlyTheFeedHost() {
+        let first = feed("private-id-one", title: "Daily",
+                         url: "https://account:secret@News.Example:8443/private/rss?token=one#internal")
+        let second = feed("private-id-two", title: "From RSS", customTitle: "Daily",
+                          url: "https://Other.Example:8444/path?key=two")
+
+        let titles = Feed.sourceMenuTitles(for: [first, second])
+
+        #expect(titles == ["private-id-one": "Daily (news.example)", "private-id-two": "Daily (other.example)"])
+    }
+
+    @Test func feedsWithTheSameTitleAndHostAreNumberedInStableIdentityOrder() {
+        let first = feed("id-a", title: "Daily", url: "https://news.example/z?token=first")
+        let second = feed("id-b", title: "Daily", url: "https://News.Example:8443/a?token=second")
+        let other = feed("id-c", title: "Daily", url: "https://other.example/rss")
+        let feeds = [second, other, first]
+
+        let titles = Feed.sourceMenuTitles(for: feeds)
+        let reorderedTitles = Feed.sourceMenuTitles(for: Array(feeds.reversed()))
+
+        #expect(titles == ["id-a": "Daily (news.example) 1", "id-b": "Daily (news.example) 2",
+                           "id-c": "Daily (other.example)"])
+        #expect(reorderedTitles == titles)
+    }
+
+    @Test func generatedTitlesLeaveCustomTitlesAndHostlessFeedsDistinct() {
+        let daily = feed("daily", title: "Daily", url: "https://news.example/rss")
+        let other = feed("other", title: "Daily", url: "https://other.example/rss")
+        let custom = feed("custom", title: "Custom", customTitle: "Daily (news.example)",
+                          url: "https://custom.example/rss")
+        let localA = feed("local-a", title: "Saved", url: "file:///private/a.rss")
+        let localB = feed("local-b", title: "Saved", url: "file:///private/b.rss")
+
+        let titles = Feed.sourceMenuTitles(for: [daily, other, custom, localB, localA])
+
+        #expect(titles == ["daily": "Daily (news.example) 1", "other": "Daily (other.example)",
+                           "custom": "Daily (news.example)", "local-a": "Saved 1", "local-b": "Saved 2"])
+    }
+
+    private func feed(_ id: String, title: String, customTitle: String? = nil, url: String) -> Feed {
+        Feed(id: id, title: title, siteDescription: "", category: "", systemImage: "newspaper",
+             feedURL: URL(string: url)!, siteURL: URL(string: "https://site.example/private")!,
+             healthScore: 1, customTitle: customTitle)
+    }
+}
+
 @Suite("Nook feed and saved URL intake")
 @MainActor
 struct NookSourceIntakeTests {

@@ -134,20 +134,23 @@ public struct ArticleWorkspace: View {
     }
 
     private var sourceMenu: some View {
-        Menu {
+        let titles = Feed.sourceMenuTitles(for: store.feeds)
+        let selectedIDs = store.selectedFeedIDs
+        let selectedTitle = selectedIDs.count == 1 ? selectedIDs.first.flatMap { titles[$0] } : nil
+        return Menu {
             ForEach(SmartSource.allCases) { source in
                 Button(source.title) { store.selectSmartSource(source) }
             }
             if !store.feeds.isEmpty {
                 Section("Feeds") {
                     ForEach(store.feeds) { feed in
-                        Button(feed.displayTitle) { store.selectFeed(feed.id) }
+                        Button(titles[feed.id] ?? feed.displayTitle) { store.selectFeed(feed.id) }
                     }
                 }
             }
         } label: {
             HStack {
-                Text(store.selectedSourceTitle).font(.headline)
+                Text(selectedTitle ?? store.selectedSourceTitle).font(.headline)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.up.chevron.down").font(.caption)
             }

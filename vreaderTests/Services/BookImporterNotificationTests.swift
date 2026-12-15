@@ -10,23 +10,19 @@ import Testing
 import Foundation
 @testable import vreader
 
-/// Captures `.bookDidImport` notifications during the lifetime of an instance.
-/// Tests register one BEFORE triggering an import, then check the collected
-/// keys after. Concurrent suites in the same test process can also post the
-/// notification (BookImporterTests, BookImporterAZW3Tests share
-/// NotificationCenter.default), so each test filters the collected keys
-/// rather than asserting on a count.
-private final class NotificationKeyCollector: @unchecked Sendable {
-    private let holder = LockedKeyArray()
+/// Observes synchronous delivery on the posting thread. Concurrent suites can
+/// also post to the default center, so each assertion filters by fingerprint.
+private final class ImportNotificationCollector: @unchecked Sendable {
+    private let deliveries = LockedDeliveries()
     private let token: NSObjectProtocol
 
     init() {
-        let holderRef = holder
+        let deliveries = self.deliveries
         token = NotificationCenter.default.addObserver(
             forName: .bookDidImport, object: nil, queue: nil
         ) { notification in
             if let key = notification.userInfo?["fingerprintKey"] as? String {
-                holderRef.append(key)
+                deliveries.append(wasOnMainThread: Thread.isMainThread, for: key)
             }
         }
     }
@@ -35,25 +31,25 @@ private final class NotificationKeyCollector: @unchecked Sendable {
         NotificationCenter.default.removeObserver(token)
     }
 
-    func contains(_ key: String) -> Bool {
-        return holder.contains(key)
+    func mainThreadDeliveries(for key: String) -> [Bool] {
+        deliveries.mainThreadDeliveries(for: key)
     }
 }
 
-/// Lock-protected key array shared between the NotificationCenter observer
-/// closure (which can fire on any queue) and the test reading the result.
-private final class LockedKeyArray: @unchecked Sendable {
+private final class LockedDeliveries: @unchecked Sendable {
     private let lock = NSLock()
-    private var keys: [String] = []
+    private var deliveries: [String: [Bool]] = [:]
 
-    func append(_ key: String) {
-        lock.lock(); defer { lock.unlock() }
-        keys.append(key)
+    func append(wasOnMainThread: Bool, for key: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        deliveries[key, default: []].append(wasOnMainThread)
     }
 
-    func contains(_ key: String) -> Bool {
-        lock.lock(); defer { lock.unlock() }
-        return keys.contains(key)
+    func mainThreadDeliveries(for key: String) -> [Bool] {
+        lock.lock()
+        defer { lock.unlock() }
+        return deliveries[key] ?? []
     }
 }
 
@@ -95,7 +91,7 @@ struct BookImporterNotificationTests {
 
         // Register observer BEFORE the import so the synchronous
         // NotificationCenter.default.post call from BookImporter is captured.
-        let collector = NotificationKeyCollector()
+        let collector = ImportNotificationCollector()
 
         let result = try await importer.importFile(at: fileURL, source: .filesApp)
 
@@ -104,8 +100,8 @@ struct BookImporterNotificationTests {
         // observers added with `queue: nil` (which run synchronously on the
         // posting thread). No sleep needed — the assert reads the lock-
         // protected array directly.
-        #expect(collector.contains(result.fingerprintKey),
-                "Expected `.bookDidImport` to fire with fingerprintKey \(result.fingerprintKey)")
+        #expect(collector.mainThreadDeliveries(for: result.fingerprintKey) == [true],
+                "Expected one `.bookDidImport` delivery on the main thread")
     }
 
     @Test
@@ -127,12 +123,12 @@ struct BookImporterNotificationTests {
 
         // Register a FRESH collector for the duplicate-path test so we don't
         // mistake the first import's notification for the second one's.
-        let collector = NotificationKeyCollector()
+        let collector = ImportNotificationCollector()
 
         let second = try await importer.importFile(at: fileURL, source: .filesApp)
         #expect(second.isDuplicate, "Second import of identical file must be flagged duplicate")
         #expect(second.fingerprintKey == first.fingerprintKey)
-        #expect(collector.contains(first.fingerprintKey),
-                "Duplicate-path import must still post `.bookDidImport` so the library refreshes")
+        #expect(collector.mainThreadDeliveries(for: first.fingerprintKey) == [true],
+                "Expected one main-thread refresh notification for the duplicate import")
     }
 }

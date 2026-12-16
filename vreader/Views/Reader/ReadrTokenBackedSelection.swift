@@ -6,6 +6,8 @@ import Foundation
 extension Notification.Name {
     static let readerSelectionPopoverDismissRequested = Notification.Name(
         "vreader.readerSelectionPopoverDismissRequested")
+    static let readerSelectionReadinessCancelled = Notification.Name(
+        "vreader.readerSelectionReadinessCancelled")
 }
 
 extension SelectionPopoverRequest {
@@ -24,6 +26,13 @@ extension SelectionPopoverRequest {
     /// delayed clear from selection A cannot dismiss a newer selection B.
     static func dismiss(requestToken: UUID, on notificationCenter: NotificationCenter = .default) {
         notificationCenter.post(name: .readerSelectionPopoverDismissRequested, object: requestToken)
+    }
+
+    /// A cancelled setup ends one menu request while leaving the native text selected.
+    static func readinessWasCancelled(
+        requestToken: UUID, on notificationCenter: NotificationCenter = .default
+    ) {
+        notificationCenter.post(name: .readerSelectionReadinessCancelled, object: requestToken)
     }
 
     nonisolated static func shouldDismiss(

@@ -35,6 +35,81 @@ struct ReadrNativePageSelectionTests {
         #expect(posted.last?.requestToken != previous.requestToken)
     }
 
+    @Test func cancelledReadinessLetsTheSameNativeRangePublishAndCopyAgain() throws {
+        let center = NotificationCenter()
+        let selection = ReadrNativePageSelection(notificationCenter: center)
+        let selected = "שָׁלוֹם 👩🏽‍💻 e\u{301}"
+        let text = "Prefix \(selected) suffix"
+        let source = text as NSString
+        let range = source.range(of: selected)
+        selection.configure(text: text, pageRange: NSRange(location: 0, length: source.length),
+                            map: .identity(sourceLength: source.length))
+        nonisolated(unsafe) var posted: [SelectionPopoverRequestPayload] = []
+        let observer = center.addObserver(forName: .readerSelectionPopoverRequested, object: nil, queue: nil) {
+            if let payload = SelectionPopoverRequest.payload(from: $0) { posted.append(payload) }
+        }
+        defer { center.removeObserver(observer); selection.invalidate() }
+        let view = UITextView()
+        view.isSelectable = true
+        view.text = text
+        view.selectedRange = range
+
+        _ = selection.textView(view, editMenuForTextIn: range, suggestedActions: [])
+        let first = try #require(posted.first)
+        let token = try #require(first.requestToken)
+        _ = selection.textView(view, editMenuForTextIn: range, suggestedActions: [])
+        #expect(posted.count == 1)
+
+        SelectionPopoverRequest.readinessWasCancelled(requestToken: token, on: center)
+        #expect(view.selectedRange == range)
+        #expect(posted.count == 1, "Cancellation alone must not present a new menu")
+        _ = selection.textView(view, editMenuForTextIn: view.selectedRange, suggestedActions: [])
+
+        #expect(posted.count == 2)
+        let fresh = try #require(posted.last)
+        #expect(fresh.requestToken != token)
+        #expect(fresh.selection.startUTF16 == range.location)
+        #expect(fresh.selection.endUTF16 == NSMaxRange(range))
+        var copied: String?
+        let result = SelectionPopoverActionRouter.route(action: .copy, payload: fresh,
+            notificationCenter: center, copyText: { copied = $0 })
+        #expect(result == .completed)
+        #expect(copied?.utf8.elementsEqual(selected.utf8) == true)
+    }
+
+    @Test func lateReadinessCancellationDoesNotRetireTheSupersedingSelection() throws {
+        let center = NotificationCenter()
+        let selection = ReadrNativePageSelection(notificationCenter: center)
+        selection.configure(text: "Alpha Bravo", pageRange: NSRange(location: 0, length: 11),
+                            map: .identity(sourceLength: 11))
+        nonisolated(unsafe) var posted: [SelectionPopoverRequestPayload] = []
+        let observer = center.addObserver(forName: .readerSelectionPopoverRequested, object: nil, queue: nil) {
+            if let payload = SelectionPopoverRequest.payload(from: $0) { posted.append(payload) }
+        }
+        defer { center.removeObserver(observer); selection.invalidate() }
+        let view = UITextView()
+        view.isSelectable = true
+        view.text = "Alpha Bravo"
+        view.selectedRange = NSRange(location: 0, length: 5)
+        _ = selection.textView(view, editMenuForTextIn: view.selectedRange, suggestedActions: [])
+        let old = try #require(posted.first?.requestToken)
+
+        let newerRange = NSRange(location: 6, length: 5)
+        view.selectedRange = newerRange
+        selection.textViewDidChangeSelection(view)
+        _ = selection.textView(view, editMenuForTextIn: newerRange, suggestedActions: [])
+        #expect(posted.count == 2)
+        let newer = try #require(posted.last)
+        #expect(newer.requestToken != old)
+        #expect(newer.selection.selectedText == "Bravo")
+
+        SelectionPopoverRequest.readinessWasCancelled(requestToken: old, on: center)
+        #expect(view.selectedRange == newerRange)
+        _ = selection.textView(view, editMenuForTextIn: newerRange, suggestedActions: [])
+        #expect(posted.count == 2)
+        #expect(posted.last == newer)
+    }
+
     @Test func projectionChangeInvalidatesEvenWhenDisplayedTextAndPageStayIdentical() async throws {
         let center = NotificationCenter()
         let selection = ReadrNativePageSelection(notificationCenter: center)

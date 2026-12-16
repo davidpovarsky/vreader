@@ -1,6 +1,7 @@
 #if canImport(UIKit)
 import Foundation
 import PDFKit
+import QuartzCore
 import Testing
 import UIKit
 @testable import vreader
@@ -102,16 +103,8 @@ struct ReadrPDFViewportGeometryTests {
     /// Public PDFView navigation below is not a replacement for the UI tap gate.
     @Test func mountedNativeStripRoundTripKeepsPointAndPermitsLaterNavigation() async throws {
         try await withFixture { fixture in
-            var mountedStrip: PDFThumbnailView?
-            defer {
-                if let strip = mountedStrip {
-                    ReadrPDFThumbnailStrip.disconnect(strip)
-                    strip.removeFromSuperview()
-                }
-            }
             let host = try #require(fixture.window.rootViewController?.view)
             let initialStrip = fixture.makeStrip(pdfView: fixture.view)
-            mountedStrip = initialStrip
             initialStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
             host.addSubview(initialStrip)
             fixture.window.layoutIfNeeded()
@@ -124,7 +117,6 @@ struct ReadrPDFViewportGeometryTests {
             let identity = fixture.connection.documentIdentity
             ReadrPDFThumbnailStrip.disconnect(initialStrip)
             initialStrip.removeFromSuperview()
-            mountedStrip = nil
             fixture.view.frame.size.height = 734
             fixture.window.layoutIfNeeded()
             await Task.yield()
@@ -134,7 +126,6 @@ struct ReadrPDFViewportGeometryTests {
             // Match the real hidden-to-shown boundary: a fresh native strip is
             // attached, then the PDF surface gives back its 136pt presentation area.
             let restoredStrip = fixture.makeStrip(pdfView: fixture.view)
-            mountedStrip = restoredStrip
             restoredStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
             host.addSubview(restoredStrip)
             fixture.view.frame.size.height = 598
@@ -171,10 +162,6 @@ struct ReadrPDFViewportGeometryTests {
     @Test func mountedNativeStripWidthRoundTripsPreserveAnchorInBothSiblingOrders() async throws {
         try await withFixture { fixture in
             let strip = fixture.makeStrip(pdfView: fixture.connection.pdfView)
-            defer {
-                ReadrPDFThumbnailStrip.disconnect(strip)
-                strip.removeFromSuperview()
-            }
             let host = try #require(fixture.window.rootViewController?.view)
             strip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
             host.addSubview(strip)
@@ -255,7 +242,7 @@ struct ReadrPDFViewportGeometryTests {
         var witnesses: [PDFKitFixtureViewWitness] = []
         let result: Result<Void, Error>
         do {
-            let fixture = try makeFixture()
+            let fixture = try autoreleasepool { try makeFixture() }
             defer {
                 witnesses = fixture.viewWitnesses
                 autoreleasepool { fixture.close() }
@@ -266,6 +253,12 @@ struct ReadrPDFViewportGeometryTests {
             result = .failure(error)
         }
         try await drainPDFKitFixtureViews(witnesses, sourceLocation: sourceLocation)
+        let retainedTypes = witnesses.compactMap { witness in
+            witness.view.map { String(describing: type(of: $0)) }
+        }
+        if !retainedTypes.isEmpty {
+            print("PDF viewport fixture retained after teardown: \(retainedTypes)")
+        }
         try result.get()
     }
 
@@ -307,12 +300,24 @@ struct ReadrPDFViewportGeometryTests {
         }
 
         func close() {
-            view.invalidateViewportPreservation()
-            connection.disconnect(view)
-            view.document = nil
-            view.removeFromSuperview()
-            window.isHidden = true
-            window.rootViewController = nil
+            UIView.performWithoutAnimation {
+                window.endEditing(true)
+                // Retire preservation before unbinding the strips. Their normal
+                // disconnect can settle viewport layout while the reader is mounted.
+                view.invalidateViewportPreservation()
+                for witness in stripWitnesses {
+                    guard let strip = witness.view as? PDFThumbnailView else { continue }
+                    if strip.pdfView != nil { ReadrPDFThumbnailStrip.disconnect(strip) }
+                    strip.removeFromSuperview()
+                }
+                if view.currentSelection != nil { view.clearSelection() }
+                connection.disconnect(view)
+                view.document = nil
+                view.removeFromSuperview()
+                window.isHidden = true
+                window.rootViewController = nil
+            }
+            CATransaction.flush()
         }
     }
 

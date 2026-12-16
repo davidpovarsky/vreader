@@ -172,7 +172,10 @@ private final class EPUBAnchorWebKitFixture: NSObject, WKNavigationDelegate {
         let height: Int
     }
     private enum FixtureError: Error { case navigationTimeout, processTerminated, missingJavaScriptString }
-    private static let processPool = WKProcessPool()
+    // This serialized suite loads only synthetic, storage-free HTML. Keep a
+    // private ephemeral session instead of starting a fresh network process
+    // for each case. The WebView, navigation and DOM remain per-case.
+    private static let session = WKWebsiteDataStore.nonPersistent()
     private let webView: WKWebView
     private var navigationContinuation: CheckedContinuation<Void, Error>?
     private var navigationTimeout: Task<Void, Never>?
@@ -180,19 +183,23 @@ private final class EPUBAnchorWebKitFixture: NSObject, WKNavigationDelegate {
     static func attached() throws -> EPUBAnchorWebKitFixture {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                  "SETUP: a native UIKit scene is required")
-        let parent = try #require(scene.windows.first(where: \.isKeyWindow)?.rootViewController?.view,
+        let window = try #require(scene.windows.first(where: \.isKeyWindow),
                                   "SETUP: native test host must own a visible window")
-        return EPUBAnchorWebKitFixture(parent: parent)
+        try #require(!window.isHidden && window.rootViewController != nil)
+        let fixture = EPUBAnchorWebKitFixture(window: window)
+        try #require(fixture.webView.window === window)
+        return fixture
     }
 
-    private init(parent: UIView) {
+    private init(window: UIWindow) {
         let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .nonPersistent()
-        configuration.processPool = Self.processPool
+        configuration.websiteDataStore = Self.session
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 600, height: 900), configuration: configuration)
         super.init()
         webView.navigationDelegate = self
-        parent.addSubview(webView)
+        // A hosting controller owns its SwiftUI hierarchy. Mount the UIKit
+        // fixture above its root view without changing the key scene.
+        window.addSubview(webView)
     }
 
     func close() {

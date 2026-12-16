@@ -398,8 +398,19 @@ final class ReadrInterfaceStructureTests: XCTestCase {
 
         // Selecting the existing Search field in window one changes that
         // window's state. Window two must still have its own library selection.
-        await readrRevealWindowControl(firstField, moving: allBooksWindows.element)
+        // A wide field may be only partially visible behind the front scene.
+        // Activate the exposed title first, just as a user switches windows.
+        // Tapping the field's covered midpoint can land in the other window.
+        let firstTitle = searchWindows.element.staticTexts["readrLibraryTitle"]
+        XCTAssertTrue(firstTitle.waitForExistence(timeout: 8))
+        await readrRevealWindowControl(firstTitle, moving: allBooksWindows.element)
+        readrCapture(app, "two-native-windows-exposed-title")
+        firstTitle.tap()
+        XCTAssertTrue(firstField.waitForHittable(timeout: 8))
+        XCTAssertEqual(firstField.value as? String, "first window")
+        XCTAssertEqual(allBooksWindows.count, 1)
         firstField.tap()
+        readrCapture(app, "two-native-windows-before-edit")
         firstField.typeText(" kept")
         // The field belongs to a scene that has just become foreground.
         // Observe the single edit reaching accessibility without retyping it.

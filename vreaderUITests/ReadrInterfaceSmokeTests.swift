@@ -454,11 +454,25 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 10))
         readrAssertInsideWindow(app.buttons["importBooksButton"], app: app)
         readrCapture(app, "library-empty")
+        let picker = app.navigationBars["UIDocumentPickerView"].firstMatch
+        XCTAssertFalse(picker.exists, "The known picker host must be absent before the tap")
         readrTap("importBooksButton", in: app)
-        // The system document picker is a real route; no file or account is used.
-        let picker = app.navigationBars.firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 8), "Import must still present the document picker")
+
+        // UIKit can present the host before the Files provider supplies its
+        // browsing view and actionable Cancel button.
+        let hostPresented = picker.waitForExistence(timeout: 8)
+        let browsingRoot = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "DOC.browsingRoot Source:"))
+        let filesReady = hostPresented && browsingRoot.firstMatch.waitForExistence(timeout: 12)
+        let cancel = app.buttons.matching(NSPredicate(format: "label == %@", "Cancel"))
+        let cancelHittable = filesReady && cancel.firstMatch.waitForHittable(timeout: 8)
         readrCapture(app, "library-import-picker")
+
+        XCTAssertTrue(hostPresented, "The Import tap must present the native document picker")
+        XCTAssertTrue(filesReady, "The picker host must load the Files browsing view")
+        XCTAssertTrue(cancelHittable, "The Files provider must expose a hittable Cancel button")
+        XCTAssertEqual(cancel.allElementsBoundByIndex.filter { $0.isHittable && $0.isEnabled }.count,
+                       1, "There must be one actionable Cancel button")
     }
 
     func testDarkLibraryListPreservesBookContextMenu() {

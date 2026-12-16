@@ -100,9 +100,19 @@ struct HomeSectionGroup {
     func edit(_ apply: (inout HomePage) -> Void) {
         guard canEdit, var next = page else { return }
         apply(&next)
-        guard let data = try? JSONEncoder().encode(next) else { return }
+        _ = persist(next)
+    }
+
+    func moveEditableSection(_ id: UUID, onto targetID: UUID) -> Bool {
+        guard canEdit, var next = page, next.moveEditable(id, onto: targetID) else { return false }
+        return persist(next)
+    }
+
+    private func persist(_ next: HomePage) -> Bool {
+        guard let data = try? JSONEncoder().encode(next) else { return false }
         defaults.set(data, forKey: key)
         page = next
+        return true
     }
 }
 

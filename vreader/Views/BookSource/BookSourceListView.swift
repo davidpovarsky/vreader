@@ -189,7 +189,10 @@ struct BookSourceListView: View {
                 }
             }
 
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { editSource(source) }
+            .accessibilityAction(named: Text("Edit Source")) { editSource(source) }
 
             Toggle("", isOn: Binding(
                 get: { source.enabled },
@@ -199,12 +202,15 @@ struct BookSourceListView: View {
             .accessibilityLabel("Enable \(source.sourceName)")
         }
         .padding(.vertical, 2)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            editingSource = source
-            isShowingEditor = true
-        }
+        // The source has one stable row identity. Keep its labels and
+        // Enable switch individually accessible and independently actionable.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bookSource_\(source.sourceURL)")
+    }
+
+    private func editSource(_ source: BookSource) {
+        editingSource = source
+        isShowingEditor = true
     }
 
     private func sourceTypeBadge(_ type: Int) -> some View {

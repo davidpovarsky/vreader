@@ -128,7 +128,7 @@ struct HighlightsSheet: View {
                 ) {
                     VStack(spacing: 0) {
                         filterChipRow
-                        ScrollView { streamBody }
+                        scrollableStream
                     }
                 }
             }
@@ -265,6 +265,26 @@ struct HighlightsSheet: View {
 
     // MARK: - Card stream body
 
+    var scrollableStream: some View {
+        ScrollView { streamBody }
+            .overlayPreferenceValue(NotesActionMenuAnchorKey.self) { anchor in
+                if let anchor, rowState.phase == .menuOpen, let id = rowState.activeRowId,
+                   let item = currentStream.first(where: { $0.id == id }) {
+                    GeometryReader { proxy in
+                        let source = proxy[anchor]
+                        let visibleSource = source.intersection(CGRect(origin: .zero, size: proxy.size))
+                        if !visibleSource.isEmpty {
+                            NotesActionMenuPlacement(source: visibleSource) {
+                                NotesActionMenu(theme: theme, kind: actionKind(for: item),
+                                    onEdit: { edit(item) }, onCopy: { copy(item) },
+                                    onDelete: { beginDeleteConfirmation(for: item.id) })
+                            }
+                        }
+                    }
+                }
+            }
+    }
+
     @ViewBuilder
     var streamBody: some View {
         let stream = currentStream
@@ -298,11 +318,8 @@ struct HighlightsSheet: View {
         let phase = rowState.phase(for: item.id)
         NotesDeleteRow(
             theme: theme,
-            kind: actionKind(for: item),
             phase: phase,
-            onMore: { openMenu(for: item.id) },
             onEdit: { edit(item) },
-            onCopy: { copy(item) },
             onDelete: { beginDeleteConfirmation(for: item.id) },
             onRevealSwipe: { revealSwipe(for: item.id) },
             onDismiss: { dismissRowState() }

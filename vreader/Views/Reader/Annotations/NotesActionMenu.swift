@@ -84,6 +84,7 @@ struct NotesMoreButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(isActive ? "Expanded" : "Collapsed")
         .accessibilityIdentifier("notesRowMoreButton")
     }
 
@@ -127,7 +128,12 @@ struct NotesActionMenu: View {
                 .fill(palette.elevated)
                 .shadow(color: .black.opacity(0.14), radius: 14, x: 0, y: 6)
         )
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.line, lineWidth: 1))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(palette.line, lineWidth: 1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .accessibilityIdentifier("notesActionMenu")
     }
 
@@ -159,6 +165,8 @@ struct NotesActionMenu: View {
             .overlay(alignment: .top) {
                 if hasDivider {
                     Rectangle().fill(palette.line).frame(height: 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
         }

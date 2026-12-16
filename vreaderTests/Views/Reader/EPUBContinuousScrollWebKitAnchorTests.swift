@@ -183,7 +183,8 @@ private final class EPUBAnchorWebKitFixture: NSObject, WKNavigationDelegate {
     static func attached() throws -> EPUBAnchorWebKitFixture {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                  "SETUP: a native UIKit scene is required")
-        let window = try #require(scene.windows.first(where: \.isKeyWindow),
+        let keyWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = try #require(keyWindow,
                                   "SETUP: native test host must own a visible window")
         try #require(!window.isHidden && window.rootViewController != nil)
         let fixture = EPUBAnchorWebKitFixture(window: window)

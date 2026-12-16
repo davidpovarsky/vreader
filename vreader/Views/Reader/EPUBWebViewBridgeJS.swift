@@ -189,7 +189,9 @@ extension EPUBWebViewBridge {
         return previousCSS == nil ? nil : removeThemeCSSJS
     }
 
-    static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+    static func dismantleUIView(_ viewport: EPUBWebViewportView, coordinator: Coordinator) {
+        viewport.onWebViewSizeChange = nil
+        let webView = viewport.webView
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: "progressHandler"
         )

@@ -20,6 +20,58 @@
 //   EPUBReaderContainerView.swift, EPUBReaderViewModel.swift,
 //   EPUBHighlightBridge.swift, EPUBPaginationHelper.swift
 
+import Foundation
+
+/// Keeps the EPUB reader's top edge through a toolbar round trip in one window.
+struct EPUBChromeViewport {
+    struct Sample: Equatable, Sendable {
+        let frame: CGRect
+        let windowBounds: CGRect
+        let chromeVisible: Bool
+
+        var isUsable: Bool {
+            frame.minX.isFinite && frame.minY.isFinite
+                && frame.width > 0 && frame.width.isFinite
+                && frame.height > 0 && frame.height.isFinite
+                && windowBounds.width > 0 && windowBounds.height > 0
+        }
+    }
+
+    private var visibleSample: Sample?
+    private var restoringChrome = false
+
+    mutating func topPadding(for sample: Sample) -> CGFloat {
+        guard sample.isUsable else { return 0 }
+        if let visibleSample, !sharesViewport(sample, visibleSample) {
+            reset()
+        }
+        if !sample.chromeVisible {
+            restoringChrome = visibleSample != nil
+        } else if !restoringChrome || sample.frame.minY >= (visibleSample?.frame.minY ?? 0) - 0.5 {
+            visibleSample = sample
+            restoringChrome = false
+        }
+        guard restoringChrome, let visibleSample else { return 0 }
+        // Keep the native bottom edge and allow genuine vertical resizes.
+        let padding = max(0, visibleSample.frame.minY - sample.frame.minY)
+        return padding < sample.frame.height ? padding : 0
+    }
+
+    mutating func reset() {
+        visibleSample = nil
+        restoringChrome = false
+    }
+
+    private func sharesViewport(_ first: Sample, _ second: Sample) -> Bool {
+        // A toolbar can change both of the content's vertical edges. The
+        // actual UIWindow, and the content's horizontal span, identify the
+        // geometry within which a remembered top is valid.
+        first.windowBounds == second.windowBounds
+            && abs(first.frame.minX - second.frame.minX) < 0.5
+            && abs(first.frame.width - second.frame.width) < 0.5
+    }
+}
+
 #if canImport(UIKit)
 import SwiftUI
 import WebKit
@@ -39,6 +91,65 @@ private final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
         didReceive message: WKScriptMessage
     ) {
         delegate?.userContentController(userContentController, didReceive: message)
+    }
+}
+
+/// Lays out the existing WebView against the geometry UIKit assigned to this
+/// mounted viewport. WebKit retains its document and scroll state as chrome
+/// moves the surrounding SwiftUI safe area.
+@MainActor
+final class EPUBWebViewportView: UIView {
+    let webView: WKWebView
+    private var chromeViewport = EPUBChromeViewport()
+    private weak var measuredWindow: UIWindow?
+    private var chromeVisible: Bool
+    var onWebViewSizeChange: ((WKWebView) -> Void)?
+
+    init(webView: WKWebView, chromeVisible: Bool) {
+        self.webView = webView
+        self.chromeVisible = chromeVisible
+        super.init(frame: .zero)
+        isAccessibilityElement = false
+        addSubview(webView)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    func updateChromeVisibility(_ visible: Bool) {
+        guard chromeVisible != visible else { return }
+        chromeVisible = visible
+        setNeedsLayout()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if measuredWindow !== window {
+            measuredWindow = window
+            chromeViewport.reset()
+        }
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let topPadding: CGFloat
+        if let window {
+            topPadding = chromeViewport.topPadding(for: .init(
+                frame: convert(bounds, to: window), windowBounds: window.bounds,
+                chromeVisible: chromeVisible
+            ))
+        } else {
+            topPadding = 0
+        }
+        let frame = CGRect(x: bounds.minX, y: bounds.minY + topPadding,
+                           width: bounds.width, height: bounds.height - topPadding)
+        let previousSize = webView.bounds.size
+        if webView.frame != frame {
+            webView.frame = frame
+        }
+        if webView.bounds.size != previousSize {
+            onWebViewSizeChange?(webView)
+        }
     }
 }
 
@@ -82,6 +193,7 @@ struct EPUBWebViewBridge: UIViewRepresentable {
     /// that hasn't been wired through. Negative values clamp to 0 inside
     /// the seam.
     var safeAreaTopInset: CGFloat = 0
+    var isNavigationChromeVisible = true
     /// Scroll fraction (0.0-1.0) to scroll to after the chapter loads.
     /// Set by the container view when seeking within a chapter.
     var scrollFraction: Double?
@@ -164,7 +276,7 @@ struct EPUBWebViewBridge: UIViewRepresentable {
         !(isPaged || hasContinuousConfig)
     }
 
-    func makeUIView(context: Context) -> WKWebView {
+    func makeUIView(context: Context) -> EPUBWebViewportView {
         let config = WKWebViewConfiguration()
         let userContentController = WKUserContentController()
 
@@ -354,7 +466,7 @@ struct EPUBWebViewBridge: UIViewRepresentable {
         continuousScroll?.handle.webView = webView
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
-        webView.accessibilityIdentifier = "epubWebView"
+        webView.accessibilityIdentifier = "epubReaderContainer"
 
         // Bug #1561: collapse to ONE vertical scroller. Paged mode AND the legacy
         // continuous-stitch path (`continuousScroll != nil`, whose inner
@@ -363,10 +475,19 @@ struct EPUBWebViewBridge: UIViewRepresentable {
         webView.scrollView.isScrollEnabled = Self.outerScrollEnabled(
             isPaged: isPaged, hasContinuousConfig: continuousScroll != nil)
 
-        return webView
+        let viewport = EPUBWebViewportView(webView: webView, chromeVisible: isNavigationChromeVisible)
+        viewport.onWebViewSizeChange = { [weak coordinator = context.coordinator] webView in
+            guard let coordinator, coordinator.isPaged, let url = coordinator.currentURL,
+                  webView.url == url, !webView.isLoading,
+                  coordinator.lastPagedBounds != webView.bounds else { return }
+            coordinator.setupPagination(webView: webView)
+        }
+        return viewport
     }
 
-    func updateUIView(_ webView: WKWebView, context: Context) {
+    func updateUIView(_ viewport: EPUBWebViewportView, context: Context) {
+        viewport.updateChromeVisibility(isNavigationChromeVisible)
+        let webView = viewport.webView
         // Keep coordinator in sync with current props
         context.coordinator.currentHref = currentHref
         // Feature #54 Phase D-1: keep the replacement JS current so a value that

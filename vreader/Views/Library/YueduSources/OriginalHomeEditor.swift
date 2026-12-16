@@ -122,7 +122,6 @@ struct HomeSectionSlot<RowContent: View>: View {
 
     var body: some View {
         let title = section.editorTitle()
-        let index = entry.editableIndex ?? 0
         content(title)
             .modifier(HomeSectionMorph(isEditing: isEditing, pageWidth: pageWidth, isOnHome: entry.isOnHome,
                                        isOnEditor: entry.editableIndex != nil,
@@ -130,7 +129,7 @@ struct HomeSectionSlot<RowContent: View>: View {
                                        mark: toggle(title), surface: editingSurface(title),
                                        gestures: HomeSectionEditGestures(
                                            isEditing: isEditing, open: { openSettings(section.id) },
-                                           drop: { pageStore.moveEditableSection($0, to: index) })))
+                                           drop: { pageStore.moveEditableSection($0, onto: section.id) })))
             .environment(\.homeSectionDrag, isEditing ? HomeSectionDrag(id: section.id, title: title) : nil)
     }
 
@@ -201,8 +200,8 @@ struct HomeSectionSlot<RowContent: View>: View {
 private struct HomeSectionEditGestures: ViewModifier {
     let isEditing: Bool
     let open: () -> Void
-    /// Puts the dragged section where this one is.
-    let drop: (UUID) -> Void
+    /// Reports whether the dragged section moved to this card's place.
+    let drop: (UUID) -> Bool
 
     func body(content: Content) -> some View {
         content
@@ -211,9 +210,9 @@ private struct HomeSectionEditGestures: ViewModifier {
             // a tap between its covers. Keep its swipe and drag recognizers active.
             .simultaneousGesture(TapGesture().onEnded(open), including: isEditing ? .all : .subviews)
             .dropDestination(for: String.self) { items, _ in
-                guard isEditing, let dragged = items.first.flatMap(UUID.init(uuidString:)) else { return false }
-                drop(dragged)
-                return true
+                guard isEditing, items.count == 1,
+                      let dragged = items.first.flatMap(UUID.init(uuidString:)) else { return false }
+                return drop(dragged)
             }
     }
 }
@@ -412,9 +411,8 @@ private struct HomeSectionPresenceClip: Shape {
 extension HomePageStore {
     /// Puts a section where the card at `target` of `HomePage.editableSections` is now.
     func moveEditableSection(_ id: UUID, to target: Int) {
-        guard let sections = page?.editableSections,
-              let from = sections.firstIndex(where: { $0.id == id }), sections.indices.contains(target), from != target else { return }
-        edit { $0.moveEditable(fromOffsets: IndexSet(integer: from), toOffset: target > from ? target + 1 : target) }
+        guard let sections = page?.editableSections, sections.indices.contains(target) else { return }
+        _ = moveEditableSection(id, onto: sections[target].id)
     }
 }
 

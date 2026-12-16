@@ -42,6 +42,16 @@ extension HomePage {
         for (place, section) in zip(places, listed) { sections[place] = section }
     }
 
+    /// Moves a dragged section to the current place of the target section.
+    mutating func moveEditable(_ id: UUID, onto targetID: UUID) -> Bool {
+        guard id != targetID else { return false }
+        let listed = editableSections
+        guard let from = listed.firstIndex(where: { $0.id == id }),
+              let target = listed.firstIndex(where: { $0.id == targetID }) else { return false }
+        moveEditable(fromOffsets: IndexSet(integer: from), toOffset: target > from ? target + 1 : target)
+        return true
+    }
+
     mutating func setEnabled(_ isEnabled: Bool, section id: UUID) {
         guard let index = sections.firstIndex(where: { $0.id == id }) else { return }
         sections[index].isEnabled = isEnabled

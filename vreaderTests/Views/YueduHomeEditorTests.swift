@@ -44,6 +44,50 @@ struct YueduHomeEditorTests {
         #expect(restored.page?.sections.first?.layout.style == .heroGrid)
         #expect(restored.page?.sections.count == initial.sections.count)
     }
+    @MainActor @Test func dropUsesTheTargetSectionsCurrentPlaceAndPersistsInBothDirections() throws {
+        let suite = "YueduHomeDropOrderTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HomePageStore(defaults: defaults)
+        let initial = try #require(store.page)
+        let source = initial.sections[0]
+        let target = initial.sections[1]
+        let interposed = HomeSection(layout: .row, binding: .bookshelf)
+        let unknown = HomeSection(layout: .init(rawValue: "future"), binding: .unknown(.object(["type": .string("future")])))
+
+        // The target was at editable offset 1 when the drag started. Another
+        // window can edit this shared page before the drop is committed.
+        store.edit { $0.sections = [source, unknown, interposed, target] }
+        #expect(store.moveEditableSection(source.id, onto: target.id))
+        let restored = HomePageStore(defaults: defaults)
+        #expect(restored.page?.sections == [interposed, unknown, target, source])
+        #expect(restored.moveEditableSection(source.id, onto: interposed.id))
+        #expect(HomePageStore(defaults: defaults).page?.sections == [source, unknown, interposed, target])
+    }
+
+    @MainActor @Test func rejectedDropsKeepTheSavedPage() throws {
+        let suite = "YueduHomeDropRejectionTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HomePageStore(defaults: defaults)
+        let initial = try #require(store.page)
+        let source = initial.sections[0]
+        let target = initial.sections[1]
+        let unknown = HomeSection(layout: .init(rawValue: "future"), binding: .unknown(.object(["type": .string("future")])))
+        store.edit { $0.sections = [source, unknown, target] }
+        let key = "vreader.yuedu.home.sections.v1"
+        let bytes = try #require(defaults.data(forKey: key))
+        let missing = UUID()
+
+        #expect(!store.moveEditableSection(source.id, onto: source.id))
+        #expect(!store.moveEditableSection(missing, onto: target.id))
+        #expect(!store.moveEditableSection(source.id, onto: missing))
+        #expect(!store.moveEditableSection(source.id, onto: unknown.id))
+        #expect(!store.moveEditableSection(unknown.id, onto: target.id))
+        #expect(store.page?.sections == [source, unknown, target])
+        #expect(defaults.data(forKey: key) == bytes)
+    }
+
     @MainActor @Test func futureSchemaIsNotOverwritten() throws {
         let suite = "YueduHomeFutureTests." + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -55,6 +99,7 @@ struct YueduHomeEditorTests {
         defaults.set(original, forKey: key)
         let store = HomePageStore(defaults: defaults)
         #expect(!store.canEdit)
+        #expect(!store.moveEditableSection(future.sections[0].id, onto: future.sections[1].id))
         store.edit { $0.sections.removeAll() }
         #expect(defaults.data(forKey: key) == original)
     }

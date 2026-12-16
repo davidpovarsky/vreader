@@ -401,6 +401,13 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         await readrRevealWindowControl(firstField, moving: allBooksWindows.element)
         firstField.tap()
         firstField.typeText(" kept")
+        // The field belongs to a scene that has just become foreground.
+        // Observe the single edit reaching accessibility without retyping it.
+        let editPublished = await readrWaitUntil(timeout: 2) {
+            firstField.value as? String == "first window kept"
+        }
+        readrCapture(app, "two-native-windows-after-single-edit")
+        XCTAssertTrue(editPublished, "The first scene must accept the edit after one tap")
         XCTAssertEqual(firstField.value as? String, "first window kept")
         XCTAssertEqual(allBooksWindows.count, 1)
 
@@ -417,6 +424,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCTAssertEqual(allBooksWindows.count, 1)
         XCTAssertEqual(firstField.value as? String, "first window kept")
         XCTAssertEqual(libraryWindows.count, 2)
+        readrCapture(app, "two-native-windows-after-return")
         readrCapture(app, "two-windows-retain-destinations-after-switching")
     }
 

@@ -11,63 +11,69 @@ import UIKit
 import WebKit
 @testable import vreader
 
-@Suite("Continuous EPUB chrome viewport")
+@Suite("EPUB chrome viewport")
 struct EPUBChromeViewportTests {
+    private let windowBounds = CGRect(x: 0, y: 0, width: 1376, height: 1032)
+    private let shown = CGRect(x: 0, y: 86, width: 1376, height: 946)
+    private let hidden = CGRect(x: 0, y: 32, width: 1376, height: 1000)
+
     @Test func keepsMeasuredChapterPointThroughHideAndInterruptedReveal() {
-        let shown = CGRect(x: 0, y: 86, width: 1376, height: 946)
-        let hidden = CGRect(x: 0, y: 32, width: 1376, height: 1000)
-        let halfRevealed = CGRect(x: 0, y: 59, width: 1376, height: 973)
         var viewport = EPUBChromeViewport()
-
-        viewport.observe(sample(shown, visible: true))
-        viewport.observe(sample(.zero, visible: false))
-        let hiddenSample = sample(hidden, visible: false)
-        #expect(viewport.topPadding(for: hiddenSample) == 54)
-        #expect(hidden.minY + viewport.topPadding(for: hiddenSample) + 119 == 205)
-
-        viewport.observe(hiddenSample)
-        let revealStart = sample(hidden, visible: true)
-        viewport.observe(revealStart)
-        #expect(viewport.topPadding(for: revealStart) == 54)
-        let midReveal = sample(halfRevealed, visible: true)
-        viewport.observe(midReveal)
-        #expect(viewport.topPadding(for: midReveal) == 27)
-
-        viewport.observe(hiddenSample)
-        viewport.observe(sample(shown, visible: true))
         #expect(viewport.topPadding(for: sample(shown, visible: true)) == 0)
-        // A genuine safe-area update with the toolbar visible can set a new top.
+        #expect(viewport.topPadding(for: sample(.zero, visible: false)) == 0)
+        let hiddenPadding = viewport.topPadding(for: sample(hidden, visible: false))
+        #expect(hiddenPadding == 54)
+        #expect(hidden.minY + hiddenPadding + 119 == 205)
+        #expect(viewport.topPadding(for: sample(hidden, visible: true)) == 54)
+
+        // The scroll container's bottom may move independently of the window.
+        let midReveal = CGRect(x: 0, y: 59, width: 1376, height: 925)
+        #expect(viewport.topPadding(for: sample(midReveal, visible: true)) == 27)
+        #expect(viewport.topPadding(for: sample(hidden, visible: false)) == 54)
+        #expect(viewport.topPadding(for: sample(shown, visible: true)) == 0)
         let shiftedTop = CGRect(x: 0, y: 72, width: 1376, height: 960)
-        viewport.observe(sample(shiftedTop, visible: true))
-        #expect(viewport.topPadding(for: hiddenSample) == 40)
+        #expect(viewport.topPadding(for: sample(shiftedTop, visible: true)) == 0)
+        #expect(viewport.topPadding(for: sample(hidden, visible: false)) == 40)
     }
 
-    @Test func aNewWindowOrReaderModeDoesNotReuseTheOldTop() {
-        let shown = CGRect(x: 0, y: 86, width: 1376, height: 946)
-        let hidden = CGRect(x: 0, y: 32, width: 1376, height: 1000)
-        for resized in [
-            CGRect(x: 0, y: 32, width: 1150, height: 1000),
-            CGRect(x: 0, y: 32, width: 1376, height: 820),
-            CGRect(x: 10, y: 32, width: 1376, height: 1000)
+    @Test func aResizedWindowOrHorizontalRelayoutDoesNotReuseTheOldTop() {
+        for change in [
+            sample(hidden, visible: false, window: CGRect(x: 0, y: 0, width: 1376, height: 920)),
+            sample(CGRect(x: 0, y: 32, width: 1150, height: 1000), visible: false),
+            sample(CGRect(x: 10, y: 32, width: 1376, height: 1000), visible: false)
         ] {
             var viewport = EPUBChromeViewport()
-            viewport.observe(sample(shown, visible: true))
-            viewport.observe(sample(hidden, visible: false))
-            #expect(viewport.topPadding(for: sample(resized, visible: false)) == 0)
-            viewport.observe(sample(resized, visible: false))
+            #expect(viewport.topPadding(for: sample(shown, visible: true)) == 0)
+            #expect(viewport.topPadding(for: sample(hidden, visible: false)) == 54)
+            #expect(viewport.topPadding(for: change) == 0)
             #expect(viewport.topPadding(for: sample(hidden, visible: false)) == 0)
         }
-
-        var viewport = EPUBChromeViewport()
-        viewport.observe(sample(shown, visible: true))
-        let paged = sample(hidden, visible: false, continuous: false)
-        #expect(viewport.topPadding(for: paged) == 0)
-        viewport.observe(paged)
-        #expect(viewport.topPadding(for: sample(hidden, visible: false)) == 0)
     }
 
-    private func sample(_ frame: CGRect, visible: Bool, continuous: Bool = true) -> EPUBChromeViewport.Sample {
-        EPUBChromeViewport.Sample(frame: frame, chromeVisible: visible, isContinuous: continuous)
+    @Test @MainActor func ownedWebViewStaysAtTheVisibleViewportFrame() {
+        let window = UIWindow(frame: windowBounds)
+        let webView = WKWebView(frame: .zero)
+        let viewport = EPUBWebViewportView(webView: webView, chromeVisible: true)
+        viewport.frame = shown
+        window.addSubview(viewport)
+        defer { viewport.removeFromSuperview() }
+        viewport.layoutIfNeeded()
+        #expect(webView.convert(webView.bounds, to: window) == shown)
+
+        viewport.updateChromeVisibility(false)
+        viewport.frame = hidden
+        viewport.layoutIfNeeded()
+        #expect(webView.convert(webView.bounds, to: window) == shown)
+        #expect(webView.superview === viewport)
+
+        viewport.updateChromeVisibility(true)
+        viewport.frame = shown
+        viewport.layoutIfNeeded()
+        #expect(webView.convert(webView.bounds, to: window) == shown)
+    }
+
+    private func sample(_ frame: CGRect, visible: Bool, window: CGRect? = nil) -> EPUBChromeViewport.Sample {
+        EPUBChromeViewport.Sample(frame: frame, windowBounds: window ?? windowBounds, chromeVisible: visible)
     }
 }
 

@@ -1405,10 +1405,16 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrTap("libraryActionsMenu", in: app)
         let source = app.buttons["homeSourceMenu"]
         readrAssertNativeControl(source, app: app)
-        XCTAssertEqual(source.value as? String, "Library")
+        XCTAssertEqual(source.label, "Reading source · Library")
+        if let value = source.value as? String, !value.isEmpty {
+            XCTAssertEqual(value, "Library")
+        }
         source.tap()
-        XCTAssertTrue(app.buttons["Library"].waitForHittable(timeout: 5))
-        app.buttons["Library"].tap()
+        let library = app.buttons["Library"]
+        XCTAssertTrue(library.waitForHittable(timeout: 5))
+        XCTAssertTrue(library.isSelected, "The native picker must retain Library across resize")
+        XCTAssertFalse(app.buttons["HebrewBooks"].isSelected)
+        library.tap()
     }
 
     private func recordWindow(_ label: String) {

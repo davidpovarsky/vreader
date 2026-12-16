@@ -133,23 +133,23 @@ struct LibraryNavBar: View {
             Divider()
             if let sourceSelection {
                 Menu {
-                    Button("Library", systemImage: sourceSelection.wrappedValue == .library ? "checkmark" : "books.vertical") {
-                        sourceSelection.wrappedValue = .library
-                    }
-                    Button("HebrewBooks", systemImage: sourceSelection.wrappedValue == .hebrewBooks ? "checkmark" : "book.closed") {
-                        sourceSelection.wrappedValue = .hebrewBooks
-                    }
-                    ForEach(catalogs) { catalog in
-                        Button(catalog.name, systemImage: sourceSelection.wrappedValue == .catalog(catalog.id) ? "checkmark" : "globe") {
-                            sourceSelection.wrappedValue = .catalog(catalog.id)
+                    // A native picker publishes the selected trait. A checkmark
+                    // image alone leaves the active source ambiguous to VoiceOver.
+                    Picker("Reading source", selection: sourceSelection) {
+                        Label("Library", systemImage: "books.vertical").tag(HomeSourceSelection.library)
+                        Label("HebrewBooks", systemImage: "book.closed").tag(HomeSourceSelection.hebrewBooks)
+                        ForEach(catalogs) { catalog in
+                            Label(catalog.name, systemImage: "globe").tag(HomeSourceSelection.catalog(catalog.id))
                         }
                     }
                     Divider()
                     Button("Manage Catalogs…", systemImage: "slider.horizontal.3", action: onOPDSCatalogs)
                 } label: {
-                    Label("Reading source", systemImage: "books.vertical")
+                    // Nested system menus can omit their accessibility value.
+                    Label("Reading source · \(sourceTitle(for: sourceSelection.wrappedValue))",
+                          systemImage: "books.vertical")
                 }
-                .accessibilityLabel("Reading source")
+                .accessibilityLabel("Reading source · \(sourceTitle(for: sourceSelection.wrappedValue))")
                 .accessibilityValue(sourceTitle(for: sourceSelection.wrappedValue))
                 .accessibilityIdentifier("homeSourceMenu")
             }

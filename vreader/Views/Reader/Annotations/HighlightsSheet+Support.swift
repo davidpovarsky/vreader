@@ -204,7 +204,7 @@ extension HighlightsSheet {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("highlightsEmptyState")
             } else {
-                ScrollView { streamBody }
+                scrollableStream
             }
         }
         .padding([.horizontal, .top], 12)

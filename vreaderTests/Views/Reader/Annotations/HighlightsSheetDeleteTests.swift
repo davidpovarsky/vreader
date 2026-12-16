@@ -127,6 +127,43 @@ struct HighlightsSheetDeleteTests {
         }
     }
 
+    @Test("The visible More button anchors the menu even after the card top scrolls offscreen")
+    func actionMenuUsesVisibleFooterOfTallCard() {
+        let viewport = CGRect(x: 0, y: 0, width: 338, height: 520)
+        let tallCard = CGRect(x: 18, y: -300, width: 302, height: 800)
+        let moreButton = CGRect(x: tallCard.maxX - 62, y: tallCard.maxY - 64, width: 44, height: 44)
+        let menuSize = CGSize(width: 184, height: 224)
+        let formerMenu = CGRect(x: tallCard.maxX - 186, y: tallCard.minY + 30,
+                               width: menuSize.width, height: menuSize.height)
+        #expect(viewport.contains(moreButton))
+        #expect(formerMenu.maxY < viewport.minY)
+
+        let menu = NotesActionMenuGeometry.frame(anchoredTo: moreButton, menuSize: menuSize,
+            viewport: viewport, isRightToLeft: false)
+        #expect(viewport.contains(menu))
+        #expect(menu.size == menuSize)
+        #expect(menu.maxY < moreButton.minY)
+        #expect(menu.maxX == moreButton.maxX)
+    }
+
+    @Test("The menu clamps to the viewport and follows the logical trailing edge")
+    func actionMenuFitsNarrowAndRightToLeftViewports() {
+        let viewport = CGRect(x: 0, y: 0, width: 340, height: 510)
+        let moreButton = CGRect(x: 28, y: 18, width: 44, height: 44)
+        let menuSize = CGSize(width: 184, height: 224)
+        let rtlMenu = NotesActionMenuGeometry.frame(anchoredTo: moreButton, menuSize: menuSize,
+            viewport: viewport, isRightToLeft: true)
+        #expect(viewport.contains(rtlMenu))
+        #expect(rtlMenu.minX == moreButton.minX)
+        #expect(rtlMenu.minY > moreButton.maxY)
+
+        let compactViewport = CGRect(x: 0, y: 0, width: 150, height: 190)
+        let compactMenu = NotesActionMenuGeometry.frame(anchoredTo: moreButton, menuSize: menuSize,
+            viewport: compactViewport, isRightToLeft: true)
+        #expect(compactViewport.contains(compactMenu))
+        #expect(compactMenu == compactViewport.insetBy(dx: 4, dy: 4))
+    }
+
     // MARK: - Copy writes the pasteboard
 
     @Test("Copy on a highlight writes the quote to the pasteboard")

@@ -9,8 +9,7 @@
 //     a horizontal drag (SwiftUI `.swipeActions` needs a `List`, which the
 //     design rejects — so the swipe is a custom `DragGesture` translate, the
 //     same constraint feature #56 WI-15 documented);
-//   - the ⋯ action menu (`NotesActionMenu`) overlaid top-trailing, gated by a
-//     transparent scrim that dismisses on outside tap.
+//   - a within-row scrim that dismisses the open action menu on tap.
 //
 // Generic over the card `Content` so one wrapper serves both card kinds.
 //
@@ -22,14 +21,11 @@
 import SwiftUI
 
 /// Wraps one card with its delete affordance — the swipe drawer behind and
-/// the action menu (plus its dismiss scrim) overlaid.
+/// a dismiss scrim while the viewport presents its action menu.
 struct NotesDeleteRow<Content: View>: View {
     let theme: ReaderThemeV2
-    let kind: NotesActionKind
     let phase: NotesRowPhase
-    let onMore: () -> Void
     let onEdit: () -> Void
-    let onCopy: () -> Void
     let onDelete: () -> Void
     let onRevealSwipe: () -> Void
     let onDismiss: () -> Void
@@ -63,11 +59,7 @@ struct NotesDeleteRow<Content: View>: View {
                 // vertical motion while the row still resolves horizontal
                 // swipes (the resolver returns `.none` for vertical drags).
                 .simultaneousGesture(swipeGesture)
-                // Within-row dismiss scrim — layered ABOVE the card content
-                // (so it catches a tap on the row) but BELOW the menu (so menu
-                // items still receive taps). The card's own jump is already
-                // suppressed (`jumpEnabled == false`) in non-default phases; the
-                // scrim turns a row tap into a dismiss while the menu is open.
+                // Tap the open row to dismiss its menu without jumping to the passage.
                 .overlay {
                     if isMenu {
                         Color.black.opacity(0.001)
@@ -76,18 +68,6 @@ struct NotesDeleteRow<Content: View>: View {
                             .accessibilityHidden(true)
                     }
                 }
-
-            // Action menu — anchored to the ⋯ button's corner (top-trailing),
-            // ABOVE the dismiss scrim so its items stay tappable.
-            if isMenu {
-                NotesActionMenu(
-                    theme: theme, kind: kind,
-                    onEdit: onEdit, onCopy: onCopy, onDelete: onDelete
-                )
-                .padding(.top, 30)
-                .padding(.trailing, 2)
-                .transition(.scale(scale: 0.94, anchor: .topTrailing).combined(with: .opacity))
-            }
         }
     }
 

@@ -24,9 +24,72 @@
 //   HighlightPopoverDeleteConfirm.swift, ReaderThemeV2.swift,
 //   `dev-docs/designs/vreader-fidelity-v1/project/vreader-notes-delete.jsx`
 
+import Foundation
+
+/// Positions the menu in the visible scroll viewport around the More button.
+enum NotesActionMenuGeometry {
+    static let maxWidth: CGFloat = 184
+    static let edgeInset: CGFloat = 4
+    private static let anchorGap: CGFloat = 4
+
+    static func frame(anchoredTo anchor: CGRect, menuSize: CGSize,
+                      viewport: CGRect, isRightToLeft: Bool) -> CGRect {
+        let available = viewport.insetBy(
+            dx: min(edgeInset, viewport.width / 2),
+            dy: min(edgeInset, viewport.height / 2)
+        )
+        let width = min(menuSize.width, available.width)
+        let height = min(menuSize.height, available.height)
+        let below = anchor.maxY + anchorGap
+        let above = anchor.minY - anchorGap
+        let belowSpace = available.maxY - below
+        let aboveSpace = above - available.minY
+        let preferredY = belowSpace >= height || belowSpace >= aboveSpace ? below : above - height
+        let preferredX = isRightToLeft ? anchor.minX : anchor.maxX - width
+        return CGRect(
+            x: min(max(preferredX, available.minX), available.maxX - width),
+            y: min(max(preferredY, available.minY), available.maxY - height),
+            width: width, height: height
+        )
+    }
+}
+
 #if canImport(UIKit)
 import SwiftUI
 import UIKit
+
+struct NotesActionMenuAnchorKey: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
+/// Measures scaled menu content before placing it in the viewport.
+struct NotesActionMenuPlacement: Layout {
+    let source: CGRect
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize,
+                       subviews: Subviews, cache: inout ()) {
+        guard let menu = subviews.first else { return }
+        let width = max(0, min(NotesActionMenuGeometry.maxWidth,
+                               bounds.width - 2 * NotesActionMenuGeometry.edgeInset))
+        let size = menu.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let isRightToLeft = subviews.layoutDirection == .rightToLeft
+        let frame = NotesActionMenuGeometry.frame(anchoredTo: source, menuSize: size,
+            viewport: CGRect(origin: .zero, size: bounds.size), isRightToLeft: isRightToLeft)
+        // The resolved anchor is in physical coordinates. SwiftUI mirrors
+        // placements in an RTL layout, so pass the corresponding logical x.
+        let x = isRightToLeft ? bounds.width - frame.midX : frame.midX
+        menu.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + frame.midY),
+                   anchor: .center, proposal: ProposedViewSize(frame.size))
+    }
+}
 
 /// Which card kind a notes-row action applies to — drives the menu labels
 /// and the confirm-strip copy (JSX `kind`).
@@ -86,6 +149,9 @@ struct NotesMoreButton: View {
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(isActive ? "Expanded" : "Collapsed")
         .accessibilityIdentifier("notesRowMoreButton")
+        .anchorPreference(key: NotesActionMenuAnchorKey.self, value: .bounds) {
+            isActive ? $0 : nil
+        }
     }
 
     private var activeBackground: Color {
@@ -112,16 +178,11 @@ struct NotesActionMenu: View {
     private var deleteLabel: String { kind == .standalone ? "Delete note" : "Delete highlight" }
 
     var body: some View {
-        VStack(spacing: 0) {
-            menuItem(editLabel, systemImage: "pencil", action: onEdit,
-                     identifier: "notesActionEdit")
-            menuItem(copyLabel, systemImage: "doc.on.doc", action: onCopy,
-                     identifier: "notesActionCopy")
-            menuItem(deleteLabel, systemImage: "trash", action: onDelete,
-                     isDestructive: true, hasDivider: true,
-                     identifier: "notesActionDelete")
+        ViewThatFits(in: .vertical) {
+            menuItems.fixedSize(horizontal: false, vertical: true)
+            ScrollView { menuItems }
         }
-        .frame(width: 184)
+        .frame(maxWidth: NotesActionMenuGeometry.maxWidth)
         .padding(.vertical, 4)
         .background(
             RoundedRectangle(cornerRadius: 12)
@@ -135,6 +196,18 @@ struct NotesActionMenu: View {
                 .accessibilityHidden(true)
         }
         .accessibilityIdentifier("notesActionMenu")
+    }
+
+    private var menuItems: some View {
+        VStack(spacing: 0) {
+            menuItem(editLabel, systemImage: "pencil", action: onEdit,
+                     identifier: "notesActionEdit")
+            menuItem(copyLabel, systemImage: "doc.on.doc", action: onCopy,
+                     identifier: "notesActionCopy")
+            menuItem(deleteLabel, systemImage: "trash", action: onDelete,
+                     isDestructive: true, hasDivider: true,
+                     identifier: "notesActionDelete")
+        }
     }
 
     @ViewBuilder
@@ -154,6 +227,7 @@ struct NotesActionMenu: View {
                 Text(label)
                     .readrSans(13.5, weight: isDestructive ? .semibold : .medium,
                                            relativeTo: .callout)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(isDestructive ? NotesDeleteInk.danger(theme) : palette.ink)

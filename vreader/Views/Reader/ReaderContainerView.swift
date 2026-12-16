@@ -121,6 +121,7 @@ struct ReaderContainerView: View {
     /// the readiness sheet fully dismisses (sibling-sheet handoff; opening both
     /// in one update drops the panel). Set on ready, consumed in `onDismiss`.
     @State var pendingOpenAIPanelAfterReadiness = false
+    @State private var readinessSelectionRequestToken: UUID?
     @State var aiInitialTab: AIReaderTab = .summarize
     /// Feature #78 (Ask-AI on selection): the selected text awaiting seed into
     /// the AI Chat input. When AI is configured it's seeded immediately; when
@@ -414,22 +415,7 @@ struct ReaderContainerView: View {
         // AI-button tap. On the ready transition it dismisses + opens the AI
         // panel — the availability gate now mirrors the active-provider
         // per-profile key, so the panel actually opens (no loop back).
-        .sheet(isPresented: $showAIReadiness, onDismiss: {
-            // Sibling-sheet handoff: open the AI panel only after readiness has
-            // fully dismissed (matches the #81 .sheet(onDismiss:) pattern).
-            if pendingOpenAIPanelAfterReadiness,
-               readerPresentationIsMounted, resolvedAICoordinator.isAIAvailable {
-                pendingOpenAIPanelAfterReadiness = false
-                showAIPanel = true
-            } else {
-                // Abandoned or no longer ready: neither selection may leak into
-                // a later manual AI open, another action, or a departed reader.
-                pendingOpenAIPanelAfterReadiness = false
-                pendingAskAIText = nil
-                pendingTranslateSelection = nil
-                aiInitialTab = .summarize
-            }
-        }) {
+        .sheet(isPresented: $showAIReadiness, onDismiss: finishAIReadiness) {
             ReaderAIReadinessSheet(
                 theme: settingsStore.theme,
                 onReady: {
@@ -460,9 +446,7 @@ struct ReaderContainerView: View {
             pendingTranslateSelection = text
             aiInitialTab = .translate // bug #95
             guard resolvedAICoordinator.isAIAvailable else {
-                pendingOpenAIPanelAfterReadiness = false
-                showAIPanel = false
-                showAIReadiness = true
+                showReadinessForSelection(requestToken: notification.userInfo?["selectionRequestToken"] as? UUID)
                 return
             }
             ensureAIReady()
@@ -503,13 +487,7 @@ struct ReaderContainerView: View {
                     showAIPanel = $0
                 }
             },
-            setShowAIReadiness: {
-                if $0 {
-                    pendingOpenAIPanelAfterReadiness = false
-                    showAIPanel = false
-                }
-                showAIReadiness = $0
-            },
+            showReadinessForSelection: showReadinessForSelection,
             speakSelection: { speakNarrationSelection($0) },
             listenFromPDFPosition: { listenFromPDFPosition($0) }
         ))
@@ -842,6 +820,7 @@ struct ReaderContainerView: View {
         .onAppear { readerPresentationIsMounted = true }
         .onDisappear {
             readerPresentationIsMounted = false
+            readinessSelectionRequestToken = nil
             pendingOpenAIPanelAfterReadiness = false
             pendingAskAIText = nil
             pendingTranslateSelection = nil
@@ -1249,6 +1228,33 @@ struct ReaderContainerView: View {
     }
 }
 
+private extension ReaderContainerView {
+    func showReadinessForSelection(requestToken: UUID?) {
+        readinessSelectionRequestToken = requestToken
+        pendingOpenAIPanelAfterReadiness = false
+        showAIPanel = false
+        showAIReadiness = true
+    }
+
+    func finishAIReadiness() {
+        let selectionRequestToken = readinessSelectionRequestToken
+        readinessSelectionRequestToken = nil
+        if pendingOpenAIPanelAfterReadiness,
+           readerPresentationIsMounted, resolvedAICoordinator.isAIAvailable {
+            pendingOpenAIPanelAfterReadiness = false
+            showAIPanel = true
+            return
+        }
+        pendingOpenAIPanelAfterReadiness = false
+        pendingAskAIText = nil
+        pendingTranslateSelection = nil
+        aiInitialTab = .summarize
+        if readerPresentationIsMounted, let selectionRequestToken {
+            SelectionPopoverRequest.readinessWasCancelled(requestToken: selectionRequestToken)
+        }
+    }
+}
+
 /// Feature #56 WI-13: dedicated `ViewModifier` for the
 /// `.readerOpenAITranslate` notification. The PDF below-page bilingual
 /// panel's offline-state "Open AI tab" button posts this; the
@@ -1300,7 +1306,7 @@ private struct ReaderAskAIReadObserver: ViewModifier {
     let setPendingAskAIText: (String?) -> Void
     let setInitialTab: (AIReaderTab) -> Void
     let setShowAIPanel: (Bool) -> Void
-    let setShowAIReadiness: (Bool) -> Void
+    let showReadinessForSelection: (UUID?) -> Void
     let speakSelection: (TextSelectionInfo) -> Void
     let listenFromPDFPosition: (Notification) -> Void
 
@@ -1316,7 +1322,7 @@ private struct ReaderAskAIReadObserver: ViewModifier {
                 if isAIAvailable {
                     setShowAIPanel(true)
                 } else {
-                    setShowAIReadiness(true)
+                    showReadinessForSelection(notification.userInfo?["selectionRequestToken"] as? UUID)
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .readerReadAloudRequested)) { notification in

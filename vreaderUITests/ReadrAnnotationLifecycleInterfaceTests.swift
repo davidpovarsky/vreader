@@ -207,8 +207,12 @@ final class ReadrAnnotationLifecycleInterfaceTests: XCTestCase {
             XCTAssertGreaterThan(distance, 44)
             let start = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
-            XCTAssertTrue(readiness.waitForDisappearance(timeout: 8),
-                          "Cancellation must dismiss the actual setup sheet")
+            let nativePage = app.textViews["nativeTextPagedColumn0"]
+            let readerCanReceiveSelection = await readrWaitUntil(timeout: 8) {
+                !readiness.exists && bars.count == 0 && nativePage.isHittable
+            }
+            XCTAssertTrue(readerCanReceiveSelection,
+                          "Cancellation must dismiss setup and return input to the native page")
             XCTAssertFalse(app.descendants(matching: .any)
                 .matching(identifier: "readrReaderInspector").element.exists,
                 "Abandoned setup must not open the AI panel")

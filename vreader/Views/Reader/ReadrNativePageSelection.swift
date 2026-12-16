@@ -1,12 +1,14 @@
 // Real UITextView selection for a TextKit page. The displayed slice is mapped
 // back to the existing source domain before posting the shared action payload.
 #if canImport(UIKit)
+import Combine
 import UIKit
 
 @MainActor
 final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
     private let fallback = SelectionCardFallback()
     private let notificationCenter: NotificationCenter
+    private var readinessCancellation: AnyCancellable?
     private var requestToken: UUID?
     private var postedRange: NSRange?
     private var fullText = ""
@@ -20,6 +22,16 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
     init(notificationCenter: NotificationCenter = .default) {
         self.notificationCenter = notificationCenter
         super.init()
+        readinessCancellation = notificationCenter.publisher(for: .readerSelectionReadinessCancelled)
+            .sink { [weak self] notification in
+                guard let token = notification.object as? UUID else { return }
+                MainActor.assumeIsolated {
+                    guard let self, self.requestToken == token else { return }
+                    // Keep UITextView.selectedRange. The next native request for
+                    // those same characters must be eligible for a fresh card.
+                    self.resetPostedRequest()
+                }
+            }
     }
 
     func configure(text: String, pageRange: NSRange, map: BilingualDisplaySegmentMap,
@@ -43,7 +55,8 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
     }
 
     func invalidate(deferPresentationDismissal: Bool = false) {
-        fallback.cancel()
+        let requestToken = self.requestToken
+        resetPostedRequest()
         if let requestToken {
             if deferPresentationDismissal {
                 // updateUIView must not mutate its enclosing SwiftUI state.
@@ -54,6 +67,10 @@ final class ReadrNativePageSelection: NSObject, UITextViewDelegate {
                 SelectionPopoverRequest.dismiss(requestToken: requestToken, on: notificationCenter)
             }
         }
+    }
+
+    private func resetPostedRequest() {
+        fallback.cancel()
         requestToken = nil
         postedRange = nil
     }

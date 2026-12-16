@@ -34,18 +34,9 @@ extension XCTestCase {
         let authored = app.buttons.matching(identifier: tab.accessibilityID)
         let labeled = app.buttons.matching(NSPredicate(
             format: "label == %@ AND identifier != 'settingsToolbarButton'", tab.title))
-        var matches = firstHittableQuery([nativeTabs, authored, labeled])
-        // In the iPadOS 27 top strip, a native button wraps its label in
-        // another AX button. Require an actual parent-child pair and one
-        // identical hit region. Two independent buttons still fail.
-        if matches.count == 2, matches[0].identifier == tab.accessibilityID,
-           matches[1].identifier == tab.accessibilityID,
-           matches[0].frame == matches[1].frame,
-           matches[0].label == matches[1].label,
-           matches[0].isSelected == matches[1].isSelected,
-           matches[0].buttons.matching(identifier: tab.accessibilityID).count == 1 {
-            matches = [matches[0]]
-        }
+        let matches = firstHittableQuery([nativeTabs, authored, labeled],
+                                         identifier: tab.accessibilityID)
+        if matches.count != 1 { readrCapture(app, "ambiguous-tab-" + tab.rawValue) }
         XCTAssertEqual(matches.count, 1, "One visible system tab for \(tab.title)",
                        file: file, line: line)
         let button = matches.first ?? nativeTabs.firstMatch
@@ -89,16 +80,51 @@ extension XCTestCase {
         XCTAssertFalse(app.buttons["readrSidebarHome"].firstMatch.exists, file: file, line: line)
     }
 
-    private func firstHittableQuery(_ queries: [XCUIElementQuery]) -> [XCUIElement] {
+    private func canonicalTabButtons(_ matches: [XCUIElement], identifier: String) -> [XCUIElement] {
+        // In the iPadOS 27 top strip, a native button wraps its label in
+        // another AX button. Require an actual parent-child pair and one
+        // identical hit region. Two independent buttons still fail.
+        if matches.count == 2, matches[0].identifier == identifier,
+           matches[1].identifier == identifier,
+           matches[0].frame == matches[1].frame,
+           matches[0].label == matches[1].label,
+           matches[0].isSelected == matches[1].isSelected,
+           matches[0].buttons.matching(identifier: identifier).count == 1 {
+            return [matches[0]]
+        }
+        return matches
+    }
+
+    private func firstHittableQuery(
+        _ queries: [XCUIElementQuery], identifier: String
+    ) -> [XCUIElement] {
+        // On foregrounding, the native wrapper and its label can finish
+        // animating on different frames. Wait for one usable hit region
+        // within the existing deadline, retaining duplicate evidence.
         let deadline = Date().addingTimeInterval(8)
+        var observed: [XCUIElement] = []
+        var captured = false
         repeat {
             for query in queries {
                 let matches = query.allElementsBoundByIndex.filter { $0.exists && $0.isHittable }
-                if !matches.isEmpty { return matches }
+                guard !matches.isEmpty else { continue }
+                observed = canonicalTabButtons(matches, identifier: identifier)
+                if observed.count == 1 { return observed }
+                if !captured {
+                    let details = observed.map { $0.debugDescription }.joined(separator: "\n")
+                    let evidence = XCTAttachment(string: details)
+                    evidence.name = "unsettled-native-" + identifier
+                    evidence.lifetime = .keepAlways
+                    add(evidence)
+                    captured = true
+                }
+                // Do not fall through to another query when the more
+                // specific one contains multiple actionable controls.
+                break
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         } while Date() < deadline
-        return []
+        return observed
     }
 }
 

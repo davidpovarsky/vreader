@@ -153,7 +153,12 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 18))
         .background(ReadrPalette(theme: theme).elevated, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(ReadrPalette(theme: theme).line, lineWidth: 1))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(ReadrPalette(theme: theme).line, lineWidth: 1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .accessibilityElement(children: .contain)
     }
 

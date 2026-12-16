@@ -117,7 +117,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["HebrewBooks"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Manage Catalogs…"].exists)
         readrCapture(app, "library-reading-sources")
-        app.buttons["Library"].tap()
+        app.readingSourceLibraryButton.tap()
 
         readrTapLibraryAction("collectionsToolbarButton", in: app)
         XCTAssertTrue(app.buttons["newCollectionButton"].waitForExistence(timeout: 5))
@@ -1024,8 +1024,8 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         assertLibraryState(bookIdentifier)
         readrTapLibraryAction("homeSourceMenu", in: app)
         XCTAssertTrue(app.buttons["HebrewBooks"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Library"].waitForHittable(timeout: 5))
-        app.buttons["Library"].tap()
+        XCTAssertTrue(app.readingSourceLibraryButton.waitForHittable(timeout: 5))
+        app.readingSourceLibraryButton.tap()
         assertLibraryState(bookIdentifier)
         readrCapture(app, "window-narrow-library")
 
@@ -1410,8 +1410,10 @@ final class ReadrInterfaceWindowTests: XCTestCase {
             XCTAssertEqual(value, "Library")
         }
         source.tap()
-        let library = app.buttons["Library"]
-        XCTAssertTrue(library.waitForHittable(timeout: 5))
+        let library = app.readingSourceLibraryButton
+        let sourceReady = library.waitForHittable(timeout: 5)
+        readrCapture(app, "window-source-picker")
+        XCTAssertTrue(sourceReady)
         XCTAssertTrue(library.isSelected, "The native picker must retain Library across resize")
         XCTAssertFalse(app.buttons["HebrewBooks"].isSelected)
         library.tap()
@@ -1790,5 +1792,16 @@ final class ReadrYueduLayoutTests: XCTestCase {
         _ = openRecentlyAddedGallery()
         layoutChoice("row").tap()
         exitEditor()
+    }
+}
+
+@MainActor
+private extension XCUIApplication {
+    // The selected Library tab and its native child both use the same label
+    // as this picker choice. Neither may satisfy the source selection check.
+    var readingSourceLibraryButton: XCUIElement {
+        buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != %@", "Library", "yueduRootTab_bookshelf"
+        )).element
     }
 }

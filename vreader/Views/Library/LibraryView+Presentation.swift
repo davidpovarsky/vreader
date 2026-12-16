@@ -69,6 +69,9 @@ extension LibraryView {
             onOPDSCatalogs: { isShowingOPDSCatalogs = true },
             onAIChat: { isShowingAIChat = true },
             onImport: { isShowingImporter = true },
+            // Preserve this scene's search text, but let the new window
+            // take keyboard ownership without a stale focused field.
+            beforeOpeningWindow: { librarySearchFocused = false },
             title: detailTitle,
             titleIdentifier: sidebarSelection == .home ? "readrHomeTitle" : "readrLibraryTitle",
             horizontalInset: sidebarSelection == .home && containerModel.normalizedQuery == nil

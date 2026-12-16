@@ -20,6 +20,7 @@ struct LibraryNavBar: View {
     let onOPDSCatalogs: () -> Void
     let onAIChat: () -> Void
     let onImport: () -> Void
+    var beforeOpeningWindow: () -> Void = {}
     var title = "Library"
     var titleIdentifier = "readrLibraryTitle"
     var horizontalInset: CGFloat = 36
@@ -159,6 +160,7 @@ struct LibraryNavBar: View {
                 .accessibilityIdentifier("opdsCatalogsToolbarButton")
             if supportsMultipleWindows {
                 Button("New Window", systemImage: "plus.rectangle.on.rectangle") {
+                    beforeOpeningWindow()
                     openWindow(id: VReaderApp.libraryWindowGroupID)
                 }
                 .accessibilityIdentifier("libraryNewWindowButton")

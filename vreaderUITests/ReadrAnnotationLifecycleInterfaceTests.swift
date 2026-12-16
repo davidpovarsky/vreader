@@ -115,6 +115,10 @@ final class ReadrAnnotationLifecycleInterfaceTests: XCTestCase {
         XCTAssertTrue(more.element.waitForHittable(timeout: 8))
         XCTAssertEqual(more.count, 1)
         more.element.tap()
+        readrCapture(app, "annotation-reopened-card-after-more")
+        for id in ["notesActionEdit", "notesActionCopy", "notesActionDelete"] {
+            readrAssertNativeControl(annButton(id), app: app)
+        }
         annButton("notesActionEdit").tap()
         let reopenedEditor = annUnique("highlightPopoverNoteEditor")
         XCTAssertEqual(reopenedEditor.value as? String, savedNote)

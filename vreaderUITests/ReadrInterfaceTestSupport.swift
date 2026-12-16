@@ -171,13 +171,32 @@ extension XCTestCase {
     /// Query hit testing only after the provider has laid out its own controls.
     func readrRequireFilesPicker(_ app: XCUIApplication, evidence: String,
                                  file: StaticString = #filePath, line: UInt = #line) {
-        let deadline = ProcessInfo.processInfo.systemUptime + 12
+        let started = ProcessInfo.processInfo.systemUptime
+        let deadline = started + 12
         let provider = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH %@", "DOC.browsingRoot Source:")).firstMatch
         let cancel = app.buttons.matching(NSPredicate(format: "label == %@", "Cancel"))
         let ready = provider.waitForExistence(timeout: 12)
-        let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
-        let actionable = ready && remaining > 0 && cancel.firstMatch.waitForHittable(timeout: remaining)
+        let providerChecked = ProcessInfo.processInfo.systemUptime
+        // A first XCTest waiter poll can take a full second. Probe immediately
+        // when Files mounts, then wait only out of the original shared budget.
+        let button = cancel.firstMatch
+        var actionable = ready && providerChecked < deadline && button.isHittable
+        let remaining = deadline - ProcessInfo.processInfo.systemUptime
+        if ready && !actionable && remaining > 0 {
+            actionable = button.waitForHittable(timeout: remaining)
+        }
+        let checked = ProcessInfo.processInfo.systemUptime
+        actionable = actionable && checked <= deadline
+        let timing = XCTAttachment(string: """
+            providerSeconds=\(providerChecked - started)
+            cancelProbeSeconds=\(checked - providerChecked)
+            totalSeconds=\(checked - started)
+            ready=\(ready) actionable=\(actionable)
+            """)
+        timing.name = evidence + "-timing"
+        timing.lifetime = .keepAlways
+        add(timing)
         readrCapture(app, evidence)
         XCTAssertTrue(app.navigationBars["UIDocumentPickerView"].firstMatch.exists,
                       "Expected the system document picker", file: file, line: line)

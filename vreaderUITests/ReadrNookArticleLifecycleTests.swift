@@ -115,6 +115,27 @@ final class ReadrNookArticleLifecycleTests: XCTestCase {
 
     private func selectSource(_ title: String, in app: XCUIApplication) {
         readrFixtureButton("nookWorkspaceSourceMenu", in: app, timeout: 15).tap()
+        // A long-lived library can have more feeds than fit in the system
+        // menu. Its collection reports full content height, even for rows
+        // clipped by the popover. Drag between visible rows in that menu.
+        let predicate = NSPredicate(format: "label == %@", title)
+        let target = app.buttons.matching(predicate).firstMatch
+        if target.waitForExistence(timeout: 5), !target.isHittable {
+            let menus = app.collectionViews.containing(predicate)
+            for _ in 0..<12 {
+                if target.isHittable || menus.count != 1 { break }
+                let visible = menus.element.buttons.allElementsBoundByIndex
+                    .filter { $0.isHittable }.sorted { $0.frame.midY < $1.frame.midY }
+                guard visible.count >= 4 else { break }
+                let low = visible[1]
+                let high = visible[visible.count - 2]
+                let below = target.frame.midY > high.frame.midY
+                let center = CGVector(dx: 0.5, dy: 0.5)
+                let start = (below ? high : low).coordinate(withNormalizedOffset: center)
+                let end = (below ? low : high).coordinate(withNormalizedOffset: center)
+                start.press(forDuration: 0.1, thenDragTo: end)
+            }
+        }
         menuItem(title, in: app).tap()
     }
 

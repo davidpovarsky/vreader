@@ -1133,7 +1133,8 @@ struct ReaderContainerView: View {
                     modelContainer: modelContext.container,
                     settingsStore: settingsStore,
                     ttsService: ttsService,
-                    readerToken: readerToken
+                    readerToken: readerToken,
+                    isNavigationChromeVisible: isChromeVisible
                 )
             }
         case .epubReadium:

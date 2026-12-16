@@ -5,6 +5,63 @@
 //   EPUBReaderContainerView+Navigation.swift, EPUBReaderContainerView+Highlights.swift,
 //   EPUBHighlightBridge.swift, HighlightCoordinator.swift
 
+import Foundation
+
+/// Keeps the measured EPUB viewport top through a native toolbar round trip.
+struct EPUBChromeViewport {
+    struct Sample: Equatable, Sendable {
+        let frame: CGRect
+        let chromeVisible: Bool
+        let isContinuous: Bool
+
+        var isUsable: Bool {
+            isContinuous && frame.minX.isFinite && frame.minY.isFinite
+                && frame.width.isFinite && frame.height.isFinite
+                && frame.width > 0 && frame.height > 0
+        }
+    }
+
+    private var visibleFrame: CGRect?
+    private var restoringChrome = false
+
+    func topPadding(for sample: Sample) -> CGFloat {
+        guard sample.isUsable, let visibleFrame,
+              sharesViewport(sample.frame, visibleFrame),
+              !sample.chromeVisible || restoringChrome else { return 0 }
+        return max(0, visibleFrame.minY - sample.frame.minY)
+    }
+
+    mutating func observe(_ sample: Sample) {
+        guard sample.isContinuous else {
+            self = Self()
+            return
+        }
+        guard sample.isUsable else { return }
+        if let visibleFrame, !sharesViewport(sample.frame, visibleFrame) {
+            self = Self()
+        }
+        if !sample.chromeVisible {
+            restoringChrome = visibleFrame != nil
+            return
+        }
+        // During the reveal animation the native viewport can still start at
+        // the hidden position. Keep the baseline until it reaches the toolbar.
+        if restoringChrome, let visibleFrame, sample.frame.minY < visibleFrame.minY - 0.5 {
+            return
+        }
+        visibleFrame = sample.frame
+        restoringChrome = false
+    }
+
+    private func sharesViewport(_ first: CGRect, _ second: CGRect) -> Bool {
+        // Chrome hiding changes only the top of this viewport. A resize or
+        // translation that changes the other edges must take its own baseline.
+        abs(first.minX - second.minX) < 0.5
+            && abs(first.maxX - second.maxX) < 0.5
+            && abs(first.maxY - second.maxY) < 0.5
+    }
+}
+
 #if canImport(UIKit)
 import SwiftUI
 import SwiftData
@@ -25,6 +82,7 @@ struct EPUBReaderContainerView: View {
     var fingerprintKey: String?
     /// Bug #142: per-reader instance token paired with fingerprintKey.
     var readerToken: UUID?
+    var isNavigationChromeVisible = true
 
     /// Feature #70 WI-3: the EPUB body font size the container injects into
     /// `epubOverrideCSS`, routed through the calibrator's `.epub` target so
@@ -52,6 +110,7 @@ struct EPUBReaderContainerView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// Mirrors ReaderContainerView's chrome toggle so the bottom overlay hides with the nav bar.
     @State private var isChromeVisible = true
+    @State private var chromeViewport = EPUBChromeViewport()
     /// Overall reading progress (0.0-1.0) computed from spine index + scroll fraction.
     @State var readingProgress: Double = 0
     /// Scroll fraction to pass to EPUBWebViewBridge for intra-chapter seeking.
@@ -760,7 +819,14 @@ struct EPUBReaderContainerView: View {
         // WKWebView's scroll view positions chapter content below the
         // notch instead of clipping behind it. GeometryReader fills the
         // ZStack slot the bridge already occupies — no extra layout cost.
-        GeometryReader { proxy in
+        let isContinuous = !isPaged && continuousScrollConfig != nil
+        let chromeVisible = isNavigationChromeVisible
+        let bottomEdges: Edge.Set = (ttsService?.state ?? .idle) == .idle ? .bottom : []
+        let measure: @Sendable (GeometryProxy) -> EPUBChromeViewport.Sample = { proxy in
+            EPUBChromeViewport.Sample(frame: proxy.frame(in: .global),
+                chromeVisible: chromeVisible, isContinuous: isContinuous)
+        }
+        return GeometryReader { proxy in
             EPUBWebViewBridge(
                 contentURL: contentURL,
                 baseDirectory: accessRoot,
@@ -955,9 +1021,16 @@ struct EPUBReaderContainerView: View {
                 }
             }
             )
-            .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
+            .padding(.top, chromeViewport.topPadding(for: measure(proxy)))
+            .ignoresSafeArea(edges: isContinuous ? [] : bottomEdges)
             .accessibilityIdentifier("epubReaderContent")
         }
+        .onGeometryChange(for: EPUBChromeViewport.Sample.self, of: measure) { measurement in
+            chromeViewport.observe(measurement)
+        }
+        // In continuous mode measure the same bottom-extended viewport as
+        // the WebView, so hiding the bottom toolbar cannot hide the top reserve.
+        .ignoresSafeArea(edges: isContinuous ? bottomEdges : [])
     }
 
 }

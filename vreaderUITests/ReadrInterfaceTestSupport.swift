@@ -167,6 +167,26 @@ extension XCTestCase {
         )
     }
 
+    /// The host navigation bar can exist while the Files extension is blank.
+    /// Query hit testing only after the provider has laid out its own controls.
+    func readrRequireFilesPicker(_ app: XCUIApplication, evidence: String,
+                                 file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = ProcessInfo.processInfo.systemUptime + 12
+        let provider = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "DOC.browsingRoot Source:")).firstMatch
+        let cancel = app.buttons.matching(NSPredicate(format: "label == %@", "Cancel"))
+        let ready = provider.waitForExistence(timeout: 12)
+        let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
+        let actionable = ready && remaining > 0 && cancel.firstMatch.waitForHittable(timeout: remaining)
+        readrCapture(app, evidence)
+        XCTAssertTrue(app.navigationBars["UIDocumentPickerView"].firstMatch.exists,
+                      "Expected the system document picker", file: file, line: line)
+        XCTAssertTrue(ready, "Files did not load its browsing view", file: file, line: line)
+        XCTAssertTrue(actionable, "Files Cancel must be hittable within 12 seconds", file: file, line: line)
+        XCTAssertEqual(cancel.count, 1, file: file, line: line)
+        XCTAssertTrue(cancel.firstMatch.isEnabled, file: file, line: line)
+    }
+
     func readrCapture(_ app: XCUIApplication, _ name: String) {
         let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         screenshot.name = name

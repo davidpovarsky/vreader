@@ -137,8 +137,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             XCTAssertFalse(cancel.exists)
             readrCapture(app, "before-files-" + id)
             readrTap(id, in: app)
-            XCTAssertTrue(cancel.waitForHittable(timeout: 12))
-            readrCapture(app, "files-" + id)
+            readrRequireFilesPicker(app, evidence: "files-" + id)
             cancel.tap()
             XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
             XCTAssertTrue(app.buttons["importBooksButton"].waitForHittable(timeout: 10))
@@ -458,21 +457,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertFalse(picker.exists, "The known picker host must be absent before the tap")
         readrTap("importBooksButton", in: app)
 
-        // UIKit can present the host before the Files provider supplies its
-        // browsing view and actionable Cancel button.
-        let hostPresented = picker.waitForExistence(timeout: 8)
-        let browsingRoot = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier BEGINSWITH %@", "DOC.browsingRoot Source:"))
-        let filesReady = hostPresented && browsingRoot.firstMatch.waitForExistence(timeout: 12)
-        let cancel = app.buttons.matching(NSPredicate(format: "label == %@", "Cancel"))
-        let cancelHittable = filesReady && cancel.firstMatch.waitForHittable(timeout: 8)
-        readrCapture(app, "library-import-picker")
-
-        XCTAssertTrue(hostPresented, "The Import tap must present the native document picker")
-        XCTAssertTrue(filesReady, "The picker host must load the Files browsing view")
-        XCTAssertTrue(cancelHittable, "The Files provider must expose a hittable Cancel button")
-        XCTAssertEqual(cancel.allElementsBoundByIndex.filter { $0.isHittable && $0.isEnabled }.count,
-                       1, "There must be one actionable Cancel button")
+        readrRequireFilesPicker(app, evidence: "library-import-picker")
     }
 
     func testDarkLibraryListPreservesBookContextMenu() {

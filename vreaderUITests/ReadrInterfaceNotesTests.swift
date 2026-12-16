@@ -325,10 +325,8 @@ final class ReadrYueduAccessibilityInputTests: XCTestCase {
         let cancel = app.buttons.matching(identifier: "Cancel")
         XCTAssertFalse(cancel.firstMatch.exists)
         app.typeKey("i", modifierFlags: .command)
-        XCTAssertTrue(cancel.firstMatch.waitForHittable(timeout: 12),
-                      "Command-I must present the native Files document picker")
+        readrRequireFilesPicker(app, evidence: evidence)
         XCTAssertEqual(cancel.count, 1)
-        readrCapture(app, evidence)
         cancel.element.tap()
         XCTAssertTrue(cancel.firstMatch.waitForNonExistence(timeout: 10))
         XCTAssertTrue(importButton.waitForHittable(timeout: 8))

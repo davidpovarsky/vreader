@@ -852,20 +852,18 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    @MainActor
-    override func tearDown() async throws {
-        // Failed UI assertions can leave XCTest's accessibility snapshot stalled.
-        // The runner owns shutdown of this disposable simulator on every exit.
-        if (testRun?.failureCount ?? 0) > 0 {
-            app = nil
-            return
+    override func tearDownWithError() throws {
+        // Keep teardown on the XCTest thread. An async main-actor teardown
+        // stalls after a failed native menu or reader frame assertion.
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if let app = testCase.app, app.state == .runningForeground {
+                testCase.readrCapture(app, "window-end")
+                app.terminate()
+            }
+            XCUIDevice.shared.orientation = .portrait
+            testCase.app = nil
         }
-        if let app, app.state == .runningForeground {
-            readrCapture(app, "window-end")
-            app.terminate()
-        }
-        XCUIDevice.shared.orientation = .portrait
-        app = nil
     }
 
     func testNativeNarrowWindowRetainsLibraryReaderSettingsAndState() async throws {
@@ -1684,7 +1682,9 @@ final class ReadrYueduLayoutTests: XCTestCase {
         let firstWasAbove = initial[0].frame.midY < initial[1].frame.midY
         readrCapture(app, "explore-order-before")
         drag(initial)
-        XCTAssertNotEqual(initial[0].frame.midY < initial[1].frame.midY, firstWasAbove)
+        let orderAfterDrop = initial[0].frame.midY < initial[1].frame.midY
+        readrCapture(app, "explore-order-immediately-after-drop")
+        XCTAssertNotEqual(orderAfterDrop, firstWasAbove)
         exitEditor()
         app.terminate()
         app = launchApp(seed: .keepExisting, colorScheme: .light, extraLaunchArguments: locale)

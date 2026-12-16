@@ -396,12 +396,24 @@ extension XCTestCase {
 func readrChooseHighlightFilter(_ identifier: String, in app: XCUIApplication,
                                 file: StaticString = #filePath, line: UInt = #line) {
     let menu = app.buttons["readrHighlightsFilterMenu"]
-    if menu.waitForExistence(timeout: 3), menu.isHittable {
+    let usesMenu = menu.waitForExistence(timeout: 3) && menu.isHittable
+    if usesMenu {
         menu.tap()
     }
     let action = app.buttons[identifier]
     XCTAssertTrue(action.waitForHittable(timeout: 5), identifier, file: file, line: line)
     action.tap()
+    guard usesMenu else { return }
+
+    // An empty list can look identical under different filters. Require the
+    // native menu to dismiss and the selected value to reach the panel.
+    XCTAssertTrue(action.waitForDisappearance(timeout: 5),
+                  "Filter menu stayed open after selection", file: file, line: line)
+    let expected = String(identifier.dropFirst("highlightsSheetFilter".count))
+    let committed = app.buttons.matching(identifier: "readrHighlightsFilterMenu")
+        .matching(NSPredicate(format: "value == %@", expected)).firstMatch
+    XCTAssertTrue(committed.waitForExistence(timeout: 5),
+                  "Filter selection did not commit: \(expected)", file: file, line: line)
 }
 
 @MainActor

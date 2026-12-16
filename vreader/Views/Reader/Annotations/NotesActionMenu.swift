@@ -195,6 +195,7 @@ struct NotesActionMenu: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("notesActionMenu")
     }
 

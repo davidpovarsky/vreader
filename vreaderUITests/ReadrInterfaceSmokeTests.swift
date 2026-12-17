@@ -479,6 +479,23 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     func testDiagnosticsPilotEnglish() { verifyDiagnosticsPilot(hebrew: false) }
     func testDiagnosticsPilotHebrew() { verifyDiagnosticsPilot(hebrew: true) }
 
+    private func changeConsent(_ wrapper: XCUIElement, to enabled: Bool, hebrew: Bool) {
+        let nested = wrapper.descendants(matching: .switch).firstMatch
+        let toggle = nested.exists ? nested : wrapper
+        XCTAssertTrue(toggle.isHittable)
+        if toggle.frame.width > 100 {
+            // A flattened SwiftUI Form row can expose only the wide outer element.
+            let margin = 28 / toggle.frame.width
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: hebrew ? margin : 1 - margin, dy: 0.5)).tap()
+        } else {
+            toggle.tap()
+        }
+        let changed = NSPredicate(format: "value == %@", enabled ? "1" : "0")
+        let applied = XCTNSPredicateExpectation(predicate: changed, object: wrapper)
+        XCTAssertEqual(XCTWaiter.wait(for: [applied], timeout: 5), .completed)
+        XCTAssertEqual(wrapper.value as? String, enabled ? "1" : "0")
+    }
+
     private func verifyDiagnosticsPilot(hebrew: Bool) {
         app = readrLaunch(hebrew: hebrew)
         readrTap("settingsToolbarButton", in: app)
@@ -493,14 +510,12 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         let preview = app.buttons["feedback_compose_preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertFalse(preview.isEnabled)
-        toggle.tap()
-        XCTAssertEqual(toggle.value as? String, "1")
+        changeConsent(toggle, to: true, hebrew: hebrew)
         XCTAssertFalse(app.buttons["feedback_compose_submit"].exists)
         XCTAssertFalse(app.textViews["feedback_compose_text"].exists)
         XCTAssertFalse(preview.isEnabled, "There are no synthetic events in a fresh session")
         readrCapture(app, hebrew ? "feedback-local-he" : "feedback-local-en")
-        toggle.tap()
-        XCTAssertEqual(toggle.value as? String, "0")
+        changeConsent(toggle, to: false, hebrew: hebrew)
         XCTAssertFalse(preview.isEnabled)
         XCTAssertFalse(app.descendants(matching: .any)["feedback_receipt"].exists)
     }

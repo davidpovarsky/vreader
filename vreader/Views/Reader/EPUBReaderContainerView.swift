@@ -69,6 +69,7 @@ struct EPUBReaderContainerView: View {
     /// the DOM-path anchor (which `TextSelectionInfo` can't hold) is
     /// recovered from this cache.
     @State private var selectionTokenCache = EPUBSelectionTokenCache()
+    @State private var selectionHandle = EPUBWebViewEvaluatorHandle()
     /// JavaScript to inject into WKWebView (e.g., highlight CSS after persist).
     @State var pendingHighlightJS: String?
     /// Text input for the note being added.
@@ -464,6 +465,9 @@ struct EPUBReaderContainerView: View {
         guard let token, let event = selectionTokenCache.resolve(token: token) else { return }
         noteText = ""
         noteSelection = NoteSelection(id: token, event: event)
+        // The draft owns the immutable anchor. A new press on the same word
+        // must trigger selectionchange, even when this draft is cancelled.
+        selectionHandle.clearTextSelection()
     }
 
     private func handleHighlightRequest(_ note: Notification) {
@@ -921,6 +925,7 @@ struct EPUBReaderContainerView: View {
             // sections instead of one-chapter-per-loadFileURL. Guarded by
             // `!isPaged` so a stale config can't leak into paged mode.
             continuousScroll: isPaged ? nil : continuousScrollConfig,
+            selectionHandle: selectionHandle,
             isPaged: isPaged,
             paginationPage: currentPaginationPage,
             onPaginationReady: { totalPages, resumePage in

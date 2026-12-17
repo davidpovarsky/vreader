@@ -43,6 +43,11 @@ final class EPUBWebViewEvaluatorHandle {
 
     init() {}
 
+    /// Dispatch immediately to the currently bound reader, never a later chapter.
+    func clearTextSelection() {
+        webView?.evaluateJavaScript("window.getSelection()?.removeAllRanges();", completionHandler: nil)
+    }
+
     /// Evaluate `js` on the bound webview. Throws `noWebView` when none is
     /// bound; otherwise bridges `WKWebView.evaluateJavaScript`'s
     /// completion-handler form to async-throws so the coordinator observes a

@@ -12,12 +12,18 @@ final class ReadrWebSelectionInterfaceTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    override func tearDown() async throws {
-        if (testRun?.failureCount ?? 0) == 0, let app {
-            readrCapture(app, "web-selection-lifecycle-complete")
-            app.terminate()
+    // A synchronous failed assertion can keep the main actor occupied
+    // while XCTest waits for async teardown. Preserve the failing UI first.
+    override func tearDownWithError() throws {
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if let app = testCase.app, app.state == .runningForeground {
+                let passed = (testCase.testRun?.failureCount ?? 0) == 0
+                testCase.readrCapture(app, passed ? "web-selection-lifecycle-complete" : "web-selection-failure")
+                app.terminate()
+            }
+            testCase.app = nil
         }
-        app = nil
     }
 
     func testReadiumEPUBRealSelectionCopyHighlightAndNoteSurviveReopen() async throws {

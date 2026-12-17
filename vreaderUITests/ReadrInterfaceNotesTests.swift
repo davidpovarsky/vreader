@@ -117,12 +117,19 @@ final class ReadrInterfaceNotesTests: XCTestCase {
         XCTAssertTrue(highlight.waitForExistence(timeout: 8))
 
         readrTap("annotationsExportButton", in: app)
-        let exportedName = app.staticTexts.matching(NSPredicate(
+        // The system share service may combine the file name and type in
+        // a single accessible element. Require both the file and a native action.
+        let elements = app.descendants(matching: .any)
+        let exportedName = elements.matching(NSPredicate(
             format: "label CONTAINS %@", "annotations-export"
         )).firstMatch
-        XCTAssertTrue(exportedName.waitForExistence(timeout: 10),
-                      "Export must present the actual generated JSON file to the native share UI")
+        let saveToFiles = elements.matching(NSPredicate(
+            format: "label == %@", "Save to Files"
+        )).firstMatch
+        let showsFile = exportedName.waitForExistence(timeout: 10)
         readrCapture(app, "library-notes-export-json")
+        XCTAssertTrue(showsFile, "Export must present the actual generated JSON file to the native share UI")
+        XCTAssertTrue(saveToFiles.waitForHittable(timeout: 5))
         // The serial host harness also reads this synthetic annotations-export.json
         // after XCTest stops and verifies both payload records and cleared note.
     }

@@ -1513,6 +1513,31 @@ final class ReadrYueduLayoutTests: XCTestCase {
         }
     }
 
+    func testYueduExploreSourcesReachableAboveCompactTabs() {
+        launchFixture()
+        XCTAssertLessThan(app.windows.firstMatch.frame.width, 700)
+        showExplore()
+        _ = selectAndRestore("multiRow", showsCollections: false)
+        let booksSource = app.buttons["yueduSource_books"]
+        let libraryTab = readrYueduPrimaryControl(.library, in: app)
+        XCTAssertTrue(libraryTab.waitForHittable(timeout: 8))
+        for _ in 0..<6 {
+            if booksSource.exists && booksSource.isHittable &&
+                booksSource.frame.maxY <= libraryTab.frame.minY { break }
+            explore.swipeUp()
+        }
+        XCTAssertTrue(booksSource.waitForHittable(timeout: 8))
+        XCTAssertLessThanOrEqual(booksSource.frame.maxY, libraryTab.frame.minY)
+        XCTAssertEqual(booksSource.value as? String, "2")
+        readrCapture(app, "compact-explore-sources-after-scroll")
+        booksSource.tap()
+        XCTAssertTrue(libraryBooks().firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(libraryBooks().count, 2)
+        readrCapture(app, "compact-explore-sources-library")
+        showExplore()
+        restoreDefaultLayout()
+    }
+
     func testYueduExploreBookShelfLayoutsPersistAndOpenBooks() {
         verifyBookLayouts(["readingCard", "compactReadingCard", "row", "multiRow", "coverGrid", "list"])
     }

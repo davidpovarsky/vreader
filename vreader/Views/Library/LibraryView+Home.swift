@@ -72,15 +72,10 @@ extension LibraryView {
                 .font(.system(size: 17, design: .serif))
                 .foregroundStyle(ReadrDesign.iris)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Connect an AI provider")
-                    .readrSans(13, weight: .semibold)
-                    .foregroundStyle(ReadrDesign.ink)
-                Text("Ask your books questions with your own provider.")
-                    .readrSans(11.5, relativeTo: .caption)
-                    .foregroundStyle(ReadrDesign.muted)
-            }
-            .fixedSize(horizontal: false, vertical: true)
+            Text("Connect an AI provider")
+                .readrSans(13, weight: .semibold)
+                .foregroundStyle(ReadrDesign.ink)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button { isShowingSettings = true } label: {
                 Text("Set Up")

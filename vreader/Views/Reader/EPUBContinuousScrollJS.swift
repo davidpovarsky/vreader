@@ -474,9 +474,11 @@ enum EPUBContinuousScrollJS {
         // element-index paths (a chapter's `div[1]` would read as the section's
         // `div[2]`), misplacing highlights. The divider + style stay OUTSIDE the
         // wrapper so they never enter that index space.
+        let direction = body.direction.map { #" dir="\#(htmlEscape($0))""# } ?? ""
+        let language = body.language.map { #" lang="\#(htmlEscape($0))""# } ?? ""
         return """
         <section data-vreader-spine-index="\(body.spineIndex)" data-vreader-href="\(htmlEscape(body.href))">\
-        \(divider)\(body.scopedStyleHTML)<div class="vreader-chapter-content">\(body.bodyHTML)</div></section>
+        \(divider)\(body.scopedStyleHTML)<div class="vreader-chapter-content"\(direction)\(language)>\(body.bodyHTML)</div></section>
         """
     }
 

@@ -8,7 +8,7 @@
 // and per-chapter CSS all resolve in isolation. Stitching N chapters into one
 // document collapses them onto a single base URL and a single id space — so
 // before a chapter body is appended it must be rewritten:
-//   1. extract the `<body>` inner HTML (drop `<html>`/`<head>`/`<body>` tags);
+//   1. extract the body content and its inherited direction and language;
 //   2. absolutize relative resource URLs (`src`, CSS `url(...)`) against the
 //      chapter's own directory so images/fonts still load;
 //   3. namespace `id` attributes + intra-doc `#fragment` references (href /
@@ -62,6 +62,9 @@ struct EPUBChapterBody: Equatable {
     /// A single `<style>` element carrying all of the chapter's CSS, scoped
     /// under `[data-vreader-spine-index="N"]`. Empty when the chapter has no CSS.
     let scopedStyleHTML: String
+    /// Inherited by this chapter's content, never by the shared scroll root.
+    var direction: String? = nil
+    var language: String? = nil
 }
 
 enum EPUBChapterBodyRewriter {
@@ -133,8 +136,8 @@ enum EPUBChapterBodyRewriter {
 
         // 2. Extract the <body> inner HTML, then strip any <style>/<link> that
         //    lived inside the body (already hoisted above).
-        var body = extractBodyInner(from: xhtml)
-        body = stripStyleAndLinkElements(from: body)
+        let extracted = extractBody(from: xhtml)
+        var body = stripStyleAndLinkElements(from: extracted.inner)
 
         // 3. Rewrite attributes on the body markup: namespace ids + intra-doc
         //    fragment refs, absolutize relative resource srcs.
@@ -148,24 +151,57 @@ enum EPUBChapterBodyRewriter {
             spineIndex: spineIndex,
             href: href,
             bodyHTML: body,
-            scopedStyleHTML: scopedStyle
+            scopedStyleHTML: scopedStyle,
+            direction: extracted.direction,
+            language: extracted.language
         )
     }
 
     // MARK: - <body> extraction
 
-    private static func extractBodyInner(from xhtml: String) -> String {
+    private static func extractBody(from xhtml: String) -> (inner: String, direction: String?, language: String?) {
         // First `<body>` and the FIRST `</body>` after it: for a well-formed
         // single-body document this is the whole body; for pathological
         // multi-body input it yields just the first body's content rather than
         // stitching an embedded `</body>…<body>` seam into the merged DOM
         // (Codex Gate-4: multi-body robustness).
-        guard let openRange = rangeOfFirstMatch(#"<body\b[^>]*>"#, in: xhtml),
+        guard let openRange = rangeOfFirstMatch(#"<body(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>"#, in: xhtml),
               let closeRange = xhtml.range(of: "</body>", options: [.caseInsensitive],
                                            range: openRange.upperBound..<xhtml.endIndex)
-        else { return "" }
+        else { return ("", nil, nil) }
         let inner = xhtml[openRange.upperBound..<closeRange.lowerBound]
-        return String(inner)
+        let body = readingAttributes(in: String(xhtml[openRange]))
+        let header = String(xhtml[..<openRange.lowerBound])
+        let html = rangeOfFirstMatch(#"<html(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>"#, in: header)
+            .map { readingAttributes(in: String(header[$0])) }
+        return (String(inner), body.direction ?? html?.direction, body.language ?? html?.language)
+    }
+
+    /// Consume entire quoted attributes so text inside a title cannot masquerade
+    /// as a direction. Only explicit XHTML values cross into the bootstrap DOM.
+    private static func readingAttributes(in tag: String) -> (direction: String?, language: String?) {
+        let pattern = #"\s+([^\s=/>]+)\s*=\s*(["'])([\s\S]*?)\2"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return (nil, nil) }
+        let source = tag as NSString
+        var values: [String: String] = [:]
+        for match in regex.matches(in: tag, range: NSRange(location: 0, length: source.length)) {
+            let key = source.substring(with: match.range(at: 1)).lowercased()
+            let value = source.substring(with: match.range(at: 3))
+            switch key {
+            case "dir":
+                let direction = value.lowercased()
+                if ["rtl", "ltr", "auto"].contains(direction) { values[key] = direction }
+            case "lang", "xml:lang":
+                // Empty lang explicitly clears inherited language. Otherwise keep
+                // language subtags only, including script/region and private use.
+                if value.isEmpty || value.range(of: #"^[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*\z"#,
+                                                options: .regularExpression) != nil {
+                    values[key] = value
+                }
+            default: continue
+            }
+        }
+        return (values["dir"], values["xml:lang"] ?? values["lang"])
     }
 
     private static func stripStyleAndLinkElements(from html: String) -> String {

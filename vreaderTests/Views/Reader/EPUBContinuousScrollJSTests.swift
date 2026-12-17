@@ -58,6 +58,29 @@ struct EPUBContinuousScrollJSTests {
 
     // MARK: - append / prepend section markup + identity
 
+    @Test("Stitching keeps validated XHTML direction and language on the chapter content only")
+    func stitchedChapterAttributes() {
+        let cases = [
+            (#"<html dir="rtl" lang="ar"><body dir="rtl">"#, #" dir="rtl" lang="ar""#),
+            (#"<html dir='RTL' xml:lang='he-IL'><body>"#, #" dir="rtl" lang="he-IL""#),
+            (#"<html dir="rtl" lang="ar"><body dir="ltr" lang="en">"#, #" dir="ltr" lang="en""#),
+            (#"<html dir="ltr" lang="en"><body dir='auto' xml:lang='he'>"#, #" dir="auto" lang="he""#),
+            (#"<html dir="rtl" lang="ar"><body lang="">"#, #" dir="rtl" lang="""#),
+            (#"<html lang="en"><body xml:lang="zh-Hant" lang="zh">"#, #" lang="zh-Hant""#),
+            (#"<html dir="rtl" lang="ar"><body dir="sideways" lang="bad value">"#, #" dir="rtl" lang="ar""#),
+            (#"<html><body data-dir="rtl" title=' dir="rtl" lang="ar"' lang='en" hidden="true'>"#, ""),
+            ("<html><body>", "")
+        ]
+        for (opening, attributes) in cases {
+            let chapter = EPUBChapterBodyRewriter.rewrite(
+                xhtml: opening + "<p>Text</p></body></html>", spineIndex: 0, href: "chapter.xhtml",
+                resourceBaseAbsolutePrefix: "file:///book/", linkedStylesheetLoader: { _ in nil })
+            let expected = #"<div class="vreader-chapter-content"\#(attributes)><p>Text</p></div>"#
+            #expect(EPUBContinuousScrollJS.appendChapterSectionJS(chapter, dividerTitle: nil).contains(expected))
+            #expect(EPUBContinuousScrollJS.prependChapterSectionJS(chapter, dividerTitle: nil).contains(expected))
+        }
+    }
+
     @Test("appendChapterSectionJS carries the section's spine index + href data attributes")
     func appendCarriesIdentity() {
         let js = EPUBContinuousScrollJS.appendChapterSectionJS(body(), dividerTitle: nil)

@@ -11,6 +11,31 @@ import WebKit
 @Suite("EPUB continuous-scroll anchor conservation (native WebKit)", .serialized)
 @MainActor
 struct EPUBContinuousScrollWebKitAnchorTests {
+    @Test("Stitched XHTML chapters retain independent text directions and languages in WebKit")
+    func mixedChapterDirections() async throws {
+        let fixture = try EPUBAnchorWebKitFixture.attached()
+        defer { fixture.close() }
+        try await fixture.load(direction: "ltr")
+        // Match the mini-rtl fixture, then exercise a body override and an unmarked sibling.
+        let documents = [
+            #"<html lang="ar" dir="rtl"><body dir="rtl"><p>الفصل الأول</p></body></html>"#,
+            #"<html lang="ar" dir="rtl"><body lang="en" dir="ltr"><p>English</p></body></html>"#,
+            "<html><body><p>Default</p></body></html>"
+        ]
+        for (index, xhtml) in documents.enumerated() {
+            let chapter = EPUBChapterBodyRewriter.rewrite(
+                xhtml: xhtml, spineIndex: index, href: "chapter\(index).xhtml",
+                resourceBaseAbsolutePrefix: "file:///book/", linkedStylesheetLoader: { _ in nil })
+            try await fixture.execute(EPUBContinuousScrollJS.appendChapterSectionJS(chapter, dividerTitle: nil))
+        }
+        let result = try await fixture.asyncString("""
+        return Array.from(document.querySelectorAll('.vreader-chapter-content p'), p =>
+            getComputedStyle(p).direction + ':' + (p.closest('[lang]')?.lang ?? '')
+        ).join(',');
+        """)
+        #expect(result == "rtl:ar,ltr:en,ltr:")
+    }
+
     @Test("prepending preserves the visible text coordinate", arguments: ["ltr", "rtl"], [275, 1375])
     func prependPreservesVisibleText(direction: String, tailHeight: Int) async throws {
         let fixture = try EPUBAnchorWebKitFixture.attached()

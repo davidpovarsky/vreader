@@ -57,6 +57,17 @@ struct ReadiumSelectionTokenCache<Value> {
         return value
     }
 
+    #if canImport(UIKit)
+    /// Keep the selection for a deferred annotation observer. An unrelated
+    /// action can release only its matching entry, never a newer selection.
+    mutating func didDispatch(_ action: SelectionPopoverAction, token: UUID?) {
+        switch action {
+        case .highlight, .note: break
+        case .copy, .define, .translate, .askAI, .read, .readFromHere: _ = resolve(token: token)
+        }
+    }
+    #endif
+
     /// Drop any pending entry without resolving it.
     mutating func clear() {
         entry = nil

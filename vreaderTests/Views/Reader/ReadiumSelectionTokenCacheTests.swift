@@ -16,6 +16,26 @@ import Foundation
 @Suite("ReadiumSelectionTokenCache (WI-8 new-highlight)")
 struct ReadiumSelectionTokenCacheTests {
 
+    #if canImport(UIKit)
+    @MainActor
+    @Test func dispatchedAnnotationSurvivesPopoverDismissalUntilConsumed() {
+        var cache = ReadiumSelectionTokenCache<String>()
+        for action in [SelectionPopoverAction.highlight(.blue), .note] {
+            let token = cache.store("selected quote")
+            cache.didDispatch(action, token: token)
+            #expect(cache.resolve(token: token) == "selected quote")
+            #expect(cache.resolve(token: token) == nil)
+        }
+        let old = cache.store("old")
+        let current = cache.store("new")
+        cache.didDispatch(.copy, token: old)
+        #expect(cache.resolve(token: current) == "new")
+        let copied = cache.store("copied")
+        cache.didDispatch(.copy, token: copied)
+        #expect(cache.isEmpty)
+    }
+    #endif
+
     @Test func storeReturnsTokenAndResolves() {
         var cache = ReadiumSelectionTokenCache<String>()
         #expect(cache.isEmpty)

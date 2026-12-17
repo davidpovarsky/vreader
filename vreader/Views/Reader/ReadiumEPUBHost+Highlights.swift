@@ -29,6 +29,7 @@ import ReadiumNavigator
 struct ReadiumHighlightObservers: ViewModifier {
     let theme: ReaderThemeV2
     let readerToken: UUID?
+    let onActionDismiss: (SelectionPopoverAction, UUID?) -> Void
     let onDismiss: () -> Void
     let onHighlightRequested: (Notification) -> Void
     let onHighlightRemoved: (UUID) -> Void
@@ -37,8 +38,9 @@ struct ReadiumHighlightObservers: ViewModifier {
     func body(content: Content) -> some View {
         content
             // Present the designed color-picker popover on a finalized selection
-            // (rule 51 — reuse, no new UI). Close/dismiss drops the cached selection.
-            .selectionPopoverPresenter(theme: theme, readerToken: readerToken, onDismiss: onDismiss)
+            // Only an explicit dismissal drops the selection unconditionally.
+            .selectionPopoverPresenter(theme: theme, readerToken: readerToken,
+                                       onActionDismiss: onActionDismiss, onDismiss: onDismiss)
             // The popover's color tap → `.readerHighlightRequested` (token + color);
             // the host resolves the token to the cached selection and creates.
             .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { note in
@@ -70,6 +72,7 @@ extension ReadiumEPUBHost {
         ReadiumHighlightObservers(
             theme: settingsStore.theme,
             readerToken: readerToken ?? aiDocumentFallbackToken,
+            onActionDismiss: { action, token in readiumSelectionTokenCache.didDispatch(action, token: token) },
             onDismiss: { readiumSelectionTokenCache.clear() },
             onHighlightRequested: { handleReadiumHighlightRequested($0) },
             onHighlightRemoved: { id in highlightAdapter.remove(id: id) },

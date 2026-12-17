@@ -367,11 +367,7 @@ struct EPUBReaderContainerView: View {
         .selectionPopoverPresenter(
             theme: settingsStore?.theme ?? .paper,
             readerToken: readerToken,
-            // WI-7c5b: drop the cached selection when the popover
-            // closes without an action — keeps the single-entry
-            // cache from holding a stale `ReaderSelectionEvent`
-            // until the next long-press. Idempotent on the dispatch
-            // path (the action handler already consumed the entry).
+            onActionDismiss: { action, token in selectionTokenCache.didDispatch(action, token: token) },
             onDismiss: { selectionTokenCache.clear() }
         )
         .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { note in

@@ -62,6 +62,15 @@ struct EPUBSelectionTokenCache {
         return event
     }
 
+    /// SwiftUI can deliver the annotation notification after the menu closes.
+    /// Its observer owns the one-shot resolve. Other actions release only their own token.
+    mutating func didDispatch(_ action: SelectionPopoverAction, token: UUID?) {
+        switch action {
+        case .highlight, .note: break
+        case .copy, .define, .translate, .askAI, .read, .readFromHere: _ = resolve(token: token)
+        }
+    }
+
     /// Drop any pending entry without resolving it.
     mutating func clear() {
         entry = nil

@@ -36,6 +36,24 @@ struct EPUBSelectionTokenCacheTests {
         )
     }
 
+    @Test func dispatchedAnnotationSurvivesPopoverDismissalUntilConsumed() {
+        var cache = EPUBSelectionTokenCache()
+        for action in [SelectionPopoverAction.highlight(.blue), .note] {
+            let event = makeEvent()
+            let token = cache.store(event)
+            cache.didDispatch(action, token: token)
+            #expect(cache.resolve(token: token)?.selectedText == event.selectedText)
+            #expect(cache.resolve(token: token) == nil)
+        }
+        let old = cache.store(makeEvent("old"))
+        let current = cache.store(makeEvent("new"))
+        cache.didDispatch(.copy, token: old)
+        #expect(cache.resolve(token: current)?.selectedText == "new")
+        let copied = cache.store(makeEvent())
+        cache.didDispatch(.copy, token: copied)
+        #expect(cache.isEmpty)
+    }
+
     // MARK: - Empty state
 
     @Test("A fresh cache is empty")

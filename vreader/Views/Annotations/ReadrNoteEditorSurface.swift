@@ -53,6 +53,10 @@ struct ReadrNoteEditorSurface: View {
                         .padding(.leading, 10)
                         .overlay(alignment: .leading) { palette.muted.frame(width: 2) }
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(verbatim: "“\(quotedText)”"))
+                        .accessibilityAddTraits(.isStaticText)
+                        .accessibilityIdentifier("\(editorID)-quote")
                 }
                 TextEditor(text: $text)
                     .readrSans(12.5, relativeTo: .body)

@@ -72,7 +72,10 @@ final class ReadrWebSelectionInterfaceTests: XCTestCase {
         XCTAssertTrue(editor.waitForHittable(timeout: 10))
         XCTAssertTrue(webElement("selectionPopover").waitForDisappearance(timeout: 8))
         XCTAssertEqual(editor.value as? String, "")
-        XCTAssertTrue(app.staticTexts["“\(noteQuote)”"].waitForExistence(timeout: 5))
+        let preview = app.staticTexts["\(engine.noteEditorID)-quote"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "“\(noteQuote)”")
+        readrCapture(app, "\(engine.rawValue)-selection-note-exact-quote")
         editor.tap()
         editor.typeText("Discard this web selection note")
         webButton(engine.noteCancelID).tap()

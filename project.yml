@@ -18,6 +18,8 @@ settings:
 # ReadiumStreamer (parsing/opening) + ReadiumNavigator (rendering) are linked;
 # ReadiumLCP and the GCDWebServer adapter are intentionally NOT linked.
 packages:
+  iTorahDiagnosticsKit:
+    path: ../iTorahDiagnosticsKit/sdk-096e97fd1d3053c53f45f77a31eaee754c264cd3
   NookKit:
     path: Vendor/NookKit
   Readium:
@@ -123,6 +125,8 @@ targets:
           - randombytes.c
           - sha1.c
     dependencies:
+      - package: iTorahDiagnosticsKit
+        product: iTorahDiagnosticsKit
       - package: NookKit
         product: NookKit
       - package: NookKit

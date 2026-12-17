@@ -2,6 +2,7 @@
 // No destination, statistics callback, or feature gate is replaced here.
 
 import SwiftUI
+import FeedbackUI
 
 extension SettingsView {
     // MARK: - Cloud & Sync (design `SettingsSheet` group 1)
@@ -106,14 +107,21 @@ extension SettingsView {
 
             ReadrDesign.line.frame(height: 1)
 
-            SettingsIconRow(
-                theme: theme,
-                icon: Image(systemName: SettingsRowPalette.helpFeedback.symbolName),
-                iconBackground: SettingsRowPalette.helpFeedback.background.color,
-                title: "Help & Feedback",
-                showsChevron: false
-            )
+            Button { showFeedback = true } label: {
+                SettingsIconRow(
+                    theme: theme,
+                    icon: Image(systemName: SettingsRowPalette.helpFeedback.symbolName),
+                    iconBackground: SettingsRowPalette.helpFeedback.background.color,
+                    title: "Help & Feedback",
+                    showsChevron: false
+                )
+            }
             .accessibilityIdentifier("settingsHelpFeedback")
+            .sheet(isPresented: $showFeedback) {
+                NavigationStack {
+                    FeedbackComposeView(privacy: diagnosticsPrivacy, isSheet: true, transport: nil)
+                }
+            }
 
             SettingsIconRow(
                 theme: theme,

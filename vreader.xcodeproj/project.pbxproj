@@ -909,6 +909,7 @@
 		694525447F6DCEF3617B4099 /* ReadrNarrationHighlightDomainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A29854023434EFB3F0695E /* ReadrNarrationHighlightDomainTests.swift */; };
 		694D83ADE8B069E1E804469C /* MCP in Frameworks */ = {isa = PBXBuildFile; productRef = DC570F705429F86857E74876 /* MCP */; };
 		69E26DFAA7CC63ECD52E8424 /* PDFOCRModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C37D629889AEF39CFA92994 /* PDFOCRModels.swift */; };
+		E4BF6C6B152B796B62FA8E17 /* iTorahDiagnosticsKit in Frameworks */ = {isa = PBXBuildFile; productRef = 013B9EDA7C5E4189CCCAE369 /* iTorahDiagnosticsKit */; };
 		6A1321CE165723A3531ECCE5 /* NookKit in Frameworks */ = {isa = PBXBuildFile; productRef = CCC0577A0B8FFECE9C0244AA /* NookKit */; };
 		6A40AB51AD1AE99714C5EDC0 /* ReadrReadiumNarrationLocatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 131CCF12925AB4A0AEA1D14D /* ReadrReadiumNarrationLocatorTests.swift */; };
 		6A82598FAC95114A1E5CF06B /* footnotes.js in Resources */ = {isa = PBXBuildFile; fileRef = 7D068D6691FC6690BF3341B1 /* footnotes.js */; };
@@ -2974,6 +2975,7 @@
 		61D2ACCFF53EDBE89326A37F /* LocatorFactoryTXTChapterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocatorFactoryTXTChapterTests.swift; sourceTree = "<group>"; };
 		61D944728B17A940A3716EA9 /* TokenSpanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenSpanTests.swift; sourceTree = "<group>"; };
 		61DB3214E22D83E3A8E19212 /* FoliateJSEscaperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoliateJSEscaperTests.swift; sourceTree = "<group>"; };
+		4B021E2D71C812558E9DCF65 /* iTorahDiagnosticsKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = iTorahDiagnosticsKit; path = ../iTorahDiagnosticsKit/sdk-096e97fd1d3053c53f45f77a31eaee754c264cd3; sourceTree = SOURCE_ROOT; };
 		61DFD80EAB4A0C6E1BB97142 /* NookKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NookKit; path = Vendor/NookKit; sourceTree = SOURCE_ROOT; };
 		61E8B92C301E5470AB98C87E /* LocatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocatorTests.swift; sourceTree = "<group>"; };
 		61F262AA54C2BFE60CA2B871 /* LegadoRuleParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegadoRuleParserTests.swift; sourceTree = "<group>"; };
@@ -4294,6 +4296,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E4BF6C6B152B796B62FA8E17 /* iTorahDiagnosticsKit in Frameworks */,
 				6A1321CE165723A3531ECCE5 /* NookKit in Frameworks */,
 				FF9EB4889B98DA03A72C6AFE /* NookReaderUI in Frameworks */,
 				8657F27C8CB44F8E8771FAA0 /* ReadiumShared in Frameworks */,
@@ -5000,6 +5003,7 @@
 		38577EBF96A1090D7F05098B /* Packages */ = {
 			isa = PBXGroup;
 			children = (
+				4B021E2D71C812558E9DCF65 /* iTorahDiagnosticsKit */,
 				61DFD80EAB4A0C6E1BB97142 /* NookKit */,
 				04C1CDC28869173A8C56F1E5 /* Readium */,
 			);
@@ -7815,6 +7819,7 @@
 			);
 			name = vreader;
 			packageProductDependencies = (
+				013B9EDA7C5E4189CCCAE369 /* iTorahDiagnosticsKit */,
 				CCC0577A0B8FFECE9C0244AA /* NookKit */,
 				62E9546C59BFCE43AC5398F7 /* NookReaderUI */,
 				BD4466456EBD017A56F147F0 /* ReadiumShared */,
@@ -7865,6 +7870,7 @@
 				33583EC3C76CB88EC4523D96 /* XCRemoteSwiftPackageReference "swift-transformers" */,
 				D2D2C97836D8080574EDFB96 /* XCRemoteSwiftPackageReference "USearch" */,
 				12AA71D9BA02068DC93B0B5B /* XCRemoteSwiftPackageReference "zstd" */,
+				ECE34BC5540E5DABAEDE517A /* XCLocalSwiftPackageReference "../iTorahDiagnosticsKit/sdk-096e97fd1d3053c53f45f77a31eaee754c264cd3" */,
 				512958A3B2C6DA8CC2D3D523 /* XCLocalSwiftPackageReference "Vendor/NookKit" */,
 				6AFA07FD8E0AF298E4680ACC /* XCLocalSwiftPackageReference "Vendor/Readium" */,
 			);
@@ -10369,6 +10375,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		ECE34BC5540E5DABAEDE517A /* XCLocalSwiftPackageReference "../iTorahDiagnosticsKit/sdk-096e97fd1d3053c53f45f77a31eaee754c264cd3" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../iTorahDiagnosticsKit/sdk-096e97fd1d3053c53f45f77a31eaee754c264cd3;
+		};
 		512958A3B2C6DA8CC2D3D523 /* XCLocalSwiftPackageReference "Vendor/NookKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Vendor/NookKit;
@@ -10522,6 +10532,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 6F64EF21A809942AE323950A /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
 			productName = MLXHuggingFace;
+		};
+		013B9EDA7C5E4189CCCAE369 /* iTorahDiagnosticsKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = iTorahDiagnosticsKit;
 		};
 		CCC0577A0B8FFECE9C0244AA /* NookKit */ = {
 			isa = XCSwiftPackageProductDependency;

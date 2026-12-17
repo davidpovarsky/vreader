@@ -5,10 +5,13 @@
 
 import SwiftUI
 import SwiftData
+import Core
 
 /// App settings screen presented as a sheet (feature #60 WI-10 re-skin,
 /// feature #67 WI-4 profile card + row restyle).
 struct SettingsView: View {
+    @Environment(DiagnosticsPrivacy.self) var diagnosticsPrivacy
+    @State var showFeedback = false
     var onRootDone: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.persistenceActor) private var persistenceActor

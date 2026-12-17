@@ -1,10 +1,14 @@
 import SwiftUI
 import SwiftData
 import UIKit
+import Core
 
 @main
 @MainActor
 struct VReaderApp: App {
+    // One private, memory-only consent owner shared by every library scene.
+    @State private var diagnosticsPrivacy = DiagnosticsPrivacy()
+
     static let libraryWindowGroupID = "vreader-library"
 
     /// Captures `application(_:handleEventsForBackgroundURLSession:completionHandler:)`
@@ -462,6 +466,7 @@ struct VReaderApp: App {
             if let modelContainer, let contentView {
                 #if DEBUG
                 contentView
+                    .environment(diagnosticsPrivacy)
                     .modelContainer(modelContainer)
                     .environment(\.persistenceActor, persistenceActor)
                     .environment(\.bookImporter, bookImporterRef)
@@ -482,6 +487,7 @@ struct VReaderApp: App {
                     }
                 #else
                 contentView
+                    .environment(diagnosticsPrivacy)
                     .modelContainer(modelContainer)
                     .environment(\.persistenceActor, persistenceActor)
                     .environment(\.bookImporter, bookImporterRef)

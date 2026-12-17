@@ -476,6 +476,35 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrCapture(app, "library-book-context-menu")
     }
 
+    func testDiagnosticsPilotEnglish() { verifyDiagnosticsPilot(hebrew: false) }
+    func testDiagnosticsPilotHebrew() { verifyDiagnosticsPilot(hebrew: true) }
+
+    private func verifyDiagnosticsPilot(hebrew: Bool) {
+        app = readrLaunch(hebrew: hebrew)
+        readrTap("settingsToolbarButton", in: app)
+        readrScrollTo("settingsDiagnostics", in: app)
+        readrScrollTo("settingsHelpFeedback", in: app).tap()
+        let toggle = app.switches["feedback_pilot_consent"].firstMatch
+        XCTAssertTrue(toggle.waitForHittable(timeout: 10))
+        XCTAssertEqual(toggle.value as? String, "0")
+        let notice = hebrew ? "תצוגה מקומית בלבד. לא הוגדר מתאם ליישום המארח." :
+            "Local preview only. No host adapter is configured."
+        XCTAssertTrue(app.staticTexts[notice].waitForExistence(timeout: 5))
+        let preview = app.buttons["feedback_compose_preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertFalse(preview.isEnabled)
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        XCTAssertFalse(app.buttons["feedback_compose_submit"].exists)
+        XCTAssertFalse(app.textViews["feedback_compose_text"].exists)
+        XCTAssertFalse(preview.isEnabled, "There are no synthetic events in a fresh session")
+        readrCapture(app, hebrew ? "feedback-local-he" : "feedback-local-en")
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+        XCTAssertFalse(preview.isEnabled)
+        XCTAssertFalse(app.descendants(matching: .any)["feedback_receipt"].exists)
+    }
+
     func testSettingsRetainsStorageReadingAndAIEntries() {
         app = readrLaunch()
         readrTap("settingsToolbarButton", in: app)

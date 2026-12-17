@@ -396,16 +396,12 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCTAssertEqual(libraryWindows.count, 2)
         readrCapture(app, "two-native-library-windows")
 
-        // Selecting the existing Search field in window one changes that
-        // window's state. Window two must still have its own library selection.
-        // A wide field may be only partially visible behind the front scene.
-        // Activate the exposed title first, just as a user switches windows.
-        // Tapping the field's covered midpoint can land in the other window.
+        // Overlapping scenes can report identical AX frames, even for a
+        // covered title. Select the scene through the system window picker.
         let firstTitle = searchWindows.element.staticTexts["readrLibraryTitle"]
         XCTAssertTrue(firstTitle.waitForExistence(timeout: 8))
-        await readrRevealWindowControl(firstTitle, moving: allBooksWindows.element)
-        readrCapture(app, "two-native-windows-exposed-title")
-        firstTitle.tap()
+        try readrSelectLibraryWindow(title: firstTitle.label, step: "search")
+        XCTAssertTrue(firstTitle.waitForHittable(timeout: 8))
         XCTAssertTrue(firstField.waitForHittable(timeout: 8))
         XCTAssertEqual(firstField.value as? String, "first window")
         XCTAssertEqual(allBooksWindows.count, 1)
@@ -424,7 +420,10 @@ final class ReadrInterfaceStructureTests: XCTestCase {
 
         // Interact with the second window without changing its destination.
         let secondSettings = allBooksWindows.element.buttons["settingsToolbarButton"]
-        await readrRevealWindowControl(secondSettings, moving: searchWindows.element)
+        let secondTitle = allBooksWindows.element.staticTexts["readrLibraryTitle"]
+        XCTAssertTrue(secondTitle.waitForExistence(timeout: 8))
+        try readrSelectLibraryWindow(title: secondTitle.label, step: "library")
+        XCTAssertTrue(secondSettings.waitForHittable(timeout: 8))
         secondSettings.tap()
         let done = app.buttons.matching(identifier: "settingsDoneButton")
         XCTAssertTrue(done.firstMatch.waitForHittable(timeout: 8))
@@ -439,20 +438,39 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         readrCapture(app, "two-windows-retain-destinations-after-switching")
     }
 
-    private func readrRevealWindowControl(_ control: XCUIElement, moving foreground: XCUIElement) async {
-        if control.isHittable { return }
+    private func readrSelectLibraryWindow(title: String, step: String) throws {
+        XCTAssertFalse(title.isEmpty)
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let prefix = "two-native-windows-" + step
+        readrCapture(app, prefix + "-before-switch")
+        XCUIDevice.shared.press(.home)
+        let icon = system.icons.matching(NSPredicate(format: "label ==[c] %@", "vreader")).firstMatch
+        let iconReady = icon.waitForHittable(timeout: 5)
+        readrCapture(system, prefix + "-home")
+        XCTAssertTrue(iconReady, "Expected the vreader Home Screen or Dock icon")
+        icon.press(forDuration: 1)
 
-        // iPad Windowed Apps can overlap newly created windows. Move the
-        // foreground window by its system top edge to reveal the other one.
-        let frame = foreground.frame
-        let targetX = control.frame.midX
-        let direction: CGFloat = targetX < frame.midX ? 1 : -1
-        let start = foreground.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
-            .withOffset(CGVector(dx: 0, dy: 3))
-        let end = start.withOffset(CGVector(dx: direction * frame.width * 0.42, dy: 28))
-        start.press(forDuration: 0.1, thenDragTo: end)
-        XCTAssertTrue(control.waitForHittable(timeout: 8),
-                      "The other window's real control must be reachable in iPad Windowed Apps")
+        // iPadOS offers individual Open Windows entries or Show All Windows
+        // (App Exposé). Never choose by thumbnail order or guessed position.
+        let items = system.descendants(matching: .any)
+        let showAll = items.matching(NSPredicate(format: "label == %@", "Show All Windows")).firstMatch
+        let canShowAll = showAll.waitForHittable(timeout: 4)
+        readrCapture(system, prefix + "-open-windows-menu")
+        let targets = items.matching(NSPredicate(format: "label == %@", title))
+        if targets.count != 1 || !targets.firstMatch.isHittable {
+            XCTAssertTrue(canShowAll, "Expected a named window or Show All Windows")
+            showAll.tap()
+            _ = targets.firstMatch.waitForHittable(timeout: 5)
+            readrCapture(system, prefix + "-expose")
+        }
+        let target = try XCTUnwrap(targets.count == 1 ? targets.firstMatch : nil,
+                                   "Expected one system window named \(title), found \(targets.count)")
+        XCTAssertTrue(target.isHittable)
+        target.tap()
+        let activated = app.wait(for: .runningForeground, timeout: 8)
+        readrCapture(system, prefix + "-after-selection")
+        XCTAssertTrue(activated)
+        readrCapture(app, prefix + "-after-switch")
     }
 
     private func exactElement(_ identifier: String, requireExistence: Bool = true) -> XCUIElement {

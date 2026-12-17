@@ -1,4 +1,5 @@
 import UIKit
+import Vision
 import XCTest
 
 /// Structural acceptance for the corrective Readr composition. These checks
@@ -400,7 +401,8 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         // covered title. Select the scene through the system window picker.
         let firstTitle = searchWindows.element.staticTexts["readrLibraryTitle"]
         XCTAssertTrue(firstTitle.waitForExistence(timeout: 8))
-        try readrSelectLibraryWindow(title: firstTitle.label, step: "search")
+        XCTAssertEqual(firstTitle.label, "Results")
+        let libraryCard = try await readrSelectLibraryWindow(title: firstTitle, step: "search")
         XCTAssertTrue(firstTitle.waitForHittable(timeout: 8))
         XCTAssertTrue(firstField.waitForHittable(timeout: 8))
         XCTAssertEqual(firstField.value as? String, "first window")
@@ -422,7 +424,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let secondSettings = allBooksWindows.element.buttons["settingsToolbarButton"]
         let secondTitle = allBooksWindows.element.staticTexts["readrLibraryTitle"]
         XCTAssertTrue(secondTitle.waitForExistence(timeout: 8))
-        try readrSelectLibraryWindow(title: secondTitle.label, step: "library")
+        _ = try await readrSelectLibraryWindow(title: secondTitle, step: "library", requiredCard: libraryCard)
         XCTAssertTrue(secondSettings.waitForHittable(timeout: 8))
         secondSettings.tap()
         let done = app.buttons.matching(identifier: "settingsDoneButton")
@@ -438,39 +440,91 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         readrCapture(app, "two-windows-retain-destinations-after-switching")
     }
 
-    private func readrSelectLibraryWindow(title: String, step: String) throws {
-        XCTAssertFalse(title.isEmpty)
+    // SpringBoard labels both cards "vreader". Try each scene ID at most
+    // once, then return the other card for the subsequent Settings switch.
+    private func readrSelectLibraryWindow(
+        title: XCUIElement, step: String, requiredCard: String? = nil
+    ) async throws -> String {
+        let expected = title.label
+        XCTAssertFalse(expected.isEmpty)
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let prefix = "two-native-windows-" + step
-        readrCapture(app, prefix + "-before-switch")
-        XCUIDevice.shared.press(.home)
-        let icon = system.icons.matching(NSPredicate(format: "label ==[c] %@", "vreader")).firstMatch
-        let iconReady = icon.waitForHittable(timeout: 5)
-        readrCapture(system, prefix + "-home")
-        XCTAssertTrue(iconReady, "Expected the vreader Home Screen or Dock icon")
-        icon.press(forDuration: 1)
-
-        // iPadOS offers individual Open Windows entries or Show All Windows
-        // (App Exposé). Never choose by thumbnail order or guessed position.
-        let items = system.descendants(matching: .any)
-        let showAll = items.matching(NSPredicate(format: "label == %@", "Show All Windows")).firstMatch
-        let canShowAll = showAll.waitForHittable(timeout: 4)
-        readrCapture(system, prefix + "-open-windows-menu")
-        let targets = items.matching(NSPredicate(format: "label == %@", title))
-        if targets.count != 1 || !targets.firstMatch.isHittable {
-            XCTAssertTrue(canShowAll, "Expected a named window or Show All Windows")
+        let switcher = system.windows["SBSwitcherWindow:Main"]
+        let cards = switcher.otherElements.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "card:com.vreader.app:sceneID:com.vreader.app-")
+        )
+        var originalIDs: [String] = []
+        for attempt in 0..<(requiredCard == nil ? 2 : 1) {
+            let prefix = "two-native-windows-" + step + (attempt == 0 ? "" : "-other-card")
+            readrCapture(app, prefix + "-before-switch")
+            XCUIDevice.shared.press(.home)
+            let icon = system.icons.matching(NSPredicate(format: "label ==[c] %@", "vreader")).firstMatch
+            let iconReady = icon.waitForHittable(timeout: 5)
+            readrCapture(system, prefix + "-home")
+            XCTAssertTrue(iconReady, "Expected the vreader Home Screen or Dock icon")
+            icon.press(forDuration: 1)
+            let showAll = system.buttons["com.apple.springboardhome.application-shortcut-item.show-all-windows"]
+            let canShowAll = showAll.waitForHittable(timeout: 4)
+            readrCapture(system, prefix + "-open-windows-menu")
+            XCTAssertTrue(canShowAll)
             showAll.tap()
-            _ = targets.firstMatch.waitForHittable(timeout: 5)
+            let ready = await readrWaitUntil(timeout: 5) { cards.count == 2 }
             readrCapture(system, prefix + "-expose")
+            XCTAssertTrue(ready, "Expected exactly two native vreader scene cards")
+            let screenSize = switcher.frame.size
+            let ids = cards.allElementsBoundByIndex.map(\.identifier).sorted()
+            XCTAssertEqual(Set(ids).count, 2)
+            if attempt == 0 { originalIDs = ids }
+            XCTAssertEqual(ids, originalIDs, "The two scene IDs must survive reselection")
+            let id = try XCTUnwrap(requiredCard ?? ids.dropFirst(attempt).first)
+            let target = cards.matching(identifier: id)
+            XCTAssertEqual(target.count, 1)
+            XCTAssertTrue(target.element.waitForHittable(timeout: 5))
+            target.element.tap()
+            let activated = app.wait(for: .runningForeground, timeout: 8)
+            readrCapture(system, prefix + "-after-selection")
+            XCTAssertTrue(activated)
+            readrCapture(app, prefix + "-after-switch")
+            if try await readrVisibleTitle(title, matches: expected, screenSize: screenSize,
+                                           card: id, prefix: prefix) {
+                return try XCTUnwrap(ids.first { $0 != id })
+            }
         }
-        let target = try XCTUnwrap(targets.count == 1 ? targets.firstMatch : nil,
-                                   "Expected one system window named \(title), found \(targets.count)")
-        XCTAssertTrue(target.isHittable)
-        target.tap()
-        let activated = app.wait(for: .runningForeground, timeout: 8)
-        readrCapture(system, prefix + "-after-selection")
-        XCTAssertTrue(activated)
-        readrCapture(app, prefix + "-after-switch")
+        throw NSError(domain: "ReadrWindowSelection", code: 1, userInfo: [
+            NSLocalizedDescriptionKey: "No selected card displayed the exact title \(expected)"
+        ])
+    }
+
+    // A covered window can still be hittable. Read only the physical screen
+    // pixels at the title, without giving Vision an expected word list.
+    private func readrVisibleTitle(
+        _ title: XCUIElement, matches expected: String, screenSize: CGSize, card: String, prefix: String
+    ) async throws -> Bool {
+        let frame = title.frame
+        let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
+        XCTAssertGreaterThan(screenSize.width, 0)
+        XCTAssertGreaterThan(screenSize.height, 0)
+        let transform = CGAffineTransform(scaleX: CGFloat(image.width) / screenSize.width,
+                                          y: CGFloat(image.height) / screenSize.height)
+        let crop = UIImage(cgImage: try XCTUnwrap(image.cropping(to: frame.applying(transform).integral)))
+        let data = try XCTUnwrap(crop.pngData())
+        let proof = XCTAttachment(image: crop)
+        proof.name = prefix + "-title"
+        proof.lifetime = .keepAlways
+        add(proof)
+        let recognized = try await Task.detached(priority: .userInitiated) {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.recognitionLanguages = ["en-US"]
+            request.usesLanguageCorrection = false
+            try VNImageRequestHandler(data: data, options: [:]).perform([request])
+            return (request.results ?? []).sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+                .compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+        }.value
+        let receipt = XCTAttachment(string: "card=\(card) frame=\(frame) expected=\(expected) OCR=\(recognized)")
+        receipt.name = prefix + "-title-ocr"
+        receipt.lifetime = .keepAlways
+        add(receipt)
+        return recognized.split(whereSeparator: \.isWhitespace) == expected.split(whereSeparator: \.isWhitespace)
     }
 
     private func exactElement(_ identifier: String, requireExistence: Bool = true) -> XCUIElement {

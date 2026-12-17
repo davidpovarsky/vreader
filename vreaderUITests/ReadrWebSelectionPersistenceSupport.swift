@@ -54,11 +54,17 @@ extension ReadrWebSelectionInterfaceTests {
     func assertRecord(id: UUID, quote: String, note: String?) {
         let card = webElement("highlightCard-\(id.uuidString)")
         XCTAssertTrue(card.waitForExistence(timeout: 8))
-        XCTAssertTrue(card.staticTexts["“\(quote)”"].waitForExistence(timeout: 8),
-                      "The saved record must retain the exact selected source excerpt")
+        // XCUIElementQuery's identifier subscript rejects text over 128
+        // characters. Compare full labels within this UUID's card instead.
+        func assertLabel(_ text: String, _ message: String) {
+            let labels = card.staticTexts.matching(NSPredicate(format: "label == %@", text))
+            XCTAssertTrue(labels.firstMatch.waitForExistence(timeout: 8), message)
+            XCTAssertEqual(labels.count, 1, message)
+            XCTAssertEqual(labels.firstMatch.label, text, message)
+        }
+        assertLabel("“\(quote)”", "The saved record must retain the exact selected source excerpt")
         if let note {
-            XCTAssertTrue(card.staticTexts[note].waitForExistence(timeout: 8),
-                          "The saved note must retain its Unicode draft after persistence")
+            assertLabel(note, "The saved note must retain its Unicode draft after persistence")
         }
     }
 

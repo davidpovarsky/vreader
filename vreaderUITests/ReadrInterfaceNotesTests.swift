@@ -207,10 +207,11 @@ final class ReadrInterfaceNotesTests: XCTestCase {
         XCTAssertTrue(editor.waitForHittable(timeout: 5))
         let existing = try XCTUnwrap(editor.value as? String)
         editor.tap()
-        // A tap in a multiline field may put the caret before the first character.
         if !existing.isEmpty {
-            app.typeKey("a", modifierFlags: .command)
-            editor.typeText(XCUIKeyboardKey.delete.rawValue)
+            // These fixtures each contain one paragraph. Move the insertion
+            // point to the end in the actual editor before deleting backwards.
+            editor.typeKey(.downArrow, modifierFlags: .command)
+            editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
         }
         XCTAssertEqual(editor.value as? String, "", "The native editor must be empty before replacement")
         editor.typeText(replacement)

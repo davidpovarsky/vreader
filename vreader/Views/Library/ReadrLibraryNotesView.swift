@@ -43,8 +43,6 @@ struct ReadrLibraryNotesView: View {
             } else if annotatedBooks.isEmpty {
                 ContentUnavailableView {
                     Label("Nothing highlighted yet", systemImage: "highlighter")
-                } description: {
-                    Text("Select text in a book and add a highlight or note. Your annotations gather here for review and export.")
                 }
             } else {
                 GeometryReader { geometry in

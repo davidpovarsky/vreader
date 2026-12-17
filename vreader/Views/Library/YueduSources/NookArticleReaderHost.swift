@@ -51,7 +51,7 @@ struct NookArticleReaderHost: View {
                         }.padding()
                     }
                 } else if !isLoading {
-                    ContentUnavailableView("Read a web article", systemImage: "doc.text", description: Text("Enter a web address to open the native article reader."))
+                    ContentUnavailableView("Read a web article", systemImage: "doc.text")
                 }
             }
             .navigationTitle("Articles")

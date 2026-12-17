@@ -136,7 +136,8 @@ struct ReadrLibraryNotesView: View {
                 onNavigate: { onNavigate(book, $0) },
                 onDismiss: { },
                 onEdit: { editingItem = $0 },
-                showsCloseButton: false
+                showsCloseButton: false,
+                readerBookTitle: book.title
             )
             .id("\(book.fingerprintKey):\(detailRevision)")
         }

@@ -72,8 +72,11 @@ struct HighlightsSheet: View {
     /// (the `vreader-notes-delete.jsx` `HighlightsSheetV4` invariant).
     @State var rowState: NotesRowState = .resting
     // Export flow state — driven by `HighlightsSheet+Export.swift`.
-    @State var isShowingExportShare = false
-    @State var exportedFileURL: URL?
+    struct ExportFile: Identifiable {
+        let url: URL
+        var id: URL { url }
+    }
+    @State var exportFile: ExportFile?
     @State var exportMessage: String?
 
     init(
@@ -156,11 +159,9 @@ struct HighlightsSheet: View {
             annotationVM = aVM
             didLoad = true
         }
-        .sheet(isPresented: $isShowingExportShare) {
-            if let url = exportedFileURL {
-                ShareActivityView(activityItems: [url])
-                    .ignoresSafeArea()
-            }
+        .sheet(item: $exportFile) { file in
+            ShareActivityView(activityItems: [file.url])
+                .ignoresSafeArea()
         }
         .alert(
             "Export",

@@ -114,7 +114,14 @@ extension ReadrWebSelectionInterfaceTests {
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "selectionPopover").count, 1)
         XCTAssertFalse(app.menuItems["Copy"].exists, "The system menu must not duplicate the shared menu")
         webButton("selectionPopoverMore").tap()
-        webButton("selectionPopoverShowText").tap()
+        let showText = webButton("selectionPopoverShowText")
+        // A native menu can open upwards over the toolbar. Tap the center
+        // of this action's live bounds once and verify both state changes.
+        let actionFrame = showText.frame
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(actionFrame))
+        readrCapture(app, "\(engine.rawValue)-before-show-text")
+        showText.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(showText.waitForDisappearance(timeout: 5), "Selected text menu stayed open")
         let preview = webElement("selectionPopoverPreview")
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         let selected = preview.label

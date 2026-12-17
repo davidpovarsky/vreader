@@ -61,7 +61,7 @@ extension HighlightsSheet {
             highlights: highlights,
             bookmarks: bookmarks,
             notes: notes,
-            bookTitle: bookFingerprintKey,
+            bookTitle: readerBookTitle ?? bookFingerprintKey,
             bookAuthor: nil
         )
 
@@ -82,11 +82,10 @@ extension HighlightsSheet {
             return
         }
 
-        exportedFileURL = tempURL
         if !fetchErrors.isEmpty {
             exportMessage = "Exported with warnings: skipped \(fetchErrors.joined(separator: ", ")) (fetch failed)."
         }
-        isShowingExportShare = true
+        exportFile = ExportFile(url: tempURL)
     }
 
     // MARK: - Import (UI deferred to needs-design #963)

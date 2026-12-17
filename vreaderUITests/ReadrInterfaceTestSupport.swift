@@ -211,7 +211,12 @@ extension XCTestCase {
         screenshot.name = name
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        let hierarchy = XCTAttachment(string: app.debugDescription)
+        // XCTest can truncate a label between UTF-16 surrogates. Encode through
+        // Swift to repair a split scalar without losing the rest of the AX tree.
+        let hierarchy = XCTAttachment(
+            data: Data(app.debugDescription.utf8),
+            uniformTypeIdentifier: "public.utf8-plain-text"
+        )
         hierarchy.name = name + "-accessibility"
         hierarchy.lifetime = .keepAlways
         add(hierarchy)

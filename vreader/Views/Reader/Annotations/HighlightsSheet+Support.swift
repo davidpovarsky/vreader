@@ -214,19 +214,8 @@ extension HighlightsSheet {
 
     // Existing VReader filters remain available, without a separate row.
     private var readrFilterMenu: some View {
-        Menu {
-            ForEach(HighlightsSheetFilter.allCases) { filter in
-                Button {
-                    activeFilter = filter
-                } label: {
-                    if filter == activeFilter {
-                        Label(filter.rawValue, systemImage: "checkmark")
-                    } else {
-                        Text(filter.rawValue)
-                    }
-                }
-                .accessibilityIdentifier("highlightsSheetFilter\(filter.rawValue)")
-            }
+        Button {
+            presentingFilter = true
         } label: {
             Image(systemName: "line.3.horizontal.decrease")
                 .font(.system(size: 15, weight: .medium))
@@ -237,6 +226,43 @@ extension HighlightsSheet {
         .accessibilityLabel("Filter annotations")
         .accessibilityValue(activeFilter.rawValue)
         .accessibilityIdentifier("readrHighlightsFilterMenu")
+        .popover(isPresented: $presentingFilter) {
+            ViewThatFits(in: .vertical) {
+                filterChoices.fixedSize(horizontal: false, vertical: true)
+                ScrollView { filterChoices }
+            }
+            .frame(width: 248)
+            .presentationCompactAdaptation(.popover)
+            .presentationBackground(ReadrPalette(theme: theme).elevated)
+        }
+    }
+
+    private var filterChoices: some View {
+        VStack(spacing: 0) {
+            ForEach(HighlightsSheetFilter.allCases) { filter in
+                Button {
+                    activeFilter = filter
+                    presentingFilter = false
+                } label: {
+                    HStack {
+                        Text(filter.rawValue)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        if activeFilter == filter {
+                            Image(systemName: "checkmark").accessibilityHidden(true)
+                        }
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(activeFilter == filter ? .isSelected : [])
+                .accessibilityIdentifier("highlightsSheetFilter\(filter.rawValue)")
+            }
+        }
+        .foregroundStyle(ReadrPalette(theme: theme).ink)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
     }
 
     private var readrNotesHeaderActions: some View {

@@ -120,7 +120,10 @@ extension ReaderContainerView {
     // Use the existing readiness/consent and one-shot draft path. A toolbar
     // tap must not send any text to an AI provider by itself.
     func openReadrAsk(draft: String? = nil) {
-        aiInitialTab = .chat
+        // A normal inspector reopen matches the reader toolbar. Only a
+        // handoff with a draft should move directly into the conversation.
+        if showAIPanel && draft == nil { return }
+        aiInitialTab = draft == nil ? .summarize : .chat
         if let draft { pendingAskAIText = draft }
         if resolvedAICoordinator.isAIAvailable {
             if showAIPanel, let draft {

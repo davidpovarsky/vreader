@@ -59,6 +59,7 @@ struct SelectionPopoverRequestPayload: Equatable, Sendable {
     let readerToken: UUID?
     /// A verified text range can outlive unavailable PDF page geometry.
     let allowsSourceAnchoredActions: Bool
+    var shareLocations: [ReaderSharedPassage.Location] = []
 
     init(selection: TextSelectionInfo, requestToken: UUID?, readerToken: UUID? = nil,
          allowsSourceAnchoredActions: Bool = true) {
@@ -231,6 +232,7 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
     let onDismiss: (() -> Void)?
     let onActionDismiss: ((SelectionPopoverAction, UUID?) -> Void)?
     @State private var pending: SelectionPopoverRequestPayload?
+    @State private var sharing: ReaderSharedPassage?
     /// Bug #338 (Codex round-1 High): the card's frame in global space, kept
     /// fresh by the overlay's `onGeometryChange`. The outside-tap dismissal
     /// fires only for taps OUTSIDE this frame — a simultaneous recognizer on
@@ -292,6 +294,9 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
                 NotificationCenter.default.publisher(for: .readerSelectionPopoverDismissRequested)
             ) { note in
                 if SelectionPopoverRequest.shouldDismiss(note, pending: pending) { dismiss() }
+            }
+            .sheet(item: $sharing) { passage in
+                ReaderPassageShareSheet(passage: passage)
             }
             .onChange(of: resetID) { _, _ in
                 if pending != nil { dismiss() }
@@ -359,7 +364,12 @@ private struct SelectionPopoverPresenterModifier: ViewModifier {
             },
             onClose: { dismiss() },
             supportsPDFListenFromHere: supportsPDFListenFromHere && payload.allowsSourceAnchoredActions,
-            showsAnnotationActions: payload.allowsSourceAnchoredActions
+            showsAnnotationActions: payload.allowsSourceAnchoredActions,
+            onShare: {
+                guard let passage = ReaderSharedPassage.capture(payload, current: pending) else { return }
+                dismiss()
+                sharing = passage
+            }
         )
         .padding(.horizontal, 18)
         .padding(.bottom, 100)

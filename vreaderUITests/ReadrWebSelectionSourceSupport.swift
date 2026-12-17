@@ -54,12 +54,10 @@ extension ReadrWebSelectionInterfaceTests {
     private var webRendererQuery: XCUIElementQuery {
         // The legacy SwiftUI container and its WKWebView expose the same
         // identifier. Require one native web surface with actual text.
-        switch engine {
-        case .legacy:
+        if engine == .legacy {
             return app.webViews.matching(identifier: engine.rendererID)
-        case .readium, .foliate:
-            return app.descendants(matching: .any).matching(identifier: engine.rendererID)
         }
+        return app.descendants(matching: .any).matching(identifier: engine.rendererID)
     }
 
     func webRenderer() -> XCUIElement {

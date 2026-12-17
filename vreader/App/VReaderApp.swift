@@ -9,6 +9,10 @@ struct VReaderApp: App {
     // One private, memory-only consent owner shared by every library scene.
     @State private var diagnosticsPrivacy = DiagnosticsPrivacy()
 
+    #if DEBUG
+    @State private var annotationSeed: Task<Void, Never>?
+    #endif
+
     static let libraryWindowGroupID = "vreader-library"
 
     /// Captures `application(_:handleEventsForBackgroundURLSession:completionHandler:)`
@@ -302,7 +306,14 @@ struct VReaderApp: App {
                     let persistence = PersistenceActor(modelContainer: container)
                     let seedConfig = config
                     let semaphore = DispatchSemaphore(value: 0)
-                    Task.detached {
+                    let needsMainActor = config.seedEPUBFixture &&
+                        ProcessInfo.processInfo.arguments.contains(ReadrAnnotationsUITestFixture.launchArgument)
+                    let watchdog = needsMainActor ? Task.detached {
+                        do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                        assertionFailure("Test seeding timed out after 5 seconds")
+                    } : nil
+                    let seedTask = Task.detached {
+                        defer { watchdog?.cancel() }
                         if seedConfig.seedEmpty {
                             await TestSeeder.clearAllBooks(persistence: persistence)
                         } else if seedConfig.seedPositionTest {
@@ -333,8 +344,12 @@ struct VReaderApp: App {
                         }
                         semaphore.signal()
                     }
-                    let waitResult = semaphore.wait(timeout: .now() + 5.0)
-                    if waitResult == .timedOut {
+                    // Saving annotations awaits the main actor for change notifications.
+                    // Defer the library until the shared seed task finishes without
+                    // blocking those notifications during App.init.
+                    if needsMainActor {
+                        _annotationSeed = State(initialValue: seedTask)
+                    } else if semaphore.wait(timeout: .now() + 5.0) == .timedOut {
                         assertionFailure("Test seeding timed out after 5 seconds")
                     }
                 }
@@ -465,7 +480,17 @@ struct VReaderApp: App {
         WindowGroup(id: Self.libraryWindowGroupID) {
             if let modelContainer, let contentView {
                 #if DEBUG
-                contentView
+                Group {
+                    if let annotationSeed {
+                        ProgressView()
+                            .task {
+                                await annotationSeed.value
+                                self.annotationSeed = nil
+                            }
+                    } else {
+                        contentView
+                    }
+                }
                     .environment(diagnosticsPrivacy)
                     .modelContainer(modelContainer)
                     .environment(\.persistenceActor, persistenceActor)

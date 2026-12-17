@@ -182,9 +182,6 @@ struct AIReaderPanel: View {
                     Text(sourceUnavailableReason)
                         .readrSans(14, relativeTo: .body)
                         .accessibilityIdentifier("pdfAITextUnavailable")
-                    Text("You can continue viewing the original PDF pages.")
-                        .readrSans(12, relativeTo: .caption)
-                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                     Spacer(minLength: 0)
                 }
                 .padding(16)

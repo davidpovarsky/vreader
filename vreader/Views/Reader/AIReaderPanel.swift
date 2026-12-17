@@ -129,48 +129,30 @@ struct AIReaderPanel: View {
     @State private var summaryShareItem: SummaryShareItem?
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                if isEmbeddedInInspector {
-                    AIReaderInspectorHeader(theme: theme, onClose: onDismiss)
-                }
-                if let sourceUnavailableReason {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(sourceUnavailableReason)
-                            .readrSans(14, relativeTo: .body)
-                            .accessibilityIdentifier("pdfAITextUnavailable")
-                        Text("You can continue viewing the original PDF pages.")
-                            .readrSans(12, relativeTo: .caption)
-                            .foregroundStyle(ReadrPalette(theme: theme).muted)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                } else {
-                    availableContent
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(ReadrPalette(theme: theme).paper)
-            .navigationTitle("AI Assistant")
-            .navigationBarTitleDisplayMode(.inline)
-            // This modifier belongs to this inner stack's root, never the
-            // parent reader. Keyboard toolbars continue to use the same host.
-            .toolbar(isEmbeddedInInspector ? .hidden : .visible, for: .navigationBar)
-            .toolbar {
-                if !isEmbeddedInInspector {
-                    ToolbarItem(placement: .principal) {
-                        AIReaderPanelHeader(theme: theme)
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(action: onDismiss) {
-                            Text("Done")
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
+        Group {
+            if isEmbeddedInInspector {
+                // The reader already owns navigation and the inspector header.
+                panelContent
+            } else {
+                NavigationStack {
+                    panelContent
+                        .navigationTitle("AI Assistant")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar(.visible, for: .navigationBar)
+                        .toolbar {
+                            ToolbarItem(placement: .principal) {
+                                AIReaderPanelHeader(theme: theme)
+                            }
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button(action: onDismiss) {
+                                    Text("Done")
+                                        .frame(minWidth: 44, minHeight: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                .accessibilityLabel("Close")
+                                .accessibilityIdentifier("aiPanelDoneButton")
+                            }
                         }
-                        .accessibilityLabel("Close")
-                        .accessibilityIdentifier("aiPanelDoneButton")
-                    }
                 }
             }
         }
@@ -187,6 +169,31 @@ struct AIReaderPanel: View {
                 .ignoresSafeArea()
         }
         .modifier(debugAIActionObserver)
+    }
+
+    private var panelContent: some View {
+        VStack(spacing: 0) {
+            if isEmbeddedInInspector {
+                AIReaderInspectorHeader(theme: theme, onClose: onDismiss)
+            }
+            if let sourceUnavailableReason {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(sourceUnavailableReason)
+                        .readrSans(14, relativeTo: .body)
+                        .accessibilityIdentifier("pdfAITextUnavailable")
+                    Text("You can continue viewing the original PDF pages.")
+                        .readrSans(12, relativeTo: .caption)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    Spacer(minLength: 0)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                availableContent
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(ReadrPalette(theme: theme).paper)
     }
 
     private var availableContent: some View {

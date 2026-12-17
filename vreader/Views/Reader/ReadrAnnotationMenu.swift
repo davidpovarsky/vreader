@@ -154,22 +154,8 @@ struct ReadrAnnotationMenu: View {
         }
         iconButton("Copy", systemImage: "doc.on.doc", identifier: copyIdentifier, action: onCopy)
         if !additionalItems.isEmpty {
-            Menu {
-                ForEach(additionalItems) { item in
-                    Button(action: item.action) {
-                        Label(LocalizedStringKey(item.title), systemImage: item.systemImage)
-                    }
-                    .accessibilityIdentifier(item.id)
-                }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 14, weight: .semibold))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .foregroundStyle(palette.muted)
-            .accessibilityLabel("More selection actions")
-            .accessibilityIdentifier(moreIdentifier)
+            ReadrAnnotationOverflow(items: additionalItems, identifier: moreIdentifier,
+                                    palette: palette)
         }
     }
 
@@ -190,6 +176,74 @@ struct ReadrAnnotationMenu: View {
         .foregroundStyle(palette.muted)
         .accessibilityLabel(Text(title))
         .accessibilityIdentifier(identifier)
+    }
+}
+
+/// Keep native actions anchored to the ellipsis, away from the underlying
+/// selection strip. Hand off only after UIKit has dismissed the popover.
+private struct ReadrAnnotationOverflow: View {
+    let items: [ReadrAnnotationMenuItem]
+    let identifier: String
+    let palette: ReadrPalette
+    @State private var presented = false
+    @State private var pending: ReadrAnnotationMenuItem?
+
+    var body: some View {
+        Button {
+            guard pending == nil else { return }
+            presented = true
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 14, weight: .semibold))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(palette.muted)
+        .accessibilityLabel("More selection actions")
+        .accessibilityIdentifier(identifier)
+        .popover(isPresented: $presented) {
+            ViewThatFits(in: .vertical) {
+                rows.fixedSize(horizontal: false, vertical: true)
+                ScrollView { rows }
+            }
+            .frame(width: 264)
+            .background {
+                ReadrPopoverDismissalObserver(isPresented: $presented) {
+                    guard let action = pending else { return }
+                    pending = nil
+                    action.action()
+                }
+                .frame(width: 1, height: 1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+            .presentationCompactAdaptation(.popover)
+            .presentationBackground(palette.elevated)
+        }
+    }
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(items) { item in
+                Button {
+                    guard presented, pending == nil else { return }
+                    pending = item
+                    presented = false
+                } label: {
+                    Label(LocalizedStringKey(item.title), systemImage: item.systemImage)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(item.id)
+            }
+        }
+        .foregroundStyle(palette.ink)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
     }
 }
 

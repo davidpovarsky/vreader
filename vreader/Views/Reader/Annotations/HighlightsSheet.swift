@@ -64,6 +64,7 @@ struct HighlightsSheet: View {
     // `@State` kept `internal` so the `+Export` / `+Support` extensions
     // can read it (the `+Sheets.swift` cross-file pattern).
     @State var activeFilter: HighlightsSheetFilter
+    @State var presentingFilter = false
     @State var highlightVM: HighlightListViewModel?
     @State var annotationVM: AnnotationListViewModel?
     @State var didLoad = false

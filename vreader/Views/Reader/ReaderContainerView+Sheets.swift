@@ -540,7 +540,7 @@ extension ReaderContainerView {
     // MARK: - AI Sheet
 
     @ViewBuilder
-    var aiSheet: some View {
+    func aiSheet(embedded: Bool) -> some View {
         let ai = resolvedAICoordinator
         if let aiVM = ai.aiViewModel,
            let transVM = ai.translationViewModel,
@@ -586,7 +586,7 @@ extension ReaderContainerView {
                 initialTab: aiInitialTab,
                 tabSelection: $aiInitialTab,
                 chatDraft: $readerChatDraft,
-                isEmbeddedInInspector: chromeSizeClassIsRegular,
+                isEmbeddedInInspector: embedded,
                 sourceUnavailableReason: resolvedFingerprintFormat == .pdf
                     ? readrPDFCapabilities.aiTextExtractionUnavailableReason : nil
             )

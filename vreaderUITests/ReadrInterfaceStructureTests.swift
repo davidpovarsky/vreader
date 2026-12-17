@@ -14,14 +14,19 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    @MainActor
-    override func tearDown() async throws {
-        if (testRun?.failureCount ?? 0) == 0, let app, app.state == .runningForeground {
-            readrCapture(app, "structure-end")
-            app.terminate()
-            XCUIDevice.shared.orientation = .portrait
+    override func tearDownWithError() throws {
+        // A failed asynchronous assertion can leave XCTest waiting for the
+        // main actor during teardown. Use the same synchronous path as window tests.
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if (testCase.testRun?.failureCount ?? 0) == 0,
+               let app = testCase.app, app.state == .runningForeground {
+                testCase.readrCapture(app, "structure-end")
+                app.terminate()
+                XCUIDevice.shared.orientation = .portrait
+            }
+            testCase.app = nil
         }
-        app = nil
     }
 
     func testHomeUsesSeparateHorizontalReadingShelves() async throws {

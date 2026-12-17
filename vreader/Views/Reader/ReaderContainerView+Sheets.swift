@@ -585,6 +585,7 @@ extension ReaderContainerView {
                 theme: settingsStore.theme,
                 initialTab: aiInitialTab,
                 tabSelection: $aiInitialTab,
+                chatDraft: $readerChatDraft,
                 isEmbeddedInInspector: chromeSizeClassIsRegular,
                 sourceUnavailableReason: resolvedFingerprintFormat == .pdf
                     ? readrPDFCapabilities.aiTextExtractionUnavailableReason : nil

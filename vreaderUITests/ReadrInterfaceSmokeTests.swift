@@ -1239,6 +1239,22 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
         readrCapture(app, "window-wide-restored-after-minimum")
 
+        try await verifyOpenReaderDraftAcrossResize()
+        assertLibraryState(bookIdentifier)
+    }
+
+    func testReaderDraftAcrossNativeResize() async throws {
+        app = readrLaunch(seed: .epubFixture, mockAI: true)
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let isWide = await waitUntil { self.app.windows.firstMatch.frame.width >= 900 }
+        XCTAssertTrue(isWide)
+        readrShowAllBooks(in: app)
+        readrSetYueduSidebar(open: false, in: app)
+        try await verifyOpenReaderDraftAcrossResize()
+    }
+
+    private func verifyOpenReaderDraftAcrossResize() async throws {
         // Keep this same reader and AI presentation alive through real window changes.
         // Never submit, reopen, reselect Chat, or retype after the resize.
         readrOpenBook(in: app)
@@ -1311,7 +1327,6 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrRevealChrome(in: app)
         readrTap("readerBackButton", in: app)
         XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 8))
-        assertLibraryState(bookIdentifier)
     }
 
     private func assertReaderChatDraft(_ draft: String, embeddedHeader: Bool) {

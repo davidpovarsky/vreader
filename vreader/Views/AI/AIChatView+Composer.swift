@@ -37,7 +37,7 @@ extension AIChatView {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
-                TextField("", text: $inputText, axis: .vertical)
+                TextField("", text: inputBinding, axis: .vertical)
                     .lineLimit(1...5)
                     .readrSans(14)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)

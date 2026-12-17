@@ -181,7 +181,8 @@ struct ReaderContainerView: View {
     /// Actual detail width, not device width: a visible sidebar reduces the toolbar proposal.
     @State var readerChromeIsWide = false
     @AppStorage(ReadrPDFPreferences.thumbnailsKey) var readerChromeShowsPDFThumbnails = false
-    @State var readrInspectorVisible = false
+    // Retain only within this reader's live presentation, never on disk.
+    @State var readerChatDraft = ""
     var chromeSizeClassIsRegular: Bool { chromeSizeClass == .regular }
     /// Computed TOC entries for the current book (format-specific).
     @State var tocEntries: [TOCEntry] = []
@@ -530,6 +531,8 @@ struct ReaderContainerView: View {
                 // (Shared with the already-open path in the `.readerTranslateRequested`
                 // handler — see `applyPendingTranslateSelection()`.)
                 applyPendingTranslateSelection()
+            } else {
+                readerChatDraft = ""
             }
         }
         .modifier(ReadrBilingualHostObservers(

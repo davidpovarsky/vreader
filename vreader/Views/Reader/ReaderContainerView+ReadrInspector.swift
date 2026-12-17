@@ -6,9 +6,10 @@ import SwiftUI
 extension ReaderContainerView {
     var readrInspectorPresentation: some ViewModifier {
         ReadrInspectorPresentation(
-            isPresented: $readrInspectorVisible,
-            routeIsPresented: showAIPanel || readrHighlightsRoute != nil,
-            onDismiss: {
+            isPresented: Binding {
+                showAIPanel || readrHighlightsRoute != nil
+            } set: { visible in
+                guard !visible else { return }
                 showAIPanel = false
                 if readrHighlightsRoute != nil { annotationsRoute = nil }
             }
@@ -147,26 +148,26 @@ extension ReaderContainerView {
     }
 }
 
-/// Direct native inspector from Readr ReaderView.body, with VReader's
-/// existing route binding and panel. SwiftUI owns column/sheet adaptation.
+/// Keep the reader mounted while switching between the native inspector
+/// and sheet. A dismissal from the departing presenter belongs to its own
+/// generation only, even if delivered after the next presentation starts.
 @MainActor
 private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
-    let routeIsPresented: Bool
-    let onDismiss: () -> Void
     @ViewBuilder var panel: () -> Panel
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var owner = ReadrInspectorPresentationOwnership()
 
     func body(content: Content) -> some View {
-        content
-            .inspector(isPresented: $isPresented) {
+        let presentation = owner.update(isRegular: sizeClass == .regular, isPresented: isPresented)
+        return content
+            .inspector(isPresented: owner.binding(
+                forRegular: true, presentation: presentation, isPresented: $isPresented)) {
                 panel()
             }
-            .onChange(of: routeIsPresented, initial: true) { _, visible in
-                guard isPresented != visible else { return }
-                isPresented = visible
-            }
-            .onChange(of: isPresented) { _, visible in
-                if !visible && routeIsPresented { onDismiss() }
+            .sheet(isPresented: owner.binding(
+                forRegular: false, presentation: presentation, isPresented: $isPresented)) {
+                panel()
             }
     }
 }

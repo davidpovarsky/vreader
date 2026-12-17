@@ -89,6 +89,7 @@ struct AIReaderPanel: View {
     /// this panel between a compact sheet and a regular inspector. Omit the
     /// binding to keep the standalone initial-tab/local-state behavior.
     var tabSelection: Binding<AIReaderTab>? = nil
+    var chatDraft: Binding<String>? = nil
 
     /// Changes visible chrome within this panel's NavigationStack. The optional
     /// tab binding retains the selected mode across presenter changes; the
@@ -251,7 +252,7 @@ struct AIReaderPanel: View {
                 theme: theme
             )
         case .chat:
-            AIChatView(viewModel: chatViewModel, theme: theme)
+            AIChatView(viewModel: chatViewModel, theme: theme, readerDraft: chatDraft)
         }
         }
     }

@@ -32,12 +32,18 @@ struct AIChatView: View {
     @Bindable var viewModel: AIChatViewModel
     // Internal (not private) so the composer extracted into AIChatView+Composer.swift
     // can read them (Feature #86 WI-4: keep AIChatView.swift under the size guide).
-    @State var inputText: String = ""
+    @State private var localDraft = ""
     @FocusState var isInputFocused: Bool
 
     /// Visual-identity-v2 theme tokens (feature #65 WI-2). Defaults to
     /// `.paper` so existing callers / previews that omit it keep working.
     var theme: ReaderThemeV2 = .paper
+    var readerDraft: Binding<String>? = nil
+    var inputBinding: Binding<String> { readerDraft ?? $localDraft }
+    var inputText: String {
+        get { inputBinding.wrappedValue }
+        nonmutating set { inputBinding.wrappedValue = newValue }
+    }
 
     /// Feature #86 WI-3/4: which context-bar menu is presented (or none).
     @State private var openMenu: ContextMenuKind?

@@ -248,6 +248,7 @@ struct EPUBWebViewBridge: UIViewRepresentable {
     /// routes each boundary signal to `config.coordinator` (window transitions)
     /// while feeding the windowed spine-index + fraction to `onProgressChange`.
     var continuousScroll: EPUBContinuousScrollConfig?
+    var selectionHandle: EPUBWebViewEvaluatorHandle? = nil
     /// Whether paged layout is enabled (CSS multi-column pagination).
     var isPaged: Bool = false
     /// Page index to navigate to in paged mode (0-based).
@@ -464,6 +465,7 @@ struct EPUBWebViewBridge: UIViewRepresentable {
         // `didFinish` triggers the coordinator's initial materialize — by then the
         // handle's `webView` is bound.
         continuousScroll?.handle.webView = webView
+        selectionHandle?.webView = webView
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
         webView.accessibilityIdentifier = "epubReaderContainer"

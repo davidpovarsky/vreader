@@ -72,7 +72,16 @@ extension ReadiumEPUBHost {
         ReadiumHighlightObservers(
             theme: settingsStore.theme,
             readerToken: readerToken ?? aiDocumentFallbackToken,
-            onActionDismiss: { action, token in readiumSelectionTokenCache.didDispatch(action, token: token) },
+            onActionDismiss: { action, token in
+                if case .copy = action {
+                    // Never clear a more recent selection on a stale copy callback.
+                    if readiumSelectionTokenCache.resolve(token: token) != nil {
+                        navCommander.clearSelection()
+                    }
+                } else {
+                    readiumSelectionTokenCache.didDispatch(action, token: token)
+                }
+            },
             onDismiss: { readiumSelectionTokenCache.clear() },
             onHighlightRequested: { handleReadiumHighlightRequested($0) },
             onHighlightRemoved: { id in highlightAdapter.remove(id: id) },

@@ -57,10 +57,12 @@ struct EPUBReaderContainerView: View {
     @State var readingProgress: Double = 0
     /// Scroll fraction to pass to EPUBWebViewBridge for intra-chapter seeking.
     @State var seekScrollFraction: Double?
-    /// Pending selection event for the note-input sheet. WI-7c5b:
-    /// set when the SelectionPopover's Note action resolves; consumed
-    /// by `noteInputSheet`.
-    @State var pendingSelectionEvent: ReaderSelectionEvent?
+    /// The sheet and its save callback must share the selection captured at presentation.
+    struct NoteSelection: Identifiable {
+        let id: UUID
+        let event: ReaderSelectionEvent
+    }
+    @State var noteSelection: NoteSelection?
     /// Feature #60 WI-7c5b: single-entry token→event cache. A
     /// long-press selection is stashed here under a `UUID`; the
     /// SelectionPopover action notification carries the token back so
@@ -69,8 +71,6 @@ struct EPUBReaderContainerView: View {
     @State private var selectionTokenCache = EPUBSelectionTokenCache()
     /// JavaScript to inject into WKWebView (e.g., highlight CSS after persist).
     @State var pendingHighlightJS: String?
-    /// Whether the note input sheet is visible.
-    @State var showNoteSheet = false
     /// Text input for the note being added.
     @State var noteText = ""
     /// Page navigator for paged layout (WI-B06).
@@ -378,8 +378,8 @@ struct EPUBReaderContainerView: View {
             guard ReadrReaderEventTarget.accepts(note, readerToken: readerToken) else { return }
             handleAnnotationRequest(note)
         }
-        .sheet(isPresented: $showNoteSheet) {
-            noteInputSheet
+        .sheet(item: $noteSelection) { selection in
+            noteInputSheet(for: selection.event)
         }
         // Feature #64 WI-8: a tap on a persisted EPUB highlight opens the
         // unified cross-format highlight-action popover (color / note / copy /
@@ -457,14 +457,13 @@ struct EPUBReaderContainerView: View {
     }
 
     /// Kept outside the long SwiftUI modifier chain so Swift 6.4 does not
-    /// need to infer the notification payload and three State writes while
+    /// need to infer the notification payload and state updates while
     /// solving the complete reader body expression.
     private func handleAnnotationRequest(_ note: Notification) {
         let token = note.userInfo?["selectionRequestToken"] as? UUID
-        guard let event = selectionTokenCache.resolve(token: token) else { return }
-        pendingSelectionEvent = event
+        guard let token, let event = selectionTokenCache.resolve(token: token) else { return }
         noteText = ""
-        showNoteSheet = true
+        noteSelection = NoteSelection(id: token, event: event)
     }
 
     private func handleHighlightRequest(_ note: Notification) {

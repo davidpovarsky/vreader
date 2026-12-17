@@ -61,16 +61,15 @@ extension EPUBReaderContainerView {
     // MARK: - Note Input Sheet
 
     @ViewBuilder
-    var noteInputSheet: some View {
+    func noteInputSheet(for event: ReaderSelectionEvent) -> some View {
         ReadrNoteEditorSurface(
-            title: "Add Note", quotedText: pendingSelectionEvent?.selectedText ?? "",
+            title: "Add Note", quotedText: event.selectedText,
             text: $noteText, theme: settingsStore?.theme ?? .paper,
             editorID: "epubNoteTextEditor", cancelID: "epubNoteCancelButton",
             saveID: "epubNoteSaveButton", allowsEmptyText: true,
             onSave: {
-                guard let event = pendingSelectionEvent,
-                      let container = modelContainer else {
-                    showNoteSheet = false
+                guard let container = modelContainer else {
+                    noteSelection = nil
                     return
                 }
                 handleHighlightWithNote(
@@ -78,12 +77,9 @@ extension EPUBReaderContainerView {
                     container: container,
                     note: noteText.isEmpty ? nil : noteText
                 )
-                showNoteSheet = false
+                noteSelection = nil
             },
-            onCancel: {
-                showNoteSheet = false
-                pendingSelectionEvent = nil
-            }
+            onCancel: { noteSelection = nil }
         )
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
@@ -97,7 +93,6 @@ extension EPUBReaderContainerView {
         note: String?
     ) {
         guard let locator = viewModel.makeCurrentLocator() else {
-            pendingSelectionEvent = nil
             return
         }
 
@@ -124,7 +119,6 @@ extension EPUBReaderContainerView {
                 }
             }
         }
-        pendingSelectionEvent = nil
     }
 
     /// Restores saved highlights for the current chapter after a page finishes loading.

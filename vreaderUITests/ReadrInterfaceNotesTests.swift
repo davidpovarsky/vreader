@@ -208,9 +208,10 @@ final class ReadrInterfaceNotesTests: XCTestCase {
         let existing = try XCTUnwrap(editor.value as? String)
         editor.tap()
         if !existing.isEmpty {
-            // These fixtures each contain one paragraph. Move the insertion
-            // point to the end in the actual editor before deleting backwards.
-            editor.typeKey(.downArrow, modifierFlags: .command)
+            // The keyboard changes the sheet frame on first focus. Tap past
+            // the single line of LTR fixture text in the settled editor.
+            editor.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0))
+                .withOffset(CGVector(dx: -16, dy: 18)).tap()
             editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
         }
         XCTAssertEqual(editor.value as? String, "", "The native editor must be empty before replacement")

@@ -51,8 +51,19 @@ extension ReadrWebSelectionInterfaceTests {
         add(receipt)
     }
 
+    private var webRendererQuery: XCUIElementQuery {
+        // The legacy SwiftUI container and its WKWebView expose the same
+        // identifier. Require one native web surface with actual text.
+        switch engine {
+        case .legacy:
+            return app.webViews.matching(identifier: engine.rendererID)
+        case .readium, .foliate:
+            return app.descendants(matching: .any).matching(identifier: engine.rendererID)
+        }
+    }
+
     func webRenderer() -> XCUIElement {
-        let expected = app.descendants(matching: .any).matching(identifier: engine.rendererID)
+        let expected = webRendererQuery
         XCTAssertTrue(expected.element.waitForExistence(timeout: 25),
                       "The actual selected engine root must mount, not merely accept a launch flag")
         XCTAssertEqual(expected.count, 1)
@@ -66,7 +77,7 @@ extension ReadrWebSelectionInterfaceTests {
     }
 
     func visibleSourceElements() -> [XCUIElement] {
-        let renderer = app.descendants(matching: .any).matching(identifier: engine.rendererID).element
+        let renderer = webRendererQuery.element
         guard renderer.exists else { return [] }
         let viewport = renderer.frame.intersection(app.windows.element(boundBy: 0).frame)
         return renderer.descendants(matching: .staticText).allElementsBoundByIndex.filter { element in

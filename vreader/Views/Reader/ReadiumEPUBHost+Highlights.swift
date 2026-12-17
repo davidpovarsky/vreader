@@ -110,8 +110,12 @@ extension ReadiumEPUBHost {
             startUTF16: 0,
             endUTF16: highlight.utf16.count
         )
-        SelectionPopoverRequest.post(selection: info, requestToken: token,
+        var payload = SelectionPopoverRequestPayload(selection: info, requestToken: token,
             readerToken: readerToken ?? aiDocumentFallbackToken)
+        if let inputs = ReadiumSelectionHighlightBuilder.makeInputs(from: selection, fingerprint: fingerprint) {
+            payload.shareLocations = [.init(locator: inputs.locator, anchor: inputs.anchor)]
+        }
+        SelectionPopoverRequest.post(payload: payload)
     }
 
     /// Called from the `.readerHighlightRequested` observer. Resolves the token

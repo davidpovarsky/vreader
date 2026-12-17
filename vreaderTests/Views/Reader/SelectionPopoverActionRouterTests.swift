@@ -332,3 +332,38 @@ struct SelectionPopoverActionRouterTests {
         case notificationNotFired(Notification.Name)
     }
 }
+
+#if canImport(UIKit)
+extension SelectionPopoverActionRouterTests {
+    @Test func sharePreservesRTLAndRejectsStaleSelection() throws {
+        let text = "  שָׁלוֹם\nעולם  "
+        let payload = SelectionPopoverRequestPayload.tokenBacked(
+            text: text, requestToken: UUID(), readerToken: UUID())
+        let other = SelectionPopoverRequestPayload.tokenBacked(
+            text: text, requestToken: UUID(), readerToken: payload.readerToken)
+        #expect(ReaderSharedPassage.capture(payload, current: nil) == nil)
+        #expect(ReaderSharedPassage.capture(payload, current: other) == nil)
+        let value = try #require(ReaderSharedPassage.capture(payload, current: payload))
+        #expect(value.text.utf8.elementsEqual(text.utf8))
+        #expect(value.locations.isEmpty)
+    }
+
+    @Test func sharePreservesPageIdentityAndOmitsSessionTokens() throws {
+        let fp = try #require(DocumentFingerprint.validated(
+            contentSHA256: String(repeating: "a", count: 64), fileByteCount: 42, format: .pdf))
+        var payload = SelectionPopoverRequestPayload.tokenBacked(
+            text: "One Two", requestToken: UUID(), readerToken: UUID())
+        payload.shareLocations = try [3, 4].map { page in
+            let locator = try #require(Locator.validated(bookFingerprint: fp, page: page))
+            return .init(locator: locator, anchor: .pdf(page: page, rects: [
+                CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.1)]))
+        }
+        let value = try #require(ReaderSharedPassage.capture(payload, current: payload))
+        #expect(value.locations.map { $0.locator.page } == [3, 4])
+        #expect(value.locations.allSatisfy { $0.locator.bookFingerprint == fp })
+        let encoded = try JSONEncoder().encode(value)
+        let json = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        #expect(Set(json.keys) == ["text", "locations"])
+    }
+}
+#endif

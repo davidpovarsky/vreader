@@ -9,7 +9,19 @@ extension PDFReaderContainerView {
         guard pdfNoteDraft == nil, !isSavingPDFHighlight,
               let snapshot, snapshot.belongs(to: pdfViewConnection.pdfView?.document) else { return }
         let token = selectionTokenCache.store(snapshot)
-        SelectionPopoverRequest.postTokenBacked(text: snapshot.selectedText, requestToken: token, readerToken: readerToken)
+        var payload = SelectionPopoverRequestPayload.tokenBacked(
+            text: snapshot.selectedText, requestToken: token, readerToken: readerToken)
+        let pages = viewModel.totalPages
+        let locations = snapshot.events.compactMap { event -> ReaderSharedPassage.Location? in
+            guard case let .pdf(page, rects) = event.anchor, !rects.isEmpty,
+                  page >= 0, page < pages,
+                  let locator = LocatorFactory.pdf(fingerprint: viewModel.bookFingerprint, page: page,
+                      totalProgression: Double(page) / Double(max(pages - 1, 1)),
+                      textQuote: event.selectedText) else { return nil }
+            return .init(locator: locator, anchor: event.anchor)
+        }
+        if locations.count == snapshot.events.count { payload.shareLocations = locations }
+        SelectionPopoverRequest.post(payload: payload)
     }
 
     func invalidatePDFSelectionMenu() {

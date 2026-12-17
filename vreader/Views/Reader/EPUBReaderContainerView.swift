@@ -857,7 +857,15 @@ struct EPUBReaderContainerView: View {
                     startUTF16: 0,
                     endUTF16: event.selectedText.utf16.count
                 )
-                SelectionPopoverRequest.post(selection: info, requestToken: token, readerToken: readerToken)
+                var payload = SelectionPopoverRequestPayload(selection: info, requestToken: token,
+                                                              readerToken: readerToken)
+                if case let .epub(href, cfi, _) = event.anchor, !href.isEmpty,
+                   let fingerprint = DocumentFingerprint(canonicalKey: viewModel.bookFingerprintKey),
+                   let locator = Locator.validated(bookFingerprint: fingerprint, href: href,
+                                                   cfi: cfi, textQuote: event.selectedText) {
+                    payload.shareLocations = [.init(locator: locator, anchor: event.anchor)]
+                }
+                SelectionPopoverRequest.post(payload: payload)
             },
             // Feature #56 WI-10: the bridge posts blocks parsed from
             // the JS `bilingualEnumerate` channel. The orchestrator

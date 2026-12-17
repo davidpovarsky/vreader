@@ -427,3 +427,24 @@ extension View {
 }
 
 #endif
+
+#if canImport(UIKit)
+private struct ReaderPassageShareSheet: UIViewControllerRepresentable {
+    let passage: ReaderSharedPassage
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        // One item with alternate representations, never two separate attachments.
+        let provider = NSItemProvider(object: passage.text as NSString)
+        if !passage.locations.isEmpty, let data = try? JSONEncoder().encode(passage) {
+            provider.registerDataRepresentation(forTypeIdentifier: "public.json", visibility: .all) { done in
+                done(data, nil)
+                return nil
+            }
+        }
+        return UIActivityViewController(activityItemsConfiguration:
+            UIActivityItemsConfiguration(itemProviders: [provider]))
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+#endif

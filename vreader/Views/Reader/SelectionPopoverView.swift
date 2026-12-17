@@ -11,6 +11,7 @@ struct SelectionPopoverView: View {
     let onClose: () -> Void
     var supportsPDFListenFromHere = false
     var showsAnnotationActions = true
+    var onShare: (() -> Void)? = nil
     @State private var showsSelection = false
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     private var hasText: Bool {
@@ -47,6 +48,12 @@ struct SelectionPopoverView: View {
         .accessibilityIdentifier("selectionPopover")
     }
 
+    private var shareItems: [ReadrAnnotationMenuItem] {
+        guard hasText, let onShare else { return [] }
+        return [.init(id: "selectionPopoverShare", title: "Share",
+                      systemImage: "square.and.arrow.up", action: onShare)]
+    }
+
     private var overflowItems: [ReadrAnnotationMenuItem] {
         SelectionPopoverActionRow.overflowActions.map { row in
             ReadrAnnotationMenuItem(id: row.accessibilityIdentifier, title: row.label,
@@ -54,7 +61,7 @@ struct SelectionPopoverView: View {
         } + (supportsPDFListenFromHere && hasText ? [
             .init(id: "selectionPopoverReadSelectedText", title: "Read selected text",
                   systemImage: "speaker.wave.2", action: { onAction(.read) })
-        ] : []) + [
+        ] : []) + shareItems + [
             .init(id: "selectionPopoverShowText", title: showsSelection ? "Hide selected text" : "Selected text",
                 systemImage: "text.quote", action: { showsSelection.toggle() }),
             .init(id: "selectionPopoverClose", title: "Close", systemImage: "xmark", action: onClose)

@@ -172,3 +172,30 @@ enum SelectionPopoverActionRouter {
         return ReadrReaderEventTarget.userInfo(readerToken: readerToken, merging: info)
     }
 }
+
+
+#if canImport(UIKit)
+/// A transient value offered only by the user's Share action. No book URL,
+/// surrounding paragraphs, or selection-session tokens leave the reader.
+struct ReaderSharedPassage: Encodable, Identifiable {
+    let id = UUID()
+    let text: String
+    let locations: [Location]
+    struct Location: Encodable, Sendable, Equatable {
+        let locator: Locator
+        let anchor: AnnotationAnchor
+    }
+    enum CodingKeys: String, CodingKey { case text, locations }
+
+    @MainActor
+    static func capture(_ payload: SelectionPopoverRequestPayload,
+                        current: SelectionPopoverRequestPayload?) -> Self? {
+        let text = payload.selection.selectedText
+        guard let current, current == payload,
+              current.selection.selectedText.utf8.elementsEqual(text.utf8),
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        let locations = payload.allowsSourceAnchoredActions ? payload.shareLocations : []
+        return Self(text: text, locations: locations)
+    }
+}
+#endif

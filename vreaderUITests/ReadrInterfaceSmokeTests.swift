@@ -1247,6 +1247,20 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         app = readrLaunch(seed: .epubFixture, mockAI: true)
         XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft
+        // The system persists a window left narrow by a previous session.
+        // Restore via the native handle before starting the draft scenario.
+        let landscape = await waitUntil { XCUIDevice.shared.orientation == .landscapeLeft }
+        XCTAssertTrue(landscape)
+        let window = app.windows.firstMatch
+        if window.frame.width < 900 {
+            _ = nativeResizeGrabber()
+            let frame = window.frame
+            let origin = window.coordinate(withNormalizedOffset: .zero)
+            let handle = origin.withOffset(CGVector(dx: frame.width - 10, dy: frame.height - 10))
+            let corner = origin.withOffset(CGVector(
+                dx: frame.width + frame.minX - 10, dy: frame.height - 10))
+            handle.press(forDuration: 0.2, thenDragTo: corner)
+        }
         let isWide = await waitUntil { self.app.windows.firstMatch.frame.width >= 900 }
         XCTAssertTrue(isWide)
         readrShowAllBooks(in: app)

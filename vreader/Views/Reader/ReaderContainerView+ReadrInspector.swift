@@ -170,11 +170,18 @@ private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
             .onChange(of: wantsSheet, initial: true) { _, visible in
                 if sheetVisible != visible { sheetVisible = visible }
             }
-            .onChange(of: columnVisible) { _, visible in
-                if !visible && wantsColumn { onDismiss() }
+            // UIKit can dismiss the outgoing presenter before SwiftUI
+            // publishes the new size class. Cancel that dismissal as soon
+            // as the desired presenter changes or the route closes.
+            .task(id: wantsColumn && !columnVisible) {
+                guard wantsColumn && !columnVisible else { return }
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                if !Task.isCancelled && !columnVisible { onDismiss() }
             }
-            .onChange(of: sheetVisible) { _, visible in
-                if !visible && wantsSheet { onDismiss() }
+            .task(id: wantsSheet && !sheetVisible) {
+                guard wantsSheet && !sheetVisible else { return }
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                if !Task.isCancelled && !sheetVisible { onDismiss() }
             }
     }
 }

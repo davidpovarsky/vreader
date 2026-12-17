@@ -11,8 +11,8 @@ extension ReaderContainerView {
                 showAIPanel = false
                 if readrHighlightsRoute != nil { annotationsRoute = nil }
             }
-        ) {
-            readrInspectorContent
+        ) { embedded in
+            readrInspectorContent(embedded: embedded)
         }
     }
 
@@ -49,13 +49,13 @@ extension ReaderContainerView {
         presentReadrSearch(fromDismissedContents: true)
     }
 
-    var readrInspectorContent: some View {
+    func readrInspectorContent(embedded: Bool) -> some View {
         VStack(spacing: 0) {
             if UIDevice.current.userInterfaceIdiom != .phone || showAIPanel {
                 inspectorTabs
             }
             if showAIPanel {
-                aiSheet
+                aiSheet(embedded: embedded)
                     .onDisappear {
                         guard !showAIPanel else { return }
                         resetAIInitialPresentation()
@@ -152,7 +152,7 @@ extension ReaderContainerView {
 private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
     let routeIsPresented: Bool
     let onDismiss: () -> Void
-    @ViewBuilder var panel: () -> Panel
+    @ViewBuilder var panel: (Bool) -> Panel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var columnVisible = false
     @State private var sheetVisible = false
@@ -162,8 +162,10 @@ private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .inspector(isPresented: $columnVisible) { panel() }
-            .sheet(isPresented: $sheetVisible) { panel() }
+            // A disappearing column may receive compact traits while still
+            // mounted. Keep its header and navigation hierarchy stable.
+            .inspector(isPresented: $columnVisible) { panel(true) }
+            .sheet(isPresented: $sheetVisible) { panel(false) }
             .onChange(of: wantsColumn, initial: true) { _, visible in
                 if columnVisible != visible { columnVisible = visible }
             }

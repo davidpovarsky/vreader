@@ -32,6 +32,7 @@ struct YueduConnectedSources: View {
                 .accessibilityValue(entry.count.map { String($0) } ?? "")
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("yueduConnectedSources")
     }
 }

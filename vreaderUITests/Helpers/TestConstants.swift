@@ -5,7 +5,7 @@ import Foundation
 enum AccessibilityID {
     // MARK: - Library
     static let libraryView = "libraryView"
-    static let importBooksButton = "importBooksButton"
+    static let importBooksButton = "importBooksToolbarButton"
     static let emptyLibraryState = "emptyLibraryState"
     static let viewModeToggle = "viewModeToggle"
     static let sortPicker = "sortPicker"

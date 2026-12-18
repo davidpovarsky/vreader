@@ -132,15 +132,16 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         app = readrLaunch(seed: .empty)
         XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 15))
 
-        func openAndCancelFiles(_ id: String) {
+        func openAndCancelFiles(_ route: String) {
+            let importButton = assertSingleLibraryImport()
             let cancel = app.buttons["Cancel"].firstMatch
             XCTAssertFalse(cancel.exists)
-            readrCapture(app, "before-files-" + id)
-            readrTap(id, in: app)
-            readrRequireFilesPicker(app, evidence: "files-" + id)
+            readrCapture(app, "before-files-" + route)
+            importButton.tap()
+            readrRequireFilesPicker(app, evidence: "files-" + route)
             cancel.tap()
             XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
-            XCTAssertTrue(app.buttons["importBooksButton"].waitForHittable(timeout: 10))
+            XCTAssertTrue(importButton.waitForHittable(timeout: 10))
         }
 
         readrYueduTapPrimary(.sources, in: app)
@@ -150,13 +151,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrYueduTapPrimary(.search, in: app)
         XCTAssertTrue(app.textFields["librarySearchField"].waitForHittable(timeout: 10))
         readrYueduTapPrimary(.library, in: app)
-        openAndCancelFiles("importBooksButton")
+        openAndCancelFiles("library")
         XCUIDevice.shared.press(.home)
         app.activate()
         readrYueduTapPrimary(.explore, in: app)
-        openAndCancelFiles("importBooksToolbarButton")
+        openAndCancelFiles("home-after-foreground")
         readrSelectSidebarDestination("readrSidebarLibrary", in: app)
-        openAndCancelFiles("importBooksButton")
+        openAndCancelFiles("all-books")
     }
 
     func testYueduRegularPrimaryTabsReachRealDestinations() {
@@ -451,13 +452,36 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     func testEmptyLibraryRetainsImport() {
         app = readrLaunch(seed: .empty)
         XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 10))
-        readrAssertInsideWindow(app.buttons["importBooksButton"], app: app)
+        let importButton = assertSingleLibraryImport()
+        XCTAssertEqual(importButton.label, "Import books")
         readrCapture(app, "library-empty")
         let picker = app.navigationBars["UIDocumentPickerView"].firstMatch
         XCTAssertFalse(picker.exists, "The known picker host must be absent before the tap")
-        readrTap("importBooksButton", in: app)
+        importButton.tap()
 
         readrRequireFilesPicker(app, evidence: "library-import-picker")
+    }
+
+    func testEmptyLibraryShowsOneLocalizedImportInHebrew() {
+        app = readrLaunch(seed: .empty, hebrew: true)
+        XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 10))
+        let importButton = assertSingleLibraryImport()
+        XCTAssertEqual(importButton.label, "ייבוא ספרים")
+        readrCapture(app, "library-empty-hebrew")
+    }
+
+    private func assertSingleLibraryImport(
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIElement {
+        let toolbarID = AccessibilityID.importBooksButton
+        let importButton = app.buttons.matching(identifier: toolbarID).firstMatch
+        XCTAssertTrue(importButton.waitForHittable(timeout: 10), file: file, line: line)
+        let importActions = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR identifier == %@", toolbarID, "importBooksButton"
+        ))
+        XCTAssertEqual(importActions.count, 1, "Expected one Library import action", file: file, line: line)
+        readrAssertInsideWindow(importButton, app: app, file: file, line: line)
+        return importButton
     }
 
     func testDarkLibraryListPreservesBookContextMenu() {

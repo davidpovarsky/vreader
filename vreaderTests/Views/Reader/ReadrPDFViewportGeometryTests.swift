@@ -33,6 +33,28 @@ struct ReadrPDFViewportGeometryTests {
         }
     }
 
+    @Test func widerScrollablePageRetainsVisibleAnchorAndReleasesExtraRange() async throws {
+        try await withFixture { fixture in
+            let view = fixture.view
+            let scroll = try #require(view.nativePresentationPanGestureRecognizer?.view as? UIScrollView)
+            let frame = view.frame
+            let originalInset = scroll.contentInset
+            let anchor = fixture.linkFrame
+            let offset = scroll.contentOffset.x
+            try #require(offset > 2)
+            // Still scrollable, but the original offset is beyond the new right edge.
+            view.frame.size.width = scroll.contentSize.width - offset / 2
+            view.layoutIfNeeded()
+            await Task.yield()
+            fixture.window.layoutIfNeeded()
+            expectSameRect(fixture.linkFrame, anchor)
+            view.frame = frame
+            view.layoutIfNeeded()
+            expectSameRect(fixture.linkFrame, anchor)
+            #expect(scroll.contentInset == originalInset)
+        }
+    }
+
     @Test func temporarilyFittingWidthPreservesManualOriginAndResume() async throws {
         try await withFixture { fixture in
             let view = fixture.view

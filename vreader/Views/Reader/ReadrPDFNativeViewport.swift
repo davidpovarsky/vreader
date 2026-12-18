@@ -98,6 +98,9 @@ final class ReadrPDFViewportView: PDFView {
         weak var window: UIWindow?
     }
     private var limitedOrigin: LimitedOrigin?
+    private weak var extendedScroll: UIScrollView?
+    private var rightInsetChange: (original: CGFloat, applied: CGFloat)?
+
     // Keep notification registration separate from PDFView's own observers.
     @MainActor
     private final class OriginCancellation: NSObject {
@@ -137,6 +140,14 @@ final class ReadrPDFViewportView: PDFView {
     func discardLimitedOrigin() {
         limitedOrigin = nil
         cancellation = nil
+        let scroll = extendedScroll
+        let change = rightInsetChange
+        extendedScroll = nil
+        rightInsetChange = nil
+        // PDFKit may already have replaced its insets during a zoom or layout.
+        if let scroll, let change, scroll.contentInset.right == change.applied {
+            scroll.contentInset.right = change.original
+        }
     }
 
     override func willMove(toWindow newWindow: UIWindow?) {
@@ -508,7 +519,6 @@ final class ReadrPDFViewportView: PDFView {
     @discardableResult
     private func settle(_ viewport: ManualViewport?, allowingAutomaticFit: Bool = false,
                         structural: Bool = false) -> Bool {
-        if viewport != nil { discardLimitedOrigin() }
         guard let viewport, isViewportPreservationActive, !isPreservingViewport,
               let attachedWindow = window, !accessibilityElementsHidden,
               (!autoScales || allowingAutomaticFit),
@@ -519,6 +529,10 @@ final class ReadrPDFViewportView: PDFView {
               let page = document.page(at: viewport.pageIndex) else { return false }
         isPreservingViewport = true
         defer { isPreservingViewport = false }
+        discardLimitedOrigin()
+        defer {
+            if limitedOrigin == nil, extendedScroll != nil { discardLimitedOrigin() }
+        }
         if !allowingAutomaticFit && (!scaleFactor.isFinite || abs(scaleFactor - viewport.scaleFactor) >= 0.0001) {
             scaleFactor = viewport.scaleFactor
         }
@@ -605,6 +619,21 @@ final class ReadrPDFViewportView: PDFView {
             // When content fits on an axis, PDFKit owns its centering/alignment.
             let requested = CGPoint(x: scroll.contentOffset.x + delta.x,
                                     y: scroll.contentOffset.y + delta.y)
+            // Rotation can leave a zoomed, still-scrollable page with less
+            // horizontal travel than its previous origin. Give just that
+            // origin room until the next resize or deliberate navigation.
+            // Fully fitting pages keep PDFKit's native centering.
+            if structural, !autoScales, pass == 0, currentPage === page,
+               scroll.contentSize.width > scroll.bounds.width,
+               requested.x > maximum.x + 0.5, requested.x < scroll.contentSize.width,
+               requested.x.isFinite {
+                let original = scroll.contentInset.right
+                let applied = original + (requested.x - maximum.x)
+                extendedScroll = scroll
+                rightInsetChange = (original, applied)
+                scroll.contentInset.right = applied
+                continue // Re-measure after UIKit has applied the inset.
+            }
             let offset = CGPoint(
                 x: maximum.x > minimum.x
                     ? min(maximum.x, max(minimum.x, requested.x))
@@ -640,6 +669,12 @@ final class ReadrPDFViewportView: PDFView {
             guard contextIsValid(), settledPoint.x.isFinite, settledPoint.y.isFinite else { return false }
             if abs(settledPoint.x - desired.x) < 0.5
                 && abs(settledPoint.y - desired.y) < 0.5 {
+                if extendedScroll === scroll {
+                    limitedOrigin = LimitedOrigin(desired: viewport, observed: convert(bounds.origin, to: page),
+                        generation: connection.generation, box: displayBox,
+                        selectionBounds: currentSelection?.bounds(for: page), window: window)
+                    cancellation = OriginCancellation(view: self, scroll: scroll)
+                }
                 return true
             }
             // Each residual must be accounted for by the measured scroll

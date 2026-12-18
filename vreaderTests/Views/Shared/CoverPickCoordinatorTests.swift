@@ -261,7 +261,8 @@ struct CoverPickCoordinatorRequestOwnershipTests {
         presentationB.wrappedValue = true
 
         // A's native callback is delivered only after B has become current.
-        let transferA = try #require(receiveA({ makeImage() }))
+        let pendingTransfer = receiveA({ makeImage() })
+        let transferA = try #require(pendingTransfer)
         await transferA.value
 
         #expect(CustomCoverStore.loadCover(
@@ -289,7 +290,8 @@ struct CoverPickCoordinatorRequestOwnershipTests {
         let retryPresentation = coordinator.presentationBinding(for: retry)
         retryPresentation.wrappedValue = true
 
-        let transfer = try #require(receiveOlder({ makeImage() }))
+        let pendingTransfer = receiveOlder({ makeImage() })
+        let transfer = try #require(pendingTransfer)
         await transfer.value
 
         #expect(olderRequest.id != retry.id)
@@ -315,10 +317,11 @@ struct CoverPickCoordinatorRequestOwnershipTests {
         var loaderCalls = 0
 
         #expect(firstReceiver(nil) == nil)
-        let transfer = try #require(firstReceiver({
+        let pendingTransfer = firstReceiver({
             loaderCalls += 1
             return makeImage()
-        }))
+        })
+        let transfer = try #require(pendingTransfer)
         let duplicate = anotherReceiver({
             loaderCalls += 1
             return makeImage()
@@ -387,7 +390,8 @@ struct CoverPickCoordinatorRequestOwnershipTests {
         let presentationB = coordinator.presentationBinding(for: requestB)
         presentationB.wrappedValue = true
 
-        let transferA = try #require(receiveA({ nil }))
+        let pendingTransfer = receiveA({ nil })
+        let transferA = try #require(pendingTransfer)
         await transferA.value
 
         #expect(!CustomCoverStore.hasCover(

@@ -33,6 +33,26 @@ struct ReadrPDFViewportGeometryTests {
         }
     }
 
+    @Test func temporarilyFittingWidthPreservesManualOriginAndResume() async throws {
+        try await withFixture { fixture in
+            let view = fixture.view
+            let frame = view.frame
+            let link = fixture.linkFrame
+            let before = try #require(view.capturePresentationResume())
+            // Wider than even the widest (612 pt) page at the fixture's manual zoom.
+            view.frame.size.width = 1600
+            view.layoutIfNeeded()
+            try #require(abs(fixture.linkFrame.minX - link.minX) > 1)
+            let wide = try #require(view.capturePresentationResume())
+            #expect(abs(wide.pointX - before.pointX) < 0.25)
+            view.frame = frame
+            view.layoutIfNeeded()
+            expectSameRect(fixture.linkFrame, link)
+            let after = try #require(view.capturePresentationResume())
+            #expect(abs(after.pointX - before.pointX) < 0.25)
+        }
+    }
+
     @Test func nativeStripRecreationRetainsTheActualWithinPagePoint() async throws {
         try await withFixture { fixture in
             let anchor = fixture.linkFrame
@@ -784,6 +804,63 @@ struct ReadrPDFPresentationResumeTests {
             await Task.yield()
             second.window.layoutIfNeeded()
             observation.checkpoint("second.after.yield.window.layout", fixture: second, expected: anchor)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func constrainedReopenKeepsOriginUnlessUserNavigates(navigate: Bool) async throws {
+        let name = "ReadrPDFPresentationResumeTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let source = try #require(PDFDocument(data: documentData()))
+        let link = PDFAnnotation(bounds: CGRect(x: 180, y: 400, width: 160, height: 30),
+                                 forType: .link, withProperties: nil)
+        let target = try #require(source.page(at: 2))
+        link.destination = PDFDestination(page: target, at: .zero)
+        source.page(at: 1)?.addAnnotation(link)
+        let data = try #require(source.dataRepresentation())
+        let first = try makeFixture(data: data, defaults: defaults)
+        defer { first.close() }
+        first.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        first.manualPlace()
+        let original = first.view.convert(link.bounds, from: first.page)
+        let value = try #require(first.view.capturePresentationResume())
+        first.surface.frame.size.width = 1600
+        first.surface.layoutIfNeeded()
+        first.close()
+        let fresh = try makeFixture(data: data, defaults: defaults, width: 1600)
+        defer { fresh.close() }
+        #expect(fresh.store.nativePresentation(fingerprint: fresh.fingerprint, canonicalPage: 1) == value)
+        fresh.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
+        fresh.surface.layoutIfNeeded()
+        await Task.yield()
+        for event in [Notification.Name.PDFViewChangedHistory, .PDFViewScaleChanged,
+                      .PDFViewPageChanged, .PDFViewSelectionChanged] {
+            NotificationCenter.default.post(name: event, object: fresh.view)
+        }
+        try #require(!fresh.view.autoScales)
+        try #require(abs(fresh.point.x - original.minX) > 1)
+        #expect(fresh.view.capturePresentationResume() == value)
+        if navigate {
+            let destination = PDFDestination(page: fresh.page, at: CGPoint(x: 64, y: 470))
+            destination.zoom = fresh.view.scaleFactor
+            fresh.view.go(to: destination)
+            fresh.view.layoutIfNeeded()
+        }
+        let widePoint = fresh.point
+        fresh.surface.frame.size.width = 860
+        fresh.surface.layoutIfNeeded()
+        let restored = try #require(fresh.page.annotations.first { $0.destination != nil })
+        #expect(restored.destination?.page === fresh.document.page(at: 2))
+        #expect(fresh.view.currentPage === fresh.page)
+        #expect(abs(Double(fresh.view.scaleFactor) - value.scaleFactor) < 0.001)
+        if navigate {
+            #expect(abs(fresh.point.y - widePoint.y) < 0.5)
+            #expect(abs(fresh.point.y - original.maxY) > 1)
+        } else {
+            let rect = fresh.view.convert(restored.bounds, from: fresh.page)
+            expectPoint(rect.origin, original.origin)
+            expectPoint(CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: original.maxX, y: original.maxY))
         }
     }
 

@@ -86,6 +86,79 @@ final class ReadrPDFViewportView: PDFView {
     private var geometryDepth = 0
     private var publicNavigationDepth = 0
     private var geometryViewport: ManualViewport?
+
+    // A wider viewport can make a manual origin unreachable. Retain only
+    // page coordinates, and only while the clamped presentation is unchanged.
+    private struct LimitedOrigin {
+        let desired: ManualViewport
+        let observed: CGPoint
+        let generation: UInt64
+        let box: PDFDisplayBox
+        let selectionBounds: CGRect?
+        weak var window: UIWindow?
+    }
+    private var limitedOrigin: LimitedOrigin?
+    // Keep notification registration separate from PDFView's own observers.
+    @MainActor
+    private final class OriginCancellation: NSObject {
+        weak var view: ReadrPDFViewportView?
+
+        init(view: ReadrPDFViewportView, scroll: UIScrollView) {
+            self.view = view
+            super.init()
+            scroll.panGestureRecognizer.addTarget(self, action: #selector(cancel))
+            for name in [Notification.Name.PDFViewSelectionChanged, .PDFViewScaleChanged,
+                         .PDFViewPageChanged, .PDFViewChangedHistory] {
+                NotificationCenter.default.addObserver(self, selector: #selector(changed(_:)),
+                                                       name: name, object: view)
+            }
+        }
+
+        @objc private func changed(_ notification: Notification) {
+            // PDFKit can publish delayed layout notifications with no change
+            // in navigation, selection or scale. Check their live meaning.
+            view?.invalidateChangedPresentation()
+        }
+        @objc private func cancel() { view?.discardLimitedOrigin() }
+    }
+    private var cancellation: OriginCancellation?
+
+    private func invalidateChangedPresentation() {
+        guard let saved = limitedOrigin, !isPreservingViewport, geometryDepth == 0 else { return }
+        guard !autoScales, let page = currentPage,
+              document?.index(for: page) == saved.desired.pageIndex,
+              abs(scaleFactor - saved.desired.scaleFactor) < 0.0001,
+              currentSelection?.bounds(for: page) == saved.selectionBounds else {
+            discardLimitedOrigin()
+            return
+        }
+    }
+
+    func discardLimitedOrigin() {
+        limitedOrigin = nil
+        cancellation = nil
+    }
+
+    override func willMove(toWindow newWindow: UIWindow?) {
+        if newWindow !== window { discardLimitedOrigin() }
+        super.willMove(toWindow: newWindow)
+    }
+
+    private func manualOrigin(_ live: CGPoint, index: Int, connection: ReadrPDFViewConnection) -> CGPoint {
+        guard let saved = limitedOrigin else { return live }
+        guard !autoScales, saved.window === window, saved.generation == connection.generation,
+              let page = currentPage, currentSelection?.bounds(for: page) == saved.selectionBounds,
+              saved.box == displayBox, saved.desired.documentIdentity == connection.documentIdentity,
+              saved.desired.pageIndex == index, abs(saved.desired.scaleFactor - scaleFactor) < 0.0001,
+              !Self.hasActiveInteraction(in: self),
+              abs(live.x - saved.observed.x) * scaleFactor < 0.5,
+              abs(live.y - saved.observed.y) * scaleFactor < 0.5 else {
+            discardLimitedOrigin()
+            return live
+        }
+        return saved.desired.pointInPage
+    }
+
     private var isPreservingViewport = false
     private var isViewportPreservationActive = true
 #if DEBUG
@@ -149,6 +222,7 @@ final class ReadrPDFViewportView: PDFView {
     private func willPerformPublicNavigation() {
         guard isViewportPreservationActive, !isPreservingViewport,
               geometryDepth == 0 else { return }
+        discardLimitedOrigin()
         onWillPerformPublicNavigation?()
     }
 
@@ -168,7 +242,7 @@ final class ReadrPDFViewportView: PDFView {
         defer { isPreservingViewport = false }
         let index = document.index(for: page)
         guard index != NSNotFound, index >= 0, index < document.pageCount else { return nil }
-        let point = convert(bounds.origin, to: page)
+        let point = manualOrigin(convert(bounds.origin, to: page), index: index, connection: connection)
         let value = ReadrPDFPresentationResume(pageIndex: index, pageCount: document.pageCount,
             pointX: Double(point.x), pointY: Double(point.y), scaleFactor: Double(scaleFactor),
             autoScales: autoScales, displayBox: Int(displayBox.rawValue))
@@ -218,6 +292,7 @@ final class ReadrPDFViewportView: PDFView {
 #endif
             return false
         }
+        discardLimitedOrigin()
         guard let before = capturePresentationResume(), before.pageIndex == value.pageIndex else {
 #if DEBUG
             recordViewportDiagnostic("resume.restore.capture-rejected")
@@ -276,32 +351,35 @@ final class ReadrPDFViewportView: PDFView {
                 pointInPage: CGPoint(x: CGFloat(candidate.pointX), y: CGFloat(candidate.pointY)),
                 pointInView: bounds.origin, boundsOrigin: bounds.origin,
                 scaleFactor: candidate.autoScales ? scaleFactor : CGFloat(candidate.scaleFactor))
-            let settled = settle(viewport, allowingAutomaticFit: candidate.autoScales)
-            // A clamped best-effort offset must not authorize cache writes.
+            // A saved origin may lie in the gutter, but the visible rect
+            // must still intersect the canonical page at this manual zoom.
+            let pageRect = convert(page.bounds(for: displayBox), from: page)
+            let origin = convert(viewport.pointInPage, from: page)
+            let canDefer = !restoringOriginalLimits && !candidate.autoScales
+                && pageRect.intersects(CGRect(origin: origin, size: bounds.size))
+            let settled = settle(viewport, allowingAutomaticFit: candidate.autoScales,
+                                 structural: canDefer)
+            // Only a measured constraint can substitute for an exact placement.
             isPreservingViewport = true
             defer { isPreservingViewport = false }
             let actualPoint = convert(viewport.pointInPage, from: page)
-#if DEBUG
-            let succeeded = settled && isViewportPreservationActive && connection.pdfView === self
+            let exact = settled && abs(actualPoint.x - bounds.minX) < 0.5
+                && abs(actualPoint.y - bounds.minY) < 0.5
+            let constrained = canDefer && limitedOrigin?.desired.pointInPage == viewport.pointInPage
+            let succeeded = (exact || constrained) && isViewportPreservationActive && connection.pdfView === self
                 && connection.documentIdentity == identity && self.document === document
                 && currentPage === page && actualPoint.x.isFinite && actualPoint.y.isFinite
-                && abs(actualPoint.x - bounds.minX) < 0.5 && abs(actualPoint.y - bounds.minY) < 0.5
                 && autoScales == candidate.autoScales
                 && (candidate.autoScales || abs(Double(scaleFactor) - candidate.scaleFactor) < 0.001)
+#if DEBUG
             recordViewportDiagnostic("resume.place.result", measurements: [
                 "rollback": restoringOriginalLimits ? 1 : 0, "settled": settled ? 1 : 0,
                 "succeeded": succeeded ? 1 : 0,
                 "actual.x": Double(actualPoint.x), "actual.y": Double(actualPoint.y),
                 "storedTarget.x": Double(viewport.pointInView.x), "storedTarget.y": Double(viewport.pointInView.y)])
-            return succeeded
-#else
-            return settled && isViewportPreservationActive && connection.pdfView === self
-                && connection.documentIdentity == identity && self.document === document
-                && currentPage === page && actualPoint.x.isFinite && actualPoint.y.isFinite
-                && abs(actualPoint.x - bounds.minX) < 0.5 && abs(actualPoint.y - bounds.minY) < 0.5
-                && autoScales == candidate.autoScales
-                && (candidate.autoScales || abs(Double(scaleFactor) - candidate.scaleFactor) < 0.001)
 #endif
+            if !succeeded { discardLimitedOrigin() }
+            return succeeded
         }
         if place(value) {
             return true
@@ -346,13 +424,14 @@ final class ReadrPDFViewportView: PDFView {
         recordViewportDiagnostic("attachment.scope.after-change")
 #endif
         isPreservingViewport = false
-        settle(viewport)
+        settle(viewport, structural: true)
 #if DEBUG
         recordViewportDiagnostic("attachment.scope.after-settle")
 #endif
     }
 
     func invalidateViewportPreservation() {
+        discardLimitedOrigin()
         isViewportPreservationActive = false
         onWillPerformPublicNavigation = nil
 #if DEBUG
@@ -394,7 +473,7 @@ final class ReadrPDFViewportView: PDFView {
         guard geometryDepth == 0 else { return }
         let viewport = geometryViewport
         geometryViewport = nil
-        settle(viewport)
+        settle(viewport, structural: true)
     }
 
     private func captureManualViewport(allowingAutomaticFit: Bool = false) -> ManualViewport? {
@@ -412,7 +491,7 @@ final class ReadrPDFViewportView: PDFView {
         let index = document.index(for: page)
         guard index != NSNotFound, index >= 0, index < document.pageCount else { return nil }
         let pointInView = bounds.origin
-        let pointInPage = convert(pointInView, to: page)
+        let pointInPage = manualOrigin(convert(pointInView, to: page), index: index, connection: connection)
         guard pointInView.x.isFinite, pointInView.y.isFinite,
               pointInPage.x.isFinite, pointInPage.y.isFinite else { return nil }
 #if DEBUG
@@ -427,7 +506,9 @@ final class ReadrPDFViewportView: PDFView {
     }
 
     @discardableResult
-    private func settle(_ viewport: ManualViewport?, allowingAutomaticFit: Bool = false) -> Bool {
+    private func settle(_ viewport: ManualViewport?, allowingAutomaticFit: Bool = false,
+                        structural: Bool = false) -> Bool {
+        if viewport != nil { discardLimitedOrigin() }
         guard let viewport, isViewportPreservationActive, !isPreservingViewport,
               let attachedWindow = window, !accessibilityElementsHidden,
               (!autoScales || allowingAutomaticFit),
@@ -490,7 +571,7 @@ final class ReadrPDFViewportView: PDFView {
         // their native layout inside this same transaction, then correct only
         // the measured residual. Never queue an anchor or silently accept an
         // unstable/clamped result. Three synchronous passes bound the work.
-        for _ in 0..<3 {
+        for pass in 0..<3 {
             guard contextIsValid() else { return false }
             layoutIfNeeded()
             if let strip, !drainThumbnailSubtree(strip) { return false }
@@ -522,12 +603,14 @@ final class ReadrPDFViewportView: PDFView {
                   maximum.x.isFinite, maximum.y.isFinite,
                   scroll.contentOffset.x.isFinite, scroll.contentOffset.y.isFinite else { return false }
             // When content fits on an axis, PDFKit owns its centering/alignment.
+            let requested = CGPoint(x: scroll.contentOffset.x + delta.x,
+                                    y: scroll.contentOffset.y + delta.y)
             let offset = CGPoint(
                 x: maximum.x > minimum.x
-                    ? min(maximum.x, max(minimum.x, scroll.contentOffset.x + delta.x))
+                    ? min(maximum.x, max(minimum.x, requested.x))
                     : scroll.contentOffset.x,
                 y: maximum.y > minimum.y
-                    ? min(maximum.y, max(minimum.y, scroll.contentOffset.y + delta.y))
+                    ? min(maximum.y, max(minimum.y, requested.y))
                     : scroll.contentOffset.y)
 #if DEBUG
             recordViewportDiagnostic("settle.offset-calculated", measurements: [
@@ -558,6 +641,23 @@ final class ReadrPDFViewportView: PDFView {
             if abs(settledPoint.x - desired.x) < 0.5
                 && abs(settledPoint.y - desired.y) < 0.5 {
                 return true
+            }
+            // Each residual must be accounted for by the measured scroll
+            // limit. Never accept an unrelated layout failure on the other axis.
+            if pass == 2, structural, !autoScales, currentPage === page {
+                let final = convert(settledPoint, to: scroll)
+                let target = convert(desired, to: scroll)
+                let overflow = CGPoint(x: requested.x - offset.x, y: requested.y - offset.y)
+                guard abs(overflow.x) >= 0.5 || abs(overflow.y) >= 0.5,
+                      abs(final.x - target.x - overflow.x) < 0.5,
+                      abs(final.y - target.y - overflow.y) < 0.5 else { return false }
+                let observed = convert(bounds.origin, to: page)
+                if observed.x.isFinite, observed.y.isFinite, contextIsValid() {
+                    limitedOrigin = LimitedOrigin(desired: viewport, observed: observed,
+                        generation: connection.generation, box: displayBox,
+                        selectionBounds: currentSelection?.bounds(for: page), window: window)
+                    cancellation = OriginCancellation(view: self, scroll: scroll)
+                }
             }
         }
         return false

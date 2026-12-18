@@ -184,6 +184,7 @@ struct PDFViewBridge: UIViewRepresentable {
         // identity. Hide the native UIKit accessibility subtree as well as
         // the SwiftUI wrapper, which alone may leave PDFKit children exposed.
         if pdfView.accessibilityElementsHidden != hidesNativeAccessibility {
+            (pdfView as? ReadrPDFViewportView)?.discardLimitedOrigin()
             pdfView.accessibilityElementsHidden = hidesNativeAccessibility
             pdfView.accessibilityIdentifier = hidesNativeAccessibility ? nil : "pdfView"
         }
@@ -689,6 +690,7 @@ struct PDFViewBridge: UIViewRepresentable {
         }
 
         private func nativeResumeUserNavigationBegan() {
+            (pdfView as? ReadrPDFViewportView)?.discardLimitedOrigin()
             nativeResumeWasInterrupted = true
             cancelPendingNativePresentation(permitsSaving: true)
         }

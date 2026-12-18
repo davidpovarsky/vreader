@@ -35,7 +35,7 @@ struct ReadrAppearanceControls: View {
         .disabled(!allowsFontAdjustment)
     }
 
-    private func stepButton(delta: CGFloat, size: CGFloat, label: String) -> some View {
+    private func stepButton(delta: CGFloat, size: CGFloat, label: LocalizedStringKey) -> some View {
         Button {
             fontSize = min(TypographySettings.fontSizeRange.upperBound,
                            max(TypographySettings.fontSizeRange.lowerBound, fontSize + delta))
@@ -49,7 +49,7 @@ struct ReadrAppearanceControls: View {
         .buttonStyle(.plain)
         .disabled(delta < 0 ? fontSize <= TypographySettings.fontSizeRange.lowerBound
                           : fontSize >= TypographySettings.fontSizeRange.upperBound)
-        .accessibilityLabel(label)
+        .accessibilityLabel(Text(label))
         .accessibilityValue(String(format: "%.0f", fontSize))
         .accessibilityIdentifier(delta < 0 ? "readrFontSmaller" : "readrFontLarger")
     }
@@ -77,7 +77,7 @@ struct ReadrAppearanceControls: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(ReaderSettingsPanel.themeDisplayName(option)) theme")
+                .accessibilityLabel(Text("\(ReaderSettingsPanel.themeDisplayName(option)) theme"))
                 .accessibilityAddTraits(option == theme ? [.isSelected] : [])
             }
         }

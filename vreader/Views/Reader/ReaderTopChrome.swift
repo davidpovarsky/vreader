@@ -193,9 +193,9 @@ struct ReaderTopChrome: ToolbarContent {
         }
         .toggleStyle(.button)
         .help("Show page thumbnails")
-        .accessibilityLabel(showsPDFThumbnails ? "Hide page thumbnails" : "Show page thumbnails")
+        .accessibilityLabel(showsPDFThumbnails ? Text("Hide page thumbnails") : Text("Show page thumbnails"))
         .accessibilityIdentifier("readerPDFThumbnailsButton")
-        .accessibilityValue(showsPDFThumbnails ? "Shown" : "Hidden")
+        .accessibilityValue(showsPDFThumbnails ? Text("Shown") : Text("Hidden"))
     }
 
     private var listenButton: some View {
@@ -227,7 +227,7 @@ struct ReaderTopChrome: ToolbarContent {
     }
 
     private func routeButton(
-        _ button: ReaderBottomChromeButton, symbol: String, title: String
+        _ button: ReaderBottomChromeButton, symbol: String, title: LocalizedStringKey
     ) -> some View {
         action(title, symbol: symbol, identifier: button.accessibilityIdentifier,
                accent: button.isAccent) {
@@ -237,7 +237,7 @@ struct ReaderTopChrome: ToolbarContent {
     }
 
     private func action(
-        _ title: String, symbol: String, identifier: String,
+        _ title: LocalizedStringKey, symbol: String, identifier: String,
         accent: Bool = false, perform: @escaping () -> Void
     ) -> some View {
         Button(action: perform) {
@@ -245,7 +245,7 @@ struct ReaderTopChrome: ToolbarContent {
                 .labelStyle(.iconOnly)
                 .foregroundStyle(accent ? palette.iris : palette.ink)
         }
-        .accessibilityLabel(title)
+        .accessibilityLabel(Text(title))
         .accessibilityIdentifier(identifier)
     }
 

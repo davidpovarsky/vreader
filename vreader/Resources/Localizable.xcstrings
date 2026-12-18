@@ -2262,6 +2262,23 @@
         }
       }
     },
+    "Connect an AI provider": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect an AI provider"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיבור ספק AI"
+          }
+        }
+      }
+    },
     "Connection": {
       "extractionState": "manual",
       "localizations": {
@@ -5271,6 +5288,23 @@
         }
       }
     },
+    "Set Up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרה"
+          }
+        }
+      }
+    },
     "Settings": {
       "extractionState": "manual",
       "localizations": {
@@ -5607,6 +5641,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "הפסקת קריאה"
+          }
+        }
+      }
+    },
+    "System": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גופן המערכת"
           }
         }
       }

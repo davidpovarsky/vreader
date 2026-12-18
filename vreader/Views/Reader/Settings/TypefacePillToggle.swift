@@ -71,13 +71,13 @@ struct TypefacePillToggle: View {
         Menu {
             Picker(accessibilityLabel, selection: $selection) {
                 ForEach(Self.options, id: \.family) { option in
-                    Text(option.label).tag(option.family)
+                    Text(LocalizedStringKey(option.label)).tag(option.family)
                 }
             }
             .pickerStyle(.inline)
         } label: {
             HStack {
-                Text(selectedLabel)
+                Text(LocalizedStringKey(selectedLabel))
                     .font(Self.options.first { $0.family == selection }?.previewFont
                           ?? .system(size: 15))
                 Spacer()
@@ -94,7 +94,7 @@ struct TypefacePillToggle: View {
         .overlay(RoundedRectangle(cornerRadius: 8)
             .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1))
         .accessibilityLabel(accessibilityLabel)
-        .accessibilityValue(selectedLabel)
+        .accessibilityValue(Text(LocalizedStringKey(selectedLabel)))
         .accessibilityIdentifier("readrFontFamilyMenu")
     }
 

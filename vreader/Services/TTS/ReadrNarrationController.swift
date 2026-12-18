@@ -46,7 +46,7 @@ final class ReadrNarrationController {
     }
     var voiceName: String {
         if let configuredHTTPVoice { return configuredHTTPVoice }
-        guard let selectedVoiceIdentifier else { return "System default" }
+        guard let selectedVoiceIdentifier else { return String(localized: "System default") }
         return voices?.first { $0.id == selectedVoiceIdentifier }?.name ?? "Loading voice…"
     }
     var currentSentence: String { cursor?.sentence(at: service?.currentOffsetUTF16 ?? 0) ?? "" }

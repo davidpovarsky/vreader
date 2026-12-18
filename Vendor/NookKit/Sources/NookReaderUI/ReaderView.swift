@@ -249,14 +249,14 @@ struct ReaderDetailView: View {
         Group {
             if !store.isStorageConfigured {
                 ContentUnavailableView {
-                    Label("Set Up Sync", systemImage: "icloud.and.arrow.up")
+                    Label(String(localized: "Set Up Sync", bundle: .module), systemImage: "icloud.and.arrow.up")
                 } description: {
-                    Text("Choose a sync folder so Nook keeps your feeds in sync across your devices.")
+                    Text("Choose a sync folder so Nook keeps your feeds in sync across your devices.", bundle: .module)
                 }
             } else if let article = currentArticle {
                 reader(article)
             } else {
-                ContentUnavailableView("Select an Article", systemImage: "newspaper")
+                ContentUnavailableView(String(localized: "Select an Article", bundle: .module), systemImage: "newspaper")
                     .safeAreaInset(edge: .top, alignment: .leading) {
                         if let toggleArticleList { articleListButton(toggleArticleList) }
                     }
@@ -310,7 +310,7 @@ struct ReaderDetailView: View {
 
     private func articleListButton(_ toggle: @escaping () -> Void) -> some View {
         Button(action: toggle) {
-            Label("Article List", systemImage: "sidebar.left")
+            Label(String(localized: "Article List", bundle: .module), systemImage: "sidebar.left")
                 .labelStyle(.iconOnly)
                 .frame(minWidth: 44, minHeight: 44)
         }
@@ -324,13 +324,13 @@ struct ReaderDetailView: View {
             Button {
                 isShowingInfo = true
             } label: {
-                Label("Article Info", systemImage: "info.circle")
+                Label(String(localized: "Article Info", bundle: .module), systemImage: "info.circle")
             }
             .accessibilityIdentifier("nookArticleInfoAction")
             Menu {
                 CategoryMenuItems(store: store, article: article)
             } label: {
-                Label("Categories", systemImage: "tag")
+                Label(String(localized: "Categories", bundle: .module), systemImage: "tag")
             }
             .accessibilityIdentifier("nookArticleCategories")
             // Only where a parser actually ran: with reader content off
@@ -341,7 +341,7 @@ struct ReaderDetailView: View {
                     haptics.selectionChanged()
                     store.refreshReaderContent(for: article)
                 } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                    Label(String(localized: "Refresh", bundle: .module), systemImage: "arrow.clockwise")
                 }
                 .accessibilityIdentifier("nookArticleRefresh")
                 .disabled(store.isReparsing(article))
@@ -350,17 +350,17 @@ struct ReaderDetailView: View {
                         store: store, article: article,
                         onChange: { haptics.selectionChanged() })
                 } label: {
-                    Label("Parser", systemImage: "text.viewfinder")
+                    Label(String(localized: "Parser", bundle: .module), systemImage: "text.viewfinder")
                 }
                 .accessibilityValue(Text(store.displayedReaderParser(for: article).label))
                 .accessibilityIdentifier("nookArticleParser")
             }
             Link(destination: article.url) {
-                Label("Open Original", systemImage: "safari")
+                Label(String(localized: "Open Original", bundle: .module), systemImage: "safari")
             }
             .accessibilityIdentifier("nookArticleOpenOriginal")
             if !store.isOfflineSaved(article.id) {
-                Button("Save Offline", systemImage: "arrow.down.circle") {
+                Button(String(localized: "Save Offline", bundle: .module), systemImage: "arrow.down.circle") {
                     store.saveOffline(article)
                 }
                 .accessibilityIdentifier("nookArticleSaveOffline")
@@ -369,11 +369,11 @@ struct ReaderDetailView: View {
             Button(role: .destructive) {
                 confirmingDelete = true
             } label: {
-                Label("Delete Article", systemImage: "trash")
+                Label(String(localized: "Delete Article", bundle: .module), systemImage: "trash")
             }
             .accessibilityIdentifier("nookArticleDelete")
         } label: {
-            Label("More", systemImage: "ellipsis.circle")
+            Label(String(localized: "More", bundle: .module), systemImage: "ellipsis.circle")
                 .labelStyle(.iconOnly)
                 .frame(minWidth: 44, minHeight: 44)
         }
@@ -711,14 +711,14 @@ struct ReaderDetailView: View {
             ArticleInfoView(store: store, article: article)
         }
         .confirmationDialog(
-            "Delete this article?",
+            Text("Delete this article?", bundle: .module),
             isPresented: $confirmingDelete,
             titleVisibility: .visible
         ) {
-            Button("Delete Article", role: .destructive) { deleteAndClose(article) }
-            Button("Cancel", role: .cancel) {}
+            Button(String(localized: "Delete Article", bundle: .module), role: .destructive) { deleteAndClose(article) }
+            Button(String(localized: "Cancel", bundle: .module), role: .cancel) {}
         } message: {
-            Text("It's removed from your list on all your devices. This can't be undone.")
+            Text("It's removed from your list on all your devices. This can't be undone.", bundle: .module)
         }
         // Floated over the article rather than placed in it: the point of the
         // re-parse chip is that what you were reading stays where it was.
@@ -950,9 +950,9 @@ struct ReaderDetailView: View {
             if translationActive(article) {
                 Group {
                     if TranslationSettings.readerProvider() == .gemini {
-                        Label("Translated by Gemini", systemImage: "sparkles")
+                        Label(String(localized: "Translated by Gemini", bundle: .module), systemImage: "sparkles")
                     } else {
-                        Label("Translated by Apple Intelligence", systemImage: "apple.intelligence")
+                        Label(String(localized: "Translated by Apple Intelligence", bundle: .module), systemImage: "apple.intelligence")
                     }
                 }
                 .font(.caption)
@@ -1076,7 +1076,11 @@ struct ReaderDetailView: View {
                 .frame(width: 52, height: 48)
             }
             .disabled(translationBusy)
-            .help(translationActive(article) ? "Show Original" : "Translate")
+            .help(
+                translationActive(article)
+                    ? Text("Show Original", bundle: .module)
+                    : Text("Translate", bundle: .module)
+            )
         }
     }
 
@@ -1104,14 +1108,17 @@ struct ReaderDetailView: View {
             openBrowser(for: article)
         }
         .reportGlobalFrame(OriginalButtonFrameKey.self)
-        .help("Open Reader / Original")
-        .accessibilityLabel(Text("Open Reader / Original"))
+        .help(Text("Open Reader / Original", bundle: .module))
+        .accessibilityLabel(Text("Open Reader / Original", bundle: .module))
         .accessibilityValue(Text(store.displayedReaderParser(for: article).label))
     }
 
     @ViewBuilder
     private func readerSummaryButton(_ article: Article) -> some View {
         if summariesEnabled {
+            let summaryLabel = summaryController.isLoading
+                ? Text("Summarizing…", bundle: .module)
+                : Text("Summarize", bundle: .module)
             Button {
                 if summaryController.summary != nil {
                     summaryScrollRequestID += 1
@@ -1135,8 +1142,8 @@ struct ReaderDetailView: View {
                 .frame(width: 52, height: 48)
             }
             .disabled(summaryController.isLoading)
-            .accessibilityLabel(summaryController.isLoading ? "Summarizing…" : "Summarize")
-            .help(summaryController.isLoading ? "Summarizing…" : "Summarize")
+            .accessibilityLabel(summaryLabel)
+            .help(summaryLabel)
         }
     }
 
@@ -1486,38 +1493,50 @@ struct ArticleInfoView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Article") {
-                    LabeledContent("Status", value: article.isRead ? String(localized: "Read") : String(localized: "Unread"))
-                    LabeledContent("Published", value: article.publishedAt.localized(date: .abbreviated, time: .shortened))
-                    LabeledContent("Reading Time", value: String(localized: "\(article.estimatedReadMinutes) min"))
-                    Toggle("Starred", isOn: store.starredBinding(articleID: article.id))
-                    Toggle("Read", isOn: store.readBinding(articleID: article.id))
+                Section(String(localized: "Article", bundle: .module)) {
+                    LabeledContent(
+                        String(localized: "Status", bundle: .module),
+                        value: article.isRead
+                            ? String(localized: "Read", bundle: .module)
+                            : String(localized: "Unread", bundle: .module)
+                    )
+                    LabeledContent(
+                        String(localized: "Published", bundle: .module),
+                        value: article.publishedAt.localized(date: .abbreviated, time: .shortened)
+                    )
+                    LabeledContent(
+                        String(localized: "Reading Time", bundle: .module),
+                        value: String(localized: "\(article.estimatedReadMinutes) min", bundle: .module)
+                    )
+                    Toggle(String(localized: "Starred", bundle: .module), isOn: store.starredBinding(articleID: article.id))
+                    Toggle(String(localized: "Read", bundle: .module), isOn: store.readBinding(articleID: article.id))
                 }
 
                 if let feed = store.feed(for: article.feedID) {
-                    Section("Source") {
-                        LabeledContent("Feed", value: feed.displayTitle)
+                    Section(String(localized: "Source", bundle: .module)) {
+                        LabeledContent(String(localized: "Feed", bundle: .module), value: feed.displayTitle)
                         if !feed.category.isEmpty {
-                            LabeledContent("Category", value: feed.category)
+                            LabeledContent(String(localized: "Category", bundle: .module), value: feed.category)
                         }
                         LabeledContent(
-                            "Last Refresh",
-                            value: feed.lastFetchedAt?.localized(date: .abbreviated, time: .shortened) ?? String(localized: "Never")
+                            String(localized: "Last Refresh", bundle: .module),
+                            value: feed.lastFetchedAt?.localized(date: .abbreviated, time: .shortened)
+                                ?? String(localized: "Never", bundle: .module)
                         )
-                        Link("Open Site", destination: feed.siteURL)
-                        Link("Open Feed", destination: feed.feedURL)
+                        Link(String(localized: "Open Site", bundle: .module), destination: feed.siteURL)
+                        Link(String(localized: "Open Feed", bundle: .module), destination: feed.feedURL)
                     }
                 }
 
                 Section {
-                    Link("Open Article", destination: article.url)
+                    Link(String(localized: "Open Article", bundle: .module), destination: article.url)
                 }
             }
-            .navigationTitle("Article Info")
+            .navigationTitle(Text("Article Info", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(String(localized: "Done", bundle: .module)) { dismiss() }
                         .accessibilityIdentifier("nookArticleInfoDone")
                 }
             }
@@ -1629,7 +1648,7 @@ struct InAppBrowserSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Done") { dismiss() }
+                    Button(String(localized: "Done", bundle: .module)) { dismiss() }
                 }
                 ToolbarItem(placement: .principal) {
                     if store.browserMode == .reader {
@@ -1641,11 +1660,11 @@ struct InAppBrowserSheet: View {
                                 store: store, article: article, surface: .browser,
                                 onChange: { haptics.selectionChanged() })
                         } label: {
-                            Label("Reader", systemImage: "doc.plaintext")
+                            Label(String(localized: "Reader", bundle: .module), systemImage: "doc.plaintext")
                         } primaryAction: {
                             store.toggleBrowserMode()
                         }
-                        .accessibilityLabel(Text("Reader Mode"))
+                        .accessibilityLabel(Text("Reader Mode", bundle: .module))
                         .accessibilityValue(Text(store.browserParser(for: article).label))
                     } else {
                         // A plain button on the original page: no parser runs there,
@@ -1654,7 +1673,7 @@ struct InAppBrowserSheet: View {
                         Button {
                             store.toggleBrowserMode()
                         } label: {
-                            Label("Original", systemImage: "globe")
+                            Label(String(localized: "Original", bundle: .module), systemImage: "globe")
                         }
                     }
                 }
@@ -1675,7 +1694,7 @@ struct InAppBrowserSheet: View {
                     } label: {
                         Image(systemName: "safari")
                     }
-                    .accessibilityLabel(Text("Open in Safari"))
+                    .accessibilityLabel(Text("Open in Safari", bundle: .module))
                     ShareLink(item: article.url) {
                         Image(systemName: "square.and.arrow.up")
                     }
@@ -1740,9 +1759,9 @@ struct TranslationProgressBanner: View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
             if TranslationSettings.readerProvider() == .gemini {
-                Text("Translating with Gemini…").font(.subheadline)
+                Text("Translating with Gemini…", bundle: .module).font(.subheadline)
             } else {
-                Text("Translating with Apple Intelligence…").font(.subheadline)
+                Text("Translating with Apple Intelligence…", bundle: .module).font(.subheadline)
             }
         }
         .padding(.horizontal, 16)

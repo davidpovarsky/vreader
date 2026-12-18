@@ -40,7 +40,7 @@ public struct ArticleWorkspace: View {
     public var body: some View {
         Group {
             if !initialized {
-                ProgressView("Loading Articles")
+                ProgressView(String(localized: "Loading Articles", bundle: .module))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if sizeClass == .regular {
                 HStack(spacing: 0) {
@@ -83,7 +83,9 @@ public struct ArticleWorkspace: View {
             await store.bootstrap()
             await store.configureLocalStorageIfNeeded()
             initialized = store.isStorageConfigured
-            if !initialized { errorText = store.errorMessage ?? "Could not open article storage." }
+            if !initialized {
+                errorText = store.errorMessage ?? String(localized: "Could not open article storage.", bundle: .module)
+            }
         }
         .sheet(isPresented: $showingAddFeed) {
             AddFeedView(folders: store.feedFolders) { url, folder in
@@ -93,7 +95,9 @@ public struct ArticleWorkspace: View {
         .sheet(isPresented: $showingAddLink, onDismiss: openSavedLink) {
             NavigationStack {
                 Form {
-                    TextField("https://example.com/article", text: $link)
+                    TextField(text: $link) {
+                        Text(verbatim: "https://example.com/article")
+                    }
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
@@ -107,14 +111,14 @@ public struct ArticleWorkspace: View {
                             .accessibilityIdentifier("nookSaveArticleError")
                     }
                 }
-                .navigationTitle("Save Web Article")
+                .navigationTitle(Text("Save Web Article", bundle: .module))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { showingAddLink = false }.disabled(savingLink)
+                        Button(String(localized: "Cancel", bundle: .module)) { showingAddLink = false }.disabled(savingLink)
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save", action: saveLink)
+                        Button(String(localized: "Save", bundle: .module), action: saveLink)
                             .disabled(savingLink || link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             .accessibilityIdentifier("nookSaveArticleSubmit")
                     }
@@ -123,8 +127,8 @@ public struct ArticleWorkspace: View {
                 .onChange(of: link) { _, _ in linkError = nil }
             }
         }
-        .alert("Articles", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
-            Button("OK", role: .cancel) {}
+        .alert(String(localized: "Articles", bundle: .module), isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
+            Button(String(localized: "OK", bundle: .module), role: .cancel) {}
         } message: {
             Text(errorText ?? "")
         }
@@ -134,19 +138,19 @@ public struct ArticleWorkspace: View {
         HStack(spacing: 12) {
             sourceMenu
             Menu {
-                Button("Save Web Article", systemImage: "link.badge.plus") {
+                Button(String(localized: "Save Web Article", bundle: .module), systemImage: "link.badge.plus") {
                     link = ""
                     linkError = nil
                     showingAddLink = true
                 }
                 .accessibilityIdentifier("nookSaveArticleAction")
-                Button("Follow a Site", systemImage: "plus") {
+                Button(String(localized: "Follow a Site", bundle: .module), systemImage: "plus") {
                     showingAddFeed = true
                 }
                 .accessibilityIdentifier("nookFollowSiteAction")
-                Button("Library", systemImage: "books.vertical", action: onExitToLibrary)
+                Button(String(localized: "Library", bundle: .module), systemImage: "books.vertical", action: onExitToLibrary)
             } label: {
-                Label("Article Actions", systemImage: "plus.circle")
+                Label(String(localized: "Article Actions", bundle: .module), systemImage: "plus.circle")
                     .labelStyle(.iconOnly)
                     .frame(minWidth: 44, minHeight: 44)
             }
@@ -164,7 +168,7 @@ public struct ArticleWorkspace: View {
                 Button(source.title) { store.selectSmartSource(source) }
             }
             if !store.feeds.isEmpty {
-                Section("Feeds") {
+                Section(String(localized: "Feeds", bundle: .module)) {
                     ForEach(store.feeds) { feed in
                         Button(titles[feed.id] ?? feed.displayTitle) { store.selectFeed(feed.id) }
                     }

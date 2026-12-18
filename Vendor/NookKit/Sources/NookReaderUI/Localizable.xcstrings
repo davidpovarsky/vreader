@@ -1,8 +1,80 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Article Actions": {
+      "comment": "Accessibility name of the article actions menu.",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעולות מאמרים"
+          }
+        }
+      }
+    },
+    "Articles": {
+      "comment": "Title of the article workspace error alert.",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאמרים"
+          }
+        }
+      }
+    },
+    "Could not open article storage.": {
+      "comment": "Fallback error when article storage cannot be opened.",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לפתוח את אחסון המאמרים."
+          }
+        }
+      }
+    },
+    "Loading Articles": {
+      "comment": "Loading state of the article workspace.",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טוען מאמרים…"
+          }
+        }
+      }
+    },
+    "Save": {
+      "comment": "Confirmation action for saving a web article.",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירה"
+          }
+        }
+      }
+    },
+    "Save Web Article": {
+      "comment": "Action and form title for saving a web article.",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירת מאמר מהאינטרנט"
+          }
+        }
+      }
+    },
     "Importing feeds": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מייבא מקורות…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -29,6 +101,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld of %2$lld"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld מתוך %2$lld"
           }
         },
         "ja": {
@@ -62,6 +140,12 @@
             "value": "— Diagnostics (helps with troubleshooting; feel free to delete) —"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "— נתוני אבחון לפתרון תקלות. אפשר למחוק אותם —"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -90,6 +174,12 @@
             "value": "·"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "·"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -112,6 +202,12 @@
     },
     "“From” and “Until” are the same time, so notifications can arrive all day.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השעות ״משעה״ ו״עד שעה״ זהות, ולכן התראות יכולות להגיע כל היום."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -143,6 +239,12 @@
             "value": "%lld min"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld דק׳"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -170,6 +272,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld new articles"
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld מאמר חדש"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld מאמרים חדשים"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld מאמרים חדשים"
+                }
+              }
+            }
           }
         },
         "ja": {
@@ -203,6 +329,12 @@
             "value": "• What were you trying to do?\n\n• What actually happened?\n\n• What did you expect instead?"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• מה ניסית לעשות?\n\n• מה קרה בפועל?\n\n• למה ציפית?"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -234,6 +366,12 @@
             "value": "A recommendation based on how fast you read — a starting point, not a verdict. Read with it for a few days, re-fit any time, or adjust it directly in Settings."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההמלצה מבוססת על מהירות הקריאה שלך. אפשר לנסות אותה כמה ימים, לבצע התאמה מחדש או לשנות אותה בהגדרות."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -260,6 +398,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "A typeface is half taste. Pick whichever feels easy on your eyes."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לבחור את הגופן שהכי נוח לך לקרוא."
           }
         },
         "ja": {
@@ -290,6 +434,12 @@
             "value": "About"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אודות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -316,6 +466,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adapt to scrolling side"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התאמה לצד הגלילה"
           }
         },
         "ja": {
@@ -346,6 +502,12 @@
             "value": "Add"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -369,6 +531,12 @@
     "Add a feed": {
       "extractionState": "manual",
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת מקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -396,6 +564,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add Feed"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת מקור"
           }
         },
         "ja": {
@@ -426,6 +600,12 @@
             "value": "Added"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נוסף"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -448,6 +628,12 @@
     },
     "AI Summary": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיכום באמצעות AI"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -474,6 +660,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "All"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכול"
           }
         },
         "ja": {
@@ -504,6 +696,12 @@
             "value": "All of this is off. Turn on only what you want — you can change any of it later in Settings."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל האפשרויות כבויות. אפשר להפעיל את מה שנחוץ ולשנות זאת בהגדרות בכל עת."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -530,6 +728,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Icon"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סמל היישום"
           }
         },
         "ja": {
@@ -560,6 +764,12 @@
             "value": "Article"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאמר"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -588,6 +798,12 @@
             "value": "Article Info"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטי המאמר"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -610,6 +826,12 @@
     },
     "Article List": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשימת מאמרים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -638,6 +860,12 @@
             "value": "Article Parser"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוע חילוץ מאמרים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -660,6 +888,12 @@
     },
     "Article Rules": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כללי מאמרים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -682,6 +916,12 @@
     },
     "At the end of a story, keep pulling up past the bottom to jump to the next one.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בסוף המאמר, אפשר להמשיך למשוך למעלה מעבר לקצה כדי לעבור למאמר הבא."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -704,6 +944,12 @@
     },
     "Back to your list": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזרה לרשימה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -732,6 +978,12 @@
             "value": "Background"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעילות ברקע"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -754,6 +1006,12 @@
     },
     "Background App Refresh": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון יישומים ברקע"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -780,6 +1038,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Background App Refresh is off, so Nook can't check for new articles in the background and no notifications will arrive. Tap above, then turn on Settings › General › Background App Refresh and enable it for Nook."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון יישומים ברקע כבוי. לכן Nook לא יכול לבדוק אם יש מאמרים חדשים ברקע ולא יתקבלו התראות. יש להקיש למעלה, לעבור להגדרות › כללי › רענון יישומים ברקע ולהפעיל את הרענון עבור Nook."
           }
         },
         "ja": {
@@ -810,6 +1074,12 @@
             "value": "Background Color"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צבע רקע"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -832,6 +1102,12 @@
     },
     "Background Diagnostics": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אבחון פעילות ברקע"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -860,6 +1136,12 @@
             "value": "Bottom Controls"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פקדים תחתונים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -882,6 +1164,12 @@
     },
     "Browse Starter Picks": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עיון במקורות מומלצים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -908,6 +1196,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Can't remember"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא זוכר/ת"
           }
         },
         "ja": {
@@ -938,6 +1232,12 @@
             "value": "Cancel"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -964,6 +1264,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Categories"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קטגוריות"
           }
         },
         "ja": {
@@ -994,6 +1300,12 @@
             "value": "Category"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קטגוריה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1022,6 +1334,12 @@
             "value": "Change Sync Folder"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי תיקיית סנכרון"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1045,6 +1363,12 @@
     "Checking RSS/Atom feed…": {
       "extractionState": "manual",
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בודק מקור RSS או Atom…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1067,6 +1391,12 @@
     },
     "Checking the site…": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בודק את האתר…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1089,6 +1419,12 @@
     },
     "Checking…": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בודק…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1115,6 +1451,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a sync folder so Nook keeps your feeds in sync across your devices."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת תיקיית סנכרון תאפשר ל-Nook לסנכרן מקורות בין המכשירים שלך."
           }
         },
         "ja": {
@@ -1145,6 +1487,12 @@
             "value": "Choose directly"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירה ישירה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1173,6 +1521,12 @@
             "value": "Choose how each feed's articles open in the web view. “Default” follows the In-App Browser setting above."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לבחור איך לפתוח בדפדפן המובנה את המאמרים של כל מקור. ״ברירת מחדל״ משתמשת בהגדרת הדפדפן המובנה שמופיעה למעלה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1195,6 +1549,12 @@
     },
     "Choose iCloud Folder": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת תיקיית iCloud"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1221,6 +1581,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose Sync Folder"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת תיקיית סנכרון"
           }
         },
         "ja": {
@@ -1251,6 +1617,12 @@
             "value": "Choose your default control position separately from your primary hand. Adaptive mode keeps that layout while you scroll with your primary hand, mirrors it after several scrolls with the other hand, and restores it when you switch back."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לבחור בנפרד את מיקום הפקדים ואת היד הראשית. במצב מותאם, הפריסה נשמרת כשגוללים ביד הראשית, מתהפכת אחרי כמה גלילות ביד השנייה וחוזרת כשעוברים בחזרה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1273,6 +1645,12 @@
     },
     "Clear Translation Cache": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניקוי מטמון תרגום"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1301,6 +1679,12 @@
             "value": "Close"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגירה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1323,6 +1707,12 @@
     },
     "Coherent long-article translation": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגום עקבי של מאמרים ארוכים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1349,6 +1739,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Colors"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צבעים"
           }
         },
         "ja": {
@@ -1379,6 +1775,12 @@
             "value": "Compact"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צפוף"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1401,6 +1803,12 @@
     },
     "Continue": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1429,6 +1837,12 @@
             "value": "Continue with this typeface"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך עם הגופן הזה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1451,6 +1865,12 @@
     },
     "Copied": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הועתק"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1473,6 +1893,12 @@
     },
     "Copy Feed Address": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העתקת כתובת המקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1501,6 +1927,12 @@
             "value": "Couldn't Open Your Post"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת הפרסום נכשלה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1523,6 +1955,12 @@
     },
     "Couldn't refresh this feed": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון המקור נכשל"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1549,6 +1987,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יצירה"
           }
         },
         "ja": {
@@ -1579,6 +2023,12 @@
             "value": "Current"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נוכחי"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1605,6 +2055,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Data"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נתונים"
           }
         },
         "ja": {
@@ -1635,6 +2091,12 @@
             "value": "Default"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ברירת מחדל"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1661,6 +2123,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Default Position"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מיקום ברירת המחדל"
           }
         },
         "ja": {
@@ -1691,6 +2159,12 @@
             "value": "Delete"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1713,6 +2187,12 @@
     },
     "Delete Article": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת מאמר"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1739,6 +2219,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete Feed"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת מקור"
           }
         },
         "ja": {
@@ -1769,6 +2255,12 @@
             "value": "Delete Folder"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת תיקייה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1791,6 +2283,12 @@
     },
     "Delete this article?": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את המאמר?"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1813,6 +2311,12 @@
     },
     "Deletes all saved title translations on this device. Titles are translated again as you view them.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל תרגומי הכותרות השמורים במכשיר יימחקו. הכותרות יתורגמו שוב כשיוצגו."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1839,6 +2343,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deselect All"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול בחירה של הכול"
           }
         },
         "ja": {
@@ -1869,6 +2379,12 @@
             "value": "Done"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיום"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1897,6 +2413,12 @@
             "value": "Done reading"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיום קריאה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1919,6 +2441,12 @@
     },
     "Double-tap any article while reading to star it — starred stories live here.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה כפולה על מאמר בזמן הקריאה מסמנת אותו בכוכב. מאמרים מסומנים מופיעים כאן."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1941,6 +2469,12 @@
     },
     "Double-tap anywhere on the article to star it — try it now, or tap Next.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לסמן את המאמר בכוכב בהקשה כפולה בכל מקום בו, או להקיש על ״הבא״."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1963,6 +2497,12 @@
     },
     "Double-tap to change the sort order": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה כפולה משנה את סדר המיון"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1990,6 +2530,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Download for Offline"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הורדה לקריאה ללא חיבור"
           }
         },
         "ja": {
@@ -2020,6 +2566,12 @@
             "value": "Enter a new name for the folder."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש להזין שם חדש לתיקייה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2048,6 +2600,12 @@
             "value": "Enter a new name, or leave empty to use the feed's own name."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר להזין שם חדש או להשאיר ריק כדי להשתמש בשם המקורי של המקור."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2070,6 +2628,12 @@
     },
     "Experimental": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניסיוני"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2096,6 +2660,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Export OPML"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא OPML"
           }
         },
         "ja": {
@@ -2126,6 +2696,12 @@
             "value": "Feed"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2152,6 +2728,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Feed Name"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם המקור"
           }
         },
         "ja": {
@@ -2182,6 +2764,12 @@
             "value": "Feeds"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקורות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2204,6 +2792,12 @@
     },
     "Fetch Result": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוצאת אחזור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2226,6 +2820,12 @@
     },
     "Fetches the full article and shows its Reader-view content in the native reader instead of the feed's summary. Turn off to read the original feed content. If Reader view can't be loaded, the original content is shown with a notice.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאחזר את המאמר המלא ומציג את תוכנו במצב קריאה בקורא המובנה. כשהאפשרות כבויה יוצג התוכן שסיפק המקור. אם טעינת מצב קריאה נכשלת, יוצג התוכן המקורי לצד הודעה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2254,6 +2854,12 @@
             "value": "Fetches your feeds when you come back to Nook, so the list is current. Needs no permission and uses no background time."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המקורות מתרעננים בחזרה ל-Nook. הפעולה אינה דורשת הרשאה או זמן פעילות ברקע."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2276,6 +2882,12 @@
     },
     "Fetching new posts…": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחפש פרסומים חדשים…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2302,6 +2914,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fill in missing article dates"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השלמת תאריכי מאמרים חסרים"
           }
         },
         "ja": {
@@ -2332,6 +2950,12 @@
             "value": "Filters"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מסננים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2354,6 +2978,12 @@
     },
     "Find the Feed": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איתור המקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2380,6 +3010,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Find the type that fits your eyes in five minutes"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת סגנון קריאה נוח בחמש דקות"
           }
         },
         "ja": {
@@ -2410,6 +3046,12 @@
             "value": "First, the typeface"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תחילה, הגופן"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2432,6 +3074,12 @@
     },
     "Folder": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תיקייה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2460,6 +3108,12 @@
             "value": "Folder Name"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם התיקייה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2482,6 +3136,12 @@
     },
     "Follow a Site": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעקב אחר אתר"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2504,6 +3164,12 @@
     },
     "Follow a Site by Address": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעקב אחר אתר לפי כתובת"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2526,6 +3192,12 @@
     },
     "Follow more sites here": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעקב אחר אתרים נוספים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2548,6 +3220,12 @@
     },
     "Follow the sites you love, and their new posts gather here automatically — no accounts, no algorithm, just your reading. Don't know where to start? We'll suggest some next.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרסומים חדשים מהאתרים שבחרת מופיעים כאן אוטומטית, בלי חשבון או אלגוריתם. אפשר להתחיל עם ההצעות שלנו."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2570,6 +3248,12 @@
     },
     "Follow This Site": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעקב אחר האתר הזה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2592,6 +3276,12 @@
     },
     "Follow your first site": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעקב אחר אתר ראשון"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2614,6 +3304,12 @@
     },
     "Following ✓": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במעקב ✓"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2640,6 +3336,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Font"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גופן"
           }
         },
         "ja": {
@@ -2670,6 +3372,12 @@
             "value": "Font Size"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גודל גופן"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2698,6 +3406,12 @@
             "value": "Font Size: %lld"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גודל גופן: %lld"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2720,6 +3434,12 @@
     },
     "Found it!": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נמצא!"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2743,6 +3463,12 @@
     "From": {
       "comment": "Start of the notification window (a time of day)",
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משעה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2769,6 +3495,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "General"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כללי"
           }
         },
         "ja": {
@@ -2799,6 +3531,12 @@
             "value": "Get my recommendation and finish"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קבלת המלצה וסיום"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2827,6 +3565,12 @@
             "value": "Getting your post"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טוען את הפרסום…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2849,6 +3593,12 @@
     },
     "Got it": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הבנתי"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2871,6 +3621,12 @@
     },
     "Have a site in mind already?": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כבר יש לך אתר בראש?"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2893,6 +3649,12 @@
     },
     "Help": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עזרה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2919,6 +3681,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Home"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בית"
           }
         },
         "ja": {
@@ -2949,6 +3717,12 @@
             "value": "Parser"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוע חילוץ"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2977,6 +3751,12 @@
             "value": "Reader Mode"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב קריאה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3003,6 +3783,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refresh"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון"
           }
         },
         "ja": {
@@ -3037,6 +3823,12 @@
             "value": "https://example.com/feed.xml"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://example.com/feed.xml"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3063,6 +3855,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Import %lld"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייבוא %lld"
           }
         },
         "ja": {
@@ -3093,6 +3891,12 @@
             "value": "Import Feeds"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייבוא מקורות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3119,6 +3923,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Import OPML"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייבוא OPML"
           }
         },
         "ja": {
@@ -3149,6 +3959,12 @@
             "value": "In-App Browser"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דפדפן מובנה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3175,6 +3991,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS will ask you to allow notifications next."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בשלב הבא iOS יבקש אישור להצגת התראות."
           }
         },
         "ja": {
@@ -3205,6 +4027,12 @@
             "value": "It was"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כן, הופיעה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3233,6 +4061,12 @@
             "value": "It wasn't"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הופיעה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3255,6 +4089,12 @@
     },
     "It's removed from your list on all your devices. This can't be undone.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפריט יוסר מהרשימה בכל המכשירים שלך. לא ניתן לבטל את הפעולה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3281,6 +4121,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep current settings"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירה על ההגדרות הנוכחיות"
           }
         },
         "ja": {
@@ -3311,6 +4157,12 @@
             "value": "Keep Gemini API key"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירת מפתח ה-API של Gemini"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3339,6 +4191,12 @@
             "value": "Keep going"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3361,6 +4219,12 @@
     },
     "Keep reading on your Mac": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך קריאה ב-Mac"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3387,6 +4251,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep website login sessions"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירת ההתחברויות לאתרים"
           }
         },
         "ja": {
@@ -3417,6 +4287,12 @@
             "value": "Keeping up with your feeds"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדכונים מהמקורות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3443,6 +4319,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Language"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שפה"
           }
         },
         "ja": {
@@ -3473,6 +4355,12 @@
             "value": "Last fit: %@"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התאמה אחרונה: ⁨%@⁩"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3501,6 +4389,12 @@
             "value": "Last Refresh"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון אחרון"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3523,6 +4417,12 @@
     },
     "Last Run": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעלה אחרונה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3545,6 +4445,12 @@
     },
     "Last Schedule": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תזמון אחרון"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3571,6 +4477,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leave without saving"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יציאה בלי לשמור"
           }
         },
         "ja": {
@@ -3601,6 +4513,12 @@
             "value": "Left Hand"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יד שמאל"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3627,6 +4545,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Left Side"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צד שמאל"
           }
         },
         "ja": {
@@ -3657,6 +4581,12 @@
             "value": "Letter Spacing"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ריווח אותיות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3683,6 +4613,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Letter Spacing: %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ריווח אותיות: ⁨%@⁩"
           }
         },
         "ja": {
@@ -3713,6 +4649,12 @@
             "value": "Library"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספרייה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3739,6 +4681,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Light evidence — take as a hint"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממצאים מעטים. זו הצעה בלבד"
           }
         },
         "ja": {
@@ -3769,6 +4717,12 @@
             "value": "Line Spacing"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ריווח שורות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3795,6 +4749,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Line Spacing: %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ריווח שורות: ⁨%@⁩"
           }
         },
         "ja": {
@@ -3825,6 +4785,12 @@
             "value": "Links Open"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת קישורים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3851,6 +4817,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Local settings and downloaded data can't be recovered. Your sync folder will not be changed. Nook will return to the welcome screen."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לשחזר הגדרות מקומיות ונתונים שהורדו. תיקיית הסנכרון לא תשתנה. Nook יחזור למסך הפתיחה."
           }
         },
         "ja": {
@@ -3881,6 +4853,12 @@
             "value": "Look Again"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בדיקה חוזרת"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3903,6 +4881,12 @@
     },
     "Looking for this site's feed…": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחפש את מקור האתר…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3929,6 +4913,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Making sense of your reading…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנתח את הקריאה…"
           }
         },
         "ja": {
@@ -3959,6 +4949,12 @@
             "value": "Mark All as Read"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סימון הכול כנקרא"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3985,6 +4981,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mark articles as read when opened"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סימון מאמרים כנקראו עם פתיחתם"
           }
         },
         "ja": {
@@ -4015,6 +5017,12 @@
             "value": "Mark as Read"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סימון כנקרא"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4041,6 +5049,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mark as read after %lld seconds"
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "סימון כנקרא אחרי %lld שנייה"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "סימון כנקרא אחרי %lld שניות"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "סימון כנקרא אחרי %lld שניות"
+                }
+              }
+            }
           }
         },
         "ja": {
@@ -4071,6 +5103,12 @@
             "value": "Mark as Unread"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סימון כלא נקרא"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4097,6 +5135,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mark Read"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סימון כנקרא"
           }
         },
         "ja": {
@@ -4127,6 +5171,12 @@
             "value": "Maybe later"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אולי בהמשך"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4155,6 +5205,12 @@
             "value": "Measured — what you have already fits."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההגדרות הנוכחיות מתאימות לפי המדידה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4175,12 +5231,29 @@
         }
       }
     },
+    "More": {
+      "comment": "Accessibility name of the article reader actions menu.",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד"
+          }
+        }
+      }
+    },
     "Move to Folder": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Move to Folder"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העברה לתיקייה"
           }
         },
         "ja": {
@@ -4211,6 +5284,12 @@
             "value": "My Nook"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה-Nook שלי"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4237,6 +5316,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Never"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אף פעם"
           }
         },
         "ja": {
@@ -4267,6 +5352,12 @@
             "value": "New articles"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאמרים חדשים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4295,6 +5386,12 @@
             "value": "New Folder"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תיקייה חדשה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4317,6 +5414,12 @@
     },
     "New Folder…": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תיקייה חדשה…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4345,6 +5448,12 @@
             "value": "New in Nook"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מה חדש ב-Nook"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4367,6 +5476,12 @@
     },
     "Newest first": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מהחדש לישן"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4389,6 +5504,12 @@
     },
     "Next": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הבא"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4415,6 +5536,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nice — past halfway. Next is the space between letters. Everyone's answer is different."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עברנו את החצי. עכשיו נבדוק את הריווח בין האותיות. לכל אחד נוח ריווח אחר."
           }
         },
         "ja": {
@@ -4445,6 +5572,12 @@
             "value": "No Articles"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מאמרים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4473,6 +5606,12 @@
             "value": "No clear difference — keeping your setting."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נמצא הבדל ברור. ההגדרה הנוכחית נשמרת."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4495,6 +5634,12 @@
     },
     "No feed found": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נמצא מקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4521,6 +5666,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No feeds found in the OPML file."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נמצאו מקורות בקובץ ה-OPML."
           }
         },
         "ja": {
@@ -4551,6 +5702,12 @@
             "value": "No feeds yet. Add feeds from the sidebar."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מקורות עדיין. אפשר להוסיף מקורות מהסרגל הצדדי."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4573,6 +5730,12 @@
     },
     "No unread articles right now.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין כרגע מאמרים שלא נקראו."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4601,6 +5764,12 @@
             "value": "None"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4624,6 +5793,12 @@
     "Nook": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nook"
+          }
+        },
+        "he": {
           "stringUnit": {
             "state": "translated",
             "value": "Nook"
@@ -4657,6 +5832,12 @@
             "value": "Nook %@ (%@) · iOS %@"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nook ⁨%@⁩ (⁨%@⁩) · iOS ⁨%@⁩"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4683,6 +5864,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nook checks for new articles in the background and sends a notification when some arrive. iOS decides exactly when to run this, so timing is approximate."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nook בודק ברקע אם יש מאמרים חדשים ושולח התראה כשמאמרים מגיעים. iOS קובע מתי בדיוק תתבצע הבדיקה, ולכן התזמון משוער."
           }
         },
         "ja": {
@@ -4713,6 +5900,12 @@
             "value": "Nook checks your feeds in the background and tells you when something arrives. Needs permission to show notifications."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nook בודק את המקורות ברקע ומודיע על מאמרים חדשים. נדרשת הרשאה להצגת התראות."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4741,6 +5934,12 @@
             "value": "Nook Feedback"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משוב על Nook"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4763,6 +5962,12 @@
     },
     "Nook gathers new posts from the sites you follow — start with a few picks, or any website address.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nook אוסף פרסומים חדשים מהאתרים שבחרת. אפשר להתחיל ממספר הצעות או מכתובת של אתר."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4785,6 +5990,12 @@
     },
     "Nook keeps collecting new articles around the clock, so nothing is missed when a feed drops an older item. Outside these hours it just stays silent and saves the alerts up, then tells you about them together once the window opens.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nook ממשיך לאסוף מאמרים מסביב לשעון, גם כשמקור מסיר פריט ישן. מחוץ לשעות שנקבעו, ההתראות נשמרות ונשלחות יחד כשהחלון נפתח."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4811,6 +6022,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nook keeps your feeds in a folder in the cloud so they stay in sync across your devices."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nook שומר את המקורות בתיקייה בענן כדי לסנכרן אותם בין המכשירים שלך."
           }
         },
         "ja": {
@@ -4841,6 +6058,12 @@
             "value": "Nook measures quietly while you read. Results stay on this device."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nook מודד בזמן הקריאה. התוצאות נשארות במכשיר הזה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4867,6 +6090,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not enough data — holding off on this one."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מספיק נתונים להמלצה כאן."
           }
         },
         "ja": {
@@ -4897,6 +6126,12 @@
             "value": "Not now"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא עכשיו"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4923,6 +6158,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not selected"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נבחר"
           }
         },
         "ja": {
@@ -4953,6 +6194,12 @@
             "value": "Nothing here asks iOS for permission."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אף אחת מהאפשרויות כאן לא מבקשת הרשאה מ-iOS."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4975,6 +6222,12 @@
     },
     "Nothing starred yet": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין פריטים שסומנו בכוכב"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4997,6 +6250,12 @@
     },
     "Notification Authorization": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הרשאת התראות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5025,6 +6284,12 @@
             "value": "Notification banners are turned off for Nook, so new-article alerts won't appear. Enable them in Settings › Nook › Notifications."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרזות התראות כבויות עבור Nook, לכן לא יוצגו התראות על מאמרים חדשים. אפשר להפעיל אותן בהגדרות › Nook › התראות."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5047,6 +6312,12 @@
     },
     "Notification Result": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוצאת התראה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5073,6 +6344,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notify me about new articles"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התראות על מאמרים חדשים"
           }
         },
         "ja": {
@@ -5103,6 +6380,12 @@
             "value": "Now just read a few short pieces the way you always do.\nTap “Done reading” when you finish each one."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עכשיו אפשר לקרוא כמה קטעים קצרים כרגיל.\nבסוף כל קטע יש להקיש על ״סיום קריאה״."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5129,6 +6412,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offline"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא חיבור"
           }
         },
         "ja": {
@@ -5159,6 +6448,12 @@
             "value": "Offline Reading"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאה ללא חיבור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5185,6 +6480,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אישור"
           }
         },
         "ja": {
@@ -5215,6 +6516,12 @@
             "value": "Okay"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אישור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5237,6 +6544,12 @@
     },
     "Oldest first": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מהישן לחדש"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5259,6 +6572,12 @@
     },
     "On to the next": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למאמר הבא"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5281,6 +6600,12 @@
     },
     "Only during set hours": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק בשעות שנקבעו"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5303,6 +6628,12 @@
     },
     "Open a story": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת מאמר"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5329,6 +6660,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Article"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת מאמר"
           }
         },
         "ja": {
@@ -5359,6 +6696,12 @@
             "value": "Open Feed"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת מקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5387,6 +6730,12 @@
             "value": "Open in Browser"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחה בדפדפן"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5409,6 +6758,12 @@
     },
     "Open in Safari": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחה ב-Safari"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5435,6 +6790,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Original"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת המקור"
           }
         },
         "ja": {
@@ -5465,6 +6826,12 @@
             "value": "Open Reader / Original"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחה במצב קריאה או במקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5493,6 +6860,12 @@
             "value": "Open Site"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת אתר"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5515,6 +6888,12 @@
     },
     "Or follow a site by its address": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "או מעקב לפי כתובת אתר"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5543,6 +6922,12 @@
             "value": "Original"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5565,6 +6950,12 @@
     },
     "Paste a website address — Nook finds its posts automatically. Direct RSS links work too.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר להדביק כתובת אתר, ו-Nook יאתר את פרסומיו באופן אוטומטי. אפשר גם להדביק קישור RSS ישיר."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5588,6 +6979,12 @@
     "Paste an RSS or Atom feed URL, or a website address. Nook will check it before closing.": {
       "extractionState": "manual",
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש להדביק כתובת של מקור RSS או Atom, או כתובת אתר. Nook יבדוק את הכתובת לפני סגירה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5610,6 +7007,12 @@
     },
     "Paste its address and Nook finds the posts for you — it automatically discovers the site's RSS or Atom feed, so you don't need to know what that is. If the site shares its posts, one tap and you're following.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש להדביק את כתובת האתר. Nook מאתר בעצמו את מקור ה-RSS או ה-Atom. אם האתר מפרסם מקור, אפשר לעקוב אחריו בהקשה אחת."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5632,6 +7035,12 @@
     },
     "Pending Requests": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בקשות ממתינות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5654,6 +7063,12 @@
     },
     "Pick a few to start — you can follow any site later.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר להתחיל מכמה אתרים ולעקוב אחרי כל אתר בהמשך."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5676,6 +7091,12 @@
     },
     "Pick a folder in iCloud Drive here, and every device — Mac included — shares the same sites, articles, and read status.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת תיקייה ב-iCloud Drive מאפשרת לשתף את אותם אתרים, מאמרים ומצב קריאה בין כל המכשירים, כולל Mac."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5702,6 +7123,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pick what reads best"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירה בתצוגה הנוחה ביותר"
           }
         },
         "ja": {
@@ -5732,6 +7159,12 @@
             "value": "Please describe your bug report, feature request, or idea below. Screenshots are welcome."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לתאר כאן תקלה, בקשת תכונה או רעיון. אפשר גם לצרף צילומי מסך."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5754,6 +7187,12 @@
     },
     "Posts from the sites you follow will gather here.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרסומים מהאתרים שבחרת יופיעו כאן."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5780,6 +7219,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preference"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העדפה"
           }
         },
         "ja": {
@@ -5810,6 +7255,12 @@
             "value": "Press and hold article to open browser"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לחיצה ממושכת על מאמר לפתיחה בדפדפן"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5836,6 +7287,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preview"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תצוגה מקדימה"
           }
         },
         "ja": {
@@ -5866,6 +7323,12 @@
             "value": "Primary Hand"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יד ראשית"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5892,6 +7355,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Published"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פורסם"
           }
         },
         "ja": {
@@ -5922,6 +7391,12 @@
             "value": "Publishing"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרסום"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5948,6 +7423,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quick pick (about a minute)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירה מהירה (כדקה)"
           }
         },
         "ja": {
@@ -5978,6 +7459,12 @@
             "value": "Re-fit"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התאמה מחדש"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6004,6 +7491,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נקרא"
           }
         },
         "ja": {
@@ -6034,6 +7527,12 @@
             "value": "Read a few short pieces the way you always do, and Nook will find the type size and spacing that suit your eyes — based on how you actually read.\nAbout five minutes, and quitting early still keeps what it learned."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לקרוא כמה קטעים קצרים כרגיל. Nook ימצא גודל כתב וריווח נוחים לפי הקריאה שלך.\nהתהליך נמשך כחמש דקות. אם מסיימים מוקדם יותר, מה שכבר נמדד נשמר."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6062,6 +7561,12 @@
             "value": "Read at your own pace"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאה בקצב שלך"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6084,6 +7589,12 @@
     },
     "Read the original": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת המקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6112,6 +7623,12 @@
             "value": "Reader"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קורא"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6134,6 +7651,12 @@
     },
     "Reader View": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תצוגת קריאה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6160,6 +7683,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reading"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאה"
           }
         },
         "ja": {
@@ -6190,6 +7719,12 @@
             "value": "Reading Fit"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התאמת תצוגת הקריאה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6216,6 +7751,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reading speed was uneven — holding off on this one."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קצב הקריאה השתנה במהלך המדידה, ולכן אין המלצה כאן."
           }
         },
         "ja": {
@@ -6246,6 +7787,12 @@
             "value": "Reading Time"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זמן קריאה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6272,6 +7819,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reading View"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תצוגת קריאה"
           }
         },
         "ja": {
@@ -6302,6 +7855,12 @@
             "value": "Recommended"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מומלץ"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6328,6 +7887,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refresh every %lld minutes"
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "רענון כל %lld דקה"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "רענון כל %lld דקות"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "רענון כל %lld דקות"
+                }
+              }
+            }
           }
         },
         "ja": {
@@ -6358,6 +7941,12 @@
             "value": "Refresh feeds automatically"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון מקורות אוטומטי"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6384,6 +7973,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refresh on opening"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון בפתיחה"
           }
         },
         "ja": {
@@ -6415,6 +8010,12 @@
             "value": "Remove"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסרה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6441,6 +8042,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove Download"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסרת הורדה"
           }
         },
         "ja": {
@@ -6471,6 +8078,12 @@
             "value": "Removes this device's settings, sync folder connection, offline articles, and caches. Files in your sync folder are never changed. Sign-in data is deleted unless you choose to keep it above."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות המכשיר, חיבור תיקיית הסנכרון, מאמרים שהורדו ומטמונים יוסרו. קובצי תיקיית הסנכרון לא ישתנו. פרטי התחברות יימחקו אם לא תיבחר האפשרות לשמור אותם."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6497,6 +8110,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rename"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי שם"
           }
         },
         "ja": {
@@ -6527,6 +8146,12 @@
             "value": "Rename Feed"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי שם המקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6555,6 +8180,12 @@
             "value": "Rename Folder"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי שם התיקייה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6577,6 +8208,12 @@
     },
     "Replay Tutorial": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת ההדרכה מחדש"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6599,6 +8236,12 @@
     },
     "Report This Site": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דיווח על האתר הזה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6625,6 +8268,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reset Nook"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איפוס Nook"
           }
         },
         "ja": {
@@ -6655,6 +8304,12 @@
             "value": "Reset Nook?"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לאפס את Nook?"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6681,6 +8336,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reset Nook…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איפוס Nook…"
           }
         },
         "ja": {
@@ -6711,6 +8372,12 @@
             "value": "Restart Nook to apply the language change."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש להפעיל את Nook מחדש כדי להחיל את שינוי השפה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6737,6 +8404,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restore previous settings"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזור ההגדרות הקודמות"
           }
         },
         "ja": {
@@ -6767,6 +8440,12 @@
             "value": "Right Hand"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יד ימין"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6789,6 +8468,12 @@
     },
     "Right now your library lives on this iPhone. Pick a folder in iCloud Drive and every device — Mac included — shares the same sites, articles, and read status. You can also do this anytime in Settings.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הספרייה שמורה כעת ב-iPhone הזה. בחירת תיקייה ב-iCloud Drive תשתף את האתרים, המאמרים ומצב הקריאה בין כל המכשירים, כולל Mac. אפשר לעשות זאת גם בהגדרות."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6817,6 +8502,12 @@
             "value": "Right Side"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צד ימין"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6843,6 +8534,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Roomy"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מרווח"
           }
         },
         "ja": {
@@ -6874,6 +8571,12 @@
             "value": "Save for Offline"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירה לקריאה ללא חיבור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6894,8 +8597,25 @@
         }
       }
     },
+    "Save Offline": {
+      "comment": "Article reader action that saves the current article on this device.",
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירה לקריאה ללא חיבור"
+          }
+        }
+      }
+    },
     "Save Page as Article Instead": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירת הדף כמאמר"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6924,6 +8644,12 @@
             "value": "Saved offline"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשמר לקריאה ללא חיבור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6946,6 +8672,12 @@
     },
     "Saved to Nook": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשמר ל-Nook"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6968,6 +8700,12 @@
     },
     "Schedule Result": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוצאת התזמון"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6994,6 +8732,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search Articles"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש מאמרים"
           }
         },
         "ja": {
@@ -7024,6 +8768,12 @@
             "value": "Select All"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת הכול"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7050,6 +8800,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Select an Article"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת מאמר"
           }
         },
         "ja": {
@@ -7080,6 +8836,12 @@
             "value": "Send Feedback…"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שליחת משוב…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7102,6 +8864,12 @@
     },
     "Send Test Notification": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שליחת התראת בדיקה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7128,6 +8896,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set Up Sync"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרת סנכרון"
           }
         },
         "ja": {
@@ -7158,6 +8932,12 @@
             "value": "Settings"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7184,6 +8964,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Settings from before the %@ fit"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההגדרות מלפני ההתאמה ⁨%@⁩"
           }
         },
         "ja": {
@@ -7214,6 +9000,12 @@
             "value": "Share"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיתוף"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7242,6 +9034,12 @@
             "value": "Show Original"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת המקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7264,6 +9062,12 @@
     },
     "Show reader view content by default": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת תוכן בתצוגת קריאה כברירת מחדל"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7286,6 +9090,12 @@
     },
     "Show titles in your language": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת כותרות בשפה שלך"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7312,6 +9122,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show unread count on app icon"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מספר מאמרים שלא נקראו על סמל היישום"
           }
         },
         "ja": {
@@ -7342,6 +9158,12 @@
             "value": "Shows how many unread articles are waiting, on the app icon. Also needs notification permission — that is what iOS calls the badge."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מציג על סמל היישום כמה מאמרים עדיין לא נקראו. הסמל, שנקרא ״תג״ ב-iOS, דורש הרשאה להצגת התראות."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7364,6 +9186,12 @@
     },
     "Skip": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דילוג"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7386,6 +9214,12 @@
     },
     "Skip tutorial": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דילוג על ההדרכה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7412,6 +9246,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solid evidence"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממצאים מבוססים"
           }
         },
         "ja": {
@@ -7442,6 +9282,12 @@
             "value": "Some feeds omit each article's date. When enabled, Nook reads the real date from the article's page (once per article)."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חלק מהמקורות לא מספקים תאריך למאמרים. כשהאפשרות פעילה, Nook משלים את התאריך מדף המאמר פעם אחת לכל מאמר."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7468,6 +9314,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Something Went Wrong"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אירעה תקלה"
           }
         },
         "ja": {
@@ -7498,6 +9350,12 @@
             "value": "Source"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקור"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7526,6 +9384,12 @@
             "value": "Star"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סימון בכוכב"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7548,6 +9412,12 @@
     },
     "Star what you love": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סימון מאמרים אהובים בכוכב"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7574,6 +9444,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Starred"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מסומנים בכוכב"
           }
         },
         "ja": {
@@ -7604,6 +9480,12 @@
             "value": "Start"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחלה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7626,6 +9508,12 @@
     },
     "Start Reading": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחלת קריאה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7652,6 +9540,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב"
           }
         },
         "ja": {
@@ -7682,6 +9576,12 @@
             "value": "Stop here?"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לעצור כאן?"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7710,6 +9610,12 @@
             "value": "Storage"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחסון"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7732,6 +9638,12 @@
     },
     "Summarize": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיכום"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7754,6 +9666,12 @@
     },
     "Summarizing…": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מסכם…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7776,6 +9694,12 @@
     },
     "Swipe in from the left edge to return to the article list. That's everything — enjoy Nook!": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלקה מקצה שמאל מחזירה לרשימת המאמרים. סיימנו!"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7804,6 +9728,12 @@
             "value": "Sync Folder"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תיקיית סנכרון"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7826,6 +9756,12 @@
     },
     "Sync with your Mac": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סנכרון עם ה-Mac שלך"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7848,6 +9784,12 @@
     },
     "Tap any story to start reading.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר להקיש על מאמר כדי לקרוא אותו."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7870,6 +9812,12 @@
     },
     "Tap the highlighted button to open the full web page — with a reader view and translation.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה על הכפתור המודגש תפתח את הדף המלא עם תצוגת קריאה ותרגום."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7892,6 +9840,12 @@
     },
     "Tap the plus button anytime to follow another site — paste any website address and Nook finds its posts.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר להקיש על כפתור הפלוס ולעקוב אחר אתר נוסף. לאחר הדבקת כתובת האתר, Nook מאתר את פרסומיו."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7914,6 +9868,12 @@
     },
     "Test notification": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התראת בדיקה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7940,6 +9900,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Text"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טקסט"
           }
         },
         "ja": {
@@ -7970,6 +9936,12 @@
             "value": "Text Color"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צבע טקסט"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7996,6 +9968,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "The typeface you chose yourself."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגופן שבחרת בעצמך."
           }
         },
         "ja": {
@@ -8026,6 +10004,12 @@
             "value": "This isn't a timed quiz — just read comfortably."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין כאן מבחן על זמן. אפשר לקרוא בנחת."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8052,6 +10036,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "This looks like your fit"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נראה שסגנון הקריאה הזה מתאים לך"
           }
         },
         "ja": {
@@ -8082,6 +10072,12 @@
             "value": "This measurement times visual reading, so with VoiceOver Nook offers direct choice instead."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המדידה מבוססת על זמן קריאה חזותית. כאשר VoiceOver פעיל, Nook מאפשר לבחור ישירות."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8110,6 +10106,12 @@
             "value": "This session was a little bumpy"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המדידה לא הייתה עקבית"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8132,6 +10134,12 @@
     },
     "This site doesn't seem to share its posts anywhere Nook can find. You can report it — feed rules for popular sites are added by hand.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נמצא מקור לפרסומי האתר הזה. אפשר לדווח עליו. כללים לאתרים פופולריים מתווספים ידנית."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8154,6 +10162,12 @@
     },
     "Titles of the stories on screen are translated into your language with Apple Intelligence, shown beneath the original. Only titles that stay in view are translated, and results are cached. Titles already in your language are left as-is.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כותרות המאמרים שמוצגים על המסך מתורגמות לשפה שלך באמצעות Apple Intelligence ומוצגות מתחת למקור. רק כותרות שנשארות בתצוגה מתורגמות ונשמרות במטמון. כותרות שכבר בשפה שלך נשארות כפי שהן."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8176,6 +10190,12 @@
     },
     "Top Level": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רמה ראשית"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8198,6 +10218,12 @@
     },
     "Translate": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגום"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8220,6 +10246,12 @@
     },
     "Translate titles in the list": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגום כותרות ברשימה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8248,6 +10280,12 @@
             "value": "Translated by Apple Intelligence"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תורגם באמצעות Apple Intelligence"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8270,6 +10308,12 @@
     },
     "Translated by Gemini": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תורגם באמצעות Gemini"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8292,6 +10336,12 @@
     },
     "Translated on this device. Change anytime in Settings.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התרגום נעשה במכשיר הזה. אפשר לשנות זאת בהגדרות."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8320,6 +10370,12 @@
             "value": "Translating with Apple Intelligence…"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתרגם באמצעות Apple Intelligence…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8342,6 +10398,12 @@
     },
     "Translating with Gemini…": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתרגם באמצעות Gemini…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8371,6 +10433,12 @@
             "value": "Translating…"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתרגם…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8393,6 +10461,12 @@
     },
     "Translation Engine": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוע תרגום"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8421,6 +10495,12 @@
             "value": "Try again another time"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניסיון חוזר בהמשך"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8443,6 +10523,12 @@
     },
     "Try It with Your Site": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניסיון עם אתר משלך"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8469,6 +10555,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn on Background App Refresh"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעלת רענון יישומים ברקע"
           }
         },
         "ja": {
@@ -8499,6 +10591,12 @@
             "value": "Turn on notifications in Settings"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעלת התראות בהגדרות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8525,6 +10623,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Typography"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טיפוגרפיה"
           }
         },
         "ja": {
@@ -8555,6 +10659,12 @@
             "value": "Typography applies to the built-in article reader and to reader mode in the browser."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הטיפוגרפיה חלה על קורא המאמרים המובנה ועל מצב הקריאה בדפדפן."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8581,6 +10691,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ungrouped"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא קבוצה"
           }
         },
         "ja": {
@@ -8611,6 +10727,12 @@
             "value": "Unread"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נקראו"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8637,6 +10759,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unread count"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מספר מאמרים שלא נקראו"
           }
         },
         "ja": {
@@ -8667,6 +10795,12 @@
             "value": "Unstar"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול סימון בכוכב"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8690,6 +10824,12 @@
     "Until": {
       "comment": "End of the notification window (a time of day)",
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עד שעה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8716,6 +10856,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Untitled"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא כותרת"
           }
         },
         "ja": {
@@ -8746,6 +10892,12 @@
             "value": "Use recommended settings"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שימוש בהגדרות המומלצות"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8772,6 +10924,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use these settings"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שימוש בהגדרות האלה"
           }
         },
         "ja": {
@@ -8802,6 +10960,12 @@
             "value": "Version"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גרסה"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8824,6 +10988,12 @@
     },
     "View All Articles": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת כל המאמרים"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8850,6 +11020,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Warm-up — read the way you usually do"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חימום: קריאה בקצב הרגיל"
           }
         },
         "ja": {
@@ -8880,6 +11056,12 @@
             "value": "Was this word in what you just read?"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האם המילה הזו הופיעה בקטע שקראת?"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8902,6 +11084,12 @@
     },
     "What do you like to read?": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מה מעניין אותך לקרוא?"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8959,6 +11147,12 @@
             "value": "What you've read so far can already shape a recommendation."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לגבש המלצה כבר לפי מה שקראת עד עכשיו."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8987,6 +11181,12 @@
             "value": "When on, press-and-hold the article body to open the in-app browser. The toolbar button opens it either way."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשהאפשרות פעילה, לחיצה ממושכת על גוף המאמר תפתח את הדפדפן המובנה. הכפתור בסרגל פותח אותו בכל מקרה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9009,6 +11209,12 @@
     },
     "When translating a full article, keeps the previous paragraph in context so the translation reads more consistently across a long piece. Experimental — it falls back to the standard paragraph-by-paragraph translation whenever needed.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בתרגום מאמר מלא, נשמר ההקשר מהפסקה הקודמת כדי לשפר את העקביות לאורך המאמר. אפשרות ניסיונית. במקרה הצורך התרגום יחזור לשיטה הרגילה, פסקה אחר פסקה."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9031,6 +11237,12 @@
     },
     "Write a post": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתיבת פרסום"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9059,6 +11271,12 @@
             "value": "You read noticeably faster this way."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קצב הקריאה שלך היה מהיר יותר בצורה הזו."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9081,6 +11299,12 @@
     },
     "You're All Caught Up": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכול נקרא"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9109,6 +11333,12 @@
             "value": "Your current settings already fit"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההגדרות הנוכחיות מתאימות לך"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9131,6 +11361,12 @@
     },
     "Your favorite sites, one quiet place": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל האתרים האהובים עליך במקום אחד"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9157,6 +11393,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your feed hasn't picked it up yet. Feeds are cached for up to half a minute, so it will appear in My Nook shortly."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המקור שלך עדיין לא מציג אותו. התוכן נשמר במטמון עד חצי דקה, ואז הוא יופיע ב״ה-Nook שלי״."
           }
         },
         "ja": {
@@ -9187,6 +11429,12 @@
             "value": "Your own choice — a precise measurement takes about 5 minutes."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירה עצמאית. מדידה מדויקת אורכת כחמש דקות."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9213,6 +11461,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your Post Is Published"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפרסום שלך פורסם"
           }
         },
         "ja": {
@@ -9243,6 +11497,12 @@
             "value": "Your post is published. Nook couldn't reach your feed to show it: %@"
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפרסום עלה, אך Nook לא הצליח לטעון אותו מהמקור: ⁨%@⁩"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9269,6 +11529,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your publication was followed but couldn't be opened. It is in your feed list."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המעקב אחר הפרסום נוסף, אך פתיחתו נכשלה. אפשר למצוא אותו ברשימת המקורות."
           }
         },
         "ja": {
@@ -9299,6 +11565,12 @@
             "value": "Your reading speed varied too much to make a confident recommendation. Try again somewhere quiet — or just pick what looks right, right now."
           }
         },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קצב הקריאה השתנה יותר מדי מכדי לתת המלצה מהימנה. אפשר לנסות שוב במקום שקט או לבחור עכשיו את התצוגה שנוחה לך."
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9321,6 +11593,12 @@
     },
     "Your sites are being checked for their latest posts.": {
       "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בודק אם יש פרסומים חדשים באתרים שלך…"
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",

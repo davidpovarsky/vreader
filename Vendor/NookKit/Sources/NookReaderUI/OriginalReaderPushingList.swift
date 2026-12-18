@@ -11,7 +11,7 @@ private struct CompactSearchButton: ViewModifier {
             content
         } else if isSearching {
             content
-                .searchable(text: $searchText, isPresented: $presented, prompt: "Search Articles")
+                .searchable(text: $searchText, isPresented: $presented, prompt: Text("Search Articles", bundle: .module))
                 .task { presented = true }
                 .onChange(of: presented) { _, nowPresented in
                     if !nowPresented {
@@ -23,7 +23,7 @@ private struct CompactSearchButton: ViewModifier {
             content.toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { isSearching = true } label: {
-                        Label("Search Articles", systemImage: "magnifyingglass")
+                        Label(String(localized: "Search Articles", bundle: .module), systemImage: "magnifyingglass")
                     }
                 }
             }

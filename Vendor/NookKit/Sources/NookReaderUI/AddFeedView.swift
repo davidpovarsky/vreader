@@ -67,17 +67,17 @@ struct AddFeedView: View {
                 // first site is even in.
                 Section {
                     if !folders.isEmpty {
-                        Picker("Folder", selection: $folderChoice) {
-                            Text("Top Level").tag(FolderChoice.topLevel)
+                        Picker(String(localized: "Folder", bundle: .module), selection: $folderChoice) {
+                            Text("Top Level", bundle: .module).tag(FolderChoice.topLevel)
                             ForEach(folders, id: \.self) { folder in
                                 Text(folder).tag(FolderChoice.existing(folder))
                             }
-                            Text("New Folder…").tag(FolderChoice.newFolder)
+                            Text("New Folder…", bundle: .module).tag(FolderChoice.newFolder)
                         }
                         .pickerStyle(.menu)
 
                         if folderChoice == .newFolder {
-                            TextField("Folder Name", text: $newFolderName)
+                            TextField(String(localized: "Folder Name", bundle: .module), text: $newFolderName)
                                 .textInputAutocapitalization(.words)
                                 .autocorrectionDisabled()
                         }
@@ -85,7 +85,7 @@ struct AddFeedView: View {
                 } footer: {
                     if isSubmitting {
                         Label {
-                            Text("Checking the site…")
+                            Text("Checking the site…", bundle: .module)
                         } icon: {
                             ProgressView()
                         }
@@ -101,25 +101,25 @@ struct AddFeedView: View {
                     } else {
                         // The one place "RSS" may appear, as reassurance for
                         // people who arrived with a feed link in hand.
-                        Text("Paste a website address — Nook finds its posts automatically. Direct RSS links work too.")
+                        Text("Paste a website address — Nook finds its posts automatically. Direct RSS links work too.", bundle: .module)
                     }
                 }
             }
-            .navigationTitle("Follow a Site")
+            .navigationTitle(Text("Follow a Site", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button(String(localized: "Cancel", bundle: .module)) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(action: add) {
                         if isSubmitting {
                             HStack(spacing: 8) {
                                 ProgressView()
-                                Text("Checking…")
+                                Text("Checking…", bundle: .module)
                             }
                         } else {
-                            Text("Add")
+                            Text("Add", bundle: .module)
                         }
                     }
                     .disabled(!canSubmit)

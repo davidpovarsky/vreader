@@ -65,10 +65,10 @@ struct CoachCallout: View {
                     // default tint which can fall back to system blue here.
                     .foregroundStyle(Color("AccentColor", bundle: .module))
             }
-            Text(title)
+            Text(title, bundle: .module)
                 .font(.headline)
                 .multilineTextAlignment(.center)
-            Text(message)
+            Text(message, bundle: .module)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -76,14 +76,14 @@ struct CoachCallout: View {
             HStack(spacing: 10) {
                 if let onSkip {
                     Button(action: onSkip) {
-                        Text("Skip")
+                        Text("Skip", bundle: .module)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
                     }
                     .buttonStyle(.bordered)
                 }
                 Button(action: onPrimary) {
-                    Text(primaryTitle)
+                    Text(primaryTitle, bundle: .module)
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)

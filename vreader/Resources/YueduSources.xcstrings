@@ -36,7 +36,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פריסת מקורות והגדרות"
+            "value": "פריסה והגדרות מקורות"
           }
         }
       }
@@ -51,12 +51,48 @@
         }
       }
     },
-    "%d columns": {
+    "%lld columns": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld column"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld columns"
+                }
+              }
+            }
+          }
+        },
         "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d עמודות"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld עמודה"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld עמודות"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld עמודות"
+                }
+              }
+            }
           }
         }
       }
@@ -246,7 +282,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רשימת סוגים"
+            "value": "סוגות"
           }
         }
       }
@@ -306,7 +342,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "למחוק את ״%@״?"
+            "value": "למחוק את ״\u2068%@\u2069״?"
           }
         }
       }
@@ -366,7 +402,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עוד"
+            "value": "פעולות נוספות"
           }
         }
       }
@@ -387,16 +423,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הצג הכול"
-          }
-        }
-      }
-    },
-    "%d books": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d ספרים"
           }
         }
       }

@@ -33,7 +33,6 @@ enum ExploreSettings {
 func yueduSourceLocalized(_ key: String) -> String {
     switch key {
     case "格狀": return String(localized: "Grid", table: "YueduSources")
-    case "%d 欄": return String(localized: "%d columns", table: "YueduSources")
     case "每列欄數": return String(localized: "Columns", table: "YueduSources")
     case "大型閱讀卡片": return String(localized: "Large reading cards", table: "YueduSources")
     case "精簡閱讀卡片": return String(localized: "Compact reading cards", table: "YueduSources")
@@ -67,7 +66,6 @@ func yueduSourceLocalized(_ key: String) -> String {
     case "更多": return String(localized: "More", table: "YueduSources")
     case "加入清單": return String(localized: "Add list", table: "YueduSources")
     case "查看全部": return String(localized: "See all", table: "YueduSources")
-    case "%d 本": return String(localized: "%d books", table: "YueduSources")
     case "未讀": return String(localized: "Unread", table: "YueduSources")
     case "呈現方式": return String(localized: "Layout", table: "YueduSources")
     default: return key

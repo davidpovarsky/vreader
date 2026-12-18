@@ -314,7 +314,7 @@ struct HomeCollageCard: View {
 
     /// Under the name: what the list holds, else how many books it has.
     static func caption(_ collection: CollectionSummary) -> String {
-        collection.blurb ?? String(format: yueduSourceLocalized("%d 本"), collection.bookCount)
+        collection.blurb ?? String(localized: "\(collection.bookCount) books")
     }
 
     var body: some View {

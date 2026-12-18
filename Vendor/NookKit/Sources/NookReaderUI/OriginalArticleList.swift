@@ -6,7 +6,7 @@ private struct DrawerSearch: ViewModifier {
 
     func body(content: Content) -> some View {
         if enabled {
-            content.searchable(text: $text, prompt: "Search Articles")
+            content.searchable(text: $text, prompt: Text("Search Articles", bundle: .module))
         } else {
             content
         }
@@ -93,7 +93,9 @@ struct ArticleList: View {
                         store.setRead(articleID: article.id, isRead: !article.isRead)
                     } label: {
                         Label(
-                            article.isRead ? "Unread" : "Read",
+                            article.isRead
+                                ? String(localized: "Unread", bundle: .module)
+                                : String(localized: "Read", bundle: .module),
                             systemImage: article.isRead ? "circle" : "checkmark.circle"
                         )
                     }
@@ -103,7 +105,7 @@ struct ArticleList: View {
                     Button {
                         store.toggleStarred(articleID: article.id)
                     } label: {
-                        Label("Star", systemImage: article.isStarred ? "star.slash" : "star")
+                        Label(String(localized: "Star", bundle: .module), systemImage: article.isStarred ? "star.slash" : "star")
                     }
                     .tint(.yellow)
 
@@ -113,7 +115,7 @@ struct ArticleList: View {
                         Button(role: .destructive) {
                             store.removeOffline(article.id)
                         } label: {
-                            Label("Remove Download", systemImage: "arrow.down.circle.fill")
+                            Label(String(localized: "Remove Download", bundle: .module), systemImage: "arrow.down.circle.fill")
                         }
                         .tint(.indigo)
                     }
@@ -122,36 +124,44 @@ struct ArticleList: View {
                     Button {
                         store.setRead(articleID: article.id, isRead: !article.isRead)
                     } label: {
-                        Label(article.isRead ? "Mark as Unread" : "Mark as Read",
-                              systemImage: article.isRead ? "circle" : "checkmark.circle")
+                        Label(
+                            article.isRead
+                                ? String(localized: "Mark as Unread", bundle: .module)
+                                : String(localized: "Mark as Read", bundle: .module),
+                            systemImage: article.isRead ? "circle" : "checkmark.circle"
+                        )
                     }
                     Button {
                         store.toggleStarred(articleID: article.id)
                     } label: {
-                        Label(article.isStarred ? "Unstar" : "Star",
-                              systemImage: article.isStarred ? "star.slash" : "star")
+                        Label(
+                            article.isStarred
+                                ? String(localized: "Unstar", bundle: .module)
+                                : String(localized: "Star", bundle: .module),
+                            systemImage: article.isStarred ? "star.slash" : "star"
+                        )
                     }
                     if store.isOfflineSaved(article.id) {
                         Button {
                             store.removeOffline(article.id)
                         } label: {
-                            Label("Remove Download", systemImage: "arrow.down.circle.fill")
+                            Label(String(localized: "Remove Download", bundle: .module), systemImage: "arrow.down.circle.fill")
                         }
                     }
                     Menu {
                         CategoryMenuItems(store: store, article: article)
                     } label: {
-                        Label("Categories", systemImage: "tag")
+                        Label(String(localized: "Categories", bundle: .module), systemImage: "tag")
                     }
                     Button {
                         store.selectedArticleID = article.id
                         store.browserMode = store.feed(for: article.feedID)?.preferredViewMode ?? readerViewMode
                         store.isBrowserPresented = true
                     } label: {
-                        Label("Open in Browser", systemImage: "safari")
+                        Label(String(localized: "Open in Browser", bundle: .module), systemImage: "safari")
                     }
                     ShareLink(item: article.url) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        Label(String(localized: "Share", bundle: .module), systemImage: "square.and.arrow.up")
                     }
                 }
                 // Transparent rows so the warm list background shows through.
@@ -248,36 +258,36 @@ struct ArticleList: View {
         if store.isRefreshing {
             ContentUnavailableView {
                 Label {
-                    Text("Fetching new posts…")
+                    Text("Fetching new posts…", bundle: .module)
                 } icon: {
                     ProgressView()
                 }
             } description: {
-                Text("Your sites are being checked for their latest posts.")
+                Text("Your sites are being checked for their latest posts.", bundle: .module)
             }
         } else if store.feeds.isEmpty, store.activeSearchQuery.isEmpty {
             ContentUnavailableView {
-                Label("Follow your first site", systemImage: "plus.circle")
+                Label(String(localized: "Follow your first site", bundle: .module), systemImage: "plus.circle")
             } description: {
-                Text("Posts from the sites you follow will gather here.")
+                Text("Posts from the sites you follow will gather here.", bundle: .module)
             }
         } else if store.smartSelection == .starred, store.feedSelection.isEmpty,
                   store.activeSearchQuery.isEmpty {
             ContentUnavailableView {
-                Label("Nothing starred yet", systemImage: "star")
+                Label(String(localized: "Nothing starred yet", bundle: .module), systemImage: "star")
             } description: {
-                Text("Double-tap any article while reading to star it — starred stories live here.")
+                Text("Double-tap any article while reading to star it — starred stories live here.", bundle: .module)
             }
         } else if let onShowAllArticles,
            store.smartSelection == .unread,
            store.feedSelection.isEmpty,
            store.activeSearchQuery.isEmpty {
             ContentUnavailableView {
-                Label("You're All Caught Up", systemImage: "checkmark.circle")
+                Label(String(localized: "You're All Caught Up", bundle: .module), systemImage: "checkmark.circle")
             } description: {
-                Text("No unread articles right now.")
+                Text("No unread articles right now.", bundle: .module)
             } actions: {
-                Button("View All Articles") { onShowAllArticles() }
+                Button(String(localized: "View All Articles", bundle: .module)) { onShowAllArticles() }
                     .buttonStyle(.borderedProminent)
             }
         } else {
@@ -341,7 +351,7 @@ private struct ArticleRowView: View {
                         Image(systemName: "arrow.down.circle.fill")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("Saved offline"))
+                            .accessibilityLabel(Text("Saved offline", bundle: .module))
                     }
                 }
                 // Shared leaf view observes ONLY this row's state box.

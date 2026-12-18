@@ -133,7 +133,8 @@ struct LibraryLayoutMenuItems: View {
         }
         Picker(selection: $gridColumnCount) {
             ForEach(ExploreGridDensity.allCases) { density in
-                Text(String(format: yueduSourceLocalized("%d 欄"), density.rawValue)).tag(density.rawValue)
+                Text(String(localized: "\(density.rawValue) columns", table: "YueduSources"))
+                    .tag(density.rawValue)
             }
         } label: {
             Label(yueduSourceLocalized("每列欄數"), systemImage: "rectangle.split.3x1")

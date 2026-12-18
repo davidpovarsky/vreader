@@ -6,7 +6,7 @@
 //
 // Behavior is preserved verbatim from the pre-#60 `LibraryView`: the
 // 3-column grid, the rounded list card, list-mode swipe-to-delete, the
-// empty-state CTA, and the Info / Share / Set-Cover / Remove-Cover /
+// empty state, and the Info / Share / Set-Cover / Remove-Cover /
 // Add-to-Collection / Delete context menu (feature #47 share gating +
 // bug #85 collections submenu + bug #155 in-memory refresh).
 //
@@ -151,18 +151,6 @@ extension LibraryView {
                 .readrSerif(19, weight: .semibold, relativeTo: .title3)
                 .foregroundStyle(ReadrDesign.ink)
                 .frame(maxWidth: 340)
-            Button { isShowingImporter = true } label: {
-                Text("Import a book")
-                    .readrSans(13, weight: .semibold)
-                    .padding(.horizontal, 22).padding(.vertical, 10)
-                    .foregroundStyle(ReadrDesign.paper)
-                    .frame(minHeight: 44)
-                    .background(ReadrDesign.ink, in: Capsule())
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 6)
-            .accessibilityIdentifier("importBooksButton")
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

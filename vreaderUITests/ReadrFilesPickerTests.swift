@@ -13,15 +13,16 @@ extension ReadrPDFReadingInterfaceTests {
         XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 15))
         readrShowAllBooks(in: app)
         XCTAssertEqual(pdfBookMatches.count, 0)
-        XCTAssertTrue(app.buttons["importBooksButton"].waitForHittable(timeout: 15))
+        let importButtonID = AccessibilityID.importBooksButton
+        XCTAssertTrue(app.buttons[importButtonID].waitForHittable(timeout: 15))
         let cancel = app.buttons["Cancel"].firstMatch
-        readrTap("importBooksButton", in: app)
+        readrTap(importButtonID, in: app)
         XCTAssertTrue(cancel.waitForHittable(timeout: 12))
         cancel.tap()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 10))
         XCUIDevice.shared.press(.home)
         app.activate()
-        readrTap("importBooksToolbarButton", in: app)
+        readrTap(importButtonID, in: app)
         let local = app.cells["DOC.sidebar.item.On My iPad"]
         XCTAssertTrue(local.waitForHittable(timeout: 15))
         local.tap()

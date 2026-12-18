@@ -588,6 +588,30 @@ final class ReadrNookArticleInteractionTests: XCTestCase {
         openArticle(guid: "nook-b", title: "Nook QA Article B", in: app)
         assertMoreOpensInfo(in: app)
         XCTAssertEqual(app.staticTexts["nookArticleTitle"].label, "Nook QA Article B")
+        verifyArticleScroll(in: app)
+    }
+
+    private func verifyArticleScroll(in app: XCUIApplication) {
+        // The article and the feed list scroll independently on iPad.
+        let paragraph = NSPredicate(format: "label CONTAINS %@", "Nook QA Article B paragraph 18.")
+        let body = app.staticTexts.matching(paragraph).firstMatch
+        XCTAssertTrue(body.waitForExistence(timeout: 10))
+        let reader = app.scrollViews.containing(paragraph).firstMatch
+        XCTAssertTrue(reader.waitForExistence(timeout: 5))
+        let share = app.buttons["Share"].firstMatch
+        XCTAssertTrue(share.waitForHittable(timeout: 5))
+        let originalY = body.frame.minY
+        readrCapture(app, "nook-feed-before-scroll")
+        let from = reader.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.73))
+        let to = reader.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.33))
+        from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(share.waitForNonExistence(timeout: 5) || !share.isHittable)
+        XCTAssertLessThan(body.frame.minY, originalY - 100)
+        readrCapture(app, "nook-feed-scrolled-body")
+        reader.swipeDown()
+        XCTAssertTrue(share.waitForHittable(timeout: 8))
+        XCTAssertTrue(app.buttons["nookArticleMore"].waitForHittable(timeout: 8))
+        XCTAssertEqual(app.staticTexts["nookArticleTitle"].label, "Nook QA Article B")
     }
 
     func testSavedWebURLRetriesInlineAndOpensAfterSheetDismissal() throws {

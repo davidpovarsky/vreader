@@ -7,13 +7,24 @@ import UIKit
 /// Different media sizes expose accidental first-page normalization.
 @MainActor
 enum ReadrPDFSelectionFixture {
-    static func document(texts: [String], font: UIFont = .systemFont(ofSize: 18)) throws -> PDFDocument {
+    static func document(texts: [String], font: UIFont = .systemFont(ofSize: 18),
+                         link: (source: Int, bounds: CGRect, target: Int)? = nil) throws -> PDFDocument {
         let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792))
         let data = renderer.pdfData { context in
             for (index, text) in texts.enumerated() {
                 let bounds = CGRect(x: 0, y: 0, width: index == 0 ? 612 : 480,
                                     height: index == 0 ? 792 : 640)
                 context.beginPage(withBounds: bounds, pageInfo: [:])
+                // Named destinations survive a PDFKit dataRepresentation round trip.
+                if let link {
+                    let name = "fixture-target" as CFString
+                    if index == link.source {
+                        context.cgContext.setDestination(name, for: link.bounds)
+                    }
+                    if index == link.target {
+                        context.cgContext.addDestination(name, at: .zero)
+                    }
+                }
                 (text as NSString).draw(
                     in: CGRect(x: 48, y: 64, width: bounds.width - 96, height: bounds.height - 128),
                     withAttributes: [.font: font]

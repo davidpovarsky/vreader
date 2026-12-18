@@ -834,17 +834,17 @@ struct ReadrPDFPresentationResumeTests {
         let name = "ReadrPDFPresentationResumeTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        let source = try #require(PDFDocument(data: documentData()))
-        let link = PDFAnnotation(bounds: CGRect(x: 180, y: 400, width: 160, height: 30),
-                                 forType: .link, withProperties: nil)
-        let target = try #require(source.page(at: 2))
-        link.destination = PDFDestination(page: target, at: .zero)
-        source.page(at: 1)?.addAnnotation(link)
+        let linkBounds = CGRect(x: 180, y: 400, width: 160, height: 30)
+        let source = try ReadrPDFSelectionFixture.document(
+            texts: ["Previous", "Resume source", "Next"], link: (1, linkBounds, 2))
         let data = try #require(source.dataRepresentation())
         let first = try makeFixture(data: data, defaults: defaults)
         defer { first.close() }
         first.coordinator.resolveInitialNativePresentation(canonicalPage: 1, isReady: true)
         first.manualPlace()
+        let link = try #require(first.page.annotations.first { $0.destination != nil })
+        try #require(link.destination?.page === first.document.page(at: 2))
+        try #require(link.bounds == linkBounds)
         let original = first.view.convert(link.bounds, from: first.page)
         let value = try #require(first.view.capturePresentationResume())
         first.surface.frame.size.width = 1600

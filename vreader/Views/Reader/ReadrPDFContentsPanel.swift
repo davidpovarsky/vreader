@@ -137,7 +137,7 @@ struct ReadrPDFContentsPanel: View {
         .overlay(alignment: .bottom) { ReadrPalette(theme: theme).line.frame(height: 0.5) }
     }
 
-    private func anchor(_ title: String, count: Int, id: String, action: @escaping () -> Void) -> some View {
+    private func anchor(_ title: LocalizedStringKey, count: Int, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(title).readrSans(13, weight: .medium, relativeTo: .callout)
@@ -166,7 +166,7 @@ struct ReadrPDFContentsPanel: View {
                 onRename: { renameTitle = bookmark.title ?? ""; renameBookmark = bookmark })
         }
         if bookmarksDidLoad && bookmarks.isEmpty && bookmarkVM?.errorMessage == nil {
-            guidance("No bookmarks yet", detail: "Use the bookmark button to save your place.")
+            guidance("No bookmarks yet")
                 .accessibilityIdentifier("bookmarkEmptyState")
         }
     }
@@ -174,19 +174,19 @@ struct ReadrPDFContentsPanel: View {
     @ViewBuilder private var contentsSection: some View {
         sectionHeader("CONTENTS").id("pdfContentsSection")
         if !connection.capabilities.isAvailable {
-            guidance("PDF unavailable", detail: "Open the document to show its contents.")
+            guidance("PDF unavailable")
         } else if connection.capabilities.isLocked {
-            guidance("PDF locked", detail: "Unlock the document to show its contents.")
+            guidance("PDF locked")
         } else if items.isEmpty {
             VStack(spacing: 4) {
-                guidance("No table of contents", detail: "Use Search to find a passage in this PDF.")
+                guidance("No table of contents")
                 Button("Open Search", action: openSearch).frame(minHeight: 44)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("tocEmptyState")
         } else if projection.visible.isEmpty {
             VStack(spacing: 4) {
-                guidance("No chapters match", detail: "Try another title or search the full text.")
+                guidance("No chapters match")
                 Button("Search full text", action: openSearch).frame(minHeight: 44)
             }
             .accessibilityElement(children: .contain)
@@ -197,16 +197,15 @@ struct ReadrPDFContentsPanel: View {
         }
     }
 
-    private func sectionHeader(_ title: String) -> some View {
+    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
         Text(title).readrSans(10.5, weight: .semibold, relativeTo: .caption).tracking(1.5)
             .foregroundStyle(ReadrPalette(theme: theme).faint)
             .padding(.horizontal, 12).padding(.vertical, 8).accessibilityAddTraits(.isHeader)
     }
 
-    private func guidance(_ title: String, detail: String) -> some View {
+    private func guidance(_ title: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title).readrSans(12.5, weight: .medium, relativeTo: .body)
-            Text(detail).readrSans(11, relativeTo: .caption).foregroundStyle(ReadrPalette(theme: theme).muted)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

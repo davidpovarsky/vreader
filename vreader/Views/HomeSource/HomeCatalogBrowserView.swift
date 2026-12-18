@@ -442,8 +442,6 @@ struct HomeCatalogBrowserView: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 
-            Text("Try a different title or author.")
-                .foregroundStyle(LibraryCardTokens.subText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

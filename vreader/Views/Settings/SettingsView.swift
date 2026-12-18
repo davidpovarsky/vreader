@@ -90,7 +90,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             settingsContent
-                .navigationTitle(ReaderSheetKind.appSettings.designTitle ?? "Settings")
+                .navigationTitle("Settings")
                 .toolbar {
                     if onRootDone == nil {
                         ToolbarItem(placement: .confirmationAction) {

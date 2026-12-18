@@ -71,12 +71,6 @@ struct OPDSCatalogListView: View {
                 .readrSerif(22, weight: .semibold, relativeTo: .title3)
                 .fontWeight(.semibold)
 
-            Text("Add an OPDS catalog server to browse and download books.")
-                .font(.body)
-                .foregroundStyle(ReadrDesign.muted)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-
             Button {
                 resetForm()
                 editingCatalog = nil

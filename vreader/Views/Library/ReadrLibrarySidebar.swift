@@ -52,24 +52,24 @@ extension LibraryView {
             Entry("Collection_" + $0.name, $0.name, "folder", .detail(.filter(.collection($0.name))), $0.bookCount)
         }
         return [
-            .init(title: "Library", items: [
-                Entry("Library", "All Books", "books.vertical", .detail(.allBooks), books.count),
-                Entry("Books", "Books", "book", .detail(.books), books.count - pdfCount),
-                Entry("PDFs", "PDFs", "doc.text", .detail(.pdfs), pdfCount),
-                Entry("Articles", "Articles", "newspaper", .detail(.articles), ReaderStore.shared.count(for: .all)),
-                Entry("Finished", "Finished", "checkmark.circle", .detail(.finished),
+            .init(title: String(localized: "Library"), items: [
+                Entry("Library", String(localized: "All Books"), "books.vertical", .detail(.allBooks), books.count),
+                Entry("Books", String(localized: "Books"), "book", .detail(.books), books.count - pdfCount),
+                Entry("PDFs", String(localized: "PDFs"), "doc.text", .detail(.pdfs), pdfCount),
+                Entry("Articles", String(localized: "Articles"), "newspaper", .detail(.articles), ReaderStore.shared.count(for: .all)),
+                Entry("Finished", String(localized: "Finished"), "checkmark.circle", .detail(.finished),
                       books.filter(ReadrLibraryDestination.finished.includes).count)
             ]),
-            .init(title: "Notes", items: [
-                Entry("Notes", "Highlights & Notes", "highlighter", .detail(.notes), annotationCount)
+            .init(title: String(localized: "Notes"), items: [
+                Entry("Notes", String(localized: "Highlights & Notes"), "highlighter", .detail(.notes), annotationCount)
             ]),
-            .init(title: "Sources", items: [
-                Entry("HebrewBooks", "HebrewBooks", "book.closed", .detail(.hebrewBooks)),
-                Entry("Catalogs", "OPDS Catalogs", "globe", .catalogs),
-                Entry("BookSources", "Legado Book Sources", "books.vertical", .detail(.bookSources))
+            .init(title: String(localized: "Sources"), items: [
+                Entry("HebrewBooks", String(localized: "HebrewBooks"), "book.closed", .detail(.hebrewBooks)),
+                Entry("Catalogs", String(localized: "OPDS Catalogs"), "globe", .catalogs),
+                Entry("BookSources", String(localized: "Legado Book Sources"), "books.vertical", .detail(.bookSources))
             ] + catalogs),
-            .init(title: "Collections", items: [
-                Entry("ManageCollections", "Manage Collections", "folder.badge.gearshape", .manageCollections)
+            .init(title: String(localized: "Collections"), items: [
+                Entry("ManageCollections", String(localized: "Manage Collections"), "folder.badge.gearshape", .manageCollections)
             ] + collections)
         ]
     }

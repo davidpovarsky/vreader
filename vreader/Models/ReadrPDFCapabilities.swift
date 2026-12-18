@@ -6,8 +6,8 @@ enum ReadrPDFReadingMode: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .originalPages: "Original pages"
-        case .readingView: "Reading view"
+        case .originalPages: String(localized: "Original pages")
+        case .readingView: String(localized: "Reading view")
         }
     }
 }

@@ -182,8 +182,8 @@ struct LibraryNavBar: View {
 
     private func sourceTitle(for source: HomeSourceSelection) -> String {
         switch source {
-        case .library: return "Library"
-        case .hebrewBooks: return "HebrewBooks"
+        case .library: return String(localized: "Library")
+        case .hebrewBooks: return String(localized: "HebrewBooks")
         case .catalog(let id): return catalogs.first { $0.id == id }?.name ?? "Catalog"
         }
     }

@@ -150,10 +150,6 @@ extension LibraryView {
             Text("Your library is empty")
                 .readrSerif(19, weight: .semibold, relativeTo: .title3)
                 .foregroundStyle(ReadrDesign.ink)
-            Text("Import a file to start reading — EPUB, PDF, TXT, Markdown, AZW3, or MOBI.")
-                .readrSans(12.5)
-                .foregroundStyle(ReadrDesign.muted)
-                .multilineTextAlignment(.center).lineSpacing(3)
                 .frame(maxWidth: 340)
             Button { isShowingImporter = true } label: {
                 Text("Import a book")

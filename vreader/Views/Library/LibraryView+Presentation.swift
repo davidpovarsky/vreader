@@ -26,21 +26,21 @@ extension LibraryView {
     }
 
     private var detailTitle: String {
-        if containerModel.normalizedQuery != nil, homeSourceSelection == .library { return "Results" }
+        if containerModel.normalizedQuery != nil, homeSourceSelection == .library { return String(localized: "Results") }
         switch sidebarSelection ?? .home {
-        case .bookSources: return "Legado Book Sources"
-        case .sourceIndex: return "Sources"
-        case .settings: return "Settings"
-        case .search: return "Search"
-        case .home: return "Home"
-        case .allBooks: return "All Books"
-        case .books: return "Books"
-        case .pdfs: return "PDFs"
-        case .finished: return "Finished"
-        case .notes: return "Highlights & Notes"
-        case .articles: return "Articles"
-        case .hebrewBooks: return "HebrewBooks"
-        case .catalog(let id): return savedOPDSCatalogs.first { $0.id == id }?.name ?? "Catalog"
+        case .bookSources: return String(localized: "Legado Book Sources")
+        case .sourceIndex: return String(localized: "Sources")
+        case .settings: return String(localized: "Settings")
+        case .search: return String(localized: "Search")
+        case .home: return String(localized: "Home")
+        case .allBooks: return String(localized: "All Books")
+        case .books: return String(localized: "Books")
+        case .pdfs: return String(localized: "PDFs")
+        case .finished: return String(localized: "Finished")
+        case .notes: return String(localized: "Highlights & Notes")
+        case .articles: return String(localized: "Articles")
+        case .hebrewBooks: return String(localized: "HebrewBooks")
+        case .catalog(let id): return savedOPDSCatalogs.first { $0.id == id }?.name ?? String(localized: "Catalog")
         case .filter(let filter): return filter.displayName
         }
     }
@@ -106,7 +106,7 @@ extension LibraryView {
                 ContentUnavailableView {
                     Label("Catalog Unavailable", systemImage: "globe")
                 } description: {
-                    Text("This catalog is no longer available. Choose Library or another catalog.")
+                    EmptyView()
                 } actions: {
                     Button("Back to Library") { sidebarSelection = .allBooks }
                 }

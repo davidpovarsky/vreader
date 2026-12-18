@@ -94,23 +94,12 @@ struct WebDAVSettingsView: View {
                     HStack {
                         Image(systemName: "externaldrive.connected.to.line.below")
                             .foregroundStyle(ReadrDesign.ink)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Servers")
-                            Text("Manage saved WebDAV servers and switch the active one")
-                                .font(.caption)
-                                .foregroundStyle(ReadrDesign.muted)
-                        }
+                        Text("Servers")
                     }
                 }
                 .accessibilityIdentifier("webdavServersNavLink")
             } header: {
                 Text("Servers")
-            } footer: {
-                if hasActiveCredentials {
-                    Text("Backup uses the currently-active server. Switch the active server in the list above.")
-                } else {
-                    Text("Add a WebDAV server above to enable backup.")
-                }
             }
             .listRowBackground(ReadrDesign.elevated)
 
@@ -124,12 +113,7 @@ struct WebDAVSettingsView: View {
                         get: { policy.wifiOnly },
                         set: { policy.wifiOnly = $0 }
                     )) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Wi-Fi only for book downloads")
-                            Text("When off, lazy book-blob downloads may use cellular data.")
-                                .font(.caption)
-                                .foregroundStyle(ReadrDesign.muted)
-                        }
+                        Text("Wi-Fi only for book downloads")
                     }
                     .accessibilityIdentifier("webdavWiFiOnlyToggle")
                 } header: {
@@ -231,8 +215,6 @@ struct WebDAVSettingsView: View {
                 .accessibilityIdentifier("webdavBackupNowButton")
             } header: {
                 Text("Backup")
-            } footer: {
-                Text("Backs up annotations, reading positions, settings, collections, web sources, per-book overrides, and replacement rules. Book files themselves are not uploaded — you'll need to re-import them on a new device, then restore.")
             }
             .listRowBackground(ReadrDesign.elevated)
 
@@ -286,7 +268,8 @@ struct WebDAVSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(ReadrDesign.muted)
             }
-            Text("\(backup.deviceName) · v\(backup.appVersion) · \(backup.bookCount) books")
+            let bookCount = String(localized: "\(backup.bookCount) books")
+            Text("\(backup.deviceName) · v\(backup.appVersion) · \(bookCount)")
                 .font(.caption)
                 .foregroundStyle(ReadrDesign.muted)
             HStack(spacing: 12) {

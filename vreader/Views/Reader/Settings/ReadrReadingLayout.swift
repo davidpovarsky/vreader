@@ -5,9 +5,9 @@ enum ReadrReadingLayout: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .scroll: return "Scroll"
-        case .singlePage: return "Single page"
-        case .twoPages: return "Two pages"
+        case .scroll: return String(localized: "Scroll")
+        case .singlePage: return String(localized: "Single page")
+        case .twoPages: return String(localized: "Two pages")
         }
     }
 

@@ -25,10 +25,10 @@ import UIKit
 enum DictionaryLookup {
 
     /// Menu title for the "Define" action in the edit menu.
-    static let defineMenuTitle = "Define"
+    static let defineMenuTitle = String(localized: "Define")
 
     /// Menu title for the "Translate" action in the edit menu.
-    static let translateMenuTitle = "Translate"
+    static let translateMenuTitle = String(localized: "Translate")
 
     /// Check if the system dictionary can define a word.
     ///

@@ -42,8 +42,8 @@ struct ReadrPDFDisplayControl: View {
     }
 
     private var unavailableMessage: String {
-        if capabilities.isLocked { return "Unlock this PDF to use reading view." }
-        if !capabilities.isAvailable { return "Reading view will be available when this PDF opens." }
-        return "This PDF does not allow text extraction. Original pages remain available."
+        if capabilities.isLocked { return String(localized: "PDF locked") }
+        if !capabilities.isAvailable { return String(localized: "PDF unavailable") }
+        return String(localized: "Text extraction unavailable")
     }
 }

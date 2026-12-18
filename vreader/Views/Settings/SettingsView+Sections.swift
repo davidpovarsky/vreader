@@ -11,7 +11,7 @@ extension SettingsView {
     /// Sync" group. (The design's OPDS-catalogs row routes through the
     /// Library nav bar, not this sheet, so it is not duplicated here.)
     var cloudAndSyncSection: some View {
-        ReadrSettingsCard("Cloud & Sync") {
+        ReadrSettingsCard(String(localized: "Cloud & Sync")) {
             NavigationLink {
                 WebDAVSettingsView()
             } label: {
@@ -19,7 +19,7 @@ extension SettingsView {
                     theme: theme,
                     icon: Image(systemName: SettingsRowPalette.webDAVBackup.symbolName),
                     iconBackground: SettingsRowPalette.webDAVBackup.background.color,
-                    title: "WebDAV Backup",
+                    title: String(localized: "WebDAV Backup"),
                     showsChevron: true
                 )
             }
@@ -34,7 +34,7 @@ extension SettingsView {
                     theme: theme,
                     icon: Image(systemName: SettingsRowPalette.bookSources.symbolName),
                     iconBackground: SettingsRowPalette.bookSources.background.color,
-                    title: "Book Sources",
+                    title: String(localized: "Book Sources"),
                     showsChevron: true
                 )
             }
@@ -47,7 +47,7 @@ extension SettingsView {
 
     /// Reading-feature destinations — the design's "Reading" group.
     var readingSection: some View {
-        ReadrSettingsCard("Reading") {
+        ReadrSettingsCard(String(localized: "Reading")) {
             NavigationLink {
                 ReplacementRulesView()
             } label: {
@@ -55,7 +55,7 @@ extension SettingsView {
                     theme: theme,
                     icon: Image(systemName: SettingsRowPalette.replacementRules.symbolName),
                     iconBackground: SettingsRowPalette.replacementRules.background.color,
-                    title: "Replacement Rules",
+                    title: String(localized: "Replacement Rules"),
                     showsChevron: true
                 )
             }
@@ -70,7 +70,7 @@ extension SettingsView {
                     theme: theme,
                     icon: Image(systemName: SettingsRowPalette.httpTTS.symbolName),
                     iconBackground: SettingsRowPalette.httpTTS.background.color,
-                    title: "HTTP TTS",
+                    title: String(localized: "HTTP TTS"),
                     showsChevron: true
                 )
             }
@@ -90,7 +90,7 @@ extension SettingsView {
     /// non-destructive superset). Pinned to `vreader-diagnostics.jsx`
     /// `DiagSupportGroup`.
     var supportSection: some View {
-        ReadrSettingsCard("Support") {
+        ReadrSettingsCard(String(localized: "Support")) {
             NavigationLink {
                 DiagnosticsLogView(theme: theme)
             } label: {
@@ -98,8 +98,7 @@ extension SettingsView {
                     theme: theme,
                     icon: Image(systemName: SettingsRowPalette.diagnostics.symbolName),
                     iconBackground: SettingsRowPalette.diagnostics.background.color,
-                    title: "Diagnostics",
-                    detail: "View and export app logs",
+                    title: String(localized: "Diagnostics"),
                     showsChevron: true
                 )
             }
@@ -112,7 +111,7 @@ extension SettingsView {
                     theme: theme,
                     icon: Image(systemName: SettingsRowPalette.helpFeedback.symbolName),
                     iconBackground: SettingsRowPalette.helpFeedback.background.color,
-                    title: "Help & Feedback",
+                    title: String(localized: "Help & Feedback"),
                     showsChevron: false
                 )
             }
@@ -127,7 +126,7 @@ extension SettingsView {
                 theme: theme,
                 icon: Image(systemName: SettingsRowPalette.version.symbolName),
                 iconBackground: SettingsRowPalette.version.background.color,
-                title: "Version",
+                title: String(localized: "Version"),
                 trailingValue: Self.appVersion,
                 showsChevron: false
             )

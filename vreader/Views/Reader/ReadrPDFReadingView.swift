@@ -140,8 +140,6 @@ struct ReadrPDFReadingView: View {
             Spacer()
             Image(systemName: "doc.richtext").font(.title).accessibilityHidden(true)
             Text("No readable text on this page").readrSerif(18, relativeTo: .headline)
-            Text("View the original PDF page to see its images and layout.")
-                .readrSans(12.5, relativeTo: .body).foregroundStyle(ReadrPalette(theme: theme).muted)
             Button("Show Original Pages", action: onShowOriginal)
                 .frame(minHeight: 44).accessibilityIdentifier("pdfReadingShowOriginalButton")
             Spacer()

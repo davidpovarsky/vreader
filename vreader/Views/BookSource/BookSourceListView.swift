@@ -122,12 +122,6 @@ struct BookSourceListView: View {
                 .readrSerif(22, weight: .semibold, relativeTo: .title3)
                 .fontWeight(.semibold)
 
-            Text("Add a book source to search and read web novels. Sources define how to extract content from websites.")
-                .font(.body)
-                .foregroundStyle(ReadrDesign.muted)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-
             Button {
                 editingSource = nil
                 isShowingEditor = true

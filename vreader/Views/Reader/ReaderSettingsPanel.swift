@@ -138,18 +138,18 @@ struct ReaderSettingsPanel: View {
                 let data: Data
                 do {
                     guard let loaded = try await item.loadTransferable(type: Data.self) else {
-                        backgroundErrorMessage = "Selected image returned no data."
+                        backgroundErrorMessage = String(localized: "Selected image returned no data.")
                         backgroundPickerItem = nil
                         return
                     }
                     data = loaded
                 } catch {
-                    backgroundErrorMessage = "Could not load image: \(error.localizedDescription)"
+                    backgroundErrorMessage = String(localized: "Could not load image: \(error.localizedDescription)")
                     backgroundPickerItem = nil
                     return
                 }
                 guard let image = UIImage(data: data) else {
-                    backgroundErrorMessage = "Could not decode image — unsupported format?"
+                    backgroundErrorMessage = String(localized: "Could not decode image — unsupported format?")
                     backgroundPickerItem = nil
                     return
                 }
@@ -162,7 +162,7 @@ struct ReaderSettingsPanel: View {
                     // unchanged on a re-pick, so they need this nudge.
                     store.customBackgroundRevision += 1
                 } catch {
-                    backgroundErrorMessage = "Could not save background: \(error.localizedDescription)"
+                    backgroundErrorMessage = String(localized: "Could not save background: \(error.localizedDescription)")
                 }
                 backgroundPickerItem = nil
             }
@@ -252,11 +252,11 @@ struct ReaderSettingsPanel: View {
     /// bundle's `name` field (`vreader-themes.jsx`).
     static func themeDisplayName(_ theme: ReaderThemeV2) -> String {
         switch theme {
-        case .paper: return "Paper"
-        case .sepia: return "Sepia"
-        case .dark:  return "Dark"
+        case .paper: return String(localized: "Paper")
+        case .sepia: return String(localized: "Sepia")
+        case .dark:  return String(localized: "Dark")
         case .oled:  return "OLED"
-        case .photo: return "Photo"
+        case .photo: return String(localized: "Photo")
         }
     }
 
@@ -319,7 +319,7 @@ struct ReaderSettingsPanel: View {
     /// header `Text` ignores the list-wide `.foregroundStyle`, so the
     /// colour is applied explicitly here.
     @ViewBuilder
-    private func sectionHeader(_ title: String) -> some View {
+    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .readrSans(11, weight: .medium, relativeTo: .caption)
             .textCase(.uppercase)
@@ -330,7 +330,7 @@ struct ReaderSettingsPanel: View {
     /// A Section footer caption tinted with the theme's `sub` token
     /// (Bug #285). Footers are secondary text per the design.
     @ViewBuilder
-    private func sectionFooter(_ text: String) -> some View {
+    private func sectionFooter(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .readrSans(11.5, relativeTo: .caption)
             .foregroundStyle(secondaryLabelColor)
@@ -362,7 +362,7 @@ struct ReaderSettingsPanel: View {
                     Text("Opacity")
                     Slider(value: $store.backgroundOpacity, in: 0.05...1, step: 0.05)
                         .accessibilityLabel("Background opacity")
-                    Text("\(Int(store.backgroundOpacity * 100))%")
+                    Text(store.backgroundOpacity, format: .percent.precision(.fractionLength(0)))
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(secondaryLabelColor)
@@ -380,7 +380,7 @@ struct ReaderSettingsPanel: View {
                         try ThemeBackgroundStore.removeBackground(for: store.theme.rawValue)
                         store.useCustomBackground = false
                     } catch {
-                        backgroundErrorMessage = "Could not remove background: \(error.localizedDescription)"
+                        backgroundErrorMessage = String(localized: "Could not remove background: \(error.localizedDescription)")
                     }
                 } label: {
                     Label("Remove Background", systemImage: "trash")
@@ -404,12 +404,6 @@ struct ReaderSettingsPanel: View {
                 theme: sheetTheme, onSelection: { dismiss() })
         } header: {
             sectionHeader("Layout")
-        } footer: {
-            if nativePagingAvailable == false {
-                sectionFooter("This book uses the scrolling reader.")
-            } else if supportsFacingPages && store.prefersFacingPages && store.epubLayout == .paged {
-                sectionFooter("Two pages in wide windows. A narrow window shows one page and keeps your place.")
-            }
         }
     }
 
@@ -450,12 +444,12 @@ struct ReaderSettingsPanel: View {
     private var pageTurnAnimationSection: some View {
         ReadrAppearanceSection {
             ThemedSegmentedPicker(
-                options: [("None", PageTurnAnimation.none),
-                          ("Slide", PageTurnAnimation.slide),
-                          ("Cover", PageTurnAnimation.cover)],
+                options: [(String(localized: "None"), PageTurnAnimation.none),
+                          (String(localized: "Slide"), PageTurnAnimation.slide),
+                          (String(localized: "Cover"), PageTurnAnimation.cover)],
                 selection: $store.pageTurnAnimation,
                 theme: sheetTheme,
-                accessibilityLabel: "Page turn animation"
+                accessibilityLabel: String(localized: "Page turn animation")
             )
             .frame(minHeight: 44)
         }
@@ -482,15 +476,13 @@ struct ReaderSettingsPanel: View {
                     .frame(maxWidth: 160)
                     .accessibilityLabel("Auto page turn interval")
                     .accessibilityIdentifier("autoPageTurnIntervalSlider")
-                    Text("\(Int(store.autoPageTurnInterval))s")
+                    Text(Duration.seconds(store.autoPageTurnInterval), format: .units(allowed: [.seconds], width: .abbreviated))
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(secondaryLabelColor)
                         .frame(width: 32)
                 }
             }
-        } footer: {
-            sectionFooter("Automatically turn pages at the set interval. Pauses on user interaction.")
         }
     }
 
@@ -510,7 +502,7 @@ struct ReaderSettingsPanel: View {
                 step: 1,
                 leading: .text("Aa", size: 12),
                 trailing: .text("Aa", size: 22),
-                accessibilityLabel: "Font size",
+                accessibilityLabel: String(localized: "Font size"),
                 theme: sheetTheme
             )
             .listRowInsets(EdgeInsets())
@@ -537,7 +529,7 @@ struct ReaderSettingsPanel: View {
                 step: 0.1,
                 leading: .symbol("text.justify"),
                 trailing: .symbol("line.3.horizontal"),
-                accessibilityLabel: "Line spacing",
+                accessibilityLabel: String(localized: "Line spacing"),
                 theme: sheetTheme
             )
             .listRowInsets(EdgeInsets())
@@ -559,7 +551,7 @@ struct ReaderSettingsPanel: View {
         ReadrAppearanceSection {
             TypefacePillToggle(
                 selection: $store.typography.fontFamily,
-                accessibilityLabel: "Font family",
+                accessibilityLabel: String(localized: "Font family"),
                 theme: sheetTheme
             )
             .listRowInsets(EdgeInsets())
@@ -576,8 +568,6 @@ struct ReaderSettingsPanel: View {
         ReadrAppearanceSection {
             Toggle("CJK Character Spacing", isOn: $store.typography.cjkSpacing)
                 .accessibilityLabel("CJK character spacing")
-        } footer: {
-            sectionFooter("Adds extra spacing between CJK characters for improved readability.")
         }
     }
 
@@ -627,12 +617,12 @@ struct ReaderSettingsPanel: View {
     private var chineseConversionSection: some View {
         ReadrAppearanceSection {
             ThemedSegmentedPicker(
-                options: [("None", ChineseConversionDirection.none),
-                          ("Simp \u{2192} Trad", ChineseConversionDirection.simpToTrad),
-                          ("Trad \u{2192} Simp", ChineseConversionDirection.tradToSimp)],
+                options: [(String(localized: "None"), ChineseConversionDirection.none),
+                          (String(localized: "Simp \u{2192} Trad"), ChineseConversionDirection.simpToTrad),
+                          (String(localized: "Trad \u{2192} Simp"), ChineseConversionDirection.tradToSimp)],
                 selection: $store.chineseConversion,
                 theme: sheetTheme,
-                accessibilityLabel: "Chinese text conversion",
+                accessibilityLabel: String(localized: "Chinese text conversion"),
                 accessibilityIdentifier: "chineseTextPicker"
             )
             .frame(minHeight: 44)
@@ -646,11 +636,11 @@ struct ReaderSettingsPanel: View {
     private var chineseConversionAccessibilityHint: String {
         switch chineseConversionDisableReason {
         case nil:
-            return "Choose conversion direction between Simplified and Traditional Chinese"
+            return String(localized: "Choose conversion direction between Simplified and Traditional Chinese")
         case .nativeMode:
-            return "Disabled — Chinese conversion is not yet available for this book's format"
+            return String(localized: "Disabled — Chinese conversion is not yet available for this book's format")
         case .formatUnsupported:
-            return "Disabled — this book's format does not support text conversion"
+            return String(localized: "Disabled — this book's format does not support text conversion")
         }
     }
 
@@ -658,7 +648,7 @@ struct ReaderSettingsPanel: View {
     private var chineseConversionFooter: some View {
         switch chineseConversionDisableReason {
         case nil:
-            sectionFooter("Convert Chinese text between Simplified and Traditional scripts.")
+            EmptyView()
         case .nativeMode:
             sectionFooter("Chinese text conversion is not yet available for this book's format.")
         case .formatUnsupported:
@@ -678,10 +668,6 @@ struct ReaderSettingsPanel: View {
                 Text(perBookErrorMessage).foregroundStyle(.red)
                     .accessibilityIdentifier("perBookAppearanceSaveError")
             }
-        } footer: {
-            sectionFooter(isPerBookEnabled
-                ? "Font, spacing, and theme changes apply only to this book."
-                : "All books share the same settings.")
         }
     }
 
@@ -702,7 +688,7 @@ struct ReaderSettingsPanel: View {
             isPerBookEnabled = enabled
             perBookErrorMessage = nil
         } catch {
-            perBookErrorMessage = "Could not save this book's settings: \(error.localizedDescription)"
+            perBookErrorMessage = String(localized: "Could not save this book's settings: \(error.localizedDescription)")
         }
     }
 
@@ -738,7 +724,7 @@ struct ReaderSettingsPanel: View {
             try savePerBookSnapshot()
             perBookErrorMessage = nil
         } catch {
-            perBookErrorMessage = "Could not save this book's settings: \(error.localizedDescription)"
+            perBookErrorMessage = String(localized: "Could not save this book's settings: \(error.localizedDescription)")
         }
     }
 
@@ -763,9 +749,9 @@ struct ReaderSettingsPanel: View {
 
     private var previewText: String {
         if store.typography.cjkSpacing {
-            return "The quick brown fox jumps over the lazy dog.\n\u{6587}\u{5B57}\u{306E}\u{8868}\u{793A}\u{30B5}\u{30F3}\u{30D7}\u{30EB}\u{3067}\u{3059}\u{3002}"
+            return String(localized: "The quick brown fox jumps over the lazy dog.") + "\n\u{6587}\u{5B57}\u{306E}\u{8868}\u{793A}\u{30B5}\u{30F3}\u{30D7}\u{30EB}\u{3067}\u{3059}\u{3002}"
         }
-        return "The quick brown fox jumps over the lazy dog. Typography matters for comfortable reading."
+        return String(localized: "The quick brown fox jumps over the lazy dog.")
     }
 
     /// SwiftUI Font preview for the settings panel's typography preview.

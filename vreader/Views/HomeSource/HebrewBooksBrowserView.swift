@@ -282,11 +282,6 @@ struct HebrewBooksBrowserView: View {
                 )
                 .foregroundStyle(LibraryCardTokens.subText)
 
-            Text("The catalog is downloaded once and then kept on this device.")
-                .font(.caption)
-                .foregroundStyle(LibraryCardTokens.subText)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -328,10 +323,6 @@ struct HebrewBooksBrowserView: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(LibraryCardTokens.ink)
 
-            Text("Try a different title, author, place, year, or topic.")
-                .foregroundStyle(LibraryCardTokens.subText)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

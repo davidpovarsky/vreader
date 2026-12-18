@@ -20,7 +20,7 @@ enum LibraryFilter: Equatable, Hashable, Sendable {
 
     var displayName: String {
         switch self {
-        case .allBooks: return "All Books"
+        case .allBooks: return String(localized: "All Books")
         case .collection(let name): return name
         case .tag(let name): return name
         case .series(let name): return name

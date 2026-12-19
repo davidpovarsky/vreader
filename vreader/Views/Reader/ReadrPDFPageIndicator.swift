@@ -28,7 +28,7 @@ struct ReadrPDFPageIndicator: View {
                 .foregroundStyle(palette.muted)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(palette.elevated, in: Capsule())
+                .background(.regularMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(palette.line, lineWidth: 0.5))
                 .allowsHitTesting(false)
                 .accessibilityLabel(label)

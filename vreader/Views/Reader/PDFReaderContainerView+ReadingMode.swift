@@ -2,6 +2,12 @@
 import SwiftUI
 import PDFKit
 
+struct PDFLocationNotice: Identifiable {
+    let id = UUID()
+    let page: Int
+    var message: String { String(localized: "Page \(page + 1). Exact position unavailable.") }
+}
+
 extension PDFReaderContainerView {
     private var prefersPDFReadingView: Bool {
         ReadrPDFReadingMode(rawValue: pdfReadingModeRaw) == .readingView
@@ -160,10 +166,11 @@ extension PDFReaderContainerView {
             pdfNativeNavigation.clear()
             if usesPDFReadingView { _ = pdfReadingSession.moveToPage(page, offsetUTF16: 0) }
             else if let nativePage = document.page(at: page) { view.go(to: nativePage) }
-            pdfReadingSession.setStatus(attemptedExact
-                ? "Showing PDF page \(page + 1). An exact text position is unavailable; search again to locate a current match."
-                : nil)
+            pdfReadingSession.setStatus(nil)
         } else if !usesPDFReadingView { pdfReadingSession.setStatus(nil) }
+        // Keep navigation feedback separate from persistent permission or
+        // bilingual errors. A second request, even to the same page, replaces it.
+        pdfLocationNotice = attemptedExact && !exact ? PDFLocationNotice(page: page) : nil
         viewModel.pageDidChange(to: page)
     }
 

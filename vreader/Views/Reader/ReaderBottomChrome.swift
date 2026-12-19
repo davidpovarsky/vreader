@@ -41,6 +41,12 @@ struct ReaderBottomChrome: View {
     /// disables persistence — the choice is session-local.
     var bookFingerprintKey: String? = nil
     var perBookBaseURL: URL? = nil
+    struct FixedPage {
+        let index: Int
+        let count: Int
+        let direction: LayoutDirection
+    }
+    var fixedPage: FixedPage? = nil
 
     /// Feature #101: the current readout. Seeded from the persisted
     /// per-book choice on appear; toggled by tapping the trailing label.
@@ -74,7 +80,9 @@ struct ReaderBottomChrome: View {
             .padding(.bottom, nativeChromeOwnsSafeArea
                      ? 8 : max(ReaderSafeAreaResolver.windowSafeAreaBottom, 8))
             .background(chromeBackground)
-            .overlay(alignment: .top) { palette.line.frame(height: 0.5) }
+            .overlay(alignment: .top) {
+                if fixedPage == nil { palette.line.frame(height: 0.5) }
+            }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("readrReaderProgressFooter")
         }
@@ -85,19 +93,52 @@ struct ReaderBottomChrome: View {
     /// Chrome surface: the theme `chrome` token, or a dark scrim over a
     /// Photo-theme background image so the chrome stays legible.
     private var chromeBackground: Color {
-        theme.usesBackgroundImage
+        if fixedPage != nil { return .clear }
+        return theme.usesBackgroundImage
             ? Color.black.opacity(0.55)
             : palette.canvas
     }
 
     // MARK: - Scrubber + labels
 
-    private var scrubber: some View {
-        ReaderScrubber(
-            theme: theme, progress: $progress,
-            onSeek: onSeek, discreteSteps: discreteSteps
-        )
-        .frame(minWidth: 44)
+    @ViewBuilder private var scrubber: some View {
+        if let fixedPage {
+            fixedPageSlider(fixedPage)
+        } else {
+            ReaderScrubber(theme: theme, progress: $progress, onSeek: onSeek, discreteSteps: discreteSteps)
+                .frame(minWidth: 44)
+        }
+    }
+
+    // FixedPageReaderControlsOverlay.bottomBar, Yuedu cba03375, lines 384–419,
+    // blob d3633f40ebcd15a5a7d7faafc29f26a1c7ca2613. MPL-2.0, see
+    // docs/third-party/Yuedu-LICENSE.txt. VReader retains the one page label,
+    // thumbnail navigation and tap-to-seek alongside the original stepped slider.
+    private func fixedPageSlider(_ page: FixedPage) -> some View {
+        let last = Double(max(1, page.count - 1))
+        let jump: (Double) -> Void = { value in
+            guard page.count > 1 else { return }
+            let fraction = min(last, max(0, value.rounded())) / last
+            progress = fraction
+            onSeek(fraction)
+        }
+        return GeometryReader { geometry in
+            Slider(value: Binding(get: { min(last, max(0, Double(page.index))) }, set: jump),
+                   in: 0...last, step: 1)
+                .disabled(page.count <= 1)
+                .environment(\.layoutDirection, page.direction)
+                .tint(palette.ink)
+                .accessibilityLabel("Reading progress")
+                .accessibilityValue(ReadrPDFPageIndicator.pageLabel(index: page.index, total: page.count))
+                .accessibilityIdentifier("readingProgressScrubber")
+                .frame(maxHeight: .infinity)
+                .simultaneousGesture(SpatialTapGesture().onEnded { event in
+                    guard geometry.size.width > 0 else { return }
+                    let fraction = Double(event.location.x / geometry.size.width)
+                    jump(last * (page.direction == .rightToLeft ? 1 - fraction : fraction))
+                })
+        }
+        .frame(minWidth: 44).frame(height: 44)
     }
 
     /// Coalesce identical display text without changing the supplied metrics.

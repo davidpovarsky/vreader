@@ -77,7 +77,8 @@ extension PDFReaderContainerView {
                 }
                 progressOverlay.fixedSize(horizontal: false, vertical: true)
             }
-            .background(ReadrPalette(theme: settingsStore?.theme ?? .paper).canvas)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22))
+            .padding(.horizontal, 8)
         }
     }
 
@@ -112,7 +113,9 @@ extension PDFReaderContainerView {
             trailingLabel: pdfPagesLeftReadout,
             timeTrailingLabel: viewModel.timeReadoutDisplay,
             bookFingerprintKey: viewModel.bookFingerprintKey,
-            perBookBaseURL: ReaderContainerView.perBookSettingsBaseURL
+            perBookBaseURL: ReaderContainerView.perBookSettingsBaseURL,
+            fixedPage: usesPDFReadingView ? nil : .init(index: viewModel.currentPageIndex,
+                count: viewModel.totalPages, direction: pdfLayoutDirection)
         )
     }
 
@@ -121,7 +124,7 @@ extension PDFReaderContainerView {
     /// Medium: no "Last page" substitution); only singular grammar varies.
     private var pdfPagesLeftReadout: String {
         let left = max(0, viewModel.totalPages - viewModel.currentPageIndex - 1)
-        return left == 1 ? "1 page left in book" : "\(left) pages left in book"
+        return left == 1 ? String(localized: "1 page left in book") : String(localized: "\(left) pages left in book")
     }
 }
 #endif

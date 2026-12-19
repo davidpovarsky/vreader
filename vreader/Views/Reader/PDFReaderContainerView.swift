@@ -53,6 +53,7 @@ struct PDFReaderContainerView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State var pdfViewConnection = ReadrPDFViewConnection()
     @State var pageCountEdge: Edge?
+    @State var pdfLocationNotice: PDFLocationNotice?
     @Environment(\.layoutDirection) var pdfLayoutDirection
     @State var pdfReadingSession = ReadrPDFReadingSession()
     @State var nativeModeReturnRequest: ReadrPDFModeReturnRequest?
@@ -116,8 +117,7 @@ struct PDFReaderContainerView: View {
     /// Per-session collapsed presentation of the panel — false means
     /// the body is visible. Resets on book re-open (not persisted).
     @State var bilingualPanelCollapsed: Bool = false
-    /// Natural SwiftUI footer height, measured independently of the native
-    /// reserve. It occupies the gap above thumbnails, never below them.
+    /// Height of the bilingual overlay above the controls.
     @State var pdfBilingualFooterHeight: CGFloat = 0
 
     // Separate concrete view expressions keep the native compiler within its

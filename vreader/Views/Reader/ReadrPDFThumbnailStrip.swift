@@ -36,7 +36,7 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
         view.layoutMode = .horizontal
         view.backgroundColor = .clear
         view.accessibilityIdentifier = "pdfThumbnailStrip"
-        view.accessibilityLabel = "PDF page thumbnails"
+        view.accessibilityLabel = String(localized: "PDF page thumbnails")
         synchronize(view, with: pdfView)
         return view
     }
@@ -78,8 +78,8 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
 }
 
 /// Owns both native siblings. SwiftUI lays out this one surface; it never owns
-/// or reparents either child. The bilingual SwiftUI footer occupies an explicit
-/// reserve between the PDF area and the original 116-point thumbnail strip.
+/// or reparents either child. The document spans the window. Only controls
+/// observe the safe area and the bilingual panel above the thumbnail strip.
 @MainActor
 final class ReadrPDFNativeSurfaceView: UIView {
     struct Layout {
@@ -99,17 +99,10 @@ final class ReadrPDFNativeSurfaceView: UIView {
         var pageCountSlotWidth: CGFloat {
             showsThumbnails ? min(136, max(0, bounds.width - 204)) : 0
         }
-        var pdfHeight: CGFloat {
+        var controlsHeight: CGFloat {
             max(0, bounds.height - footerHeight - thumbnailHeight)
         }
-        var pdfFrame: CGRect {
-            CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width,
-                   height: pdfHeight)
-        }
-        var footerFrame: CGRect {
-            CGRect(x: bounds.minX, y: bounds.minY + pdfHeight,
-                   width: bounds.width, height: footerHeight)
-        }
+        var pdfFrame: CGRect { bounds }
         var thumbnailFrame: CGRect {
             CGRect(x: bounds.minX, y: bounds.maxY - thumbnailHeight,
                    width: bounds.width, height: thumbnailHeight)
@@ -129,7 +122,8 @@ final class ReadrPDFNativeSurfaceView: UIView {
     private let thumbnailSeparator = UIView()
     private var showsThumbnails = false
     private var thumbnailInsets = UIEdgeInsets.zero
-    private var appliedThumbnailInsets = UIEdgeInsets.zero
+    private var controlsInsets = UIEdgeInsets.zero
+    private var appliedThumbnailFrame: CGRect?
     private var footerHeight: CGFloat = 0
     private var lastLayout: Layout?
     private var isLayingOutNativeSurface = false
@@ -170,13 +164,14 @@ final class ReadrPDFNativeSurfaceView: UIView {
     }
 
     func updatePresentation(showsThumbnails: Bool, thumbnailInsets: UIEdgeInsets = .zero,
-                            footerHeight: CGFloat,
+                            controlsInsets: UIEdgeInsets = .zero, footerHeight: CGFloat,
                             hidesNativePDF: Bool,
                             thumbnailBackgroundColor: UIColor, separatorColor: UIColor) {
         guard !isInvalidated else { return }
         let reserve = footerHeight.isFinite ? max(0, footerHeight) : 0
         if self.showsThumbnails != showsThumbnails || self.footerHeight != reserve
-            || self.thumbnailInsets != thumbnailInsets {
+            || self.thumbnailInsets != thumbnailInsets || self.controlsInsets != controlsInsets {
+            self.controlsInsets = controlsInsets
             self.thumbnailInsets = thumbnailInsets
             self.showsThumbnails = showsThumbnails
             self.footerHeight = reserve
@@ -212,12 +207,16 @@ final class ReadrPDFNativeSurfaceView: UIView {
             "owner.width": Double(layout.bounds.width), "owner.height": Double(layout.bounds.height),
             "footerHeight": Double(layout.footerHeight), "thumbnails": layout.showsThumbnails ? 1 : 0])
 #endif
-        if structuralChange || appliedThumbnailInsets != thumbnailInsets {
-            pdfView.preservingManualViewport { self.completeNativeLayout(layout) }
+        let safe = bounds.inset(by: controlsInsets)
+        let stripFrame = CGRect(x: safe.minX, y: safe.maxY - layout.thumbnailHeight,
+                                width: safe.width, height: layout.thumbnailHeight)
+        let canvas = stripFrame.inset(by: thumbnailInsets)
+        if structuralChange || (layout.showsThumbnails && appliedThumbnailFrame != canvas) {
+            pdfView.preservingManualViewport { self.completeNativeLayout(layout, stripFrame: stripFrame, canvas: canvas) }
         } else {
             // Ordinary native thumbnail navigation/layout owns its result.
             // No anchor is saved for same-size work or replayed on a later turn.
-            completeNativeLayout(layout)
+            completeNativeLayout(layout, stripFrame: stripFrame, canvas: canvas)
         }
 #if DEBUG
         pdfView.recordViewportDiagnostic("resume.owner.children-complete")
@@ -228,7 +227,7 @@ final class ReadrPDFNativeSurfaceView: UIView {
 #endif
     }
 
-    private func completeNativeLayout(_ layout: Layout) {
+    private func completeNativeLayout(_ layout: Layout, stripFrame: CGRect, canvas: CGRect) {
         super.layoutSubviews()
         // Preserve the old conditional representable lifetime. A hidden strip
         // must not remain registered for PDFKit's later child layout work.
@@ -249,16 +248,15 @@ final class ReadrPDFNativeSurfaceView: UIView {
         thumbnailBackground.isHidden = !layout.showsThumbnails
         thumbnailSeparator.isHidden = !layout.showsThumbnails
         if layout.showsThumbnails {
-            thumbnailBackground.frame = layout.thumbnailFrame
-            thumbnailSeparator.frame = CGRect(x: layout.thumbnailFrame.minX,
-                y: layout.thumbnailFrame.minY,
-                width: layout.thumbnailFrame.width, height: 0.5)
+            thumbnailBackground.frame = stripFrame
+            thumbnailSeparator.frame = CGRect(x: stripFrame.minX,
+                y: stripFrame.minY,
+                width: stripFrame.width, height: 0.5)
         }
         if let strip = thumbnailView {
-            let frame = layout.thumbnailFrame.inset(by: thumbnailInsets)
-            if strip.frame != frame { strip.frame = frame }
+            if strip.frame != canvas { strip.frame = canvas }
         }
-        appliedThumbnailInsets = thumbnailInsets
+        appliedThumbnailFrame = layout.showsThumbnails ? canvas : nil
         // Drain our known native children while the structural scope is live.
         // No private PDFKit descendants, delegates or navigation methods change.
         pdfView.layoutIfNeeded()

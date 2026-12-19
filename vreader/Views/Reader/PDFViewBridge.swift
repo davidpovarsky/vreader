@@ -81,6 +81,7 @@ struct PDFViewBridge: UIViewRepresentable {
     /// mounted inside one owned native layout root with the native strip.
     var showsThumbnails = false
     var bilingualFooterHeight: CGFloat = 0
+    var controlsInsets = UIEdgeInsets.zero
     var thumbnailInsets = UIEdgeInsets.zero
     var hiddenChromePageLabel: String?
 
@@ -168,14 +169,13 @@ struct PDFViewBridge: UIViewRepresentable {
     }
 
     private func updateSurfacePresentation(_ surface: ReadrPDFNativeSurfaceView) {
-        let palette = ReadrPalette(theme: theme ?? .paper)
         surface.pdfView.accessibilityValue = hiddenChromePageLabel
         surface.updatePresentation(showsThumbnails: showsThumbnails,
-            thumbnailInsets: thumbnailInsets,
+            thumbnailInsets: thumbnailInsets, controlsInsets: controlsInsets,
             footerHeight: bilingualFooterHeight,
             hidesNativePDF: hidesNativeAccessibility,
-            thumbnailBackgroundColor: UIColor(palette.elevated),
-            separatorColor: UIColor(palette.line))
+            thumbnailBackgroundColor: .clear,
+            separatorColor: .clear)
     }
 
     func updateUIView(_ pdfView: PDFView, context: Context) {

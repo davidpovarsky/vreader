@@ -16,6 +16,15 @@ import Foundation
 @MainActor
 struct SettingsProfileCardTests {
 
+    @Test func localizedBookAndReadingTimeForms() {
+        let he = Locale(identifier: "he_IL")
+        #expect(SettingsProfileCard.summary(books: 1, seconds: 1, locale: he) == "ספר אחד · פחות משעת קריאה החודש")
+        #expect(SettingsProfileCard.summary(books: 2, seconds: 7200, locale: he) == "שני ספרים · שעתיים קריאה החודש")
+        #expect(SettingsProfileCard.summary(books: 0, seconds: -1, locale: he) == "0 ספרים · 0 שעות קריאה החודש")
+        #expect(SettingsProfileCard.summary(books: 13, seconds: 3600, locale: he) == "13 ספרים · שעת קריאה אחת החודש")
+        #expect(SettingsProfileCard.summary(books: 1, seconds: 3599, locale: Locale(identifier: "en")) == "1 book · <1h read this month")
+    }
+
     private func makeCard(
         bookCount: Int = 152,
         monthReadingSeconds: Int = 149_400,

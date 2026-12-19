@@ -11,6 +11,7 @@ struct SettingsProfileCard: View {
     /// A) never shows a user name.
     static let headerText = "Your library"
 
+    @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let theme: ReaderThemeV2
@@ -83,7 +84,7 @@ struct SettingsProfileCard: View {
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(Self.headerText)
+            Text("Your library")
                 .readrSans(15, weight: .semibold, relativeTo: .subheadline)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
             Text(sublineText)
@@ -124,11 +125,31 @@ struct SettingsProfileCard: View {
 
     // MARK: - Copy
 
-    /// "{N} books · {hours} read this month" — singular "book" at N == 1.
     private var sublineText: String {
-        let bookWord = bookCount == 1 ? "book" : "books"
-        let hours = ReadingTimeFormatter.formatCompactHours(totalSeconds: monthReadingSeconds)
-        return "\(bookCount) \(bookWord) · \(hours) read this month"
+        Self.summary(books: bookCount, seconds: monthReadingSeconds, locale: locale)
+    }
+
+    static func summary(books: Int, seconds: Int, locale: Locale) -> String {
+        let language = locale.language.languageCode?.identifier ?? "en"
+        let bundle = Bundle.main.path(forResource: language, ofType: "lproj")
+            .flatMap { Bundle(path: $0) } ?? .main
+        func localized(_ key: String, _ value: Int? = nil) -> String {
+            let format = bundle.localizedString(forKey: key, value: nil, table: nil)
+            guard let value else { return format }
+            return String(format: format, locale: locale, Int64(value))
+        }
+        let count = switch books {
+        case 1: localized("1 book")
+        case 2: localized("2 books")
+        default: localized("%lld books", books)
+        }
+        let duration = switch seconds {
+        case 1..<3600: localized("<1h read this month")
+        case 3600..<7200: localized("1h read this month")
+        case 7200..<10800: localized("2h read this month")
+        default: localized("%lldh read this month", max(0, seconds) / 3600)
+        }
+        return count + " · " + duration
     }
 }
 

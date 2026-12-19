@@ -15,8 +15,10 @@ extension PDFReaderContainerView {
                 bounds: CGRect(origin: .zero, size: geometry.size),
                 footerHeight: pdfBilingualFooterHeight,
                 showsThumbnails: showsNativePDFThumbnails)
+            let slot = showsNativePageCount && showsNativePDFThumbnails && pageCountEdge == nil
+                ? layout.pageCountSlotWidth : 0
             ZStack(alignment: .topLeading) {
-                nativePDFSurface
+                nativePDFSurface(slot: slot)
                     // Preserve the old PDF-only bottom extension when it is
                     // actually the last content. A footer or strip must keep
                     // its own bottom edge inside the safe content rectangle.
@@ -30,7 +32,6 @@ extension PDFReaderContainerView {
 
                 pdfSurfaceOverlays
                     .frame(width: layout.pdfFrame.width, height: layout.pdfHeight)
-                    .coordinateSpace(name: ReadrPDFPageIndicator.surfaceSpace)
                     .overlay(alignment: .topLeading) {
                         #if DEBUG
                         // The witness is in the full-route overlay below.
@@ -39,6 +40,25 @@ extension PDFReaderContainerView {
             }
             .frame(width: geometry.size.width, height: geometry.size.height,
                    alignment: .topLeading)
+            .onReceive(pageCountGutter) { edge in
+                if edge != pageCountEdge { pageCountEdge = edge }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if slot > 0 {
+                    pageCountCapsule(compact: slot < 132)
+                        .padding(.horizontal, 4)
+                        .frame(width: slot, height: layout.thumbnailHeight)
+                        .allowsHitTesting(false)
+                }
+            }
+            .toolbar {
+                if showsNativePageCount && !showsNativePDFThumbnails && !showsPDFProgress
+                    && pageCountEdge == nil {
+                    ToolbarItem(placement: .topBarLeading) {
+                        pageCountCapsule(compact: geometry.size.width < 700)
+                    }
+                }
+            }
             .overlay(alignment: .bottom) {
                 // Measure the natural SwiftUI content independently of the
                 // native reserve. The empty state reports zero as well.
@@ -89,7 +109,7 @@ extension PDFReaderContainerView {
                 ? .bottom : [])
     }
 
-    private var nativePDFSurface: some View {
+    private func nativePDFSurface(slot: CGFloat) -> some View {
         // The bridge is always mounted. Its owned PDF-area wrappers carry
         // pdfReaderContainer/pdfReaderContent; those IDs cannot propagate
         // onto the footer, thumbnail or separate SwiftUI controls (Bug #214).
@@ -117,7 +137,12 @@ extension PDFReaderContainerView {
             modeReturnRequest: nativeModeReturnRequest,
             onModeReturnSettled: finishNativeModeReturn,
             showsThumbnails: showsNativePDFThumbnails,
-            bilingualFooterHeight: pdfBilingualFooterHeight
+            bilingualFooterHeight: pdfBilingualFooterHeight,
+            thumbnailInsets: pdfLayoutDirection == .rightToLeft
+                ? UIEdgeInsets(top: 0, left: slot, bottom: 0, right: 0)
+                : UIEdgeInsets(top: 0, left: 0, bottom: 0, right: slot),
+            hiddenChromePageLabel: isChromeVisible ? nil : PDFProgressHelper.pageLabel(
+                currentPageIndex: viewModel.currentPageIndex, totalPages: viewModel.totalPages)
         )
     }
 
@@ -130,7 +155,6 @@ extension PDFReaderContainerView {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
                     bottomOverlay
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 

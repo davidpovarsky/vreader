@@ -60,24 +60,24 @@ extension PDFReaderContainerView {
         }
     }
 
-    /// Readr's passive PDF page capsule floats above the retained optional
-    /// progress controls. It cannot steal selection or page gestures.
     @ViewBuilder
     var bottomOverlay: some View {
-        VStack(spacing: 0) {
-            ReadrPDFPageIndicator(
-                connection: pdfViewConnection,
-                theme: settingsStore?.theme ?? .paper,
-                currentPageIndex: viewModel.currentPageIndex,
-                totalPages: viewModel.totalPages
-            )
-            // The selected native thumbnail rises above its 116pt strip.
-            // Keep the original capsule gap plus room for that native lift;
-            // the 96x128 thumbnail size and strip geometry stay unchanged.
-            .padding(.bottom, showsPDFThumbnails ? 46 : 14)
-            if showsPDFProgress {
+        if let pageCountEdge {
+            pageCountCapsule(compact: false)
+                .frame(width: 116)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, alignment: pageCountEdge == .leading ? .leading : .trailing)
+                .padding(.bottom, showsPDFThumbnails ? 46 : 14)
+        }
+        if showsPDFProgress {
+            HStack(spacing: 0) {
+                if pageCountEdge == nil && !showsPDFThumbnails {
+                    pageCountCapsule(compact: true)
+                        .padding(.leading, 8)
+                }
                 progressOverlay.fixedSize(horizontal: false, vertical: true)
             }
+            .background(ReadrPalette(theme: settingsStore?.theme ?? .paper).canvas)
         }
     }
 

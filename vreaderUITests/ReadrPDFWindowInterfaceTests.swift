@@ -274,7 +274,14 @@ extension ReadrPDFReadingInterfaceTests {
         XCTAssertEqual(stripFrame.height, 116, accuracy: 1)
         XCTAssertGreaterThan(stripFrame.width, 200)
         XCTAssertTrue(windowFrame.contains(stripFrame))
-        XCTAssertLessThanOrEqual(indicator.frame.maxY, stripFrame.minY + 1)
+        let counterFrame = indicator.frame
+        XCTAssertFalse(counterFrame.isEmpty)
+        XCTAssertFalse(counterFrame.intersects(stripFrame))
+        if counterFrame.maxY > stripFrame.minY + 1 {
+            XCTAssertGreaterThanOrEqual(counterFrame.minY, stripFrame.minY)
+            XCTAssertLessThanOrEqual(counterFrame.maxY, stripFrame.maxY)
+            XCTAssertEqual(counterFrame.midY, stripFrame.midY, accuracy: 1)
+        }
         let touch = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
         let point = touch.screenPoint
         XCTAssertTrue(point.x.isFinite && point.y.isFinite)

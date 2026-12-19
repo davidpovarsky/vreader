@@ -96,6 +96,9 @@ final class ReadrPDFNativeSurfaceView: UIView {
         }
 
         var thumbnailHeight: CGFloat { showsThumbnails ? 116 : 0 }
+        var pageCountSlotWidth: CGFloat {
+            showsThumbnails ? min(136, max(0, bounds.width - 204)) : 0
+        }
         var pdfHeight: CGFloat {
             max(0, bounds.height - footerHeight - thumbnailHeight)
         }
@@ -125,6 +128,8 @@ final class ReadrPDFNativeSurfaceView: UIView {
     private let thumbnailBackground = UIView()
     private let thumbnailSeparator = UIView()
     private var showsThumbnails = false
+    private var thumbnailInsets = UIEdgeInsets.zero
+    private var appliedThumbnailInsets = UIEdgeInsets.zero
     private var footerHeight: CGFloat = 0
     private var lastLayout: Layout?
     private var isLayingOutNativeSurface = false
@@ -164,12 +169,15 @@ final class ReadrPDFNativeSurfaceView: UIView {
         super.willMove(toWindow: newWindow)
     }
 
-    func updatePresentation(showsThumbnails: Bool, footerHeight: CGFloat,
+    func updatePresentation(showsThumbnails: Bool, thumbnailInsets: UIEdgeInsets = .zero,
+                            footerHeight: CGFloat,
                             hidesNativePDF: Bool,
                             thumbnailBackgroundColor: UIColor, separatorColor: UIColor) {
         guard !isInvalidated else { return }
         let reserve = footerHeight.isFinite ? max(0, footerHeight) : 0
-        if self.showsThumbnails != showsThumbnails || self.footerHeight != reserve {
+        if self.showsThumbnails != showsThumbnails || self.footerHeight != reserve
+            || self.thumbnailInsets != thumbnailInsets {
+            self.thumbnailInsets = thumbnailInsets
             self.showsThumbnails = showsThumbnails
             self.footerHeight = reserve
             setNeedsLayout()
@@ -204,7 +212,7 @@ final class ReadrPDFNativeSurfaceView: UIView {
             "owner.width": Double(layout.bounds.width), "owner.height": Double(layout.bounds.height),
             "footerHeight": Double(layout.footerHeight), "thumbnails": layout.showsThumbnails ? 1 : 0])
 #endif
-        if structuralChange {
+        if structuralChange || appliedThumbnailInsets != thumbnailInsets {
             pdfView.preservingManualViewport { self.completeNativeLayout(layout) }
         } else {
             // Ordinary native thumbnail navigation/layout owns its result.
@@ -247,10 +255,10 @@ final class ReadrPDFNativeSurfaceView: UIView {
                 width: layout.thumbnailFrame.width, height: 0.5)
         }
         if let strip = thumbnailView {
-            if strip.frame != layout.thumbnailFrame {
-                strip.frame = layout.thumbnailFrame
-            }
+            let frame = layout.thumbnailFrame.inset(by: thumbnailInsets)
+            if strip.frame != frame { strip.frame = frame }
         }
+        appliedThumbnailInsets = thumbnailInsets
         // Drain our known native children while the structural scope is live.
         // No private PDFKit descendants, delegates or navigation methods change.
         pdfView.layoutIfNeeded()

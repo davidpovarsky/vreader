@@ -64,8 +64,14 @@ final class ReadrPDFInterfaceTests: XCTestCase {
         XCTAssertEqual(strip.frame.height, 116, accuracy: 1,
                        "Readr's native horizontal strip retains its 116pt height")
         XCTAssertGreaterThan(strip.frame.width, 200)
-        XCTAssertLessThanOrEqual(indicator.frame.maxY, strip.frame.minY + 1,
-                                 "The floating page label must remain above the thumbnail strip")
+        let counterFrame = indicator.frame
+        XCTAssertFalse(counterFrame.isEmpty)
+        XCTAssertFalse(counterFrame.intersects(strip.frame))
+        if counterFrame.maxY > strip.frame.minY + 1 {
+            XCTAssertGreaterThanOrEqual(counterFrame.minY, strip.frame.minY)
+            XCTAssertLessThanOrEqual(counterFrame.maxY, strip.frame.maxY)
+            XCTAssertEqual(counterFrame.midY, strip.frame.midY, accuracy: 1)
+        }
         readrCapture(app, "pdf-native-thumbnails-first-page")
 
         // PDFKit owns the thumbnail children and their accessibility labels.

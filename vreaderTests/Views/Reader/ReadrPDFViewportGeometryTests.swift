@@ -512,6 +512,34 @@ struct ReadrPDFViewportOwnershipTests {
 /// or an actual native thumbnail touch in the UI acceptance.
 @Suite("Readr PDF owned native surface", .serialized) @MainActor
 struct ReadrPDFNativeSurfaceTests {
+    @Test(arguments: [false, true])
+    func pageCountSlotExcludesFullBleedPDFAndThumbnailTouches(rtl: Bool) async throws {
+        let fixture = try makeFixture()
+        defer { fixture.close() }
+        let surface = fixture.surface
+        let anchor = fixture.linkFrame
+        let original = fixture.view.bounds
+        let layout = ReadrPDFNativeSurfaceView.Layout(bounds: surface.bounds, footerHeight: 0,
+                                                       showsThumbnails: true)
+        let width = layout.pageCountSlotWidth
+        let slot = CGRect(x: rtl ? 0 : surface.bounds.width - width, y: layout.thumbnailFrame.minY,
+                          width: width, height: layout.thumbnailHeight)
+        let insets = UIEdgeInsets(top: 0, left: rtl ? width : 0, bottom: 0, right: rtl ? 0 : width)
+        surface.updatePresentation(showsThumbnails: true, thumbnailInsets: insets, footerHeight: 0,
+                                   hidesNativePDF: false, thumbnailBackgroundColor: .white, separatorColor: .gray)
+        surface.layoutIfNeeded()
+        await Task.yield()
+        fixture.window.layoutIfNeeded()
+        let strip = try #require(surface.thumbnailView)
+        let document = fixture.view.convert(fixture.view.bounds, to: surface)
+        #expect(!slot.isEmpty)
+        #expect(slot.intersection(document).isEmpty)
+        #expect(slot.intersection(strip.frame).isEmpty)
+        #expect(strip.frame.width + width == surface.bounds.width)
+        #expect(fixture.view.bounds == original)
+        expectSameRect(fixture.linkFrame, anchor)
+    }
+
     @Test func ownedSurfaceKeepsPointThroughFooterStripAndSizeChanges() async throws {
         let fixture = try makeFixture()
         defer { fixture.close() }

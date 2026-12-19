@@ -38,6 +38,10 @@ struct BookSourceListView: View {
         }
     }
 
+    private var selectedSources: [BookSource] {
+        visibleSources.filter { selectedIDs.contains($0.id) }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if sources.isEmpty {
@@ -56,6 +60,9 @@ struct BookSourceListView: View {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Search sources"
         )
+        .onChange(of: searchText) {
+            selectedIDs.removeAll()
+        }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 BookSourceAddToolbarControl(
@@ -85,7 +92,7 @@ struct BookSourceListView: View {
         }
         .confirmationDialog("Delete selected sources?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                deleteSources(sources.filter { selectedIDs.contains($0.id) })
+                deleteSources(selectedSources)
             }
         }
         .alert("Save failed", isPresented: .init(
@@ -145,6 +152,7 @@ struct BookSourceListView: View {
             Spacer()
         }
         .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier("bookSourceEmptyState")
     }
 
@@ -170,7 +178,12 @@ struct BookSourceListView: View {
         }
         .listStyle(.plain)
         .accessibilityIdentifier("bookSourceList")
-        .sheet(isPresented: $isShowingShareSheet) {
+        .sheet(isPresented: $isShowingShareSheet, onDismiss: {
+            if let shareFileURL {
+                try? FileManager.default.removeItem(at: shareFileURL)
+                self.shareFileURL = nil
+            }
+        }) {
             if let url = shareFileURL {
                 ShareActivityView(activityItems: [url])
                     .ignoresSafeArea()
@@ -228,36 +241,36 @@ struct BookSourceListView: View {
             Spacer().frame(width: 10)
 
             Button {
-                if !selectedIDs.isEmpty {
+                if pageSelectedCount > 0 {
                     showDeleteConfirm = true
                 }
             } label: {
                 Text("Delete")
                     .font(Font.system(size: 13))
-                    .foregroundColor(selectedIDs.isEmpty ? .secondary : .red)
+                    .foregroundColor(pageSelectedCount == 0 ? .secondary : .red)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 7)
                     .background(Color(UIColor.systemGray5))
                     .clipShape(RoundedRectangle(cornerRadius: 6))
             }
             .buttonStyle(.plain)
-            .disabled(selectedIDs.isEmpty)
+            .disabled(pageSelectedCount == 0)
 
             Spacer().frame(width: 10)
 
             Menu {
                 Button {
-                    setEnabled(true, for: sources.filter { selectedIDs.contains($0.id) })
+                    setEnabled(true, for: selectedSources)
                 } label: {
                     Label("Enable Selected", systemImage: "checkmark.circle")
                 }
-                .disabled(selectedIDs.isEmpty)
+                .disabled(pageSelectedCount == 0)
                 Button {
-                    setEnabled(false, for: sources.filter { selectedIDs.contains($0.id) })
+                    setEnabled(false, for: selectedSources)
                 } label: {
                     Label("Disable Selected", systemImage: "xmark.circle")
                 }
-                .disabled(selectedIDs.isEmpty)
+                .disabled(pageSelectedCount == 0)
             } label: {
                 Label("More", systemImage: "ellipsis.circle")
                     .labelStyle(.iconOnly)
@@ -328,19 +341,26 @@ struct BookSourceListView: View {
     // MARK: - Source Sharing (D07b)
 
     private func shareSource(_ source: BookSource) {
-        guard let data = try? SourceSharingService.exportSource(source) else { return }
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(source.sourceName).json")
-        try? data.write(to: tempURL, options: .atomic)
-        shareFileURL = tempURL
-        isShowingShareSheet = true
+        do {
+            let data = try SourceSharingService.exportSource(source)
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString)
+                .appendingPathExtension("json")
+            try data.write(to: url, options: .atomic)
+            shareFileURL = url
+            isShowingShareSheet = true
+        } catch {
+            saveError = error.localizedDescription
+        }
     }
 
     // MARK: - Legado Import (D05)
 
     private func importLegadoSources(from url: URL) {
-        guard url.startAccessingSecurityScopedResource() else { return }
-        defer { url.stopAccessingSecurityScopedResource() }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if scoped { url.stopAccessingSecurityScopedResource() }
+        }
 
         guard let data = try? Data(contentsOf: url) else {
             legadoImportMessage = String(localized: "Could not read file.")
@@ -359,7 +379,6 @@ struct BookSourceListView: View {
             legadoImportMessage = String(localized: "Import failed: \(error.localizedDescription)")
         }
     }
-
 }
 
 private struct BookSourceAddToolbarControl: View {
@@ -395,7 +414,6 @@ private struct BookSourceRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-
             Button {
                 toggleSelection()
             } label: {
@@ -492,5 +510,4 @@ private struct BookSourceRow: View {
             .foregroundStyle(color)
             .clipShape(Capsule())
     }
-
 }

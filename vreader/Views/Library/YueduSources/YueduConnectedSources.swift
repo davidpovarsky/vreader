@@ -34,13 +34,13 @@ struct YueduConnectedSources: View {
 // navigation. The host provides library entries and OPDS, RSS and source management routes.
 struct LibraryTabRoot: View {
     @Binding var position: ScrollPosition
+    @Binding var query: String
     let entries: [UnifiedSourceEntry]
     let open: (UnifiedSourceRoute) -> Void
     let subscriptions: () -> Void
     let catalogs: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(ExploreSettings.showsGridKey) private var showsGrid = true
-    @State private var query = ""
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)

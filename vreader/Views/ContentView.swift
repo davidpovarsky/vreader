@@ -117,6 +117,7 @@ extension LibraryView {
             NavigationStack {
                 LibraryTabRoot(
                     position: $sourcePosition,
+                    query: $searchQuery,
                     entries: ConnectedSourcesProjection.entries(
                         catalogs: savedOPDSCatalogs,
                         bookCount: viewModel.books.count,

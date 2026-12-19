@@ -16,13 +16,14 @@ extension LibraryView {
                             emptyState.fixedSize(horizontal: false, vertical: true)
                             YueduHostHomeSections(books: viewModel.books, continueBooks: homeContinueBooks,
                                                   recentBooks: recentBooks, collections: collectionRecords,
-                                                  openCollection: { sidebarSelection = .filter(.collection($0)) }, openArticles: { sidebarSelection = .articles }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) })
-                            yueduConnectedSources
-                            if activeProvider == nil {
-                                providerSetupCard
-                                    .padding(.horizontal, 32)
-                                    .padding(.top, 10)
-                                    .padding(.bottom, 32)
+                                                  openCollection: { sidebarSelection = .filter(.collection($0)) }, openArticles: { sidebarSelection = .articles }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) }) {
+                                yueduConnectedSources
+                                if activeProvider == nil {
+                                    providerSetupCard
+                                        .padding(.horizontal, 32)
+                                        .padding(.top, 10)
+                                        .padding(.bottom, 32)
+                                }
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: geometry.size.height)
@@ -34,10 +35,11 @@ extension LibraryView {
                     VStack(alignment: .leading, spacing: 8) {
                         YueduHostHomeSections(books: viewModel.books, continueBooks: homeContinueBooks,
                                               recentBooks: recentBooks, collections: collectionRecords,
-                                                  openCollection: { sidebarSelection = .filter(.collection($0)) }, openArticles: { sidebarSelection = .articles }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) })
-                        yueduConnectedSources
-                        if activeProvider == nil {
-                            providerSetupCard.padding(.horizontal, homeContentInset).padding(.vertical, 12)
+                                                  openCollection: { sidebarSelection = .filter(.collection($0)) }, openArticles: { sidebarSelection = .articles }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) }) {
+                            yueduConnectedSources
+                            if activeProvider == nil {
+                                providerSetupCard.padding(.horizontal, homeContentInset).padding(.vertical, 12)
+                            }
                         }
                     }
                     .padding(.vertical, 12)

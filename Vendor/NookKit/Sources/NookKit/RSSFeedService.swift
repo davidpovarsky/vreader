@@ -137,9 +137,12 @@ public struct RSSFeedService: Sendable {
               let match = regex.firstMatch(in: html, range: NSRange(html.startIndex..<html.endIndex, in: html)),
               match.numberOfRanges > 1,
               let range = Range(match.range(at: 1), in: html) else { return nil }
-        let title = HTMLContentParser.decodeEntities(String(html[range]))
-            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        // Decode each original token once. A literal "&amp;ndash;" stays "&ndash;".
+        let title = String(html[range]).replacing(/&(?:#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/) { match in
+            String(match.output).decodingHTMLEntities()
+        }
+        .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
         return title.isEmpty ? nil : title
     }
 

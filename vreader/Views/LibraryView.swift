@@ -42,6 +42,7 @@ struct LibraryView: View {
     @State var navigationPath = NavigationPath()
     @State var isPushingReader = false
     @State var sidebarSelection: ReadrLibraryDestination? = .home
+    @State private var articleReturnDestination: ReadrLibraryDestination = .home
     @State var articleNavigation = ArticleWorkspaceNavigation()
     @State var explorePosition = ScrollPosition()
     @State var sourcePosition = ScrollPosition()
@@ -64,19 +65,27 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        visibleTabsTabView
-        .iPadAdaptiveRootTabStyle()
-        .tabViewCustomization($tabCustomization)
-        // iPadOS can keep the last sidebarOnly choice in the tab strip.
-        // Scope secondary TabSections to the native sidebar's own lifetime.
-        .tabViewSidebarFooter {
-            providerFooter
-                .background { SidebarPlacementReader(presented: $sidebarPresented) }
+        Group {
+            if sidebarSelection == .articles {
+                ArticleWorkspace(navigation: articleNavigation) {
+                    sidebarSelection = articleReturnDestination
+                }
+            } else {
+                visibleTabsTabView
+                .iPadAdaptiveRootTabStyle()
+                .tabViewCustomization($tabCustomization)
+                // iPadOS can keep the last sidebarOnly choice in the tab strip.
+                // Scope secondary TabSections to the native sidebar's own lifetime.
+                .tabViewSidebarFooter {
+                    providerFooter
+                        .background { SidebarPlacementReader(presented: $sidebarPresented) }
+                }
+                .overlay(alignment: .topLeading) { RootTabSidebarGate(visibility: rootTabBar) }
+                .environment(\.rootTabBarVisibility, rootTabBar)
+                .background(ReadrDesign.canvas)
+                .tint(ReadrDesign.ink)
+            }
         }
-        .overlay(alignment: .topLeading) { RootTabSidebarGate(visibility: rootTabBar) }
-        .environment(\.rootTabBarVisibility, rootTabBar)
-        .background(ReadrDesign.canvas)
-        .tint(ReadrDesign.ink)
         .task {
             await viewModel.loadBooks()
             let persistence = PersistenceActor(modelContainer: modelContext.container)
@@ -97,6 +106,9 @@ struct LibraryView: View {
         }
         .onChange(of: sidebarSelection) { old, selection in
             guard let selection else { return }
+            if selection == .articles {
+                articleReturnDestination = old ?? .home
+            }
             if let old {
                 routeQueries[old] = searchQuery
                 if isSearchVisible { routeSearchBars.insert(old) }

@@ -7,7 +7,7 @@ import NookKit
 /// tab and the compact Library tab. Nook still owns the library and articles.
 @MainActor @Observable
 public final class ArticleWorkspaceNavigation {
-    var showsArticleList = true
+    var columns: NavigationSplitViewVisibility = .doubleColumn
     var pushedArticle: Article?
     var lastRegular = false
     public init() {}
@@ -42,26 +42,55 @@ public struct ArticleWorkspace: View {
             if !initialized {
                 ProgressView(String(localized: "Loading Articles", bundle: .module))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if sizeClass == .regular {
-                HStack(spacing: 0) {
-                    if navigation.showsArticleList {
-                        VStack(spacing: 0) {
-                            sourceHeader
-                            ArticleList(store: store, selection: $store.selectedArticleID,
-                                        onShowAllArticles: { store.selectSmartSource(.all) })
-                        }
-                        .frame(minWidth: 220, idealWidth: 285, maxWidth: 330)
-                        Divider()
+                    .overlay(alignment: .topLeading) {
+                        Button(String(localized: "Library", bundle: .module), action: onExitToLibrary)
+                            .padding()
                     }
+            } else if sizeClass == .regular {
+                // Nook iOS RootView.swift, 29def665. The local adapter owns only
+                // presentation and the way back to the originating host route.
+                NavigationSplitView(columnVisibility: $navigation.columns) {
+                    ArticleSidebar(store: store)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) { workspaceActions }
+                        }
+                } content: {
+                    ArticleList(store: store, selection: $store.selectedArticleID,
+                                onShowAllArticles: { store.selectSmartSource(.all) })
+                        .toolbar(removing: .sidebarToggle)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button {
+                                    withAnimation {
+                                        navigation.columns = navigation.columns == .all ? .doubleColumn : .all
+                                    }
+                                } label: {
+                                    Label(String(localized: "Library", bundle: .module), systemImage: "sidebar.leading")
+                                }
+                                .accessibilityIdentifier("nookWorkspaceSourceMenu")
+                            }
+                            if navigation.columns != .all {
+                                ToolbarItem(placement: .topBarTrailing) { workspaceActions }
+                            }
+                        }
+                } detail: {
                     ReaderDetailView(toggleArticleList: {
-                        withAnimation(.snappy) { navigation.showsArticleList.toggle() }
+                        withAnimation {
+                            navigation.columns = navigation.columns == .detailOnly ? .doubleColumn : .detailOnly
+                        }
                     }, store: store)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .navigationSplitViewStyle(.balanced)
             } else {
-                ReaderPushingList(store: store, pushed: $navigation.pushedArticle, onShowAllArticles: {
-                    store.selectSmartSource(.all)
-                }) { sourceHeader }
+                NavigationStack {
+                    ReaderPushingList(store: store, pushed: $navigation.pushedArticle, onShowAllArticles: {
+                        store.selectSmartSource(.all)
+                    })
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) { sourceMenu }
+                        ToolbarItem(placement: .topBarTrailing) { workspaceActions }
+                    }
+                }
             }
         }
         .onChange(of: sizeClass, initial: true) { _, next in
@@ -134,35 +163,29 @@ public struct ArticleWorkspace: View {
         }
     }
 
-    private var sourceHeader: some View {
-        HStack(spacing: 12) {
-            sourceMenu
-            Menu {
-                Button(String(localized: "Save Web Article", bundle: .module), systemImage: "link.badge.plus") {
-                    link = ""
-                    linkError = nil
-                    showingAddLink = true
-                }
-                .accessibilityIdentifier("nookSaveArticleAction")
-                Button(String(localized: "Follow a Site", bundle: .module), systemImage: "plus") {
-                    showingAddFeed = true
-                }
-                .accessibilityIdentifier("nookFollowSiteAction")
-                Button(String(localized: "Library", bundle: .module), systemImage: "books.vertical", action: onExitToLibrary)
-            } label: {
-                Label(String(localized: "Article Actions", bundle: .module), systemImage: "plus.circle")
-                    .labelStyle(.iconOnly)
-                    .frame(minWidth: 44, minHeight: 44)
+    private var workspaceActions: some View {
+        Menu {
+            Button(String(localized: "Save Web Article", bundle: .module), systemImage: "link.badge.plus") {
+                link = ""
+                linkError = nil
+                showingAddLink = true
             }
-            .accessibilityIdentifier("nookWorkspaceActions")
+            .accessibilityIdentifier("nookSaveArticleAction")
+            Button(String(localized: "Follow a Site", bundle: .module), systemImage: "plus") {
+                showingAddFeed = true
+            }
+            .accessibilityIdentifier("nookFollowSiteAction")
+            Button(String(localized: "Library", bundle: .module), systemImage: "books.vertical", action: onExitToLibrary)
+        } label: {
+            Label(String(localized: "Article Actions", bundle: .module), systemImage: "plus.circle")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
         }
-        .padding(.horizontal, 12)
+        .accessibilityIdentifier("nookWorkspaceActions")
     }
 
     private var sourceMenu: some View {
         let titles = Feed.sourceMenuTitles(for: store.feeds)
-        let selectedIDs = store.selectedFeedIDs
-        let selectedTitle = selectedIDs.count == 1 ? selectedIDs.first.flatMap { titles[$0] } : nil
         return Menu {
             ForEach(SmartSource.allCases) { source in
                 Button(source.title) { store.selectSmartSource(source) }
@@ -175,11 +198,8 @@ public struct ArticleWorkspace: View {
                 }
             }
         } label: {
-            HStack {
-                Text(selectedTitle ?? store.selectedSourceTitle).font(.headline)
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.up.chevron.down").font(.caption)
-            }
+            Label(String(localized: "Library", bundle: .module), systemImage: "sidebar.leading")
+                .labelStyle(.iconOnly)
         }
         .accessibilityIdentifier("nookWorkspaceSourceMenu")
     }

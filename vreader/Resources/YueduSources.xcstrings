@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Edit Home": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכת דף הבית"
+          }
+        }
+      }
+    },
     "All Books": {
       "localizations": {
         "he": {

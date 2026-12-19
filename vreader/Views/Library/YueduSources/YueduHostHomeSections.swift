@@ -1,5 +1,7 @@
 import SwiftUI
-struct YueduHostHomeSections: View {
+// ExploreHome.swift, CHANG-JUI-LIN/Yuedu-reader cba03375, MPL-2.0.
+// The host supplies its connected sources and setup card before the end-of-page control.
+struct YueduHostHomeSections<Footer: View>: View {
     let books: [LibraryBookItem]
     let continueBooks: [LibraryBookItem]
     let recentBooks: [LibraryBookItem]
@@ -8,8 +10,10 @@ struct YueduHostHomeSections: View {
     let openArticles: () -> Void
     let openBook: (LibraryBookItem) -> Void
     let contextActions: (LibraryBookItem) -> AnyView
+    @ViewBuilder let footer: () -> Footer
     @ObservedObject private var store = HomePageStore.shared
     @State private var editing = false
+    @State private var showsEditorBars = false
     @State private var width: CGFloat = 0
     @State private var selectedSection: HomeSection?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -42,19 +46,6 @@ struct YueduHostHomeSections: View {
                 Spacer()
                 Button(action: openArticles) { Image(systemName: "doc.text.magnifyingglass") }
                     .accessibilityLabel("Read article")
-                if store.canEdit {
-                    Button(editing ? String(localized: "Done") : String(localized: "Edit")) {
-                        withAnimation(reduceMotion ? nil : DSAnimation.homeEditMorph) { editing.toggle() }
-                    }.accessibilityIdentifier("yueduHomeEdit")
-                }
-                if editing {
-                    Menu {
-                        Button("All Books") { add(.bookshelf) }
-                        Button("Recently Added") { add(.latest) }
-                        Button("Continue Reading") { add(.continueReading) }
-                    } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("Add section")
-                }
             }.padding(.horizontal, DSSpacing.lg)
             ForEach(entries) { entry in
                 let identifiers = YueduHomeSectionIdentifiers(
@@ -82,7 +73,37 @@ struct YueduHostHomeSections: View {
                     .accessibilityValue(yueduSourceLocalized(group.section.layout.style.titleKey))
                 }
             }
+            footer()
+            if store.canEdit || editing {
+                Button { setEditing(!editing) } label: { HomeEditButtonTitle(isEditing: editing) }
+                    .buttonStyle(.bordered)
+                    .geometryGroup()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, DSSpacing.xl)
+                    .accessibilityLabel(editing ? String(localized: "Done") : String(localized: "Edit Home", table: "YueduSources"))
+                    .accessibilityIdentifier("yueduHomeEdit")
+            }
         }
+        .toolbar {
+            if showsEditorBars {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { setEditing(false) }
+                        .accessibilityIdentifier("home.editDoneBar")
+                }
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Spacer()
+                    Menu {
+                        Button("All Books") { add(.bookshelf) }
+                        Button("Recently Added") { add(.latest) }
+                        Button("Continue Reading") { add(.continueReading) }
+                    } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add section")
+                    .accessibilityIdentifier("homeEditor.addSection")
+                    Spacer()
+                }
+            }
+        }
+        .hidesRootTabBar(showsEditorBars, hasBottomBar: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .homeEditMorph(editing)
         .sheet(item: $selectedSection) { section in
@@ -105,6 +126,11 @@ struct YueduHostHomeSections: View {
             }
         }
     }
+    private func setEditing(_ value: Bool) {
+        withAnimation(nil) { showsEditorBars = value }
+        withAnimation(reduceMotion ? nil : DSAnimation.homeEditMorph) { editing = value }
+    }
+
     private func add(_ binding: HomeSectionBinding) {
         store.edit { $0.appendSection(HomeSection(layout: HomeSectionLayout(style: .row), binding: binding)) }
     }
@@ -132,5 +158,23 @@ struct YueduHomeSectionIdentifiers: Equatable {
         }
         shelf = "yueduHomeSection.\(section.id.uuidString)"
         cardPrefix = "home.card.\(section.id.uuidString).library."
+    }
+}
+
+private struct HomeEditButtonTitle: View {
+    let isEditing: Bool
+
+    var body: some View {
+        // The title shown sizes the capsule; both are drawn over it. The button reads its own label.
+        Text(isEditing ? String(localized: "Done") : String(localized: "Edit Home", table: "YueduSources"))
+            .hidden()
+            .overlay {
+                ZStack {
+                    Text(String(localized: "Edit Home", table: "YueduSources")).opacity(isEditing ? 0 : 1)
+                    Text(String(localized: "Done")).opacity(isEditing ? 1 : 0)
+                }
+                .fixedSize()
+                .accessibilityHidden(true)
+            }
     }
 }

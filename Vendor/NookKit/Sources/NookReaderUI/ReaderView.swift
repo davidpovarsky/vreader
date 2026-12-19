@@ -257,8 +257,10 @@ struct ReaderDetailView: View {
                 reader(article)
             } else {
                 ContentUnavailableView(String(localized: "Select an Article", bundle: .module), systemImage: "newspaper")
-                    .safeAreaInset(edge: .top, alignment: .leading) {
-                        if let toggleArticleList { articleListButton(toggleArticleList) }
+                    .toolbar {
+                        if let toggleArticleList {
+                            ToolbarItem(placement: .topBarLeading) { articleListButton(toggleArticleList) }
+                        }
                     }
             }
         }
@@ -591,17 +593,12 @@ struct ReaderDetailView: View {
         // spotlight exactly — while never participating in layout (no shift/bounce).
         .overlay(alignment: .bottom) { readerBottomBar(article) }
         .animation(.easeInOut(duration: 0.2), value: translationBusy)
-        // In the split view the app tab strip can displace toolbar items.
-        // Keep these controls attached to the actual article instead.
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .toolbar {
             if !chromeHidden {
-                HStack {
-                    if let toggleArticleList { articleListButton(toggleArticleList) }
-                    Spacer()
-                    articleActions(article)
+                if let toggleArticleList {
+                    ToolbarItem(placement: .topBarLeading) { articleListButton(toggleArticleList) }
                 }
-                .padding(.horizontal, 12)
-                .background(.bar)
+                ToolbarItem(placement: .topBarTrailing) { articleActions(article) }
             }
         }
         .task(id: article.id) {

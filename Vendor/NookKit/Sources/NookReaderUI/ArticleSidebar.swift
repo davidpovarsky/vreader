@@ -165,7 +165,7 @@ struct ArticleSidebar: View {
 
     private func feedRow(_ feed: Feed) -> some View {
         let isRefreshing = store.isRefreshing(feedID: feed.id)
-        HStack {
+        return HStack {
             ZStack {
                 if isRefreshing {
                     ProgressView()

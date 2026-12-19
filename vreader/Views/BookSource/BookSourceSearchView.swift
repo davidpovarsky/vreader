@@ -29,19 +29,18 @@ struct BookSourceSearchView: View {
                 Spacer()
             } else if let error = errorMessage {
                 Text(error)
-                    .foregroundStyle(ReadrDesign.muted)
+                    .foregroundStyle(.secondary)
                     .padding()
                 Spacer()
             } else if results.isEmpty && !keyword.isEmpty {
                 Text("No results found")
-                    .foregroundStyle(ReadrDesign.muted)
+                    .foregroundStyle(.secondary)
                     .padding()
                 Spacer()
             } else {
                 resultsList
             }
         }
-        .modifier(ReadrFormStyle())
         .navigationTitle("Search")
     }
 
@@ -66,17 +65,17 @@ struct BookSourceSearchView: View {
                     BookSourceChapterListView(
                         source: source,
                         bookUrl: bookUrl,
-                        bookName: result.name ?? "Unknown"
+                        bookName: result.name ?? String(localized: "Unknown")
                     )
                 }
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(result.name ?? "Unknown Title")
+                    Text(result.name ?? String(localized: "Unknown Title"))
                         .font(.headline)
                     if let author = result.author {
                         Text(author)
                             .font(.subheadline)
-                            .foregroundStyle(ReadrDesign.muted)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }

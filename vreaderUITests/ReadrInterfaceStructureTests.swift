@@ -90,6 +90,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCTAssertFalse(exactElement("bookSource_" + url, requireExistence: false).exists,
                        "Use an isolated app container without the manual fixture")
         readrTap("bookSourceAdd", in: app)
+        readrTap("bookSourceCreate", in: app)
         XCTAssertTrue(app.navigationBars["New Source"].waitForExistence(timeout: 8))
         let save = app.buttons["bookSourceSaveButton"]
         XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: false, timeout: 8))
@@ -132,7 +133,8 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         openLegadoInFreshSession()
         XCTAssertFalse(exactElement("bookSource_" + url, requireExistence: false).exists,
                        "Use an isolated app container without the imported fixture")
-        readrTap("bookSourceLegadoImport", in: app)
+        readrTap("bookSourceAdd", in: app)
+        readrTap("bookSourceImportMenu", in: app)
         let local = app.cells["DOC.sidebar.item.On My iPad"]
         XCTAssertTrue(local.waitForHittable(timeout: 15), "Use the staged local iPad Files fixture")
         local.tap()

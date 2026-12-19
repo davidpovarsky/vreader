@@ -44,7 +44,7 @@ extension WebDAVServerProfileEditSheet {
                         if trimmed.isEmpty || trimmed == "https://" || trimmed == "http://" {
                             serverURLError = nil
                         } else if WebDAVProfileListViewModel.validatedServerURL(from: trimmed) == nil {
-                            serverURLError = "URL must use http:// or https:// and include a host."
+                            serverURLError = Self.invalidServerURLMessage
                         } else {
                             serverURLError = nil
                         }

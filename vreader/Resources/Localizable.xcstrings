@@ -6937,6 +6937,23 @@
         }
       }
     },
+    "URL must use http:// or https:// and include a host.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL must use http:// or https:// and include a host."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת השרת חייבת להתחיל ב־\u2066http://\u2069 או ב־\u2066https://\u2069 ולכלול שם מארח."
+          }
+        }
+      }
+    },
     "Username": {
       "extractionState": "manual",
       "localizations": {

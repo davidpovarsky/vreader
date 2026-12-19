@@ -53,6 +53,10 @@ struct WebDAVServerProfileEditSheet: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    static var invalidServerURLMessage: String {
+        String(localized: "URL must use http:// or https:// and include a host.")
+    }
+
     // MARK: - Form State
 
     @State var profileID: UUID
@@ -188,7 +192,7 @@ struct WebDAVServerProfileEditSheet: View {
         // Codex round-1 High fix [1]: shared validator (require scheme +
         // host + http/https). Save MUST agree with canSave gating.
         guard let url = WebDAVProfileListViewModel.validatedServerURL(from: trimmedURL) else {
-            serverURLError = "URL must use http:// or https:// and include a host."
+            serverURLError = Self.invalidServerURLMessage
             return
         }
         // Codex round-1 Medium fix [5]: when name is blank, auto-fill

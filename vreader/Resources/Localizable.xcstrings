@@ -528,6 +528,23 @@
         }
       }
     },
+    "Edit Catalog": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Catalog"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכת קטלוג"
+          }
+        }
+      }
+    },
     "Edit rule": {
       "extractionState": "manual",
       "localizations": {

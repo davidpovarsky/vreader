@@ -150,7 +150,8 @@ struct OPDSCatalogListView: View {
     }
 
     private var addEditSheet: some View {
-        NavigationStack {
+        let title: LocalizedStringKey = editingCatalog == nil ? "Add Catalog" : "Edit Catalog"
+        return NavigationStack {
             Form {
                 Section("Catalog Info") {
                     TextField("Name", text: $formName)
@@ -172,7 +173,7 @@ struct OPDSCatalogListView: View {
                 .listRowBackground(ReadrDesign.elevated)
             }
             .modifier(ReadrFormStyle())
-            .navigationTitle(editingCatalog == nil ? "Add Catalog" : "Edit Catalog")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

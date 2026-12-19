@@ -194,7 +194,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrSelectSidebarDestination("readrSidebarHebrewBooks", in: app)
         assertLibraryTitle("HebrewBooks")
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
-        assertNookWorkspace()
+        assertNookWorkspaceAndReturn()
         readrSelectSidebarDestination("readrSidebarBookSources", in: app)
         XCTAssertTrue(app.buttons["bookSourceLegadoImport"].waitForHittable(timeout: 8))
         XCTAssertTrue(app.buttons["bookSourceAdd"].waitForHittable(timeout: 8))
@@ -271,7 +271,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrYueduTapPrimary(.sources, in: app)
         assertCompactBrowse()
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
-        assertNookWorkspace()
+        assertNookWorkspaceAndReturn()
         readrYueduTapPrimary(.search, in: app)
         XCTAssertTrue(app.textFields["librarySearchField"].waitForHittable(timeout: 8))
         readrCapture(app, "yuedu-compact-secondary-routes")
@@ -324,7 +324,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
         readrSetYueduSidebar(open: true, in: app)
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
-        assertNookWorkspace()
+        assertNookWorkspaceAndReturn()
         readrSetYueduSidebar(open: false, in: app)
         readrYueduTapPrimary(.search, in: app)
         XCTAssertTrue(search.waitForHittable(timeout: 8))
@@ -400,9 +400,17 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(title.wait(for: \.label, toEqual: expected, timeout: 8), expected)
     }
 
-    private func assertNookWorkspace() {
+    private func assertNookWorkspaceAndReturn() {
         XCTAssertTrue(exactElement("nookOriginalArticleWorkspace").waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["nookWorkspaceSourceMenu"].waitForHittable(timeout: 8))
+        XCTAssertFalse(exactElement("yueduRootTab_explore").exists)
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        readrTap("nookWorkspaceActions", in: app)
+        let exit = app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != %@", "Library", "nookWorkspaceSourceMenu")).firstMatch
+        XCTAssertTrue(exit.waitForHittable(timeout: 8))
+        exit.tap()
+        XCTAssertTrue(exactElement("nookOriginalArticleWorkspace").waitForDisappearance(timeout: 8))
     }
 
     private func exactElement(_ identifier: String) -> XCUIElement {
@@ -1776,21 +1784,43 @@ final class ReadrYueduLayoutTests: XCTestCase {
         }
     }
 
+    private func openHomeEditor(editLabel: String = "Edit Home", doneLabel: String = "Done") {
+        let edit = app.buttons["yueduHomeEdit"]
+        for _ in 0..<8 where !edit.isHittable { explore.swipeUp() }
+        XCTAssertTrue(edit.waitForHittable(timeout: 8))
+        XCTAssertEqual(edit.label, editLabel)
+        edit.tap()
+        XCTAssertTrue(edit.wait(for: \.label, toEqual: doneLabel, timeout: 8))
+    }
+
+    func testYueduHebrewHomeEditorFooterAndToolbar() {
+        app = launchApp(seed: .twoBooks, colorScheme: .light, resetPreferences: true,
+                        extraLaunchArguments: ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"])
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 12))
+        showExplore()
+        openHomeEditor(editLabel: "עריכת דף הבית", doneLabel: "סיום")
+        let done = app.buttons["home.editDoneBar"]
+        XCTAssertTrue(done.waitForHittable(timeout: 8))
+        XCTAssertEqual(done.label, "סיום")
+        done.tap()
+        XCTAssertTrue(app.buttons["yueduHomeEdit"].wait(for: \.label, toEqual: "עריכת דף הבית", timeout: 8))
+    }
+
     func testYueduDragSectionPersistsOrderAndRestoresIt() {
         launchFixture()
         func enterEditor() -> [XCUIElement] {
             showExplore()
-            let edit = app.buttons["yueduHomeEdit"]
-            XCTAssertTrue(edit.waitForHittable(timeout: 8))
-            edit.tap()
-            XCTAssertTrue(edit.wait(for: \.label, toEqual: "Done", timeout: 8))
-            return ["Continue Reading", "Recently Added"].map { title in
+            openHomeEditor()
+            let cards = ["Continue Reading", "Recently Added"].map { title in
                 let cards = app.buttons.matching(NSPredicate(
                     format: "identifier BEGINSWITH 'homeEditor.section.' AND label == %@", title))
                 XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 8))
                 XCTAssertEqual(cards.count, 1)
                 return cards.firstMatch
             }
+            for _ in 0..<8 where !cards.allSatisfy(\.isHittable) { explore.swipeDown() }
+            XCTAssertTrue(cards.allSatisfy(\.isHittable))
+            return cards
         }
         func drag(_ cards: [XCUIElement]) {
             let start = cards[0].coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
@@ -1819,13 +1849,7 @@ final class ReadrYueduLayoutTests: XCTestCase {
     }
 
     private func openRecentlyAddedGallery() -> String {
-        let edit = app.buttons["yueduHomeEdit"]
-        // A tall layout can leave the home scrolled below the editor header.
-        for _ in 0..<6 where !edit.isHittable { explore.swipeDown() }
-        XCTAssertTrue(edit.waitForHittable(timeout: 8))
-        XCTAssertEqual(edit.label, "Edit")
-        edit.tap()
-        XCTAssertTrue(edit.wait(for: \.label, toEqual: "Done", timeout: 8))
+        openHomeEditor()
 
         let editorCards = app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier BEGINSWITH 'homeEditor.section.' AND label == 'Recently Added'"))
@@ -1837,7 +1861,7 @@ final class ReadrYueduLayoutTests: XCTestCase {
         let window = app.windows.firstMatch
         // The editor's AX overlay supplies VoiceOver actions. A physical
         // tap lands on the section card gesture underneath that overlay.
-        for _ in 0..<6 where card.frame.intersection(window.frame).height < 44 { explore.swipeUp() }
+        for _ in 0..<8 where card.frame.intersection(window.frame).height < 44 { explore.swipeDown() }
         let target = card.frame.intersection(window.frame)
         let visibleCard = !target.isNull && target.height >= 44 && target.width >= 44
         XCTAssertTrue(visibleCard, "The real Recently Added editor card must be on screen")
@@ -1873,11 +1897,11 @@ final class ReadrYueduLayoutTests: XCTestCase {
     private func exitEditor() {
         XCTAssertTrue(gallery.waitForDisappearance(timeout: 8))
         let done = app.buttons["yueduHomeEdit"]
-        for _ in 0..<6 where !done.isHittable { explore.swipeDown() }
+        for _ in 0..<8 where !done.isHittable { explore.swipeUp() }
         XCTAssertTrue(done.waitForHittable(timeout: 8))
         XCTAssertEqual(done.label, "Done")
         done.tap()
-        XCTAssertTrue(done.wait(for: \.label, toEqual: "Edit", timeout: 8))
+        XCTAssertTrue(done.wait(for: \.label, toEqual: "Edit Home", timeout: 8))
     }
 
     private func selectAndRestore(_ style: String, showsCollections: Bool) -> XCUIElement {

@@ -30,6 +30,7 @@ extension PDFReaderContainerView {
 
                 pdfSurfaceOverlays
                     .frame(width: layout.pdfFrame.width, height: layout.pdfHeight)
+                    .coordinateSpace(name: ReadrPDFPageIndicator.surfaceSpace)
                     .overlay(alignment: .topLeading) {
                         #if DEBUG
                         // The witness is in the full-route overlay below.

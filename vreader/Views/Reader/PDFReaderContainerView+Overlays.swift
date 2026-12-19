@@ -66,6 +66,7 @@ extension PDFReaderContainerView {
     var bottomOverlay: some View {
         VStack(spacing: 0) {
             ReadrPDFPageIndicator(
+                connection: pdfViewConnection,
                 theme: settingsStore?.theme ?? .paper,
                 currentPageIndex: viewModel.currentPageIndex,
                 totalPages: viewModel.totalPages
@@ -105,13 +106,9 @@ extension PDFReaderContainerView {
                 viewModel.pageDidChange(to: targetPage)
             },
             discreteSteps: PDFProgressHelper.discreteSteps(totalPages: viewModel.totalPages),
-            leadingLabel: PDFProgressHelper.pageLabel(
-                currentPageIndex: viewModel.currentPageIndex,
-                totalPages: viewModel.totalPages
-            ),
-            // Feature #101: the trailing slot is the pages readout — the
-            // design's canonical "N pages left in book"; session time lives
-            // inside the time readout.
+            // The page capsule already reports the current page. The chrome
+            // coalesces identical labels while retaining the time toggle.
+            leadingLabel: pdfPagesLeftReadout,
             trailingLabel: pdfPagesLeftReadout,
             timeTrailingLabel: viewModel.timeReadoutDisplay,
             bookFingerprintKey: viewModel.bookFingerprintKey,

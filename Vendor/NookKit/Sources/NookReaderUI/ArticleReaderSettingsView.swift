@@ -6,6 +6,8 @@ public struct ArticleReaderSettingsView: View {
     @AppStorage(ArticleExtraction.storageKey) private var extraction: ArticleExtraction = .selected()
     private let store = ReaderStore.shared
 
+    public static var localizedTitle: String { String(localized: "Article reading", bundle: .module) }
+
     public init() {}
 
     public var body: some View {
@@ -16,6 +18,7 @@ public struct ArticleReaderSettingsView: View {
                         Text(verbatim: choice.title).tag(choice)
                     }
                 } label: { Text("Article interface", bundle: .module) }
+                .pickerStyle(.menu)
                 .accessibilityIdentifier("articleReader.interface")
 
                 Picker(selection: $extraction) {
@@ -23,11 +26,13 @@ public struct ArticleReaderSettingsView: View {
                         extractionTitle(choice).tag(choice)
                     }
                 } label: { Text("Article extraction", bundle: .module) }
+                .pickerStyle(.menu)
                 .accessibilityIdentifier("articleReader.extraction")
 
                 if let settings = ArticleSourceRuleRegistration.settings {
                     NavigationLink { settings(store) } label: { Text("Source rules", bundle: .module) }
-                        .accessibilityIdentifier("articleReader.sourceRules")
+                        .pickerStyle(.menu)
+                .accessibilityIdentifier("articleReader.sourceRules")
                 }
             }
         }

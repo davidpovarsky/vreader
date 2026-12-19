@@ -93,7 +93,9 @@ final class ReadrNookArticleLifecycleTests: XCTestCase {
     }
 
     private func openWorkspace() -> XCUIApplication {
-        let app = readrLaunchIsolatedFixtureApp()
+        let app = launchApp(seed: .keepExisting, colorScheme: .light,
+                            extraLaunchArguments: ["--disable-kindle-convert", "-AppleLanguages", "(en)",
+                                                   "-AppleLocale", "en_US", "-asufa.article.interface", "nook"])
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
         _ = readrFixtureButton("nookWorkspaceActions", in: app, timeout: 25)
         XCTAssertTrue(app.buttons["nookToggleArticleList"].waitForExistence(timeout: 8),

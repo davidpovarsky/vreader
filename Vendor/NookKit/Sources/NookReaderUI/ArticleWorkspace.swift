@@ -16,6 +16,7 @@ public final class ArticleWorkspaceNavigation {
 
 @MainActor
 public struct ArticleWorkspace: View {
+    @AppStorage(ArticleInterface.storageKey) private var interface: ArticleInterface = .yuedu
     @State private var store = ReaderStore.shared
     @State private var tour = TourCoordinator()
     @State private var tabChrome = TabBarChrome()
@@ -25,10 +26,7 @@ public struct ArticleWorkspace: View {
     @State private var importing = false
     @State private var showingAddFeed = false
     @State private var showingAddLink = false
-    @State private var link = ""
-    @State private var savingLink = false
     @State private var errorText: String?
-    @State private var linkError: String?
     @State private var savedLink: Article?
     @Bindable private var navigation: ArticleWorkspaceNavigation
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -41,6 +39,14 @@ public struct ArticleWorkspace: View {
     }
 
     public var body: some View {
+        if interface == .netNewsWire {
+            NetNewsWireWorkspace(store: store, onExitToLibrary: onExitToLibrary)
+        } else {
+            nookWorkspace
+        }
+    }
+
+    private var nookWorkspace: some View {
         Group {
             if !initialized {
                 ProgressView(String(localized: "Loading Articles", bundle: .module))
@@ -130,39 +136,7 @@ public struct ArticleWorkspace: View {
             }
         }
         .sheet(isPresented: $showingAddLink, onDismiss: openSavedLink) {
-            NavigationStack {
-                Form {
-                    TextField(text: $link) {
-                        Text(verbatim: "https://example.com/article")
-                    }
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
-                        .disabled(savingLink)
-                        .accessibilityIdentifier("nookSaveArticleURL")
-                        .onSubmit(saveLink)
-                    if savingLink { ProgressView() }
-                    if let linkError {
-                        Text(linkError)
-                            .foregroundStyle(.red)
-                            .accessibilityIdentifier("nookSaveArticleError")
-                    }
-                }
-                .navigationTitle(Text("Save Web Article", bundle: .module))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(String(localized: "Cancel", bundle: .module)) { showingAddLink = false }.disabled(savingLink)
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(String(localized: "Save", bundle: .module), action: saveLink)
-                            .disabled(savingLink || link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                            .accessibilityIdentifier("nookSaveArticleSubmit")
-                    }
-                }
-                .interactiveDismissDisabled(savingLink)
-                .onChange(of: link) { _, _ in linkError = nil }
-            }
+            ArticleSaveLinkSheet(store: store, showingAddLink: $showingAddLink, savedLink: $savedLink)
         }
         .alert(String(localized: "Articles", bundle: .module), isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button(String(localized: "OK", bundle: .module), role: .cancel) {}
@@ -174,8 +148,6 @@ public struct ArticleWorkspace: View {
     private var workspaceActions: some View {
         Menu {
             Button(String(localized: "Save Web Article", bundle: .module), systemImage: "link.badge.plus") {
-                link = ""
-                linkError = nil
                 showingAddLink = true
             }
             .accessibilityIdentifier("nookSaveArticleAction")
@@ -223,6 +195,60 @@ public struct ArticleWorkspace: View {
         .accessibilityIdentifier("nookWorkspaceSourceMenu")
     }
 
+    private func openSavedLink() {
+        guard let article = savedLink else { return }
+        savedLink = nil
+        store.openArticle(id: article.id)
+        if sizeClass != .regular { navigation.pushedArticle = article }
+    }
+}
+
+
+/// One URL entry sheet for the host's ReaderStore adapters.
+struct ArticleSaveLinkSheet: View {
+    let store: ReaderStore
+    @Binding var showingAddLink: Bool
+    @Binding var savedLink: Article?
+    @State private var link = ""
+    @State private var savingLink = false
+    @State private var linkError: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField(text: $link) {
+                    Text(verbatim: "https://example.com/article")
+                }
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .disabled(savingLink)
+                    .accessibilityIdentifier("nookSaveArticleURL")
+                    .onSubmit(saveLink)
+                if savingLink { ProgressView() }
+                if let linkError {
+                    Text(linkError)
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("nookSaveArticleError")
+                }
+            }
+            .navigationTitle(Text("Save Web Article", bundle: .module))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Cancel", bundle: .module)) { showingAddLink = false }.disabled(savingLink)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Save", bundle: .module), action: saveLink)
+                        .disabled(savingLink || link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("nookSaveArticleSubmit")
+                }
+            }
+            .interactiveDismissDisabled(savingLink)
+            .onChange(of: link) { _, _ in linkError = nil }
+        }
+    }
+
     private func saveLink() {
         let value = link.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !savingLink, !value.isEmpty else { return }
@@ -240,10 +266,4 @@ public struct ArticleWorkspace: View {
         }
     }
 
-    private func openSavedLink() {
-        guard let article = savedLink else { return }
-        savedLink = nil
-        store.openArticle(id: article.id)
-        if sizeClass != .regular { navigation.pushedArticle = article }
-    }
 }

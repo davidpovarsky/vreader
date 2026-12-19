@@ -3584,7 +3584,9 @@ public final class ReaderStore {
             return nil
         }
         if readerModeExtractor == nil { readerModeExtractor = ReaderModeExtractor() }
-        guard case .success(let extracted)? = await readerModeExtractor?.extract(url: article.url),
+        guard articleExtraction != .feedContent, articleExtraction != .sourceRules,
+              case .success(let extracted)? = await readerModeExtractor?.extract(url: article.url, engine: preferredParser),
+              !Task.isCancelled, !extracted.fellBack || articleExtraction == .automatic,
             !extracted.html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return nil }
         let (html, engine) = (extracted.html, extracted.engine)
@@ -3609,6 +3611,7 @@ public final class ReaderStore {
         if Task.isCancelled { return }
         #endif
         let html = await OfflineArticleStore.shared.contentAsync(for: article.id)
+        guard !Task.isCancelled else { return }
         if let html, !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if let repaired = await repairReaderAnchors(html, engine: .legibility, for: article) {
                 let saved = OfflineArticleStore.shared.info(for: article.id)
@@ -3642,6 +3645,7 @@ public final class ReaderStore {
             // back to showing the preference. Choosing the other parser still works:
             // it re-extracts over the network, which is the honest cost of asking a
             // question a saved copy cannot answer.
+            guard !Task.isCancelled else { return }
             readerContentEngines[article.id] = nil
             readerContentStates[article.id] = .ready(html)
             return
@@ -4029,6 +4033,9 @@ public final class ReaderStore {
         guard isCurrentLoad() else { return }
         let fingerprint = NookPostOrigin.fingerprint(of: article)
         switch outcome {
+        case .success(let extracted) where extracted.fellBack && (articleExtraction != .automatic || readerParserOverrides[article.id] != nil):
+            reparsingArticles[article.id] = nil
+            readerContentStates[article.id] = .failed
         case .success(let extracted) where !extracted.html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty:
             // Parse into native blocks AND import their styled text into the caches
             // BEFORE flipping to .ready, so the reader renders fully styled from a

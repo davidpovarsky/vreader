@@ -83,6 +83,9 @@ struct ReaderDetailView: View {
     // fades in — the standard iOS large-to-inline title reveal, but keeping the
     // full multi-line inline title so long titles stay fully readable.
     @State private var titleHidden = false
+    @State private var articlePosition = ScrollPosition()
+    @State private var userScrolledArticle: Article.ID?
+    @State private var pendingPosition: Double?
     @State private var titleHeight: CGFloat = 0
     /// Safari-style chrome auto-hide: scrolling down fades the top and bottom bars
     /// (background + controls) so the body has the screen; scrolling up (or
@@ -338,7 +341,7 @@ struct ReaderDetailView: View {
             // Only where a parser actually ran: with reader content off
             // and no offline copy, the reader is showing the feed's own
             // body and there is nothing to re-read.
-            if store.usesReaderContentByDefault || store.isOfflineSaved(article.id) {
+            if (store.usesReaderContentByDefault && store.articleExtraction != .sourceRules) || store.isOfflineSaved(article.id) {
                 Button {
                     haptics.selectionChanged()
                     store.refreshReaderContent(for: article)
@@ -479,6 +482,20 @@ struct ReaderDetailView: View {
                     }
                 }
             }
+            .scrollPosition($articlePosition)
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting { userScrolledArticle = article.id }
+                if phase == .idle, userScrolledArticle == article.id, let pendingPosition {
+                    store.setArticleReadingProgress(pendingPosition, for: article.id)
+                }
+            }
+            .onDisappear {
+                if userScrolledArticle == article.id, let pendingPosition {
+                    store.setArticleReadingProgress(pendingPosition, for: article.id)
+                }
+                userScrolledArticle = nil
+                pendingPosition = nil
+            }
             // Pull past the bottom for the next article, past the top for the
             // previous one. The web reader keeps its own bottom-only affordance.
             .readerSwipeNavigation(
@@ -513,6 +530,15 @@ struct ReaderDetailView: View {
                 // (and its document button, spotlighted in one step) stays put.
                 guard coachStep == nil else { return }
                 let newY = snap.y
+                let range = snap.y + snap.distanceToBottom
+                if range > 0 {
+                    if userScrolledArticle == article.id {
+                        pendingPosition = Double(newY / range)
+                    } else {
+                        let restored = CGFloat(store.articleReadingProgress(for: article.id)) * range
+                        if abs(restored - newY) > 1 { articlePosition.scrollTo(y: restored) }
+                    }
+                }
                 // Content starts under the bar with 16pt top padding, so the inline
                 // title's bottom passes the bar after scrolling ~padding + height.
                 let pastTitle = newY > titleHeight + 8
@@ -817,7 +843,7 @@ struct ReaderDetailView: View {
     private func readerBody(_ article: Article) -> some View {
         // Show the extracted content when the experiment is on OR the user saved
         // this article offline (their explicit choice to keep the full content).
-        if store.usesReaderContentByDefault || store.isOfflineSaved(article.id) {
+        if store.usesReaderContentByDefault || store.isOfflineSaved(article.id) || store.readerContentState(for: article) != nil {
             switch store.readerContentState(for: article) {
             case .ready(let html):
                 VStack(alignment: .leading, spacing: 12) {
@@ -838,6 +864,18 @@ struct ReaderDetailView: View {
                         onRetry: { store.retryReaderContent(for: article) },
                         onDelete: { deleteAndClose(article) }
                     )
+                    originalArticleBody(article)
+                }
+            case .failed where store.articleExtraction == .sourceRules || store.articleExtraction == .feedContent:
+                VStack(alignment: .leading, spacing: 14) {
+                    if store.articleExtraction == .sourceRules {
+                        Text("No source rule is assigned or extraction failed.", bundle: .module)
+                    } else {
+                        Text("This feed contains no article text.", bundle: .module)
+                    }
+                    Button(String(localized: "Try Again", bundle: .module)) {
+                        store.retryReaderContent(for: article)
+                    }
                     originalArticleBody(article)
                 }
             case .failed:

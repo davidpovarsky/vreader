@@ -31,7 +31,7 @@ extension LibraryView {
         let destination = sidebarSelection ?? .home
         switch destination {
         case .home: return .primary(.explore)
-        case .sourceIndex: return .primary(.library)
+        case .sourceIndex, .articles: return .primary(.library)
         case .settings: return .primary(.settings)
         case .search: return .primary(.search)
         // iPadOS temporarily promotes a selected sidebarOnly tab into the
@@ -113,7 +113,7 @@ extension LibraryView {
             SettingsView(onRootDone: { selectRootTab(.primary(.explore)) })
         } else if tab == .primary(.library) && sidebarSelection == .bookSources {
             NavigationStack { BookSourceListView().toolbar { compactDestinations } }
-        } else if tab == .primary(.library) && sidebarSelection == .sourceIndex {
+        } else if tab == .primary(.library) && (sidebarSelection == .sourceIndex || sidebarSelection == .articles) {
             NavigationStack {
                 ScrollView {
                     yueduConnectedSources
@@ -128,6 +128,18 @@ extension LibraryView {
                 }
                 .scrollPosition($sourcePosition)
                 .navigationTitle("Sources")
+                .navigationDestination(isPresented: Binding(
+                    get: { sidebarSelection == .articles && articleInterface == .yuedu },
+                    set: { presented in
+                        if !presented && sidebarSelection == .articles && articleInterface == .yuedu {
+                            sidebarSelection = articleReturnDestination
+                        }
+                    }
+                )) {
+                    NookReaderUI.RSSListView { page in
+                        AnyView(page.hidesRootTabBar().keepsRootTabSidebarAway())
+                    }
+                }
                 .toolbar { compactDestinations }
             }
         } else if tab == selectedRootTab {

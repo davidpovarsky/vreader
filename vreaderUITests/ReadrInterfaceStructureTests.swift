@@ -135,22 +135,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
                        "Use an isolated app container without the imported fixture")
         readrTap("bookSourceAdd", in: app)
         readrTap("bookSourceImportMenu", in: app)
-        let local = app.cells["DOC.sidebar.item.On My iPad"]
-        XCTAssertTrue(local.waitForHittable(timeout: 15), "Use the staged local iPad Files fixture")
-        local.tap()
-        let files = app.cells.matching(NSPredicate(
-            format: "label == %@ OR label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
-            fileName, fileName + ".json", fileName + ",", fileName + ".json,"))
-        XCTAssertTrue(files.firstMatch.waitForHittable(timeout: 15),
-                      "Stage exactly one file named " + fileName + ".json")
-        let visibleFiles = files.allElementsBoundByIndex.filter { $0.isHittable }
-        XCTAssertEqual(visibleFiles.count, 1)
-        readrCapture(app, "yuedu-legado-files-picker")
-        files.firstMatch.tap()
-        // The single-select importer can dismiss on selection. A Files
-        // provider that presents an explicit Open button needs that tap.
-        let confirm = app.navigationBars.buttons["Open"].firstMatch
-        if confirm.waitForHittable(timeout: 3) { confirm.tap() }
+        pickLocalLegadoFixture(fileName)
 
         let outcome = app.alerts["Import Result"]
         XCTAssertTrue(outcome.waitForExistence(timeout: 15))
@@ -177,6 +162,106 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         readrTap("Cancel", in: app)
         XCTAssertTrue(app.navigationBars["Edit Source"].waitForDisappearance(timeout: 8))
         setLegadoEnabled(name, to: false)
+    }
+
+    private func pickLocalLegadoFixture(_ fileName: String) {
+        let local = app.cells["DOC.sidebar.item.On My iPad"]
+        XCTAssertTrue(local.waitForHittable(timeout: 15), "Use the staged local iPad Files fixture")
+        local.tap()
+        let files = app.cells.matching(NSPredicate(
+            format: "label == %@ OR label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+            fileName, fileName + ".json", fileName + ",", fileName + ".json,"))
+        XCTAssertTrue(files.firstMatch.waitForHittable(timeout: 15),
+                      "Stage exactly one file named " + fileName + ".json")
+        let visibleFiles = files.allElementsBoundByIndex.filter { $0.isHittable }
+        XCTAssertEqual(visibleFiles.count, 1)
+        readrCapture(app, "yuedu-legado-files-picker")
+        files.firstMatch.tap()
+        // The single-select importer can dismiss on selection. A Files
+        // provider that presents an explicit Open button needs that tap.
+        let confirm = app.navigationBars.buttons.matching(NSPredicate(
+            format: "label IN %@", ["Open", "פתיחה"] as NSArray)).firstMatch
+        if confirm.waitForHittable(timeout: 3) { confirm.tap() }
+    }
+
+    /// Use a fresh iPad container with the same disabled JSON fixture as the English flow.
+    func testYueduLegadoHebrewSettingsCreateImportSearchAndReopen() {
+        let url = "http://127.0.0.1:18689/legado-he"
+        let name = "Yuedu RTL"
+        let importedURL = "http://127.0.0.1:18689/legado-import"
+        let importedName = "Yuedu P0 Imported Source"
+        openHebrewSettingsSources()
+        XCTAssertTrue(app.staticTexts["אין מקורות ספרים"].waitForExistence(timeout: 8))
+        let add = readrFixtureButton("bookSourceAdd", in: app)
+        XCTAssertEqual(add.label, "הוספת מקור")
+        XCTAssertTrue(app.buttons["bookSourceLegadoImport"].isHittable)
+        XCTAssertFalse(app.buttons["bookSourceSearch"].isEnabled)
+        readrCapture(app, "yuedu-settings-he-sources-empty")
+        add.tap()
+        readrFixtureButton("bookSourceCreate", in: app).tap()
+        let editor = app.navigationBars["מקור חדש"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 8))
+        XCTAssertEqual(app.navigationBars.matching(identifier: "מקור חדש").count, 1)
+        XCTAssertFalse(app.navigationBars["מקורות ספרים"].exists)
+        XCTAssertFalse(app.navigationBars["New Source"].exists)
+        let save = editor.buttons["bookSourceSaveButton"]
+        let cancel = editor.buttons["ביטול"]
+        XCTAssertTrue(cancel.waitForHittable(timeout: 8))
+        XCTAssertTrue(save.exists)
+        XCTAssertFalse(save.isEnabled)
+        XCTAssertLessThan(save.frame.midX, cancel.frame.midX, "RTL places the trailing action on the left")
+        XCTAssertEqual(app.textFields["bookSourceURLField"].placeholderValue, "כתובת המקור")
+        XCTAssertEqual(app.textFields["bookSourceNameField"].placeholderValue, "שם המקור")
+        readrCapture(app, "yuedu-settings-he-source-new")
+        typeLegadoField("bookSourceURLField", text: url)
+        typeLegadoField("bookSourceNameField", text: name)
+        saveLegadoEditor()
+        XCTAssertTrue(editor.waitForDisappearance(timeout: 8))
+        XCTAssertTrue(legadoRow(url, name: name).isHittable)
+
+        readrTap("bookSourceAdd", in: app)
+        readrTap("bookSourceImportMenu", in: app)
+        pickLocalLegadoFixture("Yuedu-Legado-P0")
+        let outcome = app.alerts["תוצאת הייבוא"]
+        XCTAssertTrue(outcome.waitForExistence(timeout: 15))
+        XCTAssertTrue(outcome.staticTexts["מספר המקורות שיובאו: 1."].exists)
+        outcome.buttons["אישור"].tap()
+        XCTAssertTrue(outcome.waitForDisappearance(timeout: 8))
+        XCTAssertTrue(legadoRow(importedURL, name: importedName).isHittable)
+        readrCapture(app, "yuedu-settings-he-sources-populated")
+        readrTap("bookSourceSearch", in: app)
+        XCTAssertTrue(app.textFields["חיפוש ספרים…"].waitForHittable(timeout: 8))
+        readrCapture(app, "yuedu-settings-he-source-search")
+        returnFromHebrewSourceScreen("חיפוש", to: "מקורות ספרים")
+        returnFromHebrewSourceScreen("מקורות ספרים", to: "הגדרות")
+
+        app.terminate()
+        openHebrewSettingsSources()
+        XCTAssertTrue(legadoRow(url, name: name).isHittable)
+        XCTAssertTrue(legadoRow(importedURL, name: importedName).isHittable)
+        XCTAssertEqual(app.switches["הפעלת " + name].value as? String, "1")
+        XCTAssertEqual(app.switches["הפעלת " + importedName].value as? String, "0")
+        readrCapture(app, "yuedu-settings-he-sources-reopened")
+    }
+
+    private func openHebrewSettingsSources() {
+        app = launchApp(seed: .keepExisting, colorScheme: .light,
+                        extraLaunchArguments: ["--disable-kindle-convert", "-AppleLanguages", "(he)",
+                                               "-AppleLocale", "he_IL"])
+        readrTap("settingsToolbarButton", in: app)
+        XCTAssertTrue(app.navigationBars["הגדרות"].waitForExistence(timeout: 8))
+        readrScrollTo("settingsBookSources", in: app).tap()
+        XCTAssertTrue(app.navigationBars["מקורות ספרים"].waitForExistence(timeout: 8))
+    }
+
+    private func returnFromHebrewSourceScreen(_ title: String, to previous: String) {
+        let back = app.navigationBars[title].buttons.matching(NSPredicate(
+            format: "label IN %@", [previous, "חזרה", "הקודם", "Back"] as NSArray))
+        XCTAssertTrue(back.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(back.count, 1)
+        back.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars[previous].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.navigationBars[title].waitForDisappearance(timeout: 8))
     }
 
     private func openLegadoInFreshSession() {

@@ -111,12 +111,6 @@ extension LibraryView {
     private func rootTabContent(for tab: RootRoute) -> some View {
         if tab == .primary(.settings) {
             SettingsView(onRootDone: { selectRootTab(.primary(.explore)) })
-        } else if tab == .primary(.bookshelf) && sidebarSelection == .articles {
-            NavigationStack {
-                ArticleWorkspace(navigation: articleNavigation, onExitToLibrary: { selectRootTab(.detail(.allBooks)) })
-                    .hidesRootTabBar(usesCompactRoutes && articleNavigation.readingInCompact)
-                    .toolbar { compactDestinations }
-            }
         } else if tab == .primary(.library) && sidebarSelection == .bookSources {
             NavigationStack { BookSourceListView().toolbar { compactDestinations } }
         } else if tab == .primary(.library) && sidebarSelection == .sourceIndex {

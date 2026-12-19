@@ -178,7 +178,7 @@ extension ReadrPDFReadingInterfaceTests {
         let readingPage = app.descendants(matching: .any).matching(identifier: "pdfReadingPageLabel").element
         let opened = await readrWaitUntil(timeout: 30) {
             back.count == 1 && back.element.isHittable
-                && ((nativePage.exists && nativePage.label.hasSuffix(" of 40"))
+                && ((nativePage.exists && nativePage.label.hasPrefix("עמוד ") && nativePage.label.hasSuffix(" מתוך 40"))
                     || (readingPage.exists && readingPage.label.hasSuffix(" of 40")))
         }
         XCTAssertTrue(opened, "A real blank-row tap must open the canonical 40-page PDF")

@@ -141,8 +141,8 @@ extension PDFReaderContainerView {
             thumbnailInsets: pdfLayoutDirection == .rightToLeft
                 ? UIEdgeInsets(top: 0, left: slot, bottom: 0, right: 0)
                 : UIEdgeInsets(top: 0, left: 0, bottom: 0, right: slot),
-            hiddenChromePageLabel: isChromeVisible ? nil : PDFProgressHelper.pageLabel(
-                currentPageIndex: viewModel.currentPageIndex, totalPages: viewModel.totalPages)
+            hiddenChromePageLabel: isChromeVisible || viewModel.totalPages == 0 ? nil : ReadrPDFPageIndicator.pageLabel(
+                index: viewModel.currentPageIndex, total: viewModel.totalPages)
         )
     }
 

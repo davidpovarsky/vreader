@@ -12,11 +12,14 @@ struct ReadrPDFPageIndicator: View {
 
     var compact = false
 
+    static func pageLabel(index: Int, total: Int) -> String {
+        String(localized: "Page \(index + 1) of \(total)")
+    }
+
     var body: some View {
         if totalPages > 0 {
             let palette = ReadrPalette(theme: theme)
-            let label = PDFProgressHelper.pageLabel(
-                currentPageIndex: currentPageIndex, totalPages: totalPages)
+            let label = Self.pageLabel(index: currentPageIndex, total: totalPages)
             Text(compact ? "\(currentPageIndex + 1)/\(totalPages)" : label)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)

@@ -1,6 +1,346 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "RSS Subscriptions": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מינויי RSS"
+          }
+        }
+      }
+    },
+    "Subscriptions": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מינויים"
+          }
+        }
+      }
+    },
+    "Local": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקומי"
+          }
+        }
+      }
+    },
+    "No unread feeds": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין הזנות שלא נקראו"
+          }
+        }
+      }
+    },
+    "%d unread": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d לא נקראו"
+          }
+        }
+      }
+    },
+    "Filter": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סינון"
+          }
+        }
+      }
+    },
+    "No articles today": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מאמרים מהיום"
+          }
+        }
+      }
+    },
+    "No unread articles": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מאמרים שלא נקראו"
+          }
+        }
+      }
+    },
+    "No starred articles": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מאמרים מסומנים בכוכב"
+          }
+        }
+      }
+    },
+    "No read articles": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מאמרים שנקראו"
+          }
+        }
+      }
+    },
+    "No favorites": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מועדפים"
+          }
+        }
+      }
+    },
+    "All Articles": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל המאמרים"
+          }
+        }
+      }
+    },
+    "Unread Articles": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאמרים שלא נקראו"
+          }
+        }
+      }
+    },
+    "Read Articles": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאמרים שנקראו"
+          }
+        }
+      }
+    },
+    "Starred Articles": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאמרים מסומנים בכוכב"
+          }
+        }
+      }
+    },
+    "Find in Article": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש במאמר"
+          }
+        }
+      }
+    },
+    "No articles": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין מאמרים"
+          }
+        }
+      }
+    },
+    "Reload": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טעינה מחדש"
+          }
+        }
+      }
+    },
+    "Show Summary": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת תקציר"
+          }
+        }
+      }
+    },
+    "Summary": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תקציר"
+          }
+        }
+      }
+    },
+    "Fetching full text…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתבצע אחזור טקסט מלא…"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום"
+          }
+        }
+      }
+    },
+    "Manage Feeds": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניהול הזנות"
+          }
+        }
+      }
+    },
+    "Hide Read Feeds": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסתרת הזנות שנקראו"
+          }
+        }
+      }
+    },
+    "Article extraction failed.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חילוץ המאמר נכשל."
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניסיון נוסף"
+          }
+        }
+      }
+    },
+    "Article interface": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממשק המאמרים"
+          }
+        }
+      }
+    },
+    "Article extraction": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חילוץ תוכן המאמר"
+          }
+        }
+      }
+    },
+    "Article reading": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת מאמרים"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אוטומטי"
+          }
+        }
+      }
+    },
+    "Source rules": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כללי מקור"
+          }
+        }
+      }
+    },
+    "Feed content": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוכן ההזנה"
+          }
+        }
+      }
+    },
+    "No source rule is assigned or extraction failed.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הוגדר כלל למקור או שחילוץ התוכן נכשל."
+          }
+        }
+      }
+    },
+    "This feed contains no article text.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בהזנה זו אין טקסט למאמר."
+          }
+        }
+      }
+    },
     "Article Actions": {
       "comment": "Accessibility name of the article actions menu.",
       "localizations": {

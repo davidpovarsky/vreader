@@ -2,6 +2,7 @@
 // on this shared shell, independent of size class and selected sidebar route.
 import SwiftUI
 import NookReaderUI
+import NookKit
 import SwiftData
 import UniformTypeIdentifiers
 
@@ -42,7 +43,8 @@ struct LibraryView: View {
     @State var navigationPath = NavigationPath()
     @State var isPushingReader = false
     @State var sidebarSelection: ReadrLibraryDestination? = .home
-    @State private var articleReturnDestination: ReadrLibraryDestination = .home
+    @AppStorage(ArticleInterface.storageKey) var articleInterface: ArticleInterface = .yuedu
+    @State var articleReturnDestination: ReadrLibraryDestination = .home
     @State var articleNavigation = ArticleWorkspaceNavigation()
     @State var explorePosition = ScrollPosition()
     @State var sourcePosition = ScrollPosition()
@@ -66,7 +68,7 @@ struct LibraryView: View {
 
     var body: some View {
         Group {
-            if sidebarSelection == .articles {
+            if sidebarSelection == .articles && articleInterface != .yuedu {
                 ArticleWorkspace(navigation: articleNavigation) {
                     sidebarSelection = articleReturnDestination
                 }
@@ -87,6 +89,7 @@ struct LibraryView: View {
             }
         }
         .task {
+            RSSSourceRuleAdapter.install(into: ReaderStore.shared, context: modelContext)
             await viewModel.loadBooks()
             let persistence = PersistenceActor(modelContainer: modelContext.container)
             collectionRecords = (try? await persistence.fetchAllCollections()) ?? []

@@ -2,6 +2,7 @@
 // No destination, statistics callback, or feature gate is replaced here.
 
 import SwiftUI
+import NookReaderUI
 import FeedbackUI
 
 extension SettingsView {
@@ -75,6 +76,21 @@ extension SettingsView {
                 )
             }
             .accessibilityIdentifier("settingsHTTPTTS")
+
+            ReadrDesign.line.frame(height: 1)
+
+            NavigationLink {
+                NookReaderUI.ArticleReaderSettingsView()
+            } label: {
+                SettingsIconRow(
+                    theme: theme,
+                    icon: Image(systemName: "newspaper"),
+                    iconBackground: SettingsRowPalette.bookSources.background.color,
+                    title: ArticleReaderSettingsView.localizedTitle,
+                    showsChevron: true
+                )
+            }
+            .accessibilityIdentifier("settingsArticleReading")
         }
         .buttonStyle(.plain)
     }

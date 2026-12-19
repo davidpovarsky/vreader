@@ -19,6 +19,7 @@ let package = Package(
             resources: [.process("Localizable.xcstrings"), .copy("Readability.js"), .copy("Legibility.html"), .copy("RecommendationMap/Models.json")],
             linkerSettings: [.linkedLibrary("sqlite3")]),
         .target(name: "NookReaderUI", dependencies: ["NookKit"],
-            resources: [.process("Localizable.xcstrings"), .process("Assets.xcassets")])
+            resources: [.process("Localizable.xcstrings"), .process("Assets.xcassets")]),
+        .testTarget(name: "NookKitTests", dependencies: ["NookKit"])
     ]
 )

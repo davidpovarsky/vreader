@@ -37,8 +37,24 @@ public struct ReaderStorage: Sendable {
 
     public var directoryURL: URL
 
+    private let appLocalRoot: URL?
+
     public init(directoryURL: URL) {
         self.directoryURL = directoryURL
+        self.appLocalRoot = nil
+    }
+
+    /// Opt in only at the two host-owned Documents/Nook entry points. A
+    /// bookmarked or security-scoped folder always uses NSFileCoordinator.
+    init(appLocalDirectory: URL) {
+        directoryURL = appLocalDirectory
+        appLocalRoot = appLocalDirectory.standardizedFileURL.resolvingSymlinksInPath()
+    }
+
+    var readsLocalStateSnapshots: Bool {
+        guard let appLocalRoot else { return false }
+        let expected = appLocalRoot.appending(path: Self.stateDirectoryName, directoryHint: .isDirectory)
+        return stateDirectoryURL.standardizedFileURL.resolvingSymlinksInPath().path == expected.path
     }
 
     public var libraryURL: URL {
@@ -333,7 +349,7 @@ public struct ReaderStorage: Sendable {
         )
         var shards: [DeviceStateDocument] = []
         for url in entries where url.pathExtension == Self.shardFileExtension {
-            guard let data = try? coordinatedRead(url),
+            guard let data = try? stateSnapshot(at: url),
                   let shard = try? JSONDecoder.nook.decode(DeviceStateDocument.self, from: data) else {
                 continue
             }
@@ -345,12 +361,59 @@ public struct ReaderStorage: Sendable {
     /// Loads only this device's shard, for restoring its clock and registers on
     /// launch without decoding every peer.
     public func loadOwnShard(deviceID: String) -> DeviceStateDocument? {
+        if readsLocalStateSnapshots { return try? existingState(deviceID: deviceID) }
         let url = shardURL(deviceID: deviceID)
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)),
-              let data = try? coordinatedRead(url) else {
+              let data = try? coordinatedRead(url) else { return nil }
+        return try? JSONDecoder.nook.decode(DeviceStateDocument.self, from: data)
+    }
+
+    /// Local writers still serialize and replace atomically. An open file
+    /// therefore sees the complete previous or next inode, never a partial
+    /// replacement. Do not claim a read from the iCloud access arbiter here.
+    private func stateSnapshot(at url: URL) throws -> Data? {
+        guard readsLocalStateSnapshots else { return try coordinatedRead(url) }
+        guard url.resolvingSymlinksInPath().deletingLastPathComponent().path ==
+                stateDirectoryURL.resolvingSymlinksInPath().path else {
+            throw CocoaError(.fileReadNoPermission)
+        }
+        return try Data(contentsOf: url)
+    }
+
+    private func existingState(deviceID: String) throws -> DeviceStateDocument? {
+        let url = shardURL(deviceID: deviceID)
+        if !readsLocalStateSnapshots, !FileManager.default.fileExists(atPath: url.path) { return nil }
+        do {
+            guard let data = try stateSnapshot(at: url) else { return nil }
+            let state = try JSONDecoder.nook.decode(DeviceStateDocument.self, from: data)
+            guard state.deviceID == deviceID, state.schema <= DeviceStateDocument.currentSchema else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return state
+        } catch CocoaError.fileReadNoSuchFile where readsLocalStateSnapshots {
             return nil
         }
-        return try? JSONDecoder.nook.decode(DeviceStateDocument.self, from: data)
+    }
+
+    /// Absence permits first-run seeding. An unreadable or damaged snapshot
+    /// must never be treated as a fresh installation.
+    func restoreOrSeedState(deviceID: String) throws -> DeviceStateDocument {
+        if !readsLocalStateSnapshots {
+            if let state = loadOwnShard(deviceID: deviceID) { return state }
+            let seed = DeviceStateDocument(deviceID: deviceID)
+            try? saveShard(seed)
+            return seed
+        }
+        if let state = try existingState(deviceID: deviceID) { return state }
+        let seed = DeviceStateDocument(deviceID: deviceID)
+        do {
+            try saveShard(seed)
+            return seed
+        } catch {
+            // Another process may have registered this device first.
+            if let state = try existingState(deviceID: deviceID) { return state }
+            throw error
+        }
     }
 
     /// Writes this device's shard. Each device only ever writes its own file, so
@@ -364,7 +427,14 @@ public struct ReaderStorage: Sendable {
         var writeError: Error?
         var coordinatorError: NSError?
         NSFileCoordinator().coordinate(writingItemAt: url, options: [.forReplacing], error: &coordinatorError) { url in
-            do { try data.write(to: url, options: [.atomic]) } catch { writeError = error }
+            do {
+                if readsLocalStateSnapshots,
+                   let current = try existingState(deviceID: shard.deviceID),
+                   current.generation >= shard.generation {
+                    throw CocoaError(.fileWriteFileExists)
+                }
+                try data.write(to: url, options: [.atomic])
+            } catch { writeError = error }
         }
         if let coordinatorError { throw coordinatorError }
         if let writeError { throw writeError }

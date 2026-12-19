@@ -170,7 +170,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     }
 
     func testYueduRegularSidebarRoutesSecondaryDestinationsAndCloses() {
-        app = readrLaunch(seed: .epubFixture)
+        app = launchWithNook(seed: .epubFixture)
         requireRegularLandscape()
         readrSetYueduSidebar(open: false, in: app)
         let allBooks = readrYueduSecondaryControl("readrSidebarLibrary", in: app)
@@ -247,7 +247,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     }
 
     func testYueduCompactKeepsFiveTabsAndSecondaryRoutesReachable() async {
-        app = readrLaunch(seed: .epubFixture)
+        app = launchWithNook(seed: .epubFixture)
         if app.windows.firstMatch.frame.width >= 700 {
             requireRegularLandscape()
             await resizeYueduToCompact()
@@ -278,7 +278,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     }
 
     func testNookCompactFeedsReachAddFolderAndImport() async {
-        app = readrLaunch(seed: .epubFixture)
+        app = launchWithNook(seed: .epubFixture)
         if app.windows.firstMatch.frame.width >= 700 {
             requireRegularLandscape()
             await resizeYueduToCompact()
@@ -299,7 +299,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     func testYueduRetainsLibraryReaderAndSearchStateAcrossAdaptiveNavigation() async {
         // One launch and one real book throughout. A chapter locator exercises
         // restored reader position beyond merely reopening its first page.
-        app = readrLaunch(seed: .multiChapterEPUB)
+        app = launchWithNook(seed: .multiChapterEPUB)
         requireRegularLandscape()
         readrSetYueduSidebar(open: false, in: app)
         readrYueduTapPrimary(.library, in: app)
@@ -417,6 +417,66 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     private func assertLibraryTitle(_ expected: String) {
         let title = app.staticTexts["readrLibraryTitle"]
         XCTAssertTrue(title.wait(for: \.label, toEqual: expected, timeout: 8), expected)
+    }
+
+    private func launchWithNook(seed: TestSeedState) -> XCUIApplication {
+        let locale = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let clean = launchApp(seed: seed, colorScheme: .light, resetPreferences: true,
+                              extraLaunchArguments: locale)
+        clean.terminate()
+        return launchApp(seed: seed, colorScheme: .light, enableAI: true,
+                         extraLaunchArguments: locale + ["-asufa.article.interface", "nook"])
+    }
+
+    /// Requires a fresh test container. No interface or extraction launch arguments.
+    func testArticleReaderDefaultAndSettingsPersistAcrossLaunch() {
+        let locale = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app = launchApp(seed: .keepExisting, colorScheme: .light, extraLaunchArguments: locale)
+        readrYueduTapPrimary(.sources, in: app)
+        readrTap("yueduSourceArticles", in: app)
+        XCTAssertTrue(exactElement("yueduRSSAdd").waitForHittable(timeout: 12))
+        XCTAssertTrue(exactElement("yueduRSSOptions").isHittable)
+        readrCapture(app, "yuedu-original-rss-default")
+        readrTap("Today", in: app)
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        XCTAssertFalse(exactElement("yueduRootTab_explore").isHittable)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(exactElement("yueduRSSAdd").waitForHittable(timeout: 8))
+
+        for choice in ["Nook", "NetNewsWire", "Yuedu"] {
+            readrYueduTapPrimary(.settings, in: app)
+            let settings = exactElement("settingsArticleReading")
+            for _ in 0..<6 where !settings.isHittable { app.swipeUp() }
+            XCTAssertTrue(settings.waitForHittable(timeout: 8))
+            settings.tap()
+            readrTap("articleReader.interface", in: app)
+            readrTap(choice, in: app)
+            if choice == "Nook" {
+                readrTap("articleReader.extraction", in: app)
+                readrTap("Mozilla Readability", in: app)
+            }
+            app.terminate()
+            app = launchApp(seed: .keepExisting, colorScheme: .light, extraLaunchArguments: locale)
+            readrYueduTapPrimary(.sources, in: app)
+            readrTap("yueduSourceArticles", in: app)
+            switch choice {
+            case "Nook": assertNookWorkspaceAndReturn()
+            case "NetNewsWire":
+                XCTAssertTrue(exactElement("nnwTimeline").waitForExistence(timeout: 15))
+                XCTAssertFalse(app.tabBars.firstMatch.exists)
+                readrTap("Article Actions", in: app)
+                readrTap("Library", in: app)
+                XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
+            default:
+                XCTAssertTrue(exactElement("yueduRSSOptions").waitForHittable(timeout: 12))
+                readrTap("yueduRSSOptions", in: app)
+                readrTap("Article reading", in: app)
+                let picker = exactElement("articleReader.extraction")
+                XCTAssertTrue(picker.waitForExistence(timeout: 8))
+                XCTAssertEqual(picker.value as? String, "Mozilla Readability")
+            }
+        }
     }
 
     private func assertNookWorkspaceAndReturn() {

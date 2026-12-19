@@ -512,6 +512,52 @@ struct ReadrPDFViewportOwnershipTests {
 /// or an actual native thumbnail touch in the UI acceptance.
 @Suite("Readr PDF owned native surface", .serialized) @MainActor
 struct ReadrPDFNativeSurfaceTests {
+    @Test(arguments: [false, true])
+    func controlsOverlayScanWithoutResizingOrInterceptingThumbnailTouches(rtl: Bool) async throws {
+        let fixture = try makeFixture(scanned: true)
+        defer { fixture.close() }
+        let surface = fixture.surface
+        #expect(fixture.page.numberOfCharacters == 0)
+        let anchor = fixture.linkFrame
+        let original = fixture.view.bounds
+        let scale = fixture.view.scaleFactor
+        let safe = UIEdgeInsets(top: 0, left: 19, bottom: 34, right: 27)
+        let region = surface.bounds.inset(by: safe)
+        let layout = ReadrPDFNativeSurfaceView.Layout(bounds: region, footerHeight: 0, showsThumbnails: true)
+        let width = layout.pageCountSlotWidth
+        let slot = CGRect(x: rtl ? region.minX : region.maxX - width, y: layout.thumbnailFrame.minY,
+                          width: width, height: layout.thumbnailHeight)
+        let insets = UIEdgeInsets(top: 0, left: rtl ? width : 0, bottom: 0, right: rtl ? 0 : width)
+        for shown in [true, false, true] {
+            surface.updatePresentation(showsThumbnails: shown, thumbnailInsets: insets,
+                controlsInsets: safe, footerHeight: 0, hidesNativePDF: false,
+                thumbnailBackgroundColor: .clear, separatorColor: .clear)
+            surface.layoutIfNeeded()
+            await Task.yield()
+            fixture.window.layoutIfNeeded()
+            let document = fixture.view.convert(fixture.view.bounds, to: surface)
+            #expect(document == surface.bounds)
+            #expect(fixture.view.bounds == original)
+            #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
+            expectSameRect(fixture.linkFrame, anchor)
+            let slotPoint = CGPoint(x: slot.midX, y: slot.midY)
+            let slotHit = try #require(surface.hitTest(slotPoint, with: nil))
+            #expect(slotHit.isDescendant(of: fixture.view))
+            if shown {
+                let strip = try #require(surface.thumbnailView)
+                #expect(!slot.isEmpty)
+                #expect(layout.thumbnailFrame.contains(slot))
+                #expect(slot.intersection(strip.frame).isEmpty)
+                #expect(strip.frame.union(slot) == layout.thumbnailFrame)
+                let tap = CGPoint(x: strip.frame.midX, y: strip.frame.midY)
+                let target = try #require(surface.hitTest(tap, with: nil))
+                #expect(target.isDescendant(of: strip))
+            } else {
+                #expect(surface.thumbnailView == nil)
+            }
+        }
+    }
+
     @Test func ownedSurfaceKeepsPointThroughFooterStripAndSizeChanges() async throws {
         let fixture = try makeFixture()
         defer { fixture.close() }
@@ -523,7 +569,7 @@ struct ReadrPDFNativeSurfaceTests {
         let scale = fixture.view.scaleFactor
         let identity = fixture.connection.documentIdentity
 
-        // The footer is a real reserved gap before the unchanged 116pt strip.
+        // Neither footer nor the 116pt thumbnail overlay consumes document height.
         // Collapse disconnects the old strip; show recreates only that child.
         // The PDF/document stay mounted while portrait changes BOTH sizes.
         let presentations: [(CGSize, CGFloat, Bool)] = [
@@ -546,7 +592,7 @@ struct ReadrPDFNativeSurfaceTests {
                 expectSameRect(fixture.linkFrame, anchor)
                 #expect(fixture.surface.pdfView === fixture.view)
                 #expect(fixture.view.bounds.width == size.width)
-                #expect(fixture.view.bounds.height == size.height - footer - (shown ? 116 : 0))
+                #expect(fixture.view.bounds.height == size.height)
                 if shown {
                     let strip = try #require(fixture.surface.thumbnailView)
                     if let previousStrip {
@@ -563,7 +609,8 @@ struct ReadrPDFNativeSurfaceTests {
                     #expect(strip.bounds.size == CGSize(width: size.width, height: 116))
                     let pdfRect = fixture.view.convert(fixture.view.bounds, to: fixture.window)
                     let stripRect = strip.convert(strip.bounds, to: fixture.window)
-                    #expect(abs(stripRect.minY - pdfRect.maxY - footer) < 0.5)
+                    #expect(abs(stripRect.maxY - pdfRect.maxY) < 0.5)
+                    #expect(pdfRect.contains(stripRect))
                 } else {
                     #expect(fixture.surface.thumbnailView == nil)
                     #expect(previousStrip?.pdfView == nil)
@@ -682,9 +729,29 @@ struct ReadrPDFNativeSurfaceTests {
         }
     }
 
-    private func makeFixture() throws -> Fixture {
-        let document = try ReadrPDFSelectionFixture.document(
-            texts: ["Previous source", "Native owned surface text", "Destination source"])
+    private func makeFixture(scanned: Bool = false) throws -> Fixture {
+        let document: PDFDocument
+        if scanned {
+            let frame = CGRect(x: 0, y: 0, width: 612, height: 792)
+            let data = UIGraphicsPDFRenderer(bounds: frame).pdfData { pdf in
+                let bitmap = UIGraphicsImageRenderer(bounds: frame).image { context in
+                    UIColor.darkGray.setFill()
+                    context.fill(frame)
+                    UIColor.white.setFill()
+                    for y in stride(from: 0, to: 792, by: 9) {
+                        context.fill(CGRect(x: 0, y: CGFloat(y), width: 612, height: 3))
+                    }
+                }
+                for _ in 0..<3 {
+                    pdf.beginPage()
+                    bitmap.draw(in: frame)
+                }
+            }
+            document = try #require(PDFDocument(data: data))
+        } else {
+            document = try ReadrPDFSelectionFixture.document(
+                texts: ["Previous source", "Native owned surface text", "Destination source"])
+        }
         let page = try #require(document.page(at: 1))
         let destinationPage = try #require(document.page(at: 2))
         let link = PDFAnnotation(bounds: CGRect(x: 180, y: 400, width: 160, height: 30),

@@ -178,7 +178,7 @@ extension ReadrPDFReadingInterfaceTests {
         let readingPage = app.descendants(matching: .any).matching(identifier: "pdfReadingPageLabel").element
         let opened = await readrWaitUntil(timeout: 30) {
             back.count == 1 && back.element.isHittable
-                && ((nativePage.exists && nativePage.label.hasSuffix(" of 40"))
+                && ((nativePage.exists && nativePage.label.hasPrefix("עמוד ") && nativePage.label.hasSuffix(" מתוך 40"))
                     || (readingPage.exists && readingPage.label.hasSuffix(" of 40")))
         }
         XCTAssertTrue(opened, "A real blank-row tap must open the canonical 40-page PDF")
@@ -274,7 +274,14 @@ extension ReadrPDFReadingInterfaceTests {
         XCTAssertEqual(stripFrame.height, 116, accuracy: 1)
         XCTAssertGreaterThan(stripFrame.width, 200)
         XCTAssertTrue(windowFrame.contains(stripFrame))
-        XCTAssertLessThanOrEqual(indicator.frame.maxY, stripFrame.minY + 1)
+        let counterFrame = indicator.frame
+        XCTAssertFalse(counterFrame.isEmpty)
+        XCTAssertFalse(counterFrame.intersects(stripFrame))
+        if counterFrame.maxY > stripFrame.minY + 1 {
+            XCTAssertGreaterThanOrEqual(counterFrame.minY, stripFrame.minY)
+            XCTAssertLessThanOrEqual(counterFrame.maxY, stripFrame.maxY)
+            XCTAssertEqual(counterFrame.midY, stripFrame.midY, accuracy: 1)
+        }
         let touch = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
         let point = touch.screenPoint
         XCTAssertTrue(point.x.isFinite && point.y.isFinite)

@@ -50,10 +50,15 @@ struct ReaderTopChrome: ToolbarContent {
     // is required before replacing the previously shipped fallback.
     @ToolbarContentBuilder
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            action("Back to library", symbol: "chevron.backward",
-                   identifier: ReaderTopChromeSlot.back.accessibilityIdentifier,
-                   perform: onBack)
+        if isPDFOriginal {
+            FixedPageReaderControlsOverlay(onClose: onBack, isWide: isWide, contents: contentsButton,
+                                           settings: appearanceButton)
+        } else {
+            ToolbarItem(placement: .topBarLeading) {
+                action("Back to library", symbol: "chevron.backward",
+                       identifier: ReaderTopChromeSlot.back.accessibilityIdentifier,
+                       perform: onBack)
+            }
         }
         ToolbarItemGroup(placement: .navigation) {
             if isWide && !isPDFOriginal {
@@ -79,14 +84,14 @@ struct ReaderTopChrome: ToolbarContent {
         if isWide {
             ToolbarItemGroup(placement: .primaryAction) {
                 if !isPDFOriginal { searchButton }
-                appearanceButton
+                if !isPDFOriginal { appearanceButton }
                 if canListen { listenButton }
                 routeButton(.ai, symbol: "sparkles", title: "AI")
                 routeButton(.notes, symbol: "highlighter", title: "Notes")
             }
         } else {
             ToolbarItemGroup(placement: .primaryAction) {
-                appearanceButton
+                if !isPDFOriginal { appearanceButton }
                 routeButton(.notes, symbol: "highlighter", title: "Notes")
             }
             ToolbarItemGroup(placement: .bottomBar) {
@@ -103,17 +108,13 @@ struct ReaderTopChrome: ToolbarContent {
             }
         }
         // One native presentation owner survives mode and width changes.
-        // Keep Original PDF's six bottom actions and the existing More positions
+        // Keep the existing More positions
         // without moving its popover binding between conditional toolbar branches.
         ToolbarItem(id: "reader.more", placement: morePlacement) {
             moreButton
         }
-        // Source PDFReaderView supplies its four actual ToolbarItems, not a
-        // hand-built PDF button strip. Retain the original placement rules.
+        // The host's extra PDF actions stay on the same native bar.
         if isPDFOriginal {
-            ToolbarItem(id: "pdf.toc", placement: pdfNavigationPlacement) {
-                contentsButton
-            }
             ToolbarItem(id: "pdf.thumbnails", placement: pdfNavigationPlacement) {
                 thumbnailsButton
             }
@@ -260,5 +261,30 @@ struct ReaderTopChrome: ToolbarContent {
 
     static func resolvedPillLanguage(for language: String) -> String {
         BilingualLanguage.findOrDefault(key: language).key
+    }
+}
+
+// Adapted from CHANG-JUI-LIN/Yuedu-reader, cba03375, FixedPageReaderView.swift
+// blob d3633f40ebcd15a5a7d7faafc29f26a1c7ca2613, lines 293–344. MPL-2.0.
+// See docs/third-party/Yuedu-LICENSE.txt. The host already owns the navigation
+// stack and its visibility, so expose the overlay as ToolbarContent. Use its
+// existing TOC and settings presenters, including their actual popover anchors.
+private struct FixedPageReaderControlsOverlay<Contents: View, Settings: View>: ToolbarContent {
+    let onClose: () -> Void
+    let isWide: Bool
+    let contents: Contents
+    let settings: Settings
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button(action: onClose) {
+                Label("Back to library", systemImage: "chevron.backward")
+                    .labelStyle(.iconOnly)
+            }
+            .accessibilityIdentifier(ReaderTopChromeSlot.back.accessibilityIdentifier)
+        }
+        // Preserve the host’s six compact actions and space for the title.
+        ToolbarItem(id: "pdf.toc", placement: isWide ? .topBarLeading : .bottomBar) { contents }
+        ToolbarItem(placement: .topBarTrailing) { settings }
     }
 }

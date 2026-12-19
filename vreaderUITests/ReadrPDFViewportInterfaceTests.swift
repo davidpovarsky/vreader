@@ -56,11 +56,39 @@ extension ReadrPDFReadingInterfaceTests {
         await pdfGapSetThumbnails(false)
         let collapsed = try await pdfGapState("viewport-strip-collapsed")
         try assertAnchor(collapsed)
+        XCTAssertEqual(collapsed.bounds, anchor.bounds)
+        XCTAssertEqual(collapsed.frameInWindow, anchor.frameInWindow)
+        readrCapture(app, "viewport-strip-collapsed")
         await pdfGapSetThumbnails(true)
         let restored = try await pdfGapState("viewport-strip-restored")
         XCTAssertEqual(restored.bounds, anchor.bounds)
+        XCTAssertEqual(restored.frameInWindow, anchor.frameInWindow)
+        let strip = pdfUnique("pdfThumbnailStrip")
+        XCTAssertTrue(restored.frameInWindow.contains(strip.frame))
+        XCTAssertEqual(restored.frameInWindow.height,
+                       app.windows.element(boundBy: 0).frame.height, accuracy: 1)
         try assertAnchor(restored)
         readrCapture(app, "viewport-strip-restored")
+
+        let center = pdfUnique("pdfReaderContainer").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let back = app.buttons["readerBackButton"]
+        center.tap()
+        let hidden = await readrWaitUntil(timeout: 8) { !back.isHittable && !strip.exists }
+        XCTAssertTrue(hidden)
+        let bare = try await pdfGapState("viewport-both-bars-hidden")
+        XCTAssertEqual(bare.frameInWindow, anchor.frameInWindow)
+        XCTAssertEqual(bare.bounds, anchor.bounds)
+        try assertAnchor(bare)
+        readrCapture(app, "viewport-both-bars-hidden")
+        center.tap()
+        let visible = await readrWaitUntil(timeout: 8) { back.isHittable && strip.isHittable }
+        XCTAssertTrue(visible)
+        let chrome = try await pdfGapState("viewport-both-bars-restored")
+        XCTAssertEqual(chrome.frameInWindow, anchor.frameInWindow)
+        XCTAssertEqual(chrome.bounds, anchor.bounds)
+        try assertAnchor(chrome)
+        await assertOriginalPage(17, total: 40)
+        readrCapture(app, "viewport-both-bars-restored")
 
         XCUIDevice.shared.orientation = .portrait
         let portraitReady = await readrWaitUntil {

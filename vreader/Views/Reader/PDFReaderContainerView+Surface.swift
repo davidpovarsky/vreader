@@ -1,5 +1,7 @@
-// One native bridge owns the PDF and thumbnail siblings. SwiftUI keeps its
-// reading/overlay content in the PDF area and the bilingual footer above the strip.
+// Yuedu FixedPageReaderView.readerContent, cba03375, blob
+// d3633f40ebcd15a5a7d7faafc29f26a1c7ca2613, lines 95–124, 160–173.
+// MPL-2.0, docs/third-party/Yuedu-LICENSE.txt. The host keeps PDFKit mounted
+// and the native toolbar actions are supplied by FixedPageReaderControlsOverlay.
 #if canImport(UIKit)
 import SwiftUI
 import PDFKit
@@ -15,29 +17,51 @@ extension PDFReaderContainerView {
                 bounds: CGRect(origin: .zero, size: geometry.size),
                 footerHeight: pdfBilingualFooterHeight,
                 showsThumbnails: showsNativePDFThumbnails)
+            let slot = showsNativePageCount && showsNativePDFThumbnails && pageCountEdge == nil
+                ? layout.pageCountSlotWidth : 0
             ZStack(alignment: .topLeading) {
-                nativePDFSurface
-                    // Preserve the old PDF-only bottom extension when it is
-                    // actually the last content. A footer or strip must keep
-                    // its own bottom edge inside the safe content rectangle.
-                    .ignoresSafeArea(edges:
-                        (ttsService?.state ?? .idle) == .idle
-                            && !showsNativePDFThumbnails && layout.footerHeight == 0
-                            ? .bottom : [])
-                    .opacity(usesPDFReadingView ? 0 : 1)
-                    .allowsHitTesting(!usesPDFReadingView)
-                    .accessibilityHidden(usesPDFReadingView)
+                // Only the document reaches under the bars. Convert the window's
+                // actual safe control rectangle into this expanded bridge's space.
+                // This also works for a split window and a landscape sensor inset.
+                GeometryReader { full in
+                    let safe = geometry.frame(in: .global)
+                    let frame = full.frame(in: .global)
+                    let controls = UIEdgeInsets(top: 0, left: max(0, safe.minX - frame.minX),
+                        bottom: max(0, frame.maxY - safe.maxY), right: max(0, frame.maxX - safe.maxX))
+                    nativePDFSurface(slot: slot, controls: controls)
+                        .opacity(usesPDFReadingView ? 0 : 1)
+                        .allowsHitTesting(!usesPDFReadingView)
+                        .accessibilityHidden(usesPDFReadingView)
+                }
+                .ignoresSafeArea(.container, edges: .all)
 
                 pdfSurfaceOverlays
-                    .frame(width: layout.pdfFrame.width, height: layout.pdfHeight)
-                    .overlay(alignment: .topLeading) {
-                        #if DEBUG
-                        // The witness is in the full-route overlay below.
-                        #endif
-                    }
+                    .frame(width: geometry.size.width, height: layout.controlsHeight)
             }
             .frame(width: geometry.size.width, height: geometry.size.height,
                    alignment: .topLeading)
+            // Explicit transparency replaces upstream's forced black backdrop.
+            .toolbarBackground(usesPDFReadingView ? .automatic : .hidden, for: .navigationBar, .bottomBar)
+            .overlay(alignment: .top) { pdfLocationFeedback }
+            .onReceive(pageCountGutter) { edge in
+                if edge != pageCountEdge { pageCountEdge = edge }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if slot > 0 {
+                    pageCountCapsule(compact: slot < 132)
+                        .padding(.horizontal, 4)
+                        .frame(width: slot, height: layout.thumbnailHeight)
+                        .allowsHitTesting(false)
+                }
+            }
+            .toolbar {
+                if showsNativePageCount && slot == 0 && (!showsPDFProgress || showsNativePDFThumbnails)
+                    && pageCountEdge == nil {
+                    ToolbarItem(placement: .topBarLeading) {
+                        pageCountCapsule(compact: geometry.size.width < 700)
+                    }
+                }
+            }
             .overlay(alignment: .bottom) {
                 // Measure the natural SwiftUI content independently of the
                 // native reserve. The empty state reports zero as well.
@@ -88,7 +112,7 @@ extension PDFReaderContainerView {
                 ? .bottom : [])
     }
 
-    private var nativePDFSurface: some View {
+    private func nativePDFSurface(slot: CGFloat, controls: UIEdgeInsets) -> some View {
         // The bridge is always mounted. Its owned PDF-area wrappers carry
         // pdfReaderContainer/pdfReaderContent; those IDs cannot propagate
         // onto the footer, thumbnail or separate SwiftUI controls (Bug #214).
@@ -116,8 +140,37 @@ extension PDFReaderContainerView {
             modeReturnRequest: nativeModeReturnRequest,
             onModeReturnSettled: finishNativeModeReturn,
             showsThumbnails: showsNativePDFThumbnails,
-            bilingualFooterHeight: pdfBilingualFooterHeight
+            bilingualFooterHeight: pdfBilingualFooterHeight,
+            controlsInsets: controls,
+            thumbnailInsets: pdfLayoutDirection == .rightToLeft
+                ? UIEdgeInsets(top: 0, left: slot, bottom: 0, right: 0)
+                : UIEdgeInsets(top: 0, left: 0, bottom: 0, right: slot),
+            hiddenChromePageLabel: isChromeVisible || viewModel.totalPages == 0 ? nil : ReadrPDFPageIndicator.pageLabel(
+                index: viewModel.currentPageIndex, total: viewModel.totalPages)
         )
+    }
+
+    @ViewBuilder private var pdfLocationFeedback: some View {
+        if let notice = pdfLocationNotice, notice.page == viewModel.currentPageIndex {
+            Text(notice.message)
+                .font(.caption)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.horizontal)
+                .accessibilityIdentifier("pdfNavigationStatus")
+                .allowsHitTesting(false)
+                .task(id: notice.id) {
+                    UIAccessibility.post(notification: .announcement, argument: notice.message)
+                    try? await Task.sleep(for: .seconds(4))
+                    if !Task.isCancelled, pdfLocationNotice?.id == notice.id {
+                        pdfLocationNotice = nil
+                    }
+                }
+                .onDisappear {
+                    if pdfLocationNotice?.id == notice.id { pdfLocationNotice = nil }
+                }
+        }
     }
 
     private var pdfSurfaceOverlays: some View {
@@ -129,7 +182,6 @@ extension PDFReaderContainerView {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
                     bottomOverlay
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 

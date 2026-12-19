@@ -60,23 +60,25 @@ extension PDFReaderContainerView {
         }
     }
 
-    /// Readr's passive PDF page capsule floats above the retained optional
-    /// progress controls. It cannot steal selection or page gestures.
     @ViewBuilder
     var bottomOverlay: some View {
-        VStack(spacing: 0) {
-            ReadrPDFPageIndicator(
-                theme: settingsStore?.theme ?? .paper,
-                currentPageIndex: viewModel.currentPageIndex,
-                totalPages: viewModel.totalPages
-            )
-            // The selected native thumbnail rises above its 116pt strip.
-            // Keep the original capsule gap plus room for that native lift;
-            // the 96x128 thumbnail size and strip geometry stay unchanged.
-            .padding(.bottom, showsPDFThumbnails ? 46 : 14)
-            if showsPDFProgress {
+        if let pageCountEdge {
+            pageCountCapsule(compact: false)
+                .frame(width: 116)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, alignment: pageCountEdge == .leading ? .leading : .trailing)
+                .padding(.bottom, showsPDFThumbnails ? 46 : 14)
+        }
+        if showsPDFProgress {
+            HStack(spacing: 0) {
+                if pageCountEdge == nil && !showsPDFThumbnails {
+                    pageCountCapsule(compact: true)
+                        .padding(.leading, 8)
+                }
                 progressOverlay.fixedSize(horizontal: false, vertical: true)
             }
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22))
+            .padding(.horizontal, 8)
         }
     }
 
@@ -105,17 +107,15 @@ extension PDFReaderContainerView {
                 viewModel.pageDidChange(to: targetPage)
             },
             discreteSteps: PDFProgressHelper.discreteSteps(totalPages: viewModel.totalPages),
-            leadingLabel: PDFProgressHelper.pageLabel(
-                currentPageIndex: viewModel.currentPageIndex,
-                totalPages: viewModel.totalPages
-            ),
-            // Feature #101: the trailing slot is the pages readout — the
-            // design's canonical "N pages left in book"; session time lives
-            // inside the time readout.
+            // The page capsule already reports the current page. The chrome
+            // coalesces identical labels while retaining the time toggle.
+            leadingLabel: pdfPagesLeftReadout,
             trailingLabel: pdfPagesLeftReadout,
             timeTrailingLabel: viewModel.timeReadoutDisplay,
             bookFingerprintKey: viewModel.bookFingerprintKey,
-            perBookBaseURL: ReaderContainerView.perBookSettingsBaseURL
+            perBookBaseURL: ReaderContainerView.perBookSettingsBaseURL,
+            fixedPage: usesPDFReadingView ? nil : .init(index: viewModel.currentPageIndex,
+                count: viewModel.totalPages, direction: pdfLayoutDirection)
         )
     }
 
@@ -124,7 +124,7 @@ extension PDFReaderContainerView {
     /// Medium: no "Last page" substitution); only singular grammar varies.
     private var pdfPagesLeftReadout: String {
         let left = max(0, viewModel.totalPages - viewModel.currentPageIndex - 1)
-        return left == 1 ? "1 page left in book" : "\(left) pages left in book"
+        return left == 1 ? String(localized: "1 page left in book") : String(localized: "\(left) pages left in book")
     }
 }
 #endif

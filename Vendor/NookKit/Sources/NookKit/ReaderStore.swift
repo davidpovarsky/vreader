@@ -1627,15 +1627,9 @@ public final class ReaderStore {
     /// or seeds an empty one on first run — the one-time migration for an existing
     /// `NookLibrary.json`, whose read/starred state stays valid as the merge
     /// baseline. Seeding also registers this device so peers can see it.
-    private func restoreOwnShard(storage: ReaderStorage) {
-        if let own = storage.loadOwnShard(deviceID: deviceID) {
-            ownShard = own
-            lastHLC = own.clock
-        } else {
-            ownShard = DeviceStateDocument(deviceID: deviceID)
-            lastHLC = .zero
-            try? storage.saveShard(ownShard)
-        }
+    private func restoreOwnShard(storage: ReaderStorage) throws {
+        ownShard = try storage.restoreOrSeedState(deviceID: deviceID)
+        lastHLC = ownShard.clock
     }
 
     /// v1 stored untouched read/starred flags and folder membership only in the
@@ -4856,11 +4850,12 @@ public final class ReaderStore {
             guard defaults.string(forKey: ReaderStorage.displayPathDefaultsKey) == nil else { return }
             defaults.set(true, forKey: Self.usesLocalLibraryKey)
         }
-        let storage = ReaderStorage(directoryURL: localURL)
+        let storage = ReaderStorage(appLocalDirectory: localURL)
         self.storage = storage
         do {
             try await bringSyncFolderOnline(storage: storage, directoryURL: localURL)
         } catch {
+            self.storage = nil
             errorMessage = error.localizedDescription
         }
     }
@@ -4894,9 +4889,14 @@ public final class ReaderStore {
                 // the CURRENT container path — never from a stored bookmark.
                 if UserDefaults.standard.bool(forKey: Self.usesLocalLibraryKey),
                    let localURL = Self.localLibraryURL() {
-                    let storage = ReaderStorage(directoryURL: localURL)
+                    let storage = ReaderStorage(appLocalDirectory: localURL)
                     self.storage = storage
-                    try await bringSyncFolderOnline(storage: storage, directoryURL: localURL)
+                    do {
+                        try await bringSyncFolderOnline(storage: storage, directoryURL: localURL)
+                    } catch {
+                        self.storage = nil
+                        throw error
+                    }
                     return
                 }
                 syncFolderDisplayPath = UserDefaults.standard.string(forKey: ReaderStorage.displayPathDefaultsKey)
@@ -4939,15 +4939,7 @@ public final class ReaderStore {
         storage: ReaderStorage, directoryURL: URL, deviceID: String, replicaDirectory: URL? = nil,
         onPhase: @escaping @Sendable (BootstrapPhase) -> Void = { _ in }
     ) throws -> SyncFolderLoad {
-        let own: DeviceStateDocument
-        if let fromDisk = storage.loadOwnShard(deviceID: deviceID) {
-            own = fromDisk
-        } else {
-            // First run in this folder: seed and persist the empty shard so
-            // peers can see this device (mirrors the old restoreOwnShard).
-            own = DeviceStateDocument(deviceID: deviceID)
-            try? storage.saveShard(own)
-        }
+        let own = try storage.restoreOrSeedState(deviceID: deviceID)
         onPhase(.readingLibrary)
         let replica = try ReplicaStore(
             syncDirectory: directoryURL, deviceID: deviceID, databaseDirectory: replicaDirectory)
@@ -5000,7 +4992,7 @@ public final class ReaderStore {
             // Rare paths keep the old, unconditionally-correct synchronous
             // sequence: the legacy seed mutates the shard mid-merge, and a raced
             // local edit must not be clobbered by the pre-race disk shard.
-            restoreOwnShard(storage: storage)
+            try restoreOwnShard(storage: storage)
             replicaStore = load.replica
             try migrateLegacyUserStateIfNeeded(replica: load.replica, storage: storage)
             applyReplicaSnapshot(load.snapshot, storage: storage)

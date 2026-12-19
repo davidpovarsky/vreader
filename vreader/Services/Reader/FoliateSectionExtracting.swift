@@ -39,6 +39,49 @@
 
 import Foundation
 
+/// Transient checked extraction outcome. Empty text is valid only when the
+/// producer explicitly completed extraction; no status is persisted.
+enum FoliateSectionTextResult: Sendable, Equatable {
+    case extracted(String)
+    case unavailable(FoliateSectionTextFailure)
+
+    /// Decode only the checked JS wire contract. A missing/wrong-typed string
+    /// must never become a successful empty section.
+    static func fromJavaScript(_ raw: Any?) -> Self {
+        guard let payload = raw as? [String: Any] else {
+            return .unavailable(.invalidResponse)
+        }
+        switch payload["status"] as? String {
+        case "success":
+            guard let text = payload["text"] as? String else {
+                return .unavailable(.invalidResponse)
+            }
+            return .extracted(text)
+        case "failure":
+            guard let reason = payload["reason"] as? String,
+                  let failure = FoliateSectionTextFailure(rawValue: reason) else {
+                return .unavailable(.invalidResponse)
+            }
+            switch failure {
+            case .notReady, .unknownSection, .invalidDocument,
+                 .extractionFailed, .sourceChanged:
+                return .unavailable(failure)
+            default:
+                return .unavailable(.invalidResponse)
+            }
+        default:
+            return .unavailable(.invalidResponse)
+        }
+    }
+}
+
+enum FoliateSectionTextFailure: String, Error, Sendable, Equatable {
+    // Producer-reported failures.
+    case notReady, unknownSection, invalidDocument, extractionFailed, sourceChanged
+    // Swift/legacy-facade failures; never accepted as producer wire values.
+    case invalidUnit, webKitFailure, invalidResponse, unclassifiedEmpty, cancelled
+}
+
 /// Main-actor-isolated facade over the Foliate live per-section
 /// text extraction seam. The single concrete implementation is an
 /// extension on `FoliateSpikeView.Coordinator`; tests use the
@@ -56,4 +99,24 @@ protocol FoliateSectionExtracting: AnyObject, Sendable {
     /// the section can't be extracted (renderer gone, section
     /// removed, etc.).
     func extractSectionText(_ unit: TranslationUnitID) async -> String
+
+    /// Opt-in checked extraction. An explicit .extracted("") records completion
+    /// with empty output from the existing normalization, not proof that every
+    /// source node has no text. The legacy String method cannot establish this.
+    func extractSectionTextResult(_ unit: TranslationUnitID) async
+        -> FoliateSectionTextResult
+}
+
+extension FoliateSectionExtracting {
+    /// Existing conformers keep their String implementation. Its empty fallback
+    /// is intentionally unclassified; the live coordinator supplies a checked
+    /// witness through the protocol requirement above.
+    func extractSectionTextResult(_ unit: TranslationUnitID) async
+        -> FoliateSectionTextResult {
+        guard !Task.isCancelled else { return .unavailable(.cancelled) }
+        guard unit.kind == .foliateHref else { return .unavailable(.invalidUnit) }
+        let text = await extractSectionText(unit)
+        guard !Task.isCancelled else { return .unavailable(.cancelled) }
+        return text.isEmpty ? .unavailable(.unclassifiedEmpty) : .extracted(text)
+    }
 }

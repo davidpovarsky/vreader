@@ -92,5 +92,29 @@ extension FoliateSpikeView.Coordinator: FoliateSectionExtracting {
         )
         return (raw as? String) ?? ""
     }
+
+    /// Checked, opt-in counterpart to the unchanged bilingual String facade.
+    /// WebKit errors and malformed payloads are not empty-section evidence.
+    @MainActor
+    func extractSectionTextResult(_ unit: TranslationUnitID) async
+        -> FoliateSectionTextResult {
+        guard !Task.isCancelled else { return .unavailable(.cancelled) }
+        guard unit.kind == .foliateHref else { return .unavailable(.invalidUnit) }
+        guard isBookReady, let webView else { return .unavailable(.notReady) }
+        let safe = FoliateJSEscaper.escapeForJSString(unit.value)
+        let js = "return await readerAPI.bilingualSectionTextResult('\(safe)');"
+        do {
+            let raw = try await webView.callAsyncJavaScript(
+                js, arguments: [:], in: nil, contentWorld: .page
+            )
+            guard !Task.isCancelled else { return .unavailable(.cancelled) }
+            guard isBookReady, self.webView === webView else {
+                return .unavailable(.sourceChanged)
+            }
+            return FoliateSectionTextResult.fromJavaScript(raw)
+        } catch {
+            return .unavailable(Task.isCancelled ? .cancelled : .webKitFailure)
+        }
+    }
 }
 #endif

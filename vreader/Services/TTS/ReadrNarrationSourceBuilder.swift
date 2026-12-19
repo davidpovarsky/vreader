@@ -54,6 +54,67 @@ enum ReadrNarrationSourceBuilder {
             supportsTextQuote: provider is AIReadiumDocumentProvider)
     }
 
+    /// The live Foliate document adapter owns the generation-checked current
+    /// section index. Its canonical locator href is a TOC href, not the numeric
+    /// unit ID used by the existing section extractor.
+    static func foliateSource(provider: AILegacyDocumentProvider,
+                              sections: FoliateChapterTextProvider,
+                              current: Locator, bookKey: String,
+                              title: String) async throws -> ReadrNarrationSourcePlan {
+        try Task.checkCancellation()
+        guard provider.bookFingerprint.canonicalKey == bookKey,
+              provider.bookFingerprint.format == .azw3,
+              current.bookFingerprint == provider.bookFingerprint else {
+            throw ReadrNarrationSourceError.currentPositionUnavailable
+        }
+        let snapshot = try await provider.snapshot()
+        try Task.checkCancellation()
+        guard snapshot.currentLocator == current,
+              snapshot.currentSectionChunks.count == 1,
+              let chunk = snapshot.currentSectionChunks.first,
+              chunk.locator == current,
+              chunk.sourceUnitID == snapshot.currentSourceUnitID,
+              chunk.sourceUnitIndex >= 0 else {
+            throw ReadrNarrationSourceError.currentPositionUnavailable
+        }
+        guard !chunk.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ReadrNarrationSourceError.noRemainingText
+        }
+        let currentUnit = TranslationUnitID(kind: .foliateHref, value: String(chunk.sourceUnitIndex))
+        let units = try await sections.translationUnits()
+        try Task.checkCancellation()
+        guard let index = units.firstIndex(of: currentUnit) else {
+            throw ReadrNarrationSourceError.currentPositionUnavailable
+        }
+        var pieces = [chunk.text]
+        for unit in units.dropFirst(index + 1) {
+            try Task.checkCancellation()
+            let result = try await sections.sourceTextResult(for: unit)
+            try Task.checkCancellation()
+            switch result {
+            case .extracted(let text):
+                // Skip only an explicitly completed, normalized-empty result.
+                // A legacy ambiguous empty value remains unavailable.
+                if text.isEmpty { continue }
+                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw ReadrNarrationSourceError.documentUnavailable
+                }
+                pieces.append(text)
+            case .unavailable(.cancelled):
+                throw CancellationError()
+            case .unavailable:
+                throw ReadrNarrationSourceError.documentUnavailable
+            }
+        }
+        guard try await provider.snapshot() == snapshot else {
+            throw ReadrNarrationSourceError.currentPositionUnavailable
+        }
+        try Task.checkCancellation()
+        return .init(text: pieces.joined(separator: "\n\n"), fromOffset: 0,
+            context: .init(bookKey: bookKey, title: title,
+                positionNotice: "Reading from the beginning of this section"))
+    }
+
     /// Restore the original local-text fallback without inventing offsets or
     /// reopening protected documents. The text must be exactly the imported
     /// bytes, and the current locator must belong to that same fingerprint.

@@ -123,23 +123,52 @@ extension ReaderContainerView {
         }
     }
 
-    /// Preserve the Foliate whole-book path. It has no exact book-global CFI to
-    /// UTF16 mapping, so its real start is labelled and never drives a fake 0.
+    /// Use the current registered Foliate section without inventing a CFI or
+    /// book-global UTF16 conversion. Before the first live location arrives,
+    /// preserve the original explicitly labelled whole-book fallback.
     @MainActor
     private func startFoliateNarration(ai: ReaderAICoordinator) {
         let session = ai.documentSessionID
         let provider = AIDocumentProviderRegistry.shared.resolve(session: session)
-        narrationStart.start(service: ttsService, isCurrent: { readerPresentationIsMounted },
+        let coordinator = foliateCoordinatorBox.coordinator
+        let locator = currentLocator
+        let isCurrent: @MainActor () -> Bool = {
+            guard readerPresentationIsMounted,
+                  resolvedAICoordinator.documentSessionID == session,
+                  currentLocator == locator,
+                  foliateCoordinatorBox.coordinator === coordinator else { return false }
+            if let coordinator {
+                guard coordinator.fingerprintKey == session.fingerprintKey,
+                      coordinator.readerToken == session.readerToken else { return false }
+            }
+            if let provider {
+                return AIDocumentProviderRegistry.shared.resolve(session: session)
+                    .map { ObjectIdentifier($0) == ObjectIdentifier(provider) } == true
+            }
+            return true
+        }
+        narrationStart.start(service: ttsService, isCurrent: isCurrent,
             session: provider == nil ? nil : session, provider: provider) {
+            try Task.checkCancellation()
+            guard isCurrent() else { throw CancellationError() }
+            if let locator {
+                guard let coordinator, let legacy = provider as? AILegacyDocumentProvider else {
+                    throw ReadrNarrationSourceError.documentUnavailable
+                }
+                return try await ReadrNarrationSourceBuilder.foliateSource(
+                    provider: legacy, sections: FoliateChapterTextProvider(extractor: coordinator),
+                    current: locator, bookKey: book.fingerprintKey, title: book.title)
+            }
             let text: String
             if let cached = foliateNarrationText { text = cached }
             else {
-                guard let coordinator = foliateCoordinatorBox.coordinator,
+                guard let coordinator,
                       let extracted = await coordinator.extractPlainText(),
                       !extracted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                     throw ReadrNarrationSourceError.noRemainingText
                 }
                 try Task.checkCancellation()
+                guard isCurrent() else { throw CancellationError() }
                 text = extracted
                 foliateNarrationText = text
                 ai.loadedTextContent = text

@@ -77,6 +77,25 @@ actor FoliateChapterTextProvider: ChapterTextProviding {
         return await extractor.extractSectionText(unit)
     }
 
+
+    /// Checked source text for callers that must distinguish an empty section
+    /// from extraction failure. The existing translation String path is intact.
+    func sourceTextResult(for unit: TranslationUnitID) async throws
+        -> FoliateSectionTextResult {
+        guard !Task.isCancelled else { return .unavailable(.cancelled) }
+        guard unit.kind == .foliateHref else {
+            throw ChapterTextProviderError.unknownUnit(unit)
+        }
+        let units = try await translationUnits()
+        guard !Task.isCancelled else { return .unavailable(.cancelled) }
+        guard units.contains(unit) else {
+            throw ChapterTextProviderError.unknownUnit(unit)
+        }
+        let result = await extractor.extractSectionTextResult(unit)
+        guard !Task.isCancelled else { return .unavailable(.cancelled) }
+        return result
+    }
+
     func unit(containing locator: Locator) async -> TranslationUnitID? {
         guard let href = locator.href else { return nil }
         let units = (try? await translationUnits()) ?? []

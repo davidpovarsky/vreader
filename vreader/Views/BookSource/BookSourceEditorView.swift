@@ -1,173 +1,286 @@
-// Purpose: Form-based editor for creating and editing a BookSource.
-// Provides text fields for all configurable source properties including rules.
-//
-// Key decisions:
-// - Source and rule fields presented in grouped form sections.
-// - URL validation before save (non-empty, trimmed).
-// - Rule fields are plain text (CSS selectors, regex, Legado syntax) —
-//   no validation here, that's the rule engine's job.
-// - Editing an existing source modifies it in-place; creating inserts a new one.
-//
-// @coordinates-with: BookSource.swift, BookSourceRules.swift, BookSourceListView.swift
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Adapted from CHANG-JUI-LIN/Yuedu-reader, cba03375ad378a69479ab37d89fd5f88970a0bcc.
+// Upstream: Modules/Features/BookSource/
+// BookSourceEditView.swift (61de5034) and RuleEditorSheet.swift (0e9445e2).
+// The host supplies the navigation stack and persists a subset of Legado rule fields.
 
+import Combine
 import SwiftUI
+import UIKit
 
-/// Form editor for a single BookSource's properties and rules.
-struct BookSourceEditorView: View {
-    let source: BookSource?
-    let onSave: (BookSource) -> Void
-    let onCancel: () -> Void
+struct BookSourceEditView: View {
+    private let existing: BookSource?
+    private let original: YueduBookSourceDraft
+    private let onSave: (YueduBookSourceDraft) -> String?
+    private let onCancel: () -> Void
+    @State private var source: YueduBookSourceDraft
+    @State private var selectedTab: EditTab = .base
+    @State private var editingField: BookSourceFieldSpec?
+    @State private var showDiscardConfirm = false
+    @State private var saveError: String?
 
-    // MARK: - Form State
+    enum EditTab: String, CaseIterable, Identifiable {
+        case base = "Basic"
+        case search = "Search"
+        case info = "Details"
+        case toc = "TOC"
+        case content = "Content"
+        var id: String { rawValue }
+    }
 
-    @State private var sourceURL = ""
-    @State private var sourceName = ""
-    @State private var sourceGroup = ""
-    @State private var sourceType = 0
-    @State private var searchURL = ""
-    @State private var header = ""
+    init(source: BookSource?, onSave: @escaping (YueduBookSourceDraft) -> String?, onCancel: @escaping () -> Void) {
+        let draft = YueduBookSourceDraft(source)
+        existing = source
+        original = draft
+        _source = State(initialValue: draft)
+        self.onSave = onSave
+        self.onCancel = onCancel
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Edit Source", selection: $selectedTab) {
+                ForEach(EditTab.allCases) { tab in
+                    Text(LocalizedStringKey(tab.rawValue)).tag(tab)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(Color(.systemGray6))
+
+            tabContent
+        }
+        .navigationTitle(existing == nil ? Text("New Source") : Text("Edit Source"))
+        .toolbarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden()
+        .interactiveDismissDisabled(source != original)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    if source != original {
+                        showDiscardConfirm = true
+                    } else {
+                        onCancel()
+                    }
+                } label: {
+                    Label("Cancel", systemImage: "xmark")
+                        .labelStyle(.iconOnly)
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    saveError = onSave(source)
+                } label: {
+                    Label("Save", systemImage: "checkmark")
+                }
+                .disabled(!source.canSave)
+                .accessibilityIdentifier("bookSourceSaveButton")
+            }
+        }
+        .sheet(item: $editingField) { spec in
+            RuleEditorSheet(
+                spec: spec,
+                initialValue: source[keyPath: spec.keyPath]
+            ) { newValue in
+                source[keyPath: spec.keyPath] = newValue
+            }
+        }
+        .alert("Discard changes?", isPresented: $showDiscardConfirm) {
+            Button("Keep Editing", role: .cancel) {}
+            Button("Discard", role: .destructive, action: onCancel)
+        }
+        .alert("Save failed", isPresented: .init(
+            get: { saveError != nil },
+            set: { if !$0 { saveError = nil } }
+        )) {
+            Button("OK") { saveError = nil }
+        } message: {
+            Text(saveError ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
+        switch selectedTab {
+        case .base:    baseTab
+        case .search:  ruleTab(specs: FieldCatalog.search)
+        case .info:    ruleTab(specs: FieldCatalog.info)
+        case .toc:     ruleTab(specs: FieldCatalog.toc)
+        case .content: ruleTab(specs: FieldCatalog.content)
+        }
+    }
+
+    // MARK: 基本
+
+    private var baseTab: some View {
+        Form {
+            Section {
+                Picker("Type", selection: $source.sourceType) {
+                    Text("Text").tag(0)
+                    Text("Audio").tag(1)
+                    Text("Image").tag(2)
+                    Text("File").tag(3)
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("bookSourceTypePicker")
+                Toggle("Enabled", isOn: $source.enabled)
+            }
+
+            Section {
+                TextField("Source URL", text: $source.sourceURL)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("bookSourceURLField")
+                TextField("Source Name", text: $source.sourceName)
+                    .accessibilityIdentifier("bookSourceNameField")
+                TextField("Group (optional)", text: $source.sourceGroup)
+                TextField("Search URL (use {{key}})", text: $source.searchURL)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                TextField("Custom Headers (JSON)", text: $source.header)
+                    .font(.system(.body, design: .monospaced))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+        }
+        .listStyle(.insetGrouped)
+    }
+
+    private func ruleTab(specs: [BookSourceFieldSpec]) -> some View {
+        Form {
+            Section {
+                ForEach(specs) { spec in
+                    fieldRow(spec)
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+    }
+
+    // MARK: - Field Row
+
+    @ViewBuilder
+    private func fieldRow(_ spec: BookSourceFieldSpec) -> some View {
+        Button {
+            editingField = spec
+        } label: {
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(spec.label)
+                        .font(Font.caption)
+                        .foregroundColor(Color.secondary)
+                    Text(displayValue(for: spec))
+                        .font(Font.system(size: 13, design: .monospaced))
+                        .foregroundColor(displayValueIsEmpty(spec) ? Color.secondary.opacity(0.6) : Color.primary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.forward")
+                    .font(Font.caption2)
+                    .foregroundColor(Color.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(spec.label)
+        .accessibilityValue(displayValue(for: spec))
+        .accessibilityHint("Edit rule")
+    }
+
+    private func displayValue(for spec: BookSourceFieldSpec) -> String {
+        let value = source[keyPath: spec.keyPath]
+        return value.isEmpty ? "—" : value
+    }
+
+    private func displayValueIsEmpty(_ spec: BookSourceFieldSpec) -> Bool {
+        source[keyPath: spec.keyPath].isEmpty
+    }
+
+}
+
+private struct BookSourceFieldSpec: Identifiable {
+    let label: LocalizedStringKey
+    let keyPath: WritableKeyPath<YueduBookSourceDraft, String>
+    var id: WritableKeyPath<YueduBookSourceDraft, String> { keyPath }
+}
+
+@MainActor
+private enum FieldCatalog {
+    static let search: [BookSourceFieldSpec] = [
+        .init(label: "Book List", keyPath: \.searchBookList),
+        .init(label: "Name", keyPath: \.searchName),
+        .init(label: "Author", keyPath: \.searchAuthor),
+        .init(label: "Book URL", keyPath: \.searchBookUrl),
+        .init(label: "Cover URL", keyPath: \.searchCoverUrl),
+    ]
+    static let info: [BookSourceFieldSpec] = [
+        .init(label: "Name", keyPath: \.infoName),
+        .init(label: "Author", keyPath: \.infoAuthor),
+        .init(label: "Introduction", keyPath: \.infoIntro),
+        .init(label: "Cover URL", keyPath: \.infoCoverUrl),
+        .init(label: "TOC URL", keyPath: \.infoTocUrl),
+    ]
+    static let toc: [BookSourceFieldSpec] = [
+        .init(label: "Chapter List", keyPath: \.tocChapterList),
+        .init(label: "Chapter Name", keyPath: \.tocChapterName),
+        .init(label: "Chapter URL", keyPath: \.tocChapterUrl),
+        .init(label: "Next TOC URL", keyPath: \.tocNextTocUrl),
+    ]
+    static let content: [BookSourceFieldSpec] = [
+        .init(label: "Content", keyPath: \.contentRule),
+        .init(label: "Next Content URL", keyPath: \.contentNextUrl),
+        .init(label: "Replace Regex", keyPath: \.contentReplaceRegex),
+    ]
+}
+
+struct YueduBookSourceDraft: Equatable {
+    var enabled = true
+    var sourceURL = ""
+    var sourceName = ""
+    var sourceGroup = ""
+    var sourceType = 0
+    var searchURL = ""
+    var header = ""
 
     // Search rule fields
-    @State private var searchBookList = ""
-    @State private var searchName = ""
-    @State private var searchAuthor = ""
-    @State private var searchBookUrl = ""
-    @State private var searchCoverUrl = ""
+    var searchBookList = ""
+    var searchName = ""
+    var searchAuthor = ""
+    var searchBookUrl = ""
+    var searchCoverUrl = ""
 
     // Book info rule fields
-    @State private var infoName = ""
-    @State private var infoAuthor = ""
-    @State private var infoIntro = ""
-    @State private var infoCoverUrl = ""
-    @State private var infoTocUrl = ""
+    var infoName = ""
+    var infoAuthor = ""
+    var infoIntro = ""
+    var infoCoverUrl = ""
+    var infoTocUrl = ""
 
     // TOC rule fields
-    @State private var tocChapterList = ""
-    @State private var tocChapterName = ""
-    @State private var tocChapterUrl = ""
-    @State private var tocNextTocUrl = ""
+    var tocChapterList = ""
+    var tocChapterName = ""
+    var tocChapterUrl = ""
+    var tocNextTocUrl = ""
 
     // Content rule fields
-    @State private var contentRule = ""
-    @State private var contentNextUrl = ""
-    @State private var contentReplaceRegex = ""
+    var contentRule = ""
+    var contentNextUrl = ""
+    var contentReplaceRegex = ""
 
-    private var isEditing: Bool { source != nil }
-
-    private var canSave: Bool {
+    var canSave: Bool {
         BookSource.validateSourceURL(sourceURL)
             && !sourceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    var body: some View {
-        Form {
-            basicInfoSection
-                .listRowBackground(ReadrDesign.elevated)
-            searchRuleSection
-                .listRowBackground(ReadrDesign.elevated)
-            bookInfoRuleSection
-                .listRowBackground(ReadrDesign.elevated)
-            tocRuleSection
-                .listRowBackground(ReadrDesign.elevated)
-            contentRuleSection
-                .listRowBackground(ReadrDesign.elevated)
-        }
-        .modifier(ReadrFormStyle())
-        .navigationTitle(isEditing ? "Edit Source" : "New Source")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel", action: onCancel)
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Save", action: save)
-                    .disabled(!canSave)
-                    .accessibilityIdentifier("bookSourceSaveButton")
-            }
-        }
-        .onAppear(perform: loadFromSource)
-    }
-
-    // MARK: - Form Sections
-
-    private var basicInfoSection: some View {
-        Section("Source Info") {
-            TextField("Source URL", text: $sourceURL)
-                .keyboardType(.URL)
-                .autocapitalization(.none)
-                .accessibilityIdentifier("bookSourceURLField")
-
-            TextField("Source Name", text: $sourceName)
-                .accessibilityIdentifier("bookSourceNameField")
-
-            TextField("Group (optional)", text: $sourceGroup)
-
-            Picker("Type", selection: $sourceType) {
-                Text("Text").tag(0)
-                Text("Audio").tag(1)
-                Text("Image").tag(2)
-                Text("File").tag(3)
-            }
-            .accessibilityIdentifier("bookSourceTypePicker")
-
-            TextField("Search URL (use {{key}})", text: $searchURL)
-                .keyboardType(.URL)
-                .autocapitalization(.none)
-
-            TextField("Custom Headers (JSON)", text: $header)
-                .font(.system(.body, design: .monospaced))
-                .autocapitalization(.none)
-        }
-    }
-
-    private var searchRuleSection: some View {
-        Section("Search Rules") {
-            ruleField("Book List", text: $searchBookList)
-            ruleField("Name", text: $searchName)
-            ruleField("Author", text: $searchAuthor)
-            ruleField("Book URL", text: $searchBookUrl)
-            ruleField("Cover URL", text: $searchCoverUrl)
-        }
-    }
-
-    private var bookInfoRuleSection: some View {
-        Section("Book Info Rules") {
-            ruleField("Name", text: $infoName)
-            ruleField("Author", text: $infoAuthor)
-            ruleField("Introduction", text: $infoIntro)
-            ruleField("Cover URL", text: $infoCoverUrl)
-            ruleField("TOC URL", text: $infoTocUrl)
-        }
-    }
-
-    private var tocRuleSection: some View {
-        Section("TOC Rules") {
-            ruleField("Chapter List", text: $tocChapterList)
-            ruleField("Chapter Name", text: $tocChapterName)
-            ruleField("Chapter URL", text: $tocChapterUrl)
-            ruleField("Next TOC URL", text: $tocNextTocUrl)
-        }
-    }
-
-    private var contentRuleSection: some View {
-        Section("Content Rules") {
-            ruleField("Content", text: $contentRule)
-            ruleField("Next Content URL", text: $contentNextUrl)
-            ruleField("Replace Regex", text: $contentReplaceRegex)
-        }
-    }
-
-    private func ruleField(_ label: String, text: Binding<String>) -> some View {
-        TextField(label, text: text)
-            .font(.system(.body, design: .monospaced))
-            .autocapitalization(.none)
-    }
-
-    // MARK: - Load / Save
-
-    private func loadFromSource() {
+    init(_ source: BookSource?) {
         guard let source else { return }
 
+        enabled = source.enabled
         sourceURL = source.sourceURL
         sourceName = source.sourceName
         sourceGroup = source.sourceGroup ?? ""
@@ -205,32 +318,35 @@ struct BookSourceEditorView: View {
         }
     }
 
-    private func save() {
-        let trimmedURL = sourceURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedName = sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
+    var trimmedURL: String {
+        sourceURL.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
-        let target: BookSource
-        if let existing = source {
-            target = existing
-            target.sourceURL = trimmedURL
-        } else {
-            target = BookSource(sourceURL: trimmedURL, sourceName: trimmedName, sourceType: sourceType)
-        }
-
-        target.sourceName = trimmedName
+    func apply(to target: BookSource) {
+        target.enabled = enabled
+        target.sourceURL = trimmedURL
+        target.sourceName = sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
         target.sourceGroup = sourceGroup.isEmpty ? nil : sourceGroup
         target.sourceType = sourceType
         target.searchURL = searchURL.isEmpty ? nil : searchURL
         target.header = header.isEmpty ? nil : header
         target.lastUpdateTime = Date()
 
-        // Build and set rules (only if any field is non-empty)
-        target.updateSearchRule(buildSearchRule())
-        target.updateBookInfoRule(buildBookInfoRule())
-        target.updateTocRule(buildTocRule())
-        target.updateContentRule(buildContentRule())
+        // Preserve untouched raw rule payloads if a newer source added fields.
+        let previous = YueduBookSourceDraft(target)
+        if buildSearchRule() != previous.buildSearchRule() {
+            target.updateSearchRule(buildSearchRule())
+        }
+        if buildBookInfoRule() != previous.buildBookInfoRule() {
+            target.updateBookInfoRule(buildBookInfoRule())
+        }
+        if buildTocRule() != previous.buildTocRule() {
+            target.updateTocRule(buildTocRule())
+        }
+        if buildContentRule() != previous.buildContentRule() {
+            target.updateContentRule(buildContentRule())
+        }
 
-        onSave(target)
     }
 
     // MARK: - Rule Builders
@@ -287,3 +403,176 @@ private extension String {
 }
 
 // hasAnyField extensions live in BookSourceRules.swift
+
+// MARK: - Rule Editor Bottom Sheet
+
+/// Bottom-sheet rule editor (MD3's `SourceEditFieldSheet` equivalent) with an
+/// insert-chips row above the keyboard — the iOS stand-in for Legado/Sigma's
+/// `KeyboardToolPop` toolbar. Tapping a chip inserts its text at the cursor.
+private struct RuleEditorSheet: View {
+    let spec: BookSourceFieldSpec
+    let initialValue: String
+    let onSave: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var text: String
+    @StateObject private var bridge = RuleTextViewBridge()
+
+    /// The insert chips, mirroring Legado's default `keyboardAssists.json` set
+    /// (`@css:`, `<js></js>`, `{{}}`, `##`, `&&`, `%%`, `||`, `$.`, `@text`,
+    /// `textNodes`, `ownText`, `all`, `,{"webView": true}` …).
+    private static let insertChips: [String] = [
+        "@css:", "@js:", "@XPath:", "@webjs:", "@Json:", "<js></js>",
+        "{{}}", "##", "&&", "%%", "||", "//", "$.",
+        "@text", "@href", "@src", "@alt", "@html",
+        "textNodes", "ownText", "all", #",{"webView": true}"#
+    ]
+
+    init(spec: BookSourceFieldSpec, initialValue: String, onSave: @escaping (String) -> Void) {
+        self.spec = spec
+        self.initialValue = initialValue
+        self.onSave = onSave
+        _text = State(initialValue: initialValue)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                chipBar
+                Divider()
+                RuleTextView(text: $text, font: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular), bridge: bridge)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 10)
+                Spacer(minLength: 0)
+            }
+            .navigationTitle(spec.label)
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("Cancel")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        onSave(text)
+                        dismiss()
+                    } label: {
+                        Text("Done")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        text = ""
+                    } label: {
+                        Label("Clear", systemImage: "trash")
+                    }
+                }
+            }
+            .onAppear {
+                bridge.textView?.becomeFirstResponder()
+            }
+        }
+    }
+
+    /// One horizontally scrollable row of insert chips above the editor.
+    private var chipBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(Self.insertChips, id: \.self) { chip in
+                    Button {
+                        insert(chip)
+                    } label: {
+                        Text(chip)
+                            .font(Font.system(size: 12, design: .monospaced))
+                            .foregroundColor(Color.primary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Color.accentColor.opacity(0.12))
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(chip)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+        .background(Color(.systemGray6))
+        .accessibilityLabel("Insert rule")
+    }
+
+    private func insert(_ chip: String) {
+        if let textView = bridge.textView {
+            textView.insertText(chip)
+        } else {
+            text += chip
+        }
+    }
+}
+
+// MARK: - UITextView Bridge
+
+/// Shared reference to the underlying `UITextView` so chips can insert at the
+/// live cursor position (SwiftUI `TextEditor` exposes no selection API).
+/// MainActor-isolated because it hands out a `UITextView`. `ObservableObject`
+/// predates concurrency and declares `objectWillChange` non-isolated, so the
+/// conformance is `@preconcurrency`: SwiftUI only touches the publisher from the
+/// main actor anyway, and the alternative (a `nonisolated` stored publisher)
+/// isn't expressible — `ObservableObjectPublisher` is not `Sendable`.
+@MainActor
+private final class RuleTextViewBridge: @preconcurrency ObservableObject {
+    /// No `@Published` properties, so the default publisher is not synthesized —
+    /// provide it explicitly.
+    let objectWillChange = ObservableObjectPublisher()
+    weak var textView: UITextView?
+}
+/// Monospaced `UITextView` that syncs `text` both ways and exposes the view to
+/// `RuleTextViewBridge` for cursor-position inserts.
+private struct RuleTextView: UIViewRepresentable {
+    @Binding var text: String
+    let font: UIFont
+    let bridge: RuleTextViewBridge
+
+    func makeUIView(context: Context) -> UITextView {
+        let textView = UITextView()
+        textView.font = font
+        textView.backgroundColor = .clear
+        textView.autocorrectionType = .no
+        textView.autocapitalizationType = .none
+        textView.smartQuotesType = .no
+        textView.smartDashesType = .no
+        textView.smartInsertDeleteType = .no
+        textView.text = text
+        textView.delegate = context.coordinator
+        bridge.textView = textView
+        return textView
+    }
+
+    func updateUIView(_ uiView: UITextView, context: Context) {
+        bridge.textView = uiView
+        // Only rewrite when the value changed outside the text view (e.g. 清空) —
+        // replacing text on every keystroke would reset the cursor.
+        if uiView.text != text {
+            uiView.text = text
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var parent: RuleTextView
+
+        init(_ parent: RuleTextView) {
+            self.parent = parent
+        }
+
+        func textViewDidChange(_ textView: UITextView) {
+            parent.text = textView.text
+        }
+    }
+}

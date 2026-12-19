@@ -582,7 +582,41 @@ public final class ReaderStore {
     /// once, changing the parser left the reader's menu showing the old one until
     /// something unrelated redrew. Views read this; the extractor reads the raw
     /// preference.
-    public private(set) var preferredParser: ReaderParserEngine = .preferred
+    public private(set) var preferredParser: ReaderParserEngine = ArticleExtraction.selected().parser ?? .preferred
+    public private(set) var articleExtraction = ArticleExtraction.selected()
+    @ObservationIgnored public var sourceRuleExtractor: (@MainActor (Article) async throws -> String)?
+
+    /// All article interfaces store the same fraction of the scrollable range.
+    /// No article model, sync shard, or document locator changes are required.
+    public func articleReadingProgress(for id: Article.ID) -> Double {
+        UserDefaults.standard.double(forKey: "asufa.article.progress." + id)
+    }
+
+    public func setArticleReadingProgress(_ value: Double, for id: Article.ID) {
+        guard value.isFinite else { return }
+        UserDefaults.standard.set(min(1, max(0, value)), forKey: "asufa.article.progress." + id)
+    }
+
+    private func updateExtractionPreference() {
+        let next = ArticleExtraction.selected()
+        let parser = next.parser ?? ReaderParserEngine.preferred
+        if preferredParser != parser { preferredParser = parser }
+        guard next != articleExtraction else { return }
+        articleExtraction = next
+        // Explicit settings supersede temporary per-article choices. Never delete
+        // offline files or cached bodies when changing the displayed projection.
+        readerParserOverrides.removeAll()
+        for id in Array(readerContentTasks.keys) {
+            readerContentTasks[id]?.cancel()
+            readerContentGenerations[id] = nil
+        }
+        readerContentTasks.removeAll()
+        readerContentStates.removeAll()
+        readerContentEngines.removeAll()
+        readerParsersTried.removeAll()
+        reparsingArticles.removeAll()
+    }
+
 
     /// A parser chosen for one article from inside the reader, overriding the
     /// preference for that article only.
@@ -670,8 +704,9 @@ public final class ReaderStore {
     private var readerPreferenceObserver: NSObjectProtocol?
 
     private func refreshReaderPreferences() {
-        let parser = ReaderParserEngine.preferred
-        if preferredParser != parser { preferredParser = parser }
+        let changed = articleExtraction != ArticleExtraction.selected()
+        updateExtractionPreference()
+        if changed, let article = selectedArticle { ensureReaderContent(for: article) }
 
         let comments = UserDefaults.standard.object(forKey: Self.showReaderCommentsKey) as? Bool ?? true
         guard showsComments != comments else { return }
@@ -3271,7 +3306,7 @@ public final class ReaderStore {
     /// Whether the native reader should show reader-mode-extracted content
     /// instead of the raw feed body by default.
     public var usesReaderContentByDefault: Bool {
-        UserDefaults.standard.object(forKey: Self.readerContentByDefaultKey) as? Bool ?? true
+        articleExtraction != .feedContent
     }
 
     /// The current reader-mode extraction state for an article (nil = not started).
@@ -3452,6 +3487,7 @@ public final class ReaderStore {
     /// Kicks off reader-mode extraction for an article when the experiment is on
     /// and we haven't already started (or finished) it this session. Idempotent.
     public func ensureReaderContent(for article: Article) {
+        updateExtractionPreference()
         guard readerContentStates[article.id] == nil else { return }
         // Saved offline → serve the stored copy (no network) so it opens even
         // with no connection, regardless of the reader-content-by-default
@@ -3465,12 +3501,53 @@ public final class ReaderStore {
             }
             return
         }
-        guard usesReaderContentByDefault else { return }
+        if loadLocalOrRuleBody(for: article) { return }
         readerContentStates[article.id] = .loading
-        let engine = readerParserOverrides[article.id] ?? .preferred
+        let engine = readerParserOverrides[article.id] ?? preferredParser
         startReaderContentTask(for: article) {
             await self.loadReaderContent(for: article, forceRefresh: false, engine: engine)
         }
+    }
+
+    /// The feed body and source-specific output have no Nook parser
+    /// provenance. They must never poison the shared Legibility/Readability cache.
+    private func loadLocalOrRuleBody(for article: Article) -> Bool {
+        guard readerParserOverrides[article.id] == nil else { return false }
+        let id = article.id
+        switch articleExtraction {
+        case .feedContent:
+            readerContentStates[id] = Self.hasFeedBody(article) ? .ready(Self.feedBodyHTML(for: article)) : .failed
+        case .sourceRules:
+            readerContentStates[id] = .loading
+            startReaderContentTask(for: article) {
+                let body = try? await self.sourceRuleExtractor?(article)
+                guard !Task.isCancelled, self.articleExtraction == .sourceRules else { return }
+                if let body, !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    self.readerContentStates[id] = .ready(body)
+                } else {
+                    self.readerContentStates[id] = .failed
+                }
+            }
+        case .automatic, .legibility, .readability:
+            return false
+        }
+        return true
+    }
+
+    private static func hasFeedBody(_ article: Article) -> Bool {
+        ([article.contentHTML ?? "", article.summary] + article.bodyParagraphs)
+            .contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    public func invalidateSourceRule(for feedID: Feed.ID) {
+        guard articleExtraction == .sourceRules else { return }
+        for id in articles.lazy.filter({ $0.feedID == feedID }).map(\.id) {
+            readerContentTasks[id]?.cancel()
+            readerContentGenerations[id] = nil
+            readerContentTasks[id] = nil
+            readerContentStates[id] = nil
+        }
+        if let article = selectedArticle, article.feedID == feedID { ensureReaderContent(for: article) }
     }
 
     public func seedMagazinePreview(for article: Article) async {
@@ -3571,10 +3648,8 @@ public final class ReaderStore {
         }
         // Empty/missing saved copy: fall back to normal extraction, matching
         // what the old synchronous guard did by falling through.
-        if usesReaderContentByDefault {
-            await loadReaderContent(for: article, forceRefresh: false)
-        } else {
-            readerContentStates[article.id] = nil
+        if !loadLocalOrRuleBody(for: article) {
+            await loadReaderContent(for: article, forceRefresh: false, engine: preferredParser)
         }
     }
 
@@ -3695,7 +3770,7 @@ public final class ReaderStore {
     }
 
     private func performSaveOffline(_ article: Article, refreshList: Bool = true) async {
-        let html = await offlineHTML(for: article)
+        guard let html = await offlineHTML(for: article), !Task.isCancelled else { return }
         let feedTitle = feed(for: article.feedID)?.displayTitle ?? ""
         OfflineArticleStore.shared.save(
             id: article.id, title: article.title, url: article.url,
@@ -3727,17 +3802,26 @@ public final class ReaderStore {
     /// a fresh extraction, else the feed body wrapped as HTML — so a saved article
     /// always has something readable, even for a summary-only feed we couldn't
     /// extract.
-    private func offlineHTML(for article: Article) async -> String {
+    private func offlineHTML(for article: Article) async -> String? {
+        updateExtractionPreference()
+        let engine = readerParserOverrides[article.id] ?? preferredParser
+        if case .ready(let html) = readerContentStates[article.id] { return html }
+        if articleExtraction == .feedContent || articleExtraction == .sourceRules {
+            ensureReaderContent(for: article)
+            await readerContentTasks[article.id]?.value
+            if case .ready(let html) = readerContentStates[article.id] { return html }
+            return nil
+        }
         if readerContentStore == nil, let storage {
             readerContentStore = ReaderContentStore(storage: storage, deviceID: deviceID)
         }
         if let cached = await readerContentStore?.value(for: article.id),
-           cached.status == .success, let html = cached.html,
+           cached.status == .success, cached.recordedEngine == engine, let html = cached.html,
            !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return await repairReaderAnchors(html, engine: cached.recordedEngine, for: article) ?? html
         }
         if readerModeExtractor == nil { readerModeExtractor = ReaderModeExtractor() }
-        if case .success(let extracted)? = await readerModeExtractor?.extract(url: article.url),
+        if case .success(let extracted)? = await readerModeExtractor?.extract(url: article.url, engine: engine),
            !extracted.html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             // A fallback body is not filed as the chosen parser's work; see
             // `loadReaderContent`. The download itself still keeps it.
@@ -3775,7 +3859,9 @@ public final class ReaderStore {
     /// silently changing the parser as well would make it indistinguishable from the
     /// separate "read this with the other parser" action.
     public func refreshReaderContent(for article: Article) {
+        updateExtractionPreference()
         guard !isReparsing(article) else { return }
+        if loadLocalOrRuleBody(for: article) { return }
         let engine = displayedReaderParser(for: article)
 
         if case .ready = readerContentStates[article.id] {
@@ -3885,6 +3971,8 @@ public final class ReaderStore {
         let cached = await contentStore?.value(for: article.id)
         guard isCurrentLoad() else { return }
         if let cached,
+            (articleExtraction == .automatic && readerParserOverrides[article.id] == nil)
+                || cached.recordedEngine == engine,
             !forceRefresh
                 || (cached.status == .success && cached.recordedEngine == acceptCacheFrom),
             cached.isCurrent(for: engine) || alreadyTriedBothParsers(article.id),
@@ -4395,6 +4483,7 @@ public final class ReaderStore {
         if selectedArticleID == articleID { selectedArticleID = nil }
         articles.removeAll { $0.id == articleID }
         readerContentStates[articleID] = nil
+        UserDefaults.standard.removeObject(forKey: "asufa.article.progress." + articleID)
         readerContentEngines[articleID] = nil
         readerContentGenerations[articleID] = nil
         reparsingArticles[articleID] = nil

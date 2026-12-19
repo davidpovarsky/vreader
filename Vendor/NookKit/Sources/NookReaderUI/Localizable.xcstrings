@@ -1,6 +1,86 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Article interface": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממשק המאמרים"
+          }
+        }
+      }
+    },
+    "Article extraction": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חילוץ תוכן המאמר"
+          }
+        }
+      }
+    },
+    "Article reading": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת מאמרים"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אוטומטי"
+          }
+        }
+      }
+    },
+    "Source rules": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כללי מקור"
+          }
+        }
+      }
+    },
+    "Feed content": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוכן ההזנה"
+          }
+        }
+      }
+    },
+    "No source rule is assigned or extraction failed.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הוגדר כלל למקור או שחילוץ התוכן נכשל."
+          }
+        }
+      }
+    },
+    "This feed contains no article text.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בהזנה זו אין טקסט למאמר."
+          }
+        }
+      }
+    },
     "Article Actions": {
       "comment": "Accessibility name of the article actions menu.",
       "localizations": {

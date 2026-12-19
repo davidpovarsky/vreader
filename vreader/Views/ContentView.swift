@@ -115,19 +115,17 @@ extension LibraryView {
             NavigationStack { BookSourceListView().toolbar { compactDestinations } }
         } else if tab == .primary(.library) && (sidebarSelection == .sourceIndex || sidebarSelection == .articles) {
             NavigationStack {
-                ScrollView {
-                    yueduConnectedSources
-                    Button { sidebarSelection = .articles } label: {
-                        Label("Articles & RSS", systemImage: "newspaper")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .accessibilityIdentifier("yueduSourceArticles")
-                    Button("OPDS Catalogs") { isShowingOPDSCatalogs = true }
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier("yueduSourceCatalogs")
-                }
-                .scrollPosition($sourcePosition)
-                .navigationTitle("Sources")
+                LibraryTabRoot(
+                    position: $sourcePosition,
+                    entries: ConnectedSourcesProjection.entries(
+                        catalogs: savedOPDSCatalogs,
+                        bookCount: viewModel.books.count,
+                        pdfCount: viewModel.books.filter { $0.format.lowercased() == "pdf" }.count
+                    ),
+                    open: openConnectedSource,
+                    subscriptions: { sidebarSelection = .articles },
+                    catalogs: { isShowingOPDSCatalogs = true }
+                )
                 .navigationDestination(isPresented: Binding(
                     get: { sidebarSelection == .articles && articleInterface == .yuedu },
                     set: { presented in

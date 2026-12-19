@@ -74,13 +74,13 @@ enum ReadrNarrationSourceBuilder {
               let chunk = snapshot.currentSectionChunks.first,
               chunk.locator == current,
               chunk.sourceUnitID == snapshot.currentSourceUnitID,
-              chunk.sourceUnitIndex >= 0 else {
+              let sectionIndex = chunk.sourceUnitIndex, sectionIndex >= 0 else {
             throw ReadrNarrationSourceError.currentPositionUnavailable
         }
         guard !chunk.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw ReadrNarrationSourceError.noRemainingText
         }
-        let currentUnit = TranslationUnitID(kind: .foliateHref, value: String(chunk.sourceUnitIndex))
+        let currentUnit = TranslationUnitID(kind: .foliateHref, value: String(sectionIndex))
         let units = try await sections.translationUnits()
         try Task.checkCancellation()
         guard let index = units.firstIndex(of: currentUnit) else {

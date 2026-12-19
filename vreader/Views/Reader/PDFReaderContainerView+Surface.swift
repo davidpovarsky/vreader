@@ -1,7 +1,7 @@
 // Yuedu FixedPageReaderView.readerContent, cba03375, blob
 // d3633f40ebcd15a5a7d7faafc29f26a1c7ca2613, lines 95–124, 160–173.
 // MPL-2.0, docs/third-party/Yuedu-LICENSE.txt. The host keeps PDFKit mounted
-// and the native toolbar actions are supplied by FixedPageReaderControlsOverlay.
+// and supplies Asufa’s native toolbar and PDFKit thumbnail navigation.
 #if canImport(UIKit)
 import SwiftUI
 import PDFKit

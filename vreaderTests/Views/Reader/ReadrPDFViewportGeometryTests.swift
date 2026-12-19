@@ -81,7 +81,7 @@ struct ReadrPDFViewportGeometryTests {
             for _ in 0..<3 {
                 let strip = fixture.makeStrip(pdfView: fixture.view)
                 #expect(strip.pdfView === fixture.view)
-                #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
+                #expect(strip.thumbnailSize == CGSize(width: 18, height: 26))
                 expectSameRect(fixture.linkFrame, anchor)
                 ReadrPDFThumbnailStrip.disconnect(strip)
                 #expect(strip.pdfView == nil)
@@ -147,7 +147,7 @@ struct ReadrPDFViewportGeometryTests {
         try await withFixture { fixture in
             let host = try #require(fixture.window.rootViewController?.view)
             let initialStrip = fixture.makeStrip(pdfView: fixture.view)
-            initialStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
+            initialStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 44)
             host.addSubview(initialStrip)
             fixture.window.layoutIfNeeded()
             await Task.yield()
@@ -168,7 +168,7 @@ struct ReadrPDFViewportGeometryTests {
             // Match the real hidden-to-shown boundary: a fresh native strip is
             // attached, then the PDF surface gives back its 136pt presentation area.
             let restoredStrip = fixture.makeStrip(pdfView: fixture.view)
-            restoredStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
+            restoredStrip.frame = CGRect(x: 0, y: 598, width: 860, height: 44)
             host.addSubview(restoredStrip)
             fixture.view.frame.size.height = 598
             fixture.window.layoutIfNeeded()
@@ -205,7 +205,7 @@ struct ReadrPDFViewportGeometryTests {
         try await withFixture { fixture in
             let strip = fixture.makeStrip(pdfView: fixture.connection.pdfView)
             let host = try #require(fixture.window.rootViewController?.view)
-            strip.frame = CGRect(x: 0, y: 598, width: 860, height: 116)
+            strip.frame = CGRect(x: 0, y: 598, width: 860, height: 44)
             host.addSubview(strip)
             fixture.window.layoutIfNeeded()
             await Task.yield()
@@ -213,7 +213,7 @@ struct ReadrPDFViewportGeometryTests {
             try #require(strip.window === fixture.window)
             try #require(strip.pdfView === fixture.view)
             try #require(fixture.view.currentPage === fixture.page)
-            #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
+            #expect(strip.thumbnailSize == CGSize(width: 18, height: 26))
 
             let anchor = fixture.linkFrame
             let linkBounds = fixture.link.bounds
@@ -246,7 +246,7 @@ struct ReadrPDFViewportGeometryTests {
                         #expect(fixture.view.bounds.width == width)
                         #expect(strip.bounds.width == width)
                         #expect(fixture.view.bounds.height == 598)
-                        #expect(strip.bounds.height == 116)
+                        #expect(strip.bounds.height == 44)
                         #expect(strip.window === fixture.window)
                         #expect(strip.pdfView === fixture.view)
                         #expect(fixture.connection.pdfView === fixture.view)
@@ -569,7 +569,7 @@ struct ReadrPDFNativeSurfaceTests {
         let scale = fixture.view.scaleFactor
         let identity = fixture.connection.documentIdentity
 
-        // Neither footer nor the 116pt thumbnail overlay consumes document height.
+        // Neither footer nor the 44pt thumbnail overlay consumes document height.
         // Collapse disconnects the old strip; show recreates only that child.
         // The PDF/document stay mounted while portrait changes BOTH sizes.
         let presentations: [(CGSize, CGFloat, Bool)] = [
@@ -605,8 +605,8 @@ struct ReadrPDFNativeSurfaceTests {
                     #expect(!strip.isHidden)
                     #expect(strip.isUserInteractionEnabled)
                     #expect(!strip.accessibilityElementsHidden)
-                    #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
-                    #expect(strip.bounds.size == CGSize(width: size.width, height: 116))
+                    #expect(strip.thumbnailSize == CGSize(width: 18, height: 26))
+                    #expect(strip.bounds.size == CGSize(width: size.width, height: 44))
                     let pdfRect = fixture.view.convert(fixture.view.bounds, to: fixture.window)
                     let stripRect = strip.convert(strip.bounds, to: fixture.window)
                     #expect(abs(stripRect.maxY - pdfRect.maxY) < 0.5)

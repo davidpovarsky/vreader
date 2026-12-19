@@ -16,7 +16,7 @@ extension ReadrPDFReadingInterfaceTests {
         try await searchForUniquePDFAnchor("readr-page-0017-alpha")
         await assertOriginalPage(17, total: 40)
         await pdfGapSetThumbnails(true)
-        XCTAssertEqual(pdfUnique("pdfThumbnailStrip").frame.height, 116, accuracy: 1)
+        XCTAssertEqual(pdfUnique("pdfThumbnailStrip").frame.height, 44, accuracy: 1)
 
         let beforePinch = try await pdfGapState("viewport-before-pinch")
         pdfUnique("pdfReaderContainer").pinch(withScale: 1.6, velocity: 1)
@@ -89,6 +89,26 @@ extension ReadrPDFReadingInterfaceTests {
         try assertAnchor(chrome)
         await assertOriginalPage(17, total: 40)
         readrCapture(app, "viewport-both-bars-restored")
+
+        let display = pdfButton("readerDisplayButton")
+        let attachment = display.frame
+        display.tap()
+        let settings = pdfUnique("readerSettingsPanel")
+        let close = app.buttons["sheetCloseButton"]
+        XCTAssertTrue(close.waitForHittable(timeout: 5))
+        XCTAssertLessThanOrEqual(settings.frame.height, 362)
+        XCTAssertLessThanOrEqual(settings.frame.width, 322)
+        XCTAssertGreaterThan(settings.frame.width, 180)
+        XCTAssertLessThan(abs(settings.frame.minY - attachment.maxY), 55)
+        XCTAssertTrue(settings.frame.insetBy(dx: -24, dy: 0).minX <= attachment.midX)
+        XCTAssertTrue(settings.frame.insetBy(dx: -24, dy: 0).maxX >= attachment.midX)
+        readrCapture(app, "viewport-appearance-popover")
+        close.tap()
+        XCTAssertTrue(settings.waitForDisappearance(timeout: 8))
+        let afterAppearance = try await pdfGapState("viewport-appearance-dismissed")
+        XCTAssertEqual(afterAppearance.frameInWindow, anchor.frameInWindow)
+        XCTAssertEqual(afterAppearance.bounds, anchor.bounds)
+        try assertAnchor(afterAppearance)
 
         XCUIDevice.shared.orientation = .portrait
         let portraitReady = await readrWaitUntil {

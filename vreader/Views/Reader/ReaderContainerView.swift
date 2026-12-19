@@ -469,9 +469,9 @@ struct ReaderContainerView: View {
         }
         // Feature #78: "Ask AI" / "Read" on a selection. Extracted to a
         // ViewModifier so the body stays under SwiftUI's type-inference budget
-        // (mirrors `ReaderOpenAITranslateObserver`). The Ask-AI seed flows
-        // through `pendingAskAIText` + the `onChange(of: showAIPanel)` drain
-        // (which fetches the chat VM AFTER ensureAIReady), so no stale-VM capture.
+        // (mirrors `ReaderOpenAITranslateObserver`). Ask-AI shares one seed drain
+        // between the already-open request and onChange(of: showAIPanel).
+        // Both fetch the current chat VM AFTER ensureAIReady.
         .modifier(ReaderAskAIReadObserver(
             isAIAvailable: resolvedAICoordinator.isAIAvailable,
             readerToken: readerToken,
@@ -481,12 +481,21 @@ struct ReaderContainerView: View {
             },
             setInitialTab: { aiInitialTab = $0 },
             setShowAIPanel: {
-                if $0 && (showAIReadiness || pendingOpenAIPanelAfterReadiness) {
-                    pendingOpenAIPanelAfterReadiness = true
-                    showAIReadiness = false
-                } else {
-                    showAIPanel = $0
-                }
+                ReaderAskAIPanelPresentation.setPresented(
+                    $0, panel: $showAIPanel, readiness: $showAIReadiness,
+                    pendingReadinessHandoff: $pendingOpenAIPanelAfterReadiness,
+                    pendingSelection: $pendingAskAIText,
+                    prepare: { ensureAIReady() },
+                    chatViewModel: {
+                        let ai = resolvedAICoordinator
+                        guard !Task.isCancelled, readerPresentationIsMounted, showAIPanel,
+                              ai.isAIAvailable, ai.documentSessionID.readerToken == readerToken,
+                              ai.documentSessionID.fingerprintKey == book.fingerprintKey,
+                              let model = ai.chatViewModel, model.documentSessionID == ai.documentSessionID
+                        else { return nil }
+                        return model
+                    }
+                )
             },
             showReadinessForSelection: showReadinessForSelection,
             speakSelection: { speakNarrationSelection($0) },
@@ -519,10 +528,9 @@ struct ReaderContainerView: View {
                 // AFTER ensureAIReady — avoids the cold-first-tap nil-VM drop).
                 // Unifies the seed path for both the AI-available open and the
                 // post-readiness handoff open.
-                if let text = pendingAskAIText {
-                    pendingAskAIText = nil
-                    resolvedAICoordinator.chatViewModel?.seedInput(text)
-                }
+                ReaderAskAIPanelPresentation.applyPendingSelection(
+                    $pendingAskAIText, to: resolvedAICoordinator.chatViewModel
+                )
                 // Bug #314: apply (or clear) the explicit translate-selection on
                 // EVERY open — a cold open (toolbar / readiness / Ask-AI) parks no
                 // selection, so `hasExplicitSelection` is cleared and the Translate
@@ -532,6 +540,8 @@ struct ReaderContainerView: View {
                 // handler — see `applyPendingTranslateSelection()`.)
                 applyPendingTranslateSelection()
             } else {
+                // Closing before AIChatView consumes the selection must not replay it.
+                resolvedAICoordinator.chatViewModel?.clearSeed()
                 readerChatDraft = ""
             }
         }
@@ -1344,3 +1354,37 @@ private struct ReaderAskAIReadObserver: ViewModifier {
 }
 
 
+/// The existing Ask-AI presentation boundary, shared with its focused tests.
+/// First opens keep the host's onChange drain; an already-open inspector must
+/// apply the new selection without relying on a true-to-true state change.
+@MainActor
+enum ReaderAskAIPanelPresentation {
+    static func setPresented(
+        _ presented: Bool,
+        panel: Binding<Bool>,
+        readiness: Binding<Bool>,
+        pendingReadinessHandoff: Binding<Bool>,
+        pendingSelection: Binding<String?>,
+        prepare: () -> Void,
+        chatViewModel: () -> AIChatViewModel?
+    ) {
+        if presented && (readiness.wrappedValue || pendingReadinessHandoff.wrappedValue) {
+            pendingReadinessHandoff.wrappedValue = true
+            readiness.wrappedValue = false
+        } else if presented && panel.wrappedValue {
+            prepare()
+            applyPendingSelection(pendingSelection, to: chatViewModel())
+        } else {
+            panel.wrappedValue = presented
+        }
+    }
+
+    /// Preserve the existing clear-then-optional-seed contract. No asynchronous
+    /// retry or replacement of an already typed composer draft is introduced.
+    static func applyPendingSelection(_ pending: Binding<String?>, to model: AIChatViewModel?) {
+        if let text = pending.wrappedValue {
+            pending.wrappedValue = nil
+            model?.seedInput(text)
+        }
+    }
+}

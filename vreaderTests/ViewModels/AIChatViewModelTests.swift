@@ -1026,3 +1026,201 @@ final class GatedChatAIProvider: AIProvider, @unchecked Sendable {
         }
     }
 }
+
+#if canImport(UIKit)
+import SwiftUI
+
+extension AIChatViewModelTests {
+    @Test @MainActor func askSelectionAlreadyOpenSeedsExactTextWithoutSending() throws {
+        let fingerprint = DocumentFingerprint(
+            contentSHA256: String(repeating: "a", count: 64), fileByteCount: 100, format: .pdf)
+        let (vm, provider) = makeSUT(bookFingerprint: fingerprint)
+        let context = "Original book context — העמוד המקורי"
+        let session = AIDocumentSessionID(fingerprintKey: fingerprint.canonicalKey, readerToken: UUID())
+        vm.bookContext = context
+        vm.documentSessionID = session
+        let text = " \tהַיּוֹצֵא — \"English\" cafe\u{0301}\nעמוד שני / Page 2\n "
+        let presentation = AskSelectionPresentationFixture(model: vm, pendingText: text)
+
+        presentation.request(true)
+
+        let seed = try #require(vm.seededInput)
+        #expect(seed.utf8.elementsEqual(text.utf8))
+        #expect(seed.utf16.elementsEqual(text.utf16))
+        #expect(presentation.panelPresented)
+        #expect(presentation.pendingText == nil)
+        #expect(presentation.prepareCount == 1)
+        #expect(AIChatView.seedDecision(seededInput: seed, currentInput: "") == .apply(text))
+        #expect(vm.bookFingerprint?.canonicalKey == fingerprint.canonicalKey)
+        #expect(vm.documentSessionID == session)
+        #expect(vm.bookContext == context)
+        #expect(vm.messages.isEmpty)
+        #expect(!vm.isLoading)
+        #expect(provider.sendRequestCallCount == 0)
+        #expect(provider.streamRequestCallCount == 0)
+    }
+
+    @Test @MainActor func askSelectionFirstOpenKeepsTheExistingDeferredDrain() {
+        let (vm, provider) = makeSUT()
+        let presentation = AskSelectionPresentationFixture(model: vm, pendingText: "First selection")
+        presentation.panelPresented = false
+
+        presentation.request(true)
+
+        #expect(presentation.panelPresented)
+        #expect(presentation.prepareCount == 0)
+        #expect(presentation.pendingText == "First selection")
+        #expect(vm.seededInput == nil)
+        // Invoke the same production drain used by the existing on-open callback.
+        // This unit test does not claim SwiftUI delivered that callback.
+        presentation.drain()
+        #expect(presentation.pendingText == nil)
+        #expect(vm.seededInput == "First selection")
+        #expect(provider.sendRequestCallCount == 0 && provider.streamRequestCallCount == 0)
+    }
+
+    @Test @MainActor func askSelectionReadinessKeepsTheLatestTextUntilDismissal() {
+        for readinessVisible in [true, false] {
+            let (vm, provider) = makeSUT()
+            let presentation = AskSelectionPresentationFixture(model: vm, pendingText: "First")
+            presentation.panelPresented = false
+            presentation.readinessPresented = readinessVisible
+            presentation.handoffPending = !readinessVisible
+
+            presentation.request(true)
+            presentation.pendingText = "Latest — הבחירה האחרונה"
+            presentation.request(true)
+
+            #expect(!presentation.panelPresented)
+            #expect(!presentation.readinessPresented)
+            #expect(presentation.handoffPending)
+            #expect(presentation.prepareCount == 0)
+            #expect(presentation.pendingText == "Latest — הבחירה האחרונה")
+            #expect(vm.seededInput == nil)
+            // Only the existing actual-dismissal callback may open the panel.
+            presentation.handoffPending = false
+            presentation.panelPresented = true
+            presentation.drain()
+            #expect(vm.seededInput == "Latest — הבחירה האחרונה")
+            #expect(presentation.pendingText == nil)
+            #expect(provider.sendRequestCallCount == 0 && provider.streamRequestCallCount == 0)
+        }
+    }
+
+    @Test @MainActor func askSelectionFetchesTheModelAfterPreparation() {
+        let (vm, provider) = makeSUT()
+        let presentation = AskSelectionPresentationFixture(model: nil, pendingText: "Prepared selection")
+        presentation.modelCreatedDuringPreparation = vm
+
+        presentation.request(true)
+
+        #expect(presentation.prepareCount == 1)
+        #expect(presentation.model === vm)
+        #expect(vm.seededInput == "Prepared selection")
+        #expect(presentation.pendingText == nil)
+        #expect(provider.sendRequestCallCount == 0 && provider.streamRequestCallCount == 0)
+    }
+
+    @Test @MainActor func askSelectionStillMissingModelKeepsTheOriginalNoRetryFallback() {
+        let presentation = AskSelectionPresentationFixture(model: nil, pendingText: "No model")
+
+        presentation.request(true)
+
+        #expect(presentation.prepareCount == 1)
+        #expect(presentation.model == nil)
+        #expect(presentation.pendingText == nil)
+        // The original on-open drain consumes pending text even without a model.
+        // This preserved fallback is not successful delivery or an async retry.
+        #expect(presentation.panelPresented)
+    }
+
+    @Test @MainActor func askSelectionEqualRequestsSeedAgainAfterConsumption() throws {
+        let (vm, provider) = makeSUT()
+        let text = "הַיּוֹצֵא\nSame selection"
+        let presentation = AskSelectionPresentationFixture(model: vm, pendingText: nil)
+        for _ in 0..<2 {
+            presentation.pendingText = text
+            presentation.request(true)
+            let seed = try #require(vm.seededInput)
+            #expect(seed.utf8.elementsEqual(text.utf8))
+            #expect(seed.utf16.elementsEqual(text.utf16))
+            #expect(presentation.pendingText == nil)
+            vm.clearSeed()
+        }
+        #expect(presentation.prepareCount == 2)
+        #expect(provider.sendRequestCallCount == 0 && provider.streamRequestCallCount == 0)
+    }
+
+    @Test @MainActor func askSelectionAlreadyOpenPreservesTheExistingDraftDecision() {
+        let (vm, provider) = makeSUT()
+        let presentation = AskSelectionPresentationFixture(model: vm, pendingText: "A new selection")
+        let draft = "My unsent question — השאלה שלי"
+
+        presentation.request(true)
+
+        #expect(AIChatView.seedDecision(seededInput: vm.seededInput, currentInput: draft)
+                == .dropAndClear)
+        // The production view handles this decision and clears its one-shot seed.
+        // We test that existing policy, not a mounted composer or native UI.
+        vm.clearSeed()
+        #expect(AIChatView.seedDecision(seededInput: vm.seededInput, currentInput: "")
+                == .none)
+        #expect(vm.messages.isEmpty)
+        #expect(provider.sendRequestCallCount == 0 && provider.streamRequestCallCount == 0)
+    }
+
+    @Test @MainActor func askSelectionFalsePresentationRequestOnlyClosesThePanel() {
+        let (vm, provider) = makeSUT()
+        let presentation = AskSelectionPresentationFixture(model: vm, pendingText: "Pending")
+
+        presentation.request(false)
+
+        #expect(!presentation.panelPresented)
+        #expect(presentation.prepareCount == 0)
+        #expect(presentation.pendingText == "Pending")
+        #expect(vm.seededInput == nil)
+        #expect(provider.sendRequestCallCount == 0 && provider.streamRequestCallCount == 0)
+    }
+}
+
+/// Drives the exact production binding adapter and existing model seed API.
+/// It does not emulate PDFKit, an AI provider response or SwiftUI event delivery.
+@MainActor
+private final class AskSelectionPresentationFixture {
+    var panelPresented = true
+    var readinessPresented = false
+    var handoffPending = false
+    var pendingText: String?
+    var model: AIChatViewModel?
+    var modelCreatedDuringPreparation: AIChatViewModel?
+    private(set) var prepareCount = 0
+
+    init(model: AIChatViewModel?, pendingText: String?) {
+        self.model = model
+        self.pendingText = pendingText
+    }
+
+    func request(_ presented: Bool) {
+        ReaderAskAIPanelPresentation.setPresented(
+            presented,
+            panel: Binding(get: { self.panelPresented }, set: { self.panelPresented = $0 }),
+            readiness: Binding(get: { self.readinessPresented }, set: { self.readinessPresented = $0 }),
+            pendingReadinessHandoff: Binding(get: { self.handoffPending }, set: { self.handoffPending = $0 }),
+            pendingSelection: pendingBinding,
+            prepare: {
+                self.prepareCount += 1
+                if let created = self.modelCreatedDuringPreparation { self.model = created }
+            },
+            chatViewModel: { self.model }
+        )
+    }
+
+    func drain() {
+        ReaderAskAIPanelPresentation.applyPendingSelection(pendingBinding, to: model)
+    }
+
+    private var pendingBinding: Binding<String?> {
+        Binding(get: { self.pendingText }, set: { self.pendingText = $0 })
+    }
+}
+#endif

@@ -14,7 +14,7 @@ extension ReadrPDFReadingInterfaceTests {
         await assertOriginalPage(17, total: 40)
         await pdfGapSetThumbnails(true)
         let strip = pdfUnique("pdfThumbnailStrip")
-        XCTAssertEqual(strip.frame.height, 116, accuracy: 1)
+        XCTAssertEqual(strip.frame.height, 44, accuracy: 1)
         readrRevealChrome(in: app)
         XCTAssertGreaterThan(pdfButton("readerBackButton").frame.midX,
                              pdfButton("readerDisplayButton").frame.midX,
@@ -68,7 +68,7 @@ extension ReadrPDFReadingInterfaceTests {
         readrRevealChrome(in: app)
         try await pdfGapAssertSameNativePlace(zoomed, label: "rtl-chrome-revealed")
         await assertOriginalPage(17, total: 40)
-        XCTAssertEqual(pdfUnique("pdfThumbnailStrip").frame.height, 116, accuracy: 1)
+        XCTAssertEqual(pdfUnique("pdfThumbnailStrip").frame.height, 44, accuracy: 1)
         readrCapture(app, "pdf-hebrew-wide-restored-after-full-lifecycle")
     }
 }
@@ -271,7 +271,7 @@ extension ReadrPDFReadingInterfaceTests {
         let stripFrame = strip.frame
         let indicator = pdfUnique("pdfPageIndicator")
         let previousLabel = indicator.label
-        XCTAssertEqual(stripFrame.height, 116, accuracy: 1)
+        XCTAssertEqual(stripFrame.height, 44, accuracy: 1)
         XCTAssertGreaterThan(stripFrame.width, 200)
         XCTAssertTrue(windowFrame.contains(stripFrame))
         let counterFrame = indicator.frame

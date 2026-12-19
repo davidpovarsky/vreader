@@ -61,8 +61,8 @@ final class ReadrPDFInterfaceTests: XCTestCase {
 
         await setThumbnails(visible: true)
         let strip = unique("pdfThumbnailStrip")
-        XCTAssertEqual(strip.frame.height, 116, accuracy: 1,
-                       "Readr's native horizontal strip retains its 116pt height")
+        XCTAssertEqual(strip.frame.height, 44, accuracy: 1,
+                       "Compact thumbnails retain a 44pt touch target")
         XCTAssertGreaterThan(strip.frame.width, 200)
         let counterFrame = indicator.frame
         XCTAssertFalse(counterFrame.isEmpty)
@@ -117,7 +117,7 @@ final class ReadrPDFInterfaceTests: XCTestCase {
         XCTAssertEqual(try openOnlyPDF(), bookID)
         await assertPageLabel(selectedLabel)
         XCTAssertEqual(readrThumbnailControlState(uniqueButton("readerPDFThumbnailsButton")), true)
-        XCTAssertEqual(unique("pdfThumbnailStrip").frame.height, 116, accuracy: 1)
+        XCTAssertEqual(unique("pdfThumbnailStrip").frame.height, 44, accuracy: 1)
         _ = unique("readrReaderProgressFooter")
         _ = unique("readingProgressScrubber")
         readrCapture(app, "pdf-page-and-preferences-after-relaunch")

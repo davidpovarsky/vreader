@@ -23,7 +23,17 @@ struct ReadrPDFThumbnailTests {
             #expect(strip.pdfView?.document === document)
             #expect(strip.pdfView?.document?.pageCount == pageCount)
             #expect(strip.layoutMode == .horizontal)
-            #expect(strip.thumbnailSize == CGSize(width: 96, height: 128))
+            #expect(strip.thumbnailSize == CGSize(width: 18, height: 26))
+            #expect(strip.accessibilityTraits.contains(.adjustable))
+            #expect(!strip.isOpaque)
+            strip.accessibilityDecrement()
+            #expect(pdfView.currentPage === document.page(at: 0))
+            strip.accessibilityIncrement()
+            let next = min(pageCount - 1, 1)
+            #expect(pdfView.currentPage === document.page(at: next))
+            #expect(strip.accessibilityValue == ReadrPDFPageIndicator.pageLabel(index: next, total: pageCount))
+            strip.accessibilityDecrement()
+            #expect(pdfView.currentPage === document.page(at: 0))
         }
     }
 

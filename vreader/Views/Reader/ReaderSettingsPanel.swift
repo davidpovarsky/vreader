@@ -194,7 +194,29 @@ struct ReaderSettingsPanel: View {
     // Source: Readr acfa21a0 App/Views/Reader/AppearancePopover.swift.
     // The original heading, section spacing, padding and measured native
     // presentation are reused; VReader's extra controls remain reachable.
+    private var isPDFPopover: Bool {
+        bookFormat == .pdf && UIDevice.current.userInterfaceIdiom == .pad
+    }
+
     private var appearanceSurface: some View {
+        Group {
+            if isPDFPopover {
+                appearanceScroll
+            } else {
+                appearanceScroll
+                    .presentationDetents(measuredContentHeight > 0
+                                         ? [.height(measuredContentHeight), .large] : [.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
+        }
+        .presentationBackground(ReadrPalette(theme: sheetTheme).elevated)
+        .readrSans(14, relativeTo: .body)
+        .foregroundStyle(primaryLabelColor)
+        .tint(ReadrPalette(theme: sheetTheme).ink)
+        .toggleStyle(ControlTrackToggleStyle(theme: sheetTheme))
+    }
+
+    private var appearanceScroll: some View {
         ScrollView {
             appearanceContent
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
@@ -205,15 +227,7 @@ struct ReaderSettingsPanel: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(height: UIDevice.current.userInterfaceIdiom == .pad
-               ? min(max(measuredContentHeight, 1), 600) : nil)
-        .presentationDetents(measuredContentHeight > 0
-                             ? [.height(measuredContentHeight), .large] : [.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(ReadrPalette(theme: sheetTheme).elevated)
-        .readrSans(14, relativeTo: .body)
-        .foregroundStyle(primaryLabelColor)
-        .tint(ReadrPalette(theme: sheetTheme).ink)
-        .toggleStyle(ControlTrackToggleStyle(theme: sheetTheme))
+               ? min(max(measuredContentHeight, 1), isPDFPopover ? 360 : 600) : nil)
     }
 
     private var appearanceContent: some View {

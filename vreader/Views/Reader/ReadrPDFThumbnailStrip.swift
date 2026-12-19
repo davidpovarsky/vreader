@@ -27,14 +27,17 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
         // The SwiftUI host still owns the final frame, including later resizing.
         let initialFrame: CGRect
         if let width = pdfView?.bounds.width, width.isFinite, width > 0 {
-            initialFrame = CGRect(x: 0, y: 0, width: width, height: 116)
+            initialFrame = CGRect(x: 0, y: 0, width: width, height: ReadrPDFNativeSurfaceView.Layout.stripHeight)
         } else {
             initialFrame = .zero
         }
         let view = ReadrPDFNativeThumbnailView(frame: initialFrame)
-        view.thumbnailSize = CGSize(width: 96, height: 128)
+        view.thumbnailSize = CGSize(width: 18, height: 26)
         view.layoutMode = .horizontal
         view.backgroundColor = .clear
+        view.isOpaque = false
+        view.isAccessibilityElement = true
+        view.accessibilityTraits.insert(.adjustable)
         view.accessibilityIdentifier = "pdfThumbnailStrip"
         view.accessibilityLabel = String(localized: "PDF page thumbnails")
         synchronize(view, with: pdfView)
@@ -83,6 +86,7 @@ struct ReadrPDFThumbnailStrip: UIViewRepresentable {
 @MainActor
 final class ReadrPDFNativeSurfaceView: UIView {
     struct Layout {
+        static let stripHeight: CGFloat = 44
         let bounds: CGRect
         let footerHeight: CGFloat
         let showsThumbnails: Bool
@@ -90,12 +94,12 @@ final class ReadrPDFNativeSurfaceView: UIView {
         init(bounds: CGRect, footerHeight: CGFloat, showsThumbnails: Bool) {
             self.bounds = bounds
             self.showsThumbnails = showsThumbnails
-            let available = max(0, bounds.height - (showsThumbnails ? 116 : 0))
+            let available = max(0, bounds.height - (showsThumbnails ? Self.stripHeight : 0))
             self.footerHeight = min(footerHeight.isFinite ? max(0, footerHeight) : 0,
                                     available)
         }
 
-        var thumbnailHeight: CGFloat { showsThumbnails ? 116 : 0 }
+        var thumbnailHeight: CGFloat { showsThumbnails ? Self.stripHeight : 0 }
         var pageCountSlotWidth: CGFloat {
             showsThumbnails ? min(136, max(0, bounds.width - 204)) : 0
         }
@@ -282,6 +286,28 @@ final class ReadrPDFNativeSurfaceView: UIView {
 /// still live. Ordinary thumbnail selection/layout does not capture an anchor.
 @MainActor
 private final class ReadrPDFNativeThumbnailView: PDFThumbnailView {
+    // PDFKit owns drawing, the selected page, taps and horizontal dragging.
+    // VoiceOver can step through the same live document without hitting a tiny page.
+    override var accessibilityValue: String? {
+        get {
+            guard let page = pdfView?.currentPage, let document = pdfView?.document,
+                  document.index(for: page) < document.pageCount else { return nil }
+            return ReadrPDFPageIndicator.pageLabel(index: document.index(for: page), total: document.pageCount)
+        }
+        set { super.accessibilityValue = newValue }
+    }
+
+    override func accessibilityIncrement() { step(by: 1) }
+    override func accessibilityDecrement() { step(by: -1) }
+
+    private func step(by delta: Int) {
+        guard let pdfView, let document = pdfView.document, let page = pdfView.currentPage else { return }
+        let index = document.index(for: page)
+        guard index < document.pageCount, (0..<document.pageCount).contains(index + delta),
+              let destination = document.page(at: index + delta) else { return }
+        pdfView.go(to: destination)
+    }
+
     private var isLayingOutAttachment = false
     private var isChangingStructuralSize = false
 #if DEBUG

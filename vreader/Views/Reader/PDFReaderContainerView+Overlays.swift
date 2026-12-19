@@ -114,8 +114,7 @@ extension PDFReaderContainerView {
             timeTrailingLabel: viewModel.timeReadoutDisplay,
             bookFingerprintKey: viewModel.bookFingerprintKey,
             perBookBaseURL: ReaderContainerView.perBookSettingsBaseURL,
-            fixedPage: usesPDFReadingView ? nil : .init(index: viewModel.currentPageIndex,
-                count: viewModel.totalPages, direction: pdfLayoutDirection)
+            overlaysPDF: !usesPDFReadingView
         )
     }
 

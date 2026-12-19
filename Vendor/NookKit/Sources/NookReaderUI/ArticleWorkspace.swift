@@ -20,6 +20,9 @@ public struct ArticleWorkspace: View {
     @State private var tour = TourCoordinator()
     @State private var tabChrome = TabBarChrome()
     @State private var initialized = false
+    private enum CompactRoute: Hashable { case feeds }
+    @State private var compactPath = NavigationPath()
+    @State private var importing = false
     @State private var showingAddFeed = false
     @State private var showingAddLink = false
     @State private var link = ""
@@ -82,10 +85,13 @@ public struct ArticleWorkspace: View {
                 }
                 .navigationSplitViewStyle(.balanced)
             } else {
-                NavigationStack {
+                NavigationStack(path: $compactPath) {
                     ReaderPushingList(store: store, pushed: $navigation.pushedArticle, onShowAllArticles: {
                         store.selectSmartSource(.all)
                     })
+                    .navigationDestination(for: CompactRoute.self) { _ in
+                        FeedsTab(store: store)
+                    }
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) { sourceMenu }
                         ToolbarItem(placement: .topBarTrailing) { workspaceActions }
@@ -116,6 +122,8 @@ public struct ArticleWorkspace: View {
                 errorText = store.errorMessage ?? String(localized: "Could not open article storage.", bundle: .module)
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) { ImportProgressBanner(store: store) }
+        .modifier(OPMLImporter(store: store, importing: $importing))
         .sheet(isPresented: $showingAddFeed) {
             AddFeedView(folders: store.feedFolders) { url, folder in
                 try await store.addFeed(urlString: url, toFolder: folder)
@@ -175,6 +183,17 @@ public struct ArticleWorkspace: View {
                 showingAddFeed = true
             }
             .accessibilityIdentifier("nookFollowSiteAction")
+            if sizeClass == .compact {
+                Button(String(localized: "Feeds", bundle: .module), systemImage: "dot.radiowaves.left.and.right") {
+                    compactPath.append(CompactRoute.feeds)
+                }
+                .accessibilityIdentifier("nookManageFeeds")
+            } else {
+                Button(String(localized: "Import OPML", bundle: .module), systemImage: "square.and.arrow.down") {
+                    importing = true
+                }
+                .accessibilityIdentifier("nookImportOPML")
+            }
             Button(String(localized: "Library", bundle: .module), systemImage: "books.vertical", action: onExitToLibrary)
         } label: {
             Label(String(localized: "Article Actions", bundle: .module), systemImage: "plus.circle")

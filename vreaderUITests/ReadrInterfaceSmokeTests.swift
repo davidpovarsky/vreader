@@ -277,6 +277,25 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrCapture(app, "yuedu-compact-secondary-routes")
     }
 
+    func testNookCompactFeedsReachAddFolderAndImport() async {
+        app = readrLaunch(seed: .epubFixture)
+        if app.windows.firstMatch.frame.width >= 700 {
+            requireRegularLandscape()
+            await resizeYueduToCompact()
+        }
+        readrYueduTapPrimary(.sources, in: app)
+        readrTap("yueduSourceArticles", in: app)
+        readrTap("nookWorkspaceActions", in: app)
+        readrTap("Feeds", in: app)
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        readrTap("nookManageFeedActions", in: app)
+        XCTAssertTrue(app.buttons["Import OPML"].waitForHittable(timeout: 8))
+        XCTAssertTrue(app.buttons["New Folder"].isHittable)
+        readrTap("Follow a Site", in: app)
+        XCTAssertTrue(app.textFields["nookFollowSiteURL"].waitForHittable(timeout: 8))
+        readrCapture(app, "nook-compact-follow-site")
+    }
+
     func testYueduRetainsLibraryReaderAndSearchStateAcrossAdaptiveNavigation() async {
         // One launch and one real book throughout. A chapter locator exercises
         // restored reader position beyond merely reopening its first page.

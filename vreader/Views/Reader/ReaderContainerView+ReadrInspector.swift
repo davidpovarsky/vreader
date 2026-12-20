@@ -123,12 +123,11 @@ extension ReaderContainerView {
         // handoff with a draft should move directly into the conversation.
         if showAIPanel && draft == nil { return }
         aiInitialTab = draft == nil ? .summarize : .chat
-        if let draft { pendingAskAIText = draft }
+        // Exported Markdown alone cannot establish highlight or note authority.
+        // Never seed it into a provider without the individual source grants.
+        pendingNavonSelection = nil
+        navonSourceRequestPending = draft != nil
         if resolvedAICoordinator.isAIAvailable {
-            if showAIPanel, let draft {
-                resolvedAICoordinator.chatViewModel?.seedInput(draft)
-                pendingAskAIText = nil
-            }
             showAIPanel = true
         } else {
             // Close the inspector before presenting the existing readiness sheet.

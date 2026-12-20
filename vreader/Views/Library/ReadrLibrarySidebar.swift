@@ -119,13 +119,7 @@ extension LibraryView {
         Button(action: { isShowingSettings = true }) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Hanlin AI").fontWeight(.semibold)
-                    Text(activeProvider.map { $0.model.isEmpty ? $0.name : $0.model }
-                         ?? "No model connected")
-                        .foregroundStyle(ReadrDesign.muted)
-                    Text(activeProvider == nil ? "Set up in Settings" :
-                            (AIConsentManager().hasConsent ? "AI data sharing enabled" : "AI data sharing off"))
-                        .foregroundStyle(ReadrDesign.faint)
+                    Text("AI Assistant Settings").fontWeight(.semibold)
                 }
                 .readrSans(11, relativeTo: .caption)
                 .lineLimit(2)
@@ -142,7 +136,7 @@ extension LibraryView {
         .buttonStyle(.plain)
         .background(ReadrDesign.canvas)
         .overlay(alignment: .top) { ReadrDesign.line.frame(height: 1) }
-        .accessibilityHint("AI provider settings")
+        .accessibilityHint("AI Assistant Settings")
         .accessibilityIdentifier("readrSidebarSettings")
     }
 }

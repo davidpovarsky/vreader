@@ -1,7 +1,6 @@
 // Readr's single native settings navigation surface, adapted to VReader's
 // complete settings routes. The scrolling card column follows
-// Readr/App/Settings/ProviderSettingsView.swift; state, statistics, consent,
-// provider ownership and all NavigationLink destinations remain VReader's.
+// Readr/App/Settings/ProviderSettingsView.swift. Hanlin owns AI settings.
 
 import SwiftUI
 import SwiftData
@@ -17,7 +16,6 @@ struct SettingsView: View {
     @Environment(\.persistenceActor) private var persistenceActor
     @Environment(\.modelContext) var modelContext
 
-    @State private var viewModel = AISettingsViewModel()
     @State private var headerViewModel = SettingsHeaderViewModel()
 
     /// The Stats-dashboard sheet's state machine — owns the
@@ -150,7 +148,13 @@ struct SettingsView: View {
                 }
                 profileCardForTesting
                 cloudAndSyncSection
-                AISettingsSection(viewModel: viewModel)
+                NavigationLink {
+                    NavonSettingsDestination()
+                } label: {
+                    Label("AI Assistant Settings", systemImage: "sparkles")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .accessibilityIdentifier("navonSettings")
                 readingSection
                 supportSection
             }

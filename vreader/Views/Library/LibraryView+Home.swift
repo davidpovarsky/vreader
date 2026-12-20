@@ -18,12 +18,6 @@ extension LibraryView {
                                                   recentBooks: recentBooks, collections: collectionRecords,
                                                   openCollection: { sidebarSelection = .filter(.collection($0)) }, openArticles: { sidebarSelection = .articles }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) }) {
                                 yueduConnectedSources
-                                if activeProvider == nil {
-                                    providerSetupCard
-                                        .padding(.horizontal, 32)
-                                        .padding(.top, 10)
-                                        .padding(.bottom, 32)
-                                }
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: geometry.size.height)
@@ -37,9 +31,6 @@ extension LibraryView {
                                               recentBooks: recentBooks, collections: collectionRecords,
                                                   openCollection: { sidebarSelection = .filter(.collection($0)) }, openArticles: { sidebarSelection = .articles }, openBook: openBook, contextActions: { AnyView(bookContextMenu(for: $0)) }) {
                             yueduConnectedSources
-                            if activeProvider == nil {
-                                providerSetupCard.padding(.horizontal, homeContentInset).padding(.vertical, 12)
-                            }
                         }
                     }
                     .padding(.vertical, 12)
@@ -68,35 +59,7 @@ extension LibraryView {
         return Array(viewModel.books.sorted { $0.addedAt > $1.addedAt }.prefix(12))
     }
 
-    private var providerSetupCard: some View {
-        HStack(spacing: 12) {
-            Text(ReadrDesign.aiGlyph)
-                .font(.system(size: 17, design: .serif))
-                .foregroundStyle(ReadrDesign.iris)
-                .accessibilityHidden(true)
-            Text("Connect an AI provider")
-                .readrSans(13, weight: .semibold)
-                .foregroundStyle(ReadrDesign.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Button { isShowingSettings = true } label: {
-                Text("Set Up")
-                    .readrSans(12, weight: .semibold)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 13).padding(.vertical, 6)
-                    .background(ReadrDesign.elevated, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrDesign.line))
-                    .frame(minHeight: 44)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(ReadrDesign.ink)
-            .accessibilityIdentifier("readrConnectProviderButton")
-        }
-        .padding(16)
-        .frame(maxWidth: 440)
-        .background(ReadrDesign.paper, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(ReadrDesign.line))
-    }
+
 }
 
 struct ReadrLibraryShelf<Content: View>: View {

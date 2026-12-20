@@ -34,13 +34,7 @@ final class ReaderAICoordinator {
     var tocEntries: [TOCEntry] = []
 
     /// Whether the AI assistant button should be visible.
-    var isAIAvailable: Bool {
-        AIReaderAvailability.isAvailable(
-            featureFlags: FeatureFlags.shared,
-            keychainService: KeychainService(),
-            consentManager: AIConsentManager()
-        )
-    }
+    var isAIAvailable: Bool { NavonOwner.authorized }
 
     /// Text content for AI context. Extracts ~2500 chars around the current reading position
     /// using AIContextExtractor, instead of sending the entire book.
@@ -351,95 +345,10 @@ final class ReaderAICoordinator {
         }
     }
 
-    /// Creates the AI ViewModels if AI features are available.
+    /// Keep the document lease current without constructing a second AI engine.
     func setupIfNeeded() {
-        guard aiViewModel == nil, isAIAvailable else { return }
-        let flags = FeatureFlags.shared
+        guard isAIAvailable else { return }
         startDocumentRegistryObservationIfNeeded()
-        let keychain = KeychainService()
-        // Feature #50 WI-5: AIService now dispatches on the active
-        // ProviderProfile via ProviderProfileStore.shared. The shared
-        // store is mandatory in production (Gate-2 round-2 finding [2]).
-        let service = AIService(
-            featureFlags: flags,
-            consentManager: AIConsentManager(),
-            keychainService: keychain,
-            profileStore: ProviderProfileStore.shared
-        )
-        let summaryVM = AIAssistantViewModel(aiService: service)
-        aiViewModel = summaryVM
-        // Feature #90 WI-2 (Gate-4 M1): seed the Summarize-tab bilingual target
-        // language from the book's ESTABLISHED per-book bilingual setting, so the
-        // summary inherits the reader's chosen language instead of the global
-        // default. Sets the language only — no translation kicks at setup (there
-        // is no summary yet).
-        if let override = PerBookSettingsStore.settings(
-            for: fingerprintKey, baseURL: ReaderContainerView.perBookSettingsBaseURL),
-           let langKey = override.bilingualTargetLanguage {
-            summaryVM.setSummaryTargetLanguage(BilingualLanguage.findOrDefault(key: langKey))
-        }
-        translationViewModel = AITranslationViewModel(aiService: service)
-
-        let fingerprint = DocumentFingerprint(canonicalKey: fingerprintKey)
-        let chatVM = AIChatViewModel(
-            aiService: service,
-            bookFingerprint: fingerprint,
-            chatSessionStore: chatSessionStore   // Feature #88: persisted sessions (nil ⇒ ephemeral)
-        )
-        chatVM.documentSessionID = self.documentSessionID
-        chatViewModel = chatVM
-        // Feature #88 WI-3: trigger the ONE-SHOT session load from the long-lived
-        // coordinator (idempotent + non-clobbering), NOT from `AIChatView.task`
-        // (which reruns on every Chat-tab re-entry and would clobber a fresh /
-        // unsaved thread — Gate-2 round-3). A nil store / general chat no-ops.
-        if chatSessionStore != nil {
-            Task { @MainActor [weak chatVM] in await chatVM?.loadSessions() }
-        }
-        // Feature #91: when agenticTools is ON, build the agentic tool registry over
-        // the persistent FTS store + the persistence actor (also a LibraryPersisting)
-        // OFF-MAIN (the cold SQLite open is heavy), then inject it. A build failure
-        // (e.g. the store can't open) → nil → the chat stays on the non-agentic path.
-        // Gated on the flag so there's zero cost OFF.
-        if aiConfigObserver == nil {
-            aiConfigObserver = NotificationCenter.default.addObserver(
-                forName: .aiAgentConfigurationDidChange,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                self?.refreshAgenticToolsRegistry()
-            }
-        }
-        refreshAgenticToolsRegistry()
-        pinnedAIService = service
-        // Feature #86 WI-5b: the whole-book retrieval state machine.
-        chatVM.wholeBookRetrieval = WholeBookRetrievalViewModel()
-        chatVM.onWholeBookReadRequested = { [weak self] in await self?.runWholeBookRead() }
-        // Feature #86 WI-3/4/5b: re-assemble the context when the user changes scope
-        // OR toggles sources, through the same single funnel; whole-book select arms.
-        chatVM.onScopeChanged = { [weak self] in self?.handleChatContextChanged() }
-        chatVM.onContextRefreshRequested = { [weak self] in
-            await self?.refreshChatContextNow()
-        }
-
-        // Feature #86 WI-4: the sources cache. Loads once now and refreshes on
-        // `.readerAnnotationsDidChange`; each (re)load re-assembles the context +
-        // updates the chip counts.
-        if let stores = annotationStores {
-            let cache = ChatAnnotationCache(
-                fingerprintKey: fingerprintKey,
-                annotationStore: stores, highlightStore: stores, bookmarkStore: stores
-            )
-            cache.onChange = { [weak self] in
-                self?.syncSourceCounts()
-                self?.refreshChatContext()
-            }
-            chatAnnotationCache = cache
-            Task { await cache.load() }   // populates, then fires onChange
-        }
-
-        // Feature #86 WI-1: assign chatViewModel FIRST, then refresh — else the
-        // refresh no-ops against a nil VM (Gate-2 round-2 note).
-        refreshChatContext()
     }
 
     /// Rebuilds the agentic tool registry via AIAgentProductionRuntime with real production subsystems.

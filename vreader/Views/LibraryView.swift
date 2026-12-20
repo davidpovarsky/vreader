@@ -18,8 +18,6 @@ struct LibraryView: View {
     @State var isShowingImporter = false
     @State var isShowingSettings = false
     @State var isShowingAIChat = false
-    // Bug93: retain the same general-chat VM through sheet/route changes.
-    @State var generalChatVM: AIChatViewModel?
     @State var isShowingOPDSCatalogs = false
     // A second stored selection rendered the previous catalog for one
     // transaction in the newly selected Library tab and fetched page one.
@@ -56,7 +54,6 @@ struct LibraryView: View {
     @State var routeQueries: [ReadrLibraryDestination: String] = [:]
     @State var routeSearchBars: Set<ReadrLibraryDestination> = []
     @State var routeAnchors: [ReadrLibraryDestination: String] = [:]
-    @State var activeProvider: ProviderProfile?
     @State var annotationCount: Int?
     @State var selectedNotesBookKey: String?
     let syncMonitor: SyncStatusMonitor?
@@ -93,11 +90,6 @@ struct LibraryView: View {
             await viewModel.loadBooks()
             let persistence = PersistenceActor(modelContainer: modelContext.container)
             collectionRecords = (try? await persistence.fetchAllCollections()) ?? []
-        }
-        .task(id: isShowingSettings || sidebarSelection == .settings) {
-            if !isShowingSettings, sidebarSelection != .settings {
-                activeProvider = await ProviderProfileStore.shared.activeProfileSnapshot()
-            }
         }
         .onChange(of: navigationPath) { _, newPath in
             if newPath.isEmpty { isPushingReader = false }
@@ -167,8 +159,7 @@ struct LibraryView: View {
             collectionRecords: $collectionRecords,
             allTags: $allTags,
             allSeries: $allSeries,
-            coverPickCoordinator: coverPickCoordinator,
-            resolvedGeneralChatVM: resolvedGeneralChatVM
+            coverPickCoordinator: coverPickCoordinator
         ))
     }
 

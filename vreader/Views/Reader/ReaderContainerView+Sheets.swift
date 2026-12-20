@@ -14,57 +14,8 @@ extension ReaderContainerView {
 
     // MARK: - Deferred Setup (bug #64)
 
-    /// Lazily sets up AI coordinator and loads book text for AI context.
     func ensureAIReady() {
-        let ai = resolvedAICoordinator
-        ai.setupIfNeeded()
-        guard ai.loadedTextContent == nil else { return }
-        let format = book.format.lowercased()
-        // Feature #57: AZW3/MOBI text is extracted from the Foliate
-        // WKWebView on first speaker tap (startTTS()'s AZW3 branch),
-        // not loaded from the file here — `loadBookTextContent` has no
-        // azw3 case and would return nil. Skipping this avoids a dead
-        // detached task that would otherwise run concurrently with
-        // `extractPlainText()`. (AZW3/MOBI AI-context text is a
-        // separate pre-existing gap — feature #57 §10, out of scope.)
-        if TTSTextSource.source(for: resolvedBookFormat) == .foliateExtraction {
-            return
-        }
-        // Feature #177 WI-4: opening AI must never reopen PDF/EPUB to rebuild
-        // location context. Their live providers are authoritative for AI and narration.
-        guard format == "txt" || format == "md" else {
-            ai.refreshChatContext()
-            return
-        }
-        Task {
-            if let text = await contentCache.getText(for: resolvedFileURL, format: format) {
-                ai.loadedTextContent = text
-                // Feature #86 WI-1: chapter-scoped chat context via the funnel.
-                ai.refreshChatContext()
-            } else {
-                await ai.loadBookTextContent(fileURL: resolvedFileURL, format: format)
-            }
-        }
-    }
-
-    /// Bug #314 (re-fix): apply the PARKED translate-selection to the translation
-    /// VM and consume it. A non-empty parked selection sets `hasExplicitSelection`
-    /// (translate the selection VERBATIM); a nil/whitespace one clears the flag so
-    /// a cold open falls back to the `.section` context window. The single apply
-    /// path is called from BOTH `onChange(of: showAIPanel)` (panel just opened) AND
-    /// the `.readerTranslateRequested` handler when the panel is ALREADY open —
-    /// onChange does NOT fire on an already-open panel, so relying on it alone
-    /// dropped the selection (→ cold front-matter), the reopened symptom.
-    func applyPendingTranslateSelection() {
-        guard let trans = resolvedAICoordinator.translationViewModel else { return }
-        if AITranslationViewModel.isExplicitSelection(parked: pendingTranslateSelection),
-           let parked = pendingTranslateSelection {
-            trans.originalText = parked
-            trans.hasExplicitSelection = true
-        } else {
-            trans.hasExplicitSelection = false
-        }
-        pendingTranslateSelection = nil
+        resolvedAICoordinator.setupIfNeeded()
     }
 
     /// Triggers full search setup (indexing) when search sheet opens.
@@ -308,23 +259,7 @@ extension ReaderContainerView {
                 withAnimation(.easeInOut(duration: 0.15)) {
                     showMorePopover.toggle()
                 }
-                // Feature #99: resolve the active provider's display name
-                // for the settings row sub-line each time the popover
-                // OPENS. Generation-stamped + dismiss-guarded (Gate-4 r1
-                // Medium): the stale name is cleared BEFORE the fetch so
-                // a provider switch never flashes old copy, and a late
-                // completion after close/supersede is dropped.
-                providerNameFetchGeneration += 1
-                if willOpen {
-                    providerDisplayName = nil
-                    let generation = providerNameFetchGeneration
-                    Task {
-                        let name = await ProviderProfileStore.shared.activeProfile()?.name
-                        guard generation == providerNameFetchGeneration,
-                              showMorePopover else { return }
-                        providerDisplayName = name
-                    }
-                }
+                providerDisplayName = nil
             },
             onListen: { startTTS() },
             moreMenu: { readerMorePopoverOverlay(presentationGeneration: $0) },
@@ -541,57 +476,21 @@ extension ReaderContainerView {
 
     @ViewBuilder
     func aiSheet(embedded: Bool) -> some View {
-        let ai = resolvedAICoordinator
-        if let aiVM = ai.aiViewModel,
-           let transVM = ai.translationViewModel,
-           let chatVM = ai.chatViewModel,
-           let fingerprint = DocumentFingerprint(canonicalKey: book.fingerprintKey) {
-            // Resolve the current locator for the panel and Chapter bounds.
-            // The inspector keeps the live document visible; its presentation
-            // re-evaluates with the existing coordinator's location updates.
-            let resolvedLocator = ai.currentLocator ?? Locator(
-                bookFingerprint: fingerprint,
-                href: nil, progression: nil, totalProgression: nil, cfi: nil,
-                page: nil, charOffsetUTF16: nil,
-                charRangeStartUTF16: nil, charRangeEndUTF16: nil,
-                textQuote: nil, textContextBefore: nil, textContextAfter: nil
-            )
-            // Feature #69: the FULL flattened book text (un-extracted).
-            // Empty when text loading has not finished — the extractor
-            // returns "" and the view model maps that to a context error.
-            let fullText = ai.loadedTextContent ?? ""
-            // Feature #69: the chapter span for the Chapter scope,
-            // resolved from the reader's existing TOC entries. A nil
-            // result (empty / non-char-offset-anchored TOC, e.g. EPUB)
-            // degrades Chapter to Section inside the extractor.
-            let chapterBounds = SummaryScopeResolver.chapterBounds(
-                for: resolvedLocator,
-                tocEntries: tocEntries,
-                totalTextLengthUTF16: fullText.utf16.count
-            )
-            AIReaderPanel(
-                viewModel: aiVM,
-                translationViewModel: transVM,
-                chatViewModel: chatVM,
-                locator: resolvedLocator,
-                textContent: ai.currentTextContent,
-                fullTextContent: fullText,
-                chapterBounds: chapterBounds,
-                format: resolvedBookFormat,
-                resolveStructuredSummaryContext: { scope in
-                    await ai.resolveSummaryContext(scope)
-                },
-                onDismiss: { showAIPanel = false },
-                theme: settingsStore.theme,
-                initialTab: aiInitialTab,
-                tabSelection: $aiInitialTab,
-                chatDraft: $readerChatDraft,
-                isEmbeddedInInspector: embedded,
-                sourceUnavailableReason: resolvedFingerprintFormat == .pdf
-                    ? readrPDFCapabilities.aiTextExtractionUnavailableReason : nil
-            )
-            .presentationDragIndicator(.visible)
-        }
+        let session = resolvedAICoordinator.documentSessionID
+        NavonConversationDestination(
+            conversation: $navonConversation, reader: resolvedAICoordinator,
+            selection: $pendingNavonSelection,
+            allowsRead: {
+                !navonSourceRequestPending && pendingNavonSelection == nil &&
+                (resolvedFingerprintFormat != .pdf || readrPDFCapabilities.aiTextExtractionUnavailableReason == nil)
+            }, validate: {
+            guard readerPresentationIsMounted, showAIPanel,
+                  resolvedAICoordinator.documentSessionID == session else {
+                throw NavonBoundary.staleSource
+            }
+        })
+        .id(session)
+        .presentationDragIndicator(.visible)
     }
 
     /// Bug #256 — the AI sheet's detent modifier. In Release this is the

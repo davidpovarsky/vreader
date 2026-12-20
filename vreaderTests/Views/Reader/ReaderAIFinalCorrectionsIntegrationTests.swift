@@ -124,21 +124,19 @@ struct ReaderAIFinalCorrectionsIntegrationTests {
         #expect(!result.text.contains("RESOURCE A"))
     }
 
-    @Test("late exact-session attach automatically refreshes active Chat context")
-    func lateExactSessionAttachAutomaticallyRefreshesChatContext() async throws {
+    @Test("late exact-session attachment resolves the correct source without starting legacy Chat")
+    func lateExactSessionAttachResolvesWithoutLegacyChat() async throws {
         let registry = AIDocumentProviderRegistry()
         let fp = fingerprint("d", .epub)
         let token = UUID()
         let coordinator = coordinator(fp, token, registry)
 
-        let previousOverride = AITestOverride.forceAvailable
-        AITestOverride.forceAvailable = true
-        defer { AITestOverride.forceAvailable = previousOverride }
         coordinator.setupIfNeeded()
-        await coordinator.refreshChatContextNow()
-        await Task.yield()
-        let chat = try #require(coordinator.chatViewModel)
-        #expect(chat.bookContext == "Title")
+        #expect(coordinator.chatViewModel == nil)
+        #expect(coordinator.translationViewModel == nil)
+        #expect(coordinator.aiViewModel == nil)
+        let before = await coordinator.resolveStructuredContext(for: .chapter)
+        #expect(before == nil)
 
         let exact = chunk(
             fp, id: "epub:exact.xhtml", index: 1,
@@ -150,6 +148,9 @@ struct ReaderAIFinalCorrectionsIntegrationTests {
             chunks: [exact]
         )
         _ = registry.attach(gated, for: session(fp, token))
+        let resolving = Task { @MainActor in
+            await coordinator.resolveStructuredContext(for: .chapter)
+        }
         await gated.awaitSnapshotStarted()
 
         let other = chunk(
@@ -165,14 +166,12 @@ struct ReaderAIFinalCorrectionsIntegrationTests {
             for: session(fp, UUID())
         )
 
-        var mutation = nextBookContextMutation(chat).makeAsyncIterator()
         gated.releaseSnapshot()
-        _ = await mutation.next()
-
-        #expect(chat.bookContext == "EXACT READER RESOURCE")
-        #expect(coordinator.cachedStructuredContext(for: .chapter)?.sourceUnitIDs
-            == ["epub:exact.xhtml"])
-        #expect(chat.bookContext?.contains("OTHER READER") == false)
+        let resolved = await resolving.value
+        #expect(resolved?.text == "EXACT READER RESOURCE")
+        #expect(resolved?.sourceUnitIDs == ["epub:exact.xhtml"])
+        #expect(resolved?.text.contains("OTHER READER") == false)
+        #expect(coordinator.chatViewModel == nil)
     }
 
     private func coordinator(
@@ -274,18 +273,5 @@ struct ReaderAIFinalCorrectionsIntegrationTests {
             ),
             exactMappingAvailable: true
         )
-    }
-
-    private func nextBookContextMutation(
-        _ chat: AIChatViewModel
-    ) -> AsyncStream<Void> {
-        let pair = AsyncStream<Void>.makeStream()
-        withObservationTracking {
-            _ = chat.bookContext
-        } onChange: {
-            pair.continuation.yield(())
-            pair.continuation.finish()
-        }
-        return pair.stream
     }
 }

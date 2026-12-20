@@ -752,6 +752,9 @@
 		56075E2760DBF80032EE55CE /* MockURLSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13D1E2EE401D4C3053FB687A /* MockURLSession.swift */; };
 		5619DB9FC83E7182AE0EB63F /* PersistenceBookmarkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 410BA6F21267316487DF58FC /* PersistenceBookmarkTests.swift */; };
 		561E8B1FD2E3F947D2643099 /* ReadrPDFOwnershipDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F25D247936DA00EAC12CE53 /* ReadrPDFOwnershipDiagnostics.swift */; };
+		5636D5C50C44155FD5562C24 /* HanlinApplication in Frameworks */ = {isa = PBXBuildFile; productRef = DB8D8602BE7E74065D4D6527 /* HanlinApplication */; };
+		C48E605A0C1D4C98BB54E352 /* HanlinHostContracts in Frameworks */ = {isa = PBXBuildFile; productRef = 0EB472E515AD40945296C833 /* HanlinHostContracts */; };
+		7DF9550074C45F87F2542195 /* HanlinPlatformContracts in Frameworks */ = {isa = PBXBuildFile; productRef = 66CC4B95261EF2777A7D812D /* HanlinPlatformContracts */; };
 		563B878DD14F1699FFC52439 /* NavigationFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 874E517A41CB3B9C7C5C8D3A /* NavigationFlowTests.swift */; };
 		56A100BED3272494DE799F55 /* EPUBHighlightRendererBug77Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59540377ED7FDB678914B972 /* EPUBHighlightRendererBug77Tests.swift */; };
 		56A9335B5F44D301240C81B7 /* AIChatMessageRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA0216684C6AC6F1F2DA5EF4 /* AIChatMessageRow.swift */; };
@@ -1245,6 +1248,7 @@
 		91C831C953F4714AFBC15EE1 /* KindResetPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2960011CAB51F25CFF002132 /* KindResetPolicy.swift */; };
 		91CCD6BDEDD2296317C69F83 /* DebugBridgeBilingualStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = F631D682070C8EA7B350C399 /* DebugBridgeBilingualStatus.swift */; };
 		91D52B99600B1B1D0D569E49 /* BilingualPairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 847DD24E5292D6B493E29C15 /* BilingualPairing.swift */; };
+		9200DFEB01DDE86E6CCDC3F9 /* NavonLinkageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EF889A51EEA9615BDCCCD53 /* NavonLinkageTests.swift */; };
 		921AC3BAF8B782F9C19F21DB /* ChatSessionPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D4D7D9F452E5465F43C6C91 /* ChatSessionPayloadTests.swift */; };
 		923D22210D628F91B8246EE3 /* CollectionSidebarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 228F27716382F3B61E0E15C8 /* CollectionSidebarTests.swift */; };
 		927147323A1894D4FDFC1D65 /* ReaderAIChapterFallbackBudgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F5E3A15BDC862DC75730B5E /* ReaderAIChapterFallbackBudgetTests.swift */; };
@@ -1951,6 +1955,7 @@
 		E6CEF5EE777A90FFBBB2C26A /* HighlightPaintColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453A5F80C353442B3C88C611 /* HighlightPaintColor.swift */; };
 		E6D1587B7798C34CCA0E37F6 /* ReaderTOCBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2780A3796872F31F1666DA7 /* ReaderTOCBuilder.swift */; };
 		E6DB9E465D94D464FDE79A9D /* BookDetailsTagFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AB6961454313724C5A3676A /* BookDetailsTagFlow.swift */; };
+		E6EA0F8DC61C919E2E595167 /* HanlinSDK-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = A1C9569AAFBC4411BCFC285F /* HanlinSDK-LICENSE.txt */; };
 		E7493CC6D24CE5FD1922F9D0 /* ErrorMessageAuditorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19AC5688AF504E6253728C73 /* ErrorMessageAuditorTests.swift */; };
 		E7CA24CCF3F1D348E85E0C37 /* PersistenceActor+Bookmarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 815A2F870C4D8EC102254ACC /* PersistenceActor+Bookmarks.swift */; };
 		E7EB829CF567223C8EDBE1BB /* legado_source_xpath.json in Resources */ = {isa = PBXBuildFile; fileRef = 4ADA11CB2A4CEF182950E46F /* legado_source_xpath.json */; };
@@ -2104,6 +2109,10 @@
 		FBE9680C2EE09F4F1936BC5C /* PDFReaderViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D54AC9AD2556A67C96BD52 /* PDFReaderViewModel.swift */; };
 		FBF9F886D16DA6D941A6C8CD /* LibraryShellTokensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D40146D7306CDCE0F1A2FC91 /* LibraryShellTokensTests.swift */; };
 		FC5945D7EE05A9B54F1815E8 /* ChatContextBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C8F2C0DD4DC5CDA2601383 /* ChatContextBar.swift */; };
+		FC64D39319C9E7332018DDEF /* NavonContextFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2A909F542D3B56F1CFEA75C /* NavonContextFactory.swift */; };
+		6240E42B700BE291A13193BB /* NavonDestinations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B97635DA06918F436FDD2A0 /* NavonDestinations.swift */; };
+		B09BD5120B4C16B9217B9BE9 /* NavonReaderTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A2AE1C2D1162F6A725975A /* NavonReaderTools.swift */; };
+		6803063BB257E82B224D55D8 /* NavonReadAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CD36FCA0FFAAA6F31AB9A88 /* NavonReadAction.swift */; };
 		FC79820302C190BE9155BFB6 /* PDFReaderContainerView+Surface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85C835B0E6669B4628C414F7 /* PDFReaderContainerView+Surface.swift */; };
 		FC837C49E1AE0FA920A347A7 /* SearchResultsGroupedList.swift in Sources */ = {isa = PBXBuildFile; fileRef = E84B53D4E30D6614436E4C68 /* SearchResultsGroupedList.swift */; };
 		FC88AEA20B53D799A72DE0BF /* ReadrTokenBackedSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA60BCCA50A86ECB27B65689 /* ReadrTokenBackedSelectionTests.swift */; };
@@ -2277,6 +2286,7 @@
 		0EB70DDFCE12B32928EC5CB3 /* ReadrReaderEventScopeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrReaderEventScopeTests.swift; sourceTree = "<group>"; };
 		0ED10DF5769D7EBC4A879992 /* RealDebugBridgeContext+Seek.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RealDebugBridgeContext+Seek.swift"; sourceTree = "<group>"; };
 		0EDFBF1F9A295B8F66005869 /* ReaderScrollIndicatorPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderScrollIndicatorPolicy.swift; sourceTree = "<group>"; };
+		0EF889A51EEA9615BDCCCD53 /* NavonLinkageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonLinkageTests.swift; sourceTree = "<group>"; };
 		0F181A4B41B6349FB9A8F4F7 /* SettingsProfileCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsProfileCard.swift; sourceTree = "<group>"; };
 		0F64D33F5E4EB6B2F8F10CC8 /* OPDSCatalogListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OPDSCatalogListView.swift; sourceTree = "<group>"; };
 		0F7059169A9ADC70EE01420E /* TXTFileLoaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TXTFileLoaderTests.swift; sourceTree = "<group>"; };
@@ -3112,6 +3122,7 @@
 		71ABC6D719C77BC75E945F06 /* EPUBWebViewEvaluatorHandleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBWebViewEvaluatorHandleTests.swift; sourceTree = "<group>"; };
 		71C27BEEC63F7D76A423821D /* SettingsSectionHeaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSectionHeaderTests.swift; sourceTree = "<group>"; };
 		71DF9DC9E8F3CCA4BE321C47 /* VReaderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VReaderUITests.swift; sourceTree = "<group>"; };
+		71E9616F940DDA13F660E1B0 /* HanlinSDK */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HanlinSDK; path = Vendor/HanlinSDK; sourceTree = SOURCE_ROOT; };
 		71F38445339841523CE79B06 /* AITestSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITestSetup.swift; sourceTree = "<group>"; };
 		71FBA8CFEF94EDBE0398AC4A /* TXTChapterOffsetIndexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TXTChapterOffsetIndexTests.swift; sourceTree = "<group>"; };
 		7205862B286DDE2DD2233F6D /* TXTChunkedReaderBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TXTChunkedReaderBridge.swift; sourceTree = "<group>"; };
@@ -3505,6 +3516,7 @@
 		A184EB55FF1E4B6B2E8FD112 /* PDFReaderContainerView+DebugBridgePDFHighlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PDFReaderContainerView+DebugBridgePDFHighlight.swift"; sourceTree = "<group>"; };
 		A18C8A706E429955843E3EC5 /* ChatSourceSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSourceSelection.swift; sourceTree = "<group>"; };
 		A1A046B497B731C451670CED /* BookmarkPersisting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkPersisting.swift; sourceTree = "<group>"; };
+		A1C9569AAFBC4411BCFC285F /* HanlinSDK-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "HanlinSDK-LICENSE.txt"; sourceTree = "<group>"; };
 		A1E3F274866072EA56D8C0B4 /* FoliateStyleMapperChapterStartTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoliateStyleMapperChapterStartTests.swift; sourceTree = "<group>"; };
 		A1E577DAF65D34544D713137 /* TombstoneStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TombstoneStoreTests.swift; sourceTree = "<group>"; };
 		A20767F0423EEB85DD502B1C /* ClosedBookTextExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClosedBookTextExtractor.swift; sourceTree = "<group>"; };
@@ -3898,6 +3910,10 @@
 		D1E644FA2FFCEBC9F45E1E6E /* SchemaV8MigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV8MigrationTests.swift; sourceTree = "<group>"; };
 		D282EDBE6D1D8E7496BDE6D5 /* ChatSessionPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSessionPayload.swift; sourceTree = "<group>"; };
 		D28BE7F2A858B0218D9BAE23 /* ReadrNarrationSourceLease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrNarrationSourceLease.swift; sourceTree = "<group>"; };
+		D2A909F542D3B56F1CFEA75C /* NavonContextFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonContextFactory.swift; sourceTree = "<group>"; };
+		6B97635DA06918F436FDD2A0 /* NavonDestinations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonDestinations.swift; sourceTree = "<group>"; };
+		A8A2AE1C2D1162F6A725975A /* NavonReaderTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonReaderTools.swift; sourceTree = "<group>"; };
+		5CD36FCA0FFAAA6F31AB9A88 /* NavonReadAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonReadAction.swift; sourceTree = "<group>"; };
 		D2AEB48E4BF208D97EEF397C /* QuoteRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteRecovery.swift; sourceTree = "<group>"; };
 		D2D8C2F300254BE19CB77776 /* ReadingStatsCustomRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingStatsCustomRange.swift; sourceTree = "<group>"; };
 		D2EA03BEFDBB65F5D7533EDE /* SchemaV1Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV1Tests.swift; sourceTree = "<group>"; };
@@ -4314,6 +4330,9 @@
 				29E927E78D95B46395427459 /* Tokenizers in Frameworks */,
 				48FCDA40DAB7A77A863CBE37 /* USearch in Frameworks */,
 				436CC0A23BE223D08E61EB78 /* libzstd in Frameworks */,
+				5636D5C50C44155FD5562C24 /* HanlinApplication in Frameworks */,
+				C48E605A0C1D4C98BB54E352 /* HanlinHostContracts in Frameworks */,
+				7DF9550074C45F87F2542195 /* HanlinPlatformContracts in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4612,6 +4631,18 @@
 				2ED1C14FB27E5FF826BA26AF /* vreaderUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		1E2B9FFD45A7296C74AEE595 /* Navon */ = {
+			isa = PBXGroup;
+			children = (
+				A1C9569AAFBC4411BCFC285F /* HanlinSDK-LICENSE.txt */,
+				D2A909F542D3B56F1CFEA75C /* NavonContextFactory.swift */,
+				6B97635DA06918F436FDD2A0 /* NavonDestinations.swift */,
+				A8A2AE1C2D1162F6A725975A /* NavonReaderTools.swift */,
+				5CD36FCA0FFAAA6F31AB9A88 /* NavonReadAction.swift */,
+			);
+			path = Navon;
 			sourceTree = "<group>";
 		};
 		1F91A1066C385178070AEA40 /* Settings */ = {
@@ -5008,6 +5039,7 @@
 			isa = PBXGroup;
 			children = (
 				4B021E2D71C812558E9DCF65 /* iTorahDiagnosticsKit */,
+				71E9616F940DDA13F660E1B0 /* HanlinSDK */,
 				61DFD80EAB4A0C6E1BB97142 /* NookKit */,
 				04C1CDC28869173A8C56F1E5 /* Readium */,
 			);
@@ -5762,6 +5794,7 @@
 			isa = PBXGroup;
 			children = (
 				04A184C73A97BB543E1FE56E /* AIAgent */,
+				1E2B9FFD45A7296C74AEE595 /* Navon */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -6478,6 +6511,7 @@
 			isa = PBXGroup;
 			children = (
 				17E67E806FC44112B35DF4FC /* AIAgent */,
+				F552EFBB56B2602DFBF6E004 /* Navon */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -7648,6 +7682,14 @@
 			path = Annotations;
 			sourceTree = "<group>";
 		};
+		F552EFBB56B2602DFBF6E004 /* Navon */ = {
+			isa = PBXGroup;
+			children = (
+				0EF889A51EEA9615BDCCCD53 /* NavonLinkageTests.swift */,
+			);
+			path = Navon;
+			sourceTree = "<group>";
+		};
 		F58F37A8D2BAE83F637F06B6 /* Sync */ = {
 			isa = PBXGroup;
 			children = (
@@ -7818,6 +7860,8 @@
 				0EB4E7C1282F0082F0677DA7 /* Inject DebugBridge URL types (DEBUG only) */,
 				AAE6A9967BDF359CCF50BD13 /* Resources */,
 				37D2002EDDBE5FC1D6B197AE /* Frameworks */,
+				D787D501EADDFB17A2734D89 /* Embed Hanlin Python runtime */,
+				42A2940640FAA457CE933F5C /* Embed Hanlin NativeScript metadata */,
 			);
 			buildRules = (
 			);
@@ -7839,6 +7883,9 @@
 				1299DD8C5260A01691265587 /* Tokenizers */,
 				6E72197C55A68D72819E3468 /* USearch */,
 				098B7F3A9B3E4B0A0B7B56CF /* libzstd */,
+				DB8D8602BE7E74065D4D6527 /* HanlinApplication */,
+				0EB472E515AD40945296C833 /* HanlinHostContracts */,
+				66CC4B95261EF2777A7D812D /* HanlinPlatformContracts */,
 			);
 			productName = vreader;
 			productReference = C8E7C46539D19C4B3CFCD766 /* vreader.app */;
@@ -7877,6 +7924,7 @@
 				D2D2C97836D8080574EDFB96 /* XCRemoteSwiftPackageReference "USearch" */,
 				12AA71D9BA02068DC93B0B5B /* XCRemoteSwiftPackageReference "zstd" */,
 				ECE34BC5540E5DABAEDE517A /* XCLocalSwiftPackageReference "../iTorahDiagnosticsKit/sdk-096e97fd1d3053c53f45f77a31eaee754c264cd3" */,
+				820C04BBA6E2404FF74B684F /* XCLocalSwiftPackageReference "Vendor/HanlinSDK" */,
 				512958A3B2C6DA8CC2D3D523 /* XCLocalSwiftPackageReference "Vendor/NookKit" */,
 				6AFA07FD8E0AF298E4680ACC /* XCLocalSwiftPackageReference "Vendor/Readium" */,
 			);
@@ -7898,6 +7946,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				10835FE4B33B176F7668ADF7 /* Assets.xcassets in Resources */,
+				E6EA0F8DC61C919E2E595167 /* HanlinSDK-LICENSE.txt in Resources */,
 				C0D9308246DCE3C239D86323 /* Inter-LICENSE.txt in Resources */,
 				67743AC3E0435050936B766D /* Inter-Medium.otf in Resources */,
 				B623BFD7999B423F74114254 /* Inter-Regular.otf in Resources */,
@@ -7982,6 +8031,25 @@
 			shellPath = /bin/sh;
 			shellScript = "set -euo pipefail\nif [ \"${CONFIGURATION}\" != \"Debug\" ]; then\n  echo \"Skipping DebugBridge URL injection (Release build)\"\n  exit 0\nfi\nSRC_PLIST=\"${SRCROOT}/vreader/SupportingFiles/DebugBridge.plist\"\nDST_PLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n# Fail fast in Debug if the source is missing — silent success\n# would re-introduce bug #121 without anyone noticing.\nif [ ! -f \"${SRC_PLIST}\" ]; then\n  echo \"error: ${SRC_PLIST} not found; cannot inject DebugBridge URL types (bug #121 regression risk)\" >&2\n  exit 1\nfi\nif [ ! -f \"${DST_PLIST}\" ]; then\n  echo \"error: built Info.plist not found at ${DST_PLIST}\" >&2\n  exit 1\nfi\n# Surgical merge using Python plistlib so we:\n#   1. Assert DebugBridge.plist has only the expected top-level key\n#      (`CFBundleURLTypes`) — refuses to silently inject other keys.\n#   2. Preserve any pre-existing CFBundleURLTypes in Info.plist\n#      (future-safe: if a base URL scheme is later added to the\n#      main Info.plist, we don't strip it).\n#   3. Idempotent: replace any prior debug-bridge entry by its\n#      `CFBundleURLName` so re-runs don't append duplicates.\n/usr/bin/env python3 - \"${SRC_PLIST}\" \"${DST_PLIST}\" <<'PY'\nimport plistlib, sys\nsrc_path, dst_path = sys.argv[1], sys.argv[2]\nwith open(src_path, \"rb\") as f: src = plistlib.load(f)\n# Assert: source has only what we expect.\nif set(src.keys()) != {\"CFBundleURLTypes\"}:\n    sys.exit(f\"error: {src_path} has unexpected top-level keys: {sorted(src.keys())}; expected only ['CFBundleURLTypes']\")\nsrc_url_types = src[\"CFBundleURLTypes\"]\nif not isinstance(src_url_types, list):\n    sys.exit(f\"error: {src_path} CFBundleURLTypes is not an array\")\nwith open(dst_path, \"rb\") as f: dst = plistlib.load(f)\nexisting = dst.get(\"CFBundleURLTypes\", []) or []\n# Drop any existing debug-bridge entries by URL name (idempotency).\nDEBUG_NAME = \"vreader.debug-bridge\"\nexisting = [e for e in existing if e.get(\"CFBundleURLName\") != DEBUG_NAME]\n# Append the debug-bridge URL types from DebugBridge.plist.\nexisting.extend(src_url_types)\ndst[\"CFBundleURLTypes\"] = existing\nwith open(dst_path, \"wb\") as f: plistlib.dump(dst, f)\nprint(f\"Injected {len(src_url_types)} DebugBridge URL type(s) into {dst_path}; total now {len(existing)}\")\nPY\n";
 		};
+		42A2940640FAA457CE933F5C /* Embed Hanlin NativeScript metadata */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Hanlin NativeScript metadata";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "python3 \"$SRCROOT/Vendor/HanlinSDK/Scripts/SDK/native_artifacts.py\" host-nativescript\n";
+		};
 		B38BE880DA857177F42D54E3 /* Copy DebugFixtures (DEBUG only) */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -8001,6 +8069,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "set -euo pipefail\nif [ \"${CONFIGURATION}\" != \"Debug\" ]; then\n  echo \"Skipping DebugFixtures (Release build)\"\n  exit 0\nfi\nSRC=\"${SRCROOT}/vreader/Resources/DebugFixtures\"\nDST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/DebugFixtures\"\nmkdir -p \"${DST}\"\n# rsync handles empty directories gracefully and only re-copies\n# changed files — `cp -R src/*` would fail when SRC is empty.\nrsync -a --delete \"${SRC}/\" \"${DST}/\"\necho \"Copied DebugFixtures: ${SRC} → ${DST}\"\n";
+		};
+		D787D501EADDFB17A2734D89 /* Embed Hanlin Python runtime */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Hanlin Python runtime";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "python3 \"$SRCROOT/Vendor/HanlinSDK/Scripts/SDK/native_artifacts.py\" host-python\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -8467,6 +8554,7 @@
 				036A7AA1F02D9219384C777A /* NativeTextPagedIntegrationTests.swift in Sources */,
 				66D2DC1C52A9CFA24FBB7E1F /* NativeTextPagedViewSideTapTests.swift in Sources */,
 				4C5F7C805D7702035CEA5837 /* NativeTextPaginatorTests.swift in Sources */,
+				9200DFEB01DDE86E6CCDC3F9 /* NavonLinkageTests.swift in Sources */,
 				319AE1251458BD5F7BFBF5A1 /* NotesRowStateTests.swift in Sources */,
 				BB25264CA5F169472F9C06CD /* NotesSwipeResolverTests.swift in Sources */,
 				32C58BAAF2DB529049921D4D /* OPDSParserTests.swift in Sources */,
@@ -9433,6 +9521,10 @@
 				7621CBAFA9E36EEA60633869 /* NativeTextPageNavigator.swift in Sources */,
 				9322D9DEBD7A9423DACA12DF /* NativeTextPagedView.swift in Sources */,
 				243DB71360738DB06D5813BF /* NativeTextPaginator.swift in Sources */,
+				FC64D39319C9E7332018DDEF /* NavonContextFactory.swift in Sources */,
+				6240E42B700BE291A13193BB /* NavonDestinations.swift in Sources */,
+				B09BD5120B4C16B9217B9BE9 /* NavonReaderTools.swift in Sources */,
+				6803063BB257E82B224D55D8 /* NavonReadAction.swift in Sources */,
 				D2997E6E5680E58471DAA777 /* NoOpPersistenceStores.swift in Sources */,
 				2C05C1DC5E7C1B7C7B438C2B /* NoOpSessionStore.swift in Sources */,
 				FD4533737D68364D0A2817E9 /* NookArticleReaderHost.swift in Sources */,
@@ -10395,6 +10487,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Vendor/Readium;
 		};
+		820C04BBA6E2404FF74B684F /* XCLocalSwiftPackageReference "Vendor/HanlinSDK" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/HanlinSDK;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -10548,6 +10644,18 @@
 		CCC0577A0B8FFECE9C0244AA /* NookKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NookKit;
+		};
+		DB8D8602BE7E74065D4D6527 /* HanlinApplication */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HanlinApplication;
+		};
+		0EB472E515AD40945296C833 /* HanlinHostContracts */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HanlinHostContracts;
+		};
+		66CC4B95261EF2777A7D812D /* HanlinPlatformContracts */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HanlinPlatformContracts;
 		};
 		DC570F705429F86857E74876 /* MCP */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -21,48 +21,7 @@ extension LibraryView {
 
     // MARK: - AI Chat
 
-    /// Whether the AI chat button should be visible in the nav bar.
-    var isAIChatAvailable: Bool {
-        AIReaderAvailability.isAvailable(
-            featureFlags: FeatureFlags.shared,
-            keychainService: KeychainService(),
-            consentManager: AIConsentManager()
-        )
-    }
-
-    /// Bug #93: lazily resolves the general-chat VM, caching it in
-    /// `@State` so it survives sheet dismiss/re-present.
-    var resolvedGeneralChatVM: AIChatViewModel {
-        if let existing = generalChatVM { return existing }
-        let vm = makeGeneralChatViewModel()
-        DispatchQueue.main.async {
-            generalChatVM = vm
-        }
-        return vm
-    }
-
-    /// Creates an AIChatViewModel for general (non-book) chat.
-    func makeGeneralChatViewModel() -> AIChatViewModel {
-        let service = AIService(
-            featureFlags: FeatureFlags.shared,
-            consentManager: AIConsentManager(),
-            keychainService: KeychainService(),
-            profileStore: ProviderProfileStore.shared
-        )
-        let vm = AIChatViewModel(aiService: service, bookFingerprint: nil)
-        // Feature #91: when agenticTools is ON, build a library-only agentic registry
-        // (no open book → no search_current_book; search_other_books + get_book_content
-        // span the whole library) OFF-MAIN, then inject it. nil → non-agentic chat.
-        if FeatureFlags.shared.agenticTools {
-            let persistence = PersistenceActor(modelContainer: modelContext.container)
-            Task { @MainActor [weak vm] in
-                let registry = try? await AgenticToolRegistryBuilder.buildLive(
-                    currentBook: nil, library: persistence)
-                vm?.setAgenticRegistry(registry)
-            }
-        }
-        return vm
-    }
+    var isAIChatAvailable: Bool { NavonOwner.authorized }
 
     // MARK: - Update Checker (D07a)
 

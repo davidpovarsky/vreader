@@ -18,6 +18,8 @@ settings:
 # ReadiumStreamer (parsing/opening) + ReadiumNavigator (rendering) are linked;
 # ReadiumLCP and the GCDWebServer adapter are intentionally NOT linked.
 packages:
+  HanlinSDK:
+    path: Vendor/HanlinSDK
   iTorahDiagnosticsKit:
     path: ../iTorahDiagnosticsKit/sdk-096e97fd1d3053c53f45f77a31eaee754c264cd3
   NookKit:
@@ -161,6 +163,21 @@ targets:
       # Isolated HomeSource/HebrewBooks catalog support.
       - package: Zstd
         product: libzstd
+      - package: HanlinSDK
+        product: HanlinApplication
+      - package: HanlinSDK
+        product: HanlinHostContracts
+      - package: HanlinSDK
+        product: HanlinPlatformContracts
+    postBuildScripts:
+      - name: "Embed Hanlin Python runtime"
+        basedOnDependencyAnalysis: false
+        script: |
+          python3 "$SRCROOT/Vendor/HanlinSDK/Scripts/SDK/native_artifacts.py" host-python
+      - name: "Embed Hanlin NativeScript metadata"
+        basedOnDependencyAnalysis: false
+        script: |
+          python3 "$SRCROOT/Vendor/HanlinSDK/Scripts/SDK/native_artifacts.py" host-nativescript
     preBuildScripts:
       # Bug #111: Copy DebugFixtures into the bundle ONLY when building Debug.
       # Release builds get nothing — verified by running `find vreader.app -name

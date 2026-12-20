@@ -123,20 +123,9 @@ struct ReaderContainerView: View {
     @State var pendingOpenAIPanelAfterReadiness = false
     @State private var readinessSelectionRequestToken: UUID?
     @State var aiInitialTab: AIReaderTab = .summarize
-    /// Feature #78 (Ask-AI on selection): the selected text awaiting seed into
-    /// the AI Chat input. When AI is configured it's seeded immediately; when
-    /// unconfigured it's parked here so it SURVIVES the readiness handoff and is
-    /// drained when the AI panel actually opens. Cleared on a non-handoff
-    /// readiness dismissal (abandoned) so a stale selection can't leak into a
-    /// later AI open.
-    @State var pendingAskAIText: String?
-    /// Bug #314: the text-selection awaiting the Translate tab. Set by the
-    /// `.readerTranslateRequested` consumer; applied (or cleared) on the AI
-    /// panel open in `onChange(of: showAIPanel)` so a COLD open never inherits a
-    /// stale `hasExplicitSelection` from a prior selection-translate (the
-    /// translation VM is reused across opens). A selection survives AI readiness
-    /// setup, but is discarded when setup is abandoned or Ask AI supersedes it.
-    @State var pendingTranslateSelection: String?
+    @State var navonConversation: UUID?
+    @State var pendingNavonSelection: NavonSelection?
+    @State var navonSourceRequestPending = false
     #if DEBUG
     /// Bug #256 — the AI sheet's active detent, bound to its
     /// `presentationDetents(_:selection:)`. DEBUG-only: only the DebugBridge
@@ -181,8 +170,6 @@ struct ReaderContainerView: View {
     /// Actual detail width, not device width: a visible sidebar reduces the toolbar proposal.
     @State var readerChromeIsWide = false
     @AppStorage(ReadrPDFPreferences.thumbnailsKey) var readerChromeShowsPDFThumbnails = false
-    // Retain only within this reader's live presentation, never on disk.
-    @State var readerChatDraft = ""
     var chromeSizeClassIsRegular: Bool { chromeSizeClass == .regular }
     /// Computed TOC entries for the current book (format-specific).
     @State var tocEntries: [TOCEntry] = []
@@ -368,9 +355,6 @@ struct ReaderContainerView: View {
                 if resolvedAICoordinator.isAIAvailable {
                     showAIPanel = true
                 } else {
-                    // Bug #308 (Feature #82): instead of a silent no-op, route the
-                    // unconfigured tap to the in-reader AI readiness sheet so the
-                    // user can enable AI + grant consent + add a provider in place.
                     showAIReadiness = true
                 }
             }
@@ -412,20 +396,8 @@ struct ReaderContainerView: View {
             // for Notes changes presentation, never the underlying AI VM.
             if let route, case .highlights = route { showAIPanel = false }
         }
-        // Bug #308 (Feature #82): the readiness sheet for the unconfigured
-        // AI-button tap. On the ready transition it dismisses + opens the AI
-        // panel — the availability gate now mirrors the active-provider
-        // per-profile key, so the panel actually opens (no loop back).
         .sheet(isPresented: $showAIReadiness, onDismiss: finishAIReadiness) {
-            ReaderAIReadinessSheet(
-                theme: settingsStore.theme,
-                onReady: {
-                    guard showAIReadiness, readerPresentationIsMounted,
-                          resolvedAICoordinator.isAIAvailable else { return }
-                    pendingOpenAIPanelAfterReadiness = true
-                    showAIReadiness = false
-                }
-            )
+            NavigationStack { NavonSettingsDestination() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerDefineRequested)) { notification in
             guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return }
@@ -440,62 +412,44 @@ struct ReaderContainerView: View {
             guard let info = notification.object as? TextSelectionInfo else { return }
             let text = info.selectedText
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-            // Keep the native text verbatim while the existing setup flow
-            // satisfies AI/consent/provider gates. The unavailable branch
-            // neither initializes AI nor sends the selection to a provider.
-            pendingAskAIText = nil
-            pendingTranslateSelection = text
+            navonSourceRequestPending = true
+            pendingNavonSelection = NavonSelection(
+                .translate, info: info, id: notification.userInfo?["selectionRequestToken"] as? UUID,
+                reader: resolvedAICoordinator
+            )
             aiInitialTab = .translate // bug #95
             guard resolvedAICoordinator.isAIAvailable else {
                 showReadinessForSelection(requestToken: notification.userInfo?["selectionRequestToken"] as? UUID)
                 return
             }
             ensureAIReady()
-            // Bug #314 (re-fix): if the panel is ALREADY open, `onChange(of:
-            // showAIPanel)` will NOT fire (no state change), so apply the selection
-            // NOW — otherwise a selection-translate-while-open dropped to the cold
-            // context path (front-matter). For a closed panel, opening it triggers
-            // onChange, which calls the same `applyPendingTranslateSelection()`.
             if showAIReadiness || pendingOpenAIPanelAfterReadiness {
                 // A newer available selection can supersede a setup request;
                 // retain the same sibling-sheet dismissal boundary.
                 pendingOpenAIPanelAfterReadiness = true
                 showAIReadiness = false
-            } else if showAIPanel {
-                applyPendingTranslateSelection()
+
             } else {
                 showAIPanel = true
             }
         }
-        // Feature #78: "Ask AI" / "Read" on a selection. Extracted to a
-        // ViewModifier so the body stays under SwiftUI's type-inference budget
-        // (mirrors `ReaderOpenAITranslateObserver`). Ask-AI shares one seed drain
-        // between the already-open request and onChange(of: showAIPanel).
-        // Both fetch the current chat VM AFTER ensureAIReady.
         .modifier(ReaderAskAIReadObserver(
             isAIAvailable: resolvedAICoordinator.isAIAvailable,
             readerToken: readerToken,
-            setPendingAskAIText: {
-                pendingTranslateSelection = nil
-                pendingAskAIText = $0
+            setPendingSelection: { selection, token in
+                navonSourceRequestPending = true
+                pendingNavonSelection = NavonSelection(
+                    .ask, info: selection, id: token, reader: resolvedAICoordinator
+                )
             },
             setInitialTab: { aiInitialTab = $0 },
             setShowAIPanel: {
-                ReaderAskAIPanelPresentation.setPresented(
-                    $0, panel: $showAIPanel, readiness: $showAIReadiness,
-                    pendingReadinessHandoff: $pendingOpenAIPanelAfterReadiness,
-                    pendingSelection: $pendingAskAIText,
-                    prepare: { ensureAIReady() },
-                    chatViewModel: {
-                        let ai = resolvedAICoordinator
-                        guard !Task.isCancelled, readerPresentationIsMounted, showAIPanel,
-                              ai.isAIAvailable, ai.documentSessionID.readerToken == readerToken,
-                              ai.documentSessionID.fingerprintKey == book.fingerprintKey,
-                              let model = ai.chatViewModel, model.documentSessionID == ai.documentSessionID
-                        else { return nil }
-                        return model
-                    }
-                )
+                if $0 && (showAIReadiness || pendingOpenAIPanelAfterReadiness) {
+                    pendingOpenAIPanelAfterReadiness = true
+                    showAIReadiness = false
+                } else {
+                    showAIPanel = $0
+                }
             },
             showReadinessForSelection: showReadinessForSelection,
             speakSelection: { speakNarrationSelection($0) },
@@ -523,26 +477,9 @@ struct ReaderContainerView: View {
             if isShowing {
                 if readrHighlightsRoute != nil { annotationsRoute = nil }
                 ensureAIReady()
-                // Feature #78: drain a parked Ask-AI seed now that the panel is
-                // opening and `ensureAIReady()` has created the chat VM (fetched
-                // AFTER ensureAIReady — avoids the cold-first-tap nil-VM drop).
-                // Unifies the seed path for both the AI-available open and the
-                // post-readiness handoff open.
-                ReaderAskAIPanelPresentation.applyPendingSelection(
-                    $pendingAskAIText, to: resolvedAICoordinator.chatViewModel
-                )
-                // Bug #314: apply (or clear) the explicit translate-selection on
-                // EVERY open — a cold open (toolbar / readiness / Ask-AI) parks no
-                // selection, so `hasExplicitSelection` is cleared and the Translate
-                // tab falls back to the context window; a selection-translate parked
-                // one, so it's translated verbatim. Whitespace-only → cleared.
-                // (Shared with the already-open path in the `.readerTranslateRequested`
-                // handler — see `applyPendingTranslateSelection()`.)
-                applyPendingTranslateSelection()
             } else {
-                // Closing before AIChatView consumes the selection must not replay it.
-                resolvedAICoordinator.chatViewModel?.clearSeed()
-                readerChatDraft = ""
+                pendingNavonSelection = nil
+                navonSourceRequestPending = false
             }
         }
         .modifier(ReadrBilingualHostObservers(
@@ -835,8 +772,8 @@ struct ReaderContainerView: View {
             readerPresentationIsMounted = false
             readinessSelectionRequestToken = nil
             pendingOpenAIPanelAfterReadiness = false
-            pendingAskAIText = nil
-            pendingTranslateSelection = nil
+            pendingNavonSelection = nil
+            navonSourceRequestPending = false
             aiInitialTab = .summarize
             narrationStart.cancel()
             ttsService.stop()
@@ -1260,8 +1197,8 @@ private extension ReaderContainerView {
             return
         }
         pendingOpenAIPanelAfterReadiness = false
-        pendingAskAIText = nil
-        pendingTranslateSelection = nil
+        pendingNavonSelection = nil
+        navonSourceRequestPending = false
         aiInitialTab = .summarize
         if readerPresentationIsMounted, let selectionRequestToken {
             SelectionPopoverRequest.readinessWasCancelled(requestToken: selectionRequestToken)
@@ -1317,7 +1254,7 @@ private struct ReaderOpenAITranslateObserver: ViewModifier {
 private struct ReaderAskAIReadObserver: ViewModifier {
     let isAIAvailable: Bool
     let readerToken: UUID
-    let setPendingAskAIText: (String?) -> Void
+    let setPendingSelection: (TextSelectionInfo, UUID?) -> Void
     let setInitialTab: (AIReaderTab) -> Void
     let setShowAIPanel: (Bool) -> Void
     let showReadinessForSelection: (UUID?) -> Void
@@ -1331,7 +1268,7 @@ private struct ReaderAskAIReadObserver: ViewModifier {
                 guard let info = notification.object as? TextSelectionInfo else { return }
                 let text = info.selectedText
                 guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-                setPendingAskAIText(text)
+                setPendingSelection(info, notification.userInfo?["selectionRequestToken"] as? UUID)
                 setInitialTab(.chat)
                 if isAIAvailable {
                     setShowAIPanel(true)

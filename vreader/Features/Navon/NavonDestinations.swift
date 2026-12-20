@@ -1,0 +1,273 @@
+import AI_Hanlin
+import HanlinHostContracts
+import Foundation
+import SwiftUI
+
+enum NavonBoundary: Error {
+    case invalidNamespace, unavailable, staleSource, busy
+}
+
+/// Offline Asufa has one installation and library. Identity is independent
+/// of titles, paths, provider profiles and the user's documents.
+struct NavonNamespace: Codable, Equatable {
+    static let key = "asufa.navon.localNamespace.v1"
+    let account: UUID
+    let library: UUID
+
+    @MainActor static func resolve(_ defaults: UserDefaults) throws -> Self {
+        if defaults.object(forKey: key) != nil {
+            guard let data = defaults.data(forKey: key),
+                  let value = try? JSONDecoder().decode(Self.self, from: data),
+                  value.account != value.library else { throw NavonBoundary.invalidNamespace }
+            return value
+        }
+        let value = Self(account: UUID(), library: UUID())
+        defaults.set(try JSONEncoder().encode(value), forKey: key)
+        return value
+    }
+}
+
+/// A selection is a local request, never evidence of authority to send.
+struct NavonSelection {
+    enum Intent { case ask, translate }
+    let intent: Intent
+    let requestID: UUID
+    let session: AIDocumentSessionID
+    let locator: Locator?
+    let selection: TextSelectionInfo
+    let source: ObjectIdentifier?
+
+    static func valid(_ selection: TextSelectionInfo) -> Bool {
+        selection.startUTF16 >= 0 && selection.startUTF16 != NSNotFound &&
+        selection.endUTF16 >= selection.startUTF16 && selection.endUTF16 != NSNotFound &&
+        selection.endUTF16 - selection.startUTF16 == selection.selectedText.utf16.count &&
+        !selection.selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    @MainActor func matches(_ reader: ReaderAICoordinator) -> Bool {
+        guard case .ask = intent, Self.valid(selection),
+              session == reader.documentSessionID,
+              let locator, locator == reader.currentLocator,
+              locator.bookFingerprint.canonicalKey == session.fingerprintKey,
+              let provider = reader.documentProviderResolver.resolve(session: session),
+              provider.bookFingerprint == locator.bookFingerprint,
+              ObjectIdentifier(provider) == source else { return false }
+        return true
+    }
+
+    @MainActor init?(_ intent: Intent, info: TextSelectionInfo, id: UUID?,
+                     reader: ReaderAICoordinator) {
+        guard Self.valid(info) else { return nil }
+        self.intent = intent
+        requestID = id ?? UUID()
+        session = reader.documentSessionID
+        locator = reader.currentLocator
+        selection = info
+        source = reader.documentProviderResolver.resolve(session: reader.documentSessionID)
+            .map { ObjectIdentifier($0) }
+    }
+}
+
+@MainActor
+final class NavonOwner {
+    static let shared = NavonOwner()
+    private var application: HanlinApplicationContext?
+    private var namespace: NavonNamespace?
+    private var active: [UUID: HanlinConversationLifetime] = [:]
+    private var sources: [UUID: (reader: ReaderAICoordinator?, library: PersistenceActor?, allowsRead: @MainActor () -> Bool)] = [:]
+    private var retiring: Set<UUID> = []
+
+    static var authorized: Bool {
+        FeatureFlags.shared.aiAssistant && AIConsentManager().hasConsent
+    }
+
+    func context() throws -> HanlinApplicationContext {
+        let local = try NavonNamespace.resolve(.standard)
+        if let application {
+            guard namespace == local else { throw NavonBoundary.invalidNamespace }
+            return application
+        }
+        guard let appID = Bundle.main.bundleIdentifier, !appID.isEmpty else {
+            throw NavonBoundary.invalidNamespace
+        }
+        let context = try NavonContextFactory.make(
+            appID: appID, accountID: local.account.uuidString, libraryID: local.library.uuidString
+        )
+        namespace = local
+        application = context
+        return context
+    }
+
+    func install(session: HanlinHostSession, original: HanlinApplicationHostServices,
+                 declarations: [HanlinHostTool]) async throws -> HanlinApplicationHostServices {
+        let displayed = try original.originalDisplayedLifetime(for: session)
+        let scene = session.context.sceneID
+        let bound = displayed != nil && active[scene] === displayed &&
+            displayed?.conversationID == session.conversationID && !retiring.contains(scene)
+        let source = bound ? sources[scene] : nil
+        // Sessions outside the mounted reader must still preserve the original
+        // prepared catalog. They contribute no reader declarations.
+        let tools = NavonReaderTools(
+            session: session, declarations: declarations, lifetime: displayed,
+            reader: source?.reader, library: source?.library, allowsRead: source?.allowsRead ?? { false }
+        )
+        return try await original.installingToolContribution(tools, for: session)
+    }
+
+    func open(id: UUID?, scene: UUID, reader: ReaderAICoordinator?, library: PersistenceActor?,
+              allowsRead: @escaping @MainActor () -> Bool, validate: @escaping @MainActor () throws -> Void) throws
+        -> HanlinConversationLifetime {
+        guard active[scene] == nil, !retiring.contains(scene) else { throw NavonBoundary.busy }
+        let context = try context()
+        let check: @MainActor () throws -> Void = { [weak self] in
+            guard let self, Self.authorized,
+                  try self.context() === context else { throw NavonBoundary.unavailable }
+            try validate()
+        }
+        try check()
+        let metadata = reader.map { NavonReaderTools.association($0.readerToken) }
+        let conversation = try id ?? context.createConversation(sourceAssociation: metadata)
+        guard try context.conversationSourceAssociation(conversation) == metadata else {
+            throw NavonBoundary.staleSource
+        }
+        let lifetime = try HanlinConversationLifetime(
+            context: context, conversationID: conversation, executionSceneID: scene,
+            validateFinalWriteAuthority: check, validateSource: check
+        )
+        active[scene] = lifetime
+        sources[scene] = (reader, library, allowsRead)
+        return lifetime
+    }
+
+    func retire(_ lifetime: HanlinConversationLifetime, scene: UUID) {
+        guard active[scene] === lifetime else { return }
+        sources[scene] = nil
+        active[scene] = nil
+        retiring.insert(scene)
+        lifetime.invalidate()
+        Task {
+            // Quarantine an unresolved writer rather than starting a second one.
+            do {
+                try await lifetime.invalidateAndDrain()
+                retiring.remove(scene)
+            } catch {
+                active[scene] = lifetime
+            }
+        }
+    }
+}
+
+struct NavonSettingsDestination: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var context: HanlinApplicationContext?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let context {
+                HanlinSettingsView(context: context, onDone: { dismiss() })
+            } else if failed {
+                Button("Try Again", action: load)
+            } else {
+                ProgressView().task { load() }
+            }
+        }
+    }
+
+    private func load() {
+        do { context = try NavonOwner.shared.context() }
+        catch { failed = true }
+    }
+}
+
+/// Only the original conversation owns draft, model, tools and persistence.
+struct NavonConversationDestination: View {
+    @Binding var conversation: UUID?
+    @Environment(\.persistenceActor) private var persistenceActor
+    @Environment(\.scenePhase) private var scenePhase
+    var reader: ReaderAICoordinator? = nil
+    var selection: Binding<NavonSelection?> = .constant(nil)
+    var allowsRead: @MainActor () -> Bool = { false }
+    let validate: @MainActor () throws -> Void
+    @SceneStorage("asufa.navon.scene") private var sceneID = ""
+    @State private var lifetime: HanlinConversationLifetime?
+    @State private var presentation: HanlinConversationPresentation?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let lifetime, let presentation,
+               let chat = try? HanlinConversationView(lifetime: lifetime, presentation: presentation) {
+                chat
+                    .onChange(of: presentation.isReady, initial: true) { _, ready in
+                        if ready { consumeSelection(on: presentation, lifetime: lifetime) }
+                    }
+                    .onChange(of: selection.wrappedValue?.requestID) { _, _ in
+                        if presentation.isReady { consumeSelection(on: presentation, lifetime: lifetime) }
+                    }
+            } else if failed {
+                Button("Try Again", action: open)
+            } else {
+                ProgressView().task { open() }
+            }
+        }
+        .onDisappear { retire() }
+        .onChange(of: persistenceActor.map { ObjectIdentifier($0) }) { _, _ in
+            retire()
+            conversation = nil
+            failed = true
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                retire()
+                failed = true
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            guard let lifetime else { return }
+            do { try lifetime.validateSource() }
+            catch {
+                retire()
+                failed = true
+            }
+        }
+    }
+
+    private func open() {
+        guard lifetime == nil else { return }
+        if sceneID.isEmpty { sceneID = UUID().uuidString }
+        guard let scene = UUID(uuidString: sceneID) else { failed = true; return }
+        do {
+            let opened = try NavonOwner.shared.open(
+                id: conversation, scene: scene, reader: reader, library: persistenceActor,
+                allowsRead: allowsRead, validate: validate
+            )
+            conversation = opened.conversationID
+            lifetime = opened
+            failed = false
+        } catch { failed = true }
+    }
+
+    private func consumeSelection(on surface: HanlinConversationPresentation,
+                                  lifetime mounted: HanlinConversationLifetime) {
+        guard let request = selection.wrappedValue else { return }
+        selection.wrappedValue = nil
+        guard !Task.isCancelled, scenePhase == .active, NavonOwner.authorized,
+              lifetime === mounted, presentation === surface,
+              mounted.executionSceneID == UUID(uuidString: sceneID),
+              let reader, request.matches(reader) else { return }
+        guard NavonReadAction.passage.allowsPublication(library: persistenceActor != nil, reader: true) else {
+            return
+        }
+        // A failed or busy mount consumes the request. Never replace an edited draft or send it.
+        _ = try? surface.seedDraftIfEmpty(request.selection.selectedText, for: mounted)
+    }
+
+    private func retire() {
+        selection.wrappedValue = nil
+        presentation = nil
+        guard let lifetime, let scene = UUID(uuidString: sceneID) else { return }
+        self.lifetime = nil
+        NavonOwner.shared.retire(lifetime, scene: scene)
+    }
+}

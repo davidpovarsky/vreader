@@ -1,0 +1,8 @@
+{
+  "revision": "19eb534501a86cfb189baf0aab4200928e68e3f6",
+  "products": [
+    "HanlinApplication",
+    "HanlinHostContracts",
+    "HanlinPlatformContracts"
+  ]
+}

@@ -1,0 +1,121 @@
+import Foundation
+import Testing
+@testable import vreader
+
+@Suite("Navon SDK linkage")
+struct NavonLinkageTests {
+    @Test("The host creates the original SDK context in an isolated client namespace")
+    @MainActor
+    func appFactoryCreatesClientContext() throws {
+        let appID = "org.vreader.tests.navon"
+        let accountID = UUID().uuidString
+        let libraryID = UUID().uuidString
+
+        let context = try NavonContextFactory.make(
+            appID: appID,
+            accountID: accountID,
+            libraryID: libraryID
+        )
+
+        let configuration = context.configuration
+        #expect(configuration.appIdentifier == appID)
+        #expect(configuration.accountIdentifier == accountID)
+        #expect(configuration.workspaceIdentifier == libraryID)
+        guard case .client = configuration.externalAIRole else {
+            Issue.record("The embedded reader must not enable inbound Bridge hosting")
+            return
+        }
+        let conversations = try context.conversations()
+        #expect(conversations.isEmpty)
+    }
+}
+
+@Suite("Navon host authority")
+struct NavonHostTests {
+    @MainActor
+    @Test func offlineNamespaceIsStableAndDoesNotGrantConsent() throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = try NavonNamespace.resolve(defaults)
+        let second = try NavonNamespace.resolve(defaults)
+        #expect(first == second)
+        #expect(first.account != first.library)
+        #expect(!AIConsentManager(defaults: defaults).hasConsent)
+        defaults.set("corrupt", forKey: NavonNamespace.key)
+        #expect(throws: NavonBoundary.self) { try NavonNamespace.resolve(defaults) }
+        #expect(defaults.string(forKey: NavonNamespace.key) == "corrupt")
+    }
+
+    @Test func selectionRequiresExactUTF16Offsets() {
+        let value = "אב🌱"
+        #expect(NavonSelection.valid(TextSelectionInfo(selectedText: value, startUTF16: 7, endUTF16: 11)))
+        #expect(!NavonSelection.valid(TextSelectionInfo(selectedText: value, startUTF16: 7, endUTF16: 10)))
+        #expect(!NavonSelection.valid(TextSelectionInfo(selectedText: " ", startUTF16: 7, endUTF16: 8)))
+        #expect(!NavonSelection.valid(TextSelectionInfo(selectedText: value, startUTF16: -1, endUTF16: 3)))
+    }
+}
+
+@Suite("Navon reader contribution")
+struct NavonContributionTests {
+    @MainActor @Test func associationAndReadOnlyPreparation() throws {
+        let source = UUID()
+        let context = try NavonContextFactory.make(
+            appID: "org.vreader.tests.navon", accountID: UUID().uuidString,
+            libraryID: UUID().uuidString
+        )
+        let key = NavonReaderTools.association(source)
+        let id = try context.createConversation(sourceAssociation: key)
+        #expect(try context.conversationSourceAssociation(id) == key)
+        #expect(try context.conversationSourceAssociation(id) != NavonReaderTools.association(UUID()))
+        let preparation = try #require(context.configuration.toolPreparation)
+        #expect(preparation.replacingNativeToolIDs.isEmpty)
+        #expect(preparation.declarations.count == 6)
+        #expect(preparation.declarations.allSatisfy { $0.writeGuarantee == .readOnly })
+        #expect(context.configuration.hostServices != nil)
+    }
+}
+
+
+@Suite("Navon read tool scope")
+struct NavonReadScopeTests {
+    @Test func explicitAccessAndScope() {
+        let defaults = AIAgentPreferences.default
+        #expect(!NavonReadAction.library.allowed(defaults, library: true, reader: false))
+        #expect(!NavonReadAction.notes.allowed(defaults, library: true, reader: false))
+        #expect(!NavonReadAction.notes.allowed(defaults, library: false, reader: true))
+        #expect(NavonReadAction.notes.allowed(defaults, library: true, reader: true))
+        var allowed = defaults
+        allowed.setDecision(.allow, for: .readOtherBooks)
+        #expect(NavonReadAction.search.allowed(allowed, library: true, reader: false))
+        allowed.setDecision(.deny, for: .readCurrentBook)
+        #expect(!NavonReadAction.searchNotes.allowed(allowed, library: true, reader: true))
+    }
+
+    @Test func publicationRechecksAllSixReadPermissions() throws {
+        let store = MockPreferenceStore()
+        let key = AIAgentPreferencesStore.defaultStorageKey
+        var permissions = AIAgentPreferences.default
+        permissions.setDecision(.allow, for: .readOtherBooks)
+        store.set(String(decoding: try JSONEncoder().encode(permissions), as: UTF8.self), forKey: key)
+        #expect(NavonReadAction.allCases.count == 6)
+        for action in NavonReadAction.allCases {
+            #expect(action.allowsPublication(library: true, reader: !action.isLibrary, store: store))
+        }
+        permissions.setDecision(.deny, for: .readCurrentBook)
+        permissions.setDecision(.deny, for: .readOtherBooks)
+        store.set(String(decoding: try JSONEncoder().encode(permissions), as: UTF8.self), forKey: key)
+        for action in NavonReadAction.allCases {
+            #expect(!action.allowsPublication(library: true, reader: !action.isLibrary, store: store))
+        }
+        store.setRaw("corrupt", forKey: key)
+        #expect(!NavonReadAction.passage.allowsPublication(library: true, reader: true, store: store))
+    }
+
+    @Test func queryContract() {
+        #expect(NavonReadAction.search.validQuery("  תורה  ") == "תורה")
+        #expect(NavonReadAction.search.validQuery("   ") == nil)
+        #expect(NavonReadAction.searchNotes.validQuery(String(repeating: "a", count: 257)) == nil)
+        #expect(NavonReadAction.library.validQuery("x") == nil)
+    }
+}

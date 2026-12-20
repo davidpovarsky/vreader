@@ -10272,6 +10272,8 @@
 				OTHER_LDFLAGS = "$(inherited) -lxml2 -lsqlite3";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(VREADER_APP_BUNDLE_IDENTIFIER)";
 				SDKROOT = iphoneos;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				SWIFT_OBJC_BRIDGING_HEADER = "vreader/SupportingFiles/Libmobi-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VREADER_APP_BUNDLE_IDENTIFIER = com.vreader.app;
@@ -10388,6 +10390,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.vreader.tests;
 				SDKROOT = iphoneos;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/vreader.app/vreader";
 			};
@@ -10405,6 +10409,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.vreader.tests;
 				SDKROOT = iphoneos;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/vreader.app/vreader";
 			};
@@ -10427,6 +10433,8 @@
 				OTHER_LDFLAGS = "$(inherited) -lxml2 -lsqlite3";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(VREADER_APP_BUNDLE_IDENTIFIER)";
 				SDKROOT = iphoneos;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				SWIFT_OBJC_BRIDGING_HEADER = "vreader/SupportingFiles/Libmobi-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VREADER_APP_BUNDLE_IDENTIFIER = com.vreader.app;

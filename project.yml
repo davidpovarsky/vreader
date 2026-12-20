@@ -289,6 +289,8 @@ targets:
         basedOnDependencyAnalysis: false
     settings:
       base:
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        CLANG_CXX_LANGUAGE_STANDARD: "gnu++20"
         VREADER_APP_BUNDLE_IDENTIFIER: com.vreader.app
         PRODUCT_BUNDLE_IDENTIFIER: $(VREADER_APP_BUNDLE_IDENTIFIER)
         CURRENT_PROJECT_VERSION: 1065
@@ -468,6 +470,8 @@ targets:
         product: USearch
     settings:
       base:
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        CLANG_CXX_LANGUAGE_STANDARD: "gnu++20"
         PRODUCT_BUNDLE_IDENTIFIER: com.vreader.tests
         GENERATE_INFOPLIST_FILE: YES
 

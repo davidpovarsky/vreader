@@ -1,4 +1,5 @@
-import AI_Hanlin
+@testable import AI_Hanlin
+import SwiftData
 import Foundation
 import PDFKit
 import Testing
@@ -72,7 +73,21 @@ struct NavonContributionTests {
         let source = UUID()
         let context = try NavonSDKFixture.initial.get().context
         let key = NavonReaderTools.association(source)
-        let id = try context.createConversation(sourceAssociation: key)
+        let id: UUID
+        do {
+            id = try context.createConversation(sourceAssociation: key)
+        } catch HanlinApplicationError.noChatModelReady {
+            // A clean simulator has no chat model. Failed creation must leave
+            // no row. Exercise the same SDK association on a saved chat,
+            // without inventing a provider or changing model readiness.
+            #expect(try context.conversations().isEmpty)
+            let saved = ChatRecords(name: "Saved reader conversation", type: "chat")
+            context.modelContainer.mainContext.insert(saved)
+            try context.modelContainer.mainContext.save()
+            id = try #require(saved.id)
+            #expect(try context.conversationSourceAssociation(id) == nil)
+            try context.replaceConversationSourceAssociation(id, with: key, expected: nil)
+        }
         #expect(try context.conversationSourceAssociation(id) == key)
         #expect(try context.conversationSourceAssociation(id) != NavonReaderTools.association(UUID()))
         let preparation = try #require(context.configuration.toolPreparation)

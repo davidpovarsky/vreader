@@ -30,14 +30,14 @@ with TemporaryDirectory(prefix="Asufa SDK path ") as tmp:
     sdk = project / 'Vendor/HanlinSDK'
     script = sdk / 'Scripts/SDK/native_artifacts.py'
     script.parent.mkdir(parents=True)
-    script.write_text("import sys,json;print(json.dumps(sys.argv[1:]))")
+    script.write_text("import json\ndef host_stage(root, operation): print(json.dumps([operation, str(root)]))")
     for name in ('project.yml', 'vreader.xcodeproj/project.pbxproj'):
-        line, = (v.strip() for v in Path(name).read_text().splitlines() if 'native_artifacts.py' in v and 'host-python' in v)
+        line, = (v.strip() for v in Path(name).read_text().splitlines() if 'host-python' in v)
         if name.endswith('pbxproj'):
             line = json.loads(line.split(' = ',1)[1].rstrip(';'))
         args = json.loads(subprocess.check_output(['/bin/sh','-ec',line], cwd=project,
             env=dict(os.environ, SRCROOT=str(project), PROJECT_DIR=str(project))))
-        assert args == ['host-python','--root','Vendor/HanlinSDK'], (name, args)
+        assert args == ['host-python','Vendor/HanlinSDK'], (name, args)
         framework = Path(args[-1]) / 'Vendor/Python/Python.xcframework'
         assert Path(str(project)+'/'+str(framework)) == sdk / 'Vendor/Python/Python.xcframework'
         print(name, 'Python helper receives one project prefix with spaces')

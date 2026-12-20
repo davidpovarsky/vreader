@@ -374,21 +374,23 @@ struct VReaderApp: App {
                 sandboxBooksDirectory: booksDir
             )
 
-            self.contentView = ContentView(
-                viewModel: LibraryViewModel(
-                    persistence: persistence,
-                    importer: importer,
-                    preferenceStore: UserDefaultsPreferenceStore()
-                ),
-                syncMonitor: syncMonitor
+            let library = LibraryViewModel(
+                persistence: persistence,
+                importer: importer,
+                preferenceStore: UserDefaultsPreferenceStore()
             )
+            self.contentView = ContentView(viewModel: library, syncMonitor: syncMonitor)
             self.persistenceActor = persistence
             self.bookImporterRef = importer
-            // Feature #59 WI-2: route incoming file:// URLs from iOS Share
-            // Sheet / "Open in vreader" to the just-constructed importer.
-            // The unknown-extension reporter is a no-op for now — a future
-            // iteration can wire a toast or alert presenter here.
-            self.fileURLRouter = FileURLImportRouter(bookImporter: importer)
+            self.fileURLRouter = FileURLImportRouter(
+                bookImporter: importer,
+                reportImportFailure: {
+                    library.setError(String(localized: "Could not import the shared file."))
+                },
+                reportUnknownExtension: { _ in
+                    library.setError(String(localized: "This file format is not supported."))
+                }
+            )
 
             // Feature #47: construct the policy + lazy-download
             // coordinator alongside the persistence actor so reattach

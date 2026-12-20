@@ -147,10 +147,41 @@ struct FileURLImportRouterTests {
         #expect(urls.isEmpty)
     }
 
-    // MARK: - Importer errors are swallowed (router logs only)
+    @Test("Incoming import errors reach the library exactly once")
+    func dispatch_reportsFailure() async throws {
+        let importer = MockBookImporter()
+        await importer.setDefaultError(ImportError.fileNotReadable("/private/path"))
+        var failures = 0
+        let router = FileURLImportRouter(bookImporter: importer, reportImportFailure: { failures += 1 })
+        let url = fileURL(extension: "epub")
+        #expect(router.dispatch(url))
+        for _ in 0..<50 where failures == 0 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(await importer.importedURLs == [url])
+        #expect(failures == 1)
+    }
+
+    @Test("A cancelled import does not present a failure", arguments: [true, false])
+    func dispatch_silentCancellation(domainError: Bool) async throws {
+        let importer = MockBookImporter()
+        let cancellation: any Error = domainError ? ImportError.cancelled : CancellationError()
+        await importer.setDefaultError(cancellation)
+        let router = FileURLImportRouter(bookImporter: importer, reportImportFailure: {
+            Issue.record("Cancellation was reported as an import failure")
+        })
+        let url = fileURL(extension: "pdf")
+        #expect(router.dispatch(url))
+        for _ in 0..<50 {
+            if await importer.importedURLs == [url] { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(await importer.importedURLs == [url])
+        await Task.yield()
+    }
 
     @Test("Importer throws → router does not crash; the @discardableResult still reports consumed")
-    func dispatch_importerThrows_swallowsError() async throws {
+    func dispatch_importerThrows_doesNotReportUnknownExtension() async throws {
         let (router, importer, spy) = makeRouter()
         await importer.setDefaultError(NSError(domain: "Test", code: 1))
         let url = fileURL(extension: "epub")

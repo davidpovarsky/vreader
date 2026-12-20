@@ -171,6 +171,40 @@
         }
       }
     },
+    "Could not import the shared file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not import the shared file."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לייבא את הקובץ ששותף."
+          }
+        }
+      }
+    },
+    "This file format is not supported.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file format is not supported."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוג הקובץ אינו נתמך."
+          }
+        }
+      }
+    },
     "Import failed: %@": {
       "extractionState": "manual",
       "localizations": {

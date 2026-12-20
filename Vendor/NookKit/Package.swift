@@ -10,7 +10,7 @@ let package = Package(
         .library(name: "NookReaderUI", targets: ["NookReaderUI"])
     ],
     dependencies: [
-        .package(url: "https://github.com/swiftlang/swift-markdown.git", exact: "0.8.0"),
+        .package(url: "https://github.com/swiftlang/swift-markdown.git", "0.7.3"..."0.8.0"),
         .package(url: "https://github.com/swiftlang/swift-cmark.git", exact: "0.8.0")
     ],
     targets: [

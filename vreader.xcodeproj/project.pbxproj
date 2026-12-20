@@ -37,6 +37,7 @@
 		02ED6B310FEA1F1168B86D7E /* AIProviderListView+Rows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 163AF44B3CE2159A59E7A722 /* AIProviderListView+Rows.swift */; };
 		0355A26EEC17FC8847311896 /* HighlightPopoverActionRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 726B2271F9C320E40AA66D67 /* HighlightPopoverActionRouter.swift */; };
 		036A7AA1F02D9219384C777A /* NativeTextPagedIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5CE4AD339F8C68B973D9C88 /* NativeTextPagedIntegrationTests.swift */; };
+		2FD8910A2601F0CA11202116 /* AsufaWindowActionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FD8910A2601F0CA11202115 /* AsufaWindowActionsTests.swift */; };
 		03984D19B60FC2DF5867EC9C /* AsufaTransferTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBE22EADEFB75A5DD50E7155 /* AsufaTransferTests.swift */; };
 		039F9F6801D171C039BCE6D4 /* CoverTint.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1470E9E59E4359081F94A48 /* CoverTint.swift */; };
 		03C41583AD63B5252F8AE8F0 /* DebugAIActionEffectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55CA2260032B7EFD94B1480B /* DebugAIActionEffectTests.swift */; };
@@ -1147,6 +1148,7 @@
 		8617A3EAA2D7BEB5AEE82047 /* DebugReaderRegistry+WebViewWait.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1351525282D8D0C13B726F85 /* DebugReaderRegistry+WebViewWait.swift */; };
 		863103455E8B23D20B97F192 /* EPUBHighlightRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3650C684EB90A5D7E2F8059A /* EPUBHighlightRenderer.swift */; };
 		8642C27FF630504F67C0BBE7 /* ReadrPDFNativeLinkHitTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B61D935B505E0ADB324EF1F /* ReadrPDFNativeLinkHitTest.swift */; };
+		2FD8910A2601F0CA11202114 /* iTorahWindowActions in Frameworks */ = {isa = PBXBuildFile; productRef = 2FD8910A2601F0CA11202113 /* iTorahWindowActions */; };
 		8657F27C8CB44F8E8771FAA0 /* iTorahShortcutsActions in Frameworks */ = {isa = PBXBuildFile; productRef = 11B05EDB80B28217DE0110AB /* iTorahShortcutsActions */; };
 		867F4DD86A6BC17206E7634C /* TXTPagedChapterAdvance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C3C090346A269737F00D577 /* TXTPagedChapterAdvance.swift */; };
 		869CA53E6485C219A21E048C /* chapter_list_paginated.html in Resources */ = {isa = PBXBuildFile; fileRef = E78552E9E45095C4887A2EC0 /* chapter_list_paginated.html */; };
@@ -1202,6 +1204,7 @@
 		8B8F91C6C0600CCCDBC260D2 /* ReaderAIStructuredContextIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50E715A100F9B9CE979C138A /* ReaderAIStructuredContextIntegrationTests.swift */; };
 		8BBE50E626A6524E8C6DB59D /* SearchViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 576F111E93E863C656BDEC70 /* SearchViewModelTests.swift */; };
 		8BE424CDC3ACB5C28423A15D /* RSSSourceRuleAdapterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 273A9A3F7E7EA992DD439D2D /* RSSSourceRuleAdapterTests.swift */; };
+		2FD8910A2601F0CA11202112 /* WindowActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FD8910A2601F0CA11202111 /* WindowActions.swift */; };
 		8BEA0E005648B37220092D84 /* AsufaActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DAABAF3202DB6AC92AAAA67 /* AsufaActions.swift */; };
 		8C0CD88AF5CB9D0509452BA0 /* AIContextExtracting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 542F38CF85937EB04F013ABA /* AIContextExtracting.swift */; };
 		8C213604F3E66CDD58B35960 /* ChatRetrievalCluster.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDB526ADB0E1190463E08AE9 /* ChatRetrievalCluster.swift */; };
@@ -2525,6 +2528,7 @@
 		2D67D4978B5D27755900D2DE /* AISettingsSectionRestyleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISettingsSectionRestyleTests.swift; sourceTree = "<group>"; };
 		2D7D1FCE2E15F04329AB1978 /* ReaderSearchSheetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderSearchSheetTests.swift; sourceTree = "<group>"; };
 		2D956AC05764A05A92BFDEA3 /* TXTChunkedScrollOffset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TXTChunkedScrollOffset.swift; sourceTree = "<group>"; };
+		2FD8910A2601F0CA11202111 /* WindowActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowActions.swift; sourceTree = "<group>"; };
 		2DAABAF3202DB6AC92AAAA67 /* AsufaActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsufaActions.swift; sourceTree = "<group>"; };
 		2DBD4980BE1FDBDD06C56077 /* MLXE5EmbeddingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MLXE5EmbeddingService.swift; sourceTree = "<group>"; };
 		2E550B37E4C8E30F6A9238E2 /* ProviderProfileMigrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderProfileMigrator.swift; sourceTree = "<group>"; };
@@ -4146,6 +4150,7 @@
 		EB81DF32070BCFB6D8653800 /* SyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncServiceTests.swift; sourceTree = "<group>"; };
 		EBB7506487E3EB33A54EB619 /* DebugReaderRegistry+Settle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DebugReaderRegistry+Settle.swift"; sourceTree = "<group>"; };
 		EBC7C30564636AB2D5C08BBC /* ReadrSpeechRate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrSpeechRate.swift; sourceTree = "<group>"; };
+		2FD8910A2601F0CA11202115 /* AsufaWindowActionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsufaWindowActionsTests.swift; sourceTree = "<group>"; };
 		EBE22EADEFB75A5DD50E7155 /* AsufaTransferTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsufaTransferTests.swift; sourceTree = "<group>"; };
 		EBF5C1D817A97C3E5AACBFFC /* ReadiumSelectionHighlightBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadiumSelectionHighlightBuilder.swift; sourceTree = "<group>"; };
 		EC1A9810CAC74CD2F1ADBC6D /* BilingualSettingsEditModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BilingualSettingsEditModelTests.swift; sourceTree = "<group>"; };
@@ -4324,6 +4329,7 @@
 				6A1321CE165723A3531ECCE5 /* iTorahDiagnosticsKit in Frameworks */,
 				FF9EB4889B98DA03A72C6AFE /* iTorahShortcutsKit in Frameworks */,
 				8657F27C8CB44F8E8771FAA0 /* iTorahShortcutsActions in Frameworks */,
+				2FD8910A2601F0CA11202114 /* iTorahWindowActions in Frameworks */,
 				B05B1B2C3AFD595735294B44 /* NookKit in Frameworks */,
 				2FFD926E4FA788861D007E88 /* NookReaderUI in Frameworks */,
 				B3812489B9716702B714E858 /* ReadiumShared in Frameworks */,
@@ -4477,6 +4483,7 @@
 				71F38445339841523CE79B06 /* AITestSetup.swift */,
 				2CB31146A831DACE67C50F08 /* AppConfiguration.swift */,
 				2DAABAF3202DB6AC92AAAA67 /* AsufaActions.swift */,
+				2FD8910A2601F0CA11202111 /* WindowActions.swift */,
 				4456336AA865CC6E79488325 /* ModelContainerFactory.swift */,
 				A0797CB73F5D8FDAF0B7298E /* TestSeeder.swift */,
 				7CD14E875D24444A865760C6 /* TestSeeder+ReadrAnnotations.swift */,
@@ -7805,6 +7812,7 @@
 				75C98D1301031FAFF68ABDD9 /* AITestSetupTests.swift */,
 				51935A413CAABF4DE2D3C488 /* AppConfigurationTests.swift */,
 				EBE22EADEFB75A5DD50E7155 /* AsufaTransferTests.swift */,
+				2FD8910A2601F0CA11202115 /* AsufaWindowActionsTests.swift */,
 				3B6E69931BB43A61C776F63A /* InfoPlistDocumentTypesTests.swift */,
 				4EE30F08BFCC54CF8598180F /* LaunchArgParsingTests.swift */,
 				CA662166E4DF1BBD49084B5E /* ModelContainerFactoryTests.swift */,
@@ -7888,6 +7896,7 @@
 				9F3A0D9837A4AEEA3B4394B8 /* iTorahDiagnosticsKit */,
 				F6320F97E38E8A5C2100F582 /* iTorahShortcutsKit */,
 				11B05EDB80B28217DE0110AB /* iTorahShortcutsActions */,
+				2FD8910A2601F0CA11202113 /* iTorahWindowActions */,
 				CCC0577A0B8FFECE9C0244AA /* NookKit */,
 				62E9546C59BFCE43AC5398F7 /* NookReaderUI */,
 				BD4466456EBD017A56F147F0 /* ReadiumShared */,
@@ -8219,6 +8228,7 @@
 				4D9B21662EBCCD00F16C9B08 /* AppleFoundationModelsToolAdapterTests.swift in Sources */,
 				0FEBA77DBDFA49B064FD3274 /* AppleNativeToolCallingTests.swift in Sources */,
 				03984D19B60FC2DF5867EC9C /* AsufaTransferTests.swift in Sources */,
+				2FD8910A2601F0CA11202116 /* AsufaWindowActionsTests.swift in Sources */,
 				5BCD69B7FFD787F33D6E0C8D /* AutoPageTurnerTests.swift in Sources */,
 				0FE4BE9B96B516026379CB84 /* BackgroundExecutionTokenTests.swift in Sources */,
 				C9D2AE1A81222E67A05CA05C /* BackgroundIndexingCoordinatorTests.swift in Sources */,
@@ -9106,6 +9116,7 @@
 				1F775EAC634F8DC17D1045D6 /* AppleFoundationModelsProfile.swift in Sources */,
 				23B5B419970CDA8FBB562D21 /* AppleFoundationModelsToolAdapter.swift in Sources */,
 				8BEA0E005648B37220092D84 /* AsufaActions.swift in Sources */,
+				2FD8910A2601F0CA11202112 /* WindowActions.swift in Sources */,
 				64709D1B5C006D3299C8ABAF /* AutoPageTurner.swift in Sources */,
 				4CACC9F4BA8C17144C30C113 /* BackgroundDownloadSession.swift in Sources */,
 				7278E6EAD7872CB6EF2B08EF /* BackgroundExecutionToken.swift in Sources */,
@@ -10521,7 +10532,7 @@
 			repositoryURL = "https://github.com/davidpovarsky/iTorahShortcutsKit.git";
 			requirement = {
 				kind = revision;
-				revision = 761c2877facc8dcbadccf8af75c6208d111b8992;
+				revision = 274daec28970af4bc80d8fbcda124ad300c8877d;
 			};
 		};
 		12AA71D9BA02068DC93B0B5B /* XCRemoteSwiftPackageReference "zstd" */ = {
@@ -10605,6 +10616,7 @@
 			package = 12AA71D9BA02068DC93B0B5B /* XCRemoteSwiftPackageReference "zstd" */;
 			productName = libzstd;
 		};
+		2FD8910A2601F0CA11202113 /* iTorahWindowActions */ = {isa = XCSwiftPackageProductDependency; package = 003B417780A9640FB6F9A677 /* XCRemoteSwiftPackageReference "iTorahShortcutsKit" */; productName = iTorahWindowActions; };
 		11B05EDB80B28217DE0110AB /* iTorahShortcutsActions */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 003B417780A9640FB6F9A677 /* XCRemoteSwiftPackageReference "iTorahShortcutsKit" */;

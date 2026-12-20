@@ -17,10 +17,22 @@
 
 import UIKit
 import OSLog
+#if !targetEnvironment(macCatalyst)
+import iTorahWindowActions
+#endif
 
 private let log = Logger(subsystem: "com.vreader.app", category: "VReaderAppDelegate")
 
 final class VReaderAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        #if !targetEnvironment(macCatalyst)
+        AppWindowMonitor.shared.start()
+        #endif
+        return true
+    }
 
     /// Background-event completion handlers keyed by URLSession identifier.
     /// MainActor-isolated because reads/writes happen from the

@@ -1,6 +1,446 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Physical Position": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מיקום פיזי"
+          }
+        }
+      }
+    },
+    "Full Screen": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מסך מלא"
+          }
+        }
+      }
+    },
+    "Center": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מרכז"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמאל"
+          }
+        }
+      }
+    },
+    "Right": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ימין"
+          }
+        }
+      }
+    },
+    "Upper": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למעלה"
+          }
+        }
+      }
+    },
+    "Lower": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למטה"
+          }
+        }
+      }
+    },
+    "Upper Left": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למעלה משמאל"
+          }
+        }
+      }
+    },
+    "Upper Right": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למעלה מימין"
+          }
+        }
+      }
+    },
+    "Lower Left": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למטה משמאל"
+          }
+        }
+      }
+    },
+    "Lower Right": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למטה מימין"
+          }
+        }
+      }
+    },
+    "Window Layout": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פריסת חלון"
+          }
+        }
+      }
+    },
+    "Left Half": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חצי שמאלי"
+          }
+        }
+      }
+    },
+    "Right Half": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חצי ימני"
+          }
+        }
+      }
+    },
+    "Upper Half": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חצי עליון"
+          }
+        }
+      }
+    },
+    "Lower Half": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חצי תחתון"
+          }
+        }
+      }
+    },
+    "Left Third": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שליש שמאלי"
+          }
+        }
+      }
+    },
+    "Middle Third": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שליש מרכזי"
+          }
+        }
+      }
+    },
+    "Right Third": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שליש ימני"
+          }
+        }
+      }
+    },
+    "Upper Left Quarter": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רבע שמאלי עליון"
+          }
+        }
+      }
+    },
+    "Upper Right Quarter": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רבע ימני עליון"
+          }
+        }
+      }
+    },
+    "Lower Left Quarter": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רבע שמאלי תחתון"
+          }
+        }
+      }
+    },
+    "Lower Right Quarter": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רבע ימני תחתון"
+          }
+        }
+      }
+    },
+    "Freshness": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב מדידה"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדכני"
+          }
+        }
+      }
+    },
+    "Stale": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מדידה אחרונה"
+          }
+        }
+      }
+    },
+    "Unavailable": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא זמין"
+          }
+        }
+      }
+    },
+    "Choose a Window": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש לבחור חלון"
+          }
+        }
+      }
+    },
+    "Unsupported": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נתמך"
+          }
+        }
+      }
+    },
+    "App Window Location": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מיקום חלון היישום"
+          }
+        }
+      }
+    },
+    "App Window Details": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטי חלון היישום"
+          }
+        }
+      }
+    },
+    "Open App Windowing Format": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פריסת חלון לפתיחת יישום"
+          }
+        }
+      }
+    },
+    "Window ID": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מזהה חלון"
+          }
+        }
+      }
+    },
+    "Measured At": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זמן המדידה"
+          }
+        }
+      }
+    },
+    "X (points)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X (נקודות)"
+          }
+        }
+      }
+    },
+    "Y (points)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Y (נקודות)"
+          }
+        }
+      }
+    },
+    "Width (points)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רוחב (נקודות)"
+          }
+        }
+      }
+    },
+    "Height (points)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גובה (נקודות)"
+          }
+        }
+      }
+    },
+    "Display Width (points)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רוחב התצוגה (נקודות)"
+          }
+        }
+      }
+    },
+    "Display Height (points)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גובה התצוגה (נקודות)"
+          }
+        }
+      }
+    },
+    "Display Percentage": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחוז מהתצוגה"
+          }
+        }
+      }
+    },
+    "Get App Window Location": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קבלת מיקום חלון היישום"
+          }
+        }
+      }
+    },
+    "Get App Window Details": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קבלת פרטי חלון היישום"
+          }
+        }
+      }
+    },
+    "Suggested Opposite Side": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צד נגדי מוצע"
+          }
+        }
+      }
+    },
     "iTorah Actions": {
       "extractionState": "manual",
       "localizations": {

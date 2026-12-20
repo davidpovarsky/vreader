@@ -1,23 +1,33 @@
+import AI_Hanlin
 import Foundation
 import PDFKit
 import Testing
 @testable import vreader
+
+// The native SDK retains one process-wide ModelContainer. Both tests use
+// one isolated client and inspect its initial state before any test writes.
+@MainActor
+private enum NavonSDKFixture {
+    static let appID = "org.vreader.tests.navon"
+    static let accountID = UUID().uuidString
+    static let libraryID = UUID().uuidString
+    static let initial = Result { () throws -> (context: HanlinApplicationContext, empty: Bool) in
+        let context = try NavonContextFactory.make(
+            appID: appID, accountID: accountID, libraryID: libraryID
+        )
+        return (context, try context.conversations().isEmpty)
+    }
+}
 
 @Suite("Navon SDK linkage")
 struct NavonLinkageTests {
     @Test("The host creates the original SDK context in an isolated client namespace")
     @MainActor
     func appFactoryCreatesClientContext() throws {
-        let appID = "org.vreader.tests.navon"
-        let accountID = UUID().uuidString
-        let libraryID = UUID().uuidString
-
-        let context = try NavonContextFactory.make(
-            appID: appID,
-            accountID: accountID,
-            libraryID: libraryID
-        )
-
+        let appID = NavonSDKFixture.appID
+        let accountID = NavonSDKFixture.accountID
+        let libraryID = NavonSDKFixture.libraryID
+        let (context, empty) = try NavonSDKFixture.initial.get()
         let configuration = context.configuration
         #expect(configuration.appIdentifier == appID)
         #expect(configuration.accountIdentifier == accountID)
@@ -26,8 +36,7 @@ struct NavonLinkageTests {
             Issue.record("The embedded reader must not enable inbound Bridge hosting")
             return
         }
-        let conversations = try context.conversations()
-        #expect(conversations.isEmpty)
+        #expect(empty)
     }
 }
 
@@ -61,10 +70,7 @@ struct NavonHostTests {
 struct NavonContributionTests {
     @MainActor @Test func associationAndReadOnlyPreparation() throws {
         let source = UUID()
-        let context = try NavonContextFactory.make(
-            appID: "org.vreader.tests.navon", accountID: UUID().uuidString,
-            libraryID: UUID().uuidString
-        )
+        let context = try NavonSDKFixture.initial.get().context
         let key = NavonReaderTools.association(source)
         let id = try context.createConversation(sourceAssociation: key)
         #expect(try context.conversationSourceAssociation(id) == key)

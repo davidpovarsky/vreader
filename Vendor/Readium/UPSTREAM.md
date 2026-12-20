@@ -10,3 +10,10 @@ The Minizip C source comes from the previously resolved Zip 2.1.2 revision
 opener without passwords. Minizip builds with NOCRYPT and NOUNCRYPT, and the
 cipher implementation header is excluded. The reader rejects encrypted entries.
 https://github.com/marmelroy/Zip/tree/67fa55813b9e7b3b9acee9c0ae501def28746d76/Zip/minizip
+
+The Apple target ReadiumZIPFoundation contains the unchanged Sources/ZIPFoundation
+directory from Readium's ZIPFoundation 3.0.1, including its privacy manifest.
+Its license is in LICENSE-ZIPFoundation. SwiftPM identifies both this fork and
+Hanlin's separate weichsel/ZIPFoundation dependency as zipfoundation. Keeping
+Readium's original target local lets SwiftPM resolve Hanlin and CoreXLSX together.
+https://github.com/readium/ZIPFoundation/tree/adb49c8bfe060cc187370b12fa081012a6440b86

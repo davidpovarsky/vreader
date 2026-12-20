@@ -8,7 +8,18 @@ import iTorahShortcutsActions
 
 @MainActor
 enum AsufaSignals {
-    static let privacy = DiagnosticsPrivacy()
+    static let privacy: DiagnosticsPrivacy = {
+        #if DEBUG
+        let environment = DiagnosticScope.Environment.debug
+        #else
+        let environment = DiagnosticScope.Environment.production
+        #endif
+        guard let raw = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+              let build = UInt32(raw) else {
+            return DiagnosticsPrivacy(scope: .init(application: .asufa, environment: environment, build: 0))
+        }
+        return DiagnosticsPrivacy.configured(scope: .init(application: .asufa, environment: environment, build: build))
+    }()
     static func begin(_ component: DiagnosticEvent.Component) -> @MainActor (DiagnosticsPrivacy.OperationResult) -> Void {
         let operation = privacy.beginOperation(component)
         return { result in

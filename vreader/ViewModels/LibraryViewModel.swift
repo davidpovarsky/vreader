@@ -56,7 +56,12 @@ final class LibraryViewModel {
     private(set) var isRefreshing = false
 
     /// Error message from the last failed operation, if any.
-    private(set) var errorMessage: String?
+    var errorMessage: String? { externalError ?? operationError }
+
+    // An incoming URL can fail before the first fetch completes. Keep its
+    // alert visible until LibraryAlerts acknowledges it, even across refreshes.
+    private var externalError: String?
+    private var operationError: String?
 
     /// Whether the library is empty.
     var isEmpty: Bool { books.isEmpty }
@@ -130,9 +135,9 @@ final class LibraryViewModel {
             let fetched = try await persistence.fetchAllLibraryBooks()
             unsortedBooks = fetched
             books = Self.sorted(fetched, by: sortOrder)
-            errorMessage = nil
+            operationError = nil
         } catch {
-            errorMessage = error is CancellationError
+            operationError = error is CancellationError
                 ? nil
                 : ErrorMessageAuditor.sanitize(error)
         }
@@ -170,7 +175,7 @@ final class LibraryViewModel {
         repeat {
             hasPendingRefresh = false
             await loadBooks()
-            if errorMessage == nil {
+            if operationError == nil {
                 lastRefreshTime = Date()
             }
             iterations += 1
@@ -202,9 +207,9 @@ final class LibraryViewModel {
             await AIAgentProductionRuntime.shared.handleBookDeleted(fingerprintKey: fingerprintKey)
             unsortedBooks.removeAll { $0.fingerprintKey == fingerprintKey }
             books.removeAll { $0.fingerprintKey == fingerprintKey }
-            errorMessage = nil
+            operationError = nil
         } catch {
-            errorMessage = ErrorMessageAuditor.sanitize(error)
+            operationError = ErrorMessageAuditor.sanitize(error)
         }
     }
 
@@ -237,7 +242,7 @@ final class LibraryViewModel {
         await loadBooks()
 
         if let error = firstError {
-            errorMessage = ErrorMessageAuditor.sanitize(error)
+            operationError = ErrorMessageAuditor.sanitize(error)
         }
     }
 
@@ -250,7 +255,7 @@ final class LibraryViewModel {
             await loadBooks()
             return books.first { $0.fingerprintKey == result.fingerprintKey }
         } catch {
-            errorMessage = ErrorMessageAuditor.sanitize(error)
+            operationError = ErrorMessageAuditor.sanitize(error)
             return nil
         }
     }
@@ -276,12 +281,13 @@ final class LibraryViewModel {
 
     /// Clears the current error message.
     func clearError() {
-        errorMessage = nil
+        externalError = nil
+        operationError = nil
     }
 
     /// Sets an error message from external callers (e.g., file importer failures).
     func setError(_ message: String) {
-        errorMessage = message
+        externalError = message
     }
 
     // MARK: - Sorting

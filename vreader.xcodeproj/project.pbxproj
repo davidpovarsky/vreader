@@ -8106,7 +8106,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "python3 \"$SRCROOT/Vendor/HanlinSDK/Scripts/SDK/native_artifacts.py\" host-python\n";
+			shellScript = "python3 \"$SRCROOT/scripts/embed-hanlin-python.py\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

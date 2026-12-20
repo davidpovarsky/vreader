@@ -101,6 +101,7 @@ final class EPUBReaderViewModel {
         errorMessage = nil
 
         // Stage 1+2: Parse EPUB and restore position (via EPUBFileLoader)
+        let finish = AsufaSignals.begin(.bookLoad)
         let loadResult: EPUBLoadResult
         do {
             loadResult = try await EPUBFileLoader.load(
@@ -111,11 +112,13 @@ final class EPUBReaderViewModel {
             )
         } catch {
             isLoading = false
+            finish(error is CancellationError ? .cancel : .failure)
             errorMessage = (error as? EPUBParserError).map(describeParserError)
                 ?? "Failed to open book."
             return
         }
 
+        finish(.success)
         metadata = loadResult.metadata
         currentPosition = loadResult.initialPosition
 

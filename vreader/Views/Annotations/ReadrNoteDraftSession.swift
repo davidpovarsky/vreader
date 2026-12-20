@@ -51,7 +51,11 @@ final class ReadrNoteDraftSession: Identifiable {
         }
         isSaving = true
         errorMessage = nil
-        defer { isSaving = false }
+        let finish = AsufaSignals.begin(.database)
+        defer {
+            finish(Task.isCancelled || !isActive ? .cancel : didSave ? .success : .failure)
+            isSaving = false
+        }
 
         do {
             if let persistence = annotationPersistence {

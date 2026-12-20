@@ -122,6 +122,7 @@ extension SettingsView {
 
             ReadrDesign.line.frame(height: 1)
 
+            AsufaActionsToggle()
             Button { showFeedback = true } label: {
                 SettingsIconRow(
                     theme: theme,

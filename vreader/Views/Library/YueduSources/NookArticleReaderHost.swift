@@ -69,21 +69,23 @@ struct NookArticleReaderHost: View {
         }
         let id = UUID()
         activeLoad = id; isLoading = true; html = nil; error = nil; savedBook = nil
+        let finish = AsufaSignals.begin(.articleMore)
         let parser = engine
         Task { @MainActor in
             let result = await ReaderModeExtractor().extract(url: url, engine: parser)
-            guard activeLoad == id else { return }
+            guard activeLoad == id else { finish(.cancel); return }
             isLoading = false
             switch result {
-            case .success(let extracted): html = extracted.html; articleURL = url
-            case .gone: error = String(localized: "The article is no longer available.")
-            case .failed: error = String(localized: "Could not extract the article.")
-            case .timedOut: error = String(localized: "Loading timed out. Try again.")
+            case .success(let extracted): finish(.success); html = extracted.html; articleURL = url
+            case .gone: finish(.failure); error = String(localized: "The article is no longer available.")
+            case .failed: finish(.failure); error = String(localized: "Could not extract the article.")
+            case .timedOut: finish(.timeout); error = String(localized: "Loading timed out. Try again.")
             }
         }
     }
 
     private func save(html: String, url: URL) {
+        let finish = AsufaSignals.begin(.articleMore)
         isSaving = true; error = nil
         Task { @MainActor in
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -100,6 +102,7 @@ struct NookArticleReaderHost: View {
             } catch {
                 self.error = String(localized: "The article could not be saved.")
             }
+            finish(Task.isCancelled ? .cancel : error == nil ? .success : .failure)
             isSaving = false
         }
     }

@@ -137,6 +137,12 @@ final class ReadiumEPUBReaderViewModel {
         if case .ready = state { return }
         guard !isClosed else { return }
 
+        let finish = AsufaSignals.begin(.bookLoad)
+        defer {
+            if isClosed || Task.isCancelled { finish(.cancel) }
+            else if case .ready = state { finish(.success) }
+            else { finish(.failure) }
+        }
         guard let assetURL = FileURL(url: fileURL) else {
             state = .failed("invalid file URL")
             log.error("ReadiumEPUB open: invalid FileURL")

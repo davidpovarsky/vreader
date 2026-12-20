@@ -328,6 +328,11 @@ final class TXTReaderViewModel {
         isLoading = true
         errorMessage = nil
 
+        let finish = AsufaSignals.begin(.bookLoad)
+        defer {
+            finish(myGeneration != openGeneration || Task.isCancelled ? .cancel :
+                   isOpenComplete ? .success : errorMessage == nil ? .cancel : .failure)
+        }
         // Stage 1+2: Load, decode, and restore position (via TXTFileLoader)
         let loadResult: TXTLoadResult
         do {

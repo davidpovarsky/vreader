@@ -11,6 +11,8 @@ struct SelectionPopoverView: View {
     let onClose: () -> Void
     var supportsPDFListenFromHere = false
     var showsAnnotationActions = true
+    @AppStorage(AsufaTransfer.key) private var actionsEnabled = false
+    @State private var shareSelection = false
     @State private var showsSelection = false
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
     private var hasText: Bool {
@@ -45,6 +47,7 @@ struct SelectionPopoverView: View {
         .frame(maxWidth: 640)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("selectionPopover")
+        .asufaTransfer(.text(selectionText), presented: $shareSelection)
     }
 
     private var overflowItems: [ReadrAnnotationMenuItem] {
@@ -54,6 +57,9 @@ struct SelectionPopoverView: View {
         } + (supportsPDFListenFromHere && hasText ? [
             .init(id: "selectionPopoverReadSelectedText", title: "Read selected text",
                   systemImage: "speaker.wave.2", action: { onAction(.read) })
+        ] : []) + (hasText && actionsEnabled ? [
+            .init(id: "selectionPopoverActions", title: "iTorah Actions", systemImage: "bolt",
+                  action: { shareSelection = true })
         ] : []) + [
             .init(id: "selectionPopoverShowText", title: showsSelection ? "Hide selected text" : "Selected text",
                 systemImage: "text.quote", action: { showsSelection.toggle() }),

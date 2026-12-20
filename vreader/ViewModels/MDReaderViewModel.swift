@@ -157,6 +157,11 @@ final class MDReaderViewModel {
         isLoading = true
         errorMessage = nil
 
+        let finish = AsufaSignals.begin(.bookLoad)
+        defer {
+            finish(myGeneration != openGeneration || Task.isCancelled ? .cancel :
+                   isOpenComplete ? .success : errorMessage == nil ? .cancel : .failure)
+        }
         // Stage 1+2: Read, parse, and restore position (via MDFileLoader)
         let loadResult: MDLoadResult
         do {

@@ -89,9 +89,12 @@ final class FoliateReaderViewModel {
 
     /// Begins the reading session and updates last-opened timestamp.
     func open() async {
+        let finish = AsufaSignals.begin(.bookLoad)
         do {
             try lifecycle.beginSession()
+            finish(.success)
         } catch {
+            finish(.failure)
             errorMessage = "Failed to start reading session."
         }
         await lifecycle.updateLastOpened()

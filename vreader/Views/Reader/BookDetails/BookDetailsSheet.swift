@@ -70,6 +70,8 @@ struct BookDetailsSheet: View {
     /// the title-bar Share button, the "Share book…" action row, and
     /// the Location row's reveal mini-action. `internal` so the
     /// `+Actions.swift` action router can drive it.
+    @AppStorage(AsufaTransfer.key) private var actionsEnabled = false
+    @State private var shareDocument = false
     @State var showShareSheet = false
 
     /// Display projection of the book — a cheap pure struct (WI-1).
@@ -162,6 +164,10 @@ struct BookDetailsSheet: View {
                         section(label: "Reading time") { readingTimeCard }
                     }
                     section(label: "Actions") { actionCard }
+                    if actionsEnabled && book.canShare {
+                        Button("iTorah Actions", systemImage: "bolt") { shareDocument = true }
+                            .accessibilityIdentifier("asufaDocumentActions")
+                    }
                 }
                 .padding(.horizontal, 22)
                 .padding(.top, 20)
@@ -170,6 +176,7 @@ struct BookDetailsSheet: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bookDetailsSheet")
+        .asufaTransfer(.document(book.resolvedFileURL), presented: $shareDocument)
         .coverPicker(coverPickCoordinator)
         .sheet(isPresented: $showShareSheet) {
             ShareSheet(book: book)

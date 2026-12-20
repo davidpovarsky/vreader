@@ -101,6 +101,22 @@ final class BookImporter: BookImporting, Sendable {
         source: ImportSource,
         titleOverride: String? = nil
     ) async throws -> ImportResult {
+        let finish = await AsufaSignals.begin(fileURL.pathExtension.lowercased() == "pdf" ? .pdfImport : .bookLoad)
+        do {
+            let result = try await importContent(at: fileURL, source: source, titleOverride: titleOverride)
+            await finish(.success)
+            return result
+        } catch {
+            if case ImportError.cancelled = error {
+                await finish(.cancel)
+            } else {
+                await finish(error is CancellationError ? .cancel : .failure)
+            }
+            throw error
+        }
+    }
+
+    private func importContent(at fileURL: URL, source: ImportSource, titleOverride: String?) async throws -> ImportResult {
         // Normalize the override once at the entry point so the same
         // value reaches both the insert (new-row) and updateBookTitle
         // (dedupe-hit) paths AND the returned `ImportResult.title`.

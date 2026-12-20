@@ -8,8 +8,10 @@ extension PDFReaderContainerView {
         invalidatePDFSelectionMenu()
         guard pdfNoteDraft == nil, !isSavingPDFHighlight,
               let snapshot, snapshot.belongs(to: pdfViewConnection.pdfView?.document) else { return }
+        let finish = AsufaSignals.begin(.pdfToolbar)
         let token = selectionTokenCache.store(snapshot)
         SelectionPopoverRequest.postTokenBacked(text: snapshot.selectedText, requestToken: token, readerToken: readerToken)
+        finish(.success)
     }
 
     func invalidatePDFSelectionMenu() {

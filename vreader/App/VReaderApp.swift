@@ -7,7 +7,7 @@ import Core
 @MainActor
 struct VReaderApp: App {
     // One private, memory-only consent owner shared by every library scene.
-    @State private var diagnosticsPrivacy = DiagnosticsPrivacy()
+    @State private var diagnosticsPrivacy = AsufaSignals.privacy
 
     #if DEBUG
     @State private var annotationSeed: Task<Void, Never>?

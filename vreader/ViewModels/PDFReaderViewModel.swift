@@ -129,6 +129,7 @@ final class PDFReaderViewModel {
 
     /// Called when the PDFView successfully loads the document.
     func documentDidLoad(totalPages: Int) {
+        AsufaSignals.begin(.bookLoad)(.success)
         self.totalPages = max(0, totalPages)
         self.isDocumentLoaded = true
         self.isLoading = false
@@ -164,6 +165,7 @@ final class PDFReaderViewModel {
 
     /// Called when the document fails to load from the bridge.
     func documentDidFailToLoad(error: String) {
+        AsufaSignals.begin(.bookLoad)(.failure)
         isLoading = false
         errorMessage = error
     }

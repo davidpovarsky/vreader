@@ -109,7 +109,8 @@ final class NavonOwner {
         // prepared catalog. They contribute no reader declarations.
         let tools = NavonReaderTools(
             session: session, declarations: declarations, lifetime: displayed,
-            reader: source?.reader, library: source?.library, allowsRead: source?.allowsRead ?? { false }
+            reader: source?.reader, library: source?.library,
+            allowsRead: source?.allowsRead ?? { @MainActor @Sendable in false }
         )
         return try await original.installingToolContribution(tools, for: session)
     }

@@ -25,13 +25,16 @@ import OSLog
 final class FileURLImportRouter {
     private let bookImporter: any BookImporting
     private let reportUnknownExtension: (String) -> Void
+    private let reportImportFailure: () -> Void
     private let logger = Logger(subsystem: "com.vreader.app", category: "FileURLImportRouter")
 
     init(
         bookImporter: any BookImporting,
+        reportImportFailure: @escaping () -> Void = {},
         reportUnknownExtension: @escaping (String) -> Void = { _ in }
     ) {
         self.bookImporter = bookImporter
+        self.reportImportFailure = reportImportFailure
         self.reportUnknownExtension = reportUnknownExtension
     }
 
@@ -53,23 +56,24 @@ final class FileURLImportRouter {
 
         let pathExtension = url.pathExtension
         guard BookFormat.isSupportedExtension(pathExtension) else {
-            logger.info("Unsupported extension '\(pathExtension, privacy: .public)' for incoming file URL; reporting to user")
+            logger.info("Unsupported incoming file extension")
             reportUnknownExtension(pathExtension)
             return true
         }
 
         // Capture the URL by value before launching the Task — `url` is a
         // value type and Sendable, so this is safe.
-        Task { @MainActor [bookImporter, logger] in
+        Task { @MainActor [bookImporter, logger, reportImportFailure] in
             do {
                 let result = try await bookImporter.importFile(at: url, source: .shareSheet)
                 logger.info("Imported \(result.title, privacy: .private(mask: .hash)) from incoming URL (duplicate=\(result.isDuplicate, privacy: .public))")
+            } catch is CancellationError {
+                return
+            } catch ImportError.cancelled {
+                return
             } catch {
-                // Surfacing import errors to the UI is the App-layer's job; the
-                // router only logs. The user already sees the system's "Open in
-                // vreader" launch state — a follow-up toast / alert would be a
-                // separate iteration's polish.
-                logger.error("Import failed for incoming URL: \(String(describing: error), privacy: .public)")
+                logger.error("Import failed for incoming file")
+                reportImportFailure()
             }
         }
         return true

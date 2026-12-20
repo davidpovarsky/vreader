@@ -10532,7 +10532,7 @@
 			repositoryURL = "https://github.com/davidpovarsky/iTorahShortcutsKit.git";
 			requirement = {
 				kind = revision;
-				revision = 274daec28970af4bc80d8fbcda124ad300c8877d;
+				revision = 004bba122a0bb885ed53011497d900b2df52bd9a;
 			};
 		};
 		12AA71D9BA02068DC93B0B5B /* XCRemoteSwiftPackageReference "zstd" */ = {

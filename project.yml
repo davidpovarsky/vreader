@@ -25,7 +25,7 @@ packages:
     revision: 29335fb9fc8cb86fb0b56ba21c62a9b1415963a5
   iTorahShortcutsKit:
     url: https://github.com/davidpovarsky/iTorahShortcutsKit.git
-    revision: 274daec28970af4bc80d8fbcda124ad300c8877d
+    revision: 004bba122a0bb885ed53011497d900b2df52bd9a
   NookKit:
     path: Vendor/NookKit
   Readium:

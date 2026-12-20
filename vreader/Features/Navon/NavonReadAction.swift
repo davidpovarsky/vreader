@@ -23,9 +23,11 @@ enum NavonReadAction: String, CaseIterable {
     }
 
     var needsQuery: Bool { self == .search || self == .searchNotes }
-    // Library, search and notes are fetched from actors. Until their stores
-    // provide a synchronous revision they cannot prove freshness at delivery.
-    var hasDeliveryAuthority: Bool { self == .passage || self == .toc }
+    var needsNoteHistory: Bool { self == .notes || self == .searchNotes }
+
+    func hasDeliveryAuthority(noteHistory: Bool) -> Bool {
+        self == .passage || self == .toc || (needsNoteHistory && noteHistory)
+    }
 
     var isLibrary: Bool { self == .library || self == .search }
 

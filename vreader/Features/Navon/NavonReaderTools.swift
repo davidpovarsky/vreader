@@ -1,5 +1,6 @@
 import AI_Hanlin
 import Foundation
+import SwiftData
 import HanlinHostContracts
 import HanlinPlatformContracts
 
@@ -39,6 +40,7 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
     private weak var provider: (any AIDocumentProvider)?
     private let document: AIDocumentSessionID?
     private let allowsRead: @MainActor () -> Bool
+    private var noteHistoryReader: PersistenceActor.NavonHistoryReader?
     private var citations: [UUID: Locator] = [:]
     private var citationSnapshot: AIDocumentSnapshot?
 
@@ -107,12 +109,16 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         try Task.checkCancellation()
         guard context == session.context else { throw HanlinHostError.staleContext }
         guard (try? checkScope()) != nil else { return [] }
+        if document != nil, noteHistoryReader == nil, let library {
+            noteHistoryReader = await library.navonHistoryReader()
+        }
         let preferences = await AIAgentPreferencesStore.shared.load()
         try Task.checkCancellation()
         guard (try? checkScope()) != nil else { return [] }
+        let noteHistory = document != nil && noteHistoryReader?.revision() != nil
         return declarations.filter { declaration in
             guard let action = NavonReadAction(rawValue: declaration.route.alias) else { return false }
-            return action.hasDeliveryAuthority && action.allowed(preferences, library: library != nil, reader: document != nil)
+            return action.hasDeliveryAuthority(noteHistory: noteHistory) && action.allowed(preferences, library: library != nil, reader: document != nil)
         }
     }
 
@@ -122,8 +128,11 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         -> @MainActor @Sendable () throws -> Void {
         guard recognizes(invocation), invocation.writeGuarantee == .readOnly,
               let action = NavonReadAction(rawValue: invocation.request.aliasUsed),
-              action.hasDeliveryAuthority, let deadline = invocation.request.deadline
+              let deadline = invocation.request.deadline
         else { throw HanlinHostError.denied }
+        let history = action.needsNoteHistory ? noteHistoryReader : nil
+        let revision = history?.revision()
+        guard action.hasDeliveryAuthority(noteHistory: revision != nil) else { throw HanlinHostError.denied }
         let mounted = try liveReader()
         guard let lifetime, let provider else { throw HanlinHostError.staleContext }
         let heldSession = session
@@ -152,6 +161,10 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
             guard deadline > Date() else { throw HanlinHostError.deadlineExceeded }
             do { try check() }
             catch is AIDocumentProviderError { throw HanlinHostError.staleContext }
+            if let revision {
+                guard history?.revision() == revision else { throw HanlinHostError.staleContext }
+                guard deadline > Date() else { throw HanlinHostError.deadlineExceeded }
+            }
         }
         try validate()
         return validate
@@ -173,7 +186,7 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
               try HanlinJSONValue.decodeCanonicalJSON(raw) == invocation.request.arguments,
               let action = NavonReadAction(rawValue: invocation.request.aliasUsed)
         else { throw HanlinHostError.invalidArguments }
-        guard action.hasDeliveryAuthority else { throw HanlinHostError.denied }
+        guard action.hasDeliveryAuthority(noteHistory: action.needsNoteHistory && noteHistoryReader?.revision() != nil) else { throw HanlinHostError.denied }
         let query = try action.query(invocation.request.arguments)
         if action.isLibrary {
             guard let library, document == nil else { throw HanlinHostError.denied }
@@ -289,5 +302,49 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         return .init(result: .init(invocationID: invocation.request.id,
             logicalToolID: invocation.request.logicalToolID, outcome: .completed([.text(output)]),
             completedAt: .now), effectState: .confirmedNoEffect, context: session.context)
+    }
+}
+
+// Observe the original store at both ends of the SDK read. NotificationCenter
+// is asynchronous and backup restoration can save without posting a change.
+// Fail closed for a missing history head or replacement of the backing file.
+extension PersistenceActor {
+    struct NavonStoreRevision: Equatable, Sendable {
+        let device: UInt64
+        let inode: UInt64
+        let store: String
+        let transaction: Int64
+    }
+
+    func navonHistoryReader() -> NavonHistoryReader {
+        NavonHistoryReader(modelContainer: modelContainer)
+    }
+
+    struct NavonHistoryReader: Sendable {
+        fileprivate let modelContainer: ModelContainer
+        func revision() -> NavonStoreRevision? {
+            let configs = modelContainer.configurations
+            guard configs.count == 1, let config = configs.first, !config.isStoredInMemoryOnly,
+                  config.url.isFileURL else { return nil }
+            func identity() throws -> (UInt64, UInt64)? {
+                let attrs = try FileManager.default.attributesOfItem(atPath: config.url.path)
+                guard attrs[.type] as? FileAttributeType == .typeRegular,
+                      let device = attrs[.systemNumber] as? NSNumber,
+                      let inode = attrs[.systemFileNumber] as? NSNumber else { return nil }
+                return (device.uint64Value, inode.uint64Value)
+            }
+            do {
+                guard let before = try identity() else { return nil }
+                var history = HistoryDescriptor<DefaultHistoryTransaction>(
+                    sortBy: [SortDescriptor(\.transactionIdentifier, order: .reverse)])
+                history.fetchLimit = 1
+                guard let row = try ModelContext(modelContainer).fetchHistory(history).first,
+                      !row.storeIdentifier.isEmpty,
+                      row.token.tokenValue == [row.storeIdentifier: row.transactionIdentifier],
+                      let after = try identity(), before == after else { return nil }
+                return NavonStoreRevision(device: before.0, inode: before.1,
+                    store: row.storeIdentifier, transaction: row.transactionIdentifier)
+            } catch { return nil }
+        }
     }
 }

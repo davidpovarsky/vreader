@@ -108,7 +108,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/davidpovarsky/iTorahShortcutsKit.git",
       "state" : {
-        "revision" : "004bba122a0bb885ed53011497d900b2df52bd9a"
+        "revision" : "13d3e49e40267b704dbe3cfadd279c0649ef8c3c"
       }
     },
     {

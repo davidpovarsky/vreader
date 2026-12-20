@@ -3,10 +3,66 @@
 
 import Testing
 import Foundation
+import SwiftData
 @testable import vreader
 
 @Suite("LibraryViewModel.importFiles")
 struct LibraryViewModelImportTests {
+
+    @Test @MainActor func incomingErrorSurvivesInitialLibraryLoadUntilDismissed() async {
+        let importer = MockBookImporter()
+        let vm = LibraryViewModel(persistence: MockLibraryPersistence(), importer: importer)
+        let router = FileURLImportRouter(bookImporter: importer, reportUnknownExtension: { _ in
+            vm.setError("Unsupported file")
+        })
+        let consumed = router.dispatch(URL(fileURLWithPath: "/tmp/incoming.invalidformat"))
+        #expect(consumed)
+        #expect(vm.errorMessage == "Unsupported file")
+        await vm.loadBooks()
+        #expect(vm.errorMessage == "Unsupported file")
+        vm.clearError()
+        #expect(vm.errorMessage == nil)
+    }
+
+    @Test @MainActor func incomingTextPersistsFromShareSheet() async throws {
+        let files = FileManager.default
+        let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try files.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: root) }
+        let sandbox = root.appendingPathComponent("books")
+        let source = root.appendingPathComponent("incoming.txt")
+        let bytes = Data("A shared book \u{05D0}\u{05D1} \(UUID().uuidString)".utf8)
+        try bytes.write(to: source)
+        let container = try ModelContainer(
+            for: Schema(SchemaV10.models),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let writer = PersistenceActor(modelContainer: container)
+        let importer = BookImporter(persistence: writer, sandboxBooksDirectory: sandbox)
+        let router = FileURLImportRouter(bookImporter: importer, reportImportFailure: {
+            Issue.record("Share Sheet import failed")
+        })
+        let consumed = router.dispatch(source)
+        #expect(consumed)
+
+        // The router starts an asynchronous task. Read through a separate model context.
+        let reader = PersistenceActor(modelContainer: container)
+        var books = try await reader.fetchAllLibraryBooks()
+        let deadline = ContinuousClock.now + .seconds(10)
+        while books.isEmpty && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(25))
+            books = try await reader.fetchAllLibraryBooks()
+        }
+        #expect(books.count == 1)
+        let book = try #require(books.first)
+        let record = try await reader.findBook(byFingerprintKey: book.fingerprintKey)
+        #expect(record?.provenance.source == .shareSheet)
+        let copies = try files.contentsOfDirectory(at: sandbox, includingPropertiesForKeys: nil)
+        #expect(copies.count == 1)
+        let copy = try #require(copies.first)
+        let stored = try Data(contentsOf: copy)
+        #expect(stored == bytes)
+    }
 
     // MARK: - Happy Path
 

@@ -173,7 +173,7 @@ targets:
       - name: "Embed Hanlin Python runtime"
         basedOnDependencyAnalysis: false
         script: |
-          python3 "$SRCROOT/Vendor/HanlinSDK/Scripts/SDK/native_artifacts.py" host-python
+          python3 "$SRCROOT/Vendor/HanlinSDK/Scripts/SDK/native_artifacts.py" host-python --root Vendor/HanlinSDK
       - name: "Embed Hanlin NativeScript metadata"
         basedOnDependencyAnalysis: false
         script: |

@@ -177,7 +177,7 @@ targets:
       - name: "Embed Hanlin NativeScript metadata"
         basedOnDependencyAnalysis: false
         script: |
-          python3 "$SRCROOT/Vendor/HanlinSDK/Scripts/SDK/native_artifacts.py" host-nativescript
+          /bin/bash "$SRCROOT/scripts/navon-host-metadata.sh"
     preBuildScripts:
       # Bug #111: Copy DebugFixtures into the bundle ONLY when building Debug.
       # Release builds get nothing — verified by running `find vreader.app -name

@@ -79,6 +79,20 @@ struct NavonContributionTests {
 
 @Suite("Navon read tool scope")
 struct NavonReadScopeTests {
+    @MainActor @Test func absentSourceDeniesReadAndBoundSourceRechecksPermission() {
+        let unbound = NavonOwner.readPermission(nil)
+        #expect(!unbound())
+
+        @MainActor final class Permission {
+            var granted = true
+        }
+        let permission = Permission()
+        let bound = NavonOwner.readPermission { permission.granted }
+        #expect(bound())
+        permission.granted = false
+        #expect(!bound())
+    }
+
     @Test func explicitAccessAndScope() {
         let defaults = AIAgentPreferences.default
         #expect(!NavonReadAction.library.allowed(defaults, library: true, reader: false))

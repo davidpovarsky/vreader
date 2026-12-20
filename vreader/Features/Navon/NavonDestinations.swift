@@ -98,6 +98,11 @@ final class NavonOwner {
         return context
     }
 
+    static func readPermission(_ check: (@MainActor () -> Bool)?) -> @MainActor () -> Bool {
+        if let check { return check }
+        return { @MainActor in false }
+    }
+
     func install(session: HanlinHostSession, original: HanlinApplicationHostServices,
                  declarations: [HanlinHostTool]) async throws -> HanlinApplicationHostServices {
         let displayed = try original.originalDisplayedLifetime(for: session)
@@ -109,7 +114,8 @@ final class NavonOwner {
         // prepared catalog. They contribute no reader declarations.
         let tools = NavonReaderTools(
             session: session, declarations: declarations, lifetime: displayed,
-            reader: source?.reader, library: source?.library, allowsRead: source?.allowsRead ?? { false }
+            reader: source?.reader, library: source?.library,
+            allowsRead: Self.readPermission(source?.allowsRead)
         )
         return try await original.installingToolContribution(tools, for: session)
     }

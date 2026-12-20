@@ -43,6 +43,25 @@ struct NavonLinkageTests {
 
 @Suite("Navon host authority")
 struct NavonHostTests {
+    @Test func bridgeRequiresTheMountedReleaseLibraryAndScene() throws {
+        let native = NavonNamespace(account: UUID(), library: UUID())
+        let app = "com.itorah.vreader", scene = UUID()
+        try native.validateBridgeSource(bundleID: app, appID: app, accountID: native.account.uuidString,
+                                        libraryID: native.library.uuidString, scene: scene, mounted: scene)
+        #expect(throws: NavonBoundary.self) {
+            try native.validateBridgeSource(bundleID: "com.vreader.app", appID: "com.vreader.app",
+                accountID: native.account.uuidString, libraryID: native.library.uuidString, scene: scene, mounted: scene)
+        }
+        #expect(throws: NavonBoundary.self) {
+            try native.validateBridgeSource(bundleID: app, appID: app, accountID: native.library.uuidString,
+                libraryID: native.account.uuidString, scene: scene, mounted: scene)
+        }
+        #expect(throws: NavonBoundary.self) {
+            try native.validateBridgeSource(bundleID: app, appID: app, accountID: native.account.uuidString,
+                libraryID: native.library.uuidString, scene: scene, mounted: UUID())
+        }
+    }
+
     @MainActor
     @Test func offlineNamespaceIsStableAndDoesNotGrantConsent() throws {
         let suite = UUID().uuidString

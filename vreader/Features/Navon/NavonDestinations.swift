@@ -14,6 +14,16 @@ struct NavonNamespace: Codable, Equatable {
     let account: UUID
     let library: UUID
 
+    func validateBridgeSource(bundleID: String?, appID: String, accountID: String,
+                              libraryID: String, scene: UUID, mounted: UUID) throws {
+        guard let bundleID, bundleID.utf8.elementsEqual("com.itorah.vreader".utf8),
+              appID.utf8.elementsEqual(bundleID.utf8), account != library,
+              accountID.utf8.elementsEqual(account.uuidString.utf8),
+              libraryID.utf8.elementsEqual(library.uuidString.utf8), scene == mounted else {
+            throw NavonBoundary.invalidNamespace
+        }
+    }
+
     @MainActor static func resolve(_ defaults: UserDefaults) throws -> Self {
         if defaults.object(forKey: key) != nil {
             guard let data = defaults.data(forKey: key),
@@ -96,6 +106,40 @@ final class NavonOwner {
         namespace = local
         application = context
         return context
+    }
+
+    /// Only the Account composition can supply an authenticated SDK installation.
+    /// This projection keeps the existing client role inert. The offline library,
+    /// local AI consent, and displayed conversation are not a device enrollment.
+    func bridgeConfiguration(for lifetime: HanlinConversationLifetime,
+                             enrolled: HanlinApplicationBridgeConfiguration,
+                             validateAccount: @escaping @MainActor @Sendable () throws -> Void) throws
+    -> HanlinApplicationBridgeConfiguration {
+        let scene = lifetime.executionSceneID
+        try requireBridgeSource(lifetime, scene: scene, validateAccount: validateAccount)
+        return HanlinApplicationBridgeConfiguration(generation: enrolled.generation,
+            deviceDisplayName: enrolled.deviceDisplayName, scope: enrolled.scope,
+            appearance: enrolled.appearance, makeInstallation: { [weak self, weak lifetime] receivingScene in
+                guard let self, let lifetime, scene == receivingScene else { throw NavonBoundary.staleSource }
+                try self.requireBridgeSource(lifetime, scene: receivingScene, validateAccount: validateAccount)
+                // The original scene claims, validates and drains late creations.
+                return try await enrolled.makeInstallation(receivingScene)
+            })
+    }
+
+    private func requireBridgeSource(_ lifetime: HanlinConversationLifetime, scene: UUID,
+                                     validateAccount: @MainActor () throws -> Void) throws {
+        try validateAccount()
+        guard Self.authorized, let application, let namespace,
+              application === lifetime.context, active[scene] === lifetime,
+              sources[scene] != nil, !retiring.contains(scene),
+              application.configuration.externalAIRole == .host else { throw NavonBoundary.unavailable }
+        let config = application.configuration
+        try namespace.validateBridgeSource(bundleID: Bundle.main.bundleIdentifier,
+            appID: config.appIdentifier, accountID: config.accountIdentifier,
+            libraryID: config.workspaceIdentifier, scene: scene, mounted: lifetime.executionSceneID)
+        try lifetime.validateMountedSource()
+        guard active[scene] === lifetime, !retiring.contains(scene) else { throw NavonBoundary.staleSource }
     }
 
     func install(session: HanlinHostSession, original: HanlinApplicationHostServices,

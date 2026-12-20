@@ -26,4 +26,3 @@ Use the SDK's main-actor ownership for scene measurement and ensure startup is i
 ## Acceptance
 
 On an iPad release-configured Asufa build, both native actions are discoverable by their localized titles. A Shortcuts workflow can select the typed fields, receive the canonical position, and distinguish an active read from stale or unavailable data. The action does not foreground Asufa or move or resize it. The build's non-app targets do not contain either registration. Existing Asufa action regressions pass.
-

@@ -70,6 +70,10 @@ final class AIDocumentProviderRegistry: AIDocumentProviderResolving {
         return AIDocumentRegistration(sessionID: session, generation: generation)
     }
 
+    func currentRegistration(for session: AIDocumentSessionID) -> AIDocumentRegistration? {
+        entries[session].map { AIDocumentRegistration(sessionID: session, generation: $0.generation) }
+    }
+
     func detach(_ registration: AIDocumentRegistration) {
         guard entries[registration.sessionID]?.generation == registration.generation else {
             return
@@ -96,5 +100,64 @@ final class AIDocumentProviderRegistry: AIDocumentProviderResolving {
         }
         guard matches.count == 1 else { return nil }
         return matches[0]
+    }
+}
+
+// A read witness uses the same registration and original provider throughout.
+extension AIDocumentProviderRegistry {
+    static func readerDeliveryCheck(
+        reader: ReaderAICoordinator, provider: any AIDocumentProvider,
+        validate: @escaping @MainActor @Sendable () throws -> Void
+    ) throws -> @MainActor @Sendable () throws -> Void {
+        let session = reader.documentSessionID
+        let fingerprint = provider.bookFingerprint
+        guard let registry = reader.documentProviderResolver as? AIDocumentProviderRegistry,
+              let registration = registry.currentRegistration(for: session),
+              registry.resolve(session: session) === provider,
+              fingerprint.canonicalKey == session.fingerprintKey, provider.format == reader.bookFormat
+        else { throw AIDocumentProviderError.documentUnavailable }
+        let generation = reader.structuredRefreshGeneration
+        let revision = reader.deliveryRevision
+        let location = reader.currentLocator
+        let toc = reader.tocEntries
+        let position = try positionCheck(provider)
+        return { [weak reader, weak provider, weak registry] in
+            try Task.checkCancellation()
+            try validate()
+            guard let reader, let provider, let registry,
+                  reader.documentSessionID == session,
+                  registry.currentRegistration(for: session) == registration,
+                  registry.resolve(session: session) === provider,
+                  provider.bookFingerprint == fingerprint, provider.format == reader.bookFormat,
+                  reader.structuredRefreshGeneration == generation,
+                  reader.deliveryRevision == revision, reader.currentLocator == location,
+                  reader.tocEntries == toc, position() else { throw AIDocumentProviderError.documentUnavailable }
+        }
+    }
+
+    private static func positionCheck(_ provider: any AIDocumentProvider) throws
+        -> @MainActor @Sendable () -> Bool {
+        if let pdf = provider as? AIPDFDocumentProvider, let page = pdf.facade.currentPageIndex {
+            let count = pdf.facade.pageCount
+            guard (0..<count).contains(page), pdf.facade.textExtractionUnavailableReason == nil
+            else { throw AIDocumentProviderError.documentUnavailable }
+            return { [weak pdf] in
+                guard let pdf else { return false }
+                return pdf.facade.currentPageIndex == page && pdf.facade.pageCount == count
+                    && pdf.facade.textExtractionUnavailableReason == nil
+            }
+        }
+        #if canImport(ReadiumShared)
+        if let epub = provider as? AIReadiumDocumentProvider,
+           let facade = epub.deliveryFacade, let location = facade.currentLocator {
+            let revision = facade.deliveryRevision
+            return { [weak facade] in facade?.deliveryRevision == revision && facade?.currentLocator == location }
+        }
+        #endif
+        if let legacy = provider as? AILegacyDocumentProvider, let location = legacy.exactDeliveryLocator {
+            let revision = legacy.deliveryRevision
+            return { [weak legacy] in legacy?.deliveryRevision == revision && legacy?.exactDeliveryLocator == location }
+        }
+        throw AIDocumentProviderError.documentUnavailable
     }
 }

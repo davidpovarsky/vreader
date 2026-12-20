@@ -23,6 +23,10 @@ enum NavonReadAction: String, CaseIterable {
     }
 
     var needsQuery: Bool { self == .search || self == .searchNotes }
+    // Library, search and notes are fetched from actors. Until their stores
+    // provide a synchronous revision they cannot prove freshness at delivery.
+    var hasDeliveryAuthority: Bool { self == .passage || self == .toc }
+
     var isLibrary: Bool { self == .library || self == .search }
 
     func allowed(_ preferences: AIAgentPreferences, library: Bool, reader: Bool) -> Bool {

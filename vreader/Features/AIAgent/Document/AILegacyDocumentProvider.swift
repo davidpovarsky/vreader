@@ -20,7 +20,13 @@ struct AILegacyDocumentSection: Sendable, Equatable {
 @MainActor
 final class AILegacyDocumentProvider: AIDocumentProvider {
     let bookFingerprint: DocumentFingerprint
-    private var currentSection: AILegacyDocumentSection?
+    private(set) var deliveryRevision: UInt64 = 0
+    var exactDeliveryLocator: Locator? {
+        currentSection?.mappingPrecision == .exact ? currentSection?.locator : nil
+    }
+    private var currentSection: AILegacyDocumentSection? {
+        didSet { if oldValue != currentSection { deliveryRevision &+= 1 } }
+    }
 
     init(
         fingerprint: DocumentFingerprint,

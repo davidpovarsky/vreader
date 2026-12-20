@@ -25,13 +25,18 @@ final class ReaderAICoordinator {
 
     /// Current reading position locator, updated via `.readerPositionDidChange` notification.
     /// Used by AIContextExtractor to determine which section to send as AI context.
-    var currentLocator: Locator?
+    @ObservationIgnored private(set) var deliveryRevision: UInt64 = 0
+    var currentLocator: Locator? {
+        didSet { if oldValue != currentLocator { deliveryRevision &+= 1 } }
+    }
 
     /// Feature #86 WI-1: the reader's TOC entries, synced from the host so
     /// `chatContext` can resolve the current chapter's span. Empty until the host
     /// loads + syncs the TOC (a late TOC upgrades the chat context on the next
     /// `refreshChatContext()`).
-    var tocEntries: [TOCEntry] = []
+    var tocEntries: [TOCEntry] = [] {
+        didSet { if oldValue != tocEntries { deliveryRevision &+= 1 } }
+    }
 
     /// Whether the AI assistant button should be visible.
     var isAIAvailable: Bool { NavonOwner.authorized }

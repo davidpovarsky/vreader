@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 import Testing
 @testable import vreader
 
@@ -117,5 +118,72 @@ struct NavonReadScopeTests {
         #expect(NavonReadAction.search.validQuery("   ") == nil)
         #expect(NavonReadAction.searchNotes.validQuery(String(repeating: "a", count: 257)) == nil)
         #expect(NavonReadAction.library.validQuery("x") == nil)
+    }
+}
+
+@Suite("Navon final read delivery")
+struct NavonDeliveryPolicyTests {
+    @Test func mutablePersistenceRequiresSynchronousRevision() {
+        #expect(NavonReadAction.allCases.filter(\.hasDeliveryAuthority) == [.passage, .toc])
+    }
+
+    @Test func permissionRevocationAndRegrantInvalidateHeldRead() async {
+        let store = AIAgentPreferencesStore(preferences: MockPreferenceStore())
+        let admitted = store.currentBookRevision
+        await store.setDecision(.allow, for: .readCurrentBook)
+        await store.setDecision(.deny, for: .readOtherBooks)
+        #expect(store.currentBookRevision == admitted)
+        await store.setDecision(.deny, for: .readCurrentBook)
+        await store.setDecision(.allow, for: .readCurrentBook)
+        #expect(store.currentBookRevision != admitted)
+    }
+}
+
+@Suite("Navon mounted reader delivery")
+@MainActor
+struct NavonMountedDeliveryTests {
+    @Test func onlyUnchangedReaderCanReleaseContent() async throws {
+        let fingerprint = try #require(DocumentFingerprint.validated(
+            contentSHA256: String(repeating: "a", count: 64), fileByteCount: 123, format: .pdf))
+        let registry = AIDocumentProviderRegistry(notificationCenter: NotificationCenter())
+        let reader = ReaderAICoordinator(fallbackTitle: "Document", bookFormat: .pdf,
+            fingerprintKey: fingerprint.canonicalKey, documentProviderResolver: registry)
+        let document = PDFDocument()
+        document.insert(PDFPage(), at: 0)
+        document.insert(PDFPage(), at: 1)
+        let view = PDFView()
+        view.document = document
+        defer { view.document = nil }
+        let facade = AIPDFKitDocumentFacade(document: document, pdfView: view)
+        let provider = AIPDFDocumentProvider(fingerprint: fingerprint, facade: facade)
+        let session = reader.documentSessionID
+        registry.attach(provider, for: session)
+        let first = try #require(Locator.validated(bookFingerprint: fingerprint, page: 0))
+        let second = try #require(Locator.validated(bookFingerprint: fingerprint, page: 1))
+        reader.currentLocator = first
+        view.go(to: try #require(document.page(at: 0)))
+        func capture() throws -> @MainActor @Sendable () throws -> Void {
+            try AIDocumentProviderRegistry.readerDeliveryCheck(reader: reader, provider: provider) {}
+        }
+        let allowed = try capture()
+        await Task.yield()
+        try allowed()
+        let moved = try capture()
+        reader.currentLocator = second
+        reader.currentLocator = first
+        #expect(throws: AIDocumentProviderError.self) { try moved() }
+        let retitled = try capture()
+        reader.tocEntries = [TOCEntry(title: "Chapter", level: 0, locator: first)]
+        reader.tocEntries = []
+        #expect(throws: AIDocumentProviderError.self) { try retitled() }
+        let refreshed = try capture()
+        reader.invalidateStructuredContext()
+        #expect(throws: AIDocumentProviderError.self) { try refreshed() }
+        let remounted = try capture()
+        registry.attach(provider, for: session)
+        #expect(throws: AIDocumentProviderError.self) { try remounted() }
+        let detached = try capture()
+        facade.detach()
+        #expect(throws: AIDocumentProviderError.self) { try detached() }
     }
 }

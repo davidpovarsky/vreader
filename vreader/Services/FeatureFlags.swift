@@ -89,7 +89,15 @@ nonisolated final class FeatureFlags: Sendable {
     private struct Storage: Sendable {
         var environment: AppEnvironment
         var overrides: [FeatureFlagKey: Bool]
+        var aiRevision: UInt64 = 0
+        var readEnabled: Bool {
+            [.aiAssistant, .agenticTools].allSatisfy { (key: FeatureFlagKey) in
+                overrides[key] ?? FeatureFlags.defaultValue(for: key, environment: environment)
+            }
+        }
     }
+
+    var aiReadRevision: UInt64 { storage.withLock { $0.aiRevision } }
 
     // MARK: - Initialization
 
@@ -128,7 +136,9 @@ nonisolated final class FeatureFlags: Sendable {
     /// - Parameter environment: The app environment.
     func configure(environment: AppEnvironment) {
         storage.withLock { state in
+            let before = state.readEnabled
             state.environment = environment
+            if before != state.readEnabled { state.aiRevision &+= 1 }
         }
     }
 
@@ -183,7 +193,9 @@ nonisolated final class FeatureFlags: Sendable {
     ///   - key: The flag to override.
     func setOverride(_ value: Bool, for key: FeatureFlagKey) {
         storage.withLock { state in
+            let before = state.readEnabled
             state.overrides[key] = value
+            if before != state.readEnabled { state.aiRevision &+= 1 }
         }
         // Persist to UserDefaults outside the lock (UserDefaults is thread-safe).
         // Order relative to memory is benign: the lock serializes the in-memory state,
@@ -198,7 +210,9 @@ nonisolated final class FeatureFlags: Sendable {
     /// - Parameter key: The flag to restore to its default.
     func removeOverride(for key: FeatureFlagKey) {
         storage.withLock { state in
+            let before = state.readEnabled
             state.overrides.removeValue(forKey: key)
+            if before != state.readEnabled { state.aiRevision &+= 1 }
         }
         if Self.persistedFlags.contains(key), let defaults = persistenceDefaults {
             defaults.removeObject(forKey: Self.persistenceKeyPrefix + key.rawValue)
@@ -208,7 +222,9 @@ nonisolated final class FeatureFlags: Sendable {
     /// Removes all runtime overrides, restoring all flags to defaults.
     func clearAllOverrides() {
         storage.withLock { state in
+            let before = state.readEnabled
             state.overrides.removeAll()
+            if before != state.readEnabled { state.aiRevision &+= 1 }
         }
         if let defaults = persistenceDefaults {
             for key in Self.persistedFlags {

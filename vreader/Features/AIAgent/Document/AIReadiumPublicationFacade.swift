@@ -21,8 +21,11 @@ final class AIReadiumPublicationFacade: AIReadiumPublicationFacading {
         currentReadiumLocator.map(makeVReaderLocator)
     }
 
+    private(set) var deliveryRevision: UInt64 = 0
     func updateCurrentLocator(_ locator: ReadiumShared.Locator) {
+        let previous = currentLocator
         currentReadiumLocator = locator
+        if previous != currentLocator { deliveryRevision &+= 1 }
     }
 
     func resources() async throws -> [AIReadiumResource] {

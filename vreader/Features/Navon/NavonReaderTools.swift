@@ -6,7 +6,7 @@ import HanlinPlatformContracts
 /// One contribution per original SDK session. The association is a local
 /// navigation hint only. The actual live reader lease is issued by NavonOwner.
 @MainActor
-final class NavonReaderTools: HanlinApplicationToolContributor {
+final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
     static func association(_ token: UUID) -> Data {
         Data(("asufa.reader.v1." + token.uuidString).utf8)
     }
@@ -112,8 +112,49 @@ final class NavonReaderTools: HanlinApplicationToolContributor {
         guard (try? checkScope()) != nil else { return [] }
         return declarations.filter { declaration in
             guard let action = NavonReadAction(rawValue: declaration.route.alias) else { return false }
-            return action.allowed(preferences, library: library != nil, reader: document != nil)
+            return action.hasDeliveryAuthority && action.allowed(preferences, library: library != nil, reader: document != nil)
         }
+    }
+
+    // The SDK asks before its first suspension and invokes this same closure
+    // synchronously after its final reservation check. Never retain a mount.
+    func readDeliveryCheck(for invocation: HanlinHostInvocation) throws
+        -> @MainActor @Sendable () throws -> Void {
+        guard recognizes(invocation), invocation.writeGuarantee == .readOnly,
+              let action = NavonReadAction(rawValue: invocation.request.aliasUsed),
+              action.hasDeliveryAuthority, let deadline = invocation.request.deadline
+        else { throw HanlinHostError.denied }
+        let mounted = try liveReader()
+        guard let lifetime, let provider else { throw HanlinHostError.staleContext }
+        let heldSession = session
+        let consent = AIConsentManager().consentDate
+        let flags = FeatureFlags.shared.aiReadRevision
+        let permission = AIAgentPreferencesStore.shared.currentBookRevision
+        guard permission.isMultiple(of: 2) else { throw HanlinHostError.denied }
+        guard deadline > Date() else { throw HanlinHostError.deadlineExceeded }
+        let check: @MainActor @Sendable () throws -> Void
+        do {
+            check = try AIDocumentProviderRegistry.readerDeliveryCheck(reader: mounted, provider: provider) {
+                [weak self, weak lifetime, weak mounted] in
+                guard let self, let lifetime, let mounted, self.lifetime === lifetime,
+                      self.session == heldSession, try self.liveReader() === mounted else {
+                    throw HanlinHostError.staleContext
+                }
+                guard AIConsentManager().consentDate == consent,
+                      FeatureFlags.shared.aiReadRevision == flags,
+                      action.allowsPublication(library: self.library != nil, reader: true),
+                      AIAgentPreferencesStore.shared.currentBookRevision == permission else {
+                    throw HanlinHostError.denied
+                }
+            }
+        } catch { throw HanlinHostError.staleContext }
+        let validate: @MainActor @Sendable () throws -> Void = {
+            guard deadline > Date() else { throw HanlinHostError.deadlineExceeded }
+            do { try check() }
+            catch is AIDocumentProviderError { throw HanlinHostError.staleContext }
+        }
+        try validate()
+        return validate
     }
 
     func recognizes(_ invocation: HanlinHostInvocation) -> Bool {
@@ -132,6 +173,7 @@ final class NavonReaderTools: HanlinApplicationToolContributor {
               try HanlinJSONValue.decodeCanonicalJSON(raw) == invocation.request.arguments,
               let action = NavonReadAction(rawValue: invocation.request.aliasUsed)
         else { throw HanlinHostError.invalidArguments }
+        guard action.hasDeliveryAuthority else { throw HanlinHostError.denied }
         let query = try action.query(invocation.request.arguments)
         if action.isLibrary {
             guard let library, document == nil else { throw HanlinHostError.denied }

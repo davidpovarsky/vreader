@@ -22,6 +22,9 @@ protocol AIReadiumPublicationFacading: AnyObject {
 final class AIReadiumDocumentProvider: AIDocumentProvider {
     let bookFingerprint: DocumentFingerprint
     private let facade: any AIReadiumPublicationFacading
+    #if canImport(ReadiumShared)
+    var deliveryFacade: AIReadiumPublicationFacade? { facade as? AIReadiumPublicationFacade }
+    #endif
 
     init(
         fingerprint: DocumentFingerprint,

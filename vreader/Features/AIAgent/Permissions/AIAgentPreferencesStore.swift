@@ -2,6 +2,7 @@
 // The injected PreferenceStoring backend keeps tests isolated from app defaults.
 
 import Foundation
+import os
 
 protocol AIAgentPreferencesStoring: Sendable {
     func load() async -> AIAgentPreferences
@@ -15,6 +16,9 @@ protocol AIAgentPreferencesStoring: Sendable {
 actor AIAgentPreferencesStore: AIAgentPreferencesStoring {
     static let shared = AIAgentPreferencesStore()
     static let defaultStorageKey = "ai.agent.preferences.v1"
+
+    private nonisolated let readRevision = OSAllocatedUnfairLock(initialState: UInt64(0))
+    nonisolated var currentBookRevision: UInt64 { readRevision.withLock { $0 } }
 
     private let preferences: any PreferenceStoring
     private let storageKey: String
@@ -41,6 +45,9 @@ actor AIAgentPreferencesStore: AIAgentPreferencesStoring {
         for category: AIToolPermissionCategory
     ) {
         var value = load()
+        let changesRead = category == .readCurrentBook && value.decision(for: category) != decision
+        if changesRead { readRevision.withLock { $0 &+= 1 } }
+        defer { if changesRead { readRevision.withLock { $0 &+= 1 } } }
         value.setDecision(decision, for: category)
         persist(value)
     }

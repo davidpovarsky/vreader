@@ -116,7 +116,7 @@ struct OPDSCatalogEditor: View {
         isTesting = true
         testResult = nil
         // As browsing sends them (`HomeCatalogStore.credentials`): both, or neither.
-        let credentials = username.isEmpty || password.isEmpty ? nil : OPDSCredentials(username: username, password: password)
+        let credentials = username.isEmpty || password.isEmpty ? nil : OPDSCredentials(username: username, password: password, catalogURL: address)
         testTask = Task {
             let result: String
             do {

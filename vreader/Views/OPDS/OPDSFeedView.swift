@@ -297,7 +297,8 @@ struct OPDSFeedView: View {
     }
 
     private func cover(of entry: OPDSEntry) -> some View {
-        RemoteBookCover(url: entry.coverURL(against: feedState.feed?.baseURL), title: entry.title, author: entry.author)
+        RemoteBookCover(url: entry.coverURL(against: feedState.feed?.baseURL), title: entry.title, author: entry.author,
+                        credentials: credentials)
     }
 
     private func listCover(of entry: OPDSEntry) -> some View {

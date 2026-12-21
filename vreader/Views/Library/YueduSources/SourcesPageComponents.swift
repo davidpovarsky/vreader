@@ -80,12 +80,13 @@ struct SourcesActionLabel: View {
 
 /// A book's cover from the network, as `BookCoverImage` draws one: a grey skeleton while it
 /// loads, then the picture filling the frame its caller gives it, or the app's own jacket.
-/// Addresses come from catalogs and book sites, so only http and https are asked, without the
-/// source's cookies or credentials, and an oversized answer is dropped.
+/// Addresses come from catalogs and book sites, so only http and https are asked, a catalog's
+/// credentials go to its own origin alone, and an oversized answer is dropped.
 struct RemoteBookCover: View {
     let url: URL?
     let title: String
     let author: String?
+    var credentials: OPDSCredentials?
 
     @State private var loaded: Loaded?
     @State private var failedURL: URL?
@@ -134,9 +135,8 @@ struct RemoteBookCover: View {
     private func load() async {
         guard let remoteURL, image == nil else { return }
         do {
-            let (data, response) = try await URLSession.shared.data(from: remoteURL)
-            let isOK = (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? true
-            guard isOK, data.count <= Self.maximumBytes, let picture = UIImage(data: data),
+            let data = try await OPDSClient().fetchCover(url: remoteURL, credentials: credentials)
+            guard data.count <= Self.maximumBytes, let picture = UIImage(data: data),
                   picture.size.width > 0, picture.size.height > 0 else {
                 failedURL = remoteURL
                 return

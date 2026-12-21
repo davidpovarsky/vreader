@@ -101,7 +101,9 @@ actor BookSourceHTTPClient {
         // Execute request
         let (data, response): (Data, URLResponse)
         do {
-            (data, response) = try await session.data(for: request)
+            // A redirect to another site does not take the source's cookies or tokens along.
+            (data, response) = try await session.data(
+                for: request, delegate: SourceRedirectGuard(url: url, headers: headers ?? [:]))
         } catch {
             throw HTTPClientError.networkError(error.localizedDescription)
         }

@@ -125,7 +125,8 @@ struct OPDSBookDetailView: View {
     var body: some View {
         BookDetailScaffold(title: item.title, compactAction: readAction) {
             BookDetailHero(
-                cover: RemoteBookCover(url: item.coverURL, title: item.title, author: item.author),
+                cover: RemoteBookCover(url: item.coverURL, title: item.title, author: item.author,
+                                       credentials: store.credentials(id: catalogID)),
                 title: item.title, author: item.author ?? "", meta: "",
                 primary: readAction, secondary: libraryAction,
                 source: BookDetailHeroSource(name: catalogName, facts: [selectedFormat.map(label)].compactMap { $0 })

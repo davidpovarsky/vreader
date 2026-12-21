@@ -17,6 +17,7 @@ struct LibraryView: View {
     @State var bookForDownloadSheet: LibraryBookItem?
     @State var isShowingImporter = false
     @State var isShowingSettings = false
+    @State var isShowingAISettings = false
     @State var isShowingAIChat = false
     @State var isShowingOPDSCatalogs = false
     // A second stored selection rendered the previous catalog for one
@@ -159,6 +160,11 @@ struct LibraryView: View {
             isPushingReader: $isPushingReader,
             navigationPath: navigationPathBinding
         ))
+        // The sidebar's AI Assistant Settings: Hanlin's own page, which closes itself.
+        .sheet(isPresented: $isShowingAISettings) {
+            NavigationStack { NavonSettingsDestination(requiresConsent: false) }
+                .accessibilityIdentifier("sidebarAISettings")
+        }
         .modifier(LibraryViewSheets(
             viewModel: viewModel,
             bookToDelete: $bookToDelete,

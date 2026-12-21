@@ -100,7 +100,8 @@ extension LibraryView {
     }
 
     private var providerStatus: some View {
-        Button(action: { isShowingSettings = true }) {
+        // The AI assistant's own settings, as the row says, not the app's.
+        Button(action: { isShowingAISettings = true }) {
             // Yuedu's DSSettingsRow: title, then a secondary chevron.
             HStack(spacing: DSSpacing.sm) {
                 Text("AI Assistant Settings")

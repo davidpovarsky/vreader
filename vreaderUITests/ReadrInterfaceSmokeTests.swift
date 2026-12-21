@@ -227,12 +227,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         assertLibraryRoute("readrSidebarCollection_" + collection, title: collection,
                            expectedBooks: 0, books: books)
 
+        // The row is named for the AI assistant's settings and opens them, not the app's.
         readrSelectSidebarDestination("readrSidebarSettings", in: app)
-        XCTAssertTrue(exactElement("settingsView").waitForExistence(timeout: 8))
-        let done = readrSettingsDoneButton(in: app)
-        XCTAssertTrue(done.waitForHittable(timeout: 8))
-        done.tap()
-        XCTAssertTrue(exactElement("settingsView").waitForDisappearance(timeout: 8))
+        let aiSettings = app.descendants(matching: .any).matching(identifier: "sidebarAISettings").firstMatch
+        XCTAssertTrue(aiSettings.waitForExistence(timeout: 8))
+        XCTAssertFalse(exactElement("settingsView").exists)
+        aiSettings.swipeDown(velocity: .fast)
+        XCTAssertTrue(aiSettings.waitForDisappearance(timeout: 8))
 
         readrSetYueduSidebar(open: true, in: app)
         XCTAssertTrue(readrYueduSecondaryControl("readrSidebarLibrary", in: app)
@@ -985,13 +986,11 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         aiDone.firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
         readrSelectSidebarDestination("readrSidebarSettings", in: app)
-        XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
-        assertNativeSheetControl(app.buttons["settingsProfileStatsButton"])
-        let wideSettingsDone = readrSettingsDoneButton(in: app)
-        assertNativeSheetControl(wideSettingsDone)
-        readrCapture(app, "window-wide-sidebar-settings")
-        wideSettingsDone.tap()
-        XCTAssertTrue(app.otherElements["settingsView"].waitForDisappearance(timeout: 5))
+        let wideAISettings = app.descendants(matching: .any).matching(identifier: "sidebarAISettings").firstMatch
+        XCTAssertTrue(wideAISettings.waitForExistence(timeout: 5))
+        readrCapture(app, "window-wide-sidebar-ai-settings")
+        wideAISettings.swipeDown(velocity: .fast)
+        XCTAssertTrue(wideAISettings.waitForDisappearance(timeout: 5))
         readrSetYueduSidebar(open: false, in: app)
 
         // Retain a nondefault sort and list mode across both window transitions.

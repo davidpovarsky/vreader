@@ -21,9 +21,8 @@ struct AILegacyDocumentSection: Sendable, Equatable {
 final class AILegacyDocumentProvider: AIDocumentProvider {
     let bookFingerprint: DocumentFingerprint
     private(set) var deliveryRevision: UInt64 = 0
-    var exactDeliveryLocator: Locator? {
-        currentSection?.mappingPrecision == .exact ? currentSection?.locator : nil
-    }
+    /// The live section's own locator. Its place inside the section is approximate.
+    var deliveryLocator: Locator? { currentSection?.locator }
     private var currentSection: AILegacyDocumentSection? {
         didSet { if oldValue != currentSection { deliveryRevision &+= 1 } }
     }

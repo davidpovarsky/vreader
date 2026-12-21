@@ -25677,23 +25677,6 @@
         }
       }
     },
-    "List chapter titles from the bounded passage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "List chapter titles from the bounded passage"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הצגת פרקים בטווח הקריאה"
-          }
-        }
-      }
-    },
     "Search indexed library books": {
       "extractionState": "manual",
       "localizations": {
@@ -25707,40 +25690,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "חיפוש בספרים המאונדקסים בספרייה"
-          }
-        }
-      }
-    },
-    "Read notes in the bounded passage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read notes in the bounded passage"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קריאת הערות בטווח הקריאה"
-          }
-        }
-      }
-    },
-    "Search notes in the bounded passage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search notes in the bounded passage"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חיפוש בהערות בטווח הקריאה"
           }
         }
       }
@@ -26170,57 +26119,6 @@
         }
       }
     },
-    "Choose a model to start": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a model to start"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בחירת מודל כדי להתחיל"
-          }
-        }
-      }
-    },
-    "The assistant has no chat model yet. Set up a model provider in the assistant settings, then come back here.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The assistant has no chat model yet. Set up a model provider in the assistant settings, then come back here."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לעוזר אין עדיין מודל צ׳אט. צריך להגדיר ספק מודלים בהגדרות העוזר, ואז לחזור לכאן."
-          }
-        }
-      }
-    },
-    "Open AI Assistant Settings": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open AI Assistant Settings"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתיחת הגדרות עוזר AI"
-          }
-        }
-      }
-    },
     "Could not open the chat": {
       "extractionState": "manual",
       "localizations": {
@@ -26319,6 +26217,448 @@
           "stringUnit": {
             "state": "translated",
             "value": "פרק %@"
+          }
+        }
+      }
+    },
+    "Show where you are in this book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show where you are in this book"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת המיקום הנוכחי בספר"
+          }
+        }
+      }
+    },
+    "Read around your place, including text just ahead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read around your place, including text just ahead"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאה סביב המיקום הנוכחי, כולל טקסט שמיד אחריו"
+          }
+        }
+      }
+    },
+    "Read the current chapter, including its unread part": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the current chapter, including its unread part"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת הפרק הנוכחי, כולל החלק שעוד לא נקרא"
+          }
+        }
+      }
+    },
+    "Search this book by meaning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search this book by meaning"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש בספר הזה לפי משמעות"
+          }
+        }
+      }
+    },
+    "Read a PDF page, with text recognition for scans": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read a PDF page, with text recognition for scans"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת עמוד PDF, כולל זיהוי טקסט בסריקות"
+          }
+        }
+      }
+    },
+    "Go to a place in this book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to a place in this book"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעבר למקום בספר"
+          }
+        }
+      }
+    },
+    "Add a note at the current place": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a note at the current place"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת הערה במיקום הנוכחי"
+          }
+        }
+      }
+    },
+    "Edit a note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit a note"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכת הערה"
+          }
+        }
+      }
+    },
+    "Delete a note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete a note"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת הערה"
+          }
+        }
+      }
+    },
+    "Highlight a passage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlight a passage"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הדגשת קטע"
+          }
+        }
+      }
+    },
+    "Change a highlight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change a highlight"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי הדגשה"
+          }
+        }
+      }
+    },
+    "Delete a highlight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete a highlight"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת הדגשה"
+          }
+        }
+      }
+    },
+    "Add a bookmark at the current place": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a bookmark at the current place"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת סימנייה במיקום הנוכחי"
+          }
+        }
+      }
+    },
+    "Rename a bookmark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename a bookmark"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי שם של סימנייה"
+          }
+        }
+      }
+    },
+    "Delete a bookmark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete a bookmark"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת סימנייה"
+          }
+        }
+      }
+    },
+    "Read a book from the library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read a book from the library"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת ספר מהספרייה"
+          }
+        }
+      }
+    },
+    "Open a book from the library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a book from the library"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת ספר מהספרייה"
+          }
+        }
+      }
+    },
+    "Search the library by meaning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search the library by meaning"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש בספרייה לפי משמעות"
+          }
+        }
+      }
+    },
+    "List the library’s collections": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List the library’s collections"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת האוספים בספרייה"
+          }
+        }
+      }
+    },
+    "Read your reading time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read your reading time"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת נתוני זמן הקריאה"
+          }
+        }
+      }
+    },
+    "List this book’s table of contents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List this book’s table of contents"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת תוכן העניינים של הספר"
+          }
+        }
+      }
+    },
+    "Read notes, highlights and bookmarks in this book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read notes, highlights and bookmarks in this book"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת הערות, הדגשות וסימניות בספר"
+          }
+        }
+      }
+    },
+    "Search notes, highlights and bookmarks in this book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search notes, highlights and bookmarks in this book"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש בהערות, בהדגשות ובסימניות בספר"
+          }
+        }
+      }
+    },
+    "Let the assistant use your books": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the assistant use your books"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העוזר יכול להשתמש בספרים"
+          }
+        }
+      }
+    },
+    "The assistant can then ask to read, search and open your books, and to add, change or delete notes, highlights and bookmarks. It asks before it first uses each tool, and before every deletion.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The assistant can then ask to read, search and open your books, and to add, change or delete notes, highlights and bookmarks. It asks before it first uses each tool, and before every deletion."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העוזר יוכל לבקש לקרוא בספרים, לחפש בהם ולפתוח אותם, וגם להוסיף, לשנות או למחוק הערות, הדגשות וסימניות. הוא יבקש אישור לפני השימוש הראשון בכל כלי, ולפני כל מחיקה."
+          }
+        }
+      }
+    },
+    "Translate this passage into %@:": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate this passage into %@:"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגום הקטע הזה ל%@:"
           }
         }
       }

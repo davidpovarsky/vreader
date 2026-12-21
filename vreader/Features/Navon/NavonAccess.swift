@@ -1,5 +1,6 @@
 import AI_Hanlin
 import OSLog
+import SwiftData
 import SwiftUI
 
 /// The user's own decision about AI data sharing. Nothing else in the app grants it.
@@ -94,26 +95,31 @@ struct NavonFailureView: View {
     }
 }
 
-/// Leads to Hanlin's own settings, where models and providers are set up.
+/// Hanlin has no chat model yet, so its own provider panel is shown where the chat will be,
+/// as the original app opens it. The chat takes over once Hanlin accepts a model.
 struct NavonModelNeededView: View {
-    var readerTheme: ReaderThemeV2? = nil
-    let onReturn: () -> Void
-    @State private var showsSettings = false
+    /// The library chat already stands in a navigation stack; the reader's does not.
+    let ownsNavigation: Bool
+    let onReady: () -> Void
+    @State private var context: HanlinApplicationContext?
 
     var body: some View {
-        ContentUnavailableView {
-            Label("Choose a model to start", systemImage: "sparkles")
-        } description: {
-            Text("The assistant has no chat model yet. Set up a model provider in the assistant settings, then come back here.")
-        } actions: {
-            Button("Open AI Assistant Settings") { showsSettings = true }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("navonModelSetupButton")
+        Group {
+            if ownsNavigation { NavigationStack { panel } } else { panel }
         }
-        // Before the sheet: Hanlin's settings follow the app appearance.
-        .navonReaderScheme(readerTheme)
-        .sheet(isPresented: $showsSettings, onDismiss: onReturn) {
-            NavigationStack { NavonSettingsDestination() }
+        .task {
+            context = try? NavonOwner.shared.context()
+            for await _ in NotificationCenter.default.notifications(named: ModelContext.didSave) {
+                if (try? await NavonOwner.shared.defaultModel()) != nil { return onReady() }
+            }
+        }
+    }
+
+    @ViewBuilder private var panel: some View {
+        if let context {
+            HanlinApplicationPanelView(context: context, panel: .providers)
+        } else {
+            ProgressView()
         }
     }
 }
@@ -122,6 +128,7 @@ struct NavonModelNeededView: View {
 struct NavonConsentSettingsView: View {
     @State private var consentDate = AIConsentManager().consentDate
     @State private var agreed = NavonOwner.authorized
+    @State private var usesTools = FeatureFlags.shared.agenticTools
 
     var body: some View {
         Group {
@@ -135,6 +142,17 @@ struct NavonConsentSettingsView: View {
                         }
                     }
                     .listRowBackground(DSColor.surface)
+                    Section {
+                        Toggle("Let the assistant use your books", isOn: $usesTools)
+                            .accessibilityIdentifier("aiReaderToolsToggle")
+                    } footer: {
+                        Text("The assistant can then ask to read, search and open your books, and to add, change or delete notes, highlights and bookmarks. It asks before it first uses each tool, and before every deletion.")
+                            .yueduSettingsFooter()
+                    }
+                    .listRowBackground(DSColor.surface)
+                    .onChange(of: usesTools) { _, isOn in
+                        FeatureFlags.shared.setOverride(isOn, for: .agenticTools)
+                    }
                     Section {
                         Button("Revoke Consent", role: .destructive) {
                             NavonConsent.revoke()

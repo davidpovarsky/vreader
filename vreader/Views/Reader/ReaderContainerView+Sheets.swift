@@ -482,7 +482,11 @@ extension ReaderContainerView {
         NavonConversationDestination(
             conversation: $navonConversation, reader: resolvedAICoordinator,
             readerTheme: settingsStore.theme,
-            selection: $pendingNavonSelection,
+            selection: Binding(get: { pendingNavonSelection }, set: {
+                pendingNavonSelection = $0
+                // The passage is in the composer now, so the reader's tools may answer again.
+                if $0 == nil { navonSourceRequestPending = false }
+            }),
             allowsRead: {
                 !navonSourceRequestPending && pendingNavonSelection == nil &&
                 (resolvedFingerprintFormat != .pdf || readrPDFCapabilities.aiTextExtractionUnavailableReason == nil)

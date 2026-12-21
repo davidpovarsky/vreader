@@ -1,0 +1,296 @@
+import Foundation
+import HanlinHostContracts
+import HanlinPlatformContracts
+import PDFKit
+import SwiftData
+import Testing
+@testable import vreader
+
+/// The app's real tools, stores and document providers behind the Hanlin contribution.
+/// No model is involved: these prove what a tool call does, not what a model says.
+@MainActor
+private struct NavonBookFixture {
+    let library: PersistenceActor
+    let reader: ReaderAICoordinator
+    let registry: AIDocumentProviderRegistry
+    let provider: any AIDocumentProvider
+    let fingerprint: DocumentFingerprint
+
+    var runner: NavonToolRunner { NavonToolRunner(reader: reader, provider: provider, library: library) }
+
+    init(_ format: BookFormat, digit: Character = "a", title: String = "ספר לדוגמה",
+         make: (DocumentFingerprint) throws -> any AIDocumentProvider) async throws {
+        fingerprint = try #require(DocumentFingerprint.validated(
+            contentSHA256: String(repeating: String(digit), count: 64), fileByteCount: 321, format: format))
+        let schema = Schema(SchemaV10.models)
+        library = PersistenceActor(modelContainer: try ModelContainer(
+            for: schema, configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]))
+        _ = try await library.insertBook(BookRecord(
+            fingerprintKey: fingerprint.canonicalKey, title: title, author: nil, coverImagePath: nil,
+            fingerprint: fingerprint, provenance: .init(source: .shareSheet, importedAt: .now, originalURLBookmarkData: nil),
+            detectedEncoding: nil, addedAt: .now))
+        registry = AIDocumentProviderRegistry(notificationCenter: NotificationCenter())
+        reader = ReaderAICoordinator(fallbackTitle: title, bookFormat: format,
+                                     fingerprintKey: fingerprint.canonicalKey, documentProviderResolver: registry)
+        provider = try make(fingerprint)
+        registry.attach(provider, for: reader.documentSessionID)
+    }
+
+    static func text(_ body: String, offset: Int, format: BookFormat = .txt) async throws -> Self {
+        try await Self(format) { fingerprint in
+            let locator = try #require(Locator.validated(bookFingerprint: fingerprint, charOffsetUTF16: offset))
+            return format == .md
+                ? AIMarkdownDocumentProvider(fingerprint: fingerprint, renderedText: body, currentLocator: locator)
+                : AITXTDocumentProvider(fingerprint: fingerprint, text: body, currentLocator: locator)
+        }
+    }
+
+    func run(_ action: NavonAppAction, _ input: [String: JSONValue] = [:], call: String = UUID().uuidString)
+        async throws -> ToolResult {
+        try await runner.run(action, input: .object(input), context: .init(toolCallID: call, turnID: "turn"))
+    }
+}
+
+@MainActor
+private final class NavonEPUBFacade: AIReadiumPublicationFacading {
+    let currentLocator: Locator?
+    let items: [AIReadiumResource]
+    init(current: Locator?, items: [AIReadiumResource]) {
+        currentLocator = current
+        self.items = items
+    }
+    func resources() async throws -> [AIReadiumResource] { items }
+}
+
+@Suite("Navon app tool declarations")
+struct NavonAppDeclarationTests {
+    @Test func aliasesSchemasAndTitlesAreComplete() throws {
+        let aliases = NavonAppAction.allCases.map(\.rawValue) + NavonReadAction.allCases.map(\.rawValue)
+        #expect(Set(aliases).count == aliases.count)
+        for action in NavonAppAction.allCases {
+            let schema = try #require(JSONSerialization.jsonObject(with: action.schema) as? [String: Any])
+            #expect(schema["additionalProperties"] as? Bool == false)
+            #expect(!action.titles.0.isEmpty && !action.titles.1.isEmpty)
+            #expect(action.titles.0 != action.titles.1, "\(action.rawValue) has no Hebrew title")
+        }
+    }
+
+    @Test func everyToolAsksAndEveryDeletionAsksAgain() throws {
+        for action in NavonAppAction.allCases {
+            #expect(action.approval.requiresConsent(arguments: .object([:]), risk: action.risk))
+            #expect((action.effect == .delete) == (action.deletedRecordParameter != nil))
+            #expect((action.risk == .destructive) == (action.effect == .delete))
+            if let parameter = action.deletedRecordParameter {
+                #expect(action.approval.scopeParameters == [parameter])
+                let schema = try #require(JSONSerialization.jsonObject(with: action.schema) as? [String: Any])
+                #expect((schema["required"] as? [String])?.contains(parameter) == true)
+            }
+        }
+    }
+
+    @Test func onlyAnExplicitDenialHidesATool() {
+        let defaults = AIAgentPreferences.default
+        #expect(NavonAppAction.section.allowed(defaults, library: true, reader: true))
+        #expect(NavonAppAction.readBook.allowed(defaults, library: true, reader: false))
+        #expect(!NavonAppAction.readBook.allowed(defaults, library: true, reader: true))
+        #expect(!NavonAppAction.createNote.allowed(defaults, library: false, reader: true))
+        var denied = defaults
+        denied.setDecision(.deny, for: .navigateReader)
+        denied.setDecision(.deny, for: .removeData)
+        #expect(!NavonAppAction.openBook.allowed(denied, library: true, reader: false))
+        #expect(!NavonAppAction.deleteNote.allowed(denied, library: true, reader: true))
+        #expect(NavonAppAction.createNote.allowed(denied, library: true, reader: true))
+    }
+
+    @Test func publicationFailsClosedOnAnUnreadablePolicy() {
+        let store = MockPreferenceStore()
+        #expect(NavonAppAction.section.allowsPublication(library: true, reader: true, store: store))
+        store.setRaw("corrupt", forKey: AIAgentPreferencesStore.defaultStorageKey)
+        #expect(!NavonAppAction.section.allowsPublication(library: true, reader: true, store: store))
+    }
+
+    @Test func enginesOfferOnlyWhatTheyCanSupply() {
+        #expect(NavonAppAction.pdfPage.supports(.pdf) && !NavonAppAction.pdfPage.supports(.epub))
+        #expect(!NavonAppAction.addHighlight.supports(.azw3) && NavonAppAction.addHighlight.supports(.txt))
+        for format in [BookFormat.epub, .pdf, .txt, .md, .azw3] {
+            #expect(NavonAppAction.section.supports(format) && NavonAppAction.createNote.supports(format))
+        }
+    }
+}
+
+@Suite("Hanlin-approved tool gate")
+struct NavonApprovedGateTests {
+    private func context(_ category: AIToolPermissionCategory) -> AIToolAuthorizationContext {
+        AIAgentToolAuthorization.context(toolName: "t", action: "a", category: category)
+    }
+
+    @Test func approvalCoversOnlyItsOwnCategories() async {
+        let store = InMemoryAIAgentPreferencesStore()
+        let gate = NavonToolRunner.gate([.removeData], store: store)
+        #expect(await gate.authorize(context(.removeData)) == .allowed)
+        #expect(await gate.authorize(context(.writeAnnotations)) == .approvalUnavailable)
+        await store.setDecision(.deny, for: .removeData)
+        #expect(await gate.authorize(context(.removeData)) == .denied)
+    }
+
+    @Test func theOpenSectionIsReleasedAndLaterSectionsAreNot() async {
+        let book = WI6Fixtures.fingerprint(format: .epub)
+        let open = WI6Fixtures.chunk(fingerprint: book, id: "one", index: 1, text: "פתוח", href: "1.xhtml", local: 0..<4)
+        let later = WI6Fixtures.chunk(fingerprint: book, id: "two", index: 2, text: "אחר", href: "2.xhtml", local: 0..<3)
+        let boundary = AIReadSoFarBoundary(locator: open.locator, sourceUnitID: "one", sourceUnitIndex: 1, localOffsetUTF16: nil)
+        let approved = NavonToolRunner.gate([.readCurrentBook], store: InMemoryAIAgentPreferencesStore())
+        #expect(await approved.authorizeReadAhead(candidate: open, boundary: boundary, context: context(.readAhead)) == .allowed)
+        #expect(await approved.authorizeReadAhead(candidate: later, boundary: boundary, context: context(.readAhead)) == .denied)
+        let unapproved = AIAgentToolExecutionGate.productionUnavailable(preferencesStore: InMemoryAIAgentPreferencesStore())
+        #expect(await unapproved.authorizeReadAhead(candidate: open, boundary: boundary, context: context(.readAhead)) == .denied)
+    }
+}
+
+@Suite("Navon tools in every reader engine")
+@MainActor
+struct NavonEngineToolTests {
+    @Test(arguments: [BookFormat.txt, .md]) func textBooksStopAtTheReadersPlace(_ format: BookFormat) async throws {
+        let body = "בראשית ברא אלהים את השמים ואת הארץ"
+        let read = (body as NSString).range(of: " את השמים").location
+        let book = try await NavonBookFixture.text(body, offset: read, format: format)
+        let result = try await book.run(.section)
+        #expect(!result.isError)
+        #expect(result.content.contains("בראשית ברא אלהים"))
+        #expect(!result.content.contains("הארץ"))
+        let location = try await book.run(.location)
+        #expect(location.content.contains("ספר לדוגמה") && location.content.contains("locatorJSON"))
+    }
+
+    @Test func epubReadsTheOpenChapterOnly() async throws {
+        let book = try await NavonBookFixture(.epub) { fingerprint in
+            func item(_ index: Int, _ text: String) throws -> AIReadiumResource {
+                let href = "\(index).xhtml"
+                return AIReadiumResource(href: href, sourceUnitIndex: index, title: "פרק \(index)", text: text,
+                    locator: try #require(Locator.validated(bookFingerprint: fingerprint, href: href, progression: 0)))
+            }
+            let current = try #require(Locator.validated(bookFingerprint: fingerprint, href: "1.xhtml", progression: 0.2))
+            return AIReadiumDocumentProvider(fingerprint: fingerprint, facade: NavonEPUBFacade(
+                current: current, items: [try item(1, "תוכן הפרק הפתוח"), try item(2, "סוף הסיפור")]))
+        }
+        let result = try await book.run(.chapter)
+        #expect(result.content.contains("תוכן הפרק הפתוח"))
+        #expect(!result.content.contains("סוף הסיפור"))
+    }
+
+    @Test func kindleReadsItsLiveSection() async throws {
+        let book = try await NavonBookFixture(.azw3) { fingerprint in
+            AILegacyDocumentProvider(fingerprint: fingerprint, currentSection: .init(
+                sectionIndex: 3, href: nil, title: "פרק", text: "טקסט מקינדל",
+                locator: try #require(Locator.validated(bookFingerprint: fingerprint, cfi: "epubcfi(/6/2)")),
+                mappingPrecision: .approximate))
+        }
+        #expect(try await book.run(.section).content.contains("טקסט מקינדל"))
+    }
+
+    @Test func pdfPagesAheadStayClosed() async throws {
+        let document = PDFDocument()
+        document.insert(PDFPage(), at: 0)
+        document.insert(PDFPage(), at: 1)
+        let view = PDFView()
+        view.document = document
+        defer { view.document = nil }
+        let book = try await NavonBookFixture(.pdf) {
+            AIPDFDocumentProvider(fingerprint: $0, facade: AIPDFKitDocumentFacade(
+                document: document, pdfView: view, currentPageIndexProvider: { 0 }))
+        }
+        await #expect(throws: NavonToolRunner.Failure.self) { try await book.run(.pdfPage, ["page": .number(2)]) }
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await NavonBookFixture.text("טקסט", offset: 0).run(.pdfPage, ["page": .number(1)])
+        }
+    }
+
+    @Test func aMoveInvalidatesAReadInEveryLiveEngine() async throws {
+        let text = try await NavonBookFixture.text("אחת שתיים שלוש", offset: 3)
+        let provider = try #require(text.provider as? AITXTDocumentProvider)
+        let check = try AIDocumentProviderRegistry.readerDeliveryCheck(reader: text.reader, provider: provider) {}
+        try check()
+        let start = provider.exactCurrentLocator
+        provider.updateCurrentLocator(try #require(Locator.validated(bookFingerprint: text.fingerprint, charOffsetUTF16: 8)))
+        provider.updateCurrentLocator(start)
+        #expect(throws: AIDocumentProviderError.self) { try check() }
+
+        let kindle = try await NavonBookFixture(.azw3) { fingerprint in
+            AILegacyDocumentProvider(fingerprint: fingerprint, currentSection: .init(
+                sectionIndex: 0, href: nil, title: nil, text: "א",
+                locator: try #require(Locator.validated(bookFingerprint: fingerprint, cfi: "epubcfi(/6/2)")),
+                mappingPrecision: .approximate))
+        }
+        let section = try #require(kindle.provider as? AILegacyDocumentProvider)
+        let held = try AIDocumentProviderRegistry.readerDeliveryCheck(reader: kindle.reader, provider: section) {}
+        try held()
+        section.updateCurrentSection(nil)
+        #expect(throws: AIDocumentProviderError.self) { try held() }
+    }
+
+    @Test func aDetachedBookAnswersNothing() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 4)
+        let session = book.reader.documentSessionID
+        book.registry.detach(try #require(book.registry.currentRegistration(for: session)))
+        #expect(try await book.run(.section).isError)
+        #expect(try await book.run(.createNote, ["content": .string("הערה")]).isError)
+        #expect(try await book.library.fetchAnnotations(forBookWithKey: book.fingerprint.canonicalKey).isEmpty)
+    }
+}
+
+@Suite("Navon note, highlight and bookmark tools")
+@MainActor
+struct NavonAnnotationToolTests {
+    @Test func aRepeatedCallWritesOnce() async throws {
+        let book = try await NavonBookFixture.text("טקסט קצר", offset: 4)
+        let first = try await book.run(.createNote, ["content": .string("הערה בעברית")], call: "same")
+        let second = try await book.run(.createNote, ["content": .string("הערה בעברית")], call: "same")
+        #expect(!first.isError && first.content == second.content)
+        let notes = try await book.library.fetchAnnotations(forBookWithKey: book.fingerprint.canonicalKey)
+        #expect(notes.map(\.content) == ["הערה בעברית"])
+    }
+
+    @Test func highlightsAnchorToTheExactHebrewWords() async throws {
+        let body = "שלום עולם, זה טקסט"
+        let book = try await NavonBookFixture.text(body, offset: 18)
+        let result = try await book.run(.addHighlight, ["text": .string("עולם"), "color": .string("green")])
+        #expect(!result.isError)
+        let saved = try #require(try await book.library.fetchHighlights(forBookWithKey: book.fingerprint.canonicalKey).first)
+        let range = (body as NSString).range(of: "עולם")
+        #expect(saved.locator.charRangeStartUTF16 == range.location)
+        #expect(saved.locator.charRangeEndUTF16 == range.location + range.length)
+        #expect(saved.selectedText == "עולם" && saved.color == "green")
+    }
+
+    @Test func missingOrRepeatedWordsAreRefused() async throws {
+        let book = try await NavonBookFixture.text("אור אור חושך", offset: 5)
+        for words in ["אור", "ירח"] {
+            await #expect(throws: NavonToolRunner.Failure.self) {
+                try await book.run(.addHighlight, ["text": .string(words)])
+            }
+        }
+        #expect(try await book.library.fetchHighlights(forBookWithKey: book.fingerprint.canonicalKey).isEmpty)
+    }
+
+    @Test func aNoteFromAnotherBookIsNotTouched() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 2)
+        let missing = UUID().uuidString
+        #expect(try await book.run(.deleteNote, ["note_id": .string(missing)]).isError)
+        let created = try await book.run(.addBookmark, ["title": .string("כאן")])
+        #expect(!created.isError)
+        let mark = try #require(try await book.library.fetchBookmarks(forBookWithKey: book.fingerprint.canonicalKey).first)
+        #expect(try await !book.run(.removeBookmark, ["bookmark_id": .string(mark.bookmarkId.uuidString)]).isError)
+        #expect(try await book.library.fetchBookmarks(forBookWithKey: book.fingerprint.canonicalKey).isEmpty)
+    }
+
+    @Test func libraryToolsAnswerFromTheStore() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 2)
+        _ = try await book.library.createCollection(name: "עיון")
+        let runner = NavonToolRunner(reader: nil, provider: nil, library: book.library)
+        let context = AIToolExecutionContext(toolCallID: "c", turnID: "t")
+        #expect(try await runner.run(.collections, input: .object([:]), context: context).content.contains("עיון"))
+        #expect(try await runner.run(.readingStats, input: .object([:]), context: context).content.contains("last7Days"))
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await runner.run(.section, input: .object([:]), context: context)
+        }
+    }
+}

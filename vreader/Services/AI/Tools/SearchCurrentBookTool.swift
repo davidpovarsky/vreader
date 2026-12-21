@@ -188,7 +188,8 @@ struct SearchCurrentBookTool: AITool {
             let source = ToolResultText.oneLine(
                 authorized.result.sourceContext, maxChars: 80
             )
-            lines.append("\(index + 1). \(snippet) — \(source)")
+            let place = (try? AIReaderToolOutput.encode(authorized.result.locator)) ?? "{}"
+            lines.append("\(index + 1). \(snippet) — \(source) locator_json=\(place)")
         }
         return ToolResultText.clamp(lines.joined(separator: "\n"), toBytes: maxBytes)
     }

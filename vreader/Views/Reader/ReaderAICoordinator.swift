@@ -356,47 +356,6 @@ final class ReaderAICoordinator {
         startDocumentRegistryObservationIfNeeded()
     }
 
-    /// Rebuilds the agentic tool registry via AIAgentProductionRuntime with real production subsystems.
-    func refreshAgenticToolsRegistry() {
-        guard FeatureFlags.shared.agenticTools,
-              let fingerprint = DocumentFingerprint(canonicalKey: fingerprintKey),
-              let library = annotationStores as? any LibraryPersisting,
-              let chatVM = chatViewModel,
-              let service = pinnedAIService else { return }
-
-        let toolContext = AILiveReaderToolContext(
-            bookTitle: fallbackTitle,
-            fingerprint: fingerprint,
-            readerToken: readerToken,
-            providerResolver: documentProviderResolver,
-            tocProvider: { [weak self] in self?.tocEntries ?? [] }
-        )
-        Task { @MainActor [weak chatVM, weak self] in
-            guard let self else { return }
-            do {
-                let registry = try await AIAgentProductionRuntime.shared.makeReaderToolRegistry(
-                    currentBook: fingerprint,
-                    readerToken: self.readerToken,
-                    readerContext: toolContext,
-                    library: library,
-                    annotationStores: self.annotationStores
-                )
-                let gate = AIAgentToolExecutionGate.productionConnected(
-                    broker: .shared,
-                    preferencesStore: AIAgentPreferencesStore.shared
-                )
-                let turnRouter = AIAgentProductionRuntime.shared.makeTurnRouter(
-                    aiService: service,
-                    executionGate: gate
-                )
-                chatVM?.turnRouter = turnRouter
-                chatVM?.setAgenticRegistry(registry)
-            } catch {
-                // Registry build error handled safely
-            }
-        }
-    }
-
     /// Loads text content from the book file for AI context extraction.
     /// For TXT/MD: reads the full text file.
     /// For PDF: extracts text from all pages via PDFKit.

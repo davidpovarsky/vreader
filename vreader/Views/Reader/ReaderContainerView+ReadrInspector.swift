@@ -123,16 +123,23 @@ extension ReaderContainerView {
         // handoff with a draft should move directly into the conversation.
         if showAIPanel && draft == nil { return }
         aiInitialTab = draft == nil ? .summarize : .chat
-        // Exported Markdown alone cannot establish highlight or note authority.
-        // Never seed it into a provider without the individual source grants.
-        pendingNavonSelection = nil
-        navonSourceRequestPending = draft != nil
+        // The reader made this draft from their own notes. It waits in the composer,
+        // unsent, unless the PDF itself forbids taking its text.
+        let allowsText = resolvedFingerprintFormat != .pdf
+            || readrPDFCapabilities.aiTextExtractionUnavailableReason == nil
+        pendingNavonSelection = draft.flatMap { text in
+            allowsText ? NavonSelection(.compose, info: TextSelectionInfo(
+                selectedText: text, startUTF16: 0, endUTF16: text.utf16.count), id: nil,
+                reader: resolvedAICoordinator) : nil
+        }
+        navonSourceRequestPending = pendingNavonSelection != nil
         if resolvedAICoordinator.isAIAvailable {
             showAIPanel = true
         } else {
             // Close the inspector before presenting the existing readiness sheet.
             annotationsRoute = nil
             showAIPanel = false
+            pendingOpenAIPanelAfterReadiness = pendingNavonSelection != nil
             showAIReadiness = true
         }
     }

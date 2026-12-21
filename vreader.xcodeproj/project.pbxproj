@@ -537,6 +537,8 @@
 		3C894F8ED6493D1DF6DB58D6 /* ReadiumEPUBHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0690CFD7EBDB5EFF481F2202 /* ReadiumEPUBHostTests.swift */; };
 		3CAC33209031F93DC4692879 /* MDFileLoaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE6974D0F73862058FC97358 /* MDFileLoaderTests.swift */; };
 		3CE59F195409EF485926737F /* NavonReaderTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAAD4ADA4441D8196C2F2035 /* NavonReaderTools.swift */; };
+		593F5053C2E7F27A4185B41F /* NavonToolRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BF7AC9C1F380BA525B8DBC1 /* NavonToolRunner.swift */; };
+		1D666CEAD9F42EB9D34B6342 /* NavonAppAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 496D804213FB57D31A98E1E9 /* NavonAppAction.swift */; };
 		3D0E1E890DEC1119DCD91519 /* AIAgentToolExecutionGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4881C495AF97221C71A5D3C0 /* AIAgentToolExecutionGate.swift */; };
 		3D31B039400E1A83C4A1DF6D /* EPUBMetadataExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F003D569BCC0F29113468A /* EPUBMetadataExtractorTests.swift */; };
 		3D32DA9E354C6BA5A74A09C6 /* Feature31AutoPageTurnVerificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6BE724AEC4E98F6180228E /* Feature31AutoPageTurnVerificationTests.swift */; };
@@ -1272,6 +1274,7 @@
 		91CCD6BDEDD2296317C69F83 /* DebugBridgeBilingualStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = F631D682070C8EA7B350C399 /* DebugBridgeBilingualStatus.swift */; };
 		91D52B99600B1B1D0D569E49 /* BilingualPairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 847DD24E5292D6B493E29C15 /* BilingualPairing.swift */; };
 		9200DFEB01DDE86E6CCDC3F9 /* NavonLinkageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EF889A51EEA9615BDCCCD53 /* NavonLinkageTests.swift */; };
+		25807636181550749D887E97 /* NavonAppToolsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76B80B6B0E7FC6590F165344 /* NavonAppToolsTests.swift */; };
 		2FE770F6F2B81265239F89AA /* NavonAccessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA663C6EFB158940A261D95C /* NavonAccessTests.swift */; };
 		921AC3BAF8B782F9C19F21DB /* ChatSessionPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D4D7D9F452E5465F43C6C91 /* ChatSessionPayloadTests.swift */; };
 		923D22210D628F91B8246EE3 /* CollectionSidebarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 228F27716382F3B61E0E15C8 /* CollectionSidebarTests.swift */; };
@@ -2312,6 +2315,7 @@
 		0ED10DF5769D7EBC4A879992 /* RealDebugBridgeContext+Seek.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RealDebugBridgeContext+Seek.swift"; sourceTree = "<group>"; };
 		0EDFBF1F9A295B8F66005869 /* ReaderScrollIndicatorPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderScrollIndicatorPolicy.swift; sourceTree = "<group>"; };
 		0EF889A51EEA9615BDCCCD53 /* NavonLinkageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonLinkageTests.swift; sourceTree = "<group>"; };
+		76B80B6B0E7FC6590F165344 /* NavonAppToolsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonAppToolsTests.swift; sourceTree = "<group>"; };
 		DA663C6EFB158940A261D95C /* NavonAccessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonAccessTests.swift; sourceTree = "<group>"; };
 		0F181A4B41B6349FB9A8F4F7 /* SettingsProfileCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsProfileCard.swift; sourceTree = "<group>"; };
 		0F64D33F5E4EB6B2F8F10CC8 /* OPDSCatalogListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OPDSCatalogListView.swift; sourceTree = "<group>"; };
@@ -3882,6 +3886,8 @@
 		CA662166E4DF1BBD49084B5E /* ModelContainerFactoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelContainerFactoryTests.swift; sourceTree = "<group>"; };
 		CA9C0EC7A5761ACEAEFB3304 /* BilingualSetupSheetContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BilingualSetupSheetContainer.swift; sourceTree = "<group>"; };
 		CAAD4ADA4441D8196C2F2035 /* NavonReaderTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonReaderTools.swift; sourceTree = "<group>"; };
+		1BF7AC9C1F380BA525B8DBC1 /* NavonToolRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonToolRunner.swift; sourceTree = "<group>"; };
+		496D804213FB57D31A98E1E9 /* NavonAppAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonAppAction.swift; sourceTree = "<group>"; };
 		CABA711375AB3BAEB2F42CFE /* WebDAVServerProfileListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAVServerProfileListView.swift; sourceTree = "<group>"; };
 		CACA11D7AB61D725EB2A1BA1 /* HighlightPopoverViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightPopoverViewModelTests.swift; sourceTree = "<group>"; };
 		CAFBB11138D2CD941FF1E509 /* ReTranslatePickerSheetParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReTranslatePickerSheetParts.swift; sourceTree = "<group>"; };
@@ -4694,6 +4700,8 @@
 				2D8A04CE92B7F0F865258D8D /* NavonAccess.swift */,
 				A0C0D68433FD5064F2380033 /* NavonReadAction.swift */,
 				CAAD4ADA4441D8196C2F2035 /* NavonReaderTools.swift */,
+				1BF7AC9C1F380BA525B8DBC1 /* NavonToolRunner.swift */,
+				496D804213FB57D31A98E1E9 /* NavonAppAction.swift */,
 			);
 			path = Navon;
 			sourceTree = "<group>";
@@ -7758,6 +7766,7 @@
 			isa = PBXGroup;
 			children = (
 				0EF889A51EEA9615BDCCCD53 /* NavonLinkageTests.swift */,
+				76B80B6B0E7FC6590F165344 /* NavonAppToolsTests.swift */,
 				DA663C6EFB158940A261D95C /* NavonAccessTests.swift */,
 			);
 			path = Navon;
@@ -8642,6 +8651,7 @@
 				66D2DC1C52A9CFA24FBB7E1F /* NativeTextPagedViewSideTapTests.swift in Sources */,
 				4C5F7C805D7702035CEA5837 /* NativeTextPaginatorTests.swift in Sources */,
 				9200DFEB01DDE86E6CCDC3F9 /* NavonLinkageTests.swift in Sources */,
+				25807636181550749D887E97 /* NavonAppToolsTests.swift in Sources */,
 				2FE770F6F2B81265239F89AA /* NavonAccessTests.swift in Sources */,
 				319AE1251458BD5F7BFBF5A1 /* NotesRowStateTests.swift in Sources */,
 				BB25264CA5F169472F9C06CD /* NotesSwipeResolverTests.swift in Sources */,
@@ -9619,6 +9629,8 @@
 				F57C87EF626A60A9B4699250 /* NavonAccess.swift in Sources */,
 				B25FC92F445EFFCC02B7D779 /* NavonReadAction.swift in Sources */,
 				3CE59F195409EF485926737F /* NavonReaderTools.swift in Sources */,
+				593F5053C2E7F27A4185B41F /* NavonToolRunner.swift in Sources */,
+				1D666CEAD9F42EB9D34B6342 /* NavonAppAction.swift in Sources */,
 				D2997E6E5680E58471DAA777 /* NoOpPersistenceStores.swift in Sources */,
 				2C05C1DC5E7C1B7C7B438C2B /* NoOpSessionStore.swift in Sources */,
 				FD4533737D68364D0A2817E9 /* NookArticleReaderHost.swift in Sources */,

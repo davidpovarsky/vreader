@@ -124,6 +124,32 @@ enum AgenticToolRegistryBuilder {
         return AIToolRegistry(tools)
     }
 
+    /// The strict persistent index, opened off the main actor.
+    static func openIndex() async throws -> SearchIndexStore {
+        try await Task.detached { try PersistentSearchIndex.makeStoreStrict() }.value
+    }
+
+    /// Full-text search over one book, or nil while its persisted index is missing or stale.
+    static func currentBookSearch(_ fingerprint: DocumentFingerprint) async throws -> (any SearchProviding)? {
+        let store = try await openIndex()
+        return search(SearchService(store: store), over: store, for: fingerprint)
+    }
+
+    private static func search(
+        _ service: SearchService, over store: SearchIndexStore, for fingerprint: DocumentFingerprint
+    ) -> (any SearchProviding)? {
+        let key = fingerprint.canonicalKey
+        let state = LibraryIndexState(
+            isIndexed: store.isBookIndexed(fingerprintKey: key),
+            requiresReindex: store.requiresReindex(fingerprintKey: key),
+            segmentOffsets: store.getSegmentBaseOffsets(fingerprintKey: key),
+            requiresNormalizationReindex: store.requiresNormalizationReindex(fingerprintKey: key))
+        guard case .searchable(let restore) = LibraryBookSearchGate.evaluate(
+            format: fingerprint.format.rawValue, state: state) else { return nil }
+        if let restore { service.restoreSegmentOffsets(fingerprint: fingerprint, offsets: restore) }
+        return service
+    }
+
     /// Build the LIVE registry over the production backends: the persistent FTS
     /// store (the SAME one the reader indexes into) + the persistence actor. Async
     /// — the cold SQLite open runs OFF the main actor (Gate-4 Medium). STRICT — a
@@ -144,7 +170,7 @@ enum AgenticToolRegistryBuilder {
         pdfFacade: (any AIPDFDocumentFacading)? = nil,
         mcpAdapters: [MCPToolAdapter] = []
     ) async throws -> AIToolRegistry {
-        let store = try await Task.detached { try PersistentSearchIndex.makeStoreStrict() }.value
+        let store = try await openIndex()
         let search = SearchService(store: store)
 
         // search_current_book is only safe when the open book is searchable from the
@@ -153,21 +179,8 @@ enum AgenticToolRegistryBuilder {
         // resolve (without them the locator resolver drops every hit); for an
         // ineligible / unindexed book, OMIT the tool (the model uses the library
         // tools / get_book_content instead of getting a misleading "No matches").
-        var currentBookSearch: (any SearchProviding)?
-        if let fingerprint = currentBook {
-            let key = fingerprint.canonicalKey
-            let state = LibraryIndexState(
-                isIndexed: store.isBookIndexed(fingerprintKey: key),
-                requiresReindex: store.requiresReindex(fingerprintKey: key),
-                segmentOffsets: store.getSegmentBaseOffsets(fingerprintKey: key),
-                requiresNormalizationReindex: store.requiresNormalizationReindex(fingerprintKey: key))
-            if case .searchable(let restore) = LibraryBookSearchGate.evaluate(
-                format: fingerprint.format.rawValue, state: state) {
-                if let restore {
-                    search.restoreSegmentOffsets(fingerprint: fingerprint, offsets: restore)
-                }
-                currentBookSearch = search
-            }
+        let currentBookSearch: (any SearchProviding)? = currentBook.flatMap {
+            Self.search(search, over: store, for: $0)
         }
 
         return build(

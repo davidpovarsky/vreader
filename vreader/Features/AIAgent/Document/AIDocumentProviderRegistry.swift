@@ -154,10 +154,23 @@ extension AIDocumentProviderRegistry {
             return { [weak facade] in facade?.deliveryRevision == revision && facade?.currentLocator == location }
         }
         #endif
-        if let legacy = provider as? AILegacyDocumentProvider, let location = legacy.exactDeliveryLocator {
-            let revision = legacy.deliveryRevision
-            return { [weak legacy] in legacy?.deliveryRevision == revision && legacy?.exactDeliveryLocator == location }
+        if let text = provider as? AITXTDocumentProvider {
+            let revision = text.deliveryRevision
+            return { [weak text] in text?.deliveryRevision == revision }
         }
+        if let markdown = provider as? AIMarkdownDocumentProvider {
+            let revision = markdown.deliveryRevision
+            return { [weak markdown] in markdown?.deliveryRevision == revision }
+        }
+        if let legacy = provider as? AILegacyDocumentProvider, let location = legacy.deliveryLocator {
+            let revision = legacy.deliveryRevision
+            return { [weak legacy] in legacy?.deliveryRevision == revision && legacy?.deliveryLocator == location }
+        }
+        #if canImport(UIKit)
+        if let epub = provider as? ReadrLegacyEPUBDocumentProvider, let location = epub.deliveryLocator {
+            return { [weak epub] in epub?.deliveryLocator == location }
+        }
+        #endif
         throw AIDocumentProviderError.documentUnavailable
     }
 }

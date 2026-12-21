@@ -7,6 +7,12 @@ enum DSColor {
     static var textPrimary: Color { Color(uiColor: .label) }
     static var textSecondary: Color { Color(uiColor: .secondaryLabel) }
     static var textTertiary: Color { Color(uiColor: .tertiaryLabel) }
+    // DSColor classic (no theme) fallbacks from DesignTokens.swift at the pinned revision.
+    static var background: Color { Color(uiColor: .systemBackground) }
+    static var groupedBackground: Color { Color(uiColor: .systemGroupedBackground) }
+    static var separator: Color { Color(uiColor: .separator) }
+    static let accent = Color.accentColor
+    static let destructive = Color.red
     static var surface: Color { Color(uiColor: .secondarySystemGroupedBackground) }
     static let neutralControlFill = Color(uiColor: .systemGray5)
     static let accentLight = Color.accentColor.opacity(0.08)

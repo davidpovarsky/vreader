@@ -68,11 +68,13 @@ struct ReaderPushingList<Top: View>: View {
         }
         // Keep the list tail above the floating tab bar (inside the stack, so
         // the inset actually reaches the scroll view).
+        .modifier(TabBarInset())
         .modifier(CompactSearchButton(searchText: $store.searchText, isSearching: $isSearching, enabled: providesSearch))
         // The custom glass tab bar pops away while a reader is pushed and
         // returns on pop (the store's selection survives pops, so the pushed
-        // state here is the reliable signal).
-        .onChange(of: pushed == nil) { _, popped in
+        // state here is the reliable signal). Host: `initial`, because a reader open on
+        // iPad is already pushed when a narrowed window mounts this list.
+        .onChange(of: pushed == nil, initial: true) { _, popped in
             tabChrome.setReaderOpen(!popped)
         }
         .navigationDestination(item: $pushed) { _ in

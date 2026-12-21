@@ -385,21 +385,29 @@ extension XCTestCase {
             readrAssertNativeControl(control, app: app, file: file, line: line)
         }
         readrTap("libraryActionsMenu", in: app, file: file, line: line)
-        for identifier in ["librarySearchToggleButton", "viewModeToggle", "collectionsToolbarButton",
-                           "opdsCatalogsToolbarButton", "aiChatToolbarButton", "homeSourceMenu",
-                           "sortPicker", "settingsToolbarButton"] {
+        // Upstream's options, then the host's commands. A short menu is a submenu for each
+        // picker; a long one may scroll, but no command may be missing from it.
+        for identifier in ["librarySearchToggleButton", "aiChatToolbarButton", "settingsToolbarButton",
+                           "home_select", "yueduCompactDestinations", "homeSourceMenu"] {
             let matches = app.buttons.matching(identifier: identifier)
-            XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8), identifier, file: file, line: line)
+            XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 8), identifier, file: file, line: line)
+            for _ in 0..<4 where !matches.firstMatch.isHittable {
+                app.collectionViews.containing(.button, identifier: identifier).firstMatch.swipeUp()
+            }
+            XCTAssertTrue(matches.firstMatch.isHittable, identifier, file: file, line: line)
             XCTAssertEqual(matches.count, 1, "The native menu must preserve one action: " + identifier,
                            file: file, line: line)
-            readrAssertNativeControl(matches.firstMatch, app: app, file: file, line: line)
         }
-        // Dismiss by exercising Search and restore it through the same menu.
-        // This proves the secondary action route rather than checking labels only.
-        readrTap("librarySearchToggleButton", in: app, file: file, line: line)
-        XCTAssertTrue(app.textFields["librarySearchField"].waitForExistence(timeout: 5), file: file, line: line)
-        readrTapLibraryAction("librarySearchToggleButton", in: app, file: file, line: line)
-        XCTAssertTrue(app.textFields["librarySearchField"].waitForDisappearance(timeout: 5), file: file, line: line)
+        // Leave the menu by its Search command, which opens the Search tab, and come back.
+        for _ in 0..<4 where !app.buttons["librarySearchToggleButton"].firstMatch.isHittable {
+            app.collectionViews.containing(.button, identifier: "home_select").firstMatch.swipeDown()
+        }
+        app.buttons["librarySearchToggleButton"].firstMatch.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 8), file: file, line: line)
+        XCTAssertFalse(app.buttons["libraryActionsMenu"].firstMatch.exists,
+                       "The search page has no library toolbar", file: file, line: line)
+        _ = readrTapYueduNavigationRoot("bookshelf", in: app, file: file, line: line)
+        XCTAssertTrue(app.buttons["libraryActionsMenu"].firstMatch.waitForHittable(timeout: 8), file: file, line: line)
     }
 
     func readrAssertInsideWindow(

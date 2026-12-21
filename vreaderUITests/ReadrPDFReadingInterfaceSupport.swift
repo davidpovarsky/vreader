@@ -23,7 +23,7 @@ extension ReadrPDFReadingInterfaceTests {
 
     private func showPDFReadingLibrary(file: StaticString = #filePath, line: UInt = #line) {
         let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
-        let allBooks = header.staticTexts["All Books"]
+        let allBooks = header.staticTexts["Library"]
         if !allBooks.exists || !allBooks.isHittable {
             readrSelectSidebarDestination("readrSidebarLibrary", in: app, file: file, line: line)
         }

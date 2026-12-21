@@ -134,6 +134,7 @@ struct AISummaryTabView: View {
                 )
             }
         }
+        .readrReaderScheme(theme)
     }
 
     /// The state-routed body, below the chip strip.

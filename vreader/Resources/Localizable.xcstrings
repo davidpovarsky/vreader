@@ -26067,6 +26067,23 @@
           }
         }
       }
+    },
+    "Preface": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preface"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקדמה"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

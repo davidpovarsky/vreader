@@ -58,7 +58,7 @@ struct NativeTextPagedView: UIViewRepresentable {
         container.pagedLayout = layout
         container.readerToken = readerToken
         container.columns = columns
-        container.isRTL = coordinator.direction(for: fullText, attributed: fullAttributedText)
+        container.isRTL = coordinator.direction(for: fullText)
         container.spine.backgroundColor = UIColor(ReadrPalette(theme: theme).line).withAlphaComponent(0.5)
         container.applyConfig(config)
         container.onTemporaryHighlightCleared = onTemporaryHighlightCleared
@@ -89,8 +89,11 @@ struct NativeTextPagedView: UIViewRepresentable {
                 } else {
                     let font = config.fontName.flatMap { UIFont(name: $0, size: config.fontSize) }
                         ?? .systemFont(ofSize: config.fontSize)
-                    pageText = NSAttributedString(string: (fullText as NSString).substring(with: range),
+                    let plain = NSMutableAttributedString(
+                        string: (fullText as NSString).substring(with: range),
                         attributes: [.font: font, .foregroundColor: config.textColor])
+                    ReaderParagraphDirection.apply(to: plain)
+                    pageText = plain
                 }
             } else {
                 pageText = NSAttributedString(string: "")
@@ -183,17 +186,19 @@ struct NativeTextPagedView: UIViewRepresentable {
             }
         }
 
-        func direction(for text: String, attributed: NSAttributedString?) -> Bool {
-            if let attributed, attributed.length > 0,
-               let paragraph = attributed.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle,
-               paragraph.baseWritingDirection != .natural {
-                return paragraph.baseWritingDirection == .rightToLeft
-            }
+        /// Page order follows the language of the text as a whole. Paragraph
+        /// styles carry their own direction, so the first one (often a foreign
+        /// title) must not decide how the pages turn.
+        func direction(for text: String) -> Bool {
             if directionText != text {
                 directionText = text
-                let language = NLLanguageRecognizer.dominantLanguage(for: String(text.prefix(2048)))?.rawValue
-                rightToLeft = PageAxisResolver.resolve(writingMode: "", direction: "", dir: nil,
-                    lang: language, readingDirectionHint: .auto) == .horizontalRTL
+                let sample = String(text.prefix(2048))
+                if let language = NLLanguageRecognizer.dominantLanguage(for: sample)?.rawValue {
+                    rightToLeft = PageAxisResolver.resolve(writingMode: "", direction: "", dir: nil,
+                        lang: language, readingDirectionHint: .auto) == .horizontalRTL
+                } else {
+                    rightToLeft = ReaderParagraphDirection.firstStrong(in: sample) == .rightToLeft
+                }
             }
             return rightToLeft
         }

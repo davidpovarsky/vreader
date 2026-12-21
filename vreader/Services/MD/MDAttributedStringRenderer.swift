@@ -118,6 +118,9 @@ enum MDAttributedStringRenderer {
             index += 1
         }
 
+        #if canImport(UIKit)
+        ReaderParagraphDirection.apply(to: result)
+        #endif
         let renderedText = result.string
 
         return MDDocumentInfo(
@@ -214,6 +217,8 @@ enum MDAttributedStringRenderer {
                 .font: monoFont,
                 .foregroundColor: config.textColor,
                 .backgroundColor: config.codeBackgroundColor,
+                // Code reads left to right even with Hebrew comments in it.
+                .paragraphStyle: ReaderParagraphDirection.style(nil, directed: .leftToRight),
             ]
         )
         #else

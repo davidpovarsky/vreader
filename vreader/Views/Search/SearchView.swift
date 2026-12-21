@@ -72,6 +72,8 @@ struct SearchView: View {
             searchContent
         }
         .background(ReadrPalette(theme: theme).elevated.ignoresSafeArea())
+        .tint(ReadrPalette(theme: theme).ink)
+        .readrReaderScheme(theme)
         .alert("Search Error", isPresented: .init(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.clearError() } }

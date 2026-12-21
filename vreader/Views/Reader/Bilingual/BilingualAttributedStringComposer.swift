@@ -128,6 +128,17 @@ enum BilingualAttributedStringComposer {
                     string: syntheticString, attributes: attrs
                 )
                 result.append(syntheticAttrString)
+                // The translation is its own paragraph: a Hebrew translation of
+                // an English source reads right to left. The leading newline
+                // still ends the source paragraph and keeps its style.
+                if let direction = ReaderParagraphDirection.firstStrong(in: translationText) {
+                    let length = (translationText as NSString).length
+                    result.addAttribute(
+                        .paragraphStyle,
+                        value: ReaderParagraphDirection.style(
+                            attrs[.paragraphStyle] as? NSParagraphStyle, directed: direction),
+                        range: NSRange(location: result.length - length, length: length))
+                }
                 let syntheticLength = (syntheticString as NSString).length
                 segments.append(.synthetic(
                     displayRange: displayCursor..<(displayCursor + syntheticLength)

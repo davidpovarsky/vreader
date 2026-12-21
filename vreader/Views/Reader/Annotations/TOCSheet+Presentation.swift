@@ -36,6 +36,7 @@ struct TOCPanelChrome<Content: View>: View {
             }
             .background(palette.elevated.ignoresSafeArea())
             .tint(palette.ink)
+            .readrReaderScheme(theme)
         } else {
             ReaderSheetChrome(theme: theme, title: bookTitle, onClose: onDismiss,
                               content: content)

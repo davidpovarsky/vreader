@@ -64,7 +64,11 @@ enum TXTAttributedStringBuilder {
             attributes[.kern] = config.letterSpacing
         }
 
-        return NSAttributedString(string: text, attributes: attributes)
+        let result = NSMutableAttributedString(string: text, attributes: attributes)
+        // Justified text still needs a base direction: it places the last line
+        // of each paragraph, headings and indents.
+        ReaderParagraphDirection.apply(to: result)
+        return NSAttributedString(attributedString: result)
     }
 
     // MARK: - Chapter-start typography (feature #68 WI-2)

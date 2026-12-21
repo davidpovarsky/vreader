@@ -57,7 +57,8 @@ struct SearchBar: View {
     /// The source's plain field, with VReader's existing clear affordance.
     private var field: some View {
         HStack(spacing: 8) {
-            TextField(placeholder, text: $viewModel.query)
+            TextField(placeholder, text: $viewModel.query,
+                      prompt: Text(placeholder).foregroundStyle(ReadrPalette(theme: theme).muted))
                 .readrSans(12.5, relativeTo: .callout)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .textInputAutocapitalization(.never)

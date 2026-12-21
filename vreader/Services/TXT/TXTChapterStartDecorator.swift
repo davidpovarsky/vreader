@@ -82,6 +82,9 @@ enum TXTChapterStartDecorator {
 
         let style = NSMutableParagraphStyle()
         style.alignment = .center
+        style.baseWritingDirection = (mutable.attribute(
+            .paragraphStyle, at: 0, effectiveRange: nil
+        ) as? NSParagraphStyle)?.baseWritingDirection ?? .natural
         style.lineSpacing = config.lineSpacing
         style.paragraphSpacing = ChapterStartTypography.headingSpacingAfter
         style.paragraphSpacingBefore = ChapterStartTypography.headingSpacingBefore

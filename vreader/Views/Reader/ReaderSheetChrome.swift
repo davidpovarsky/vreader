@@ -50,6 +50,7 @@ struct ReaderSheetChrome<Body: View, Leading: View, Trailing: View>: View {
         }
         .background(palette.paper.ignoresSafeArea())
         .tint(palette.ink)
+        .readrReaderScheme(theme)
     }
 
     // MARK: - Title bar

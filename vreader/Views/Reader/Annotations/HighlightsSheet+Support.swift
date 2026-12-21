@@ -171,45 +171,70 @@ extension HighlightsSheet {
 extension HighlightsSheet {
     // Source: Readr NotesPanel / NotesHeaderActions and AnnotationListView.
     var readrNotesPanel: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Highlights")
-                        .font(.system(size: 20, weight: .semibold, design: .serif))
-                        .foregroundStyle(ReadrPalette(theme: theme).ink)
-                    if let count = filterCounts[.all], count > 0 {
-                        Text("\(count) highlights")
-                            .font(.system(size: 12).monospacedDigit())
+        VStack(alignment: .leading, spacing: 4) {
+            readrNotesHeader
+            VStack(alignment: .leading, spacing: 12) {
+                readrNotesHeaderActions
+                if didLoad && highlights.isEmpty && annotations.isEmpty && activeFilter == .all {
+                    ContentUnavailableView {
+                        Label("No highlights yet", systemImage: "highlighter")
+                            .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    } description: {
+                        Text("Select any passage while reading and pick a color — it appears here instantly.")
                             .foregroundStyle(ReadrPalette(theme: theme).muted)
                     }
-                }
-                Spacer(minLength: 0)
-                readrFilterMenu
-                if showsCloseButton {
-                    Button("Done", action: onDismiss)
-                        .font(.system(size: 14, weight: .medium))
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Close")
-                        .accessibilityIdentifier("sheetCloseButton")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("highlightsEmptyState")
+                } else {
+                    scrollableStream
                 }
             }
-            readrNotesHeaderActions
-            if didLoad && highlights.isEmpty && annotations.isEmpty && activeFilter == .all {
-                ContentUnavailableView {
-                    Label("No highlights yet", systemImage: "highlighter")
-                } description: {
-                    Text("Select any passage while reading and pick a color — it appears here instantly.")
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("highlightsEmptyState")
-            } else {
-                scrollableStream
-            }
+            // The compact inspector has no tabs, so this panel is its only
+            // child. SwiftUI merges a container into an only-child container
+            // and keeps the outer identifier. Naming the content, next to the
+            // header, keeps this one and `readrReaderInspector` apart.
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("highlightsSheet")
         }
-        .padding([.horizontal, .top], 12)
+        // A sheet needs room for its grabber and rounded corners, as in the
+        // Appearance sheet. The column lines up with the inspector tabs.
+        .padding(.horizontal, showsCloseButton ? 20 : 14)
+        .padding(.top, showsCloseButton ? 20 : 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(ReadrPalette(theme: theme).paper)
+        .readrReaderScheme(theme)
+    }
+
+    /// Title, filter and Done on one baseline, with 44pt targets.
+    private var readrNotesHeader: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Highlights")
+                    .font(.system(size: 20, weight: .semibold, design: .serif))
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    .accessibilityAddTraits(.isHeader)
+                if let count = filterCounts[.all], count > 0 {
+                    Text("\(count) highlights")
+                        .font(.system(size: 12).monospacedDigit())
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
+                }
+            }
+            Spacer(minLength: 0)
+            readrFilterMenu
+            if showsCloseButton {
+                Button(action: onDismiss) {
+                    Text("Done")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
+                .accessibilityIdentifier("sheetCloseButton")
+            }
+        }
     }
 
     // Existing VReader filters remain available, without a separate row.
@@ -260,7 +285,7 @@ extension HighlightsSheet {
                 .accessibilityIdentifier("highlightsSheetFilter\(filter.rawValue)")
             }
         }
-        .foregroundStyle(ReadrPalette(theme: theme).ink)
+        .readrReaderScheme(theme)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
     }
@@ -290,7 +315,7 @@ extension HighlightsSheet {
                         Text("Create Article")
                     }
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(ReadrPalette(theme: theme).onIris)
                     .padding(.vertical, 9)
                     .padding(.horizontal, 15)
                     .frame(maxWidth: .infinity)

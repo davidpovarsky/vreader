@@ -158,9 +158,10 @@ private extension TXTChapterIndexBuilder {
         if let first = chapters.first, first.startByte > Int64(bomLength) {
             var updated = [TXTChapter(
                 index: 0,
-                title: "前言",
+                title: TXTChapter.prefaceMarker,
                 startByte: Int64(bomLength),
-                endByte: first.startByte
+                endByte: first.startByte,
+                isInsertedPreface: true
             )]
             for (i, ch) in chapters.enumerated() {
                 updated.append(TXTChapter(
@@ -171,6 +172,9 @@ private extension TXTChapterIndexBuilder {
                 ))
             }
             chapters = updated
+        } else if !chapters.isEmpty {
+            // A book may really open with a heading equal to the marker.
+            chapters[0].isInsertedPreface = false
         }
 
         if !chapters.isEmpty {

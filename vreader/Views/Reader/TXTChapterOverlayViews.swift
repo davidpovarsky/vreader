@@ -23,7 +23,7 @@ struct ChapterTitleOverlay: View {
     var body: some View {
         Text(title)
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(ReadrPalette(theme: settingsStore?.theme ?? .default).muted)
             .lineLimit(1)
             .padding(.horizontal, 16)
             .padding(.vertical, 6)

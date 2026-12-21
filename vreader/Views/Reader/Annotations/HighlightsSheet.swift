@@ -135,6 +135,8 @@ struct HighlightsSheet: View {
                         scrollableStream
                     }
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("highlightsSheet")
             }
         }
         .alert("Create Article", isPresented: $showArticleGuidance) {
@@ -175,8 +177,6 @@ struct HighlightsSheet: View {
         } message: {
             Text(exportMessage ?? "")
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("highlightsSheet")
     }
 
     // MARK: - Export button (the sole trailing affordance)
@@ -296,7 +296,8 @@ struct HighlightsSheet: View {
                     card(for: item)
                 }
             }
-            .padding(.horizontal, 18)
+            // The inspector panel already supplies its own side margins.
+            .padding(.horizontal, isReaderInspector ? 0 : 18)
             .padding(.top, 12)
             .padding(.bottom, 24)
         } else if didLoad {

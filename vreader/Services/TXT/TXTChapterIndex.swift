@@ -25,6 +25,25 @@ struct TXTChapter: Codable, Sendable, Equatable {
     var globalStartUTF16: Int = -1
     /// UTF-16 length of this chapter's decoded text. -1 until populated.
     var textLengthUTF16: Int = -1
+    /// Set on the first chapter by the index builders: true when they inserted
+    /// it for the text before the first detected heading. nil in indexes saved
+    /// before this flag existed.
+    var isInsertedPreface: Bool? = nil
+
+    /// Raw title stored for an inserted preface. It is a stable marker in saved
+    /// indexes, never display text; show `displayTitle` instead.
+    static let prefaceMarker = "前言"
+
+    /// Whether this chapter is the inserted preface, including saved indexes
+    /// that only have the marker title.
+    var isPreface: Bool {
+        isInsertedPreface ?? (index == 0 && title == Self.prefaceMarker)
+    }
+
+    /// Title for the interface.
+    var displayTitle: String {
+        isPreface ? String(localized: "Preface") : title
+    }
 }
 
 /// Immutable chapter index for a TXT file.

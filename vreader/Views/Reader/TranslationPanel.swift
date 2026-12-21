@@ -65,6 +65,7 @@ struct TranslationPanel: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ReadrPalette(theme: theme).paper)
+        .readrReaderScheme(theme)
         .accessibilityIdentifier("translationPanel")
     }
 

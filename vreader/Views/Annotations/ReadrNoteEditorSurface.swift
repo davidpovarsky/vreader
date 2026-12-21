@@ -71,7 +71,7 @@ struct ReadrNoteEditorSurface: View {
                 if let errorMessage {
                     Text(errorMessage)
                         .readrSans(12, relativeTo: .callout)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(palette.danger)
                         .accessibilityIdentifier(errorID)
                 }
                 HStack(spacing: 8) {
@@ -108,6 +108,7 @@ struct ReadrNoteEditorSurface: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .background(palette.elevated)
+        .readrReaderScheme(theme)
         .presentationBackground(palette.elevated)
     }
 }

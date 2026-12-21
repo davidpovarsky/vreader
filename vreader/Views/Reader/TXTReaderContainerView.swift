@@ -479,7 +479,7 @@ struct TXTReaderContainerView: View {
     @ViewBuilder
     private var chapterTitleOverlay: some View {
         if hasChapterDisplay && isChromeVisible,
-           let title = viewModel.currentChapterTitle, !title.isEmpty {
+           let title = viewModel.currentChapterDisplayTitle, !title.isEmpty {
             VStack {
                 ChapterTitleOverlay(title: title, settingsStore: settingsStore)
                 Spacer()

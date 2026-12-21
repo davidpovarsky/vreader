@@ -199,6 +199,15 @@ final class TXTReaderViewModel {
         return idx.chapters[currentChapterIdx].title
     }
 
+    /// Chapter title for the interface. An index saved without the preface
+    /// flag cannot tell a real heading from the marker, but the text can: a
+    /// detected heading is the first line of its chapter.
+    var currentChapterDisplayTitle: String? {
+        guard let idx = chapterIndex, currentChapterIdx < idx.count else { return nil }
+        let chapter = idx.chapters[currentChapterIdx]
+        return currentChapterHeadingLineLength > 0 ? chapter.title : chapter.displayTitle
+    }
+
     /// Total chapter count (WI-6 overlay).
     var totalChapterCount: Int { chapterIndex?.count ?? 0 }
 

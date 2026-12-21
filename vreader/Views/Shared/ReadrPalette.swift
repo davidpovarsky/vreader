@@ -56,3 +56,19 @@ struct ReadrPalette {
     var onIris: Color { dark ? canvas : .white }
     var danger: Color { ReadrDesign.color(dark ? 0xE88F8F : 0xB23D37) }
 }
+
+extension ReaderThemeV2 {
+    /// Appearance that system controls and semantic colours must use on this
+    /// theme's surfaces, whatever the app appearance is.
+    var interfaceColorScheme: ColorScheme { isDark ? .dark : .light }
+}
+
+extension View {
+    /// Resolves a whole reader surface in one scheme. The background comes from
+    /// the reader theme, so unstyled text, placeholders, spinners and system
+    /// empty states must not follow the app appearance instead.
+    func readrReaderScheme(_ theme: ReaderThemeV2) -> some View {
+        foregroundStyle(ReadrPalette(theme: theme).ink)
+            .environment(\.colorScheme, theme.interfaceColorScheme)
+    }
+}

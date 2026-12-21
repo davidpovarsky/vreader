@@ -255,10 +255,11 @@ actor TXTService: TXTServiceProtocol {
         // Add preamble if first chapter doesn't start at 0
         if let first = chapters.first, first.globalStartUTF16 > 0 {
             var updated = [TXTChapter(
-                index: 0, title: "前言",
+                index: 0, title: TXTChapter.prefaceMarker,
                 startByte: 0, endByte: totalBytes,
                 globalStartUTF16: 0,
-                textLengthUTF16: first.globalStartUTF16
+                textLengthUTF16: first.globalStartUTF16,
+                isInsertedPreface: true
             )]
             for (i, ch) in chapters.enumerated() {
                 updated.append(TXTChapter(
@@ -269,6 +270,9 @@ actor TXTService: TXTServiceProtocol {
                 ))
             }
             chapters = updated
+        } else if !chapters.isEmpty {
+            // A book may really open with a heading equal to the marker.
+            chapters[0].isInsertedPreface = false
         }
 
         // Close last chapter
@@ -382,10 +386,9 @@ actor TXTService: TXTServiceProtocol {
 
         var entries: [TOCEntry] = []
         for chapter in index.chapters {
-            // Skip the synthetic preamble: a chapter starting at offset 0 with
-            // the builder-assigned "前言" title is not a detected chapter and
-            // was never tappable in the pre-fix TOC.
-            if chapter.globalStartUTF16 == 0 && chapter.title == "前言" { continue }
+            // Skip the inserted preface: it is not a detected chapter and was
+            // never tappable in the pre-fix TOC.
+            if chapter.isPreface { continue }
             guard chapter.globalStartUTF16 >= 0 else { continue }
 
             let locator = LocatorFactory.txtPosition(

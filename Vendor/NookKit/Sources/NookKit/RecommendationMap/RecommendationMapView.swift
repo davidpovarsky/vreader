@@ -332,7 +332,7 @@ public struct RecommendationMapView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("About the map", bundle: .module).font(.headline)
             Text("Numbers show unread recommendation ranks. Dimmed points with a checkmark are stories you have read. Colors show categories; connections compare the actual titles and content, even across categories.", bundle: .module)
-            Text("Cached original articles are included. Otherwise, Nook uses the content provided by the feed. Connections help you explore related ideas; they do not explain why a story was recommended.", bundle: .module)
+            Text("Cached original articles are included. Otherwise, \(NookHostApp.displayName) uses the content provided by the feed. Connections help you explore related ideas; they do not explain why a story was recommended.", bundle: .module)
             Text("Select a point to preview, double-click to read. In 3D, drag to rotate and Shift-drag to pan. Scroll to pan, pinch or use the wheel to zoom. Switch to 2D to drag individual points. Search also finds stories you have read.", bundle: .module)
             RecommendationModelSettings()
         }.font(.callout).lineSpacing(4).padding(24)

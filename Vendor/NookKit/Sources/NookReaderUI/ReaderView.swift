@@ -254,7 +254,7 @@ struct ReaderDetailView: View {
                 ContentUnavailableView {
                     Label(String(localized: "Set Up Sync", bundle: .module), systemImage: "icloud.and.arrow.up")
                 } description: {
-                    Text("Choose a sync folder so Nook keeps your feeds in sync across your devices.", bundle: .module)
+                    Text("Choose a sync folder so \(NookHostApp.displayName) keeps your feeds in sync across your devices.", bundle: .module)
                 }
             } else if let article = currentArticle {
                 reader(article)

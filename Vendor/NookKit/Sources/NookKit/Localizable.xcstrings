@@ -273,19 +273,25 @@
         }
       }
     },
-    "Community conversions hosted on Hugging Face. Nook downloads a pinned version and verifies each file before use.": {
+    "Community conversions hosted on Hugging Face. %@ downloads a pinned version and verifies each file before use.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Community conversions hosted on Hugging Face. %@ downloads a pinned version and verifies each file before use."
+          }
+        },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המרות מהקהילה שמתארחות ב-Hugging Face. Nook מוריד גרסה קבועה ומאמת כל קובץ לפני השימוש."
+            "value": "המרות מהקהילה שמתארחות ב-Hugging Face. היישום ⁨%@⁩ מוריד גרסה קבועה ומאמת כל קובץ לפני השימוש."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hugging Face에 공개된 커뮤니티 변환 모델입니다. Nook은 지정된 버전을 내려받고 각 파일을 검증합니다."
+            "value": "Hugging Face에 공개된 커뮤니티 변환 모델입니다. %@은(는) 지정된 버전을 내려받고 각 파일을 검증합니다."
           }
         }
       }
@@ -307,13 +313,19 @@
         }
       }
     },
-    "After downloading, Nook analyzes your library once. Larger libraries take longer. You can keep exploring, and completed analysis is saved on this Mac.": {
+    "After downloading, %@ analyzes your library once. Larger libraries take longer. You can keep exploring, and completed analysis is saved on this Mac.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After downloading, %@ analyzes your library once. Larger libraries take longer. You can keep exploring, and completed analysis is saved on this Mac."
+          }
+        },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לאחר ההורדה Nook מנתח את הספרייה פעם אחת. ספריות גדולות דורשות יותר זמן. אפשר להמשיך לעיין, ותוצאות הניתוח שכבר הסתיים נשמרות ב-Mac הזה."
+            "value": "לאחר ההורדה היישום ⁨%@⁩ מנתח את הספרייה פעם אחת. ספריות גדולות דורשות יותר זמן. אפשר להמשיך לעיין, ותוצאות הניתוח שכבר הסתיים נשמרות ב-Mac הזה."
           }
         },
         "ko": {
@@ -664,13 +676,19 @@
         }
       }
     },
-    "Cached original articles are included. Otherwise, Nook uses the content provided by the feed. Connections help you explore related ideas; they do not explain why a story was recommended.": {
+    "Cached original articles are included. Otherwise, %@ uses the content provided by the feed. Connections help you explore related ideas; they do not explain why a story was recommended.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cached original articles are included. Otherwise, %@ uses the content provided by the feed. Connections help you explore related ideas; they do not explain why a story was recommended."
+          }
+        },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אם המאמר המקורי שמור במטמון, גם הוא נכלל. אחרת, Nook משתמש בתוכן שסיפק המקור. הקשרים מאפשרים לעיין ברעיונות דומים, אך אינם מסבירים מדוע הומלץ מאמר."
+            "value": "אם המאמר המקורי שמור במטמון, גם הוא נכלל. אחרת, היישום ⁨%@⁩ משתמש בתוכן שסיפק המקור. הקשרים מאפשרים לעיין ברעיונות דומים, אך אינם מסבירים מדוע הומלץ מאמר."
           }
         },
         "ko": {
@@ -2150,30 +2168,36 @@
       }
     }
   },
-  "Links you save to Nook appear here. You can keep reading from your subscriptions.": {
+  "Links you save to %@ appear here. You can keep reading from your subscriptions.": {
     "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Links you save to %@ appear here. You can keep reading from your subscriptions."
+        }
+      },
       "he": {
         "stringUnit": {
           "state": "translated",
-          "value": "קישורים שנשמרים ב-Nook מופיעים כאן. אפשר להמשיך לקרוא מהמקורות שבמעקב."
-        }
-      },
-      "ko": {
-        "stringUnit": {
-          "state": "translated",
-          "value": "Nook에 저장한 링크가 이곳에 모입니다. 구독 중인 글을 먼저 둘러보세요."
+          "value": "קישורים שנשמרים ביישום ⁨%@⁩ מופיעים כאן. אפשר להמשיך לקרוא מהמקורות שבמעקב."
         }
       },
       "ja": {
         "stringUnit": {
           "state": "translated",
-          "value": "Nookに保存したリンクがここに集まります。購読中の記事もご覧ください。"
+          "value": "%@に保存したリンクがここに集まります。購読中の記事もご覧ください。"
+        }
+      },
+      "ko": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "%@에 저장한 링크가 이곳에 모입니다. 구독 중인 글을 먼저 둘러보세요."
         }
       },
       "zh-Hans": {
         "stringUnit": {
           "state": "translated",
-          "value": "保存到 Nook 的链接将显示在这里。先看看订阅的文章吧。"
+          "value": "保存到 %@ 的链接将显示在这里。先看看订阅的文章吧。"
         }
       }
     }
@@ -5051,6 +5075,12 @@
     "Can't show the original" : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן להציג את המקור"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5560,6 +5590,12 @@
     "Choose an account type instead" : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בחירת סוג חשבון במקום זאת"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5949,6 +5985,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code from the email"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקוד מהודעת הדוא״ל"
           }
         },
         "ja" : {
@@ -6626,6 +6668,12 @@
             "value" : "Delete"
           }
         },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחיקה"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6989,6 +7037,12 @@
             "value" : "Delete this post"
           }
         },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחיקת הפרסום הזה"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7016,6 +7070,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete this post?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "למחוק את הפרסום הזה?"
           }
         },
         "ja" : {
@@ -7279,6 +7339,12 @@
             "value" : "Developer"
           }
         },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פיתוח"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7306,6 +7372,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Didn’t get it? Check the address the account was made with, then ask again."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקוד לא הגיע? יש לבדוק באיזו כתובת נוצר החשבון ולבקש שוב."
           }
         },
         "ja" : {
@@ -9311,6 +9383,12 @@
     "I know my full handle" : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שם המשתמש המלא ידוע לי"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10364,6 +10442,12 @@
             "value" : "Lowercase letters, numbers, and hyphens. At least three characters."
           }
         },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אותיות אנגלית קטנות, ספרות ומקפים. לפחות שלושה תווים."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10449,6 +10533,12 @@
     "Markdown. Headings, lists, links, quotes, and code all work; images are not supported yet." : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown. אפשר להשתמש בכותרות, ברשימות, בקישורים, בציטוטים ובקוד. עדיין אין תמיכה בתמונות."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11370,6 +11460,12 @@
     "Nook Plus (%@)" : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nook Plus (⁨%@⁩)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11452,30 +11548,36 @@
         }
       }
     },
-    "Nook can translate the article titles on screen into your language with Apple Intelligence, shown beneath the original. It's on-device and only translates titles you actually look at." : {
+    "%@ can translate the article titles on screen into your language with Apple Intelligence, shown beneath the original. It's on-device and only translates titles you actually look at." : {
       "localizations" : {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nook יכול לתרגם לשפה שלך את כותרות המאמרים שמוצגים על המסך באמצעות Apple Intelligence. התרגום מופיע מתחת לכותרת המקורית, מתבצע במכשיר ומוגבל לכותרות שמוצגות לך בפועל."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ can translate the article titles on screen into your language with Apple Intelligence, shown beneath the original. It's on-device and only translates titles you actually look at."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "היישום ⁨%@⁩ יכול לתרגם לשפה שלך את כותרות המאמרים שמוצגים על המסך באמצעות Apple Intelligence. התרגום מופיע מתחת לכותרת המקורית, מתבצע במכשיר ומוגבל לכותרות שמוצגות לך בפועל."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nook は画面に表示されている記事のタイトルを Apple Intelligence でお使いの言語に翻訳し、原文の下に表示します。すべてオンデバイスで処理され、実際に見たタイトルだけを翻訳します。"
+            "value" : "%@ は画面に表示されている記事のタイトルを Apple Intelligence でお使いの言語に翻訳し、原文の下に表示します。すべてオンデバイスで処理され、実際に見たタイトルだけを翻訳します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nook은 화면에 보이는 글 제목을 Apple Intelligence로 사용자의 언어로 번역해 원문 아래에 표시합니다. 모두 기기에서 처리되며, 실제로 본 제목만 번역합니다."
+            "value" : "%@은(는) 화면에 보이는 글 제목을 Apple Intelligence로 사용자의 언어로 번역해 원문 아래에 표시합니다. 모두 기기에서 처리되며, 실제로 본 제목만 번역합니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nook 可使用 Apple Intelligence 将屏幕上的文章标题翻译成你的语言，显示在原文下方。全部在设备上处理，且仅翻译你实际查看的标题。"
+            "value" : "%@ 可使用 Apple Intelligence 将屏幕上的文章标题翻译成你的语言，显示在原文下方。全部在设备上处理，且仅翻译你实际查看的标题。"
           }
         }
       }
@@ -11617,6 +11719,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nook's reading samples"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קטעי הקריאה לדוגמה של Nook"
           }
         },
         "ja" : {
@@ -11992,6 +12100,12 @@
             "value" : "Only change this if you are testing Nook Plus itself. Accounts do not carry across servers, so switching signs you out."
           }
         },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יש לשנות את ההגדרה רק לצורך בדיקה של Nook Plus עצמו. חשבונות אינם עוברים בין שרתים, ולכן מעבר לשרת אחר ינתק אותך מהחשבון."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12176,36 +12290,36 @@
         }
       }
     },
-    "Open in Nook" : {
+    "Open in %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open in Nook"
+            "value" : "Open in %@"
           }
         },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתיחה ב-Nook"
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פתיחה ביישום ⁨%@⁩"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nook で開く"
+            "value" : "%@ で開く"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nook에서 열기"
+            "value" : "%@에서 열기"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Nook 中打开"
+            "value" : "在 %@ 中打开"
           }
         }
       }
@@ -12749,6 +12863,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publishing"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פרסום"
           }
         },
         "ja" : {
@@ -13662,6 +13782,12 @@
     "Save it somewhere safe. It is the only way back into your repository, and Nook cannot reset it for you." : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יש לשמור את הסיסמה במקום בטוח. זו הדרך היחידה לחזור למאגר שלך, ו-Nook לא יכול לאפס אותה עבורך."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13787,6 +13913,12 @@
             "value" : "Sending…"
           }
         },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שולח…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13882,6 +14014,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שרת"
           }
         },
         "ja" : {
@@ -14377,6 +14515,12 @@
     "Showing the saved copy. If the article was removed from the source, you can delete it." : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מוצג העותק השמור. אם המאמר הוסר מהמקור, אפשר למחוק אותו."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15304,6 +15448,12 @@
     "Switch to" : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מעבר אל"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16163,6 +16313,12 @@
     "The %@ server is not reachable: there is no such host as %@. Check the server in Developer settings." : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן להתחבר לשרת ⁨%1$@⁩: המארח ⁨%2$@⁩ לא קיים. יש לבדוק את השרת בהגדרות הפיתוח."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16824,6 +16980,12 @@
     "The server could not send the email. It may not be able to send to this address yet — ask whoever runs the server." : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השרת לא הצליח לשלוח את הודעת הדוא״ל. ייתכן שהוא עדיין לא יכול לשלוח לכתובת הזו. כדאי לפנות למי שמפעיל את השרת."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16879,6 +17041,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The server sends a code to the email address on the account. You will need it, along with your password, on the next step."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השרת שולח קוד לכתובת הדוא״ל של החשבון. הקוד והסיסמה יידרשו בשלב הבא."
           }
         },
         "ja" : {
@@ -17004,6 +17172,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The web address becomes the last part of the link to this post. Lowercase letters, numbers, and hyphens."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כתובת האינטרנט תהיה החלק האחרון בקישור לפרסום הזה. אותיות אנגלית קטנות, ספרות ומקפים."
           }
         },
         "ja" : {
@@ -17190,18 +17364,18 @@
         }
       }
     },
-    "This applies to articles Nook reads from now on. An article you have already opened — here or on another device — keeps the parser that read it; use the parser menu in the reader to re-read one." : {
+    "This applies to articles %@ reads from now on. An article you have already opened — here or on another device — keeps the parser that read it; use the parser menu in the reader to re-read one." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This applies to articles Nook reads from now on. An article you have already opened — here or on another device — keeps the parser that read it; use the parser menu in the reader to re-read one."
+            "value" : "This applies to articles %@ reads from now on. An article you have already opened — here or on another device — keeps the parser that read it; use the parser menu in the reader to re-read one."
           }
         },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ההגדרה חלה על מאמרים ש-Nook יקרא מעכשיו. מאמר שכבר נפתח במכשיר כלשהו שומר את מנוע החילוץ ששימש אותו. כדי לחלץ אותו מחדש אפשר להשתמש בתפריט מנועי החילוץ בקורא."
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ההגדרה חלה על מאמרים שהיישום ⁨%@⁩ יקרא מעכשיו. מאמר שכבר נפתח במכשיר כלשהו שומר את מנוע החילוץ ששימש אותו. כדי לחלץ אותו מחדש אפשר להשתמש בתפריט מנועי החילוץ בקורא."
           }
         },
         "ja" : {
@@ -17431,6 +17605,12 @@
             "value" : "This is not the same as signing out, and not the same as deleting your account. Coming back needs a new invitation."
           }
         },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הפעולה הזו שונה מהתנתקות וגם ממחיקת החשבון. כדי לחזור נדרשת הזמנה חדשה."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17458,6 +17638,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This is the real service. Anything you create here is real: a signup spends an invitation and cannot be undone."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "זה השירות האמיתי. כל מה שנוצר כאן הוא אמיתי: הרשמה מנצלת הזמנה ולא ניתן לבטל אותה."
           }
         },
         "ja" : {
@@ -18173,6 +18359,12 @@
             "value" : "Use This Server"
           }
         },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שימוש בשרת הזה"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18386,6 +18578,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use the handle and password you chose when you set up publishing."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יש להזין את שם המשתמש והסיסמה שבחרת בעת הגדרת הפרסום."
           }
         },
         "ja" : {
@@ -18913,6 +19111,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Write here. **Bold**, *italic*, and [links](https://example.com) work."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כאן כותבים. אפשר להשתמש ב**הדגשה**, ב*הטיה* וב[קישורים](https://example.com)."
           }
         },
         "ja" : {
@@ -19554,6 +19758,12 @@
     "Your full handle" : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שם המשתמש המלא שלך"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19809,6 +20019,12 @@
     "Your password could not be saved to Passwords. Write it down somewhere safe — it cannot be reset." : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן היה לשמור את הסיסמה ביישום ״סיסמאות״. יש לרשום אותה במקום בטוח, כי לא ניתן לאפס אותה."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19832,6 +20048,12 @@
     "Your password is saved in Passwords, under your handle." : {
       "extractionState" : "stale",
       "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הסיסמה נשמרה ביישום ״סיסמאות״ תחת שם המשתמש שלך."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19989,6 +20211,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your publications and articles stay in your repository, and your name and account are untouched. What goes is your membership and the pages Nook publishes for you."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הפרסומים והמאמרים נשארים במאגר שלך, ושמך וחשבונך לא ישתנו. החברות תסתיים והדפים ש-Nook מפרסם עבורך יוסרו."
           }
         },
         "ja" : {
@@ -20318,6 +20546,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” will be removed from your repository and from the web. This cannot be undone."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״⁨%@⁩״ יוסר מהמאגר שלך ומהאינטרנט. לא ניתן לבטל את הפעולה."
           }
         },
         "ja" : {

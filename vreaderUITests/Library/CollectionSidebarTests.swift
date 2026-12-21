@@ -10,7 +10,7 @@ import XCTest
 final class CollectionSidebarTests: XCTestCase {
     var app: XCUIApplication!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         continueAfterFailure = false
         app = launchApp(seed: .books)
         _ = readrTapYueduNavigationRoot("bookshelf", in: app)
@@ -18,7 +18,7 @@ final class CollectionSidebarTests: XCTestCase {
         XCTAssertTrue(app.buttons["newCollectionButton"].waitForHittable(timeout: 8))
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         app = nil
     }
 

@@ -29,7 +29,7 @@ struct HebrewBooksBrowserView: View {
     /// Standalone callers retain the original local destination by default.
     var onOpenReader: ((LibraryBookItem, Bool) -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    private var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 36 }
+    private var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 32 }
 
     @Environment(\.bookImporter) private var bookImporter
     @Environment(\.persistenceActor) private var persistenceActor

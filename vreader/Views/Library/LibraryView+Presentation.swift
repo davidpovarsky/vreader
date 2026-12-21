@@ -24,7 +24,8 @@ extension LibraryView {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(DSColor.groupedBackground.ignoresSafeArea())
+        // Upstream PageBackgroundView: Explore's sections shade a white page.
+        .background((sidebarSelection == .home ? DSColor.background : DSColor.groupedBackground).ignoresSafeArea())
         .rootTabTitle(
             detailTitle, onScroll: titleScrollBehavior, style: titleStyle,
             identifier: sidebarSelection == .home ? "readrHomeTitle" : "readrLibraryTitle",

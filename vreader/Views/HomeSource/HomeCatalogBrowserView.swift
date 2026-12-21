@@ -31,7 +31,7 @@ struct HomeCatalogBrowserView: View {
     /// Optional stable-shell route; nil keeps the original standalone push.
     let onOpenReader: ((LibraryBookItem, Bool) -> Void)?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    private var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 36 }
+    private var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 32 }
 
     @Environment(\.bookImporter) private var bookImporter
     @Environment(\.persistenceActor) private var persistenceActor

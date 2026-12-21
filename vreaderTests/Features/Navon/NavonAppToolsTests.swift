@@ -2,6 +2,7 @@ import Foundation
 import HanlinHostContracts
 import HanlinPlatformContracts
 import NookKit
+import NookReaderUI
 import PDFKit
 import SwiftData
 import Synchronization
@@ -602,5 +603,16 @@ struct NavonCatalogToolTests {
         await #expect(throws: NavonToolRunner.Failure.self) {
             try await tools.add(.object(["item_id": .string(id), "title": .string("שם אחר")]))
         }
+    }
+}
+
+@MainActor
+@Suite("Article translation setup")
+struct NavonArticleSetupTests {
+    @Test func articlesOpenTheAssistantsOwnSetup() {
+        defer { ArticleModel.install(nil); ArticleModelSetup.view = nil }
+        ArticleModelSetup.view = nil
+        NavonTextService.installForArticles()
+        #expect(ArticleModelSetup.view != nil)
     }
 }

@@ -2,7 +2,6 @@ import NaturalLanguage
 import NookKit
 import SafariServices
 import SwiftUI
-import Translation
 
 /// The iOS article reader. Mirrors the macOS reader: a native, selectable body
 /// (system typography) with a toggle into the styled `WKWebView` reader/original
@@ -139,11 +138,10 @@ struct ReaderDetailView: View {
     @State private var starBurstScale: CGFloat = 0.4
     @State private var starBurstOpacity: Double = 0
 
-    // On-device translation. Offered only when the detected content language
-    // differs from the app's language. Prefers the assistant's model (natural,
-    // inline) and falls back to the system Translation overlay.
+    // Translation by the assistant's model. Offered only when the detected content language
+    // differs from the app's language. Without a ready model the host's own setup opens.
     @State private var detectedLanguage: String?
-    @State private var isShowingTranslation = false
+    @State private var isShowingModelSetup = false
     @State private var translatedTitle: String?
     @State private var translatedBody: [String]?
     @State private var isTranslated = false
@@ -630,7 +628,7 @@ struct ReaderDetailView: View {
             store.recordRecentlyOpened(articleID: article.id)
             // Detect the article's language so translation is offered only when
             // it differs from the app's language; reset any prior translation.
-            isShowingTranslation = false
+            isShowingModelSetup = false
             isTranslated = false
             translatedTitle = nil
             translatedBody = nil
@@ -717,10 +715,9 @@ struct ReaderDetailView: View {
         .onChange(of: adaptiveControlsEnabled) { _, _ in
             resetHandAdaptation()
         }
-        .translationPresentation(
-            isPresented: $isShowingTranslation,
-            text: Self.translationText(for: article)
-        )
+        .sheet(isPresented: $isShowingModelSetup) {
+            if let setup = ArticleModelSetup.view { setup() }
+        }
         .sheet(isPresented: $store.isBrowserPresented) {
             InAppBrowserSheet(
                 store: store,
@@ -1241,13 +1238,6 @@ struct ReaderDetailView: View {
         return recognizer.dominantLanguage?.rawValue
     }
 
-    /// The text handed to the system translation overlay: the title followed by
-    /// the article body.
-    private static func translationText(for article: Article) -> String {
-        ([article.title] + article.bodyParagraphs)
-            .joined(separator: "\n\n")
-    }
-
     /// The target language's English name for the translation prompt (e.g.
     /// "Korean"), which reads more reliably to the model than a code.
     private var targetLanguageName: String {
@@ -1262,8 +1252,7 @@ struct ReaderDetailView: View {
     }
 
     /// Toggles inline translation. Uses the assistant's model for a natural
-    /// translation when it is ready; otherwise presents the system Translation
-    /// overlay as a fallback.
+    /// translation when it is ready; otherwise opens the app's own assistant setup.
     private func toggleTranslation(_ article: Article) {
         // Rich articles translate in place, block by block, preserving markup —
         // against the same HTML the reader renders (extracted reader-mode content
@@ -1276,7 +1265,7 @@ struct ReaderDetailView: View {
                     let ready = await ArticleModel.isReady()
                     // The reader may have moved to another article meanwhile.
                     guard summaryArticleID == article.id else { return }
-                    guard ready else { return isShowingTranslation = true }
+                    guard ready else { return isShowingModelSetup = true }
                     nativeTranslator.start(
                         html: html, baseURL: article.url, title: article.title, into: targetLanguageName
                     )
@@ -1294,10 +1283,6 @@ struct ReaderDetailView: View {
             isTranslated = true
             return
         }
-        guard NaturalTranslator.isAvailable(for: TranslationSettings.readerProvider()) else {
-            isShowingTranslation = true
-            return
-        }
         isTranslating = true
         let body = article.bodyParagraphs
         let title = article.title
@@ -1305,6 +1290,7 @@ struct ReaderDetailView: View {
         let provider = TranslationSettings.readerProvider()
         Task {
             defer { isTranslating = false }
+            guard await ArticleModel.isReady() else { return isShowingModelSetup = true }
             do {
                 async let titleText = NaturalTranslator.translate(title, into: language, provider: provider)
                 async let bodyText = NaturalTranslator.translate(body.joined(separator: "\n\n"), into: language, provider: provider)
@@ -1319,8 +1305,8 @@ struct ReaderDetailView: View {
                     .filter { !$0.isEmpty }
                 isTranslated = true
             } catch {
-                // No model, or it failed — fall back.
-                isShowingTranslation = true
+                // The model left or failed mid-way: the host's setup shows what is missing.
+                isShowingModelSetup = true
             }
         }
     }

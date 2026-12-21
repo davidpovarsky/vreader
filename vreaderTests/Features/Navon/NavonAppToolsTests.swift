@@ -214,6 +214,7 @@ struct NavonAppDeclarationTests {
 }
 
 @Suite("Hanlin-approved tool gate")
+@MainActor
 struct NavonApprovedGateTests {
     private func context(_ category: AIToolPermissionCategory) -> AIToolAuthorizationContext {
         AIAgentToolAuthorization.context(toolName: "t", action: "a", category: category)

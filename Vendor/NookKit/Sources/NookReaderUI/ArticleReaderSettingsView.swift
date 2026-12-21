@@ -13,8 +13,10 @@ public struct ArticleReaderSettingsView: View {
     public var body: some View {
         Form {
             Section {
-                Picker(selection: $interface) {
-                    ForEach(ArticleInterface.allCases) { choice in
+                Picker(selection: Binding(
+                    get: { interface.presented }, set: { interface = $0 }
+                )) {
+                    ForEach(ArticleInterface.available) { choice in
                         Text(verbatim: choice.title).tag(choice)
                     }
                 } label: { Text("Article interface", bundle: .module) }

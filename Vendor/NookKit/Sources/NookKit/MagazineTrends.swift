@@ -1,10 +1,6 @@
 import CryptoKit
 import Foundation
 import Observation
-#if canImport(FoundationModels)
-import FoundationModels
-#endif
-
 enum MagazineTrendText {
     static func validated(_ candidates: [String]) -> [String] {
         var seen = Set<String>()
@@ -131,30 +127,9 @@ public final class MagazineTrendController {
             "\($0.offset + 1): \(String($0.element.title.prefix(100)))"
         }.joined(separator: "\n") + "\n</recent-titles>"
 
-        #if canImport(FoundationModels)
-        if #available(macOS 26, iOS 26, *),
-           case .available = SystemLanguageModel.default.availability,
-           SystemLanguageModel.default.supportsLocale(locale) {
-            do {
-                let session = LanguageModelSession(instructions: instructions)
-                let response = try await session.respond(to: prompt, options: GenerationOptions(maximumResponseTokens: 1400))
-                try Task.checkCancellation()
-                let items = MagazineTrendItem.parse(response.content, articles: articles)
-                if !items.isEmpty { return items }
-            } catch {
-                if Task.isCancelled { return [] }
-            }
-        }
-        #endif
-
-        // Respect the providers already chosen by the user. A stored credential
-        // alone must not silently opt a reader into a cloud provider.
-        let providers = [TranslationSettings.titleProvider(), TranslationSettings.summaryProvider(),
-                         TranslationSettings.readerProvider(), TranslationSettings.categoryProvider()]
-        guard !Task.isCancelled, providers.contains(.gemini),
-              UserDefaults.standard.bool(forKey: TranslationSettings.geminiKeyConfiguredKey) else { return [] }
+        guard !Task.isCancelled, ArticleModel.isAllowed else { return [] }
         do {
-            let response = try await GeminiTranslator.complete(system: instructions, prompt: prompt)
+            let response = try await ArticleModel.complete(system: instructions, prompt: prompt)
             try Task.checkCancellation()
             return MagazineTrendItem.parse(response, articles: articles)
         } catch { return [] }
@@ -179,7 +154,6 @@ public struct MagazineTrendTicker: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("magazineTrendsEnabled") private var enabled = true
-    @AppStorage(TranslationSettings.geminiKeyConfiguredKey) private var geminiConfigured = false
 
     public init(articles: [Article], sourceID: String, active: Bool = true, openArticle: @escaping (Article.ID) -> Void) {
         self.articles = articles
@@ -220,7 +194,7 @@ public struct MagazineTrendTicker: View {
         .onScrollVisibilityChange { visible = $0 }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in windowActive = true }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in windowActive = false }
-        .task(id: "\(sourceID)|\(locale.identifier)|\(enabled)|\(geminiConfigured)") {
+        .task(id: "\(sourceID)|\(locale.identifier)|\(enabled)") {
             guard enabled else { controller.clear(); return }
             await controller.refresh(articles: articles, locale: locale)
         }

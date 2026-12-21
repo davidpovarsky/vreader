@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Translated with AI": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תורגם באמצעות AI"
+          }
+        }
+      }
+    },
     "RSS Subscriptions": {
       "localizations": {
         "he": {
@@ -4485,40 +4495,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "保留当前设置"
-          }
-        }
-      }
-    },
-    "Keep Gemini API key": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep Gemini API key"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שמירת מפתח ה-API של Gemini"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini APIキーを保持"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini API 키 유지"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留 Gemini API 密钥"
           }
         }
       }
@@ -10554,34 +10530,6 @@
         }
       }
     },
-    "Titles of the stories on screen are translated into your language with Apple Intelligence, shown beneath the original. Only titles that stay in view are translated, and results are cached. Titles already in your language are left as-is.": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כותרות המאמרים שמוצגים על המסך מתורגמות לשפה שלך באמצעות Apple Intelligence ומוצגות מתחת למקור. רק כותרות שנשארות בתצוגה מתורגמות ונשמרות במטמון. כותרות שכבר בשפה שלך נשארות כפי שהן."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "画面に表示されている記事のタイトルを Apple Intelligence でお使いの言語に翻訳し、原文の下に表示します。表示され続けているタイトルのみ翻訳し、結果はキャッシュされます。すでにお使いの言語のタイトルはそのまま表示されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "화면에 보이는 글의 제목을 Apple Intelligence로 사용자의 언어로 번역해 원문 아래에 표시합니다. 화면에 계속 보이는 제목만 번역하며, 결과는 캐시됩니다. 이미 사용자의 언어인 제목은 그대로 표시됩니다."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用 Apple Intelligence 将屏幕上文章的标题翻译成你的语言，显示在原文下方。仅翻译保持在视图中的标题，并缓存结果。已是你所用语言的标题将保持原样。"
-          }
-        }
-      }
-    },
     "Top Level": {
       "localizations": {
         "he": {
@@ -10666,68 +10614,6 @@
         }
       }
     },
-    "Translated by Apple Intelligence": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translated by Apple Intelligence"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תורגם באמצעות Apple Intelligence"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence による翻訳"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence로 번역됨"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "由 Apple Intelligence 翻译"
-          }
-        }
-      }
-    },
-    "Translated by Gemini": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תורגם באמצעות Gemini"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini による翻訳"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini로 번역됨"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "由 Gemini 翻译"
-          }
-        }
-      }
-    },
     "Translated on this device. Change anytime in Settings.": {
       "localizations": {
         "he": {
@@ -10752,68 +10638,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在本机上翻译。可随时在设置中更改。"
-          }
-        }
-      }
-    },
-    "Translating with Apple Intelligence…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translating with Apple Intelligence…"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מתרגם באמצעות Apple Intelligence…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence で翻訳中…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence로 번역 중…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在用 Apple Intelligence 翻译…"
-          }
-        }
-      }
-    },
-    "Translating with Gemini…": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מתרגם באמצעות Gemini…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini で翻訳中…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini로 번역 중…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在用 Gemini 翻译…"
           }
         }
       }
@@ -12015,6 +11839,366 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在检查你关注网站的最新文章。"
+          }
+        }
+      }
+    },
+    "No feeds yet.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין מינויים."
+          }
+        }
+      }
+    },
+    "Show the page's comments": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת התגובות שבדף"
+          }
+        }
+      }
+    },
+    "Refresh Feed": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון המינוי"
+          }
+        }
+      }
+    },
+    "Add RSS Feed": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת מינוי RSS"
+          }
+        }
+      }
+    },
+    "Refresh All Feeds": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון כל המינויים"
+          }
+        }
+      }
+    },
+    "Add or Import": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספה או ייבוא"
+          }
+        }
+      }
+    },
+    "Show Read Feeds": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת מינויים שנקראו"
+          }
+        }
+      }
+    },
+    "Organize Feeds": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סידור המינויים"
+          }
+        }
+      }
+    },
+    "Refreshed %d / %d": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רועננו %d מתוך %d"
+          }
+        }
+      }
+    },
+    "Refreshing feeds…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המינויים מתרעננים…"
+          }
+        }
+      }
+    },
+    "Get Info": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטי המינוי"
+          }
+        }
+      }
+    },
+    "Open Home Page": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת דף הבית"
+          }
+        }
+      }
+    },
+    "Copy Feed URL": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העתקת כתובת המינוי"
+          }
+        }
+      }
+    },
+    "Copy Home Page URL": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העתקת כתובת דף הבית"
+          }
+        }
+      }
+    },
+    "Edit Feed": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכת המינוי"
+          }
+        }
+      }
+    },
+    "OPML export failed: %@": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא ה־OPML נכשל: %@"
+          }
+        }
+      }
+    },
+    "OPML import failed: %@": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייבוא ה־OPML נכשל: %@"
+          }
+        }
+      }
+    },
+    "Feeds imported: %d": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מינויים שיובאו: %d"
+          }
+        }
+      }
+    },
+    "Delete the feed “%@” and its articles?": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את המינוי ”%@“ ואת המאמרים שלו?"
+          }
+        }
+      }
+    },
+    "Delete the folder “%@” and the feeds in it?": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את התיקייה ”%@“ ואת המינויים שבה?"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם"
+          }
+        }
+      }
+    },
+    "RSS Address": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת RSS"
+          }
+        }
+      }
+    },
+    "No Folder": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא תיקייה"
+          }
+        }
+      }
+    },
+    "Stop Editing": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיום עריכה"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכה"
+          }
+        }
+      }
+    },
+    "OPML Address": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת OPML"
+          }
+        }
+      }
+    },
+    "Import OPML from Address": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייבוא OPML מכתובת"
+          }
+        }
+      }
+    },
+    "File on This Device": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קובץ במכשיר"
+          }
+        }
+      }
+    },
+    "Choose an OPML File": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת קובץ OPML"
+          }
+        }
+      }
+    },
+    "Importing, please wait…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הייבוא מתבצע, נא להמתין…"
+          }
+        }
+      }
+    },
+    "This is not a valid web address.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זו אינה כתובת אינטרנט תקינה."
+          }
+        }
+      }
+    },
+    "Name (Optional)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם (לא חובה)"
+          }
+        }
+      }
+    },
+    "Leave empty to use the feed’s own name": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר להשאיר ריק ולהשתמש בשם של המינוי"
+          }
+        }
+      }
+    },
+    "Checking the feed…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המינוי נבדק…"
+          }
+        }
+      }
+    },
+    "Basic Information": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מידע בסיסי"
+          }
+        }
+      }
+    },
+    "Home Page": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דף הבית"
           }
         }
       }

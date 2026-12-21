@@ -7,9 +7,9 @@ import UIKit
 
 @Suite("Reader viewport is independent of the bars")
 struct ReaderViewportGeometryTests {
-    private func sample(top: CGFloat, bottom: CGFloat, width: CGFloat = 402, height: CGFloat = 874,
+    private func sample(top: CGFloat, bottom: CGFloat, width: CGFloat = 402,
                         shown: Bool, keyboard: Bool = false) -> ReaderViewportMemory.Sample {
-        ReaderViewportMemory.Sample(top: top, bottom: bottom, width: width, windowHeight: height,
+        ReaderViewportMemory.Sample(top: top, bottom: bottom, width: width,
                                     chromeVisible: shown, bottomIsOccupied: keyboard)
     }
 
@@ -37,12 +37,12 @@ struct ReaderViewportGeometryTests {
         var memory = ReaderViewportMemory()
         _ = memory.clearance(for: sample(top: 116, bottom: 86, shown: true))
         _ = memory.clearance(for: sample(top: 62, bottom: 34, shown: false))
-        let hidden = memory.clearance(for: sample(top: 0, bottom: 21, width: 750, height: 402, shown: false))
+        let hidden = memory.clearance(for: sample(top: 0, bottom: 21, width: 750, shown: false))
         #expect(hidden == ReaderViewportClearance(top: 54, bottom: 73))
 
         var visible = ReaderViewportMemory()
         _ = visible.clearance(for: sample(top: 116, bottom: 86, shown: true))
-        let rotated = visible.clearance(for: sample(top: 54, bottom: 70, width: 750, height: 402, shown: true))
+        let rotated = visible.clearance(for: sample(top: 54, bottom: 70, width: 750, shown: true))
         #expect(rotated == ReaderViewportClearance(top: 54, bottom: 70))
     }
 
@@ -118,17 +118,46 @@ struct ReaderViewportGeometryTests {
         #expect(rotated == CGFloat(54))
     }
 
-    /// iPad: the first layout ran during the push, one bar height too low.
-    @Test func aStaleFirstMeasureIsReplacedByTheSurfacesOwnPosition() {
+    /// iPad: during the push the bar is counted twice, 32 + 54 + 54.
+    @Test func aStaleLargerFirstMeasureSettlesWithoutAToggle() {
         var memory = ReaderViewportMemory()
-        let stale = memory.clearance(for: sample(top: 140, bottom: 20, width: 834, height: 1264, shown: true))
+        let stale = memory.clearance(for: sample(top: 140, bottom: 20, width: 834, shown: true))
         #expect(stale.top == CGFloat(140))
-        let current = memory.clearance(for: sample(top: 86, bottom: 20, width: 834, height: 1210,
-                                                   shown: true, keyboard: true))
-        #expect(current == ReaderViewportClearance(top: 86, bottom: 20))
-        let hidden = memory.clearance(for: sample(top: 32, bottom: 20, width: 834, height: 1210, shown: false))
-        #expect(hidden == current)
+        // From the document's own surface, which ignores the bottom.
+        let settled = memory.clearance(for: sample(top: 86, bottom: 20, width: 834, shown: true, keyboard: true))
+        #expect(settled == ReaderViewportClearance(top: 86, bottom: 20))
+        // Hiding still keeps the larger, shown value, and so does the return.
+        let steps: [(top: CGFloat, shown: Bool)] = [
+            (CGFloat(86), false), (CGFloat(32), false), (CGFloat(32), true),
+            (CGFloat(60), true), (CGFloat(86), true)
+        ]
+        for step in steps {
+            let value = memory.clearance(for: sample(top: step.top, bottom: 20, width: 834, shown: step.shown))
+            #expect(value == settled)
+        }
     }
+
+    @Test func aFirstMeasureWithoutTheBarGrowsToTheBar() {
+        var memory = ReaderViewportMemory()
+        _ = memory.clearance(for: sample(top: 32, bottom: 20, width: 834, shown: true))
+        let settled = memory.clearance(for: sample(top: 86, bottom: 20, width: 834, shown: true))
+        #expect(settled.top == CGFloat(86))
+    }
+
+    @Test func shownBarsThatShrinkReleaseTheirRoom() {
+        var memory = ReaderViewportMemory()
+        _ = memory.clearance(for: sample(top: 86, bottom: 74, width: 834, shown: true))
+        let wide = memory.clearance(for: sample(top: 86, bottom: 20, width: 834, shown: true))
+        #expect(wide.bottom == CGFloat(20))
+    }
+
+#if DEBUG
+    @Test @MainActor func anOpenReaderOutranksOnlyALaunchOverride() {
+        #expect(ReaderLaunchAppearance.resolve(launch: .dark, reader: .light) == .light)
+        #expect(ReaderLaunchAppearance.resolve(launch: .dark, reader: nil) == .dark)
+        #expect(ReaderLaunchAppearance.resolve(launch: nil, reader: .light) == nil)
+    }
+#endif
 
     private func correct(_ start: inout ReaderDocumentStart, _ offset: CGFloat, inset: CGFloat = CGFloat(116),
                          moving: Bool = false) -> CGFloat? {

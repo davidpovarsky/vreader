@@ -300,6 +300,15 @@ final class LibraryViewModel {
         switch order {
         case .title:
             return books.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        case .author:
+            // Books without an author come last, and one author's go by title.
+            return books.sorted { lhs, rhs in
+                let left = lhs.author ?? "", right = rhs.author ?? ""
+                guard left.isEmpty == right.isEmpty else { return right.isEmpty }
+                let order = left.localizedCaseInsensitiveCompare(right)
+                if order != .orderedSame { return order == .orderedAscending }
+                return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
+            }
         case .addedAt:
             return books.sorted { $0.addedAt > $1.addedAt }
         case .lastReadAt:

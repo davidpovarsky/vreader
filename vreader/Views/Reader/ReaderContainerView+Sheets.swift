@@ -15,6 +15,7 @@ extension ReaderContainerView {
     // MARK: - Deferred Setup (bug #64)
 
     func ensureAIReady() {
+        resolvedAICoordinator.controls = .init(settings: settingsStore, speech: ttsService, preparation: narrationStart)
         resolvedAICoordinator.setupIfNeeded()
     }
 
@@ -66,7 +67,6 @@ extension ReaderContainerView {
             // Feature #86 WI-1: sync the freshly-built TOC to the AI coordinator
             // + refresh, so a late TOC upgrades the chat context to chapter scope.
             resolvedAICoordinator.tocEntries = tocEntries
-            resolvedAICoordinator.refreshChatContext()
         }
     }
 
@@ -482,7 +482,11 @@ extension ReaderContainerView {
         NavonConversationDestination(
             conversation: $navonConversation, reader: resolvedAICoordinator,
             readerTheme: settingsStore.theme,
-            selection: $pendingNavonSelection,
+            selection: Binding(get: { pendingNavonSelection }, set: {
+                pendingNavonSelection = $0
+                // The passage is in the composer now, so the reader's tools may answer again.
+                if $0 == nil { navonSourceRequestPending = false }
+            }),
             allowsRead: {
                 !navonSourceRequestPending && pendingNavonSelection == nil &&
                 (resolvedFingerprintFormat != .pdf || readrPDFCapabilities.aiTextExtractionUnavailableReason == nil)

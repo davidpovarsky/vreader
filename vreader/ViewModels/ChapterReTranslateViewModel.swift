@@ -47,8 +47,7 @@ import OSLog
 import Observation
 import UIKit
 
-// Boundary protocols (`RetranslateProviderResolving`, `ChapterReTranslating`)
-// live in `ChapterReTranslateBoundaries.swift` so this file stays under the
+// The boundary protocol `ChapterReTranslating` lives in `ChapterReTranslateBoundaries.swift` so this file stays under the
 // 300-LoC budget (rule 50 §9).
 
 // MARK: - Picker selection
@@ -57,6 +56,7 @@ import UIKit
 /// style, and "keep glossary" toggle. Owned by the VM; mutates only through
 /// `updateSelection(_:)` so the VM can react.
 struct ReTranslatePickerSelection: Equatable, Sendable {
+    /// The chosen Hanlin model and its display name.
     var providerProfileID: UUID
     var model: String
     var style: TranslationStyle
@@ -133,7 +133,7 @@ final class ChapterReTranslateViewModel {
     let bookFingerprintKey: String
     let initialProviderProfileID: UUID
 
-    private let resolver: any RetranslateProviderResolving
+    private let resolver: any NavonTextModelResolving
     private let runner: any ChapterReTranslating
     /// Feature #98: grace-window seam — submit() wraps the translate pipeline
     /// in one `BackgroundExecutionToken` so a user who backgrounds the app
@@ -179,7 +179,7 @@ final class ChapterReTranslateViewModel {
         initialModel: String,
         initialStyle: TranslationStyle = .natural,
         initialKeepGlossary: Bool = true,
-        resolver: any RetranslateProviderResolving,
+        resolver: any NavonTextModelResolving,
         runner: any ChapterReTranslating,
         backgroundTasks: any BackgroundTaskRequesting = UIApplication.shared,
         sourceTextProvider: @escaping @Sendable (TranslationUnitID) async throws -> String
@@ -340,13 +340,11 @@ final class ChapterReTranslateViewModel {
         progress = 0.25
 
         // 2. Resolve provider config (the picker's choice, snapshotted).
-        let config: ResolvedAIProviderConfig
+        let config: NavonTextModel
         do {
-            config = try await resolver.resolveProviderConfig(
-                profileID: requested.providerProfileID,
-                modelOverride: requested.model)
+            config = try await resolver.textModel(requested.providerProfileID)
         } catch {
-            log.error("resolveProviderConfig failed: \(String(describing: error), privacy: .public)")
+            log.error("text model unavailable: \(String(describing: error), privacy: .public)")
             lastError = errorMessage(from: error)
             sheetState = .picker
             return

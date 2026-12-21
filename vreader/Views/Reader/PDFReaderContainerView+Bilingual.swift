@@ -48,23 +48,10 @@ extension PDFReaderContainerView {
         bookFingerprintKey: String,
         textProvider: any ChapterTextProviding
     ) -> ChapterTranslationPrefetcher {
-        let keychain = KeychainService()
-        let aiService = AIService(
-            featureFlags: FeatureFlags.shared,
-            consentManager: AIConsentManager(),
-            keychainService: keychain,
-            profileStore: ProviderProfileStore.shared
-        )
-        let service = ChapterTranslationService(
-            sender: aiService,
-            store: ChapterTranslationStore.shared,
-            promptVersion: TXTReaderContainerView.bilingualPromptVersion
-        )
         return ChapterTranslationPrefetcher(
             bookFingerprintKey: bookFingerprintKey,
             textProvider: textProvider,
-            translationService: service,
-            aiService: aiService,
+            translationService: .hanlin(),
             style: .natural
         )
     }
@@ -404,7 +391,7 @@ extension PDFReaderContainerView {
             state: $bilingualSetupState,
             engineDescriptor: BilingualEngineDescriptor(
                 configured: bilingualViewModel?.aiConfigured ?? false,
-                providerName: nil,
+                providerName: bilingualViewModel?.aiModelName,
                 subtitle: nil
             ),
             onConfirm: { confirmBilingualSetup() },

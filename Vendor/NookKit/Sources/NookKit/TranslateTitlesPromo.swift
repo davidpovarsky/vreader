@@ -27,7 +27,7 @@ public struct TranslateTitlesPromoView: View {
                     .font(.title2.weight(.bold))
                     .multilineTextAlignment(.center)
 
-                Text("\(NookHostApp.displayName) can translate the article titles on screen into your language with Apple Intelligence, shown beneath the original. It's on-device and only translates titles you actually look at.", bundle: .module)
+                Text("\(NookHostApp.displayName) can translate the article titles on screen into your language with the assistant's AI model, shown beneath the original. Only titles you actually look at are sent to it.", bundle: .module)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

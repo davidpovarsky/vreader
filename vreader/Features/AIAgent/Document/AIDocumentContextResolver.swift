@@ -70,8 +70,11 @@ struct AIDocumentContextResolver: Sendable {
         maxUTF16: Int
     ) -> [(AIDocumentChunk, String)] {
         guard let current = snapshot.currentSectionChunks.first else { return [] }
+        // EPUB reports progress inside the chapter, not an offset. It centers the
+        // window only; it is never treated as the exact reading boundary.
+        let progress = snapshot.format == .epub ? snapshot.currentLocator?.progression : nil
         let local = snapshot.readSoFarBoundary.localOffsetUTF16
-            ?? current.text.utf16.count / 2
+            ?? Int(min(max(progress ?? 0.5, 0), 1) * Double(current.text.utf16.count))
         return [(current, clampAround(current.text, offset: local, maxUTF16: maxUTF16))]
     }
 

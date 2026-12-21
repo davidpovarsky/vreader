@@ -188,7 +188,7 @@ extension ReadrPDFReadingInterfaceTests {
         readrCapture(app, "pdf-library-hebrew-blank-row-opened-reader")
         back.element.tap()
         let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
-        XCTAssertTrue(header.staticTexts["All Books"].waitForHittable(timeout: 20))
+        XCTAssertTrue(header.staticTexts["Library"].waitForHittable(timeout: 20))
         XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 8),
                       "The same native sidebar must reopen after the PDF is closed")
         XCTAssertTrue(rows.element.waitForHittable(timeout: 20))
@@ -345,7 +345,7 @@ extension ReadrPDFReadingInterfaceTests {
         await assertOriginalPage(afterTouch.pageIndex + 1, total: 40)
         pdfButton("readerBackButton").tap()
         let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
-        XCTAssertTrue(header.staticTexts["All Books"].waitForHittable(timeout: 20))
+        XCTAssertTrue(header.staticTexts["Library"].waitForHittable(timeout: 20))
         XCTAssertEqual(pdfBookMatches.count, 1)
         XCTAssertEqual(pdfBookMatches.element.identifier, bookID)
         readrCapture(app, "thumbnail-post-resize-returned-to-canonical-library")

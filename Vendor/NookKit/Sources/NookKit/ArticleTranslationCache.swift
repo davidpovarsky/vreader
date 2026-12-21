@@ -12,7 +12,6 @@ actor ArticleTranslationCache {
         let language: String
         let translatedTitle: String
         let markdown: String
-        let models: [GeminiTranslator.Model]
         let createdAt: Date
         var lastAccessedAt: Date
     }
@@ -46,7 +45,6 @@ actor ArticleTranslationCache {
     func store(
         title: String,
         markdown: String,
-        models: [GeminiTranslator.Model],
         template: MarkdownTranslationTemplate,
         language: String
     ) {
@@ -56,7 +54,6 @@ actor ArticleTranslationCache {
             language: language,
             translatedTitle: title,
             markdown: markdown,
-            models: Array(Set(models.map(\.rawValue))).compactMap(GeminiTranslator.Model.init(rawValue:)),
             createdAt: .now,
             lastAccessedAt: .now
         )

@@ -1,20 +1,16 @@
 // Adapted from NookiOS/RootView.swift at 29def665f25b265ea896926a4702b9120540e5c8.
 // MIT, see Vendor/NookKit/LICENSE.
-// Reuse the workspace stack, without the standalone app's account and tour.
+// Left out: My Nook (publishing), starter picks (sample sources) and the tutorial hint.
 import NookKit
 import SwiftUI
 
-private enum FeedTarget: Hashable {
-    case all
-    case filtered
-    case offline
-    case category(String)
-    case folder(String)
-    case feed(Feed.ID)
-}
-
 struct FeedsTab: View {
     @Bindable var store: ReaderStore
+    @Binding var path: [FeedTarget]
+    let onExitToLibrary: () -> Void
+    let onSavedPage: (Article) -> Void
+
+    @Environment(TabBarChrome.self) private var tabChrome
     @State private var isAddingFeed = false
     @State private var isCreatingFolder = false
     @State private var newFolderName = ""
@@ -23,156 +19,184 @@ struct FeedsTab: View {
     @State private var feedPendingRename: Feed.ID?
     @State private var renameFeedName = ""
     @State private var pushed: Article?
-    @State private var importing = false
+    /// Host: save one web page. Upstream does this from its share extension.
+    @State private var isSavingLink = false
+    @State private var savedLink: Article?
 
     var body: some View {
-        List {
-            Section {
-                NavigationLink(value: FeedTarget.all) {
-                    Label(SmartSource.all.title, systemImage: SmartSource.all.systemImage)
-                }
-            }
-            .listRowBackground(Rectangle().fill(.ultraThinMaterial))
-            .id("feedsTop")
+        NavigationStack(path: $path) {
+            ScrollViewReader { proxy in
+                List {
+                    Section {
+                        NavigationLink(value: FeedTarget.all) {
+                            Label(SmartSource.all.title, systemImage: SmartSource.all.systemImage)
+                        }
+                    }
+                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                    .id("feedsTop")
 
-            if store.hasCategories {
-                Section(String(localized: "Categories", bundle: .module)) {
-                    ForEach(store.categories) { category in
-                        NavigationLink(value: FeedTarget.category(category.id)) {
-                            HStack {
-                                Label {
-                                    Text(category.name.isEmpty ? String(localized: "Untitled", bundle: .module) : category.name)
-                                } icon: {
-                                    Circle().fill(Color(nookHex: category.colorHex)).frame(width: 10, height: 10)
-                                }
-                                Spacer()
-                                let count = store.count(forCategory: category.id)
-                                if count > 0 {
-                                    Text(count, format: .number).foregroundStyle(.secondary)
+                    if store.hasCategories {
+                        Section(String(localized: "Categories", bundle: .module)) {
+                            ForEach(store.categories) { category in
+                                NavigationLink(value: FeedTarget.category(category.id)) {
+                                    HStack {
+                                        Label {
+                                            Text(category.name.isEmpty ? String(localized: "Untitled", bundle: .module) : category.name)
+                                        } icon: {
+                                            Circle().fill(Color(nookHex: category.colorHex)).frame(width: 10, height: 10)
+                                        }
+                                        Spacer()
+                                        let count = store.count(forCategory: category.id)
+                                        if count > 0 {
+                                            Text(count, format: .number).foregroundStyle(.secondary)
+                                        }
+                                    }
                                 }
                             }
                         }
+                        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
                     }
-                }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
-            }
 
-            if !store.feedFolders.isEmpty || !store.ungroupedFeeds.isEmpty {
-                Section(String(localized: "Feeds", bundle: .module)) {
-                    ForEach(store.ungroupedFeeds) { feed in
-                        feedRow(feed)
-                    }
-                    ForEach(store.feedFolders, id: \.self) { folder in
-                        DisclosureGroup {
-                            ForEach(store.feeds(inFolder: folder)) { feed in
+                    if !store.feedFolders.isEmpty || !store.ungroupedFeeds.isEmpty {
+                        Section(String(localized: "Feeds", bundle: .module)) {
+                            ForEach(store.ungroupedFeeds) { feed in
                                 feedRow(feed)
                             }
-                        } label: {
-                            NavigationLink(value: FeedTarget.folder(folder)) {
-                                Label(folder, systemImage: "folder")
-                            }
-                            .contextMenu {
-                                Button {
-                                    renameFolderName = folder
-                                    folderPendingRename = folder
+                            ForEach(store.feedFolders, id: \.self) { folder in
+                                DisclosureGroup {
+                                    ForEach(store.feeds(inFolder: folder)) { feed in
+                                        feedRow(feed)
+                                    }
                                 } label: {
-                                    Label(String(localized: "Rename Folder", bundle: .module), systemImage: "pencil")
-                                }
-                                Button(role: .destructive) {
-                                    store.removeFolder(folder)
-                                } label: {
-                                    Label(String(localized: "Delete Folder", bundle: .module), systemImage: "trash")
+                                    NavigationLink(value: FeedTarget.folder(folder)) {
+                                        Label(folder, systemImage: "folder")
+                                    }
+                                    .contextMenu {
+                                        Button {
+                                            renameFolderName = folder
+                                            folderPendingRename = folder
+                                        } label: {
+                                            Label(String(localized: "Rename Folder", bundle: .module), systemImage: "pencil")
+                                        }
+                                        Button(role: .destructive) {
+                                            store.removeFolder(folder)
+                                        } label: {
+                                            Label(String(localized: "Delete Folder", bundle: .module), systemImage: "trash")
+                                        }
+                                    }
                                 }
                             }
                         }
+                        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
                     }
-                }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
-            }
 
-            // Tucked at the bottom: saved-offline articles, then filtered.
-            if store.hasOfflineArticles || store.hasFilters {
-                Section {
-                    if store.hasOfflineArticles {
-                        NavigationLink(value: FeedTarget.offline) {
-                            HStack {
-                                Label(SmartSource.offline.title, systemImage: SmartSource.offline.systemImage)
-                                Spacer()
-                                let count = store.count(for: .offline)
-                                if count > 0 {
-                                    Text(count, format: .number).foregroundStyle(.secondary)
+                    // Tucked at the bottom: saved-offline articles, then filtered.
+                    if store.hasOfflineArticles || store.hasFilters {
+                        Section {
+                            if store.hasOfflineArticles {
+                                NavigationLink(value: FeedTarget.offline) {
+                                    HStack {
+                                        Label(SmartSource.offline.title, systemImage: SmartSource.offline.systemImage)
+                                        Spacer()
+                                        let count = store.count(for: .offline)
+                                        if count > 0 {
+                                            Text(count, format: .number).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
+                            }
+                            if store.hasFilters {
+                                NavigationLink(value: FeedTarget.filtered) {
+                                    HStack {
+                                        Label(SmartSource.filtered.title, systemImage: SmartSource.filtered.systemImage)
+                                        Spacer()
+                                        let count = store.count(for: .filtered)
+                                        if count > 0 {
+                                            Text(count, format: .number).foregroundStyle(.secondary)
+                                        }
+                                    }
                                 }
                             }
                         }
+                        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
                     }
-                    if store.hasFilters {
-                        NavigationLink(value: FeedTarget.filtered) {
-                            HStack {
-                                Label(SmartSource.filtered.title, systemImage: SmartSource.filtered.systemImage)
-                                Spacer()
-                                let count = store.count(for: .filtered)
-                                if count > 0 {
-                                    Text(count, format: .number).foregroundStyle(.secondary)
-                                }
+                }
+                .scrollContentBackground(.hidden)
+                .background(Color("ListBackground", bundle: .module).ignoresSafeArea())
+                .navigationTitle(Text("Feeds", bundle: .module))
+                .navigationDestination(for: FeedTarget.self) { target in
+                    // Apply this target's scope as the screen appears, so the shown
+                    // articles come from the navigation value itself rather than an
+                    // out-of-band side effect.
+                    ReaderPushingList(store: store, pushed: $pushed)
+                        .task(id: target) { CompactShell.applyScope(target, store: store) }
+                }
+                .toolbar {
+                    LibraryExitItem(action: onExitToLibrary)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Button {
+                                isAddingFeed = true
+                            } label: {
+                                Label(String(localized: "Follow a Site", bundle: .module), systemImage: "plus")
                             }
+                            .accessibilityIdentifier("nookFollowSiteAction")
+                            Button {
+                                isCreatingFolder = true
+                            } label: {
+                                Label(String(localized: "New Folder", bundle: .module), systemImage: "folder.badge.plus")
+                            }
+                            Button {
+                                isSavingLink = true
+                            } label: {
+                                Label(String(localized: "Save Web Article", bundle: .module), systemImage: "link.badge.plus")
+                            }
+                            .accessibilityIdentifier("nookSaveArticleAction")
+                        } label: {
+                            Image(systemName: "plus")
                         }
+                        .accessibilityLabel(Text("Feeds", bundle: .module))
+                        .accessibilityIdentifier("nookManageFeedActions")
                     }
                 }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(Color("ListBackground", bundle: .module).ignoresSafeArea())
-        .navigationTitle(Text("Feeds", bundle: .module))
-        .navigationDestination(for: FeedTarget.self) { target in
-            // Apply this target's scope as the screen appears, so the shown
-            // articles come from the navigation value itself rather than an
-            // out-of-band side effect.
-            ReaderPushingList(store: store, pushed: $pushed)
-                .task(id: target) { Self.applyScope(target, store: store) }
-        }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button {
-                        isAddingFeed = true
-                    } label: {
-                        Label(String(localized: "Follow a Site", bundle: .module), systemImage: "plus")
+                .refreshable { await store.refreshAllAndWait() }
+                // Keep the library list's tail above the floating tab bar.
+                .modifier(TabBarInset())
+                .overlay {
+                    if store.feeds.isEmpty {
+                        ContentUnavailableView {
+                            Label(String(localized: "Follow your first site", bundle: .module), systemImage: "plus.circle")
+                        } description: {
+                            Text("Posts from the sites you follow will gather here.", bundle: .module)
+                        } actions: {
+                            Button(String(localized: "Follow a Site by Address", bundle: .module)) { isAddingFeed = true }
+                        }
+                        .background(Color("ListBackground", bundle: .module))
                     }
-                    Button {
-                        isCreatingFolder = true
-                    } label: {
-                        Label(String(localized: "New Folder", bundle: .module), systemImage: "folder.badge.plus")
-                    }
-                    Button { importing = true } label: {
-                        Label(String(localized: "Import OPML", bundle: .module), systemImage: "square.and.arrow.down")
-                    }
-                    .accessibilityIdentifier("nookImportOPML")
-                } label: {
-                    Image(systemName: "plus")
                 }
-                .accessibilityLabel(Text("Feeds", bundle: .module))
-                .accessibilityIdentifier("nookManageFeedActions")
-            }
-        }
-        .refreshable { await store.refreshAllAndWait() }
-        .overlay {
-            if store.feeds.isEmpty {
-                ContentUnavailableView {
-                    Label(String(localized: "Follow your first site", bundle: .module), systemImage: "plus.circle")
-                } description: {
-                    Text("Posts from the sites you follow will gather here.", bundle: .module)
-                } actions: {
-                    Button(String(localized: "Follow a Site by Address", bundle: .module)) { isAddingFeed = true }
+                // Native re-tap semantics: at the Feeds root, re-tapping the tab
+                // scrolls the library list back to the top.
+                .onChange(of: tabChrome.scrollToTopSignal) { _, _ in
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) {
+                        proxy.scrollTo("feedsTop", anchor: .top)
+                    }
                 }
-                .background(Color("ListBackground", bundle: .module))
             }
         }
-        .modifier(OPMLImporter(store: store, importing: $importing))
         .sheet(isPresented: $isAddingFeed) {
             AddFeedView(folders: store.feedFolders) { feedURL, folder in
                 try await store.addFeed(urlString: feedURL, toFolder: folder)
+                // Adding a feed leaves its first article selected; that belongs to a
+                // reader tapping a row.
+                store.selectedArticleID = nil
             }
+        }
+        .sheet(isPresented: $isSavingLink, onDismiss: {
+            guard let article = savedLink else { return }
+            savedLink = nil
+            onSavedPage(article)
+        }) {
+            ArticleSaveLinkSheet(store: store, showingAddLink: $isSavingLink, savedLink: $savedLink)
         }
         .alert(String(localized: "New Folder", bundle: .module), isPresented: $isCreatingFolder) {
             TextField(String(localized: "Folder Name", bundle: .module), text: $newFolderName)
@@ -210,23 +234,6 @@ struct FeedsTab: View {
             Button(String(localized: "Rename", bundle: .module)) { store.renameFeed(feedID, to: renameFeedName) }
         } message: { _ in
             Text("Enter a new name, or leave empty to use the feed's own name.", bundle: .module)
-        }
-    }
-
-    private static func applyScope(_ target: FeedTarget, store: ReaderStore) {
-        switch target {
-        case .all:
-            store.selectSmartSource(.all)
-        case .filtered:
-            store.selectSmartSource(.filtered)
-        case .offline:
-            store.selectSmartSource(.offline)
-        case .category(let id):
-            store.selectCategory(id)
-        case .folder(let name):
-            store.selectFolder(name)
-        case .feed(let id):
-            store.selectFeed(id)
         }
     }
 

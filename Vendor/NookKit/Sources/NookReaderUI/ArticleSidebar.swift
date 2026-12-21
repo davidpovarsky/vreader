@@ -11,6 +11,14 @@ private enum SidebarItem: Hashable {
 
 struct ArticleSidebar: View {
     @Bindable var store: ReaderStore
+    var importOPML: () -> Void
+    @Binding var isAddingFeed: Bool
+    @Binding var isExportingOPML: Bool
+    @Binding var isCreatingFolder: Bool
+    @Binding var isShowingSettings: Bool
+    /// Host: save one web page. Upstream does this from its share extension.
+    @Binding var isSavingLink: Bool
+
     @State private var folderPendingRename: String?
     @State private var renameFolderName = ""
     @State private var feedPendingRename: Feed.ID?
@@ -132,6 +140,53 @@ struct ArticleSidebar: View {
         .scrollContentBackground(.hidden)
         .background(Color("ListBackground", bundle: .module).ignoresSafeArea())
         .navigationTitle(Text(verbatim: NookHostApp.displayName))
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    Button {
+                        isAddingFeed = true
+                    } label: {
+                        Label(String(localized: "Follow a Site", bundle: .module), systemImage: "plus")
+                    }
+                    .accessibilityIdentifier("nookFollowSiteAction")
+                    Button {
+                        isCreatingFolder = true
+                    } label: {
+                        Label(String(localized: "New Folder", bundle: .module), systemImage: "folder.badge.plus")
+                    }
+                    Button {
+                        isSavingLink = true
+                    } label: {
+                        Label(String(localized: "Save Web Article", bundle: .module), systemImage: "link.badge.plus")
+                    }
+                    .accessibilityIdentifier("nookSaveArticleAction")
+                    Divider()
+                    Button {
+                        importOPML()
+                    } label: {
+                        Label(String(localized: "Import OPML", bundle: .module), systemImage: "square.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("nookImportOPML")
+                    Button {
+                        isExportingOPML = true
+                    } label: {
+                        Label(String(localized: "Export OPML", bundle: .module), systemImage: "square.and.arrow.up")
+                    }
+                    .disabled(store.feeds.isEmpty)
+                    Divider()
+                    Button {
+                        isShowingSettings = true
+                    } label: {
+                        Label(String(localized: "Settings", bundle: .module), systemImage: "gearshape")
+                    }
+                    .accessibilityIdentifier("nookSettingsAction")
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .accessibilityLabel(Text("Article Actions", bundle: .module))
+                }
+                .accessibilityIdentifier("nookWorkspaceActions")
+            }
+        }
         .refreshable { await store.refreshAllAndWait() }
         .alert(
             String(localized: "Rename Folder", bundle: .module),

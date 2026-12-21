@@ -484,12 +484,16 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let search = first.descendants(matching: .any).matching(identifier: "yueduRootTab_search").firstMatch
         XCTAssertTrue(search.waitForHittable(timeout: 10))
         search.tap()
-        let initialField = first.textFields["librarySearchField"]
+        let initialField = first.searchFields.firstMatch
         XCTAssertTrue(initialField.waitForHittable(timeout: 10))
         initialField.tap()
         initialField.typeText("first window")
         XCTAssertEqual(initialField.value as? String, "first window")
 
+        // The search page has no toolbar. New Window is in the library's options.
+        let firstLibrary = first.descendants(matching: .any).matching(identifier: "yueduRootTab_bookshelf").firstMatch
+        XCTAssertTrue(firstLibrary.waitForHittable(timeout: 8))
+        firstLibrary.tap()
         let firstActions = first.buttons["libraryActionsMenu"]
         XCTAssertTrue(firstActions.waitForHittable(timeout: 8))
         firstActions.tap()
@@ -500,36 +504,30 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let openedSecond = await readrWaitUntil(timeout: 15) { libraryWindows.count == 2 }
         XCTAssertTrue(openedSecond, "New Window must create a second native UIWindow")
 
-        let searchWindows = libraryWindows.containing(.textField, identifier: "librarySearchField")
+        let searchWindows = libraryWindows.containing(.any, identifier: "librarySearchView")
         let exploreWindows = libraryWindows.containing(.any, identifier: "readrHomeView")
+        let allBooksWindows = libraryWindows.containing(NSPredicate(
+            format: "identifier == %@ AND label == %@", "readrLibraryTitle", "Library"))
         XCTAssertTrue(exploreWindows.firstMatch.waitForHittable(timeout: 10))
         XCTAssertEqual(exploreWindows.count, 1, "The new scene must start independently at Explore")
-        XCTAssertEqual(searchWindows.count, 1)
-        let firstField = searchWindows.element.textFields["librarySearchField"]
-        XCTAssertEqual(firstField.value as? String, "first window")
-
-        let library = exploreWindows.element.descendants(matching: .any)
-            .matching(identifier: "yueduRootTab_bookshelf").firstMatch
-        XCTAssertTrue(library.waitForHittable(timeout: 8))
-        library.tap()
-        let allBooksWindows = libraryWindows.containing(NSPredicate(
-            format: "identifier == %@ AND label == %@", "readrLibraryTitle", "All Books"))
-        XCTAssertTrue(allBooksWindows.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertEqual(allBooksWindows.count, 1)
-        XCTAssertEqual(searchWindows.count, 1)
+        XCTAssertEqual(allBooksWindows.count, 1, "The first scene stays in its library")
         XCTAssertEqual(libraryWindows.count, 2)
         readrCapture(app, "two-native-library-windows")
 
         // Overlapping scenes can report identical AX frames, even for a
         // covered title. Select the scene through the system window picker.
-        let firstTitle = searchWindows.element.staticTexts["readrLibraryTitle"]
+        let firstTitle = allBooksWindows.element.staticTexts["readrLibraryTitle"]
         XCTAssertTrue(firstTitle.waitForExistence(timeout: 8))
-        XCTAssertEqual(firstTitle.label, "Results")
         let libraryCard = try await readrSelectLibraryWindow(title: firstTitle, step: "search")
         XCTAssertTrue(firstTitle.waitForHittable(timeout: 8))
+        allBooksWindows.element.descendants(matching: .any)
+            .matching(identifier: "yueduRootTab_search").firstMatch.tap()
+        XCTAssertTrue(searchWindows.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(searchWindows.count, 1)
+        let firstField = searchWindows.element.searchFields.firstMatch
         XCTAssertTrue(firstField.waitForHittable(timeout: 8))
-        XCTAssertEqual(firstField.value as? String, "first window")
-        XCTAssertEqual(allBooksWindows.count, 1)
+        XCTAssertEqual(firstField.value as? String, "first window", "A window keeps its own search text")
+        XCTAssertEqual(exploreWindows.count, 1)
         firstField.tap()
         readrCapture(app, "two-native-windows-before-edit")
         firstField.typeText(" kept")
@@ -541,13 +539,17 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         readrCapture(app, "two-native-windows-after-single-edit")
         XCTAssertTrue(editPublished, "The first scene must accept the edit after one tap")
         XCTAssertEqual(firstField.value as? String, "first window kept")
-        XCTAssertEqual(allBooksWindows.count, 1)
+        XCTAssertEqual(exploreWindows.count, 1)
 
-        // Interact with the second window without changing its destination.
+        // Interact with the second window. The first keeps its search.
+        let homeTitle = exploreWindows.element.staticTexts["readrHomeTitle"]
+        XCTAssertTrue(homeTitle.waitForExistence(timeout: 8))
+        _ = try await readrSelectLibraryWindow(title: homeTitle, step: "library", requiredCard: libraryCard)
+        exploreWindows.element.descendants(matching: .any)
+            .matching(identifier: "yueduRootTab_bookshelf").firstMatch.tap()
+        XCTAssertTrue(allBooksWindows.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(allBooksWindows.count, 1)
         let secondActions = allBooksWindows.element.buttons["libraryActionsMenu"]
-        let secondTitle = allBooksWindows.element.staticTexts["readrLibraryTitle"]
-        XCTAssertTrue(secondTitle.waitForExistence(timeout: 8))
-        _ = try await readrSelectLibraryWindow(title: secondTitle, step: "library", requiredCard: libraryCard)
         XCTAssertTrue(secondActions.waitForHittable(timeout: 8))
         secondActions.tap()
         let secondSettings = app.buttons.matching(identifier: "settingsToolbarButton")
@@ -703,6 +705,7 @@ final class ReadrNookArticleInteractionTests: XCTestCase {
         replaceText(in: field, with: fixture.appendingPathComponent("feed.xml").absoluteString, replacing: invalid)
         readrFixtureButton("nookFollowSiteSubmit", in: app).tap()
         XCTAssertTrue(field.waitForDisappearance(timeout: 25))
+        showAllArticles(in: app)
         // The feed routes to the exact real parser records. Select a different
         // record even when the regular workspace has already opened its first.
         openArticle(guid: "nook-a", title: "Nook QA Article A", in: app)
@@ -775,13 +778,21 @@ final class ReadrNookArticleInteractionTests: XCTestCase {
         let app = readrLaunchIsolatedFixtureApp()
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
         readrCapture(app, "nook-workspace-on-entry")
-        _ = readrFixtureButton("nookWorkspaceActions", in: app, timeout: 25)
+        _ = readrNookActionsMenu(in: app)
         return app
     }
 
     private func tapWorkspaceAction(_ id: String, titled title: String, in app: XCUIApplication) {
-        readrFixtureButton("nookWorkspaceActions", in: app).tap()
+        readrNookActionsMenu(in: app).tap()
         menuButton(id, titled: title, in: app).tap()
+    }
+
+    /// The list beside the reader on iPad, or Home's All segment on iPhone.
+    private func showAllArticles(in app: XCUIApplication) {
+        let home = app.buttons["nookTab_home"]
+        guard home.exists else { return readrSetNookSidebar(open: false, in: app) }
+        home.tap()
+        readrTap("All", in: app)
     }
 
     private func menuButton(_ id: String, titled title: String, in app: XCUIApplication) -> XCUIElement {

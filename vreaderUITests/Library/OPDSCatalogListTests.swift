@@ -29,12 +29,8 @@ final class OPDSCatalogListTests: XCTestCase {
     // MARK: - Helpers
 
     private func openOPDSCatalogs() {
-        let toolbarButton = app.buttons["opdsCatalogsToolbarButton"]
-        XCTAssertTrue(
-            toolbarButton.waitForHittable(timeout: 5),
-            "OPDS catalogs toolbar button should be hittable"
-        )
-        toolbarButton.tap()
+        _ = readrTapYueduNavigationRoot("bookshelf", in: app)
+        readrTapLibraryAction("opdsCatalogsToolbarButton", in: app)
     }
 
     // MARK: - Sheet Presentation
@@ -113,9 +109,8 @@ final class OPDSCatalogListTests: XCTestCase {
         // is wiped before the OPDS view ever reads it.
         app = launchApp(seed: .books, resetPreferences: true)
 
-        let toolbarButton = app.buttons["opdsCatalogsToolbarButton"]
-        XCTAssertTrue(toolbarButton.waitForHittable(timeout: 5))
-        toolbarButton.tap()
+        _ = readrTapYueduNavigationRoot("bookshelf", in: app)
+        readrTapLibraryAction("opdsCatalogsToolbarButton", in: app)
 
         let emptyHeading = app.staticTexts["No OPDS Catalogs"]
         XCTAssertTrue(

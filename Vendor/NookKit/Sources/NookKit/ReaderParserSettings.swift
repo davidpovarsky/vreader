@@ -4,7 +4,7 @@ import SwiftUI
 /// Shared by both apps; each embeds it in its own Section (iOS `List`, macOS
 /// `Form`). Localized via `.module`.
 public struct ReaderParserSettingsContent: View {
-    // The raw value rather than the enum, matching `TranslationEngineSettingsContent`
+    // The raw value rather than the enum, because it stays in step with `@AppStorage`
     // and — more importantly — `ReaderParserEngine.preferred`, which reads the same
     // key out of `UserDefaults` for the non-view code that does the extracting.
     // Storing an enum here and a string there is a setting that appears to reset.

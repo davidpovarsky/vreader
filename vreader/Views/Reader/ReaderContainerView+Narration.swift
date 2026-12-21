@@ -171,8 +171,6 @@ extension ReaderContainerView {
                 guard isCurrent() else { throw CancellationError() }
                 text = extracted
                 foliateNarrationText = text
-                ai.loadedTextContent = text
-                ai.refreshChatContext()
             }
             return .init(text: text, fromOffset: 0, context: .init(bookKey: book.fingerprintKey,
                 title: book.title, positionNotice: String(localized: "Reading from the beginning of this book")))

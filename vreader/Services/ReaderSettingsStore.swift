@@ -92,7 +92,7 @@ final class ReaderSettingsStore {
     /// Theme and typography stay local for the entire override session,
     /// including later user edits. Layout and the other global settings retain
     /// their existing persistence contract.
-    private var usesPerBookOverrides = false
+    private(set) var usesPerBookOverrides = false
     private let defaults: UserDefaults
 
     func enablePerBookOverrides() {

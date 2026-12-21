@@ -6,6 +6,18 @@ public typealias ArticleExtraction = NookKit.ArticleExtraction
 public enum ArticleInterface: String, CaseIterable, Identifiable, Sendable {
     case yuedu, nook, netNewsWire
     public static let storageKey = "asufa.article.interface"
+    /// Host: hidden until the original NetNewsWire view controllers are mounted
+    /// (docs/third-party/NetNewsWire-original-assessment.md). Set to true to offer it again.
+    /// The case and its stored raw value stay, so a device that chose it gets it back.
+    static let offersNetNewsWire = false
+    /// What a picker may list.
+    public static var available: [ArticleInterface] {
+        allCases.filter { $0 != .netNewsWire || offersNetNewsWire }
+    }
+    /// What to open for a stored choice. Never written back over the choice.
+    public var presented: ArticleInterface {
+        Self.available.contains(self) ? self : .yuedu
+    }
     public var id: String { rawValue }
     public var title: String {
         switch self {

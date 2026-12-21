@@ -15,11 +15,8 @@ struct ChapterTranslationServiceTests {
 
     private static let profileID = UUID(uuidString: "CCCCCCCC-0000-0000-0000-000000000001")!
 
-    private static func makeConfig(model: String = "gpt-test") -> ResolvedAIProviderConfig {
-        ResolvedAIProviderConfig(
-            kind: .openAICompatible,
-            baseURL: URL(string: "https://api.test.example.com")!,
-            apiKey: "sk-test", model: model, maxTokens: 4096)
+    private static func makeConfig(model: String = "gpt-test") -> NavonTextModel {
+        NavonTextModel(id: UUID(), name: model)
     }
 
     private static func makeStore() throws -> ChapterTranslationStore {
@@ -57,7 +54,7 @@ struct ChapterTranslationServiceTests {
         var requestCount: Int { requests.count }
 
         func sendTranslationRequest(
-            _ request: AIRequest, using config: ResolvedAIProviderConfig
+            _ request: AIRequest, using config: NavonTextModel
         ) async throws -> AIResponse {
             let index = requests.count
             requests.append(request)

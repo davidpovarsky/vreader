@@ -1,12 +1,8 @@
-// Purpose: UI tests for the Collections sidebar surface (feature #34).
-// Verifies the sheet presents from the library toolbar, exposes the
-// "All Books" filter and the New Collection entry point, and dismisses
-// cleanly via Done. Each test starts with seed: .books so the library
-// has fixture rows but no collections — the sheet renders in its
-// empty-state shape (no collection / tag / series sections present).
+// Purpose: UI tests for the collections sheet (feature #34), Yuedu's group sheet in place of
+// the former Filter sheet. It is reached through Browse, makes a collection in an alert, opens
+// and dissolves one, and closes with Done.
 //
-// @coordinates-with: vreader/Views/Library/CollectionSidebar.swift,
-//   vreader/Views/LibraryView.swift, vreader/Models/CollectionRecord.swift
+// @coordinates-with: vreader/Views/Library/YueduShelf/ShelfGroupSheet.swift
 
 import XCTest
 
@@ -17,133 +13,54 @@ final class CollectionSidebarTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = launchApp(seed: .books)
+        _ = readrTapYueduNavigationRoot("bookshelf", in: app)
+        readrTapLibraryAction("collectionsToolbarButton", in: app)
+        XCTAssertTrue(app.buttons["newCollectionButton"].waitForHittable(timeout: 8))
     }
 
     override func tearDownWithError() throws {
         app = nil
     }
 
-    // MARK: - Helpers
-
-    private func openCollectionsSidebar() {
-        let toolbarButton = app.buttons["collectionsToolbarButton"]
-        XCTAssertTrue(
-            toolbarButton.waitForHittable(timeout: 5),
-            "Collections toolbar button should be hittable"
-        )
-        toolbarButton.tap()
+    func testSheetOpensAndDoneCloses() {
+        XCTAssertTrue(app.staticTexts["collectionsSheetTitle"].waitForExistence(timeout: 5))
+        readrTap("filterDoneButton", in: app)
+        XCTAssertTrue(app.buttons["newCollectionButton"].waitForDisappearance(timeout: 5))
+        XCTAssertTrue(app.otherElements[AccessibilityID.libraryView].waitForExistence(timeout: 5))
     }
 
-    // MARK: - Sheet Presentation
-
-    func testCollectionsSheetOpens() {
-        openCollectionsSidebar()
-
-        // The sheet is a NavigationStack with title "Filter".
-        let title = app.navigationBars["Filter"]
-        XCTAssertTrue(
-            title.waitForExistence(timeout: 5),
-            "Collections sidebar should present with navigation title 'Filter'"
-        )
+    func testUnnamedCollectionIsNotMade() {
+        readrTap("newCollectionButton", in: app)
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.buttons["Create"].waitForExistence(timeout: 5))
+        alert.buttons["Create"].tap()
+        XCTAssertTrue(app.buttons["newCollectionButton"].waitForHittable(timeout: 5), "The sheet stays open")
+        XCTAssertEqual(app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'collectionFilterRow_'")).count, 0)
     }
 
-    // MARK: - Default Filter Row
+    func testCollectionOpensItsPageAndDissolvesFromItsFolder() {
+        readrCreateCollection("Halacha", in: app)
+        app.buttons["collectionFilterRow_Halacha"].tap()
+        readrAssertShelfPage("Halacha", in: app)
+        app.buttons.matching(NSPredicate(
+            format: "identifier == 'home_group_chip' AND label == 'All'")).firstMatch.tap()
+        readrAssertShelfPage("All Books", in: app)
 
-    func testCollectionsShowsAllBooksFilter() {
-        openCollectionsSidebar()
-
-        let allBooks = app.buttons["filterAllBooks"]
-        XCTAssertTrue(
-            allBooks.waitForExistence(timeout: 5),
-            "filterAllBooks row should be present in the sidebar"
-        )
-        XCTAssertTrue(
-            allBooks.isHittable,
-            "filterAllBooks row should be hittable so the user can return to the unfiltered view"
-        )
+        readrTapLibraryAction("collectionsToolbarButton", in: app)
+        app.buttons["collectionFilterRow_Halacha"].press(forDuration: 1.2)
+        readrTapFirst("Dissolve Collection")
+        readrTapFirst("Dissolve Collection")
+        XCTAssertTrue(app.buttons["collectionFilterRow_Halacha"].waitForDisappearance(timeout: 8))
     }
-
-    // MARK: - New Collection Entry Point
-
-    func testCollectionsShowsNewCollectionButton() {
-        openCollectionsSidebar()
-
-        let newCollection = app.buttons["newCollectionButton"]
-        XCTAssertTrue(
-            newCollection.waitForExistence(timeout: 5),
-            "newCollectionButton should be present in the sidebar empty state"
-        )
-        XCTAssertTrue(
-            newCollection.isHittable,
-            "newCollectionButton should be hittable"
-        )
-    }
-
-    // MARK: - Inline Add Field
-
-    func testCollectionsNewCollectionExposesTextField() {
-        openCollectionsSidebar()
-
-        let newCollection = app.buttons["newCollectionButton"]
-        XCTAssertTrue(newCollection.waitForHittable(timeout: 5))
-        newCollection.tap()
-
-        // Tapping flips the row into an inline TextField + Add button.
-        let textField = app.textFields["newCollectionTextField"]
-        XCTAssertTrue(
-            textField.waitForExistence(timeout: 3),
-            "newCollectionTextField should appear after tapping newCollectionButton"
-        )
-
-        let addButton = app.buttons["addCollectionButton"]
-        XCTAssertTrue(
-            addButton.waitForExistence(timeout: 3),
-            "addCollectionButton should appear alongside the text field"
-        )
-        // Add button is gated on a non-empty trimmed name — with no
-        // input it must be disabled so the user cannot create a blank
-        // collection.
-        XCTAssertFalse(
-            addButton.isEnabled,
-            "addCollectionButton should be disabled until a non-empty name is typed"
-        )
-    }
-
-    // MARK: - Done Dismisses
-
-    func testCollectionsSheetDismisses() {
-        openCollectionsSidebar()
-
-        let doneButton = app.buttons["filterDoneButton"]
-        XCTAssertTrue(
-            doneButton.waitForHittable(timeout: 5),
-            "filterDoneButton should be hittable"
-        )
-        doneButton.tap()
-
-        // After dismiss, the library should be visible again and the
-        // navigation bar 'Filter' should be gone.
-        let title = app.navigationBars["Filter"]
-        XCTAssertTrue(
-            title.waitForDisappearance(timeout: 5),
-            "Sidebar should dismiss after Done"
-        )
-
-        let libraryView = app.otherElements[AccessibilityID.libraryView]
-        XCTAssertTrue(
-            libraryView.waitForExistence(timeout: 5),
-            "Library should be visible after dismissing the sidebar"
-        )
-    }
-
-    // MARK: - Accessibility Audit
 
     func testCollectionsSheetAccessibilityAudit() {
-        openCollectionsSidebar()
-
-        let title = app.navigationBars["Filter"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-
         auditCurrentScreen(app: app)
+    }
+
+    private func readrTapFirst(_ label: String) {
+        let button = app.buttons[label].firstMatch
+        XCTAssertTrue(button.waitForHittable(timeout: 8), label)
+        button.tap()
     }
 }

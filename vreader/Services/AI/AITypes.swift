@@ -62,9 +62,3 @@ struct AIResponse: Codable, Sendable, Equatable {
     let promptVersion: String
     let createdAt: Date
 }
-
-/// A chunk from a streaming AI response.
-struct AIStreamChunk: Sendable, Equatable {
-    let text: String
-    let isComplete: Bool
-}

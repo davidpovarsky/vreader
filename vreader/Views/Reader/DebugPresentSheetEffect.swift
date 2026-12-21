@@ -30,8 +30,7 @@ enum DebugPresentSheetEffect: Equatable {
     /// the same `AnnotationsSheetRoute` the bottom-chrome Contents/Notes
     /// buttons set.
     case annotations(AnnotationsSheetRoute)
-    /// Present the AI assistant panel (`AIReaderPanel`) on the given initial
-    /// tab — i.e. set `aiInitialTab` + `showAIPanel = true`. The observer
+    /// Present the Hanlin conversation — i.e. set `showAIPanel = true`. The observer
     /// gates this on `resolvedAICoordinator.isAIAvailable` (matches the
     /// chrome's AI gate). `detent` (Bug #256) is the optional requested sheet
     /// detent — when non-nil the observer sets the `presentationDetents(selection:)`
@@ -40,7 +39,7 @@ enum DebugPresentSheetEffect: Equatable {
     /// `.medium` presentation untouched. Carried as the parser's pure
     /// `DebugCommand.SheetDetent` (not SwiftUI's `PresentationDetent`) so this
     /// effect type stays Foundation-only — the View-layer observer maps it.
-    case ai(initialTab: AIReaderTab, detent: DebugCommand.SheetDetent?)
+    case ai(detent: DebugCommand.SheetDetent?)
     /// Present the reader settings panel (`ReaderSettingsPanel`) — i.e. set
     /// `showSettings = true`.
     case settings
@@ -49,7 +48,7 @@ enum DebugPresentSheetEffect: Equatable {
     ///
     /// The parser has already validated `tab` against the sheet's lowercase
     /// vocabulary (`contents` / `summarize` / …); the view-layer tab enums
-    /// (`TOCSheetTab` / `HighlightsSheetFilter` / `AIReaderTab`) have
+    /// (`TOCSheetTab` / `HighlightsSheetFilter`) have
     /// capitalized rawValues (`Contents` / `Summarize`), so the mapping is an
     /// explicit lowercase→enum switch rather than `init(rawValue:)` (a
     /// rawValue init would silently miss every multi-word/capitalized case).
@@ -72,7 +71,7 @@ enum DebugPresentSheetEffect: Equatable {
         case .highlights:
             return .annotations(.highlights(initialFilter: highlightsFilter(from: tab)))
         case .ai:
-            return .ai(initialTab: aiTab(from: tab), detent: detent)
+            return .ai(detent: detent)
         case .settings:
             return .settings
         case .bookmarks:
@@ -128,16 +127,6 @@ enum DebugPresentSheetEffect: Equatable {
                 return filter
             }
             return .all
-        }
-    }
-
-    /// Map a validated lowercase `tab` to `AIReaderTab`. Default: `.summarize`.
-    private static func aiTab(from tab: String?) -> AIReaderTab {
-        switch tab {
-        case "translate": return .translate
-        case "chat":      return .chat
-        case "summarize": return .summarize
-        default:          return .summarize
         }
     }
 }

@@ -1,5 +1,5 @@
 // Purpose: Translates one chapter unit for feature #56 bilingual reading.
-// Pipeline: cache lookup → (on miss) segment → chunk → one AIService request
+// Pipeline: cache lookup → (on miss) segment → chunk → one Hanlin model request
 // per chunk → strict JSON-array decode → per-segment fallback on any decode /
 // count / element mismatch → recombine → cache-write.
 //
@@ -7,7 +7,7 @@
 // - A SEPARATE actor (not a `PersistenceActor`/`AIService` extension) — it
 //   composes the WI-2 store + WI-4 chunker/contract + WI-5 config seam.
 // - The AI side is reached through the `TranslationRequestSending` protocol
-//   (`AIService` conforms) so tests inject a deterministic mock — the
+//   (`NavonTextService` conforms) so tests inject a deterministic mock — the
 //   `LibraryPersisting`/`BookImporting` boundary-protocol precedent.
 // - On a cache HIT the cached segments are returned with `fromCache == true`
 //   and ZERO API calls (acceptance criterion (c)).
@@ -19,29 +19,20 @@
 //
 // @coordinates-with: ChapterTranslationStore.swift, ChapterSegmenter.swift,
 //   ChapterTranslationChunker.swift, TranslationChunkContract.swift,
-//   ResolvedAIProviderConfig.swift, AIService.swift,
+//   NavonTextService.swift,
 //   dev-docs/plans/20260519-feature-56-bilingual-reading.md (WI-6)
 
 import Foundation
 import OSLog
 
-/// The AI-request boundary the translation service depends on — `AIService`
+/// The model-request boundary the translation service depends on. `NavonTextService`
 /// conforms in production; tests inject a deterministic mock.
 protocol TranslationRequestSending: Sendable {
-    /// Sends one translation request through a pre-resolved provider config.
+    /// Sends one translation request to one Hanlin model.
     func sendTranslationRequest(
         _ request: AIRequest,
-        using config: ResolvedAIProviderConfig
+        using config: NavonTextModel
     ) async throws -> AIResponse
-}
-
-extension AIService: TranslationRequestSending {
-    func sendTranslationRequest(
-        _ request: AIRequest,
-        using config: ResolvedAIProviderConfig
-    ) async throws -> AIResponse {
-        try await sendRequest(request, using: config)
-    }
 }
 
 /// A typed failure from chapter translation.
@@ -171,7 +162,7 @@ actor ChapterTranslationService {
         sourceText: String,
         targetLanguage: String,
         providerProfileID: UUID,
-        config: ResolvedAIProviderConfig,
+        config: NavonTextModel,
         style: TranslationStyle,
         granularity: TranslationGranularity = .paragraph,
         // Bug #341: when true, the cache READ is skipped — a fresh cached row
@@ -330,7 +321,7 @@ actor ChapterTranslationService {
         segments: [String],
         targetLanguage: String,
         providerProfileID: UUID,
-        config: ResolvedAIProviderConfig,
+        config: NavonTextModel,
         style: TranslationStyle
     ) async throws -> [String] {
         guard !segments.isEmpty else { return [] }
@@ -400,7 +391,7 @@ actor ChapterTranslationService {
     private func translateChunk(
         _ chunkSegments: [String],
         targetLanguage: String,
-        config: ResolvedAIProviderConfig,
+        config: NavonTextModel,
         style: TranslationStyle
     ) async throws -> [String] {
         // Bug #330: an oversized SINGLE segment (the chunker gives it its own
@@ -463,7 +454,7 @@ actor ChapterTranslationService {
     /// `ChapterTranslationError`.
     private func send(
         prompt: String,
-        config: ResolvedAIProviderConfig
+        config: NavonTextModel
     ) async throws -> AIResponse {
         let request = AIRequest(
             actionType: .translate,

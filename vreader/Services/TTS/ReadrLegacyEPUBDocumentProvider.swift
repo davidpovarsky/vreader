@@ -11,6 +11,7 @@ final class ReadrLegacyEPUBDocumentProvider: AIDocumentProvider {
     private let currentLocator: @MainActor () -> Locator?
     private var textByHref: [String: String] = [:]
     private var active = true
+    var deliveryLocator: Locator? { active ? currentLocator() : nil }
 
     init(fingerprint: DocumentFingerprint, parser: any EPUBParserProtocol,
          spineItems: [EPUBSpineItem], currentLocator: @escaping @MainActor () -> Locator?) {

@@ -335,14 +335,14 @@ final class ReadrDuplicateImportWarningDiagnosticTests: XCTestCase {
         let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
         let titles = header.staticTexts.matching(identifier: "readrLibraryTitle")
         let title = titles.firstMatch
-        if !title.exists || !title.isHittable || title.label != "All Books" {
+        if !title.exists || !title.isHittable || title.label != "Library" {
             readrSelectSidebarDestination("readrSidebarLibrary", in: app)
         }
         // Capture evidence before asserting readiness, so a failed gate remains reviewable.
         try captureLibraryReadiness("duplicate-import-visible-all-books")
         XCTAssertTrue(title.waitForHittable(timeout: 15), "The actual All Books heading must be visible")
         XCTAssertEqual(titles.count, 1, "Exactly one authored library title inside the current header")
-        XCTAssertEqual(title.label, "All Books")
+        XCTAssertEqual(title.label, "Library")
     }
 
     private func captureLibraryReadiness(_ name: String) throws {

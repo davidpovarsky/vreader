@@ -40,25 +40,12 @@ extension MDReaderContainerView {
         bookFingerprintKey: String,
         textProvider: any ChapterTextProviding
     ) -> ChapterTranslationPrefetcher {
-        let keychain = KeychainService()
-        let aiService = AIService(
-            featureFlags: FeatureFlags.shared,
-            consentManager: AIConsentManager(),
-            keychainService: keychain,
-            profileStore: ProviderProfileStore.shared
-        )
-        let service = ChapterTranslationService(
-            sender: aiService,
-            store: ChapterTranslationStore.shared,
-            promptVersion: TXTReaderContainerView.bilingualPromptVersion
-        )
         // Bug #344: TXT/MD render through `ChapterSegmenter` on BOTH sides,
         // so the 1:1 inject contract holds at sentence level by construction.
         return ChapterTranslationPrefetcher(
             bookFingerprintKey: bookFingerprintKey,
             textProvider: textProvider,
-            translationService: service,
-            aiService: aiService,
+            translationService: .hanlin(),
             style: .natural,
             supportsSentenceGranularity: true
         )
@@ -248,7 +235,7 @@ extension MDReaderContainerView {
             state: $bilingualSetupState,
             engineDescriptor: BilingualEngineDescriptor(
                 configured: bilingualViewModel?.aiConfigured ?? false,
-                providerName: nil,
+                providerName: bilingualViewModel?.aiModelName,
                 subtitle: nil
             ),
             onConfirm: { confirmBilingualSetup() },

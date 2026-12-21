@@ -33,8 +33,7 @@ import Foundation
 import OSLog
 
 /// Production adapter routing the bilingual VM's prefetch trigger
-/// through `ChapterTranslationService` + the active `AIService`
-/// provider. One per open book.
+/// through `ChapterTranslationService` and the user's Hanlin model. One per open book.
 struct ChapterTranslationPrefetcher: ChapterPrefetching, Sendable {
 
     /// Observability for the prefetch path. The bilingual VM swallows a
@@ -59,11 +58,8 @@ struct ChapterTranslationPrefetcher: ChapterPrefetching, Sendable {
     /// tasks for different units serialize through it.
     let translationService: ChapterTranslationService
 
-    /// The active AI service — `resolveActiveProviderConfig()` is
-    /// called per request to snapshot the credential + provider,
-    /// then `ChapterTranslationService` uses the resulting config
-    /// directly without re-resolving between chunks.
-    let aiService: AIService
+    /// Names the Hanlin model once per unit, so all of a unit's chunks use the same one.
+    var models: any NavonTextModelResolving = NavonTextService()
 
     /// Translation style — `.natural` for the always-on chapter
     /// bilingual mode. Scope item (4)'s re-translate picker is the
@@ -150,36 +146,15 @@ struct ChapterTranslationPrefetcher: ChapterPrefetching, Sendable {
             return cached.segments
         }
 
-        // Cache miss → snapshot the active profile, then resolve its config by
-        // ID, so the row provenance and the resolved config come from the same
-        // point in time (Codex Gate-4 audit finding [4] — no straddle where
-        // config=A but row metadata=B if the user switches mid-flight).
-        guard let activeProfile = await ProviderProfileStore.shared
-            .activeProfileSnapshot() else {
-            Self.log.error("prefetch: no active provider profile")
-            throw ChapterTranslationError.providerFailed(String(localized: "no active provider profile"))
-        }
-        let providerProfileID = activeProfile.id
-        let config: ResolvedAIProviderConfig
-        do {
-            config = try await aiService.resolveProviderConfig(
-                profileID: providerProfileID, modelOverride: nil)
-        } catch {
-            // `apiKeyMissing` etc. surface as `.providerFailed` from the
-            // bilingual VM's perspective — a transient failure the VM treats as
-            // "retry later", not the offline silent-source-fallback.
-            Self.log.error("prefetch resolveProviderConfig failed: \(String(describing: error), privacy: .private)")
-            throw ChapterTranslationError.providerFailed(String(localized: "provider config unavailable"))
-        }
-
+        let model = try await currentModel()
         do {
             let result = try await translationService.translate(
                 bookFingerprintKey: bookFingerprintKey,
                 unit: unit,
                 sourceText: sourceText,
                 targetLanguage: targetLanguage,
-                providerProfileID: providerProfileID,
-                config: config,
+                providerProfileID: model.id,
+                config: model,
                 style: style,
                 granularity: effectiveGranularity
             )
@@ -187,6 +162,17 @@ struct ChapterTranslationPrefetcher: ChapterPrefetching, Sendable {
         } catch {
             Self.log.error("prefetch translate call failed for unit \(String(describing: unit), privacy: .public): \(String(describing: error), privacy: .private)")
             throw error
+        }
+    }
+
+    /// A missing model or consent is a retryable failure to the bilingual view model,
+    /// never the offline fallback. Cached chapters were already served before this.
+    private func currentModel() async throws -> NavonTextModel {
+        do {
+            return try await models.textModel(nil)
+        } catch {
+            Self.log.error("prefetch: no usable model: \(String(describing: error), privacy: .private)")
+            throw ChapterTranslationError.providerFailed(ChapterTranslationService.sanitizedProviderMessage(error))
         }
     }
 
@@ -201,29 +187,15 @@ struct ChapterTranslationPrefetcher: ChapterPrefetching, Sendable {
     ) async throws -> [String] {
         guard !sourceSegments.isEmpty else { return [] }
         Self.log.debug("prefetchDirect start: unit \(String(describing: unit), privacy: .public), \(sourceSegments.count) segments")
-        // Snapshot the active profile + resolve its config (mirrors
-        // `translatedSegments` so a provider switch can't straddle).
-        guard let activeProfile = await ProviderProfileStore.shared
-            .activeProfileSnapshot() else {
-            Self.log.error("prefetchDirect: no active provider profile")
-            throw ChapterTranslationError.providerFailed(String(localized: "no active provider profile"))
-        }
-        let config: ResolvedAIProviderConfig
-        do {
-            config = try await aiService.resolveProviderConfig(
-                profileID: activeProfile.id, modelOverride: nil)
-        } catch {
-            Self.log.error("prefetchDirect resolveProviderConfig failed: \(String(describing: error), privacy: .private)")
-            throw ChapterTranslationError.providerFailed(String(localized: "provider config unavailable"))
-        }
+        let model = try await currentModel()
         do {
             let out = try await translationService.translatePreSegmented(
                 bookFingerprintKey: bookFingerprintKey,
                 unit: unit,
                 segments: sourceSegments,
                 targetLanguage: targetLanguage,
-                providerProfileID: activeProfile.id,
-                config: config,
+                providerProfileID: model.id,
+                config: model,
                 style: style)
             Self.log.debug("prefetchDirect ok: \(out.count) translated segments")
             return out

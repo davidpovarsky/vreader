@@ -481,6 +481,7 @@ extension ReaderContainerView {
         let session = resolvedAICoordinator.documentSessionID
         NavonConversationDestination(
             conversation: $navonConversation, reader: resolvedAICoordinator,
+            readerTheme: settingsStore.theme,
             selection: $pendingNavonSelection,
             allowsRead: {
                 !navonSourceRequestPending && pendingNavonSelection == nil &&

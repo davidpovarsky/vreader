@@ -55,10 +55,14 @@ struct ChatSourceResultCard: View {
     }
 
     private var headerTitle: String {
+        // Tools store "Page N" in English; show it localized.
+        if let page = provenance.pageIndex, provenance.sourceLabel == "Page \(page + 1)" {
+            return String(localized: "Page \(String(page + 1))")
+        }
         if let explicit = provenance.sourceLabel, !explicit.isEmpty { return explicit }
         if let chapter = provenance.chapterTitle, !chapter.isEmpty { return chapter }
-        if let page = provenance.pageIndex { return "Page \(page + 1)" }
-        return provenance.bookTitle.isEmpty ? "Source" : provenance.bookTitle
+        if let page = provenance.pageIndex { return String(localized: "Page \(String(page + 1))") }
+        return provenance.bookTitle.isEmpty ? String(localized: "Source") : provenance.bookTitle
     }
 
     @ViewBuilder

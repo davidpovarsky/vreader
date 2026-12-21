@@ -37,7 +37,7 @@ struct TranslateStatusSheet: View {
     let onCancelAll: () -> Void
 
     var body: some View {
-        ReaderSheetChrome(theme: theme, title: "Translating to \(targetLanguageLabel)") {
+        ReaderSheetChrome(theme: theme, title: String(localized: "Translating to \(BilingualLanguage.displayName(forKey: targetLanguageLabel))")) {
             VStack(spacing: 0) {
                 hero
                 Divider().overlay(ReadrPalette(theme: theme).line).padding(.top, 18)
@@ -97,10 +97,10 @@ struct TranslateStatusSheet: View {
 
     private var phaseLabel: String {
         switch progress.phase {
-        case .running: return "TRANSLATING"
-        case .completed: return "DONE"
-        case .cancelled: return "CANCELLED"
-        case .failed: return "PAUSED"
+        case .running: return String(localized: "TRANSLATING")
+        case .completed: return String(localized: "DONE")
+        case .cancelled: return String(localized: "CANCELLED")
+        case .failed: return String(localized: "PAUSED")
         case .idle: return ""
         }
     }
@@ -238,9 +238,9 @@ struct ChapterStatusRow: View {
     private var label: String {
         switch state {
         case .done: return ""
-        case .running: return "NOW"
-        case .failed: return "FAILED"
-        case .queued: return "QUEUED"
+        case .running: return String(localized: "NOW")
+        case .failed: return String(localized: "FAILED")
+        case .queued: return String(localized: "QUEUED")
         }
     }
 

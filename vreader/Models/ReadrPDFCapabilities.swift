@@ -27,9 +27,9 @@ struct ReadrPDFCapabilities: Sendable, Equatable {
     var canCreateAnnotations: Bool { canSelectText && allowsCommenting }
 
     var aiTextExtractionUnavailableReason: String? {
-        if !isAvailable { return "Open this PDF to use AI text tools." }
-        if isLocked { return "Unlock this PDF to use AI text tools." }
-        if !allowsCopying { return "This PDF does not allow text extraction for AI." }
+        if !isAvailable { return String(localized: "Open this PDF to use AI text tools.") }
+        if isLocked { return String(localized: "Unlock this PDF to use AI text tools.") }
+        if !allowsCopying { return String(localized: "This PDF does not allow text extraction for AI.") }
         return nil
     }
 

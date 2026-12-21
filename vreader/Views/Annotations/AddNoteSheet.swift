@@ -21,7 +21,7 @@ struct AddNoteSheet: View {
     @Environment(\.readrAnnotationTheme) private var theme
 
     var body: some View {
-        ReadrNoteEditorSurface(title: "Add Note", quotedText: String(selectedText.prefix(200)),
+        ReadrNoteEditorSurface(title: String(localized: "Add Note"), quotedText: String(selectedText.prefix(200)),
             text: $noteText, theme: theme, editorID: "addNoteTextEditor",
             cancelID: "addNoteCancel", saveID: "addNoteSave",
             isSaving: isSaving, errorMessage: errorMessage, errorID: "addNoteSaveError",

@@ -99,7 +99,7 @@ struct AISemanticModelSettingsSection: View {
                 }
             }
         } header: {
-            SettingsSectionHeader(theme: theme, title: "Semantic Search & Embeddings")
+            SettingsSectionHeader(theme: theme, title: String(localized: "Semantic Search & Embeddings"))
         } footer: {
             Text("Semantic search finds concepts and meaning even when exact words differ. Runs entirely on-device.")
         }

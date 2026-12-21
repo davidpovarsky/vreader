@@ -17,12 +17,12 @@ enum MCPCompatibilityStatus: Sendable, Equatable {
 
     var displayLabel: String {
         switch self {
-        case .disconnected: return "Disconnected"
-        case .connecting: return "Connecting..."
-        case .connected(let info, _, let count): return "Connected (\(info), \(count) tools)"
-        case .authRequired: return "Authentication Required"
-        case .error(let msg): return "Error: \(msg)"
-        case .incompatible(let reason): return "Incompatible: \(reason)"
+        case .disconnected: return String(localized: "Disconnected")
+        case .connecting: return String(localized: "Connecting...")
+        case .connected(let info, _, let count): return String(localized: "Connected (\(info), \(count) tools)")
+        case .authRequired: return String(localized: "Authentication Required")
+        case .error(let msg): return String(localized: "Error: \(msg)")
+        case .incompatible(let reason): return String(localized: "Incompatible: \(reason)")
         }
     }
 }

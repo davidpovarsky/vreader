@@ -29,7 +29,7 @@ struct AnnotationEditSheet: View {
     }
 
     var body: some View {
-        ReadrNoteEditorSurface(title: "Edit Annotation", quotedText: "", text: $content,
+        ReadrNoteEditorSurface(title: String(localized: "Edit Annotation"), quotedText: "", text: $content,
             theme: theme, editorID: "annotationEditContent", cancelID: "annotationEditCancel",
             saveID: "annotationEditSave", isSaving: isSaving,
             onSave: save, onCancel: { dismiss() })
@@ -60,7 +60,7 @@ struct AnnotationEditSheet: View {
                 dismiss()
             } catch {
                 isSaving = false
-                saveError = "Your draft is still here. Please try saving again."
+                saveError = String(localized: "Your draft is still here. Please try saving again.")
             }
         }
     }

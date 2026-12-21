@@ -82,7 +82,7 @@ struct AIProviderPicker: View {
     private var activeName: String {
         guard let id = viewModel.activeID,
               let active = viewModel.profiles.first(where: { $0.id == id }) else {
-            return "Provider"
+            return String(localized: "Provider")
         }
         return active.name
     }

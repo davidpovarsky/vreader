@@ -62,17 +62,16 @@ struct TranslateCancelAlert: View {
     }
 
     private var bodyAttributed: AttributedString {
-        var attr = AttributedString("")
-        var bold1 = AttributedString("\(progress.completed) of \(progress.total)")
-        bold1.inlinePresentationIntent = .stronglyEmphasized
-        bold1.foregroundColor = ReadrPalette(theme: theme).ink
-        attr.append(bold1)
-        attr.append(AttributedString(" chapters are already translated and will "))
-        var bold2 = AttributedString("stay cached")
-        bold2.inlinePresentationIntent = .stronglyEmphasized
-        bold2.foregroundColor = ReadrPalette(theme: theme).ink
-        attr.append(bold2)
-        attr.append(AttributedString(" \u{2014} you can resume from where you stopped any time."))
+        let done = String(localized: "\(progress.completed) of \(progress.total)")
+        let kept = String(localized: "stay cached")
+        var attr = AttributedString(String(
+            localized: "\(done) chapters are already translated and will \(kept) \u{2014} you can resume from where you stopped any time."))
+        for phrase in [done, kept] {
+            if let range = attr.range(of: phrase) {
+                attr[range].inlinePresentationIntent = .stronglyEmphasized
+                attr[range].foregroundColor = ReadrPalette(theme: theme).ink
+            }
+        }
         return attr
     }
 

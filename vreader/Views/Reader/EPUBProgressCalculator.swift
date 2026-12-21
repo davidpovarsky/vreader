@@ -97,7 +97,7 @@ enum EPUBProgressCalculator {
     /// Returns nil for empty EPUBs (zero spine items).
     static func label(spineIndex: Int, totalSpineItems: Int) -> String? {
         guard totalSpineItems > 0 else { return nil }
-        return "Chapter \(spineIndex + 1) of \(totalSpineItems)"
+        return String(localized: "Chapter \(String(spineIndex + 1)) of \(String(totalSpineItems))")
     }
 
     // MARK: - Private Helpers

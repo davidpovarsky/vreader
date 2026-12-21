@@ -24,7 +24,7 @@ struct BilingualRetranslateBanner: View {
 
     /// The banner's sub line — pinned by tests.
     static func detail(previousLanguage: String) -> String {
-        "Cached \(previousLanguage) stays \u{2014} switch back anytime"
+        String(localized: "Cached \(BilingualLanguage.displayName(forKey: previousLanguage)) stays \u{2014} switch back anytime")
     }
 
     var body: some View {
@@ -34,7 +34,7 @@ struct BilingualRetranslateBanner: View {
                 .controlSize(.mini)
                 .tint(ReadrPalette(theme: theme).iris)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Re-translating in \(language)\u{2026}")
+                Text("Re-translating in \(BilingualLanguage.displayName(forKey: language))\u{2026}")
                     .readrSans(12.5, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .lineLimit(1)

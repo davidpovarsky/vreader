@@ -121,7 +121,7 @@ struct HomeCatalogBrowserView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 pathHeaderIfNeeded
-                sectionTitle("Browse")
+                sectionTitle(String(localized: "Browse"))
 
                 VStack(spacing: 0) {
                     ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
@@ -171,7 +171,7 @@ struct HomeCatalogBrowserView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     pathHeaderIfNeeded
-                    sectionTitle("Books")
+                    sectionTitle(String(localized: "Books"))
 
                     LazyVGrid(
                         columns: [GridItem(.adaptive(
@@ -199,7 +199,7 @@ struct HomeCatalogBrowserView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     pathHeaderIfNeeded
-                    sectionTitle("Books")
+                    sectionTitle(String(localized: "Books"))
 
                     VStack(spacing: 0) {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
@@ -290,7 +290,7 @@ struct HomeCatalogBrowserView: View {
             HStack(spacing: 10) {
                 LibraryPillButton(
                     systemImage: "chevron.left",
-                    accessibilityLabel: "Back",
+                    accessibilityLabel: String(localized: "Back"),
                     accessibilityIdentifier: "catalogBackButton",
                     action: goBack
                 )
@@ -507,15 +507,15 @@ struct HomeCatalogBrowserView: View {
         openAfterImport: Bool
     ) async {
         guard let link = Self.preferredAcquisitionLink(for: entry) else {
-            acquisitionError = "This entry has no supported EPUB or PDF download."
+            acquisitionError = String(localized: "This entry has no supported EPUB or PDF download.")
             return
         }
         guard let downloadURL = link.resolvedHref(against: baseURL) else {
-            acquisitionError = "The catalog returned an invalid download URL."
+            acquisitionError = String(localized: "The catalog returned an invalid download URL.")
             return
         }
         guard let bookImporter, let persistenceActor else {
-            acquisitionError = "The book importer is unavailable."
+            acquisitionError = String(localized: "The book importer is unavailable.")
             return
         }
 
@@ -620,7 +620,7 @@ private enum CatalogOpenError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .importedBookNotFound:
-            return "The book downloaded successfully but could not be opened."
+            return String(localized: "The book downloaded successfully but could not be opened.")
         }
     }
 }

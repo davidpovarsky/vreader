@@ -342,7 +342,7 @@ enum ReaderMoreMenuRow: String, CaseIterable, Equatable {
         case .autoTurnPages:
             guard autoTurnOn else { return "Off" }
             let clamped = min(60, max(1, autoTurnInterval.rounded()))
-            return "Every \(Int(clamped))s"
+            return String(localized: "Every \(Int(clamped))s")
         case .bilingual:
             switch bilingualState {
             case .off:
@@ -367,7 +367,7 @@ enum ReaderMoreMenuRow: String, CaseIterable, Equatable {
                 // remain plausible.
                 let trimmed = target.trimmingCharacters(in: .whitespacesAndNewlines)
                 if trimmed.isEmpty { return "On" }
-                return "English \u{2194} \(trimmed)"
+                return String(localized: "English \u{2194} \(BilingualLanguage.displayName(forKey: trimmed))")
             case .unavailable:
                 return "Configure AI provider first"
             }
@@ -385,7 +385,7 @@ enum ReaderMoreMenuRow: String, CaseIterable, Equatable {
         case .shareBook:
             return nil
         case .exportAnnotations:
-            return "Markdown \u{00b7} JSON \u{00b7} VReader JSON"
+            return String(localized: "Markdown · JSON · \(AppBrand.name) JSON")
         }
     }
 

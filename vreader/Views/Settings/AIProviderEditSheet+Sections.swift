@@ -15,7 +15,7 @@ extension AIProviderEditSheet {
     // MARK: - Provider kind picker
 
     var kindSection: some View {
-        ReadrSettingsCard("Provider Type") {
+        ReadrSettingsCard(String(localized: "Provider Type")) {
             Picker("Kind", selection: $kind) {
                 ForEach(ProviderKind.allCases, id: \.self) { k in
                     Text(k.displayName).tag(k)
@@ -50,7 +50,7 @@ extension AIProviderEditSheet {
     // MARK: - Name
 
     var nameSection: some View {
-        ReadrSettingsCard("Name") {
+        ReadrSettingsCard(String(localized: "Name")) {
             TextField("e.g. \"ChatGPT\" or \"Local Llama\"", text: $name)
                 .autocorrectionDisabled()
                 .modifier(ReadrSettingsFieldStyle())
@@ -74,7 +74,7 @@ extension AIProviderEditSheet {
 
     @ViewBuilder
     var providerSection: some View {
-        ReadrSettingsCard("Endpoint") {
+        ReadrSettingsCard(String(localized: "Endpoint")) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text("Base URL")
@@ -141,7 +141,7 @@ extension AIProviderEditSheet {
                 .accessibilityIdentifier("editProviderBaseURLHint")
         }
 
-        ReadrSettingsCard("Sampling") {
+        ReadrSettingsCard(String(localized: "Sampling")) {
             VStack(alignment: .leading) {
                 HStack {
                     Text("Temperature")
@@ -168,7 +168,7 @@ extension AIProviderEditSheet {
 
     @ViewBuilder
     var apiKeySection: some View {
-        ReadrSettingsCard("API Key") {
+        ReadrSettingsCard(String(localized: "API Key")) {
             HStack {
                 SecureField("Enter API Key", text: $apiKey)
                     .textContentType(.password)
@@ -221,7 +221,7 @@ extension AIProviderEditSheet {
 
     @ViewBuilder
     var testConnectionSection: some View {
-        ReadrSettingsCard("Connection") {
+        ReadrSettingsCard(String(localized: "Connection")) {
             // Feature #80: Test Connection is available in BOTH modes, gated on
             // input completeness (`hasTestableKey` = a typed key OR a saved key),
             // running against the live form + the typed in-memory key — no
@@ -251,7 +251,7 @@ extension AIProviderEditSheet {
             if let result = testResultText {
                 Text(result)
                     .font(.caption)
-                    .foregroundStyle(result.hasPrefix("Connected") ? .green : .red)
+                    .foregroundStyle(result == Self.testSuccessText ? .green : .red)
                     .accessibilityIdentifier("editProviderTestResult")
             }
         }

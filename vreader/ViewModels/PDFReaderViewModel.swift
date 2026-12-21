@@ -151,7 +151,7 @@ final class PDFReaderViewModel {
 
     /// Called when the submitted password is rejected.
     func passwordRejected() {
-        errorMessage = "Incorrect password. Please try again."
+        errorMessage = String(localized: "Incorrect password. Please try again.")
     }
 
     /// SwiftUI's appearance task can run after PDFKit's load callback.

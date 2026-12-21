@@ -769,7 +769,7 @@ extension FoliateSpikeView {
 
             case "book-ready":
                 if let dict = body as? [String: Any] {
-                    let title = dict["title"] as? String ?? "Unknown"
+                    let title = dict["title"] as? String ?? String(localized: "Unknown")
                     onBookReady(title)
                     // Bug #262 / GH #1136: forward the parsed Foliate-js TOC
                     // so the live container (`FoliateBilingualContainerView`)
@@ -991,7 +991,7 @@ extension FoliateSpikeView {
 
             case "error":
                 if let dict = body as? [String: Any] {
-                    let msg = dict["message"] as? String ?? "Unknown error"
+                    let msg = dict["message"] as? String ?? String(localized: "Unknown error")
                     onError(msg)
                 }
 
@@ -1152,7 +1152,7 @@ extension FoliateSpikeView {
 
         private func openBook() {
             guard let bookBase64, let bookExt else {
-                Task { @MainActor in onError("Book file could not be read") }
+                Task { @MainActor in onError(String(localized: "Book file could not be read")) }
                 return
             }
             let js = """

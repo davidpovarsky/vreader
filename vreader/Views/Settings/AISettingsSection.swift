@@ -22,8 +22,8 @@ struct AISettingsSection: View {
                 theme: theme,
                 icon: Image(systemName: SettingsRowPalette.aiAssistant.symbolName),
                 iconBackground: SettingsRowPalette.aiAssistant.background.color,
-                title: "Enable AI Assistant",
-                detail: "Translation, summarize, ask about the text",
+                title: String(localized: "Enable AI Assistant"),
+                detail: String(localized: "Translation, summarize, ask about the text"),
                 isOn: $viewModel.isAIEnabled,
                 toggleAccessibilityIdentifier: "aiToggle"
             )
@@ -60,8 +60,8 @@ struct AISettingsSection: View {
                     theme: theme,
                     icon: Image(systemName: SettingsRowPalette.aiDataSharing.symbolName),
                     iconBackground: SettingsRowPalette.aiDataSharing.background.color,
-                    title: "Allow AI data sharing",
-                    detail: "Send passages and chat history for better answers",
+                    title: String(localized: "Allow AI data sharing"),
+                    detail: String(localized: "Send passages and chat history for better answers"),
                     isOn: $viewModel.hasConsent,
                     toggleAccessibilityIdentifier: "consentToggle"
                 )
@@ -80,7 +80,7 @@ struct AISettingsSection: View {
         AISettingsProviderRow(
             theme: theme,
             spec: SettingsRowPalette.aiProvider,
-            title: "AI Providers",
+            title: String(localized: "AI Providers"),
             trailingValue: activeProfileSummary
         )
     }
@@ -111,7 +111,7 @@ struct AISettingsSection: View {
         if let active = viewModel.profiles.first(where: { $0.id == viewModel.activeID }) {
             return active.name
         }
-        return "None"
+        return String(localized: "None")
     }
 }
 

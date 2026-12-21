@@ -37,7 +37,7 @@ enum ReadrPDFOutlineSnapshot {
                 } else { target = nil }
             } else { target = nil }
             items.append(ReadrPDFOutlineItem(id: path,
-                title: label.isEmpty ? "Untitled section" : label, depth: depth, destination: target))
+                title: label.isEmpty ? String(localized: "Untitled section") : label, depth: depth, destination: target))
             pending.append(contentsOf: children(of: node, depth: depth + 1, path: path))
         }
         return items

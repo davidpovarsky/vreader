@@ -64,8 +64,8 @@ struct GetAnnotationsTool: AITool {
             AIAgentToolAuthorization.context(
                 toolName: query == nil ? Self.toolName : SearchAnnotationsTool.toolName,
                 actionDescription: query == nil
-                    ? "Read annotations for \(target.title)"
-                    : "Search annotations for \(target.title)",
+                    ? String(localized: "Read annotations for \(target.title)")
+                    : String(localized: "Search annotations for \(target.title)"),
                 category: category,
                 bookFingerprintKey: target.fingerprintKey
             )

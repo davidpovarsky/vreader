@@ -101,7 +101,7 @@ struct SemanticSearchCurrentBookTool: AIContextualTool {
                     candidateChunk,
                     boundary: boundary,
                     toolName: Self.toolName,
-                    actionDescription: "Semantic search in current book"
+                    actionDescription: String(localized: "Semantic search in current book")
                 ) {
                     safeHits.append(hit)
                     if safeHits.count >= 6 { break }
@@ -182,7 +182,7 @@ struct SemanticSearchLibraryTool: AIContextualTool {
 
         let outcome = await authorizationGate.authorize(AIAgentToolAuthorization.context(
             toolName: Self.toolName,
-            actionDescription: "Semantic search across library books",
+            actionDescription: String(localized: "Semantic search across library books"),
             category: .readOtherBooks
         ))
         guard outcome == .allowed else {

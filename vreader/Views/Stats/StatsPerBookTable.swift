@@ -77,11 +77,11 @@ struct StatsPerBookTable: View {
     /// `PerBookTableAllFive` header).
     static func headerLabel(for field: ReadingDashboardSortField) -> String {
         switch field {
-        case .title:       return "Book"
-        case .readingTime: return "Time"
-        case .highlights:  return "Hl"
-        case .notes:       return "Notes"
-        case .lastRead:    return "Read"
+        case .title:       return String(localized: "Book")
+        case .readingTime: return String(localized: "Time")
+        case .highlights:  return String(localized: "Hl")
+        case .notes:       return String(localized: "Notes")
+        case .lastRead:    return String(localized: "Read")
         }
     }
 
@@ -246,19 +246,19 @@ struct StatsPerBookTable: View {
         // A future timestamp (clock skew between the position write and the
         // render) is the same case the Library formatter treats as "Just now";
         // here we shorten it to "0m" so the cell always fits.
-        if elapsed < 60 { return "0m" }
+        if elapsed < 60 { return String(localized: "\(0)m") }
 
         let minutes = Int(elapsed / 60)
-        if minutes < 60 { return "\(minutes)m" }
+        if minutes < 60 { return String(localized: "\(minutes)m") }
 
         let hours = Int(elapsed / 3_600)
-        if hours < 24 { return "\(hours)h" }
+        if hours < 24 { return String(localized: "\(hours)h") }
 
         let days = Int(elapsed / 86_400)
-        if days < 7 { return "\(days)d" }
+        if days < 7 { return String(localized: "\(days)d") }
 
         let weeks = days / 7
-        if weeks < 5 { return "\(weeks)w" }
+        if weeks < 5 { return String(localized: "\(weeks)w") }
 
         // Year boundary keyed on actual days, NOT `months >= 12` —
         // `days / 30` for the 360..364d range floors to 12 even though
@@ -267,9 +267,9 @@ struct StatsPerBookTable: View {
         // raw day count instead, so 360..364d stays in the months
         // bucket and only ≥365d emits a "Ny" token.
         if days < 365 {
-            return "\(days / 30)mo"
+            return String(localized: "\(days / 30)mo")
         }
-        return "\(days / 365)y"
+        return String(localized: "\(days / 365)y")
     }
 
     // MARK: - Sort math

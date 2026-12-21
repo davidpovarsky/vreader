@@ -76,7 +76,7 @@ extension PDFReaderContainerView {
     private func consumePDFSelection(_ notification: Notification) -> ReadrPDFSelectionSnapshot? {
         guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return nil }
         guard pdfViewConnection.capabilities.canCreateAnnotations else {
-            pdfReadingSession.setStatus("This PDF does not permit annotations.")
+            pdfReadingSession.setStatus(String(localized: "This PDF does not permit annotations."))
             invalidatePDFSelectionMenu()
             return nil
         }
@@ -85,7 +85,7 @@ extension PDFReaderContainerView {
             document: pdfViewConnection.pdfView?.document
         ) else { return nil }
         guard !snapshot.events.isEmpty else {
-            pdfReadingSession.setStatus("This selection cannot be saved across all selected pages.")
+            pdfReadingSession.setStatus(String(localized: "This selection cannot be saved across all selected pages."))
             return nil
         }
         return snapshot

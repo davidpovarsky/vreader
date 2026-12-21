@@ -28,9 +28,9 @@ struct ChatSourcesMenu: View {
             header
             Divider().overlay(ReadrPalette(theme: theme).line)
             VStack(spacing: 0) {
-                row(.notes, label: "Notes", icon: "note.text", count: counts.notes, isOn: selection.notes)
-                row(.highlights, label: "Highlights", icon: "highlighter", count: counts.highlights, isOn: selection.highlights)
-                row(.bookmarks, label: "Bookmarks", icon: "bookmark", count: counts.bookmarks, isOn: selection.bookmarks)
+                row(.notes, label: String(localized: "Notes"), icon: "note.text", count: counts.notes, isOn: selection.notes)
+                row(.highlights, label: String(localized: "Highlights"), icon: "highlighter", count: counts.highlights, isOn: selection.highlights)
+                row(.bookmarks, label: String(localized: "Bookmarks"), icon: "bookmark", count: counts.bookmarks, isOn: selection.bookmarks)
             }
             .padding(.vertical, 4)
             Divider().overlay(ReadrPalette(theme: theme).line)

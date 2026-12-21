@@ -47,13 +47,13 @@ struct SessionRow: View {
         .contentShape(Rectangle())
         .accessibilityIdentifier("conversationRow-\(summary.id.uuidString)")
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(isActive ? "\(summary.title), active conversation" : summary.title)
+        .accessibilityLabel(isActive ? String(localized: "\(AIChatViewModel.displayTitle(for: summary.title)), active conversation") : AIChatViewModel.displayTitle(for: summary.title))
     }
 
     @ViewBuilder
     private var titleRow: some View {
         HStack(spacing: 7) {
-            Text(summary.title)
+            Text(AIChatViewModel.displayTitle(for: summary.title))
                 .readrSerif(14.5, weight: .semibold)
                 .foregroundStyle((isActive ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).ink))
                 .lineLimit(1)
@@ -217,12 +217,12 @@ struct RenameRow: View {
 /// Yesterday / Apr 18 / Apr 18, 2023"). Idiomatic + locale-aware.
 func relativeSessionTime(_ date: Date, now: Date = Date()) -> String {
     let seconds = now.timeIntervalSince(date)
-    if seconds < 60 { return "Now" }
-    if seconds < 3600 { return "\(Int(seconds / 60))m ago" }
-    if seconds < 86_400 { return "\(Int(seconds / 3600))h ago" }
+    if seconds < 60 { return String(localized: "Now") }
+    if seconds < 3600 { return String(localized: "\(Int(seconds / 60))m ago") }
+    if seconds < 86_400 { return String(localized: "\(Int(seconds / 3600))h ago") }
 
     let calendar = Calendar.current
-    if calendar.isDateInYesterday(date) { return "Yesterday" }
+    if calendar.isDateInYesterday(date) { return String(localized: "Yesterday") }
 
     let formatter = DateFormatter()
     if calendar.isDate(date, equalTo: now, toGranularity: .year) {

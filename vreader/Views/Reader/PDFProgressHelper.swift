@@ -39,8 +39,8 @@ enum PDFProgressHelper {
     /// Formats a "Page X of Y" label from a zero-based page index.
     /// Returns "Page 0 of 0" for empty documents.
     static func pageLabel(currentPageIndex: Int, totalPages: Int) -> String {
-        guard totalPages > 0 else { return "Page 0 of 0" }
-        return "Page \(currentPageIndex + 1) of \(totalPages)"
+        guard totalPages > 0 else { return String(localized: "Page 0 of 0") }
+        return String(localized: "Page \(String(currentPageIndex + 1)) of \(String(totalPages))")
     }
 
     /// Returns the number of discrete steps for the progress bar slider.

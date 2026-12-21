@@ -525,7 +525,7 @@ final class ReadrPDFSearchIndexSession {
         let request = generation
         pendingKey = key
         readyKey = nil
-        viewModel.setSourceUnavailableReason("Preparing PDF search…")
+        viewModel.setSourceUnavailableReason(String(localized: "Preparing PDF search…"))
         let task = Task { @MainActor [weak self] in
             // SQLite writes already underway may not observe cancellation.
             // Await their completion before another source may replace the index.
@@ -559,7 +559,7 @@ final class ReadrPDFSearchIndexSession {
             } catch {
                 guard self.generation == request, !Task.isCancelled else { return }
                 let reason = Self.unavailableReason(connection)
-                    ?? "PDF search could not be prepared. Try again."
+                    ?? String(localized: "PDF search could not be prepared. Try again.")
                 viewModel.setSourceUnavailableReason(reason)
             }
         }
@@ -580,10 +580,10 @@ final class ReadrPDFSearchIndexSession {
     }
 
     static func unavailableReason(_ connection: ReadrPDFViewConnection?) -> String? {
-        guard let connection, connection.capabilities.isAvailable else { return "Open this PDF to search." }
-        if connection.capabilities.isLocked { return "Unlock this PDF to search." }
-        if !connection.capabilities.canSearchText { return "This PDF does not permit text search." }
-        return connection.pdfView == nil ? "Open this PDF to search." : nil
+        guard let connection, connection.capabilities.isAvailable else { return String(localized: "Open this PDF to search.") }
+        if connection.capabilities.isLocked { return String(localized: "Unlock this PDF to search.") }
+        if !connection.capabilities.canSearchText { return String(localized: "This PDF does not permit text search.") }
+        return connection.pdfView == nil ? String(localized: "Open this PDF to search.") : nil
     }
 }
 
@@ -685,7 +685,7 @@ final class ReadrPDFLiveFindSession {
                         expectedText: hit.rawText, pageTextSHA256: digest)
                 }
                 return SearchResult(id: "\(fingerprint.canonicalKey):pdf-find:\(hit.pageIndex):\(hit.range?.location ?? -1):\(index)",
-                    snippet: hit.snippet, locator: locator, sourceContext: "Page \(hit.pageIndex + 1)",
+                    snippet: hit.snippet, locator: locator, sourceContext: String(localized: "Page \(String(hit.pageIndex + 1))"),
                     pdfTextTarget: target, isPossiblePDFSpacingMatch: hit.isPossiblePDFSpacingMatch)
             }
             key = requested

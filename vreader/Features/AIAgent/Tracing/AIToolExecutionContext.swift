@@ -88,7 +88,7 @@ struct AIToolExecutionContext: Sendable {
         ))
     }
 
-    func emitCancelled(toolName: String, reason: String? = "Cancelled") async {
+    func emitCancelled(toolName: String, reason: String? = String(localized: "Cancelled")) async {
         await eventSink.emit(AIToolEvent(
             toolCallID: toolCallID,
             toolName: toolName,

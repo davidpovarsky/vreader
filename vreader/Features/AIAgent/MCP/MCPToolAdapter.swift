@@ -76,7 +76,7 @@ struct MCPToolAdapter: AIContextualTool {
         // Gated by externalNetwork permission category with session identity
         let outcome = await authorizationGate.authorize(AIAgentToolAuthorization.context(
             toolName: definition.name,
-            actionDescription: "Call external tool \"\(originalToolName)\" on server \"\(serverName)\"",
+            actionDescription: String(localized: "Call external tool \"\(originalToolName)\" on server \"\(serverName)\""),
             category: .externalNetwork,
             metadata: ["serverName": serverName, "originalToolName": originalToolName],
             readerSessionID: effectiveSessionID

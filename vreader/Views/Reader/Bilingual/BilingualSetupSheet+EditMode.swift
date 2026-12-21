@@ -23,7 +23,7 @@ extension BilingualSetupSheet {
 
     /// "Bilingual mode" (first enable) / "Translation settings" (edit).
     var displayTitle: String {
-        isEditMode ? "Translation settings" : "Bilingual mode"
+        isEditMode ? String(localized: "Translation settings") : String(localized: "Bilingual mode")
     }
 
     /// The edit frame shows a leading Cancel text button; first-enable
@@ -35,8 +35,8 @@ extension BilingualSetupSheet {
     /// as a separate italic-serif run (design `BSSettingsSheet`).
     var contextStripText: String? {
         guard let editBookTitle else { return nil }
-        guard !editBookTitle.isEmpty else { return "Bilingual mode is on" }
-        return "Bilingual mode is on \u{B7} \(editBookTitle)"
+        guard !editBookTitle.isEmpty else { return String(localized: "Bilingual mode is on") }
+        return String(localized: "Bilingual mode is on \u{B7} \(editBookTitle)")
     }
 
     /// The edit frame's book title — nil in first-enable mode.
@@ -98,7 +98,7 @@ extension BilingualSetupSheet {
 
     /// The draft language's display name (registry-resolved).
     var draftLanguageDisplay: String {
-        BilingualLanguage.findOrDefault(key: state.languageKey).key
+        BilingualLanguage.findOrDefault(key: state.languageKey).displayName
     }
 
     // MARK: - Edit-frame views

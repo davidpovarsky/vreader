@@ -195,10 +195,10 @@ struct NotesSwipeActions: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            cell(systemImage: "pencil", label: "Edit",
+            cell(systemImage: "pencil", label: String(localized: "Edit"),
                  background: NotesDeleteInk.amber(theme), action: onEdit,
                  identifier: "notesSwipeEdit")
-            cell(systemImage: "trash", label: "Delete",
+            cell(systemImage: "trash", label: String(localized: "Delete"),
                  background: NotesDeleteInk.danger(theme), action: onDelete,
                  identifier: "notesSwipeDelete")
         }

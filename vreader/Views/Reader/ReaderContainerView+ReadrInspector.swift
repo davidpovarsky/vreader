@@ -77,12 +77,12 @@ extension ReaderContainerView {
     // Readr ReaderView.inspectorTabs / inspectorTabButton at acfa21a0.
     private var inspectorTabs: some View {
         HStack(alignment: .bottom, spacing: 18) {
-            inspectorTab("Highlights", selected: !showAIPanel, isAsk: false,
+            inspectorTab(String(localized: "Highlights"), selected: !showAIPanel, isAsk: false,
                          identifier: "readrInspectorTabNotes") {
                 showAIPanel = false
                 annotationsRoute = .highlights(initialFilter: .all)
             }
-            inspectorTab("✦ Ask", selected: showAIPanel, isAsk: true,
+            inspectorTab(String(localized: "\(ReadrDesign.aiGlyph) Ask"), selected: showAIPanel, isAsk: true,
                          identifier: "readrInspectorTabAI") {
                 openReadrAsk()
             }

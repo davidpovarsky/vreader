@@ -19,12 +19,12 @@ struct AIPermissionSettingsSection: View {
             }
             .accessibilityIdentifier("readAheadPicker")
 
-            permissionRow(title: "Read current book", category: .readCurrentBook)
-            permissionRow(title: "Read other books", category: .readOtherBooks)
-            permissionRow(title: "Navigate reader", category: .navigateReader)
-            permissionRow(title: "Write annotations", category: .writeAnnotations)
-            permissionRow(title: "Modify annotations", category: .modifyAnnotations)
-            permissionRow(title: "External network (MCP)", category: .externalNetwork)
+            permissionRow(title: String(localized: "Read current book"), category: .readCurrentBook)
+            permissionRow(title: String(localized: "Read other books"), category: .readOtherBooks)
+            permissionRow(title: String(localized: "Navigate reader"), category: .navigateReader)
+            permissionRow(title: String(localized: "Write annotations"), category: .writeAnnotations)
+            permissionRow(title: String(localized: "Modify annotations"), category: .modifyAnnotations)
+            permissionRow(title: String(localized: "External network (MCP)"), category: .externalNetwork)
 
             // Deletion/removal: Strictly always ask
             HStack {
@@ -37,7 +37,7 @@ struct AIPermissionSettingsSection: View {
             }
             .accessibilityIdentifier("deletePermissionRow")
         } header: {
-            SettingsSectionHeader(theme: theme, title: "Permissions & Spoilers")
+            SettingsSectionHeader(theme: theme, title: String(localized: "Permissions & Spoilers"))
         }
         .listRowBackground(ReadrPalette(theme: theme).elevated)
     }

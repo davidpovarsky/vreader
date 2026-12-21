@@ -114,10 +114,10 @@ enum ReadrPDFSearchMode: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .literal: "Find text"
-        case .normalized: "Ignore diacritics"
-        case .hebrewSpacing: "Hebrew PDF spacing (possible matches)"
-        case .indexed: "Indexed words"
+        case .literal: String(localized: "Find text")
+        case .normalized: String(localized: "Ignore diacritics")
+        case .hebrewSpacing: String(localized: "Hebrew PDF spacing (possible matches)")
+        case .indexed: String(localized: "Indexed words")
         }
     }
 }

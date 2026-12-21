@@ -42,11 +42,11 @@ final class ReadrNoteDraftSession: Identifiable {
         guard isActive, !isSaving, !didSave else { return false }
         let content = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !content.isEmpty else {
-            errorMessage = "Enter a note before saving."
+            errorMessage = String(localized: "Enter a note before saving.")
             return false
         }
         guard highlightCoordinator.bookFingerprintKey == locator.bookFingerprint.canonicalKey else {
-            errorMessage = "This selection is no longer available. Cancel and select the text again."
+            errorMessage = String(localized: "This selection is no longer available. Cancel and select the text again.")
             return false
         }
         isSaving = true
@@ -73,15 +73,15 @@ final class ReadrNoteDraftSession: Identifiable {
             }
         } catch {
             fail(annotationID == nil
-                ? "Could not save your note. Your draft is kept. Tap Save to retry."
-                : "The earlier note is saved, but your latest edit could not be saved. Your draft is kept. Tap Save to retry.")
+                ? String(localized: "Could not save your note. Your draft is kept. Tap Save to retry.")
+                : String(localized: "The earlier note is saved, but your latest edit could not be saved. Your draft is kept. Tap Save to retry."))
             return false
         }
 
         guard await saveHighlight(content: content) else {
             fail(annotationID == nil
-                ? "Could not confirm the note on this highlight. Your draft is kept. Tap Save to retry."
-                : "Your note was saved, but its highlight could not be confirmed. Tap Save to retry without creating another note.")
+                ? String(localized: "Could not confirm the note on this highlight. Your draft is kept. Tap Save to retry.")
+                : String(localized: "Your note was saved, but its highlight could not be confirmed. Tap Save to retry without creating another note."))
             return false
         }
         guard isActive else { return false }

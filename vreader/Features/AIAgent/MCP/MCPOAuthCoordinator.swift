@@ -105,7 +105,7 @@ actor MCPOAuthCoordinator {
         }
         components?.queryItems = queryItems
         guard let url = components?.url else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: "Invalid URL"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid URL")])
         }
         return url
     }
@@ -141,7 +141,7 @@ actor MCPOAuthCoordinator {
         components?.queryItems = queryItems
 
         guard let authURL = components?.url else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: "Invalid authorization URL components"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid authorization URL components")])
         }
 
 #if canImport(AuthenticationServices) && canImport(UIKit)
@@ -155,7 +155,7 @@ actor MCPOAuthCoordinator {
                 } else if let url {
                     continuation.resume(returning: url)
                 } else {
-                    continuation.resume(throwing: NSError(domain: "vreader.mcp.oauth", code: 500, userInfo: [NSLocalizedDescriptionKey: "Unknown authentication session error"]))
+                    continuation.resume(throwing: NSError(domain: "vreader.mcp.oauth", code: 500, userInfo: [NSLocalizedDescriptionKey: String(localized: "Unknown authentication session error")]))
                 }
             }
             #if os(iOS)
@@ -167,16 +167,16 @@ actor MCPOAuthCoordinator {
         guard let callbackComponents = URLComponents(url: callbackURL, resolvingAgainstBaseURL: true),
               let code = callbackComponents.queryItems?.first(where: { $0.name == "code" })?.value,
               let returnedState = callbackComponents.queryItems?.first(where: { $0.name == "state" })?.value else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: "Callback URL missing code or state parameter"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: String(localized: "Callback URL missing code or state parameter")])
         }
 
         guard returnedState == params.state else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: "Returned state does not match expected state"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: String(localized: "Returned state does not match expected state")])
         }
 
         try await handleCallback(state: returnedState, code: code, tokenEndpoint: tokenEndpoint)
 #else
-        throw NSError(domain: "vreader.mcp.oauth", code: 501, userInfo: [NSLocalizedDescriptionKey: "AuthenticationServices unavailable on this platform"])
+        throw NSError(domain: "vreader.mcp.oauth", code: 501, userInfo: [NSLocalizedDescriptionKey: String(localized: "AuthenticationServices unavailable on this platform")])
 #endif
     }
 
@@ -207,7 +207,7 @@ actor MCPOAuthCoordinator {
     ) async throws {
         try Task.checkCancellation()
         guard let pending = pendingStates.removeValue(forKey: state) else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: "Invalid OAuth state"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid OAuth state")])
         }
 
         var request = URLRequest(url: tokenEndpoint)
@@ -233,12 +233,12 @@ actor MCPOAuthCoordinator {
 
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 401, userInfo: [NSLocalizedDescriptionKey: "Token exchange failed"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 401, userInfo: [NSLocalizedDescriptionKey: String(localized: "Token exchange failed")])
         }
 
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let accessToken = json["access_token"] as? String else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 422, userInfo: [NSLocalizedDescriptionKey: "Malformed token response"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 422, userInfo: [NSLocalizedDescriptionKey: String(localized: "Malformed token response")])
         }
 
         let refreshToken = json["refresh_token"] as? String
@@ -259,12 +259,12 @@ actor MCPOAuthCoordinator {
     ) async throws {
         try Task.checkCancellation()
         guard let pending = pendingStates.removeValue(forKey: state) else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: "Invalid OAuth state"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 400, userInfo: [NSLocalizedDescriptionKey: String(localized: "Invalid OAuth state")])
         }
 
         guard let json = try? JSONSerialization.jsonObject(with: responseData) as? [String: Any],
               let accessToken = json["access_token"] as? String else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 422, userInfo: [NSLocalizedDescriptionKey: "Malformed token response"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 422, userInfo: [NSLocalizedDescriptionKey: String(localized: "Malformed token response")])
         }
 
         let refreshToken = json["refresh_token"] as? String
@@ -287,7 +287,7 @@ actor MCPOAuthCoordinator {
     ) async throws -> String {
         try Task.checkCancellation()
         guard let refreshToken = secretStore.fetchRefreshToken(forProfileID: profileID, endpoint: resourceEndpoint) else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 404, userInfo: [NSLocalizedDescriptionKey: "No refresh token available"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 404, userInfo: [NSLocalizedDescriptionKey: String(localized: "No refresh token available")])
         }
 
         let data: Data
@@ -313,14 +313,14 @@ actor MCPOAuthCoordinator {
 
             let (receivedData, response) = try await URLSession.shared.data(for: request)
             guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-                throw NSError(domain: "vreader.mcp.oauth", code: 401, userInfo: [NSLocalizedDescriptionKey: "Token refresh failed"])
+                throw NSError(domain: "vreader.mcp.oauth", code: 401, userInfo: [NSLocalizedDescriptionKey: String(localized: "Token refresh failed")])
             }
             data = receivedData
         }
 
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let newAccessToken = json["access_token"] as? String else {
-            throw NSError(domain: "vreader.mcp.oauth", code: 422, userInfo: [NSLocalizedDescriptionKey: "Malformed token refresh response"])
+            throw NSError(domain: "vreader.mcp.oauth", code: 422, userInfo: [NSLocalizedDescriptionKey: String(localized: "Malformed token refresh response")])
         }
 
         // Handle refresh-token rotation

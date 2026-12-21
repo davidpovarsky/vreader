@@ -159,7 +159,7 @@ final class AISettingsViewModel {
             try keychainService.deleteAPIKey(forProfile: id)
         } catch {
             Self.log.error("deleteAPIKey(forProfile:) failed: \(String(describing: error), privacy: .public)")
-            listError = "Profile removed but its saved API key could not be cleared. You may need to delete it manually."
+            listError = String(localized: "Profile removed but its saved API key could not be cleared. You may need to delete it manually.")
         }
         profiles.removeAll(where: { $0.id == id })
         if activeID == id { activeID = nil }

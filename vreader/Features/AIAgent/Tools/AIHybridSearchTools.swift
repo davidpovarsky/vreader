@@ -140,7 +140,7 @@ struct HybridSearchCurrentBookTool: AIContextualTool {
                 candidateChunk,
                 boundary: boundary,
                 toolName: Self.toolName,
-                actionDescription: "Hybrid search in current book"
+                actionDescription: String(localized: "Hybrid search in current book")
             ) {
                 safeHits.append(hit)
                 if safeHits.count >= 8 { break }
@@ -220,7 +220,7 @@ struct HybridSearchLibraryTool: AIContextualTool {
 
         let outcome = await authorizationGate.authorize(AIAgentToolAuthorization.context(
             toolName: Self.toolName,
-            actionDescription: "Hybrid search across library books",
+            actionDescription: String(localized: "Hybrid search across library books"),
             category: .readOtherBooks
         ))
         guard outcome == .allowed else {

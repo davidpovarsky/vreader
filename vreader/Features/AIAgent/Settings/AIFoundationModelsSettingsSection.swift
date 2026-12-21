@@ -46,7 +46,7 @@ struct AIFoundationModelsSettingsSection: View {
                 }
             }
         } header: {
-            SettingsSectionHeader(theme: theme, title: "AI Backend & Foundation Models")
+            SettingsSectionHeader(theme: theme, title: String(localized: "AI Backend & Foundation Models"))
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text("• Configured Provider uses your selected cloud provider (OpenAI, Anthropic, etc.).")

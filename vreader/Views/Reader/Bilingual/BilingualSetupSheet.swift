@@ -99,12 +99,12 @@ struct BilingualSetupSheet: View {
     /// Primary CTA label — pinned by tests. Per design §2.2 this is
     /// a constant string; the AI gating is surfaced by the engine
     /// strip, not by branching the CTA copy.
-    static let primaryCTALabel = "Turn on bilingual mode"
+    static let primaryCTALabel = String(localized: "Turn on bilingual mode")
 
     /// Engine strip button label — branches on the AI-configured
     /// state.
     static func engineButtonLabel(aiConfigured: Bool) -> String {
-        aiConfigured ? "Change\u{2026}" : "Set up"
+        aiConfigured ? String(localized: "Change\u{2026}") : String(localized: "Set up")
     }
 
     var body: some View {
@@ -151,7 +151,7 @@ struct BilingualSetupSheet: View {
 
     var languageSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            BilingualSectionLabel(theme: theme, text: "Target language")
+            BilingualSectionLabel(theme: theme, text: String(localized: "Target language"))
             LazyVGrid(
                 columns: dynamicTypeSize.isAccessibilitySize
                     ? [GridItem(.flexible())]
@@ -185,7 +185,7 @@ struct BilingualSetupSheet: View {
 
     var granularitySection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            BilingualSectionLabel(theme: theme, text: "Granularity")
+            BilingualSectionLabel(theme: theme, text: String(localized: "Granularity"))
             granularityLayout {
                 ForEach(BilingualSetupSheetState.availableGranularities, id: \.self) { option in
                     Button(action: {

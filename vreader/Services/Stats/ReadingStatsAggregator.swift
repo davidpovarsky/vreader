@@ -198,7 +198,7 @@ actor ReadingStatsAggregator: ReadingStatsAggregating {
                 )
             } else {
                 return PerBookStatsRow(
-                    id: key, bookFingerprintKey: key, title: "(deleted)", isDeleted: true,
+                    id: key, bookFingerprintKey: key, title: String(localized: "(deleted)"), isDeleted: true,
                     readingSecondsInWindow: inRangeSeconds,
                     notesCount: 0, highlightsCount: 0,
                     lastReadAt: lastReadAt
@@ -278,7 +278,7 @@ actor ReadingStatsAggregator: ReadingStatsAggregating {
             } else {
                 // Deleted book: highlights/notes cascade-deleted with the Book.
                 return PerBookStatsRow(
-                    id: key, bookFingerprintKey: key, title: "(deleted)", isDeleted: true,
+                    id: key, bookFingerprintKey: key, title: String(localized: "(deleted)"), isDeleted: true,
                     readingSecondsInWindow: inWindowSeconds,
                     notesCount: 0, highlightsCount: 0,
                     lastReadAt: lastReadAt

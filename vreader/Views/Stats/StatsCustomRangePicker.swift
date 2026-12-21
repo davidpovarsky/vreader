@@ -179,8 +179,8 @@ struct StatsCustomRangePicker: View {
 
     var monthHeaderTitle: String {
         let names = [
-            "January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December",
+            String(localized: "January"), String(localized: "February"), String(localized: "March"), String(localized: "April"), String(localized: "May"), String(localized: "June"),
+            String(localized: "July"), String(localized: "August"), String(localized: "September"), String(localized: "October"), String(localized: "November"), String(localized: "December"),
         ]
         let safeIndex = max(1, min(12, viewMonth)) - 1
         return "\(names[safeIndex]) \(viewYear)"
@@ -205,12 +205,6 @@ struct StatsCustomRangePicker: View {
     }
 
     func formatChip(_ date: Date) -> String {
-        let comps = calendar.dateComponents([.month, .day, .year], from: date)
-        let names = [
-            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-        ]
-        let monthIdx = max(1, min(12, comps.month ?? 1)) - 1
-        return "\(names[monthIdx]) \(comps.day ?? 1), \(comps.year ?? 0)"
+        CalendarDay(date: date, calendar: calendar).shortMonthDayYearLabel()
     }
 }

@@ -41,7 +41,7 @@ struct ReTranslateProviderList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ReTranslateSectionLabel(theme: theme, text: "Provider")
+            ReTranslateSectionLabel(theme: theme, text: String(localized: "Provider"))
             if profiles.isEmpty {
                 emptyState
             } else {
@@ -154,7 +154,7 @@ struct ReTranslateModelChips: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ReTranslateSectionLabel(theme: theme, text: "Model")
+            ReTranslateSectionLabel(theme: theme, text: String(localized: "Model"))
             ReTranslateFlowLayout(spacing: 6, layoutDirection: layoutDirection) {
                 ForEach(models, id: \.self) { model in
                     chip(model)
@@ -204,14 +204,14 @@ struct ReTranslateStyleSegmented: View {
     let onSelect: (TranslationStyle) -> Void
 
     private static let styles: [(style: TranslationStyle, title: String, sub: String)] = [
-        (.literal,  "Literal",  "Closer to source"),
-        (.natural,  "Natural",  "Reads like target"),
-        (.literary, "Literary", "Preserves register")
+        (.literal,  String(localized: "Literal"),  String(localized: "Closer to source")),
+        (.natural,  String(localized: "Natural"),  String(localized: "Reads like target")),
+        (.literary, String(localized: "Literary"), String(localized: "Preserves register"))
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ReTranslateSectionLabel(theme: theme, text: "Style")
+            ReTranslateSectionLabel(theme: theme, text: String(localized: "Style"))
             styleLayout {
                 ForEach(Self.styles, id: \.style) { entry in
                     button(for: entry)

@@ -51,7 +51,7 @@ final class BookTranslationViewModel {
     /// Resolved fresh during `presentConfirm` (Codex Gate-4 medium
     /// finding) so a profile change between Book Details open and the
     /// translate tap is reflected.
-    private(set) var providerLabel: String = "AI provider"
+    private(set) var providerLabel: String = String(localized: "AI provider")
 
     /// SwiftUI sheet/alert flags.
     var isShowingConfirmAlert: Bool = false
@@ -185,7 +185,7 @@ final class BookTranslationViewModel {
             isShowingConfirmAlert = true
         } catch {
             log.error("Translate-entire-book estimate failed: \(String(describing: error), privacy: .public)")
-            estimateError = "Could not estimate the translation. Please try again."
+            estimateError = String(localized: "Could not estimate the translation. Please try again.")
             isShowingConfirmAlert = false
         }
     }

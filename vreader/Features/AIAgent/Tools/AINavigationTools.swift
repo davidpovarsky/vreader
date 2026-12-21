@@ -40,7 +40,7 @@ struct OpenLocationTool: AITool {
         let outcome = await authorizationGate.authorize(
             AIAgentToolAuthorization.context(
                 toolName: Self.toolName,
-                actionDescription: "Navigate the current reader",
+                actionDescription: String(localized: "Navigate the current reader"),
                 category: .navigateReader,
                 bookFingerprintKey: fingerprint.canonicalKey,
                 sourceLocator: locator
@@ -106,13 +106,13 @@ struct OpenBookTool: AITool {
         let contexts = [
             AIAgentToolAuthorization.context(
                 toolName: Self.toolName,
-                actionDescription: "Read another library book identity",
+                actionDescription: String(localized: "Read another library book identity"),
                 category: .readOtherBooks,
                 metadata: ["title": ToolResultText.oneLine(title, maxChars: 120)]
             ),
             AIAgentToolAuthorization.context(
                 toolName: Self.toolName,
-                actionDescription: "Open another book in the reader",
+                actionDescription: String(localized: "Open another book in the reader"),
                 category: .navigateReader,
                 metadata: ["title": ToolResultText.oneLine(title, maxChars: 120)]
             ),

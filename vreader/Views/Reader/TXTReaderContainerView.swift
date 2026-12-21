@@ -361,7 +361,7 @@ struct TXTReaderContainerView: View {
             .alert("Couldn't change layout", isPresented: $showReadingLayoutError) {
                 Button("OK", role: .cancel) { readingLayoutErrorMessage = nil }
             } message: {
-                Text(readingLayoutErrorMessage ?? "Your reading position is unchanged.")
+                Text(readingLayoutErrorMessage ?? String(localized: "Your reading position is unchanged."))
             }
     }
 
@@ -510,8 +510,7 @@ struct TXTReaderContainerView: View {
                             seekValue: seekValue, chapter: chapter
                         )
                     },
-                    leadingLabel: "Chapter \(viewModel.currentChapterIdx + 1)"
-                        + " of \(viewModel.totalChapterCount)",
+                    leadingLabel: String(localized: "Chapter \(String(viewModel.currentChapterIdx + 1)) of \(String(viewModel.totalChapterCount))"),
                     // Feature #101: the trailing slot is the pages readout
                     // (chapter-local page in paged mode, scroll percent
                     // otherwise); session time lives inside the time readout.

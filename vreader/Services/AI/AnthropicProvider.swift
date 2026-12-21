@@ -146,7 +146,7 @@ struct AnthropicProvider: AIProvider, Sendable {
         // produces a less specific error message.
         guard effectiveMaxTokens >= 1 else {
             throw AIError.providerError(
-                "\(providerName) profile is misconfigured: max_tokens must be >= 1 (got \(effectiveMaxTokens))."
+                String(localized: "\(providerName) profile is misconfigured: max_tokens must be >= 1 (got \(effectiveMaxTokens)).")
             )
         }
 
@@ -155,7 +155,7 @@ struct AnthropicProvider: AIProvider, Sendable {
         let isLocalhost = baseURL.host == "localhost" || baseURL.host == "127.0.0.1"
         guard baseURL.scheme == "https" || isLocalhost else {
             throw AIError.networkError(
-                "API key requires HTTPS connection (got \(baseURL.scheme ?? "none"))"
+                String(localized: "API key requires HTTPS connection (got \(baseURL.scheme ?? "none"))")
             )
         }
 
@@ -207,7 +207,7 @@ struct AnthropicProvider: AIProvider, Sendable {
 
     func validateHTTPResponse(_ response: URLResponse, data: Data?) throws {
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw AIError.networkError("Invalid response type")
+            throw AIError.networkError(String(localized: "Invalid response type"))
         }
 
         switch httpResponse.statusCode {
@@ -221,7 +221,7 @@ struct AnthropicProvider: AIProvider, Sendable {
             throw AIError.rateLimited(retryAfterSeconds: retryAfter)
         case 401:
             throw AIError.providerError(
-                "Authentication failed (HTTP 401) — check the \(providerName) API key for this profile."
+                String(localized: "Authentication failed (HTTP 401) — check the \(providerName) API key for this profile.")
             )
         case 403:
             // 403 from Anthropic typically means the key is valid but
@@ -229,10 +229,10 @@ struct AnthropicProvider: AIProvider, Sendable {
             // workspace is gated). Don't tell the user the key is wrong
             // when it isn't — point them at access too.
             throw AIError.providerError(
-                "Authorization failed (HTTP 403) — the \(providerName) API key for this profile lacks access to the configured model or workspace."
+                String(localized: "Authorization failed (HTTP 403) — the \(providerName) API key for this profile lacks access to the configured model or workspace.")
             )
         default:
-            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? "No body"
+            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? String(localized: "No body")
             let truncated = body.count > 200 ? String(body.prefix(200)) + "…" : body
             throw AIError.providerError("HTTP \(httpResponse.statusCode): \(truncated)")
         }

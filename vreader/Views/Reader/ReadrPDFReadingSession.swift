@@ -67,7 +67,7 @@ final class ReadrPDFReadingSession {
         initialOffset = offsetUTF16
         hasNavigatedSinceEntry = false
         status = resumed != nil || nativeOffset != nil ? nil
-            : "Reading view starts at this PDF page. An exact text position is unavailable."
+            : String(localized: "Reading view starts at this PDF page. An exact text position is unavailable.")
         isActive = true
         return true
     }
@@ -162,7 +162,7 @@ final class ReadrPDFReadingSession {
         guard moveToPage(target.pageIndex, offsetUTF16: exactOffset ?? 0) else { return false }
         returnDestination = target
         returnDestinationOffset = offsetUTF16
-        status = exactOffset == nil ? "Opened this PDF page. The outline destination has no exact text position in Reading view." : nil
+        status = exactOffset == nil ? String(localized: "Opened this PDF page. The outline destination has no exact text position in Reading view.") : nil
         flushResume()
         return true
     }
@@ -188,8 +188,8 @@ final class ReadrPDFReadingSession {
         // Clear only this session's Reading View position notices. Permission,
         // translation and unresolved-quote notices have their own owners.
         // Native return branches may still report a fresh Original Pages fallback.
-        if status == "Reading view starts at this PDF page. An exact text position is unavailable."
-            || status == "Opened this PDF page. The outline destination has no exact text position in Reading view." {
+        if status == String(localized: "Reading view starts at this PDF page. An exact text position is unavailable.")
+            || status == String(localized: "Opened this PDF page. The outline destination has no exact text position in Reading view.") {
             status = nil
         }
         if let target = returnDestination, target.pageIndex == source.pageIndex,
@@ -213,7 +213,7 @@ final class ReadrPDFReadingSession {
                 ReadrPDFNativeNavigation.reveal(glyph, on: originalPage, in: view)
             } else {
                 view.go(to: originalPage)
-                status = "Showing the original PDF page. An exact text position is unavailable."
+                status = String(localized: "Showing the original PDF page. An exact text position is unavailable.")
             }
         }
         view.layoutIfNeeded()
@@ -222,7 +222,7 @@ final class ReadrPDFReadingSession {
         if view.currentPage !== originalPage {
             view.go(to: originalPage)
             view.layoutIfNeeded()
-            status = "Showing the original PDF page. An exact text position is unavailable."
+            status = String(localized: "Showing the original PDF page. An exact text position is unavailable.")
         }
         isActive = false
         clearTemporaryHighlight()

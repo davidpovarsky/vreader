@@ -42,6 +42,9 @@ import SwiftUI
 /// `WebDAVServerProfileListView` via the "+" toolbar button (add mode)
 /// or a leading-edge swipe Edit action on a row (edit mode).
 struct WebDAVServerProfileEditSheet: View {
+    /// Shown after a successful connection test; also selects the green tint.
+    static let testSuccessText = String(localized: "Connected — the WebDAV server responded successfully.")
+
 
     /// VM that owns the editor operations + error surface. Bindable so
     /// the editor's .alert binding triggers re-render when editorError
@@ -265,9 +268,9 @@ struct WebDAVServerProfileEditSheet: View {
         )
         switch result {
         case .success:
-            testResultText = "Connected — the WebDAV server responded successfully."
+            testResultText = Self.testSuccessText
         case .failure(let error):
-            testResultText = "Failed: \(error.localizedDescription)"
+            testResultText = String(localized: "Failed: \(error.localizedDescription)")
         }
     }
 }

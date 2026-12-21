@@ -48,7 +48,7 @@ extension AISettingsViewModel {
             do {
                 try keychainService.saveAPIKey(trimmedKey, forProfile: profile.id)
             } catch {
-                editorError = "Failed to save API key: \(error.localizedDescription)"
+                editorError = String(localized: "Failed to save API key: \(error.localizedDescription)")
                 return
             }
         }
@@ -73,7 +73,7 @@ extension AISettingsViewModel {
     /// insert a new profile under the same id.
     func updateProfile(_ profile: ProviderProfile) async {
         guard profiles.contains(where: { $0.id == profile.id }) else {
-            editorError = "Cannot update an unknown profile. Reload and try again."
+            editorError = String(localized: "Cannot update an unknown profile. Reload and try again.")
             return
         }
         await profileStore.upsert(profile)
@@ -97,7 +97,7 @@ extension AISettingsViewModel {
             try keychainService.saveAPIKey(trimmed, forProfile: id)
             editorError = nil
         } catch {
-            editorError = "Failed to save API key: \(error.localizedDescription)"
+            editorError = String(localized: "Failed to save API key: \(error.localizedDescription)")
         }
     }
 
@@ -108,7 +108,7 @@ extension AISettingsViewModel {
             try keychainService.deleteAPIKey(forProfile: id)
             editorError = nil
         } catch {
-            editorError = "Failed to delete API key: \(error.localizedDescription)"
+            editorError = String(localized: "Failed to delete API key: \(error.localizedDescription)")
         }
     }
 
@@ -213,23 +213,23 @@ extension AISettingsViewModel {
     /// touches no actor state — it's a pure string transform.
     nonisolated static func validateBaseURL(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return "URL cannot be empty." }
+        guard !trimmed.isEmpty else { return String(localized: "URL cannot be empty.") }
         guard let url = URL(string: trimmed) else {
-            return "Please enter a valid URL."
+            return String(localized: "Please enter a valid URL.")
         }
         guard let scheme = url.scheme?.lowercased() else {
-            return "URL must include a scheme (e.g., https://)."
+            return String(localized: "URL must include a scheme (e.g., https://).")
         }
         if scheme == "http" {
             let host = url.host?.lowercased() ?? ""
             let isLocalhost = host == "localhost" || host == "127.0.0.1"
             guard isLocalhost else {
-                return "Only HTTPS URLs are allowed. HTTP is permitted only for localhost."
+                return String(localized: "Only HTTPS URLs are allowed. HTTP is permitted only for localhost.")
             }
             return nil
         }
         if scheme != "https" {
-            return "URL must use HTTPS (or HTTP for localhost only)."
+            return String(localized: "URL must use HTTPS (or HTTP for localhost only).")
         }
         return nil
     }

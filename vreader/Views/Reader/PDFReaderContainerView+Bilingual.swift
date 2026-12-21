@@ -163,7 +163,7 @@ extension PDFReaderContainerView {
     func requirePDFBilingualSource() -> Bool {
         if bilingualPDFTextProvider?.isAvailable == true { return true }
         let reason = ReadrPDFLiveChapterTextProvider.unavailableReason(connection: pdfViewConnection)
-            ?? "Open this PDF to use bilingual reading."
+            ?? String(localized: "Open this PDF to use bilingual reading.")
         pdfBilingualSourceMessage = reason
         pdfReadingSession.setStatus(reason)
         return false

@@ -61,7 +61,7 @@ struct AIChatView: View {
                 // conversations don't exist for general chat.
                 if viewModel.bookFingerprint != nil {
                     ChatSessionBar(
-                        title: viewModel.activeSessionTitle,
+                        title: AIChatViewModel.displayTitle(for: viewModel.activeSessionTitle),
                         isOpen: showConversations,
                         theme: theme,
                         onTitleTap: { showConversations = true },

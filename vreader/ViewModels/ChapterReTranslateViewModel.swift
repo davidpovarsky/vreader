@@ -325,7 +325,7 @@ final class ChapterReTranslateViewModel {
             return
         } catch {
             log.error("sourceText(for:) failed: \(String(describing: error), privacy: .public)")
-            lastError = "Couldn't read the chapter text. Try again."
+            lastError = String(localized: "Couldn't read the chapter text. Try again.")
             sheetState = .picker
             return
         }
@@ -438,17 +438,17 @@ final class ChapterReTranslateViewModel {
         if let translationError = error as? ChapterTranslationError {
             switch translationError {
             case .offline:
-                return "You appear to be offline. Try again when you have a connection."
+                return String(localized: "You appear to be offline. Try again when you have a connection.")
             case .timedOut:
                 // Bug #333: a timeout is NOT an offline state — it's usually a
                 // chapter too large for the provider's latency budget.
-                return "The translation request timed out — the chapter may be too long. Try again, or translate a smaller scope."
+                return String(localized: "The translation request timed out — the chapter may be too long. Try again, or translate a smaller scope.")
             case .providerFailed(let message):
-                return "Translation failed: \(message)"
+                return String(localized: "Translation failed: \(message)")
             case .cancelled:
-                return "Translation was cancelled."
+                return String(localized: "Translation was cancelled.")
             }
         }
-        return "Translation failed: \(error.localizedDescription)"
+        return String(localized: "Translation failed: \(error.localizedDescription)")
     }
 }

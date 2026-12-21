@@ -58,10 +58,10 @@ enum DiagnosticsLevelFilter: String, CaseIterable, Equatable, Sendable {
     /// The chip's display label.
     var label: String {
         switch self {
-        case .all:    return "All"
-        case .errors: return "Errors"
-        case .debug:  return "Debug"
-        case .info:   return "Info"
+        case .all:    return String(localized: "All")
+        case .errors: return String(localized: "Errors")
+        case .debug:  return String(localized: "Debug")
+        case .info:   return String(localized: "Info")
         }
     }
 
@@ -137,9 +137,9 @@ enum DiagnosticsDayGrouper {
             let dayEntries = buckets[dayStart]!.sorted { $0.entry.date > $1.entry.date }
             let relativeWord: String?
             if dayStart == todayStart {
-                relativeWord = "Today"
+                relativeWord = String(localized: "Today")
             } else if dayStart == yesterdayStart {
-                relativeWord = "Yesterday"
+                relativeWord = String(localized: "Yesterday")
             } else {
                 relativeWord = nil
             }

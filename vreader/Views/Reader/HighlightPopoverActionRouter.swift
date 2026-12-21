@@ -233,7 +233,7 @@ final class HighlightPopoverActionRouter {
             dismiss()
         case .failed:
             // Keep the editor open so the user can retry.
-            mutationErrorMessage = "The note could not be saved. Your draft is still here. Try Save again."
+            mutationErrorMessage = String(localized: "The note could not be saved. Your draft is still here. Try Save again.")
         }
     }
 
@@ -256,7 +256,7 @@ final class HighlightPopoverActionRouter {
             // highlight) — return to the reading mode out of the confirm
             // sub-state so the user can retry.
             mode = .reading
-            mutationErrorMessage = "The highlight could not be deleted. Please try again."
+            mutationErrorMessage = String(localized: "The highlight could not be deleted. Please try again.")
         }
     }
 
@@ -269,7 +269,7 @@ final class HighlightPopoverActionRouter {
         case .notFound:
             dismiss()
         case .failed:
-            mutationErrorMessage = "The highlight color could not be changed. Please try again."
+            mutationErrorMessage = String(localized: "The highlight color could not be changed. Please try again.")
         }
     }
 

@@ -123,16 +123,16 @@ struct MCPServerEditView: View {
 
         guard testProfile.isSecureEndpoint else {
             isTesting = false
-            errorMessage = "HTTPS is required for remote endpoints (HTTP allowed only on localhost)."
+            errorMessage = String(localized: "HTTPS is required for remote endpoints (HTTP allowed only on localhost).")
             return
         }
 
         Task {
             do {
                 let tools = try await MCPClientManager.shared.testConnection(for: testProfile)
-                testStatus = "Connected! Found \(tools.count) tool(s)."
+                testStatus = String(localized: "Connected! Found \(tools.count) tool(s).")
             } catch {
-                testStatus = "Connection failed: \(error.localizedDescription)"
+                testStatus = String(localized: "Connection failed: \(error.localizedDescription)")
             }
             isTesting = false
         }
@@ -151,7 +151,7 @@ struct MCPServerEditView: View {
         )
 
         guard profile.isSecureEndpoint else {
-            errorMessage = "HTTPS is required for remote endpoints (HTTP allowed only on localhost)."
+            errorMessage = String(localized: "HTTPS is required for remote endpoints (HTTP allowed only on localhost).")
             return
         }
 

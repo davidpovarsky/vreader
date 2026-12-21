@@ -164,8 +164,8 @@ struct WebDAVServerProfileListView: View {
 
     private func alertTitle(for item: WebDAVListAlertItem?) -> String {
         switch item {
-        case .listError: return "Profile Error"
-        case .confirmDeleteActive: return "Delete active server?"
+        case .listError: return String(localized: "Profile Error")
+        case .confirmDeleteActive: return String(localized: "Delete active server?")
         case .none: return ""
         }
     }
@@ -219,7 +219,7 @@ struct WebDAVServerProfileListView: View {
         case .listError(let message):
             return message
         case .confirmDeleteActive(let target):
-            return "\"\(target.displayName)\" is currently the active backup server. Deleting it leaves no active server until you switch to another or add one."
+            return String(localized: "\"\(target.displayName)\" is currently the active backup server. Deleting it leaves no active server until you switch to another or add one.")
         }
     }
 

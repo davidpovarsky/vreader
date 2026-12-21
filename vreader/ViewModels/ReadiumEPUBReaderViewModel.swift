@@ -144,7 +144,7 @@ final class ReadiumEPUBReaderViewModel {
             else { finish(.failure) }
         }
         guard let assetURL = FileURL(url: fileURL) else {
-            state = .failed("invalid file URL")
+            state = .failed(String(localized: "invalid file URL"))
             log.error("ReadiumEPUB open: invalid FileURL")
             return
         }

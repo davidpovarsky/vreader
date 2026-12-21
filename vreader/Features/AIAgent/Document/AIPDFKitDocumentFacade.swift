@@ -34,9 +34,9 @@ final class AIPDFKitDocumentFacade: AIPDFDocumentFacading {
     }
 
     var textExtractionUnavailableReason: String? {
-        guard let document, pdfView?.document === document else { return "Open this PDF to use AI text tools." }
-        if document.isLocked { return "Unlock this PDF to use AI text tools." }
-        if !document.allowsCopying { return "This PDF does not allow text extraction for AI." }
+        guard let document, pdfView?.document === document else { return String(localized: "Open this PDF to use AI text tools.") }
+        if document.isLocked { return String(localized: "Unlock this PDF to use AI text tools.") }
+        if !document.allowsCopying { return String(localized: "This PDF does not allow text extraction for AI.") }
         return nil
     }
 

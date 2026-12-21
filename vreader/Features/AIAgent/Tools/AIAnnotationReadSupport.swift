@@ -109,7 +109,7 @@ enum AIAnnotationReadSupport {
                 candidate,
                 boundary: document.snapshot.readSoFarBoundary,
                 toolName: toolName,
-                actionDescription: "Read an annotation attached to current-book content",
+                actionDescription: String(localized: "Read an annotation attached to current-book content"),
                 overlapPolicy: .atomic
             ) != nil {
                 safe.append(item)

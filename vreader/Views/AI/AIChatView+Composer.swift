@@ -96,10 +96,10 @@ extension AIChatView {
     var inputPlaceholder: String {
         // Feature #86 WI-5b: while the whole book is being read, the composer is
         // disabled and the placeholder says so.
-        if viewModel.isComposerDisabled { return "Reading\u{2026} ask once the book is ready" }
+        if viewModel.isComposerDisabled { return String(localized: "Reading\u{2026} ask once the book is ready") }
         return viewModel.bookFingerprint != nil
-            ? "Ask about this book\u{2026}"
-            : "Type a message\u{2026}"
+            ? String(localized: "Ask about this book\u{2026}")
+            : String(localized: "Type a message\u{2026}")
     }
 
     /// Feature #87 WI-1: the send disc's resolved state (disabled / send / stop).

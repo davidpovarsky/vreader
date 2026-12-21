@@ -118,7 +118,7 @@ struct CollectionSidebar: View {
                                         // Bug #129: surface the failure rather
                                         // than silently swallowing via `try?`.
                                         // The alert is already wired below.
-                                        errorMessage = "Failed to delete \"\(collection.name)\": \(error.localizedDescription)"
+                                        errorMessage = String(localized: "Failed to delete \"\(collection.name)\": \(error.localizedDescription)")
                                     }
                                 }
                             } label: {

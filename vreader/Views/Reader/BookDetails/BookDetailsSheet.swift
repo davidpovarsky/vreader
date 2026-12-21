@@ -93,16 +93,16 @@ struct BookDetailsSheet: View {
     /// composition without a SwiftUI render path.
     var metadataRows: [BookDetailsMetadataRow.Model] {
         var rows: [BookDetailsMetadataRow.Model] = [
-            .init(label: "Format", value: viewModel.formatDisplay, accessory: nil),
-            .init(label: "Size", value: viewModel.fileSizeDisplay, accessory: nil),
+            .init(label: String(localized: "Format"), value: viewModel.formatDisplay, accessory: nil),
+            .init(label: String(localized: "Size"), value: viewModel.fileSizeDisplay, accessory: nil),
         ]
         if let pages = viewModel.pagesDisplay {
-            rows.append(.init(label: "Pages", value: pages, accessory: nil))
+            rows.append(.init(label: String(localized: "Pages"), value: pages, accessory: nil))
         }
         rows.append(.init(
-            label: "Fingerprint", value: viewModel.fingerprintDisplay, accessory: .copy))
+            label: String(localized: "Fingerprint"), value: viewModel.fingerprintDisplay, accessory: .copy))
         rows.append(.init(
-            label: "Location", value: viewModel.locationDisplay, accessory: .reveal))
+            label: String(localized: "Location"), value: viewModel.locationDisplay, accessory: .reveal))
         return rows
     }
 
@@ -117,20 +117,20 @@ struct BookDetailsSheet: View {
         if translateBookViewModel != nil {
             rows.append(.init(
                 kind: .translateBook, systemImage: "character.bubble",
-                label: "Translate entire book\u{2026}",
-                sublabel: "Pre-translate every chapter to \(translateBookTargetLanguage)"))
+                label: String(localized: "Translate entire book\u{2026}"),
+                sublabel: String(localized: "Pre-translate every chapter to \(BilingualLanguage.displayName(forKey: translateBookTargetLanguage))")))
         }
         rows.append(.init(
             kind: .cover, systemImage: "pencil",
-            label: hasCoverForActions ? "Replace cover\u{2026}" : "Add cover\u{2026}",
+            label: hasCoverForActions ? String(localized: "Replace cover\u{2026}") : String(localized: "Add cover\u{2026}"),
             sublabel: nil))
         rows.append(.init(
             kind: .share, systemImage: "square.and.arrow.up",
-            label: "Share book\u{2026}", sublabel: nil))
+            label: String(localized: "Share book\u{2026}"), sublabel: nil))
         rows.append(.init(
             kind: .exportAnnotations, systemImage: "arrow.down.doc",
-            label: "Export annotations\u{2026}",
-            sublabel: "Markdown \u{00b7} JSON \u{00b7} VReader JSON"))
+            label: String(localized: "Export annotations\u{2026}"),
+            sublabel: String(localized: "Markdown · JSON · \(AppBrand.name) JSON")))
         return rows
     }
 
@@ -146,24 +146,24 @@ struct BookDetailsSheet: View {
             liveSessionDisplay: liveSessionDisplay
         )
         return [
-            .init(label: "Reading time", sub: model.totalSub, value: model.totalValue),
-            .init(label: "This session", sub: nil, value: model.thisSessionValue),
-            .init(label: "Average session", sub: nil, value: model.averageSessionValue),
+            .init(label: String(localized: "Reading time"), sub: model.totalSub, value: model.totalValue),
+            .init(label: String(localized: "This session"), sub: nil, value: model.thisSessionValue),
+            .init(label: String(localized: "Average session"), sub: nil, value: model.averageSessionValue),
         ]
     }
 
     // MARK: - Body
 
     var body: some View {
-        ReaderSheetChrome(theme: theme, title: "Book details", trailing: { shareButton }) {
+        ReaderSheetChrome(theme: theme, title: String(localized: "Book details"), trailing: { shareButton }) {
             ScrollView {
                 VStack(spacing: 22) {
                     header
-                    section(label: "Metadata") { metadataCard }
+                    section(label: String(localized: "Metadata")) { metadataCard }
                     if !readingTimeRows.isEmpty {
-                        section(label: "Reading time") { readingTimeCard }
+                        section(label: String(localized: "Reading time")) { readingTimeCard }
                     }
-                    section(label: "Actions") { actionCard }
+                    section(label: String(localized: "Actions")) { actionCard }
                     if actionsEnabled && book.canShare {
                         Button("iTorah Actions", systemImage: "bolt") { shareDocument = true }
                             .accessibilityIdentifier("asufaDocumentActions")

@@ -46,7 +46,7 @@ extension HighlightsSheet {
     func metaLabel(for locator: Locator) -> String {
         var parts: [String] = []
         if let chapter = chapterTitle(for: locator) { parts.append(chapter) }
-        if let page = locator.page { parts.append("p. \(page + 1)") }
+        if let page = locator.page { parts.append(String(localized: "p. \(page + 1)")) }
         return parts.joined(separator: " · ")
     }
 
@@ -78,10 +78,10 @@ extension HighlightsSheet {
     /// Empty-state heading for a filter — pinned to `HighlightsSheetV3`.
     func emptyTitle(_ filter: HighlightsSheetFilter) -> String {
         switch filter {
-        case .all:        return "No highlights or notes yet"
-        case .highlights: return "No highlights yet"
-        case .notes:      return "No notes yet"
-        case .bookmarks:  return "No bookmarks yet"
+        case .all:        return String(localized: "No highlights or notes yet")
+        case .highlights: return String(localized: "No highlights yet")
+        case .notes:      return String(localized: "No notes yet")
+        case .bookmarks:  return String(localized: "No bookmarks yet")
         }
     }
 
@@ -89,13 +89,13 @@ extension HighlightsSheet {
     func emptyBody(_ filter: HighlightsSheetFilter) -> String {
         switch filter {
         case .all:
-            return "Long-press any passage to highlight or add a note. Or tap the note icon on a chapter to leave a standalone note that isn't tied to a passage."
+            return String(localized: "Long-press any passage to highlight or add a note. Or tap the note icon on a chapter to leave a standalone note that isn't tied to a passage.")
         case .highlights:
-            return "Long-press any passage to highlight it. Pick a colour to keep them organised."
+            return String(localized: "Long-press any passage to highlight it. Pick a colour to keep them organised.")
         case .notes:
-            return "Add a note to any highlight, or leave a standalone note at a chapter."
+            return String(localized: "Add a note to any highlight, or leave a standalone note at a chapter.")
         case .bookmarks:
-            return "Tap the bookmark icon in the top bar to save your place."
+            return String(localized: "Tap the bookmark icon in the top bar to save your place.")
         }
     }
 
@@ -178,7 +178,7 @@ extension HighlightsSheet {
                         .font(.system(size: 20, weight: .semibold, design: .serif))
                         .foregroundStyle(ReadrPalette(theme: theme).ink)
                     if let count = filterCounts[.all], count > 0 {
-                        Text(count == 1 ? "1 highlight" : "\(count) highlights")
+                        Text("\(count) highlights")
                             .font(.system(size: 12).monospacedDigit())
                             .foregroundStyle(ReadrPalette(theme: theme).muted)
                     }
@@ -224,7 +224,7 @@ extension HighlightsSheet {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Filter annotations")
-        .accessibilityValue(activeFilter.rawValue)
+        .accessibilityValue(LocalizedStringKey(activeFilter.rawValue))
         .accessibilityIdentifier("readrHighlightsFilterMenu")
         .popover(isPresented: $presentingFilter) {
             ViewThatFits(in: .vertical) {
@@ -245,7 +245,7 @@ extension HighlightsSheet {
                     presentingFilter = false
                 } label: {
                     HStack {
-                        Text(filter.rawValue)
+                        Text(LocalizedStringKey(filter.rawValue))
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         if activeFilter == filter {
@@ -277,13 +277,13 @@ extension HighlightsSheet {
                     // no new AI request or provider is introduced.
                     let payload = AnnotationExporter.buildPayload(
                         highlights: highlights, bookmarks: [], notes: annotations,
-                        bookTitle: readerBookTitle ?? "Highlights", bookAuthor: nil)
+                        bookTitle: readerBookTitle ?? String(localized: "Highlights"), bookAuthor: nil)
                     guard let data = try? AnnotationExporter.export(payload: payload, format: .markdown),
                           let markdown = String(data: data, encoding: .utf8) else {
-                        exportMessage = "Could not prepare highlights."
+                        exportMessage = String(localized: "Could not prepare highlights.")
                         return
                     }
-                    onCreateArticle("Create an article from these highlights and notes:\n\n" + markdown)
+                    onCreateArticle(String(localized: "Create an article from these highlights and notes:") + "\n\n" + markdown)
                 } label: {
                     HStack(spacing: 7) {
                         Text("✦")

@@ -101,7 +101,7 @@ struct ListLibraryTool: AITool {
         let authorization = await authorizationGate.authorize(
             AIAgentToolAuthorization.context(
                 toolName: Self.toolName,
-                actionDescription: "List books in the library",
+                actionDescription: String(localized: "List books in the library"),
                 category: .readOtherBooks
             )
         )

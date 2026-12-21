@@ -58,7 +58,7 @@ final class ReadrTXTLayoutTransition {
         guard Self.supports(index: index), sourceOffset >= 0,
               sourceOffset <= index.totalTextLengthUTF16 else {
             isPreparing = false
-            errorMessage = "This book's current renderer cannot change layout."
+            errorMessage = String(localized: "This book's current renderer cannot change layout.")
             return false
         }
         isPreparing = true
@@ -90,7 +90,7 @@ final class ReadrTXTLayoutTransition {
             return false
         } catch {
             if generation == expectedGeneration {
-                errorMessage = "Couldn't change reading layout. Your place is unchanged."
+                errorMessage = String(localized: "Couldn't change reading layout. Your place is unchanged.")
             }
             return false
         }

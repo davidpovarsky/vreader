@@ -619,30 +619,30 @@ enum HebrewBooksCatalogError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .catalogNotInstalled:
-            return "The HebrewBooks catalog has not been downloaded yet."
+            return String(localized: "The HebrewBooks catalog has not been downloaded yet.")
         case .catalogAssetMissing:
-            return "The latest HebrewBooks catalog release does not contain the expected database."
+            return String(localized: "The latest HebrewBooks catalog release does not contain the expected database.")
         case .invalidHTTPResponse:
-            return "The server returned an invalid response."
+            return String(localized: "The server returned an invalid response.")
         case .http(let status, let preview):
             let suffix = preview.isEmpty ? "" : " — \(preview)"
-            return "The server returned HTTP \(status)\(suffix)"
+            return String(localized: "The server returned HTTP \(status)\(suffix)")
         case .invalidCompressedCatalog:
-            return "The downloaded HebrewBooks catalog is not a valid Zstandard archive."
+            return String(localized: "The downloaded HebrewBooks catalog is not a valid Zstandard archive.")
         case .unknownCatalogSize:
-            return "The HebrewBooks catalog archive does not report its expanded size."
+            return String(localized: "The HebrewBooks catalog archive does not report its expanded size.")
         case .catalogTooLarge:
-            return "The HebrewBooks catalog is unexpectedly large."
+            return String(localized: "The HebrewBooks catalog is unexpectedly large.")
         case .decompressionFailed(let message):
-            return "Could not decompress the HebrewBooks catalog: \(message)"
+            return String(localized: "Could not decompress the HebrewBooks catalog: \(message)")
         case .invalidDatabase:
-            return "The downloaded HebrewBooks catalog database is invalid."
+            return String(localized: "The downloaded HebrewBooks catalog database is invalid.")
         case .sqlite(let message):
-            return "Could not read the HebrewBooks catalog: \(message)"
+            return String(localized: "Could not read the HebrewBooks catalog: \(message)")
         case .invalidPDFURL:
-            return "The HebrewBooks PDF address is invalid."
+            return String(localized: "The HebrewBooks PDF address is invalid.")
         case .invalidPDFResponse:
-            return "HebrewBooks did not return a valid PDF for this book."
+            return String(localized: "HebrewBooks did not return a valid PDF for this book.")
         }
     }
 }

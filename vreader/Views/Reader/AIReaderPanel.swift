@@ -34,6 +34,9 @@ enum AIReaderTab: String, CaseIterable, Identifiable {
     case chat = "Chat"
 
     var id: String { rawValue }
+
+    /// Localized tab title; `rawValue` stays the stable English key.
+    var title: String { String(localized: String.LocalizationValue(rawValue)) }
 }
 
 /// Bottom sheet panel showing AI summarization and translation results.
@@ -215,10 +218,10 @@ struct AIReaderPanel: View {
         // Paper/Sepia/Dark/OLED. Rule-51-exempt (reuses the #298/#1329
         // token + component).
         ThemedSegmentedPicker(
-            options: AIReaderTab.allCases.map { (title: $0.rawValue, value: $0) },
+            options: AIReaderTab.allCases.map { (title: $0.title, value: $0) },
             selection: tabSelection ?? $localSelectedTab,
             theme: theme,
-            accessibilityLabel: "Mode",
+            accessibilityLabel: String(localized: "Mode"),
             accessibilityIdentifier: "aiReaderTabPicker"
         )
         .padding(.horizontal, 16)

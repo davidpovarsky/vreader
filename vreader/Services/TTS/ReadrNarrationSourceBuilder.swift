@@ -14,11 +14,11 @@ enum ReadrNarrationSourceError: Error, Equatable, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .documentUnavailable: "Read aloud is not ready in this reader. Wait for the book to load, or select text to listen."
-        case .currentPositionUnavailable: "The current reading position is unavailable. Move to a page and try again, or select text to listen."
-        case .noSelectableText: "This page has no selectable text to read aloud. Image-only pages need text recognition first."
-        case .noRemainingText: "There is no text to read from this position. Move earlier in the book or select text to listen."
-        case .pdfSelectionPositionUnavailable: "This PDF position could not be resolved. Use Read selected text in the selection menu to listen to the excerpt."
+        case .documentUnavailable: String(localized: "Read aloud is not ready in this reader. Wait for the book to load, or select text to listen.")
+        case .currentPositionUnavailable: String(localized: "The current reading position is unavailable. Move to a page and try again, or select text to listen.")
+        case .noSelectableText: String(localized: "This page has no selectable text to read aloud. Image-only pages need text recognition first.")
+        case .noRemainingText: String(localized: "There is no text to read from this position. Move earlier in the book or select text to listen.")
+        case .pdfSelectionPositionUnavailable: String(localized: "This PDF position could not be resolved. Use Read selected text in the selection menu to listen to the excerpt.")
         }
     }
 }
@@ -112,7 +112,7 @@ enum ReadrNarrationSourceBuilder {
         try Task.checkCancellation()
         return .init(text: pieces.joined(separator: "\n\n"), fromOffset: 0,
             context: .init(bookKey: bookKey, title: title,
-                positionNotice: "Reading from the beginning of this section"))
+                positionNotice: String(localized: "Reading from the beginning of this section")))
     }
 
     /// Restore the original local-text fallback without inventing offsets or
@@ -176,10 +176,10 @@ enum ReadrNarrationSourceBuilder {
             let approximate = min(Int(progression * Double(first.text.utf16.count)), max(first.text.utf16.count - 1, 0))
             start = TTSHighlightCoordinator.tokenizeSentences(in: first.text)
                 .last(where: { $0.location <= approximate })?.location ?? 0
-            notice = "Starting near your current position"
+            notice = String(localized: "Starting near your current position")
         } else {
             start = 0
-            notice = "Reading from the beginning of this section"
+            notice = String(localized: "Reading from the beginning of this section")
         }
         var pieces: [String] = []
         var length = 0
@@ -210,7 +210,7 @@ enum ReadrNarrationSourceBuilder {
         var chapters = nativeChapters(text: text, fingerprint: locator.bookFingerprint, toc: toc)
         if chapters.isEmpty, let bounds, bounds.startUTF16 < bounds.endUTF16,
            bounds.endUTF16 <= text.utf16.count {
-            chapters = [.init(title: "Current chapter", rangeUTF16: bounds.startUTF16..<bounds.endUTF16)]
+            chapters = [.init(title: String(localized: "Current chapter"), rangeUTF16: bounds.startUTF16..<bounds.endUTF16)]
         }
         return .init(text: text, fromOffset: offset, context: .init(
             bookKey: locator.bookFingerprint.canonicalKey, title: title, documentOffsetUTF16: 0, chapters: chapters))
@@ -273,7 +273,7 @@ enum ReadrNarrationSourceBuilder {
         let chapters = pdfChapters(spans: spans, toc: toc, fingerprint: provider.bookFingerprint, length: length)
         return .init(text: pieces.joined(separator: "\n\n"), fromOffset: fromOffset, context: .init(bookKey: provider.bookFingerprint.canonicalKey,
             title: title, chapters: chapters, navigationSpans: spans,
-            positionNotice: start == nil ? "Reading from the beginning of PDF page \(current + 1)" : nil,
+            positionNotice: start == nil ? String(localized: "Reading from the beginning of PDF page \(String(current + 1))") : nil,
             initialLocator: .init(bookFingerprint: provider.bookFingerprint, page: current)))
     }
 

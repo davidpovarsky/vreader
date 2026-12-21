@@ -428,7 +428,7 @@ extension EPUBWebViewBridge {
             // container) instead of a false-positive success.
             cancelEarlySettleFallback()
             #endif
-            let message = "Failed to load chapter: \(error.localizedDescription)"
+            let message = String(localized: "Failed to load chapter: \(error.localizedDescription)")
             Task { @MainActor in
                 onLoadError(message)
             }
@@ -453,7 +453,7 @@ extension EPUBWebViewBridge {
             // doesn't get false-positive-settled by the timer.
             cancelEarlySettleFallback()
             #endif
-            let message = "Chapter loading error: \(error.localizedDescription)"
+            let message = String(localized: "Chapter loading error: \(error.localizedDescription)")
             Task { @MainActor in
                 onLoadError(message)
             }

@@ -240,7 +240,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
                 try await transport.createDirectory(path: ancestor)
             }
         } catch let error as WebDAVError {
-            throw BackupError.storageUnavailable("WebDAV mkdir failed: \(error)")
+            throw BackupError.storageUnavailable(String(localized: "WebDAV mkdir failed: \(String(describing: error))"))
         }
         progress(0.45)
 
@@ -258,9 +258,9 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
         do {
             try await transport.upload(data: zipData, toPath: remotePath)
         } catch let error as WebDAVError {
-            throw BackupError.storageUnavailable("WebDAV upload failed: \(error)")
+            throw BackupError.storageUnavailable(String(localized: "WebDAV upload failed: \(String(describing: error))"))
         } catch {
-            throw BackupError.storageUnavailable("Upload failed: \(error.localizedDescription)")
+            throw BackupError.storageUnavailable(String(localized: "Upload failed: \(error.localizedDescription)"))
         }
 
         metadataCache[backupId] = (metadata, remotePath)
@@ -302,9 +302,9 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
                     expectedByteCount: entry.byteCount
                 )
             } catch BackupBlobStoreError.serverCapabilityMissing(let cap) {
-                throw BackupError.storageUnavailable("Server doesn't support \(cap); cannot publish blobs atomically")
+                throw BackupError.storageUnavailable(String(localized: "Server doesn't support \(cap); cannot publish blobs atomically"))
             } catch {
-                throw BackupError.storageUnavailable("Blob upload failed for \(entry.fingerprintKey): \(error)")
+                throw BackupError.storageUnavailable(String(localized: "Blob upload failed for \(entry.fingerprintKey): \(String(describing: error))"))
             }
             progress(progressBase + progressSpan * Double(index + 1) / Double(count))
         }
@@ -337,7 +337,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
                 throw BackupError.backupNotFound(backupId)
             }
             throw BackupError.storageUnavailable(
-                "Download failed: \(error)"
+                String(localized: "Download failed: \(String(describing: error))")
             )
         }
 
@@ -391,15 +391,15 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
         // Each file is optional; missing entries are silently skipped.
         // Per-section errors don't abort the loop.
         let restoreFiles: [(filename: String, label: String, fn: (Data) async throws -> Void)] = [
-            ("annotations.json", "annotations", dataRestorer.restoreAnnotations),
-            ("positions.json", "reading positions", dataRestorer.restorePositions),
-            ("settings.json", "settings", dataRestorer.restoreSettings),
-            ("collections.json", "collections", dataRestorer.restoreCollections),
-            ("book-sources.json", "book sources", dataRestorer.restoreBookSources),
-            ("per-book-settings.json", "per-book settings", dataRestorer.restorePerBookSettings),
-            ("replacement-rules.json", "replacement rules", dataRestorer.restoreReplacementRules),
-            ("reading-history.json", "reading history", dataRestorer.restoreReadingHistory),
-            ("ai-conversations.json", "AI conversations", dataRestorer.restoreAIConversations),
+            ("annotations.json", String(localized: "annotations"), dataRestorer.restoreAnnotations),
+            ("positions.json", String(localized: "reading positions"), dataRestorer.restorePositions),
+            ("settings.json", String(localized: "settings"), dataRestorer.restoreSettings),
+            ("collections.json", String(localized: "collections"), dataRestorer.restoreCollections),
+            ("book-sources.json", String(localized: "book sources"), dataRestorer.restoreBookSources),
+            ("per-book-settings.json", String(localized: "per-book settings"), dataRestorer.restorePerBookSettings),
+            ("replacement-rules.json", String(localized: "replacement rules"), dataRestorer.restoreReplacementRules),
+            ("reading-history.json", String(localized: "reading history"), dataRestorer.restoreReadingHistory),
+            ("ai-conversations.json", String(localized: "AI conversations"), dataRestorer.restoreAIConversations),
         ]
 
         let restorePhaseStart = (bookImporter != nil) ? 0.75 : 0.55
@@ -424,8 +424,8 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
         // from metadata-section failures (different failure classes).
         if !materializeFailedTitles.isEmpty {
             throw BackupError.restorePartiallyFailed(
-                "books not materialized: \(materializeFailedTitles.joined(separator: ", "))"
-                + (failedLabels.isEmpty ? "" : "; sections: \(failedLabels.joined(separator: ", "))")
+                String(localized: "books not materialized: \(materializeFailedTitles.joined(separator: ", "))")
+                + (failedLabels.isEmpty ? "" : "; " + String(localized: "sections: \(failedLabels.joined(separator: ", "))"))
             )
         }
         if !failedLabels.isEmpty {
@@ -478,7 +478,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
         progress: @Sendable (Double) -> Void
     ) async throws -> SelectiveRestoreSummary {
         guard let importer = bookImporter else {
-            throw BackupError.storageUnavailable("BookImporter not configured")
+            throw BackupError.storageUnavailable(String(localized: "BookImporter not configured"))
         }
         progress(0.0)
         let zipData = try await fetchBackupZIP(backupId: backupId)
@@ -529,7 +529,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
             .map { $0.entry.title ?? $0.entry.fingerprintKey }
         if !failedTitles.isEmpty {
             throw BackupError.restorePartiallyFailed(
-                "books not materialized: \(failedTitles.joined(separator: ", "))"
+                String(localized: "books not materialized: \(failedTitles.joined(separator: ", "))")
             )
         }
         return summary
@@ -553,7 +553,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
             if case .notFound = error {
                 throw BackupError.backupNotFound(backupId)
             }
-            throw BackupError.storageUnavailable("Download failed: \(error)")
+            throw BackupError.storageUnavailable(String(localized: "Download failed: \(String(describing: error))"))
         }
     }
 
@@ -584,7 +584,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
                 return [] // Directory doesn't exist yet — no backups
             }
             throw BackupError.storageUnavailable(
-                "Failed to list backups: \(error)"
+                String(localized: "Failed to list backups: \(String(describing: error))")
             )
         }
 
@@ -638,7 +638,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
                 throw BackupError.backupNotFound(id)
             }
             throw BackupError.storageUnavailable(
-                "Failed to delete backup: \(error)"
+                String(localized: "Failed to delete backup: \(String(describing: error))")
             )
         }
 

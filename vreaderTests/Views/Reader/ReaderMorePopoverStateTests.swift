@@ -102,7 +102,7 @@ struct ReaderMorePopoverStateTests {
         let sub = ReaderMoreMenuRow.exportAnnotations.subDetail(
             ttsPlaying: false, autoTurnOn: false, autoTurnInterval: 30
         )
-        #expect(sub == "Markdown \u{00b7} JSON \u{00b7} VReader JSON")
+        #expect(sub == "Markdown \u{00b7} JSON \u{00b7} \(AppBrand.name) JSON")
     }
 
     // MARK: - Active (accent-tinted) state

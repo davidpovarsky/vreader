@@ -39,11 +39,11 @@ struct BookDetailsViewModel {
 
     init(book: LibraryBookItem) {
         self.title = book.title
-        self.author = book.author ?? "Unknown Author"
+        self.author = book.author ?? String(localized: "Unknown Author")
         self.formatDisplay = Self.displayFormat(book.format)
         self.fileSizeDisplay = book.fileByteCount > 0
             ? FileSizeFormatter.format(byteCount: book.fileByteCount)
-            : "Unknown"
+            : String(localized: "Unknown")
         self.pagesDisplay = book.totalPageCount.flatMap { $0 > 0 ? String($0) : nil }
         self.fingerprintFull = book.fingerprintKey
         self.fingerprintDisplay = Self.truncateFingerprint(book.fingerprintKey)

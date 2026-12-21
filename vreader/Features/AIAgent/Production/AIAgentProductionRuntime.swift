@@ -150,7 +150,7 @@ final class AIAgentProductionRuntime {
                 do {
                     try await semanticModelManager.ensureLoaded()
                 } catch {
-                    self.semanticRuntimeStatus = .failed("Failed to load model: \(error.localizedDescription)")
+                    self.semanticRuntimeStatus = .failed(String(localized: "Failed to load model: \(error.localizedDescription)"))
                     Self.log.error("Failed to load semantic model: \(error.localizedDescription)")
                 }
             }
@@ -209,7 +209,7 @@ final class AIAgentProductionRuntime {
                                 self?.semanticRuntimeStatus = .ready
                                 NotificationCenter.default.post(name: .aiAgentConfigurationDidChange, object: nil)
                             } catch {
-                                self?.semanticRuntimeStatus = .failed("Indexing failed: \(error.localizedDescription)")
+                                self?.semanticRuntimeStatus = .failed(String(localized: "Indexing failed: \(error.localizedDescription)"))
                                 Self.log.error("Semantic indexing failed for \(currentBookKey): \(error.localizedDescription)")
                             }
                         } else {

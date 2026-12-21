@@ -60,7 +60,7 @@ struct ReaderTranslateBanner: View {
     }
 
     private var headerText: String {
-        "Translating to \(targetLanguageLabel) \u{00b7} \(progress.completed) / \(progress.total)"
+        String(localized: "Translating to \(BilingualLanguage.displayName(forKey: targetLanguageLabel)) \u{00b7} \(progress.completed) / \(progress.total)")
     }
 
     private var progressBar: some View {

@@ -134,7 +134,7 @@ struct SelectiveRestorePicker: View {
         )
         return Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title ?? "Untitled")
+                Text(entry.title ?? String(localized: "Untitled"))
                     .font(.body)
                     .lineLimit(1)
                 if let author = entry.author {

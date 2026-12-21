@@ -114,7 +114,7 @@ struct OPDSEntryView: View {
                 } else {
                     Image(systemName: "arrow.down.circle.fill")
                 }
-                Text("Download \(link.formatLabel ?? "Book")")
+                Text("Download \(link.formatLabel ?? String(localized: "Book"))")
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: 44)
@@ -126,7 +126,7 @@ struct OPDSEntryView: View {
 
     private func download(link: OPDSLink) async {
         guard let downloadURL = link.resolvedHref(against: baseURL) else {
-            downloadError = "Invalid download URL."
+            downloadError = String(localized: "Invalid download URL.")
             return
         }
 

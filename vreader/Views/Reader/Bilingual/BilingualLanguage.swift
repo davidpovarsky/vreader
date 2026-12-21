@@ -73,6 +73,14 @@ struct BilingualLanguage: Equatable, Sendable, Hashable {
 
     /// Returns the language for the canonical key, or `nil` if the key
     /// is not in the registry.
+    /// Localized display name; `key` stays the persisted / prompt value.
+    var displayName: String { Self.displayName(forKey: key) }
+
+    /// Localized name for a language key; an unlisted key is shown as is.
+    static func displayName(forKey key: String) -> String {
+        String(localized: String.LocalizationValue(key))
+    }
+
     static func find(key: String) -> BilingualLanguage? {
         all.first { $0.key == key }
     }

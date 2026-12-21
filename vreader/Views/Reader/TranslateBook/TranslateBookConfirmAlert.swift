@@ -81,26 +81,30 @@ struct TranslateBookConfirmAlert: View {
     /// AttributedString with the italicized title + bolded chapter
     /// count + the optional token estimate.
     private var bodyAttributed: AttributedString {
-        var attr = AttributedString("")
-        var italic = AttributedString(bookTitle)
-        italic.inlinePresentationIntent = .emphasized
-        italic.foregroundColor = ReadrPalette(theme: theme).ink
-        attr.append(italic)
-        attr.append(AttributedString(" has "))
-        var bold = AttributedString("\(unitCount) chapters")
-        bold.inlinePresentationIntent = .stronglyEmphasized
-        bold.foregroundColor = ReadrPalette(theme: theme).ink
-        attr.append(bold)
-        attr.append(AttributedString(". This will send every chapter to your AI provider."))
+        let ink = ReadrPalette(theme: theme).ink
+        let chapters = String(localized: "\(unitCount) chapters")
+        var attr = AttributedString(String(
+            localized: "\(bookTitle) has \(chapters). This will send every chapter to your AI provider."))
+        if let range = attr.range(of: chapters, options: .backwards) {
+            attr[range].inlinePresentationIntent = .stronglyEmphasized
+            attr[range].foregroundColor = ink
+        }
+        if let range = attr.range(of: bookTitle) {
+            attr[range].inlinePresentationIntent = .emphasized
+            attr[range].foregroundColor = ink
+        }
+        attr.append(AttributedString(" "))
         if let tokens = approximateInputTokens, tokens > 0 {
-            attr.append(AttributedString(" Approximately "))
-            var tokensBold = AttributedString(Self.formatTokens(tokens))
-            tokensBold.inlinePresentationIntent = .stronglyEmphasized
-            tokensBold.foregroundColor = ReadrPalette(theme: theme).ink
-            attr.append(tokensBold)
-            attr.append(AttributedString(" input tokens — actual cost depends on your provider's pricing."))
+            let count = Self.formatTokens(tokens)
+            var cost = AttributedString(String(
+                localized: "Approximately \(count) input tokens — actual cost depends on your provider's pricing."))
+            if let range = cost.range(of: count) {
+                cost[range].inlinePresentationIntent = .stronglyEmphasized
+                cost[range].foregroundColor = ink
+            }
+            attr.append(cost)
         } else {
-            attr.append(AttributedString(" Cost depends on your provider's pricing."))
+            attr.append(AttributedString(String(localized: "Cost depends on your provider's pricing.")))
         }
         return attr
     }

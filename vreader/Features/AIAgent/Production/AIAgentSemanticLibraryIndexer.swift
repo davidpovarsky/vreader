@@ -29,15 +29,15 @@ enum AIAgentSemanticLibraryIndexerState: Sendable, Equatable {
     var displayDescription: String {
         switch self {
         case .idle:
-            return "Idle"
+            return String(localized: "Idle")
         case .indexing(let current, let total, let title):
-            return "Indexing \(current) of \(total): \(title)"
+            return String(localized: "Indexing \(current) of \(total): \(title)")
         case .completed(let total):
-            return "Indexed \(total) books"
+            return String(localized: "Indexed \(total) books")
         case .cancelled:
-            return "Indexing cancelled"
+            return String(localized: "Indexing cancelled")
         case .failed(let error):
-            return "Indexing failed: \(error)"
+            return String(localized: "Indexing failed: \(error)")
         }
     }
 }
@@ -339,9 +339,9 @@ private final class LocalPDFDocumentFacade: AIPDFDocumentFacading {
     var pageCount: Int { doc?.pageCount ?? 0 }
     var currentPageIndex: Int? { nil }
     var textExtractionUnavailableReason: String? {
-        guard let doc else { return "This PDF is unavailable for semantic indexing." }
-        guard !doc.isLocked else { return "Unlock this PDF before semantic indexing." }
-        guard doc.allowsCopying else { return "This PDF does not allow text extraction for AI." }
+        guard let doc else { return String(localized: "This PDF is unavailable for semantic indexing.") }
+        guard !doc.isLocked else { return String(localized: "Unlock this PDF before semantic indexing.") }
+        guard doc.allowsCopying else { return String(localized: "This PDF does not allow text extraction for AI.") }
         return nil
     }
     private func requireTextExtraction() throws {
@@ -398,7 +398,7 @@ private final class LocalPDFDocumentFacade: AIPDFDocumentFacading {
         let pageCount = await facade.pageCount
         guard pageCount > 0 else {
             throw NSError(domain: "vreader.semantic.indexer", code: 404, userInfo: [
-                NSLocalizedDescriptionKey: "Failed to open PDF document: \(fileURL.lastPathComponent)"
+                NSLocalizedDescriptionKey: String(localized: "Failed to open PDF document: \(fileURL.lastPathComponent)")
             ])
         }
         var chunks: [AIDocumentChunk] = []

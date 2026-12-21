@@ -173,9 +173,9 @@ struct NotesActionMenu: View {
     let onCopy: () -> Void
     let onDelete: () -> Void
 
-    private var editLabel: String { kind == .standalone ? "Edit note" : "Edit note…" }
-    private var copyLabel: String { kind == .standalone ? "Copy note" : "Copy quote" }
-    private var deleteLabel: String { kind == .standalone ? "Delete note" : "Delete highlight" }
+    private var editLabel: String { kind == .standalone ? String(localized: "Edit note") : String(localized: "Edit note…") }
+    private var copyLabel: String { kind == .standalone ? String(localized: "Copy note") : String(localized: "Copy quote") }
+    private var deleteLabel: String { kind == .standalone ? String(localized: "Delete note") : String(localized: "Delete highlight") }
 
     var body: some View {
         ViewThatFits(in: .vertical) {

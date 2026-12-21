@@ -33,7 +33,7 @@ struct ReplacementRulesView: View {
     /// without inspecting the view tree. Update the test in lockstep with
     /// any copy change.
     static let nativeModeBannerText =
-        "Rules apply automatically when reading Markdown and EPUB files. Support for AZW3 and TXT is coming in a later update; PDF is not supported."
+        String(localized: "Rules apply automatically when reading Markdown and EPUB files. Support for AZW3 and TXT is coming in a later update; PDF is not supported.")
 
     var body: some View {
         List {

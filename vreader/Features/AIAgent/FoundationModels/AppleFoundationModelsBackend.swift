@@ -133,7 +133,7 @@ actor AppleFoundationModelsBackend: AppleFoundationModelsBackendServicing {
         guard availState.isAvailable,
               let resolvedMode = effectivePolicy.resolveExecutionMode(availableModes: [.onDevice]) else {
             throw NSError(domain: "vreader.apple_ai", code: 503, userInfo: [
-                NSLocalizedDescriptionKey: "Apple Foundation Models backend is not available in mode \(mode.rawValue)."
+                NSLocalizedDescriptionKey: String(localized: "Apple Foundation Models backend is not available in mode \(mode.rawValue).")
             ])
         }
 
@@ -182,12 +182,12 @@ actor AppleFoundationModelsBackend: AppleFoundationModelsBackendServicing {
                     newSession = RealAppleLanguageModelSession(instructions: systemPrompt, tools: nativeTools)
                 } else {
                     throw NSError(domain: "vreader.apple_ai", code: 503, userInfo: [
-                        NSLocalizedDescriptionKey: "Apple Foundation Models requires iOS 26+."
+                        NSLocalizedDescriptionKey: String(localized: "Apple Foundation Models requires iOS 26+.")
                     ])
                 }
                 #else
                 throw NSError(domain: "vreader.apple_ai", code: 503, userInfo: [
-                    NSLocalizedDescriptionKey: "Apple Foundation Models framework unavailable on this platform."
+                    NSLocalizedDescriptionKey: String(localized: "Apple Foundation Models framework unavailable on this platform.")
                 ])
                 #endif
             }

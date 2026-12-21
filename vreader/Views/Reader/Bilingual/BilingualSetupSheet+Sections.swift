@@ -27,7 +27,7 @@ extension BilingualSetupSheet {
 
     var engineSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            BilingualSectionLabel(theme: theme, text: "Translation engine")
+            BilingualSectionLabel(theme: theme, text: String(localized: "Translation engine"))
             HStack(spacing: 12) {
                 engineAvatar
                 VStack(alignment: .leading, spacing: 1) {

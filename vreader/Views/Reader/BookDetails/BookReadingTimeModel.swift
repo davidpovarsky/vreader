@@ -66,7 +66,7 @@ struct BookReadingTimeModel: Equatable, Sendable {
         }
 
         return BookReadingTimeModel(
-            totalValue: "\(ReadingTimeFormatter.totalDisplay(totalSeconds: totalSeconds)) total",
+            totalValue: String(localized: "\(ReadingTimeFormatter.totalDisplay(totalSeconds: totalSeconds)) total"),
             totalSub: subLine(
                 sessionCount: sessionCount, firstSessionDate: firstSessionDate,
                 now: now, calendar: calendar
@@ -82,29 +82,31 @@ struct BookReadingTimeModel: Equatable, Sendable {
         sessionCount: Int, firstSessionDate: Date?, now: Date, calendar: Calendar
     ) -> String? {
         guard sessionCount > 0 else { return nil }
-        let noun = sessionCount == 1 ? "session" : "sessions"
-        guard let firstSessionDate else { return "\(sessionCount) \(noun)" }
+        let sessions = String(localized: "\(sessionCount) sessions")
+        guard let firstSessionDate else { return sessions }
         let since = sinceDisplay(firstSessionDate, now: now, calendar: calendar)
-        return "\(sessionCount) \(noun) since \(since)"
+        return String(localized: "\(sessions) since \(since)")
     }
 
     /// "Mar 2" within the current calendar year, "Mar 2, 2025" otherwise.
     private static func sinceDisplay(_ date: Date, now: Date, calendar: Calendar) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
         let sameYear = calendar.component(.year, from: date)
             == calendar.component(.year, from: now)
-        formatter.dateFormat = sameYear ? "MMM d" : "MMM d, yyyy"
-        return formatter.string(from: date)
+        let day = CalendarDay(date: date, calendar: calendar)
+        return sameYear ? day.shortMonthDayLabel() : day.shortMonthDayYearLabel()
     }
 
     /// The live chrome display ("12m read") with the " read" suffix
     /// dropped; em-dash when there is no live reader for this book.
     private static func sessionValue(from liveSessionDisplay: String?) -> String {
         guard let display = liveSessionDisplay, !display.isEmpty else { return emDash }
-        if display.hasSuffix(" read") { return String(display.dropLast(5)) }
-        return display
+        // Strip the words around the duration in whichever language the chrome
+        // rendered them: "12m read" → "12m".
+        let marker = "\u{1}"
+        let affixes = String(localized: "\(marker) read").components(separatedBy: marker)
+        guard affixes.count == 2, display.hasPrefix(affixes[0]), display.hasSuffix(affixes[1]) else {
+            return display
+        }
+        return String(display.dropFirst(affixes[0].count).dropLast(affixes[1].count))
     }
 }

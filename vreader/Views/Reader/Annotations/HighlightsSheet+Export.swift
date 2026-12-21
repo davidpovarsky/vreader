@@ -39,21 +39,21 @@ extension HighlightsSheet {
         do {
             highlights = try await persistence.fetchHighlights(forBookWithKey: bookFingerprintKey)
         } catch {
-            fetchErrors.append("highlights")
+            fetchErrors.append(String(localized: "highlights"))
             highlights = []
         }
         let bookmarks: [BookmarkRecord]
         do {
             bookmarks = try await persistence.fetchBookmarks(forBookWithKey: bookFingerprintKey)
         } catch {
-            fetchErrors.append("bookmarks")
+            fetchErrors.append(String(localized: "bookmarks"))
             bookmarks = []
         }
         let notes: [AnnotationRecord]
         do {
             notes = try await persistence.fetchAnnotations(forBookWithKey: bookFingerprintKey)
         } catch {
-            fetchErrors.append("notes")
+            fetchErrors.append(String(localized: "notes"))
             notes = []
         }
 
@@ -69,7 +69,7 @@ extension HighlightsSheet {
         do {
             data = try AnnotationExporter.export(payload: payload, format: format)
         } catch {
-            exportMessage = "Export failed: \(error.localizedDescription)"
+            exportMessage = String(localized: "Export failed: \(error.localizedDescription)")
             return
         }
 
@@ -78,12 +78,12 @@ extension HighlightsSheet {
         do {
             try data.write(to: tempURL, options: .atomic)
         } catch {
-            exportMessage = "Export failed: could not write temp file (\(error.localizedDescription))."
+            exportMessage = String(localized: "Export failed: could not write temp file (\(error.localizedDescription)).")
             return
         }
 
         if !fetchErrors.isEmpty {
-            exportMessage = "Exported with warnings: skipped \(fetchErrors.joined(separator: ", ")) (fetch failed)."
+            exportMessage = String(localized: "Exported with warnings: skipped \(fetchErrors.joined(separator: ", ")) (fetch failed).")
         }
         exportFile = ExportFile(url: tempURL)
     }
@@ -102,12 +102,12 @@ extension HighlightsSheet {
     @MainActor
     func importAnnotationsFrom(url: URL) async -> String {
         guard url.startAccessingSecurityScopedResource() else {
-            return "Could not access the file."
+            return String(localized: "Could not access the file.")
         }
         defer { url.stopAccessingSecurityScopedResource() }
 
         guard let data = try? Data(contentsOf: url) else {
-            return "Could not read file."
+            return String(localized: "Could not read file.")
         }
 
         let persistence = PersistenceActor(modelContainer: modelContainer)
@@ -125,9 +125,9 @@ extension HighlightsSheet {
             if result.importedCount > 0 {
                 NotificationCenter.default.post(name: .readerHighlightsDidImport, object: nil)
             }
-            return "Imported \(result.importedCount), skipped \(result.skippedCount)."
+            return String(localized: "Imported \(result.importedCount), skipped \(result.skippedCount).")
         } catch {
-            return "Import failed: \(error.localizedDescription)"
+            return String(localized: "Import failed: \(error.localizedDescription)")
         }
     }
 }

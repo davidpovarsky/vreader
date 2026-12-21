@@ -13,7 +13,7 @@ struct ReadrPDFPageIndicator: View {
     var compact = false
 
     static func pageLabel(index: Int, total: Int) -> String {
-        String(localized: "Page \(index + 1) of \(total)")
+        String(localized: "Page \(String(index + 1)) of \(String(total))")
     }
 
     var body: some View {

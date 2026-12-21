@@ -226,25 +226,25 @@ final class SearchService: SearchProviding, @unchecked Sendable {
             let href = String(sourceUnitId.dropFirst("epub:".count))
             // Strip extension for cleaner display
             let name = (href as NSString).deletingPathExtension
-            return name.isEmpty ? "Chapter" : name
+            return name.isEmpty ? String(localized: "Chapter") : name
         } else if sourceUnitId.hasPrefix("pdf:page:") {
             let pageStr = String(sourceUnitId.dropFirst("pdf:page:".count))
             if let page = Int(pageStr) {
-                return "Page \(page + 1)" // Display as 1-indexed
+                return String(localized: "Page \(String(page + 1))") // Display as 1-indexed
             }
-            return "Page"
+            return String(localized: "Page")
         } else if sourceUnitId.hasPrefix("txt:segment:") {
             let segStr = String(sourceUnitId.dropFirst("txt:segment:".count))
             if let seg = Int(segStr) {
-                return "Section \(seg + 1)" // Display as 1-indexed
+                return String(localized: "Section \(String(seg + 1))") // Display as 1-indexed
             }
-            return "Section"
+            return String(localized: "Section")
         } else if sourceUnitId.hasPrefix("md:segment:") {
             let segStr = String(sourceUnitId.dropFirst("md:segment:".count))
             if let seg = Int(segStr) {
-                return "Section \(seg + 1)" // Display as 1-indexed
+                return String(localized: "Section \(String(seg + 1))") // Display as 1-indexed
             }
-            return "Section"
+            return String(localized: "Section")
         }
         return ""
     }

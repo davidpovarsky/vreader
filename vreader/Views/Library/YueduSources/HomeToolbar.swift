@@ -108,7 +108,6 @@ private struct HomeMoreMenu: View {
                 Button(action: actions.importBooks) {
                     Label("Import books", systemImage: "plus")
                 }
-                .keyboardShortcut("i", modifiers: .command)
                 .accessibilityIdentifier("importBooksToolbarButton")
             }
             // The host's own, with no place upstream.
@@ -134,6 +133,14 @@ private struct HomeMoreMenu: View {
         .accessibilityIdentifier("libraryActionsMenu")
     }
 
+    private var sourceTitle: String {
+        switch actions.sourceSelection.wrappedValue {
+        case .library: String(localized: "Library")
+        case .hebrewBooks: "HebrewBooks"
+        case .catalog(let id): actions.catalogs.first { $0.id == id }?.name ?? String(localized: "Catalog")
+        }
+    }
+
     /// The window's reading source, as the library's own menu offers it.
     private var sourceMenu: some View {
         Menu {
@@ -145,7 +152,8 @@ private struct HomeMoreMenu: View {
                 }
             }
         } label: {
-            Label("Reading source", systemImage: "books.vertical")
+            // Nested system menus can omit their accessibility value.
+            Label("Reading source · \(sourceTitle)", systemImage: "books.vertical")
         }
         .accessibilityIdentifier("homeSourceMenu")
     }

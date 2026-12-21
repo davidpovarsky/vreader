@@ -157,7 +157,11 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         app.activate()
         readrYueduTapPrimary(.explore, in: app)
-        openAndCancelFiles("home-after-foreground")
+        // The home has Yuedu's own bar; its menu imports.
+        readrTapLibraryAction("importBooksToolbarButton", in: app)
+        readrRequireFilesPicker(app, evidence: "files-home-after-foreground")
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Cancel"].firstMatch.waitForNonExistence(timeout: 10))
         readrSelectSidebarDestination("readrSidebarLibrary", in: app)
         openAndCancelFiles("all-books")
     }
@@ -1678,15 +1682,12 @@ final class ReadrYueduLayoutTests: XCTestCase {
         launchFixture()
         XCTAssertLessThan(app.windows.firstMatch.frame.width, 700)
         showExplore()
-        _ = selectAndRestore("multiRow", showsCollections: false)
+        // Yuedu's home draws the reader's sections alone. The sources are in their own tab.
+        XCTAssertFalse(app.buttons["yueduSource_books"].exists)
+        readrYueduTapPrimary(.sources, in: app)
         let booksSource = app.buttons["yueduSource_books"]
         let libraryTab = readrYueduPrimaryControl(.library, in: app)
         XCTAssertTrue(libraryTab.waitForHittable(timeout: 8))
-        for _ in 0..<6 {
-            if booksSource.exists && booksSource.isHittable &&
-                booksSource.frame.maxY <= libraryTab.frame.minY { break }
-            explore.swipeUp()
-        }
         XCTAssertTrue(booksSource.waitForHittable(timeout: 8))
         XCTAssertLessThanOrEqual(booksSource.frame.maxY, libraryTab.frame.minY)
         XCTAssertEqual(booksSource.value as? String, "2")
@@ -1695,8 +1696,6 @@ final class ReadrYueduLayoutTests: XCTestCase {
         XCTAssertTrue(libraryBooks().firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(libraryBooks().count, 2)
         readrCapture(app, "compact-explore-sources-library")
-        showExplore()
-        restoreDefaultLayout()
     }
 
     func testYueduExploreBookShelfLayoutsPersistAndOpenBooks() {
@@ -1711,6 +1710,13 @@ final class ReadrYueduLayoutTests: XCTestCase {
         launchFixture()
         createPopulatedCollections()
         showExplore()
+        // Yuedu draws a section's own lists. All Books' lists are the collections.
+        openSectionForm("Recently Added")
+        readrTap("homeSection.source", in: app)
+        readrTap("homePicker.item.All Books", in: app)
+        editedSection = "All Books"
+        leaveSectionForm()
+        exitEditor()
 
         for style in ["collection", "categoryCards", "collageCards", "bannerCards",
                       "chart", "groupedShelves", "genreList"] {
@@ -1735,9 +1741,11 @@ final class ReadrYueduLayoutTests: XCTestCase {
                 readrCapture(app, "yuedu-explore-layout-" + style)
                 collection.tap()
 
-                let title = app.staticTexts["readrLibraryTitle"]
-                XCTAssertTrue(title.wait(for: \.label, toEqual: collections[0], timeout: 8), style)
-                let visibleBooks = libraryBooks()
+                // As Yuedu's shelf groups do, a collection opens its own page over the home.
+                XCTAssertTrue(app.navigationBars[collections[0]].waitForExistence(timeout: 8), style)
+                let page = app.descendants(matching: .any).matching(identifier: "homeListPage").firstMatch
+                XCTAssertTrue(page.waitForExistence(timeout: 8), style)
+                let visibleBooks = page.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home.card.library.'"))
                 let member = visibleBooks.matching(NSPredicate(format: "label CONTAINS %@", books[0]))
                 XCTAssertTrue(member.firstMatch.waitForHittable(timeout: 8), style)
                 XCTAssertEqual(visibleBooks.count, 1, "The selected collection must filter the actual library")
@@ -1748,10 +1756,16 @@ final class ReadrYueduLayoutTests: XCTestCase {
                 XCTAssertTrue(reader.waitForHittable(timeout: 8), style)
                 readrTap("readerBackButton", in: app)
                 XCTAssertTrue(member.firstMatch.waitForHittable(timeout: 8), style)
-                showExplore()
+                leaveSectionForm()
             }
         }
         restoreDefaultLayout()
+        openSectionForm("All Books")
+        readrTap("homeSection.source", in: app)
+        readrTap("homePicker.item.Recently Added", in: app)
+        editedSection = "Recently Added"
+        leaveSectionForm()
+        exitEditor()
     }
 
     private func verifyBookLayouts(_ styles: [String]) {
@@ -1933,11 +1947,39 @@ final class ReadrYueduLayoutTests: XCTestCase {
         exitEditor()
     }
 
+    /// The name of the section under test: its source's, which the collections' test changes.
+    private var editedSection = "Recently Added"
+
+    /// The card opens Yuedu's section form, and the form's layout row the gallery.
     private func openRecentlyAddedGallery() -> String {
+        let sectionID = openSectionForm(editedSection)
+        let layout = app.buttons["homeSection.layout"]
+        let form = app.collectionViews.firstMatch
+        for _ in 0..<8 where !layout.isHittable { form.swipeUp() }
+        XCTAssertTrue(layout.waitForHittable(timeout: 8))
+        layout.tap()
+        XCTAssertTrue(gallery.waitForHittable(timeout: 8), "The layout row must open the gallery")
+        return sectionID
+    }
+
+    /// Back from a page the home pushed, or from the gallery to the form.
+    private func goBack() {
+        let back = app.navigationBars.firstMatch.buttons.element(boundBy: 0)
+        XCTAssertTrue(back.waitForHittable(timeout: 8))
+        back.tap()
+    }
+
+    private func leaveSectionForm() {
+        goBack()
+        XCTAssertTrue(explore.waitForExistence(timeout: 8))
+    }
+
+    @discardableResult
+    private func openSectionForm(_ title: String) -> String {
         openHomeEditor()
 
         let editorCards = app.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier BEGINSWITH 'homeEditor.section.' AND label == 'Recently Added'"))
+            format: "identifier BEGINSWITH 'homeEditor.section.' AND label == %@", title))
         let card = editorCards.firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 8))
         XCTAssertEqual(editorCards.count, 1)
@@ -1949,14 +1991,16 @@ final class ReadrYueduLayoutTests: XCTestCase {
         for _ in 0..<8 where card.frame.intersection(window.frame).height < 44 { explore.swipeDown() }
         let target = card.frame.intersection(window.frame)
         let visibleCard = !target.isNull && target.height >= 44 && target.width >= 44
-        XCTAssertTrue(visibleCard, "The real Recently Added editor card must be on screen")
+        XCTAssertTrue(visibleCard, "The real editor card must be on screen: " + title)
         if visibleCard {
             window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
                 dx: target.midX - window.frame.minX, dy: target.midY - window.frame.minY)).tap()
         }
-        let opened = gallery.waitForHittable(timeout: 8)
-        if !opened { readrCapture(app, "yuedu-editor-gallery-did-not-open") }
-        XCTAssertTrue(opened, "A physical tap on Recently Added must open its layout gallery")
+        let field = app.textFields["homeSection.title"]
+        let form = app.collectionViews.firstMatch
+        for _ in 0..<8 where !field.exists { form.swipeUp() }
+        if !field.exists { readrCapture(app, "yuedu-section-form-did-not-open") }
+        XCTAssertTrue(field.exists, "A physical tap on the card must open the section's form: " + title)
         return sectionID
     }
 
@@ -1995,6 +2039,8 @@ final class ReadrYueduLayoutTests: XCTestCase {
         let layoutTitle = choice.label
         XCTAssertFalse(layoutTitle.isEmpty, style)
         choice.tap()
+        XCTAssertTrue(gallery.waitForDisappearance(timeout: 8))
+        leaveSectionForm()
         exitEditor()
 
         let shelfID = showsCollections ? "yueduHomeSection." + sectionID : "recentlyAddedRail"
@@ -2009,7 +2055,9 @@ final class ReadrYueduLayoutTests: XCTestCase {
         let saved = layoutChoice(style)
         XCTAssertTrue(saved.isSelected, "The native layout picker must preserve " + style + " after relaunch")
         XCTAssertEqual(saved.label, layoutTitle)
-        readrTap("Cancel", in: app)
+        goBack()
+        XCTAssertTrue(gallery.waitForDisappearance(timeout: 8))
+        leaveSectionForm()
         exitEditor()
 
         let restored = explore.descendants(matching: .any).matching(identifier: shelfID).firstMatch
@@ -2021,6 +2069,8 @@ final class ReadrYueduLayoutTests: XCTestCase {
     private func restoreDefaultLayout() {
         _ = openRecentlyAddedGallery()
         layoutChoice("row").tap()
+        XCTAssertTrue(gallery.waitForDisappearance(timeout: 8))
+        leaveSectionForm()
         exitEditor()
     }
 }

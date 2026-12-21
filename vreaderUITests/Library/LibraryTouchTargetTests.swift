@@ -47,6 +47,7 @@ final class LibraryTouchTargetTests: XCTestCase {
     func testImportButtonMinimumSize() {
         // Relaunch with empty state to see the import button
         app = launchApp(seed: .empty)
+        app.buttons["libraryActionsMenu"].tap()
 
         let importButton = app.buttons[AccessibilityID.importBooksButton]
         XCTAssertTrue(importButton.waitForExistence(timeout: 5))

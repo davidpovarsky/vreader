@@ -92,6 +92,13 @@ struct ExploreHome: View {
                     .onDisappear(perform: onPageGone)
             }
             .modifier(HomeCatalogOpening(opener: opener))
+            // A closed menu's items take no keyboard shortcut; the window's import keeps its own.
+            .background {
+                Button("Import books", action: toolbarActions.importBooks)
+                    .keyboardShortcut("i", modifiers: .command)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
             .environment(\.homeCoverVersion, coverVersion)
             // Full screen: the gallery's previews run to the screen's edges.
             .fullScreenCover(isPresented: $addsSection) {

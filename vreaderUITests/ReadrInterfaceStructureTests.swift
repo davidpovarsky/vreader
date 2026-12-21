@@ -36,7 +36,10 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCTAssertTrue(home.waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["readrHomeTitle"].label, "Explore",
                        "The page is titled as its tab")
-        XCTAssertTrue(app.staticTexts["Recently Added"].waitForExistence(timeout: 5))
+        // The section's header leads to all of it, so it is a button.
+        let header = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'home.row.header.' AND label == 'Recently Added'")).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5))
         let recent = exactElement("recentlyAddedRail")
         let recentCards = recent.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'recentCard_'"))
         XCTAssertTrue(recentCards.firstMatch.waitForExistence(timeout: 8))

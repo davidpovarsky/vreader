@@ -138,6 +138,8 @@ final class Feature67SettingsProfileCardVerificationTests: XCTestCase {
     /// Opens the Settings sheet from the Library toolbar and waits for it.
     private func openSettings(in app: XCUIApplication) {
         // Settings sits in the library's options menu; the Settings tab is the visible route.
+        // The app opens on Explore, whose menu has no settings: go to the library first.
+        readrYueduTapPrimary(.library, in: app)
         let libraryActions = app.buttons["libraryActionsMenu"]
         if libraryActions.waitForHittable(timeout: 12) { libraryActions.tap() }
         let settingsButton = app.buttons[AccessibilityID.settingsToolbarButton]

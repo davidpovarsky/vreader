@@ -30,20 +30,22 @@ final class LibraryEmptyStateTests: XCTestCase {
         )
 
         // Title text
-        let title = app.staticTexts["Your Library is Empty"]
-        XCTAssertTrue(title.exists, "Empty state title should be visible")
+        let title = app.staticTexts["Nothing to explore yet"]
+        XCTAssertTrue(title.exists, "The home's own empty message should be visible")
 
-        // Description text
-        let description = app.staticTexts["Import books to start reading. Supports EPUB, PDF, TXT, and Markdown formats."]
-        XCTAssertTrue(description.exists, "Empty state description should be visible")
+        // Its button
+        XCTAssertTrue(app.buttons["home.edit"].exists, "Edit Home should be offered")
 
-        // Import button
+        // Import, in the home's menu
+        app.buttons["libraryActionsMenu"].tap()
         let importButton = app.buttons[AccessibilityID.importBooksButton]
-        XCTAssertTrue(importButton.exists, "Import Books button should be visible")
+        XCTAssertTrue(importButton.waitForExistence(timeout: 5), "Import Books button should be visible")
     }
 
     /// Verifies the Import Books button is hittable (visible, enabled, tappable).
     func testImportButtonIsHittable() {
+        XCTAssertTrue(app.buttons["libraryActionsMenu"].waitForHittable(timeout: 5))
+        app.buttons["libraryActionsMenu"].tap()
         let importButton = app.buttons[AccessibilityID.importBooksButton]
         XCTAssertTrue(
             importButton.waitForHittable(timeout: 5),

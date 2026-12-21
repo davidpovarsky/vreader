@@ -43,6 +43,8 @@ final class Feature29WebDAVVerificationTests: XCTestCase {
     /// traverses that path.
     func test_verify_feature_29_webdav_backup_ui_available() throws {
         // Settings sits in the library's options menu; the Settings tab is the visible route.
+        // The app opens on Explore, whose menu has no settings: go to the library first.
+        readrYueduTapPrimary(.library, in: app)
         let libraryActions = app.buttons["libraryActionsMenu"]
         if libraryActions.waitForHittable(timeout: 12) { libraryActions.tap() }
         let settingsButton = app.buttons[AccessibilityID.settingsToolbarButton]
@@ -133,6 +135,8 @@ final class Feature29WebDAVVerificationTests: XCTestCase {
         }
 
         // Settings sits in the library's options menu; the Settings tab is the visible route.
+        // The app opens on Explore, whose menu has no settings: go to the library first.
+        readrYueduTapPrimary(.library, in: app)
         let libraryActions = app.buttons["libraryActionsMenu"]
         if libraryActions.waitForHittable(timeout: 12) { libraryActions.tap() }
         let settingsButton = app.buttons[AccessibilityID.settingsToolbarButton]

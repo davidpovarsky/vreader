@@ -209,6 +209,12 @@ extension XCTestCase {
         _ identifier: String, in app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
+        // Yuedu's home has its own menu. The shelf's commands, and the settings sheet, are in the
+        // library's.
+        let onHome = app.descendants(matching: .any).matching(identifier: "readrHomeView").firstMatch.exists
+        let shared = ["opdsCatalogsToolbarButton", "homeSourceMenu", "aiChatToolbarButton", "libraryNewWindowButton",
+                      "importBooksToolbarButton", "homeReadArticleButton"]
+        if onHome && !shared.contains(identifier) { readrYueduTapPrimary(.library, in: app, file: file, line: line) }
         readrTap("libraryActionsMenu", in: app, file: file, line: line)
         let matches = app.buttons.matching(identifier: identifier)
         XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8), file: file, line: line)

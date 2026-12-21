@@ -92,14 +92,12 @@ struct YueduShelfTests {
         #expect(chosen.resolved(from: places) == [.catalog(id)])
     }
 
-    @Test("A catalog's template takes Hebrew words, and its password stays on its host")
+    @Test("A catalog's template takes Hebrew words, and leads to the web only")
     func openSearch() throws {
         let base = try #require(URL(string: "https://books.example/opds/"))
         let url = OPDSCatalogSearch.url(from: "search?q={searchTerms}&page={startPage?}&x={other?}", query: "שו״ת & a", base: base)
         #expect(url?.absoluteString == "https://books.example/opds/search?q=%D7%A9%D7%95%D7%B4%D7%AA%20%26%20a&page=1&x=")
         #expect(OPDSCatalogSearch.url(from: "file:///{searchTerms}", query: "a", base: base) == nil)
-        #expect(!OPDSCatalogSearch.sameHost(try #require(URL(string: "http://books.example/a")), base))
-        #expect(!OPDSCatalogSearch.sameHost(try #require(URL(string: "https://evil.example/a")), base))
         let xml = "<OpenSearchDescription><Url type=\"text/html\" template=\"h{searchTerms}\"/><Url type=\"application/atom+xml\" template=\"s?q={searchTerms}\"/></OpenSearchDescription>"
         #expect(OpenSearchTemplateParser.template(in: Data(xml.utf8)) == "s?q={searchTerms}")
     }

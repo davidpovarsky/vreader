@@ -45,7 +45,16 @@ extension LibraryView {
     func selectRootTab(_ route: RootRoute) {
         guard !isReaderOnPath else { return }
         librarySearchFocused = false
-        if route != .catalogs && route != .manageCollections { closeFolder() }
+        switch route {
+        // The tab in view chosen again goes back to its own page.
+        case selectedRootTab where !navigationPath.isEmpty && route == .primary(stackTab):
+            navigationPath = NavigationPath()
+            return
+        // A place on the library's stack is shown from its start.
+        case .detail(let destination) where destination.isOnShelf || destination == .notes:
+            closeFolder()
+        default: break
+        }
         switch route {
         case .primary(.explore): sidebarSelection = .home
         case .primary(.bookshelf): sidebarSelection = libraryTabDestination
@@ -148,9 +157,9 @@ extension LibraryView {
             }
             .id(homeSourceSelection)
         } else if tab == selectedRootTab {
-            // Only one mounted stack owns the VReader path. Ignore a departing
-            // stack's pop notification during a size-class transition.
-            NavigationStack(path: Binding(get: { navigationPath }, set: { path in
+            // Only the tab in view has a mounted stack, over its own path. A departing
+            // stack's pop, as the tab or the size class changes, must not empty it.
+            NavigationStack(path: Binding(get: { tab == selectedRootTab ? navigationPath : NavigationPath() }, set: { path in
                 if tab == selectedRootTab { navigationPath = path }
             })) {
                 libraryDetailRoot

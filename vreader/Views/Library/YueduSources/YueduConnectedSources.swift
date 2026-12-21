@@ -1,30 +1,6 @@
 import SwiftUI
 
-// VReader host adapter. Original Yuedu card/section/grid implementations draw
-// the view; no recreated card body and no independent library storage.
-struct YueduConnectedSources: View {
-    let entries: [UnifiedSourceEntry]
-    let onOpen: (UnifiedSourceRoute) -> Void
-    let onManage: () -> Void
-
-    var body: some View {
-        LibrarySection(String(localized: "Sources", table: "YueduSources"), accessory: {
-            Menu {
-                LibraryLayoutMenuItems()
-                Divider()
-                Button(String(localized: "Manage Catalogs", table: "YueduSources"), systemImage: "slider.horizontal.3", action: onManage)
-            } label: {
-                LibrarySectionAccessoryLabel()
-            }
-            .accessibilityLabel(String(localized: "Source layout and settings", table: "YueduSources"))
-        }) { layout in
-            ConnectedSourceTiles(entries: entries, layout: layout, onOpen: onOpen)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("yueduConnectedSources")
-    }
-}
-
+/// The sources as Yuedu's own tiles, on the Sources tab.
 struct ConnectedSourceTiles: View {
     let entries: [UnifiedSourceEntry]
     let layout: ExploreEntryLabel.Layout

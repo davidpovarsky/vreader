@@ -657,6 +657,24 @@ struct BookImporterTests {
         #expect(stored?.title == manifestTitle)
         #expect(stored?.title != originalExtractedTitle)
     }
+
+    /// A catalog names a book it offers again; the title the reader gave it stays.
+    @Test func importFile_titleOverrideOnDuplicate_keepsTheReadersTitleOutsideRestore() async throws {
+        let fileURL = try makeTempTxtFile(content: "Offered twice")
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+        let (importer, mock, sandbox) = try await makeImporter()
+        defer { try? FileManager.default.removeItem(at: sandbox) }
+
+        let first = try await importer.importFile(at: fileURL, source: .localCopy, titleOverride: "Catalog title")
+        #expect(first.title == "Catalog title")
+        try await mock.updateBookTitle(fingerprintKey: first.fingerprintKey, title: "שם שלי", author: nil)
+        for source in [ImportSource.localCopy, .filesApp] {
+            let again = try await importer.importFile(at: fileURL, source: source, titleOverride: "Catalog title")
+            #expect(again.isDuplicate)
+            #expect(again.title == "שם שלי")
+        }
+        #expect(await mock.book(forKey: first.fingerprintKey)?.title == "שם שלי")
+    }
 }
 
 // MARK: - Test Helpers

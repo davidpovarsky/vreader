@@ -22,8 +22,6 @@ struct ExploreHome: View {
     let bookMenu: (LibraryBookItem) -> AnyView
     let refreshLibrary: () async -> Void
     let onEditingChange: (Bool) -> Void
-    /// A pushed page left the screen, popped or because the window went to another place.
-    let onPageGone: () -> Void
 
     @StateObject private var model = HomeModel()
     @StateObject private var opener = HomeCatalogOpener()
@@ -85,11 +83,6 @@ struct ExploreHome: View {
             .navigationDestination(for: HomeRoute.self) { route in
                 HomeRoutePage(route: route, library: library, open: open, cardMenu: cardMenu)
                     .environment(\.homeCoverVersion, coverVersion)
-                    // The window's router keeps the tab while a page is pushed, so the bar would
-                    // answer no tap.
-                    .hidesRootTabBar()
-                    .keepsRootTabSidebarAway()
-                    .onDisappear(perform: onPageGone)
             }
             .modifier(HomeCatalogOpening(opener: opener))
             // A closed menu's items take no keyboard shortcut; the window's import keeps its own.

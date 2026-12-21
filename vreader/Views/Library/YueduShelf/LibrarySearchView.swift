@@ -36,9 +36,8 @@ struct LibrarySearchView: View {
     @AppStorage(RecentSearchQueries.storageKey) private var recentQueries = RecentSearchQueries()
     @AppStorage(LibrarySearchScope.storageKey) private var scope = LibrarySearchScope.all
     @State private var showsSourceScopeSheet = false
-    @State private var errorMessage: String?
-    /// The found book being downloaded.
-    @State private var openingID: String?
+    /// Reads and saves a found book, as the catalogs' own pages do.
+    @StateObject private var actions = CatalogActionModel()
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -94,10 +93,18 @@ struct LibrarySearchView: View {
                     .tint(ReadrDesign.ink)
             }
         }
-        .alert("Error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-            Button("OK") { errorMessage = nil }
+        .onChange(of: actions.reading) { _, reading in
+            guard let reading else { return }
+            actions.reading = nil
+            reader = SearchReaderRoute(book: reading.book, isTransient: reading.isTransient)
+        }
+        .onDisappear { actions.cancelForDisappearance() }
+        .alert("Error", isPresented: Binding(
+            get: { actions.failed && actions.message != nil }, set: { if !$0 { actions.clearMessage() } }
+        )) {
+            Button("OK") { actions.clearMessage() }
         } message: {
-            Text(errorMessage ?? "")
+            Text(actions.message ?? "")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("librarySearchView")
@@ -192,11 +199,10 @@ struct LibrarySearchView: View {
                 groups.append(RowGroup(
                     id: catalog.id.uuidString, kind: .catalogs, title: catalog.name,
                     rows: (session.catalogMatches[catalog.id] ?? []).map { match in
-                        let format = match.bookLink?.formatLabel
-                        return Row(id: match.id,
-                                   content: .init(title: match.entry.title, author: match.entry.author ?? "",
-                                                  detail: format ?? catalog.name),
-                                   target: .catalog(match, catalog))
+                        Row(id: match.id,
+                            content: .init(title: match.item.title, author: match.item.author ?? "",
+                                           detail: match.item.preferredFormat?.name ?? catalog.name),
+                            target: .catalog(match, catalog))
                     }))
             }
         }
@@ -238,15 +244,15 @@ struct LibrarySearchView: View {
     private func resultRow(_ row: Row) -> some View {
         Button { open(row) } label: {
             SearchBookListRow(content: row.content) { cover(row.target) }
-                .overlay(alignment: .trailing) { if openingID == row.id { ProgressView() } }
+                .overlay(alignment: .trailing) { if let id = actions.activeItemID, id == itemID(of: row) { ProgressView() } }
         }
-        .disabled(openingID != nil)
+        .disabled(actions.action != nil)
         .contextMenu {
             switch row.target {
             case .library(let book): bookMenu(book)
             case .passage(let match): bookMenu(match.book)
             case .hebrewBooks, .catalog:
-                Button { acquire(row, keeps: true) } label: {
+                Button { begin(.addToLibrary, row) } label: {
                     Label("Save to Library", systemImage: "square.and.arrow.down")
                 }
             }
@@ -261,16 +267,9 @@ struct LibrarySearchView: View {
         case .library(let book): BookshelfCoverArtwork(book: book, coverVersion: coverVersion)
         case .passage(let match): BookshelfCoverArtwork(book: match.book, coverVersion: coverVersion)
         case .hebrewBooks(let book): HebrewBooksGeneratedCover(book: book, cornerRadius: DSRadius.searchListCover)
-        case .catalog(let match, _):
-            AsyncImage(url: match.entry.coverURL(against: match.baseURL)) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFill()
-                } else if phase.error == nil, match.entry.coverURL(against: match.baseURL) != nil {
-                    Rectangle().fill(DSColor.neutralControlFill)
-                } else {
-                    GeneratedBookCover(title: match.entry.title, author: match.entry.author)
-                }
-            }
+        case .catalog(let match, let catalog):
+            RemoteBookCover(url: match.item.coverURL, title: match.item.title, author: match.item.author,
+                            credentials: HomeCatalogStore.credentials(for: catalog))
         }
     }
 
@@ -344,28 +343,36 @@ struct LibrarySearchView: View {
                 open(match.book)
             }
         case .hebrewBooks, .catalog:
-            acquire(row, keeps: false)
+            begin(.read, row)
         }
     }
 
-    private func acquire(_ row: Row, keeps: Bool) {
-        guard openingID == nil else { return }
-        openingID = row.id
-        let acquisition = LibrarySearchAcquisition(importer: bookImporter, persistence: persistenceActor)
-        Task {
-            defer { openingID = nil }
-            do {
-                let found: (book: LibraryBookItem, isTransient: Bool)
-                switch row.target {
-                case .hebrewBooks(let book): found = try await acquisition.acquire(book, keeps: keeps)
-                case .catalog(let match, let catalog):
-                    found = try await acquisition.acquire(match, from: catalog, keeps: keeps)
-                case .library, .passage: return
-                }
-                if !keeps { reader = SearchReaderRoute(book: found.book, isTransient: found.isTransient) }
-            } catch {
-                errorMessage = error.localizedDescription
-            }
+    /// What the running action is for.
+    private func itemID(of row: Row) -> String? {
+        switch row.target {
+        case .hebrewBooks(let book): book.stableCoverKey
+        case .catalog(let match, _): match.id
+        case .library, .passage: nil
         }
     }
+
+    private func begin(_ action: CatalogActionModel.Action, _ row: Row) {
+        switch row.target {
+        case .hebrewBooks(let book):
+            actions.begin(action, book: book, importer: bookImporter, persistence: persistenceActor)
+        case .catalog(let match, let catalog):
+            let credentials = HomeCatalogStore.credentials(for: catalog)
+            let format = match.item.preferredFormat
+            actions.begin(action, itemID: match.id, title: match.item.title,
+                          importer: bookImporter, persistence: persistenceActor) {
+                guard let format, format.isSupported else { throw NoSupportedFile() }
+                return try await format.download(client: OPDSClient(), credentials: credentials)()
+            }
+        case .library, .passage: break
+        }
+    }
+}
+
+private struct NoSupportedFile: LocalizedError {
+    var errorDescription: String? { String(localized: "This entry has no supported EPUB or PDF download.") }
 }

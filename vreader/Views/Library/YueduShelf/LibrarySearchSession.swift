@@ -61,23 +61,7 @@ struct BookTextMatch: Identifiable, Sendable {
 struct CatalogSearchMatch: Identifiable, Sendable {
     let id: String
     let catalogID: UUID
-    let entry: OPDSEntry
-    let baseURL: URL?
-
-    /// The file to download: an EPUB before a PDF, as on the catalog's own page.
-    var bookLink: OPDSLink? {
-        let links = entry.acquisitionLinks
-        return links.first { Self.fileExtension(of: $0) == "epub" }
-            ?? links.first { Self.fileExtension(of: $0) == "pdf" } ?? links.first
-    }
-
-    static func fileExtension(of link: OPDSLink) -> String {
-        for known in ["epub", "pdf", "mobi"] where link.type?.localizedCaseInsensitiveContains(known) == true {
-            return known
-        }
-        let named = URL(string: link.href)?.pathExtension.lowercased() ?? ""
-        return named.isEmpty ? "epub" : named
-    }
+    let item: OPDSBookItem
 }
 
 /// A place that could not answer, with why.
@@ -275,17 +259,9 @@ enum LibrarySearchKind: CaseIterable, Hashable {
 }
 
 enum LibrarySearchError: LocalizedError {
-    case hebrewBooksNotInstalled, importerUnavailable, noSupportedDownload, bookNotFound
+    case hebrewBooksNotInstalled
 
-    var errorDescription: String? {
-        switch self {
-        case .hebrewBooksNotInstalled:
-            shelfLocalized("Open HebrewBooks once in Sources to download its catalog.")
-        case .importerUnavailable: String(localized: "The book importer is unavailable.")
-        case .noSupportedDownload: String(localized: "This entry has no supported EPUB or PDF download.")
-        case .bookNotFound: String(localized: "The book downloaded successfully but could not be opened.")
-        }
-    }
+    var errorDescription: String? { shelfLocalized("Open HebrewBooks once in Sources to download its catalog.") }
 }
 
 // MARK: - Catalogs
@@ -305,7 +281,7 @@ enum OPDSCatalogSearch {
         var matchesHere = true
         if let template = try await template(in: feed, root: root, credentials: credentials),
            let url = url(from: template.text, query: query, base: template.base) {
-            answer = try await client.fetchFeed(url: url, credentials: sameHost(url, root) ? credentials : nil)
+            answer = try await client.fetchFeed(url: url, credentials: credentials)
             matchesHere = false
         }
         return answer.entries
@@ -317,7 +293,7 @@ enum OPDSCatalogSearch {
             .prefix(limit)
             .map {
                 CatalogSearchMatch(id: catalog.id.uuidString + "|" + $0.id, catalogID: catalog.id,
-                                   entry: $0, baseURL: answer.baseURL)
+                                   item: OPDSBookItem(entry: $0, baseURL: answer.baseURL))
             }
     }
 
@@ -328,7 +304,7 @@ enum OPDSCatalogSearch {
         if let link = feed.links.first(where: { $0.rel == "search" && $0.href.contains("{searchTerms}") }) {
             return (link.href, base)
         }
-        guard let description = feed.searchURL, isWeb(description) else { return nil }
+        guard let description = feed.searchURL, description.isWebAddress else { return nil }
         // The catalog's password goes to the catalog's own origin only, redirects included.
         let authorizer = OriginBoundAuthorizer(credentials: credentials)
         let request = authorizer.authorized(URLRequest(url: description, timeoutInterval: 20))
@@ -347,15 +323,8 @@ enum OPDSCatalogSearch {
             .replacingOccurrences(of: #"\{searchTerms\??\}"#, with: words, options: .regularExpression)
             .replacingOccurrences(of: #"\{startPage\??\}|\{startIndex\??\}"#, with: "1", options: .regularExpression)
             .replacingOccurrences(of: #"\{[^}]*\}"#, with: "", options: .regularExpression)
-        guard let url = URL(string: filled, relativeTo: base)?.absoluteURL, isWeb(url) else { return nil }
+        guard let url = URL(string: filled, relativeTo: base)?.absoluteURL, url.isWebAddress else { return nil }
         return url
-    }
-
-    private static func isWeb(_ url: URL) -> Bool { ["http", "https"].contains(url.scheme?.lowercased() ?? "") }
-
-    /// The same server, and no step down from an encrypted address.
-    static func sameHost(_ url: URL, _ root: URL) -> Bool {
-        url.host()?.lowercased() == root.host()?.lowercased() && url.port == root.port && url.scheme == root.scheme
     }
 }
 
@@ -380,62 +349,5 @@ final class OpenSearchTemplateParser: NSObject, XMLParserDelegate {
               attributes["type"]?.contains("atom+xml") == true,
               let text = attributes["template"], text.contains("{searchTerms") else { return }
         template = text
-    }
-}
-
-// MARK: - Opening a found book
-
-/// Downloads and imports a found book, as the HebrewBooks and catalog pages do when one is
-/// tapped there. A book that was not in the library is transient until it is saved.
-@MainActor
-struct LibrarySearchAcquisition {
-    let importer: (any BookImporting)?
-    let persistence: PersistenceActor?
-
-    func acquire(_ book: HebrewBooksCatalogBook, keeps: Bool) async throws -> (book: LibraryBookItem, isTransient: Bool) {
-        let file = try await HebrewBooksCatalogService.shared.downloadPDF(bookID: book.id)
-        return try await bring(in: file, title: book.title, keeps: keeps)
-    }
-
-    func acquire(
-        _ match: CatalogSearchMatch, from catalog: OPDSSavedCatalog, keeps: Bool
-    ) async throws -> (book: LibraryBookItem, isTransient: Bool) {
-        guard let link = match.bookLink,
-              let url = link.resolvedHref(against: match.baseURL) else { throw LibrarySearchError.noSupportedDownload }
-        let downloaded = try await OPDSClient().downloadBook(
-            url: url, credentials: HomeCatalogStore.credentials(for: catalog))
-        let file = FileManager.default.temporaryDirectory
-            .appendingPathComponent("vreader-search-\(UUID().uuidString)")
-            .appendingPathExtension(CatalogSearchMatch.fileExtension(of: link))
-        try FileManager.default.moveItem(at: downloaded, to: file)
-        return try await bring(in: file, title: match.entry.title, keeps: keeps)
-    }
-
-    private func bring(
-        in file: URL, title: String, keeps: Bool
-    ) async throws -> (book: LibraryBookItem, isTransient: Bool) {
-        defer { try? FileManager.default.removeItem(at: file) }
-        guard let importer, let persistence else { throw LibrarySearchError.importerUnavailable }
-        let known = try await persistence.fetchAllLibraryBooks()
-        let result = try await importer.importFile(at: file, source: .localCopy, titleOverride: title)
-        // An import of a book the library has renames it. The reader's own title stays.
-        if result.isDuplicate, let before = known.first(where: { $0.fingerprintKey == result.fingerprintKey }),
-           before.title != title {
-            try await persistence.updateBookTitle(
-                fingerprintKey: before.fingerprintKey, title: before.title, author: nil)
-        }
-        let books = try await persistence.fetchAllLibraryBooks()
-        guard let book = books.first(where: { $0.fingerprintKey == result.fingerprintKey }) else {
-            throw LibrarySearchError.bookNotFound
-        }
-        if keeps {
-            CatalogTransientStore.unmark(book.fingerprintKey)
-            NotificationCenter.default.post(
-                name: .bookDidImport, object: nil, userInfo: ["fingerprintKey": book.fingerprintKey])
-            return (book, false)
-        }
-        let isTransient = !result.isDuplicate
-        if isTransient { CatalogTransientStore.mark(book.fingerprintKey) }
-        return (book, isTransient)
     }
 }

@@ -39,7 +39,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.search_current_book",
-                defaultDisplayName: "Search current book",
+                defaultDisplayName: String(localized: "Search current book"),
                 iconName: "text.magnifyingglass",
                 category: .search
             )
@@ -47,7 +47,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.search_other_books",
-                defaultDisplayName: "Search library",
+                defaultDisplayName: String(localized: "Search library"),
                 iconName: "books.vertical",
                 category: .search
             )
@@ -55,7 +55,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.semantic_search_current_book",
-                defaultDisplayName: "Semantic search in book",
+                defaultDisplayName: String(localized: "Semantic search in book"),
                 iconName: "sparkle.magnifyingglass",
                 category: .search
             )
@@ -63,7 +63,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.semantic_search_library",
-                defaultDisplayName: "Semantic search in library",
+                defaultDisplayName: String(localized: "Semantic search in library"),
                 iconName: "sparkles.rectangle.stack",
                 category: .search
             )
@@ -71,7 +71,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.extract_page_text",
-                defaultDisplayName: "Extract page text (OCR)",
+                defaultDisplayName: String(localized: "Extract page text (OCR)"),
                 iconName: "doc.viewfinder",
                 category: .document
             )
@@ -79,7 +79,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.get_book_content",
-                defaultDisplayName: "Read book content",
+                defaultDisplayName: String(localized: "Read book content"),
                 iconName: "book.pages",
                 category: .document
             )
@@ -87,7 +87,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.list_library",
-                defaultDisplayName: "List library books",
+                defaultDisplayName: String(localized: "List library books"),
                 iconName: "books.vertical.fill",
                 category: .document
             )
@@ -95,7 +95,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.get_current_location",
-                defaultDisplayName: "Get reading location",
+                defaultDisplayName: String(localized: "Get reading location"),
                 iconName: "location",
                 category: .navigation
             )
@@ -103,7 +103,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.get_current_context",
-                defaultDisplayName: "Read current passage",
+                defaultDisplayName: String(localized: "Read current passage"),
                 iconName: "text.quote",
                 category: .document
             )
@@ -111,7 +111,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.get_current_chapter",
-                defaultDisplayName: "Read current chapter",
+                defaultDisplayName: String(localized: "Read current chapter"),
                 iconName: "bookmark",
                 category: .document
             )
@@ -119,7 +119,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.get_table_of_contents",
-                defaultDisplayName: "Get table of contents",
+                defaultDisplayName: String(localized: "Get table of contents"),
                 iconName: "list.bullet.rectangle",
                 category: .document
             )
@@ -127,7 +127,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.search_annotations",
-                defaultDisplayName: "Search notes and highlights",
+                defaultDisplayName: String(localized: "Search notes and highlights"),
                 iconName: "highlighter",
                 category: .annotation
             )
@@ -135,7 +135,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.get_annotations",
-                defaultDisplayName: "List annotations",
+                defaultDisplayName: String(localized: "List annotations"),
                 iconName: "note.text",
                 category: .annotation
             )
@@ -143,7 +143,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.open_location",
-                defaultDisplayName: "Navigate to page",
+                defaultDisplayName: String(localized: "Navigate to page"),
                 iconName: "arrow.turn.up.right",
                 category: .navigation
             )
@@ -151,7 +151,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.open_book",
-                defaultDisplayName: "Open book",
+                defaultDisplayName: String(localized: "Open book"),
                 iconName: "book.closed",
                 category: .navigation
             )
@@ -159,7 +159,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.create_note",
-                defaultDisplayName: "Add note",
+                defaultDisplayName: String(localized: "Add note"),
                 iconName: "square.and.pencil",
                 category: .mutation
             )
@@ -167,7 +167,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.edit_note",
-                defaultDisplayName: "Edit note",
+                defaultDisplayName: String(localized: "Edit note"),
                 iconName: "pencil.line",
                 category: .mutation
             )
@@ -175,7 +175,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.delete_note",
-                defaultDisplayName: "Delete note",
+                defaultDisplayName: String(localized: "Delete note"),
                 iconName: "trash",
                 category: .mutation
             )
@@ -183,7 +183,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.add_highlight",
-                defaultDisplayName: "Highlight passage",
+                defaultDisplayName: String(localized: "Highlight passage"),
                 iconName: "highlighter",
                 category: .mutation
             )
@@ -191,7 +191,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.update_highlight",
-                defaultDisplayName: "Update highlight",
+                defaultDisplayName: String(localized: "Update highlight"),
                 iconName: "pencil.and.outline",
                 category: .mutation
             )
@@ -199,7 +199,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.remove_highlight",
-                defaultDisplayName: "Remove highlight",
+                defaultDisplayName: String(localized: "Remove highlight"),
                 iconName: "eraser",
                 category: .mutation
             )
@@ -207,7 +207,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.add_bookmark",
-                defaultDisplayName: "Bookmark page",
+                defaultDisplayName: String(localized: "Bookmark page"),
                 iconName: "bookmark.fill",
                 category: .mutation
             )
@@ -215,7 +215,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.update_bookmark",
-                defaultDisplayName: "Update bookmark",
+                defaultDisplayName: String(localized: "Update bookmark"),
                 iconName: "bookmark.square",
                 category: .mutation
             )
@@ -223,7 +223,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
             return AIToolDisplayMetadata(
                 toolName: toolName,
                 displayNameKey: "tool.remove_bookmark",
-                defaultDisplayName: "Remove bookmark",
+                defaultDisplayName: String(localized: "Remove bookmark"),
                 iconName: "bookmark.slash",
                 category: .mutation
             )
@@ -282,7 +282,7 @@ struct AIToolDisplayMetadata: Sendable, Equatable, Codable {
     /// Creates a safe bounded result summary for UI display.
     static func safeResultSummary(_ resultText: String, isError: Bool, maxChars: Int = 140) -> String {
         let trimmed = resultText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return isError ? "Failed" : "Completed" }
+        if trimmed.isEmpty { return isError ? String(localized: "Failed") : String(localized: "Completed") }
         return trimmed.count > maxChars ? String(trimmed.prefix(maxChars - 3)) + "..." : trimmed
     }
 }

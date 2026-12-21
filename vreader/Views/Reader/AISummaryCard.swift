@@ -104,9 +104,9 @@ struct AISummaryCard: View {
     /// The Share + Regenerate chip footer (Save omitted — plan §2.2).
     private var chipFooter: some View {
         HStack(spacing: 8) {
-            chip(label: "Share", systemImage: "square.and.arrow.up", action: onShare)
+            chip(label: String(localized: "Share"), systemImage: "square.and.arrow.up", action: onShare)
                 .accessibilityIdentifier("aiSummaryShareButton")
-            chip(label: "Regenerate", systemImage: nil, action: onRegenerate)
+            chip(label: String(localized: "Regenerate"), systemImage: nil, action: onRegenerate)
                 .accessibilityIdentifier("aiNewRequestButton")
             Spacer(minLength: 0)
         }

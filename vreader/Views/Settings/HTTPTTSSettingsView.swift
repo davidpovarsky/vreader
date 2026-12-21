@@ -38,7 +38,7 @@ struct HTTPTTSSettingsView: View {
             Section("Provider") {
                 Picker("Type", selection: $providerType) {
                     ForEach(ProviderSelection.allCases, id: \.self) { type in
-                        Text(type.rawValue).tag(type)
+                        Text(LocalizedStringKey(type.rawValue)).tag(type)
                     }
                 }
 
@@ -132,7 +132,7 @@ struct HTTPTTSSettingsView: View {
         switch result {
         case .valid:
             saveConfig(config)
-            validationMessage = "Configuration saved successfully."
+            validationMessage = String(localized: "Configuration saved successfully.")
             isValid = true
         case .invalid(let error):
             validationMessage = validationErrorMessage(error)
@@ -192,13 +192,13 @@ struct HTTPTTSSettingsView: View {
     private func validationErrorMessage(_ error: ConfigValidationError) -> String {
         switch error {
         case .emptyEndpoint:
-            return "API endpoint URL is required."
+            return String(localized: "API endpoint URL is required.")
         case .emptyAPIKey:
-            return "API key is required."
+            return String(localized: "API key is required.")
         case .emptyVoice:
-            return "Voice ID is required."
+            return String(localized: "Voice ID is required.")
         case .invalidEndpointURL:
-            return "API endpoint is not a valid URL."
+            return String(localized: "API endpoint is not a valid URL.")
         }
     }
 }

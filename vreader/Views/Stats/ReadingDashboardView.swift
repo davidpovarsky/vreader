@@ -43,7 +43,7 @@ struct ReadingDashboardView: View {
     /// `vreader-profile-stats.jsx` (`<Sheet … title="Reading" …>`). The
     /// Stats *button* (in `ProfileCardLibrary`) is labelled "Stats"; the
     /// *sheet* it opens is titled "Reading" per the design bundle.
-    static let sheetTitle = "Reading"
+    static let sheetTitle = String(localized: "Reading")
 
     @Bindable private var viewModel: ReadingDashboardViewModel
     private let theme: ReaderThemeV2
@@ -207,7 +207,7 @@ struct ReadingDashboardView: View {
     private var activeSublabel: String {
         if let range = viewModel.customRange {
             let summary = range.summaryLabel(calendar: .current)
-            return summary.isEmpty ? "custom range" : summary.lowercased()
+            return summary.isEmpty ? String(localized: "custom range") : summary.lowercased()
         }
         return viewModel.activeWindow.label.lowercased()
     }

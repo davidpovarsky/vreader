@@ -157,7 +157,7 @@ struct LibraryViewObservers: ViewModifier {
                     profileStore: WebDAVServerProfileStore.shared
                 )
             } catch {
-                viewModel.setError("Cannot start download: \(error.localizedDescription)")
+                viewModel.setError(String(localized: "Cannot start download: \(error.localizedDescription)"))
                 return
             }
             let result = coordinator.enqueue(
@@ -171,11 +171,11 @@ struct LibraryViewObservers: ViewModifier {
             )
             switch result {
             case .deferredWiFi:
-                viewModel.setError("Wi-Fi only — turn on the toggle in Backup settings to allow cellular.")
+                viewModel.setError(String(localized: "Wi-Fi only — turn on the toggle in Backup settings to allow cellular."))
             case .notReady:
-                viewModel.setError("Lazy-download coordinator unavailable.")
+                viewModel.setError(String(localized: "Lazy-download coordinator unavailable."))
             case .taskDescriptionEncodeFailed:
-                viewModel.setError("Internal error encoding download task.")
+                viewModel.setError(String(localized: "Internal error encoding download task."))
             case .started:
                 bookForDownloadSheet = book
             }

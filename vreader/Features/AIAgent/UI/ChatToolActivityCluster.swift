@@ -23,7 +23,7 @@ struct ChatToolActivityCluster: View {
                             .readrSans(11)
                             .foregroundStyle(ReadrPalette(theme: theme).iris)
 
-                        Text("Used \(traces.count) tool\(traces.count == 1 ? "" : "s")")
+                        Text("Used \(traces.count) tools")
                             .readrSans(12, weight: .medium)
                             .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(0.8))
 

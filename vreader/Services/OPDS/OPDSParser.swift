@@ -32,7 +32,7 @@ enum OPDSParser {
         parser.delegate = delegate
 
         guard parser.parse() else {
-            let errorDesc = parser.parserError?.localizedDescription ?? "Unknown XML error"
+            let errorDesc = parser.parserError?.localizedDescription ?? String(localized: "Unknown XML error")
             throw OPDSParserError.invalidXML(errorDesc)
         }
 

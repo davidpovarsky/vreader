@@ -106,7 +106,7 @@ struct TOCTabStrip: View {
                 selectedTab = tab
             } label: {
                 HStack(spacing: 6) {
-                    Text(tab.rawValue)
+                    Text(LocalizedStringKey(tab.rawValue))
                         .readrSans(13, weight: selected ? .semibold : .medium, relativeTo: .callout)
                         .foregroundStyle(selected ? palette.ink : palette.muted)
                     countLabel(tab == .contents ? contentsCount : bookmarksCount)

@@ -54,9 +54,9 @@ final class ReadrPDFLiveChapterTextProvider: ChapterTextProviding {
 
     static func unavailableReason(connection: ReadrPDFViewConnection) -> String? {
         let capabilities = connection.capabilities
-        if !capabilities.isAvailable { return "Open this PDF to use bilingual reading." }
-        if capabilities.isLocked { return "Unlock this PDF to use bilingual reading." }
-        if !capabilities.canSelectText { return "This PDF does not allow text extraction for translation." }
+        if !capabilities.isAvailable { return String(localized: "Open this PDF to use bilingual reading.") }
+        if capabilities.isLocked { return String(localized: "Unlock this PDF to use bilingual reading.") }
+        if !capabilities.canSelectText { return String(localized: "This PDF does not allow text extraction for translation.") }
         return nil
     }
 

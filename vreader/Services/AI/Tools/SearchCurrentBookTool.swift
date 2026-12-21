@@ -86,7 +86,7 @@ struct SearchCurrentBookTool: AITool {
         let authorization = await authorizationGate.authorize(
             AIAgentToolAuthorization.context(
                 toolName: Self.toolName,
-                actionDescription: "Search the current book",
+                actionDescription: String(localized: "Search the current book"),
                 category: .readCurrentBook,
                 bookFingerprintKey: bookFingerprint.canonicalKey,
                 metadata: ["query": displayQuery]

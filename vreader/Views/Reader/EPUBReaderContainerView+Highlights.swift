@@ -63,7 +63,7 @@ extension EPUBReaderContainerView {
     @ViewBuilder
     func noteInputSheet(for event: ReaderSelectionEvent) -> some View {
         ReadrNoteEditorSurface(
-            title: "Add Note", quotedText: event.selectedText,
+            title: String(localized: "Add Note"), quotedText: event.selectedText,
             text: $noteText, theme: settingsStore?.theme ?? .paper,
             editorID: "epubNoteTextEditor", cancelID: "epubNoteCancelButton",
             saveID: "epubNoteSaveButton", allowsEmptyText: true,

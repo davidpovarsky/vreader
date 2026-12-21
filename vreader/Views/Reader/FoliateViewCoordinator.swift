@@ -161,7 +161,7 @@ final class FoliateViewCoordinator: NSObject, WKScriptMessageHandler, WKNavigati
             if let parsed = FoliateMessageParser.parseError(body) {
                 onError("\(parsed.type): \(parsed.message)")
             } else {
-                onError("Unknown error from reader")
+                onError(String(localized: "Unknown error from reader"))
             }
 
         case "create-overlay":
@@ -218,7 +218,7 @@ final class FoliateViewCoordinator: NSObject, WKScriptMessageHandler, WKNavigati
     ) {
         let msg = error.localizedDescription
         Task { @MainActor in
-            self.onError("Navigation failed: \(msg)")
+            self.onError(String(localized: "Navigation failed: \(msg)"))
         }
     }
 
@@ -229,7 +229,7 @@ final class FoliateViewCoordinator: NSObject, WKScriptMessageHandler, WKNavigati
     ) {
         let msg = error.localizedDescription
         Task { @MainActor in
-            self.onError("Navigation error: \(msg)")
+            self.onError(String(localized: "Navigation error: \(msg)"))
         }
     }
 

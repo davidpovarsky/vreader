@@ -236,7 +236,7 @@ struct EPUBReaderContainerView: View {
                     attachNarrationDocumentProvider()
                 } catch {
                     if !Task.isCancelled {
-                        webViewError = "Failed to resolve book resources."
+                        webViewError = String(localized: "Failed to resolve book resources.")
                     }
                 }
             }

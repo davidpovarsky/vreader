@@ -9,8 +9,8 @@ enum AIAgentBackendChoice: String, Sendable, Codable, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .cloudProvider: return "Configured Provider"
-        case .appleFoundationModels: return "Apple Foundation Models"
+        case .cloudProvider: return String(localized: "Configured Provider")
+        case .appleFoundationModels: return String(localized: "Apple Foundation Models")
         }
     }
 }

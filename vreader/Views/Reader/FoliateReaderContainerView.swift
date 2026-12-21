@@ -48,7 +48,7 @@ struct FoliateReaderContainerView: View {
             if viewModel.isLoading {
                 loadingView
             } else if viewModel.errorMessage != nil {
-                errorView(message: viewModel.errorMessage ?? "Unknown error")
+                errorView(message: viewModel.errorMessage ?? String(localized: "Unknown error"))
             } else {
                 readerContent
             }
@@ -65,7 +65,7 @@ struct FoliateReaderContainerView: View {
         .alert("Error", isPresented: $showError) {
             Button("OK") { }
         } message: {
-            Text(viewModel.errorMessage ?? "Unknown error")
+            Text(viewModel.errorMessage ?? String(localized: "Unknown error"))
         }
         .onChange(of: viewModel.errorMessage) { _, newValue in
             showError = newValue != nil

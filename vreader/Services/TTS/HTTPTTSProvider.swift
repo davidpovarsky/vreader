@@ -74,7 +74,7 @@ final class HTTPTTSProvider: TTSProvider, @unchecked Sendable {
         }
 
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw TTSProviderError.networkError("Invalid response type")
+            throw TTSProviderError.networkError(String(localized: "Invalid response type"))
         }
 
         guard (200...299).contains(httpResponse.statusCode) else {
@@ -187,7 +187,7 @@ final class HTTPTTSProvider: TTSProvider, @unchecked Sendable {
 
     private func buildRequest(text: String, voice: String) throws -> URLRequest {
         guard let url = URL(string: config.endpoint) else {
-            throw TTSProviderError.invalidConfig("Invalid endpoint URL")
+            throw TTSProviderError.invalidConfig(String(localized: "Invalid endpoint URL"))
         }
 
         var request = URLRequest(url: url)

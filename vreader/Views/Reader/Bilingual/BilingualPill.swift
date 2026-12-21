@@ -133,6 +133,6 @@ struct BilingualPill: View {
 
     /// VoiceOver label — designed for screen readers, not for sight.
     private var accessibilityLabel: String {
-        "Bilingual reading on, target language \(resolvedLanguageKey)"
+        String(localized: "Bilingual reading on, target language \(resolvedLanguage.displayName)")
     }
 }

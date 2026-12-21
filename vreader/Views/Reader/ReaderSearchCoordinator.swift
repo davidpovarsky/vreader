@@ -115,7 +115,7 @@ final class ReaderSearchCoordinator {
             searchService: service,
             bookFingerprint: fingerprint,
             debounceInterval: fingerprint.format == .pdf ? .milliseconds(250) : .milliseconds(300),
-            sourceUnavailableReason: fingerprint.format == .pdf ? "Open this PDF to search." : nil,
+            sourceUnavailableReason: fingerprint.format == .pdf ? String(localized: "Open this PDF to search.") : nil,
             livePDFSearch: nativeSearch
         )
     }

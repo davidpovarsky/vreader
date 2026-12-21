@@ -163,7 +163,7 @@ final class ReadingDashboardViewModel {
             guard requestID == latestRequestID else { return }
             log.error("dashboard snapshot failed: \(String(describing: error), privacy: .public)")
             snapshot = nil
-            errorMessage = "Couldn't load reading stats. Pull to retry."
+            errorMessage = String(localized: "Couldn't load reading stats. Pull to retry.")
         }
     }
 }

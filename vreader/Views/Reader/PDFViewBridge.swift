@@ -418,7 +418,7 @@ struct PDFViewBridge: UIViewRepresentable {
                         return
                     }
                     trace.end(.failure)
-                    viewModel.documentDidFailToLoad(error: "Failed to load PDF document.")
+                    viewModel.documentDidFailToLoad(error: String(localized: "Failed to load PDF document."))
                 }
                 return
             }

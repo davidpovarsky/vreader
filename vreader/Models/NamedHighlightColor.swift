@@ -42,6 +42,16 @@ enum NamedHighlightColor: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// Localized colour name for display; `rawValue` stays the stored value.
+    var displayName: String {
+        switch self {
+        case .yellow: return String(localized: "Yellow")
+        case .pink:   return String(localized: "Pink")
+        case .green:  return String(localized: "Green")
+        case .blue:   return String(localized: "Blue")
+        }
+    }
+
     /// Best-effort decoder from the raw storage string used by
     /// `Highlight.color`. Case-sensitive and no whitespace trimming —
     /// the storage schema has always been the lowercased semantic name

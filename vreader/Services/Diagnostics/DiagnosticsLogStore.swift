@@ -80,7 +80,7 @@ final class DiagnosticsLogStore {
     /// `{.error, .fault}`) exports exactly what's on screen — the single
     /// `level:` predicate above can't express that set.
     func exportText(entries rows: [DiagnosticsLogEntry]) -> String {
-        var lines = ["vreader diagnostics — \(rows.count) entr\(rows.count == 1 ? "y" : "ies") (\(Self.captureScopeLabel))"]
+        var lines = ["\(AppBrand.name) diagnostics — \(rows.count) entr\(rows.count == 1 ? "y" : "ies") (\(Self.captureScopeLabel))"]
         let fmt = ISO8601DateFormatter()
         for e in rows {
             let cat = e.category.isEmpty ? "" : " (\(e.category))"

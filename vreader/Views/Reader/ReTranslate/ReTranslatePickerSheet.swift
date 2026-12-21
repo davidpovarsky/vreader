@@ -75,7 +75,7 @@ struct ReTranslatePickerSheet: View {
         case .running:
             ReTranslateProgress(
                 theme: theme,
-                chapterTitle: viewModel.unitTitle ?? "This chapter",
+                chapterTitle: viewModel.unitTitle ?? String(localized: "This chapter"),
                 progress: viewModel.progress,
                 onCancel: { viewModel.cancel() }
             )
@@ -88,8 +88,8 @@ struct ReTranslatePickerSheet: View {
 
     private var sheetTitle: String {
         viewModel.sheetState == .running
-            ? "Re-translating"
-            : "Re-translate chapter"
+            ? String(localized: "Re-translating")
+            : String(localized: "Re-translate chapter")
     }
 
     // MARK: - Picker (idle / error)
@@ -154,7 +154,7 @@ struct ReTranslatePickerSheet: View {
                 .readrSans(16)
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
             VStack(alignment: .leading, spacing: 1) {
-                Text(viewModel.unitTitle ?? "This chapter")
+                Text(viewModel.unitTitle ?? String(localized: "This chapter"))
                     .readrSerif(14.5)
                     .italic()
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
@@ -174,7 +174,7 @@ struct ReTranslatePickerSheet: View {
     }
 
     private var targetLanguageSummary: String {
-        "Translating to \(viewModel.targetLanguage)"
+        String(localized: "Translating to \(BilingualLanguage.displayName(forKey: viewModel.targetLanguage))")
     }
 
     private func errorBanner(_ message: String) -> some View {
@@ -235,7 +235,7 @@ struct ReTranslatePickerSheet: View {
         // Token cost is provider-dependent and we don't have a calibrated
         // estimator in the codebase — surface a guidance line that mirrors
         // the design's intent without inventing numbers we can't back up.
-        "Existing translation is kept until the new one is ready."
+        String(localized: "Existing translation is kept until the new one is ready.")
     }
 
     // MARK: - Complete state

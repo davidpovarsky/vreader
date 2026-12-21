@@ -13,15 +13,15 @@ enum SemanticModelError: LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .modelNotInstalled:
-            return "Semantic embedding model is not installed."
+            return String(localized: "Semantic embedding model is not installed.")
         case .modelNotLoaded:
-            return "Semantic embedding model is not loaded in memory."
+            return String(localized: "Semantic embedding model is not loaded in memory.")
         case .inferenceFailed(let reason):
-            return "Semantic model inference failed: \(reason)"
+            return String(localized: "Semantic model inference failed: \(reason)")
         case .corruptedAssets(let reason):
-            return "Semantic model assets are corrupted or missing: \(reason)"
+            return String(localized: "Semantic model assets are corrupted or missing: \(reason)")
         case .dimensionMismatch(let expected, let actual):
-            return "Vector dimension mismatch: expected \(expected), got \(actual)."
+            return String(localized: "Vector dimension mismatch: expected \(expected), got \(actual).")
         }
     }
 }

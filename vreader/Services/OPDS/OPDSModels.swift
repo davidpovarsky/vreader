@@ -257,15 +257,15 @@ enum OPDSParserError: Error, Sendable, Equatable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidXML(let detail):
-            return "Failed to parse OPDS feed: \(detail)"
+            return String(localized: "Failed to parse OPDS feed: \(detail)")
         case .emptyData:
-            return "The server returned an empty response."
+            return String(localized: "The server returned an empty response.")
         case .networkError(let detail):
-            return "Network error: \(detail)"
+            return String(localized: "Network error: \(detail)")
         case .httpError(let code):
-            return "Server returned HTTP \(code)."
+            return String(localized: "Server returned HTTP \(code).")
         case .invalidURL(let url):
-            return "Invalid catalog URL: \(url)"
+            return String(localized: "Invalid catalog URL: \(url)")
         }
     }
 }

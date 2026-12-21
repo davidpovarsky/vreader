@@ -42,7 +42,7 @@ final class HTTPMCPConnection: MCPConnecting, @unchecked Sendable {
     func connect() async throws {
         try Task.checkCancellation()
         guard profile.isSecureEndpoint else {
-            let error = NSError(domain: "vreader.mcp", code: 403, userInfo: [NSLocalizedDescriptionKey: "Insecure endpoint. HTTPS required for remote MCP servers."])
+            let error = NSError(domain: "vreader.mcp", code: 403, userInfo: [NSLocalizedDescriptionKey: String(localized: "Insecure endpoint. HTTPS required for remote MCP servers.")])
             lock.withLock { _status = .error(message: error.localizedDescription) }
             throw error
         }
@@ -71,9 +71,9 @@ final class HTTPMCPConnection: MCPConnecting, @unchecked Sendable {
         }
 #else
         lock.withLock {
-            _status = .error(message: "MCP framework unavailable on this platform.")
+            _status = .error(message: String(localized: "MCP framework unavailable on this platform."))
         }
-        throw NSError(domain: "vreader.mcp", code: 501, userInfo: [NSLocalizedDescriptionKey: "MCP framework unavailable on this platform."])
+        throw NSError(domain: "vreader.mcp", code: 501, userInfo: [NSLocalizedDescriptionKey: String(localized: "MCP framework unavailable on this platform.")])
 #endif
     }
 
@@ -94,7 +94,7 @@ final class HTTPMCPConnection: MCPConnecting, @unchecked Sendable {
         try Task.checkCancellation()
 #if canImport(MCP)
         guard let client = self.client else {
-            throw NSError(domain: "vreader.mcp", code: 404, userInfo: [NSLocalizedDescriptionKey: "MCP client not connected."])
+            throw NSError(domain: "vreader.mcp", code: 404, userInfo: [NSLocalizedDescriptionKey: String(localized: "MCP client not connected.")])
         }
         let (tools, _) = try await client.listTools()
         return tools.map { tool in
@@ -112,7 +112,7 @@ final class HTTPMCPConnection: MCPConnecting, @unchecked Sendable {
             )
         }
 #else
-        throw NSError(domain: "vreader.mcp", code: 501, userInfo: [NSLocalizedDescriptionKey: "MCP framework unavailable on this platform."])
+        throw NSError(domain: "vreader.mcp", code: 501, userInfo: [NSLocalizedDescriptionKey: String(localized: "MCP framework unavailable on this platform.")])
 #endif
     }
 
@@ -143,7 +143,7 @@ final class HTTPMCPConnection: MCPConnecting, @unchecked Sendable {
         try Task.checkCancellation()
 #if canImport(MCP)
         guard let client = self.client else {
-            throw NSError(domain: "vreader.mcp", code: 404, userInfo: [NSLocalizedDescriptionKey: "MCP client not connected."])
+            throw NSError(domain: "vreader.mcp", code: 404, userInfo: [NSLocalizedDescriptionKey: String(localized: "MCP client not connected.")])
         }
         var mcpArgs: [String: Value] = [:]
         if case .object(let dict) = arguments {
@@ -155,7 +155,7 @@ final class HTTPMCPConnection: MCPConnecting, @unchecked Sendable {
                 if case .text(let payload) = block { return payload.text }
                 return nil
             }.joined(separator: "\n")
-            throw NSError(domain: "vreader.mcp", code: 500, userInfo: [NSLocalizedDescriptionKey: errorText.isEmpty ? "MCP tool call returned error" : errorText])
+            throw NSError(domain: "vreader.mcp", code: 500, userInfo: [NSLocalizedDescriptionKey: errorText.isEmpty ? String(localized: "MCP tool call returned error") : errorText])
         }
         let textBlocks = content.compactMap { block -> String? in
             if case .text(let payload) = block { return payload.text }
@@ -163,7 +163,7 @@ final class HTTPMCPConnection: MCPConnecting, @unchecked Sendable {
         }
         return .object(["result": .string(textBlocks.joined(separator: "\n"))])
 #else
-        throw NSError(domain: "vreader.mcp", code: 501, userInfo: [NSLocalizedDescriptionKey: "MCP framework unavailable on this platform."])
+        throw NSError(domain: "vreader.mcp", code: 501, userInfo: [NSLocalizedDescriptionKey: String(localized: "MCP framework unavailable on this platform.")])
 #endif
     }
 }

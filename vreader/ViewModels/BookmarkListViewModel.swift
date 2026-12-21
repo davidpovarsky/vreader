@@ -47,7 +47,7 @@ final class BookmarkListViewModel {
             bookmarks = try await store.fetchBookmarks(forBookWithKey: bookFingerprintKey)
         } catch {
             bookmarks = []
-            errorMessage = "Failed to load bookmarks."
+            errorMessage = String(localized: "Failed to load bookmarks.")
         }
     }
 
@@ -67,7 +67,7 @@ final class BookmarkListViewModel {
                 bookmarks.insert(record, at: 0)
             }
         } catch {
-            errorMessage = "Failed to add bookmark."
+            errorMessage = String(localized: "Failed to add bookmark.")
         }
     }
 
@@ -80,7 +80,7 @@ final class BookmarkListViewModel {
             try await store.removeBookmark(bookmarkId: bookmarkId)
             bookmarks.removeAll { $0.bookmarkId == bookmarkId }
         } catch {
-            errorMessage = "Failed to remove bookmark."
+            errorMessage = String(localized: "Failed to remove bookmark.")
         }
     }
 
@@ -115,7 +115,7 @@ final class BookmarkListViewModel {
                 )
             }
         } catch {
-            errorMessage = "Failed to rename bookmark."
+            errorMessage = String(localized: "Failed to rename bookmark.")
         }
     }
 

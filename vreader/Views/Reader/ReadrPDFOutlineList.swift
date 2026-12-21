@@ -39,9 +39,9 @@ struct ReadrPDFOutlineList: View {
             .buttonStyle(.plain)
             .disabled(item.destination == nil)
             .accessibilityLabel(item.title)
-            .accessibilityValue(item.pageIndex.map { "Page \($0 + 1)" } ?? "Section")
+            .accessibilityValue(item.pageIndex.map { String(localized: "Page \(String($0 + 1))") } ?? String(localized: "Section"))
             .accessibilityAddTraits(currentID == item.id ? [.isSelected] : [])
-            .accessibilityHint(item.pageIndex.map { bookmarkedPages.contains($0) ? "Has a bookmark" : "" } ?? "")
+            .accessibilityHint(item.pageIndex.map { bookmarkedPages.contains($0) ? String(localized: "Has a bookmark") : "" } ?? "")
             .accessibilityIdentifier("pdfOutlineRow-\(item.id)")
             .id(item.id)
         }
@@ -59,7 +59,7 @@ struct ReadrPDFContentsBookmarkRow: View {
         HStack(spacing: 4) {
             Button(action: onNavigate) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(bookmark.locator.page.map { "Page \($0 + 1)" } ?? "Bookmark")
+                    Text(bookmark.locator.page.map { String(localized: "Page \(String($0 + 1))") } ?? String(localized: "Bookmark"))
                         .readrSans(10.5, weight: .semibold, relativeTo: .caption)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
                     if let text = bookmark.title ?? bookmark.locator.textQuote, !text.isEmpty {

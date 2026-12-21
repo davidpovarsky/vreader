@@ -126,7 +126,7 @@ struct HighlightsSheet: View {
             } else {
                 ReaderSheetChrome(
                     theme: theme,
-                    title: "Annotations",
+                    title: String(localized: "Annotations"),
                     onClose: showsCloseButton ? onDismiss : nil,
                     trailing: { exportButton }
                 ) {
@@ -227,7 +227,7 @@ struct HighlightsSheet: View {
             activeFilter = filter
         } label: {
             HStack(spacing: 6) {
-                Text(filter.rawValue)
+                Text(LocalizedStringKey(filter.rawValue))
                     .readrSans(12, weight: .medium, relativeTo: .caption)
                 Text("\(filterCounts[filter] ?? 0)")
                     .font(.system(size: 10.5))

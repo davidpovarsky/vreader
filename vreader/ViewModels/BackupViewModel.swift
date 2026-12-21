@@ -73,7 +73,7 @@ final class BackupViewModel {
             backups = try await provider.listBackups()
         } catch {
             log.error("listBackups failed: \(String(describing: error), privacy: .public)")
-            errorMessage = userMessage(for: error, action: "Failed to load backups")
+            errorMessage = userMessage(for: error, action: String(localized: "Failed to load backups"))
         }
     }
 
@@ -95,7 +95,7 @@ final class BackupViewModel {
             await loadBackups()
         } catch {
             log.error("backup failed: \(String(describing: error), privacy: .public)")
-            errorMessage = userMessage(for: error, action: "Backup failed")
+            errorMessage = userMessage(for: error, action: String(localized: "Backup failed"))
         }
     }
 
@@ -131,7 +131,7 @@ final class BackupViewModel {
     func loadManifest(for backupId: UUID) async {
         await loadManifest(for: backupId) {
             guard let webdav = self.provider as? WebDAVProvider else {
-                self.errorMessage = "Selective restore requires a WebDAV backup."
+                self.errorMessage = String(localized: "Selective restore requires a WebDAV backup.")
                 return nil
             }
             return try await webdav.loadManifest(backupId: backupId)
@@ -160,12 +160,12 @@ final class BackupViewModel {
                 loadedManifest = entries
                 loadedBackupID = backupId
             } else if errorMessage == nil {
-                errorMessage = "This backup has no recoverable book files (older format)."
+                errorMessage = String(localized: "This backup has no recoverable book files (older format).")
             }
         } catch {
             guard manifestRequest == request, !Task.isCancelled else { return }
             log.error("loadManifest failed: \(String(describing: error), privacy: .public)")
-            errorMessage = userMessage(for: error, action: "Failed to load backup manifest")
+            errorMessage = userMessage(for: error, action: String(localized: "Failed to load backup manifest"))
         }
     }
 
@@ -178,7 +178,7 @@ final class BackupViewModel {
         persistence: PersistenceActor
     ) async {
         guard let webdav = provider as? WebDAVProvider else {
-            errorMessage = "Selective restore requires a WebDAV backup."
+            errorMessage = String(localized: "Selective restore requires a WebDAV backup.")
             return
         }
         guard canRestoreManifest(for: backupId) else { return }
@@ -200,7 +200,7 @@ final class BackupViewModel {
             lastSelectiveRestoreSummary = summary
         } catch {
             log.error("restoreSelectively failed: \(String(describing: error), privacy: .public)")
-            errorMessage = userMessage(for: error, action: "Selective restore failed")
+            errorMessage = userMessage(for: error, action: String(localized: "Selective restore failed"))
         }
     }
 
@@ -219,7 +219,7 @@ final class BackupViewModel {
             }
         } catch {
             log.error("restore failed: \(String(describing: error), privacy: .public)")
-            errorMessage = userMessage(for: error, action: "Restore failed")
+            errorMessage = userMessage(for: error, action: String(localized: "Restore failed"))
         }
     }
 
@@ -231,7 +231,7 @@ final class BackupViewModel {
             await loadBackups()
         } catch {
             log.error("deleteBackup failed: \(String(describing: error), privacy: .public)")
-            errorMessage = userMessage(for: error, action: "Failed to delete backup")
+            errorMessage = userMessage(for: error, action: String(localized: "Failed to delete backup"))
         }
     }
 
@@ -252,9 +252,9 @@ extension BackupRestoreError {
     var userMessage: String {
         switch self {
         case .unsupportedSchemaVersion(let section, let actual, let supported):
-            return "Backup section '\(section)' uses schema v\(actual); this version supports v\(supported). Update the app to restore."
+            return String(localized: "Backup section '\(section)' uses schema v\(actual); this version supports v\(supported). Update the app to restore.")
         case .partialFailure(let section, let failed, let total):
-            return "\(failed) of \(total) entries in section '\(section)' failed to restore."
+            return String(localized: "\(failed) of \(total) entries in section '\(section)' failed to restore.")
         }
     }
 }
@@ -265,13 +265,13 @@ extension BackupError {
     /// User-visible explanation; never includes paths or stack details.
     var userMessage: String {
         switch self {
-        case .archiveCorrupted: return "The backup archive is corrupted."
-        case .archiveCreationFailed: return "Could not create the backup archive."
-        case .backupNotFound: return "Backup not found on the server."
-        case .storageUnavailable(let msg): return "Server unavailable. \(msg)"
-        case .cancelled: return "Cancelled."
+        case .archiveCorrupted: return String(localized: "The backup archive is corrupted.")
+        case .archiveCreationFailed: return String(localized: "Could not create the backup archive.")
+        case .backupNotFound: return String(localized: "Backup not found on the server.")
+        case .storageUnavailable(let msg): return String(localized: "Server unavailable. \(msg)")
+        case .cancelled: return String(localized: "Cancelled.")
         case .restorePartiallyFailed(let sections):
-            return "These sections didn't restore: \(sections). Other sections were applied; try the restore again."
+            return String(localized: "These sections didn't restore: \(sections). Other sections were applied; try the restore again.")
         }
     }
 }

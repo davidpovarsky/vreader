@@ -79,7 +79,7 @@ private struct ReadrLibraryHighlightEditor: View {
                 dismiss()
             } catch {
                 isSaving = false
-                saveError = "Your draft is still here. Please try saving again."
+                saveError = String(localized: "Your draft is still here. Please try saving again.")
             }
         }
     }

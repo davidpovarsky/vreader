@@ -55,7 +55,7 @@ extension AnthropicProvider {
         // trailing tool_use — fail loud (retriable) instead of acting on it.
         if json["stop_reason"] as? String == "max_tokens" {
             throw AIError.providerError(
-                "Anthropic response truncated (stop_reason=max_tokens) — increase the token budget and retry.")
+                String(localized: "Anthropic response truncated (stop_reason=max_tokens) — increase the token budget and retry."))
         }
         return parseToolTurn(contentBlocks: blocks)
     }

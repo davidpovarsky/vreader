@@ -275,7 +275,7 @@ struct ReadrAnnotationColorButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(color.rawValue.capitalized) highlight")
+        .accessibilityLabel("\(color.displayName) highlight")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(identifier)
     }

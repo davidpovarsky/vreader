@@ -34,7 +34,7 @@ enum HebrewBooksCatalogStorage {
             guard try entry.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true else {
                 throw CocoaError(.fileReadUnknown, userInfo: [
                     NSFilePathErrorKey: entry.path,
-                    NSLocalizedDescriptionKey: "The HebrewBooks cache folder is occupied by a file."
+                    NSLocalizedDescriptionKey: String(localized: "The HebrewBooks cache folder is occupied by a file.")
                 ])
             }
         }
@@ -52,7 +52,7 @@ enum HebrewBooksCatalogStorage {
         guard aliasesWithCatalog.count <= 1 else {
             throw CocoaError(.fileReadUnknown, userInfo: [
                 NSFilePathErrorKey: applicationSupport.path,
-                NSLocalizedDescriptionKey: "More than one HebrewBooks cache folder contains a catalog."
+                NSLocalizedDescriptionKey: String(localized: "More than one HebrewBooks cache folder contains a catalog.")
             ])
         }
         if let installed = aliasesWithCatalog.first {

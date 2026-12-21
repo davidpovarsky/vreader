@@ -35,20 +35,20 @@ enum ChatCitationFactory {
 
         // The reader's own marks — only kinds that are ON and actually have items.
         if sources.notes, counts.notes > 0 {
-            result.append(ChatCitation(sourceKind: .note, label: "your notes"))
+            result.append(ChatCitation(sourceKind: .note, label: String(localized: "your notes")))
         }
         if sources.highlights, counts.highlights > 0 {
-            result.append(ChatCitation(sourceKind: .highlight, label: "your highlights"))
+            result.append(ChatCitation(sourceKind: .highlight, label: String(localized: "your highlights")))
         }
         if sources.bookmarks, counts.bookmarks > 0 {
-            result.append(ChatCitation(sourceKind: .bookmark, label: "your bookmarks"))
+            result.append(ChatCitation(sourceKind: .bookmark, label: String(localized: "your bookmarks")))
         }
 
         // Whole book reads pages ahead of the reader → spoiler-aware (amber chip).
         if scope == .wholeBook, let coverage = wholeBookCoverage, !coverage.coveredSpans.isEmpty {
             result.append(ChatCitation(
                 sourceKind: .wholeBookSpan,
-                label: coverage.isComplete ? "the whole book" : "the book so far",
+                label: coverage.isComplete ? String(localized: "the whole book") : String(localized: "the book so far"),
                 spanUTF16: coverage.coveredSpans.first,
                 aheadOfReader: true
             ))

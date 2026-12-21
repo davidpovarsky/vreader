@@ -48,12 +48,12 @@ enum StatsCustomRangePreset: String, CaseIterable, Sendable, Equatable {
     /// User-facing label exactly as it appears on the design's preset rail.
     var label: String {
         switch self {
-        case .last7Days:  return "Last 7 days"
-        case .last14Days: return "Last 14 days"
-        case .thisMonth:  return "This month"
-        case .lastMonth:  return "Last month"
-        case .thisYear:   return "This year"
-        case .allTime:    return "All time"
+        case .last7Days:  return String(localized: "Last 7 days")
+        case .last14Days: return String(localized: "Last 14 days")
+        case .thisMonth:  return String(localized: "This month")
+        case .lastMonth:  return String(localized: "Last month")
+        case .thisYear:   return String(localized: "This year")
+        case .allTime:    return String(localized: "All time")
         }
     }
 

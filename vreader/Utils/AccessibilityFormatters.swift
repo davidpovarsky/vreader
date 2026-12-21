@@ -116,7 +116,7 @@ enum AccessibilityFormatters {
 
     /// Returns an accessible page indicator (e.g., "Page 5 of 20").
     static func accessiblePageIndicator(current: Int, total: Int) -> String {
-        String(localized: "Page \(current) of \(total)")
+        String(localized: "Page \(String(current)) of \(String(total))")
     }
 
     // MARK: - File Availability

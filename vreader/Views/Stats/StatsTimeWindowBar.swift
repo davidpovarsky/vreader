@@ -81,9 +81,9 @@ struct StatsTimeWindowBar: View {
     /// The label rendered on the Custom pill. Plain "Custom" when no range
     /// is applied; "Custom · <summary>" when one is.
     func customPillLabelForTesting(calendar: Calendar = .current) -> String {
-        guard let range = customRange else { return "Custom" }
+        guard let range = customRange else { return String(localized: "Custom") }
         let label = range.summaryLabel(calendar: calendar)
-        return label.isEmpty ? "Custom" : "Custom · \(label)"
+        return label.isEmpty ? String(localized: "Custom") : String(localized: "Custom · \(label)")
     }
 
     /// Simulate an enum-pill tap.

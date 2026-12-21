@@ -327,7 +327,7 @@ actor EPUBParser: EPUBParserProtocol {
             spineItems.append(EPUBSpineItem(
                 id: idref,
                 href: href,
-                title: itemTitle ?? "Section \(index + 1)",
+                title: itemTitle ?? String(localized: "Section \(String(index + 1))"),
                 index: index
             ))
         }

@@ -103,8 +103,8 @@ extension PDFBilingualPanelState {
         let lastIndex = totalPages - 1
         let zeroEnd = min(zeroStart + perUnit - 1, lastIndex)
         if zeroStart == zeroEnd {
-            return "Page \(zeroStart + 1)"
+            return String(localized: "Page \(String(zeroStart + 1))")
         }
-        return "Pages \(zeroStart + 1)-\(zeroEnd + 1)"
+        return String(localized: "Pages \(String(zeroStart + 1))-\(String(zeroEnd + 1))")
     }
 }

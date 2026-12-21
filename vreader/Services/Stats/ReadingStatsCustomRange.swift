@@ -164,10 +164,15 @@ struct CalendarDay: Sendable, Equatable, Hashable, Codable, Comparable {
     /// hand-set typography. Year omitted by design (pill chrome).
     func shortMonthDayLabel() -> String {
         let names = [
-            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+            String(localized: "Jan"), String(localized: "Feb"), String(localized: "Mar"), String(localized: "Apr"), String(localized: "May"), String(localized: "Jun"),
+            String(localized: "Jul"), String(localized: "Aug"), String(localized: "Sep"), String(localized: "Oct"), String(localized: "Nov"), String(localized: "Dec"),
         ]
         let monthName = (month >= 1 && month <= 12) ? names[month - 1] : ""
-        return "\(monthName) \(day)"
+        return String(localized: "\(monthName) \(day)")
+    }
+
+    /// "Mar 2, 2025". The year is passed as text so it is never digit-grouped.
+    func shortMonthDayYearLabel() -> String {
+        String(localized: "\(shortMonthDayLabel()), \(String(year))")
     }
 }

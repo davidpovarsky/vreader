@@ -31,6 +31,11 @@ extension AIChatViewModel {
     /// derives one. Mirrors `ChatSession.init`'s default.
     static let defaultSessionTitle = "New conversation"
 
+    /// Localizes the stored default title for display; other titles pass through.
+    static func displayTitle(for storedTitle: String) -> String {
+        storedTitle == defaultSessionTitle ? String(localized: "New conversation") : storedTitle
+    }
+
     // MARK: - One-shot load
 
     /// Loads the most-recent NON-EMPTY persisted session for the current book into

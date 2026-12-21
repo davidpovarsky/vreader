@@ -24,7 +24,7 @@ struct AICurrentBookSearchBoundary: Sendable {
                 candidate,
                 boundary: document.snapshot.readSoFarBoundary,
                 toolName: SearchCurrentBookTool.toolName,
-                actionDescription: "Read a current-book search result"
+                actionDescription: String(localized: "Read a current-book search result")
             ), !released.text.isEmpty else { continue }
             safe.append(AIAuthorizedSearchResult(result: result, text: released.text))
         }

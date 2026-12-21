@@ -457,7 +457,7 @@ struct HebrewBooksBrowserView: View {
         openAfterImport: Bool
     ) async {
         guard let bookImporter, let persistenceActor else {
-            errorMessage = "The book importer is unavailable."
+            errorMessage = String(localized: "The book importer is unavailable.")
             return
         }
 
@@ -522,7 +522,7 @@ private enum HebrewBooksOpenError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .importedBookNotFound:
-            return "The book downloaded successfully but could not be opened."
+            return String(localized: "The book downloaded successfully but could not be opened.")
         }
     }
 }

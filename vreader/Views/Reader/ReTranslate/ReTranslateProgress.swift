@@ -130,6 +130,6 @@ struct ReTranslateProgress: View {
         // we can't keep.
         let secondsRemaining = max(0, (1.0 - clampedProgress) * 18.0)
         let rounded = Int(secondsRemaining.rounded())
-        return rounded == 0 ? "almost done" : "~\(rounded)s left"
+        return rounded == 0 ? String(localized: "almost done") : String(localized: "~\(rounded)s left")
     }
 }

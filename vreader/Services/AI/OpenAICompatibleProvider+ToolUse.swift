@@ -145,7 +145,7 @@ extension OpenAICompatibleProvider {
         }
         if first["finish_reason"] as? String == "length" {
             throw AIError.providerError(
-                "Response truncated (finish_reason=length) — increase the token budget and retry.")
+                String(localized: "Response truncated (finish_reason=length) — increase the token budget and retry."))
         }
         // tool_calls present → parse the VALID calls first (Gate-4 Medium: don't
         // return a .toolUse turn with zero executable calls — that would wedge the

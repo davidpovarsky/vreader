@@ -11,14 +11,24 @@ enum NavonReadAction: String, CaseIterable {
     case notes = "asufa_read_notes"
     case searchNotes = "asufa_search_notes"
 
+    /// English and Hebrew titles for the tool descriptor, both read from the catalog.
     var titles: (String, String) {
+        (Self.catalogText(titleKey, language: "en"), Self.catalogText(titleKey, language: "he"))
+    }
+
+    private static func catalogText(_ key: String, language: String) -> String {
+        Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:))?
+            .localizedString(forKey: key, value: key, table: nil) ?? key
+    }
+
+    private var titleKey: String {
         switch self {
-        case .passage: ("Read a bounded passage up to the reader’s position", "קריאת קטע עד למיקום הנוכחי")
-        case .toc: ("List chapter titles from the bounded passage", "הצגת פרקים בטווח הקריאה")
-        case .library: ("List books in the library", "הצגת ספרי הספרייה")
-        case .search: ("Search indexed library books", "חיפוש בספרים המאונדקסים בספרייה")
-        case .notes: ("Read notes in the bounded passage", "קריאת הערות בטווח הקריאה")
-        case .searchNotes: ("Search notes in the bounded passage", "חיפוש בהערות בטווח הקריאה")
+        case .passage: "Read a bounded passage up to the reader’s position"
+        case .toc: "List chapter titles from the bounded passage"
+        case .library: "List books in the library"
+        case .search: "Search indexed library books"
+        case .notes: "Read notes in the bounded passage"
+        case .searchNotes: "Search notes in the bounded passage"
         }
     }
 

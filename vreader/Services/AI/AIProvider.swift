@@ -160,7 +160,7 @@ struct OpenAICompatibleProvider: AIProvider, Sendable {
         // Only send API key over HTTPS (or localhost for local LLM testing)
         let isLocalhost = baseURL.host == "localhost" || baseURL.host == "127.0.0.1"
         guard baseURL.scheme == "https" || isLocalhost else {
-            throw AIError.networkError("API key requires HTTPS connection (got \(baseURL.scheme ?? "none"))")
+            throw AIError.networkError(String(localized: "API key requires HTTPS connection (got \(baseURL.scheme ?? "none"))"))
         }
 
         let endpoint = baseURL.appendingPathComponent("chat/completions")
@@ -199,7 +199,7 @@ struct OpenAICompatibleProvider: AIProvider, Sendable {
 
     func validateHTTPResponse(_ response: URLResponse, data: Data?) throws {
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw AIError.networkError("Invalid response type")
+            throw AIError.networkError(String(localized: "Invalid response type"))
         }
 
         switch httpResponse.statusCode {
@@ -210,9 +210,9 @@ struct OpenAICompatibleProvider: AIProvider, Sendable {
                 .flatMap { Int($0) }
             throw AIError.rateLimited(retryAfterSeconds: retryAfter)
         case 401, 403:
-            throw AIError.providerError("Authentication failed (HTTP \(httpResponse.statusCode))")
+            throw AIError.providerError(String(localized: "Authentication failed (HTTP \(httpResponse.statusCode))"))
         default:
-            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? "No body"
+            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? String(localized: "No body")
             let truncated = body.count > 200 ? String(body.prefix(200)) + "…" : body
             throw AIError.providerError("HTTP \(httpResponse.statusCode): \(truncated)")
         }

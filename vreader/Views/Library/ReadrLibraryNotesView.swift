@@ -162,7 +162,7 @@ struct ReadrLibraryNotesView: View {
         } catch is CancellationError {
             // A new library snapshot or edit starts the next cancellable load.
         } catch {
-            errorMessage = "Your annotations could not be loaded. Please try again."
+            errorMessage = String(localized: "Your annotations could not be loaded. Please try again.")
             isLoading = false
         }
     }

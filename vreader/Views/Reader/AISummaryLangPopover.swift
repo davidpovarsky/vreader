@@ -118,7 +118,7 @@ struct AISummaryLangPopover: View {
                         : Color(neutralGlyphFill),
                     foreground: isActive ? ReadrPalette(theme: theme).onIris : ReadrPalette(theme: theme).ink
                 )
-                Text(language.key)
+                Text(language.displayName)
                     .readrSans(12.5, weight: isActive ? .semibold : .medium)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .lineLimit(2)

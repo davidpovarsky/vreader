@@ -25,11 +25,11 @@ struct HomeSourceTitleMenu: View {
     private var currentTitle: String {
         switch selection {
         case .library:
-            return "Library"
+            return String(localized: "Library")
         case .hebrewBooks:
             return "HebrewBooks"
         case .catalog(let id):
-            return catalogs.first(where: { $0.id == id })?.name ?? "Catalog"
+            return catalogs.first(where: { $0.id == id })?.name ?? String(localized: "Catalog")
         }
     }
 

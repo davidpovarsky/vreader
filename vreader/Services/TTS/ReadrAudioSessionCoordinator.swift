@@ -106,7 +106,7 @@ private final class SystemNarrationAudioBackend: ReadrAudioSessionBackend {
         queue.async {
             let finish: @Sendable (Bool, (any Error)?) -> Void = { succeeded, error in
                 let message = error?.localizedDescription ??
-                    (succeeded ? nil : "The audio session could not be changed.")
+                    (succeeded ? nil : String(localized: "The audio session could not be changed."))
                 Task { @MainActor in completion(message) }
             }
             do {

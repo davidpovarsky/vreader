@@ -151,7 +151,7 @@ enum AICurrentReaderToolSupport {
             source,
             boundary: document.snapshot.readSoFarBoundary,
             toolName: toolName,
-            actionDescription: "Read structured current-book text"
+            actionDescription: String(localized: "Read structured current-book text")
         )
         guard !Task.isCancelled, !safe.isEmpty else { return nil }
         let currentSafe = safe.filter {

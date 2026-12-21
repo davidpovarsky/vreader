@@ -21,7 +21,7 @@ struct ReadrListenSpeedMenu: View {
                 Text("Speed is controlled by your speech provider.")
             }
         } label: {
-            Text(service.supportsRateControl ? ReadrSpeechRate.label(for: service.rate) : "Provider")
+            Text(service.supportsRateControl ? ReadrSpeechRate.label(for: service.rate) : String(localized: "Provider"))
                 .readrSans(13, weight: .semibold, relativeTo: .caption)
                 .monospacedDigit()
                 .foregroundStyle(palette.ink)
@@ -32,7 +32,7 @@ struct ReadrListenSpeedMenu: View {
         .buttonStyle(.plain)
         .fixedSize(horizontal: true, vertical: false)
         .accessibilityLabel("Speaking speed")
-        .accessibilityValue(service.supportsRateControl ? ReadrSpeechRate.label(for: service.rate) : "Provider controlled")
+        .accessibilityValue(service.supportsRateControl ? ReadrSpeechRate.label(for: service.rate) : String(localized: "Provider controlled"))
         .accessibilityIdentifier("ttsSpeedMenuButton")
         .popover(isPresented: $showsFineSpeed) {
             VStack(alignment: .leading, spacing: 12) {
@@ -75,7 +75,7 @@ struct ReadrListenSleepMenu: View {
             HStack(spacing: 5) {
                 Image(systemName: service.sleepMode == .off ? "moon" : "moon.fill")
                     .font(.system(size: 12))
-                Text(countdown ?? "Sleep")
+                Text(countdown ?? String(localized: "Sleep"))
                     .readrSans(13, weight: .medium, relativeTo: .caption)
                     .monospacedDigit()
             }
@@ -98,9 +98,9 @@ struct ReadrListenSleepMenu: View {
 
     private var accessibilityValue: String {
         switch service.sleepMode {
-        case .off: return "Off"
-        case .endOfChapter: return "End of chapter"
-        case .after: return "\(countdown ?? "") remaining"
+        case .off: return String(localized: "Off")
+        case .endOfChapter: return String(localized: "End of chapter")
+        case .after: return String(localized: "\(countdown ?? "") remaining")
         }
     }
 }

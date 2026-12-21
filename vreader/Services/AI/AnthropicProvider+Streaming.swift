@@ -74,8 +74,8 @@ extension AnthropicProvider {
                             let inner = json["error"] as? [String: Any]
                             let message = inner?["message"] as? String
                                 ?? inner?["type"] as? String
-                                ?? "Anthropic stream error"
-                            throw AIError.providerError("\(self.providerName) stream error: \(message)")
+                                ?? String(localized: "Anthropic stream error")
+                            throw AIError.providerError(String(localized: "\(self.providerName) stream error: \(message)"))
                         default:
                             continue   // forward-compat: ignore unknown event types
                         }
@@ -87,7 +87,7 @@ extension AnthropicProvider {
                     // success.
                     if !sawMessageStop && !Task.isCancelled {
                         throw AIError.providerError(
-                            "\(self.providerName) stream ended before message_stop — connection likely dropped mid-response."
+                            String(localized: "\(self.providerName) stream ended before message_stop — connection likely dropped mid-response.")
                         )
                     }
                     continuation.finish()
@@ -109,7 +109,7 @@ extension AnthropicProvider {
         bytes: URLSession.AsyncBytes
     ) async throws {
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw AIError.networkError("Invalid response type")
+            throw AIError.networkError(String(localized: "Invalid response type"))
         }
         if (200..<300).contains(httpResponse.statusCode) { return }
 

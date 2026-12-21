@@ -47,7 +47,7 @@ final class AnnotationListViewModel {
             annotations = try await store.fetchAnnotations(forBookWithKey: bookFingerprintKey)
         } catch {
             annotations = []
-            errorMessage = "Failed to load annotations."
+            errorMessage = String(localized: "Failed to load annotations.")
         }
     }
 
@@ -57,7 +57,7 @@ final class AnnotationListViewModel {
     func addAnnotation(locator: Locator, content: String) async {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            errorMessage = "Annotation content cannot be empty."
+            errorMessage = String(localized: "Annotation content cannot be empty.")
             return
         }
         errorMessage = nil
@@ -69,7 +69,7 @@ final class AnnotationListViewModel {
             )
             annotations.insert(record, at: 0)
         } catch {
-            errorMessage = "Failed to add annotation."
+            errorMessage = String(localized: "Failed to add annotation.")
         }
     }
 
@@ -82,7 +82,7 @@ final class AnnotationListViewModel {
             try await store.removeAnnotation(annotationId: annotationId)
             annotations.removeAll { $0.annotationId == annotationId }
         } catch {
-            errorMessage = "Failed to remove annotation."
+            errorMessage = String(localized: "Failed to remove annotation.")
         }
     }
 
@@ -92,7 +92,7 @@ final class AnnotationListViewModel {
     func updateAnnotation(annotationId: UUID, content: String) async {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            errorMessage = "Annotation content cannot be empty."
+            errorMessage = String(localized: "Annotation content cannot be empty.")
             return
         }
         errorMessage = nil
@@ -107,7 +107,7 @@ final class AnnotationListViewModel {
                 )
             }
         } catch {
-            errorMessage = "Failed to update annotation."
+            errorMessage = String(localized: "Failed to update annotation.")
         }
     }
 }

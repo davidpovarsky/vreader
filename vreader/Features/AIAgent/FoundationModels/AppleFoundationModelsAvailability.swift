@@ -13,9 +13,9 @@ enum AppleFoundationModelsMode: String, Sendable, Codable, CaseIterable {
 
     var localizedTitle: String {
         switch self {
-        case .onDevice: return "Apple AI — On Device"
-        case .privateCloudCompute: return "Apple AI — Private Cloud Compute"
-        case .automatic: return "Apple AI — Automatic"
+        case .onDevice: return String(localized: "Apple AI — On Device")
+        case .privateCloudCompute: return String(localized: "Apple AI — Private Cloud Compute")
+        case .automatic: return String(localized: "Apple AI — Automatic")
         }
     }
 
@@ -41,17 +41,17 @@ enum AppleFoundationModelsAvailabilityState: Sendable, Equatable {
     var displayDescription: String {
         switch self {
         case .available:
-            return "Available"
+            return String(localized: "Available")
         case .deviceNotSupported:
-            return "Apple Intelligence is not supported on this device."
+            return String(localized: "Apple Intelligence is not supported on this device.")
         case .modelNotDownloaded:
-            return "Apple on-device model is downloading or not yet ready."
+            return String(localized: "Apple on-device model is downloading or not yet ready.")
         case .disabledInSystemSettings:
-            return "Apple Intelligence is turned off in iOS Settings."
+            return String(localized: "Apple Intelligence is turned off in iOS Settings.")
         case .restricted:
-            return "Apple Intelligence is restricted by device policy or Screen Time."
+            return String(localized: "Apple Intelligence is restricted by device policy or Screen Time.")
         case .unknown:
-            return "Apple Intelligence status could not be determined."
+            return String(localized: "Apple Intelligence status could not be determined.")
         }
     }
 }

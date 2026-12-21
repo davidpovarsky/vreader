@@ -33,8 +33,8 @@ struct ChatRetrievalCluster: View {
             switch phase {
             case .idle, .armed: armedBar
             case .reading:      readingBar
-            case .ready:        readyBar(caption: "Indexed · ready")
-            case .partial:      readyBar(caption: "Partial · ready")
+            case .ready:        readyBar(caption: String(localized: "Indexed · ready"))
+            case .partial:      readyBar(caption: String(localized: "Partial · ready"))
             }
         }
         .padding(.horizontal, 14)

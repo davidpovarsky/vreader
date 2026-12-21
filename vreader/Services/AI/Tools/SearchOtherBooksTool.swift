@@ -86,7 +86,7 @@ struct SearchOtherBooksTool: AITool {
         let authorization = await authorizationGate.authorize(
             AIAgentToolAuthorization.context(
                 toolName: Self.toolName,
-                actionDescription: "Search other books in the library",
+                actionDescription: String(localized: "Search other books in the library"),
                 category: .readOtherBooks,
                 metadata: ["query": displayQuery]
             )

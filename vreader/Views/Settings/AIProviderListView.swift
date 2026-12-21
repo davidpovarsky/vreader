@@ -184,7 +184,7 @@ struct AIProviderListView: View {
     /// action. Reader-scoped callers still supply their own empty state.
     private var defaultEmptyState: some View {
         ScrollView {
-            ReadrSettingsCard("Model") {
+            ReadrSettingsCard(String(localized: "Model")) {
                 HStack(spacing: 10) {
                     Circle()
                         .fill(ReadrDesign.faint.opacity(0.55))

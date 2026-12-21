@@ -39,19 +39,19 @@ enum WebDAVError: LocalizedError, Sendable, Equatable {
     var errorDescription: String? {
         switch self {
         case .authenticationFailed:
-            return "Authentication failed — check the username and password."
+            return String(localized: "Authentication failed — check the username and password.")
         case .notFound(let path):
-            return "Server returned 404 Not Found for: \(path)"
+            return String(localized: "Server returned 404 Not Found for: \(path)")
         case .connectionFailed(let detail):
-            return "Couldn't reach the WebDAV server. (\(detail))"
+            return String(localized: "Couldn't reach the WebDAV server. (\(detail))")
         case .httpError(405):
-            return "Server doesn't support WebDAV PROPFIND (HTTP 405). Verify this URL points at a WebDAV endpoint, not a plain HTTP file server."
+            return String(localized: "Server doesn't support WebDAV PROPFIND (HTTP 405). Verify this URL points at a WebDAV endpoint, not a plain HTTP file server.")
         case .httpError(let code):
-            return "Server returned an unexpected HTTP status: \(code)."
+            return String(localized: "Server returned an unexpected HTTP status: \(code).")
         case .quotaExceeded:
-            return "WebDAV server is out of storage space."
+            return String(localized: "WebDAV server is out of storage space.")
         case .invalidResponse(let detail):
-            return "WebDAV server returned an unreadable response. (\(detail))"
+            return String(localized: "WebDAV server returned an unreadable response. (\(detail))")
         }
     }
 }
@@ -307,7 +307,7 @@ extension WebDAVClient: WebDAVTransport {
         let request = buildPUTRequest(path: path, data: data)
         let (_, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw WebDAVError.connectionFailed("Invalid response")
+            throw WebDAVError.connectionFailed(String(localized: "Invalid response"))
         }
         try Self.checkHTTPStatus(httpResponse.statusCode, url: request.url!)
     }
@@ -316,7 +316,7 @@ extension WebDAVClient: WebDAVTransport {
         let request = buildGETRequest(path: path)
         let (data, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw WebDAVError.connectionFailed("Invalid response")
+            throw WebDAVError.connectionFailed(String(localized: "Invalid response"))
         }
         try Self.checkHTTPStatus(httpResponse.statusCode, url: request.url!)
         return data
@@ -326,7 +326,7 @@ extension WebDAVClient: WebDAVTransport {
         let request = buildDELETERequest(path: path)
         let (_, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw WebDAVError.connectionFailed("Invalid response")
+            throw WebDAVError.connectionFailed(String(localized: "Invalid response"))
         }
         try Self.checkHTTPStatus(httpResponse.statusCode, url: request.url!)
     }
@@ -335,7 +335,7 @@ extension WebDAVClient: WebDAVTransport {
         let request = buildPROPFINDRequest(path: path)
         let (data, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw WebDAVError.connectionFailed("Invalid response")
+            throw WebDAVError.connectionFailed(String(localized: "Invalid response"))
         }
         try Self.checkHTTPStatus(httpResponse.statusCode, url: request.url!)
         return try Self.parsePROPFINDResponse(data)
@@ -345,7 +345,7 @@ extension WebDAVClient: WebDAVTransport {
         let request = buildMKCOLRequest(path: path)
         let (_, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw WebDAVError.connectionFailed("Invalid response")
+            throw WebDAVError.connectionFailed(String(localized: "Invalid response"))
         }
         // 405 = already exists, treat as success
         let statusCode = httpResponse.statusCode
@@ -358,7 +358,7 @@ extension WebDAVClient: WebDAVTransport {
         let request = buildPROPFINDRequest(path: "")
         let (_, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw WebDAVError.connectionFailed("Invalid response")
+            throw WebDAVError.connectionFailed(String(localized: "Invalid response"))
         }
         try Self.checkHTTPStatus(httpResponse.statusCode, url: request.url!)
     }
@@ -369,7 +369,7 @@ extension WebDAVClient: WebDAVTransport {
         let request = buildMOVERequest(fromPath: fromPath, toPath: toPath, overwrite: false)
         let (_, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw WebDAVError.connectionFailed("Invalid response")
+            throw WebDAVError.connectionFailed(String(localized: "Invalid response"))
         }
         // 201 Created and 204 No Content are the documented MOVE successes.
         // 412 Precondition Failed (destination already exists with Overwrite: F)
@@ -382,7 +382,7 @@ extension WebDAVClient: WebDAVTransport {
         let request = buildPROPFINDExistsRequest(path: path)
         let (data, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw WebDAVError.connectionFailed("Invalid response")
+            throw WebDAVError.connectionFailed(String(localized: "Invalid response"))
         }
         // 404 → resource doesn't exist; this is the cheap "is there a blob"
         // signal the materializer needs and is NOT an error condition.

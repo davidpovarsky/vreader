@@ -56,9 +56,9 @@ final class NativeTextPageNavigator: PageNavigator {
     }
 
     var pageAccessibilityLabel: String {
-        guard let first = visiblePageIndices.first, let last = visiblePageIndices.last else { return "Page 0 of 0" }
-        return first == last ? "Page \(first + 1) of \(totalPages)"
-            : "Pages \(first + 1)–\(last + 1) of \(totalPages)"
+        guard let first = visiblePageIndices.first, let last = visiblePageIndices.last else { return String(localized: "Page 0 of 0") }
+        return first == last ? String(localized: "Page \(String(first + 1)) of \(String(totalPages))")
+            : String(localized: "Pages \(String(first + 1))–\(String(last + 1)) of \(String(totalPages))")
     }
 
     func configureSpread(columns: Int) {

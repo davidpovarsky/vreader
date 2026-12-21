@@ -67,6 +67,6 @@ enum FoliateBottomChromeLabels {
         // briefly reports an out-of-range index never prints "Chapter
         // 13 of 12".
         let position = min(total, index + 1)
-        return "Chapter \(position) of \(total)"
+        return String(localized: "Chapter \(String(position)) of \(String(total))")
     }
 }

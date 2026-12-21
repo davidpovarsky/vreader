@@ -96,11 +96,11 @@ struct PDFBilingualPanel: View {
         case .off, .translated:
             return nil
         case .loading:
-            return "translating…"
+            return String(localized: "translating…")
         case .offline:
-            return "offline"
+            return String(localized: "offline")
         case .empty:
-            return "no text on page"
+            return String(localized: "no text on page")
         }
     }
 

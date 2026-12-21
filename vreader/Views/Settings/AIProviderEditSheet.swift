@@ -48,6 +48,9 @@ import SwiftUI
 /// `AIProviderListView` via the "+" toolbar button (add mode) or a
 /// leading-edge swipe Edit action on a row (edit mode).
 struct AIProviderEditSheet: View {
+    /// Shown after a successful connection test; also selects the green tint.
+    static let testSuccessText = String(localized: "Connected — the provider responded successfully.")
+
     @Bindable var viewModel: AISettingsViewModel
     /// Non-nil = edit-mode, pre-fill from this profile. Nil = add-mode.
     let existing: ProviderProfile?
@@ -408,7 +411,7 @@ struct AIProviderEditSheet: View {
         // Feature #79: test the EFFECTIVE URL/model (add-mode blank → kind
         // default; edit-mode raw — unchanged).
         guard let url = URL(string: effectiveBaseURLText) else {
-            testResultText = "Failed: invalid base URL."
+            testResultText = String(localized: "Failed: invalid base URL.")
             return
         }
         let candidate = ProviderProfile(
@@ -432,9 +435,9 @@ struct AIProviderEditSheet: View {
         guard Self.shouldApplyTestResult(runGeneration: runGeneration, currentGeneration: testGeneration) else { return }
         switch result {
         case .success:
-            testResultText = "Connected — the provider responded successfully."
+            testResultText = Self.testSuccessText
         case .failure(let error):
-            testResultText = "Failed: \(error.localizedDescription)"
+            testResultText = String(localized: "Failed: \(error.localizedDescription)")
         }
     }
 }

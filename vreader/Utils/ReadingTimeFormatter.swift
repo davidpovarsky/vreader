@@ -35,17 +35,17 @@ enum ReadingTimeFormatter {
         let totalMinutes = totalSeconds / 60
 
         if totalMinutes < 1 {
-            return "<1m read"
+            return String(localized: "<1m read")
         }
 
         let hours = totalMinutes / 60
         let minutes = totalMinutes % 60
 
         if hours == 0 {
-            return "\(minutes)m read"
+            return String(localized: "\(minutes)m read")
         }
 
-        return "\(hours)h \(minutes)m read"
+        return String(localized: "\(hours)h \(minutes)m read")
     }
 
     /// Formats total reading seconds as a bare duration — no " read" suffix.
@@ -71,9 +71,9 @@ enum ReadingTimeFormatter {
         let minutes = totalMinutes % 60
 
         if hours == 0 {
-            return "\(minutes)m"
+            return String(localized: "\(minutes)m")
         }
-        return "\(hours)h \(minutes)m"
+        return String(localized: "\(hours)h \(minutes)m")
     }
 
     /// Formats total reading seconds as whole hours only — the compact
@@ -95,10 +95,10 @@ enum ReadingTimeFormatter {
     /// - negative -> "0h"
     static func formatCompactHours(totalSeconds: Int) -> String {
         let clamped = max(0, totalSeconds)
-        if clamped == 0 { return "0h" }
+        if clamped == 0 { return String(localized: "\(0)h") }
         let hours = clamped / 3_600
-        if hours == 0 { return "<1h" }
-        return "\(hours)h"
+        if hours == 0 { return String(localized: "<1h") }
+        return String(localized: "\(hours)h")
     }
 
     /// Feature #101: the TOTAL-time display for the combined readout and the
@@ -114,7 +114,7 @@ enum ReadingTimeFormatter {
     static func totalDisplay(totalSeconds: Int) -> String {
         let clamped = max(0, totalSeconds)
         let hours = clamped / 3_600
-        if hours >= 10 { return "\(hours)h" }
+        if hours >= 10 { return String(localized: "\(hours)h") }
         return formatDuration(totalSeconds: clamped)
     }
 
@@ -133,8 +133,8 @@ enum ReadingTimeFormatter {
         sessionSeconds: Int, liveTotalSeconds: Int, isFirstSession: Bool
     ) -> String? {
         guard let session = formatReadingTime(totalSeconds: sessionSeconds) else { return nil }
-        if isFirstSession { return "\(session) \u{B7} first session" }
-        return "\(session) \u{B7} \(totalDisplay(totalSeconds: liveTotalSeconds)) total"
+        if isFirstSession { return String(localized: "\(session) \u{B7} first session") }
+        return String(localized: "\(session) \u{B7} \(totalDisplay(totalSeconds: liveTotalSeconds)) total")
     }
 
     // MARK: - Speed
@@ -158,14 +158,14 @@ enum ReadingTimeFormatter {
         if let pph = averagePagesPerHour {
             let rounded = Int(pph.rounded())
             if rounded > 0 {
-                return "~\(rounded) pages/hr"
+                return String(localized: "~\(rounded) pages/hr")
             }
         }
 
         if let wpm = averageWordsPerMinute {
             let rounded = Int((wpm / 10.0).rounded()) * 10
             if rounded > 0 {
-                return "~\(rounded) wpm"
+                return String(localized: "~\(rounded) wpm")
             }
         }
 
@@ -207,24 +207,24 @@ enum ReadingTimeFormatter {
         relativeTo now: Date = Date()
     ) -> String {
         let elapsed = now.timeIntervalSince(date)
-        if elapsed < 60 { return "Just now" }
+        if elapsed < 60 { return String(localized: "Just now") }
 
         let minutes = Int(elapsed / 60)
-        if minutes < 60 { return "\(minutes)m ago" }
+        if minutes < 60 { return String(localized: "\(minutes)m ago") }
 
         let hours = Int(elapsed / 3_600)
-        if hours < 24 { return "\(hours)h ago" }
+        if hours < 24 { return String(localized: "\(hours)h ago") }
 
         let days = Int(elapsed / 86_400)
-        if days == 1 { return "Yesterday" }
-        if days < 7 { return "\(days)d ago" }
+        if days == 1 { return String(localized: "Yesterday") }
+        if days < 7 { return String(localized: "\(days)d ago") }
 
         let weeks = days / 7
-        if weeks < 5 { return "\(weeks)w ago" }
+        if weeks < 5 { return String(localized: "\(weeks)w ago") }
 
         let months = days / 30
-        if months < 12 { return "\(months)mo ago" }
+        if months < 12 { return String(localized: "\(months)mo ago") }
 
-        return "\(days / 365)y ago"
+        return String(localized: "\(days / 365)y ago")
     }
 }

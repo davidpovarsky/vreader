@@ -136,8 +136,8 @@ struct GetBookContentTool: AITool {
             AIAgentToolAuthorization.context(
                 toolName: Self.toolName,
                 actionDescription: isCurrentBook
-                    ? "Read content from the current book"
-                    : "Read content from another library book",
+                    ? String(localized: "Read content from the current book")
+                    : String(localized: "Read content from another library book"),
                 category: category,
                 bookFingerprintKey: info.fingerprintKey,
                 metadata: ["title": displayTitle]
@@ -213,7 +213,7 @@ struct GetBookContentTool: AITool {
             document.chunks,
             boundary: document.snapshot.readSoFarBoundary,
             toolName: Self.toolName,
-            actionDescription: "Read current-book structured content"
+            actionDescription: String(localized: "Read current-book structured content")
         )
         guard !Task.isCancelled else {
             return errorResult("The content request was cancelled before results could be returned.")

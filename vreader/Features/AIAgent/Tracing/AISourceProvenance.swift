@@ -10,13 +10,13 @@ typealias AIRetrievalMethod = AISourceRetrievalMethod
 extension AISourceRetrievalMethod {
     var defaultBadgeLabel: String {
         switch self {
-        case .currentContext: return "Current"
-        case .lexicalSearch: return "Exact"
-        case .semanticSearch: return "Semantic"
-        case .annotation: return "Note"
+        case .currentContext: return String(localized: "Current")
+        case .lexicalSearch: return String(localized: "Exact")
+        case .semanticSearch: return String(localized: "Semantic")
+        case .annotation: return String(localized: "Note")
         case .ocr: return "OCR"
-        case .wholeBookDigest: return "Digest"
-        case .mcpExternal: return "External"
+        case .wholeBookDigest: return String(localized: "Digest")
+        case .mcpExternal: return String(localized: "External")
         }
     }
 }

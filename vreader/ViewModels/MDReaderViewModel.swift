@@ -181,7 +181,7 @@ final class MDReaderViewModel {
         } catch {
             resetState()
             isLoading = false
-            errorMessage = "Failed to open file."
+            errorMessage = String(localized: "Failed to open file.")
             return
         }
 

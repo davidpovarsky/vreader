@@ -51,7 +51,7 @@ extension PDFReaderContainerView {
 
     func pdfNoteInputSheet(_ draft: ReadrPDFNoteDraft) -> some View {
         @Bindable var draft = draft
-        return ReadrNoteEditorSurface(title: "Add Note", quotedText: draft.selectedText,
+        return ReadrNoteEditorSurface(title: String(localized: "Add Note"), quotedText: draft.selectedText,
             text: $draft.text, theme: settingsStore?.theme ?? .paper,
             editorID: "pdfNoteTextEditor", cancelID: "pdfNoteCancelButton", saveID: "pdfNoteSaveButton",
             isSaving: draft.isSaving, allowsEmptyText: true, isSaveEnabled: !draft.pendingEvents.isEmpty,
@@ -85,7 +85,7 @@ extension PDFReaderContainerView {
             if remaining.isEmpty {
                 dismissPDFNoteDraft(draft)
             } else {
-                draft.errorMessage = "The note hasn't been saved. Your draft is kept; try Save again to finish the remaining pages."
+                draft.errorMessage = String(localized: "The note hasn't been saved. Your draft is kept; try Save again to finish the remaining pages.")
             }
         }
     }

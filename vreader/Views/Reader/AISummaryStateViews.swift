@@ -127,12 +127,11 @@ struct AISummaryErrorCard: View {
         HStack(alignment: .top, spacing: 10) {
             alertCircle
             VStack(alignment: .leading, spacing: 0) {
-                Text("Couldn\u{2019}t translate to \(targetLanguage.key)")
+                Text("Couldn\u{2019}t translate to \(targetLanguage.displayName)")
                     .readrSans(13.5, weight: .semibold)
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("The summary was generated, but the translation step failed. "
-                    + "Show the original summary, or try the translation again.")
+                Text("The summary was generated, but the translation step failed. Show the original summary, or try the translation again.")
                     .readrSans(12.5)
                     .foregroundStyle(ReadrPalette(theme: theme).muted)
                     .lineSpacing(2)

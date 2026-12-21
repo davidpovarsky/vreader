@@ -35,18 +35,18 @@ enum AISemanticModelState: Sendable, Equatable {
     var displayTitle: String {
         switch self {
         case .notInstalled:
-            return "Not Installed"
+            return String(localized: "Not Installed")
         case .downloading(let progress):
             let percent = Int(progress * 100)
-            return "Downloading (\(percent)%)"
+            return String(localized: "Downloading (\(percent)%)")
         case .installed:
-            return "Installed"
+            return String(localized: "Installed")
         case .loading:
-            return "Loading"
+            return String(localized: "Loading")
         case .ready:
-            return "Ready"
+            return String(localized: "Ready")
         case .failed:
-            return "Download Failed"
+            return String(localized: "Download Failed")
         }
     }
 }
@@ -147,7 +147,7 @@ actor AISemanticModelManager {
             // Verify installation: write manifest and marker file only after validating model assets
             try Task.checkCancellation()
             guard validateInstalledAssets() else {
-                throw SemanticModelError.corruptedAssets("Downloaded model files failed structural validation")
+                throw SemanticModelError.corruptedAssets(String(localized: "Downloaded model files failed structural validation"))
             }
             try writeInstallManifest()
             let marker = modelDirectory.appendingPathComponent(".completed")
@@ -232,8 +232,8 @@ actor AISemanticModelManager {
 
         let smokeVector = try await service.embedQuery("smoke test")
         guard smokeVector.count == Self.embeddingDimension, smokeVector.allSatisfy({ $0.isFinite }) else {
-            state = .failed("Invalid smoke vector")
-            throw SemanticModelError.inferenceFailed("Semantic model verification failed with invalid smoke vector")
+            state = .failed(String(localized: "Invalid smoke vector"))
+            throw SemanticModelError.inferenceFailed(String(localized: "Semantic model verification failed with invalid smoke vector"))
         }
 
         self.loadedEmbeddingService = service

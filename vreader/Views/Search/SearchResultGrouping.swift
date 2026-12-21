@@ -39,7 +39,7 @@ struct SearchResultGroup: Identifiable, Equatable {
 
     /// Neutral header shown when `context` is empty (plan risk §1 —
     /// format-neutral copy, not chapter-specific).
-    static let unknownLocationTitle = "Location"
+    static let unknownLocationTitle = String(localized: "Location")
 
     /// The header text the grouped list renders — the `sourceContext`
     /// verbatim, or the neutral fallback when it is empty.

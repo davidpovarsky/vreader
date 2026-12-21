@@ -36,7 +36,7 @@ struct AIAgentSettingsView: View {
                 }
                 .accessibilityIdentifier("mcpServersNavLink")
             } header: {
-                SettingsSectionHeader(theme: theme, title: "Tools & Capabilities")
+                SettingsSectionHeader(theme: theme, title: String(localized: "Tools & Capabilities"))
             }
             .listRowBackground(ReadrPalette(theme: theme).elevated)
 

@@ -41,7 +41,7 @@ actor MCPClientManager {
     /// Tests connection and discovers available tools for a profile.
     func testConnection(for profile: MCPServerProfile) async throws -> [ToolDefinition] {
         guard profile.isSecureEndpoint else {
-            throw NSError(domain: "vreader.mcp", code: 403, userInfo: [NSLocalizedDescriptionKey: "Insecure endpoint. HTTPS required for remote MCP servers."])
+            throw NSError(domain: "vreader.mcp", code: 403, userInfo: [NSLocalizedDescriptionKey: String(localized: "Insecure endpoint. HTTPS required for remote MCP servers.")])
         }
 
         connectionStatuses[profile.id] = .connecting
@@ -115,7 +115,7 @@ actor MCPClientManager {
         arguments: JSONValue
     ) async throws -> JSONValue {
         guard let connection = activeConnections[profileID] else {
-            throw NSError(domain: "vreader.mcp", code: 404, userInfo: [NSLocalizedDescriptionKey: "Server connection not found or disconnected"])
+            throw NSError(domain: "vreader.mcp", code: 404, userInfo: [NSLocalizedDescriptionKey: String(localized: "Server connection not found or disconnected")])
         }
         return try await connection.callTool(name: toolName, arguments: arguments)
     }

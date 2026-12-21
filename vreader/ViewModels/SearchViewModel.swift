@@ -36,11 +36,11 @@ final class SearchViewModel {
 
     var resultCountSummary: String {
         let count = totalEstimate ?? results.count
-        let noun = count == 1 ? "result" : "results"
-        let suffix = totalEstimate == nil && hasMore ? " loaded" : ""
+        let summary = totalEstimate == nil && hasMore
+            ? String(localized: "\(count) results loaded") : String(localized: "\(count) results")
         let qualifier = supportsPDFSearchModes && pdfSearchMode == .hebrewSpacing
-            ? " · may include possible matches" : ""
-        return "\(count) \(noun)\(suffix)\(qualifier)"
+            ? " · " + String(localized: "may include possible matches") : ""
+        return summary + qualifier
     }
 
     /// Whether a search is in progress.
@@ -153,7 +153,7 @@ final class SearchViewModel {
         liveDocumentIdentity = identity
         liveDocumentGeneration = generation
         liveUnavailableReason = unavailableReason
-        indexedUnavailableReason = unavailableReason ?? "Preparing PDF search…"
+        indexedUnavailableReason = unavailableReason ?? String(localized: "Preparing PDF search…")
         _ = beginRequest()
         if pdfSearchMode != .indexed && unavailableReason == nil { retriggerIfNeeded() }
     }

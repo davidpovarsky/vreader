@@ -56,8 +56,6 @@ struct SearchPromptView: View {
     /// Keep the existing format-neutral explanation: the production query
     /// still tokenizes words, rather than accepting invented query operators.
     private var explanation: String {
-        "Full-text search finds words anywhere in the book. "
-        + "CJK text is tokenized, so Chinese, Japanese, and Korean "
-        + "passages are searchable too."
+        String(localized: "Full-text search finds words anywhere in the book. CJK text is tokenized, so Chinese, Japanese, and Korean passages are searchable too.")
     }
 }

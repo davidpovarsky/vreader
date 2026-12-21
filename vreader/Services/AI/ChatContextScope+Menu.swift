@@ -13,10 +13,10 @@ extension ChatContextScope {
     /// The one-line descriptor under the scope's name in the menu.
     var menuDescription: String {
         switch self {
-        case .section:   return "Just the passage you’re reading"
-        case .chapter:   return "The whole current chapter"
-        case .bookSoFar: return "Everything up to your page"
-        case .wholeBook: return "Reads the entire book on demand"
+        case .section:   return String(localized: "Just the passage you’re reading")
+        case .chapter:   return String(localized: "The whole current chapter")
+        case .bookSoFar: return String(localized: "Everything up to your page")
+        case .wholeBook: return String(localized: "Reads the entire book on demand")
         }
     }
 
@@ -24,10 +24,10 @@ extension ChatContextScope {
     /// shows "On-demand" rather than a fixed count.
     var tokenEstimate: String {
         switch self {
-        case .section:   return "~600 tokens"
-        case .chapter:   return "~4.2k tokens"
-        case .bookSoFar: return "~58k tokens"
-        case .wholeBook: return "on-demand"   // matches the #1455 source string verbatim
+        case .section:   return String(localized: "~600 tokens")
+        case .chapter:   return String(localized: "~4.2k tokens")
+        case .bookSoFar: return String(localized: "~58k tokens")
+        case .wholeBook: return String(localized: "on-demand")   // matches the #1455 source string verbatim
         }
     }
 
@@ -36,7 +36,7 @@ extension ChatContextScope {
     /// gets the cost caption.
     static func menuFooter(forSelected scope: ChatContextScope) -> String {
         scope.spoilerAware
-            ? "Whole book can reference pages ahead of you — answers may contain spoilers."
-            : "Larger scopes give fuller answers but cost more per message."
+            ? String(localized: "Whole book can reference pages ahead of you — answers may contain spoilers.")
+            : String(localized: "Larger scopes give fuller answers but cost more per message.")
     }
 }

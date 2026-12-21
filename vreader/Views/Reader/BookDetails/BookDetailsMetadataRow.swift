@@ -36,8 +36,8 @@ struct BookDetailsMetadataRow: View {
             /// VoiceOver label for the mini-button.
             var accessibilityLabel: String {
                 switch self {
-                case .copy:   return "Copy fingerprint"
-                case .reveal: return "Reveal file location"
+                case .copy:   return String(localized: "Copy fingerprint")
+                case .reveal: return String(localized: "Reveal file location")
                 }
             }
         }

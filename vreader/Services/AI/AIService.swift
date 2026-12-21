@@ -169,7 +169,7 @@ actor AIService {
         // value type — once read, the in-flight request is insulated
         // from later store mutations.
         guard let snapshot = await profileStore.activeProfileSnapshot() else {
-            throw AIError.providerError("Configure a provider in Settings.")
+            throw AIError.providerError(String(localized: "Configure a provider in Settings."))
         }
 
         // Per-profile keychain account (KeychainService+ProviderProfile).
@@ -221,7 +221,7 @@ actor AIService {
         guard consentManager.hasConsent else { throw AIError.consentRequired }
 
         guard let snapshot = await profileStore.activeProfileSnapshot() else {
-            throw AIError.providerError("Configure a provider in Settings.")
+            throw AIError.providerError(String(localized: "Configure a provider in Settings."))
         }
         return try config(from: snapshot, modelOverride: nil)
     }
@@ -264,7 +264,7 @@ actor AIService {
 
         let snapshot = await profileStore.loadSnapshot()
         guard let profile = snapshot.profiles.first(where: { $0.id == profileID }) else {
-            throw AIError.providerError("The selected AI provider no longer exists.")
+            throw AIError.providerError(String(localized: "The selected AI provider no longer exists."))
         }
         return try config(from: profile, modelOverride: modelOverride)
     }

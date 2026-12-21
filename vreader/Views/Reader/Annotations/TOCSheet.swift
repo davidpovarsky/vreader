@@ -186,9 +186,9 @@ struct TOCSheet: View {
                     style: presentationStyle,
                     accessibilityIdentifier: "tocEmptyState",
                     art: AnyView(EmptyTOCArt(theme: theme)),
-                    title: "No table of contents",
-                    message: "This book doesn't ship a TOC. Use the scrubber to flip pages, or Search to jump to a passage.",
-                    ctaLabel: "Open Search",
+                    title: String(localized: "No table of contents"),
+                    message: String(localized: "This book doesn't ship a TOC. Use the scrubber to flip pages, or Search to jump to a passage."),
+                    ctaLabel: String(localized: "Open Search"),
                     ctaSystemImage: "magnifyingglass",
                     onCTA: { onDismiss(); onOpenSearch() }
                 )
@@ -234,8 +234,8 @@ struct TOCSheet: View {
                 style: presentationStyle,
                 accessibilityIdentifier: "bookmarkEmptyState",
                 art: AnyView(EmptyBookmarkArt(theme: theme)),
-                title: "No bookmarks yet",
-                message: "Tap the bookmark icon in the top bar to save your place. Bookmarks let you jump back instantly."
+                title: String(localized: "No bookmarks yet"),
+                message: String(localized: "Tap the bookmark icon in the top bar to save your place. Bookmarks let you jump back instantly.")
             )
         } else {
             // Pre-load neutral body — no empty state, no spinner (the

@@ -60,11 +60,11 @@ struct ConsentDisclosureCard: View {
 
             ledgerLayout {
                 ledgerColumn(
-                    icon: "paperplane.fill", tint: ReadrPalette(theme: theme).iris, title: "Sent to provider",
-                    items: ["The paragraph being read", "Your target language"])
+                    icon: "paperplane.fill", tint: ReadrPalette(theme: theme).iris, title: String(localized: "Sent to provider"),
+                    items: [String(localized: "The paragraph being read"), String(localized: "Your target language")])
                 ledgerColumn(
-                    icon: "lock.shield.fill", tint: greenColor, title: "Stays on device",
-                    items: ["Your API key (keychain)", "Reading history & notes"])
+                    icon: "lock.shield.fill", tint: greenColor, title: String(localized: "Stays on device"),
+                    items: [String(localized: "Your API key (keychain)"), String(localized: "Reading history & notes")])
             }
             .padding(10)
             .background(RoundedRectangle(cornerRadius: 10).fill(ReadrPalette(theme: theme).line.opacity(0.10)))

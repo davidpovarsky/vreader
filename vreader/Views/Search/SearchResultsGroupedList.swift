@@ -96,9 +96,9 @@ struct SearchResultsGroupedList<Footer: View>: View {
     private var countText: String {
         let matchCount = SearchResultGrouping.totalMatchCount(groups)
         let groupCount = groups.count
-        let matchWord = matchCount == 1 ? "match" : "matches"
-        let groupWord = groupCount == 1 ? "section" : "sections"
-        return "\(matchCount) \(matchWord) in \(groupCount) \(groupWord)"
+        let matches = String(localized: "\(matchCount) matches")
+        let sections = String(localized: "\(groupCount) sections")
+        return String(localized: "\(matches) in \(sections)")
     }
 
     // MARK: - Group section
@@ -135,7 +135,7 @@ struct SearchResultsGroupedList<Footer: View>: View {
 
     private func groupMatchText(_ group: SearchResultGroup) -> String {
         let count = group.results.count
-        return count == 1 ? "1 match" : "\(count) matches"
+        return String(localized: "\(count) matches")
     }
 
     /// Flat results retain the original order, actions and pagination owner.

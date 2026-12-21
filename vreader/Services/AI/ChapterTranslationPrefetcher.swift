@@ -128,7 +128,7 @@ struct ChapterTranslationPrefetcher: ChapterPrefetching, Sendable {
             sourceText = try await textProvider.sourceText(for: unit)
         } catch {
             Self.log.error("prefetch sourceText failed for unit \(String(describing: unit), privacy: .public): \(String(describing: error), privacy: .private)")
-            throw ChapterTranslationError.providerFailed("chapter text unavailable")
+            throw ChapterTranslationError.providerFailed(String(localized: "chapter text unavailable"))
         }
 
         // Bug #306: consult the disk cache BEFORE the provider gate. An
@@ -157,7 +157,7 @@ struct ChapterTranslationPrefetcher: ChapterPrefetching, Sendable {
         guard let activeProfile = await ProviderProfileStore.shared
             .activeProfileSnapshot() else {
             Self.log.error("prefetch: no active provider profile")
-            throw ChapterTranslationError.providerFailed("no active provider profile")
+            throw ChapterTranslationError.providerFailed(String(localized: "no active provider profile"))
         }
         let providerProfileID = activeProfile.id
         let config: ResolvedAIProviderConfig
@@ -169,7 +169,7 @@ struct ChapterTranslationPrefetcher: ChapterPrefetching, Sendable {
             // bilingual VM's perspective — a transient failure the VM treats as
             // "retry later", not the offline silent-source-fallback.
             Self.log.error("prefetch resolveProviderConfig failed: \(String(describing: error), privacy: .private)")
-            throw ChapterTranslationError.providerFailed("provider config unavailable")
+            throw ChapterTranslationError.providerFailed(String(localized: "provider config unavailable"))
         }
 
         do {
@@ -206,7 +206,7 @@ struct ChapterTranslationPrefetcher: ChapterPrefetching, Sendable {
         guard let activeProfile = await ProviderProfileStore.shared
             .activeProfileSnapshot() else {
             Self.log.error("prefetchDirect: no active provider profile")
-            throw ChapterTranslationError.providerFailed("no active provider profile")
+            throw ChapterTranslationError.providerFailed(String(localized: "no active provider profile"))
         }
         let config: ResolvedAIProviderConfig
         do {
@@ -214,7 +214,7 @@ struct ChapterTranslationPrefetcher: ChapterPrefetching, Sendable {
                 profileID: activeProfile.id, modelOverride: nil)
         } catch {
             Self.log.error("prefetchDirect resolveProviderConfig failed: \(String(describing: error), privacy: .private)")
-            throw ChapterTranslationError.providerFailed("provider config unavailable")
+            throw ChapterTranslationError.providerFailed(String(localized: "provider config unavailable"))
         }
         do {
             let out = try await translationService.translatePreSegmented(

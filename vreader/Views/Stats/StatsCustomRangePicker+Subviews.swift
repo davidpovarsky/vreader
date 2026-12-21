@@ -15,12 +15,12 @@ extension StatsCustomRangePicker {
     @ViewBuilder
     var dateChipRow: some View {
         HStack(spacing: 8) {
-            dateChip(label: "START", value: state.start,
+            dateChip(label: String(localized: "START"), value: state.start,
                      active: state.phase == .empty || state.phase == .pickingEnd)
             Text("→")
                 .foregroundStyle(ReadrPalette(theme: theme).muted)
                 .readrSans(16)
-            dateChip(label: "END", value: state.end,
+            dateChip(label: String(localized: "END"), value: state.end,
                      active: state.phase == .pickingEnd && state.start != nil)
         }
         .padding(.horizontal, 18)
@@ -35,7 +35,7 @@ extension StatsCustomRangePicker {
                 .readrSans(10, weight: .semibold)
                 .tracking(0.6)
                 .foregroundStyle(active ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted)
-            Text(value.map { formatChip($0) } ?? "Select")
+            Text(value.map { formatChip($0) } ?? String(localized: "Select"))
                 .readrSerif(18, weight: .semibold)
                 .foregroundStyle(value == nil ? ReadrPalette(theme: theme).muted : ReadrPalette(theme: theme).ink)
         }
@@ -112,6 +112,17 @@ extension StatsCustomRangePicker {
         .padding(.top, 8)
     }
 
+    /// Column headers, Monday first.
+    private static let weekdayInitials: [LocalizedStringKey] = [
+        "stats.weekday.monday",
+        "stats.weekday.tuesday",
+        "stats.weekday.wednesday",
+        "stats.weekday.thursday",
+        "stats.weekday.friday",
+        "stats.weekday.saturday",
+        "stats.weekday.sunday",
+    ]
+
     @ViewBuilder
     var monthGrid: some View {
         let cells = StatsCustomRangeMonthGrid.cells(
@@ -119,8 +130,8 @@ extension StatsCustomRangePicker {
         )
         VStack(spacing: 4) {
             HStack(spacing: 0) {
-                ForEach(["M", "T", "W", "T", "F", "S", "S"], id: \.self) { c in
-                    Text(c)
+                ForEach(Self.weekdayInitials.indices, id: \.self) { index in
+                    Text(Self.weekdayInitials[index])
                         .readrSans(10, weight: .semibold)
                         .tracking(0.5)
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
@@ -175,13 +186,13 @@ extension StatsCustomRangePicker {
     var summaryBar: some View {
         let summary: String = {
             switch state.phase {
-            case .empty:      return "Pick a start date to begin."
-            case .pickingEnd: return "Pick an end date."
+            case .empty:      return String(localized: "Pick a start date to begin.")
+            case .pickingEnd: return String(localized: "Pick an end date.")
             case .ready:
                 guard let range = state.applyRange() else { return "" }
                 let dc = range.dayCount(calendar: calendar)
-                return "\(dc) day\(dc == 1 ? "" : "s")"
-            case .allTime:    return "All time selected — applying enum window."
+                return String(localized: "\(dc) days")
+            case .allTime:    return String(localized: "All time selected — applying enum window.")
             }
         }()
         HStack {

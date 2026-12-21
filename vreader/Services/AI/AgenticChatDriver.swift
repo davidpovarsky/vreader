@@ -198,7 +198,7 @@ struct AgenticChatDriver: Sendable {
         let uniqueSources = Self.deduplicateSources(collected)
         let citations = uniqueSources.compactMap { $0.toChatCitation() }
         return AgenticResult(
-            finalText: lastText ?? "I wasn't able to finish answering within the tool-call limit.",
+            finalText: lastText ?? String(localized: "I wasn't able to finish answering within the tool-call limit."),
             usedTools: usedTools,
             citations: citations,
             sourceProvenances: uniqueSources)

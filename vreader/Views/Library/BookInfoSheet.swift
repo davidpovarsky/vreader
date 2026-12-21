@@ -28,11 +28,11 @@ struct BookInfoViewModel {
 
     init(book: LibraryBookItem) {
         self.title = book.title
-        self.author = book.author ?? "Unknown Author"
+        self.author = book.author ?? String(localized: "Unknown Author")
         self.formatDisplay = Self.displayFormat(book.format)
         self.fileSize = book.fileByteCount > 0
             ? FileSizeFormatter.format(byteCount: book.fileByteCount)
-            : "Unknown"
+            : String(localized: "Unknown")
         self.dateAdded = Self.formatDate(book.addedAt)
         self.lastRead = book.lastReadAt.map { Self.formatDate($0) }
         self.readingTime = book.formattedReadingTime
@@ -68,20 +68,20 @@ struct BookInfoSheet: View {
             let vm = BookInfoViewModel(book: book)
             Form {
                 Section("Book") {
-                    infoRow("Title", value: vm.title)
-                    infoRow("Author", value: vm.author)
-                    infoRow("Format", value: vm.formatDisplay, icon: vm.formatIcon)
-                    infoRow("File Size", value: vm.fileSize)
+                    infoRow(String(localized: "Title"), value: vm.title)
+                    infoRow(String(localized: "Author"), value: vm.author)
+                    infoRow(String(localized: "Format"), value: vm.formatDisplay, icon: vm.formatIcon)
+                    infoRow(String(localized: "File Size"), value: vm.fileSize)
                 }
                 .listRowBackground(ReadrDesign.elevated)
 
                 Section("Activity") {
-                    infoRow("Date Added", value: vm.dateAdded)
+                    infoRow(String(localized: "Date Added"), value: vm.dateAdded)
                     if let lastRead = vm.lastRead {
-                        infoRow("Last Read", value: lastRead)
+                        infoRow(String(localized: "Last Read"), value: lastRead)
                     }
                     if let readingTime = vm.readingTime {
-                        infoRow("Reading Time", value: readingTime)
+                        infoRow(String(localized: "Reading Time"), value: readingTime)
                     }
                 }
                 .listRowBackground(ReadrDesign.elevated)

@@ -105,7 +105,7 @@ struct TranslateLanguageRail: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(isStop ? "translateStopPill" : "translateLanguagePill-\(language)")
-        .accessibilityLabel(isStop ? "Stop" : language)
+        .accessibilityLabel(isStop ? String(localized: "Stop") : BilingualLanguage.displayName(forKey: language))
         .accessibilityAddTraits(isSelected && !isStop ? .isSelected : [])
     }
 
@@ -130,7 +130,7 @@ struct TranslateLanguageRail: View {
                     .foregroundStyle(ReadrPalette(theme: theme).onIris)
             }
         } else {
-            Text(language)
+            Text(BilingualLanguage.displayName(forKey: language))
                 .readrSans(12, weight: .medium)
                 .foregroundStyle(isSelected ? ReadrPalette(theme: theme).onIris : ReadrPalette(theme: theme).ink)
                 .lineLimit(1)

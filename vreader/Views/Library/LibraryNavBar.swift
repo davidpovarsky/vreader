@@ -21,7 +21,7 @@ struct LibraryNavBar: View {
     let onAIChat: () -> Void
     let onImport: () -> Void
     var beforeOpeningWindow: () -> Void = {}
-    var title = "Library"
+    var title = String(localized: "Library")
     var titleIdentifier = "readrLibraryTitle"
     var horizontalInset: CGFloat = 36
     var availableWidth: CGFloat = 800
@@ -184,7 +184,7 @@ struct LibraryNavBar: View {
         switch source {
         case .library: return String(localized: "Library")
         case .hebrewBooks: return String(localized: "HebrewBooks")
-        case .catalog(let id): return catalogs.first { $0.id == id }?.name ?? "Catalog"
+        case .catalog(let id): return catalogs.first { $0.id == id }?.name ?? String(localized: "Catalog")
         }
     }
 }

@@ -249,8 +249,8 @@ extension HighlightsSheet {
             NotesRowError(
                 theme: theme,
                 message: actionKind(for: item) == .standalone
-                    ? "Couldn't delete the note. Tap retry."
-                    : "Couldn't delete. Tap retry.",
+                    ? String(localized: "Couldn't delete the note. Tap retry.")
+                    : String(localized: "Couldn't delete. Tap retry."),
                 onRetry: { Task { await retryDelete(item) } },
                 onUndo: { dismissRowState() }
             )
@@ -263,11 +263,11 @@ extension HighlightsSheet {
     func moreButtonLabel(for item: AnnotationStreamItem) -> String {
         switch item {
         case .highlight(let r):
-            let chapter = chapterTitle(for: r.locator) ?? "this position"
-            return "Actions for highlight on \(chapter)"
+            let chapter = chapterTitle(for: r.locator) ?? String(localized: "this position")
+            return String(localized: "Actions for highlight on \(chapter)")
         case .standalone(let r):
-            let chapter = chapterTitle(for: r.locator) ?? "this position"
-            return "Actions for note on \(chapter)"
+            let chapter = chapterTitle(for: r.locator) ?? String(localized: "this position")
+            return String(localized: "Actions for note on \(chapter)")
         }
     }
 }

@@ -43,7 +43,7 @@ struct SearchView: View {
 
     /// The book title for the search-bar placeholder ("Search {title}").
     /// Defaults to a neutral phrase when the host omits it.
-    var bookTitle: String = "this book"
+    var bookTitle: String = String(localized: "this book")
     var onNavigateResult: ((SearchResult) -> Void)? = nil
     var onRetrySource: (() -> Void)? = nil
 
@@ -58,7 +58,7 @@ struct SearchView: View {
             SearchBar(
                 viewModel: viewModel,
                 theme: theme,
-                placeholder: "Search \(bookTitle)",
+                placeholder: String(localized: "Search \(bookTitle)"),
                 onCancel: {
                     viewModel.cancelPendingSearch()
                     actions.cancel()

@@ -138,14 +138,14 @@ struct ChatActionConfirmationCard: View {
 
     private var titleText: String {
         switch request.permissionCategory {
-        case .removeData: return "Confirm Deletion"
-        case .writeAnnotations: return "Create Annotation"
-        case .modifyAnnotations: return "Update Annotation"
-        case .externalNetwork: return "External Network Request"
-        case .readAhead: return "Read Ahead Spoiler Confirmation"
-        case .readOtherBooks: return "Access Other Books"
-        case .readCurrentBook: return "Read Book Content"
-        case .navigateReader: return "Navigate Reader"
+        case .removeData: return String(localized: "Confirm Deletion")
+        case .writeAnnotations: return String(localized: "Create Annotation")
+        case .modifyAnnotations: return String(localized: "Update Annotation")
+        case .externalNetwork: return String(localized: "External Network Request")
+        case .readAhead: return String(localized: "Read Ahead Spoiler Confirmation")
+        case .readOtherBooks: return String(localized: "Access Other Books")
+        case .readCurrentBook: return String(localized: "Read Book Content")
+        case .navigateReader: return String(localized: "Navigate Reader")
         }
     }
 }

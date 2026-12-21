@@ -54,7 +54,7 @@ final class ReadrNarrationRemoteCoordinator {
         guard service.state != .idle else { release(owner: token); return }
         let speed = service.supportsRateControl ? ReadrSpeechRate.multiplier(for: service.rate) : 1
         let title = service.sourceContext.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let metadata = ReadrNowPlayingMetadata(title: title.isEmpty ? "Read aloud" : title,
+        let metadata = ReadrNowPlayingMetadata(title: title.isEmpty ? String(localized: "Read aloud") : title,
             chapter: service.currentChapterTitle, playbackRate: service.state == .speaking ? speed : 0,
             defaultPlaybackRate: speed)
         if lastMetadata != metadata { adapter.publish(metadata); lastMetadata = metadata }

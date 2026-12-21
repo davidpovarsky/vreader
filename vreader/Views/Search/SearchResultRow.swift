@@ -110,6 +110,6 @@ struct SearchResultRow: View {
             return clean
         }
         return "\(clean), \(result.sourceContext)"
-            + (result.isPossiblePDFSpacingMatch ? ", Possible match due to PDF spacing" : "")
+            + (result.isPossiblePDFSpacingMatch ? ", " + String(localized: "Possible match due to PDF spacing") : "")
     }
 }

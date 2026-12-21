@@ -32,9 +32,13 @@ struct ChatCitationRow: View {
         .accessibilityElement(children: .combine)
         // Gate-4 WI-6: announce the spoiler ("ahead") state to VoiceOver, not just
         // the label — otherwise a spoiler chip sounds the same as a safe one.
-        .accessibilityLabel("Drew on: " + citations.map {
-            $0.aheadOfReader ? "\($0.label), ahead" : $0.label
-        }.joined(separator: ", "))
+        .accessibilityLabel("Drew on: \(spokenSources)")
+    }
+
+    private var spokenSources: String {
+        citations.map {
+            $0.aheadOfReader ? String(localized: "\($0.label), ahead") : $0.label
+        }.joined(separator: ", ")
     }
 
     @ViewBuilder
@@ -47,7 +51,7 @@ struct ChatCitationRow: View {
             if ahead {
                 Image(systemName: "info.circle").readrSans(10, weight: .semibold)
             }
-            Text(ahead ? "\(citation.label) · ahead" : citation.label)
+            Text(ahead ? String(localized: "\(citation.label) · ahead") : citation.label)
                 .readrSans(11, weight: .medium)
         }
         .foregroundStyle(ahead ? Color(amberInk) : ReadrPalette(theme: theme).iris)

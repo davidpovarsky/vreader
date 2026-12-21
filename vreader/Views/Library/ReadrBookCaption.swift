@@ -41,7 +41,7 @@ struct ReadrBookProgress: View {
 
     private var caption: String? {
         switch book.readingProgressState {
-        case .notStarted: return showsUnstartedCaption ? "Not started" : nil
+        case .notStarted: return showsUnstartedCaption ? String(localized: "Not started") : nil
         case .finished: return String(localized: "Finished")
         case .inProgress: return "\(Int((fraction * 100).rounded()))%"
         }

@@ -62,7 +62,7 @@ final class HighlightListViewModel {
         } catch {
             highlights = []
             outOfBoundsHighlightIds = []
-            errorMessage = "Failed to load highlights."
+            errorMessage = String(localized: "Failed to load highlights.")
         }
     }
 
@@ -90,7 +90,7 @@ final class HighlightListViewModel {
             }
             detectOutOfBounds()
         } catch {
-            errorMessage = "Failed to add highlight."
+            errorMessage = String(localized: "Failed to add highlight.")
         }
     }
 
@@ -148,7 +148,7 @@ final class HighlightListViewModel {
                 )
             }
         } catch {
-            errorMessage = "Failed to remove highlight."
+            errorMessage = String(localized: "Failed to remove highlight.")
         }
     }
 
@@ -180,7 +180,7 @@ final class HighlightListViewModel {
                 )
             }
         } catch {
-            errorMessage = "Failed to update note."
+            errorMessage = String(localized: "Failed to update note.")
         }
     }
 
@@ -200,7 +200,7 @@ final class HighlightListViewModel {
                 )
             }
         } catch {
-            errorMessage = "Failed to update color."
+            errorMessage = String(localized: "Failed to update color.")
         }
     }
 

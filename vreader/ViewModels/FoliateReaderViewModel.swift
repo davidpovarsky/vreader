@@ -95,7 +95,7 @@ final class FoliateReaderViewModel {
             finish(.success)
         } catch {
             finish(.failure)
-            errorMessage = "Failed to start reading session."
+            errorMessage = String(localized: "Failed to start reading session.")
         }
         await lifecycle.updateLastOpened()
     }

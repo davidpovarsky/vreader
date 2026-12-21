@@ -1153,6 +1153,7 @@
 		8F98C1581F9B02108A5960DE /* ReaderContainerView+DebugBridgeLandingBloom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8F1E4B10A71D927024FA52 /* ReaderContainerView+DebugBridgeLandingBloom.swift */; };
 		8FEAAB7DF40F77A4C62A971A /* BilingualLoadingShimmerWI1Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20C6CA30A3C2A4D93818C56 /* BilingualLoadingShimmerWI1Tests.swift */; };
 		8FFE1DA9C8F17FC318BE81BD /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138AEC5BBAD52B075096E5C8 /* SettingsView.swift */; };
+		7A6E95087C69ACE5340FCF2A /* OpenSourceLicensesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C7933C0BBC1089C9E8E555B /* OpenSourceLicensesView.swift */; };
 		C4DB87E27D50C14E0723528C /* SettingsDiagnosticsReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26C021C4069FC6E8D93FABF /* SettingsDiagnosticsReport.swift */; };
 		9008E6E28C2B6F8202E2183A /* TXTChapterIndexBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEAA04C3430C5B247FB86585 /* TXTChapterIndexBuilderTests.swift */; };
 		904679EC959DC70F723EA1B3 /* USearch in Frameworks */ = {isa = PBXBuildFile; productRef = B23ABB221F82F8A786C19364 /* USearch */; };
@@ -1985,6 +1986,7 @@
 		FBA0D5A48A4DC6B55237AD7C /* StandaloneNoteCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EFCEB831649A6421626591 /* StandaloneNoteCard.swift */; };
 		FBD300B01A78C228449CA28A /* YueduSources.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5EDA96165B36E0EAD72D570F /* YueduSources.xcstrings */; };
 		E2218A95574CE57D88A24069 /* YueduHome.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D937B1C58E26D3C78416CE7B /* YueduHome.xcstrings */; };
+		E349C897EC162F2093C1FC4C /* Licenses in Resources */ = {isa = PBXBuildFile; fileRef = 126582C3507BAF177F6267E2 /* Licenses */; };
 		EC909F13BA25088F85368374 /* YueduLibrary.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AC418125ABB3F38787B94378 /* YueduLibrary.xcstrings */; };
 		FBDB835C68EE594ACA8615B1 /* AIAgentProductionRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1F683ADD9B8C30DAE586008 /* AIAgentProductionRuntime.swift */; };
 		FBE9680C2EE09F4F1936BC5C /* PDFReaderViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D54AC9AD2556A67C96BD52 /* PDFReaderViewModel.swift */; };
@@ -2190,6 +2192,7 @@
 		1351525282D8D0C13B726F85 /* DebugReaderRegistry+WebViewWait.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DebugReaderRegistry+WebViewWait.swift"; sourceTree = "<group>"; };
 		13605548145D2F09509C3CC7 /* ReadrHighlightNavigationHandoffTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrHighlightNavigationHandoffTests.swift; sourceTree = "<group>"; };
 		138AEC5BBAD52B075096E5C8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		0C7933C0BBC1089C9E8E555B /* OpenSourceLicensesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenSourceLicensesView.swift; sourceTree = "<group>"; };
 		B26C021C4069FC6E8D93FABF /* SettingsDiagnosticsReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDiagnosticsReport.swift; sourceTree = "<group>"; };
 		13A1A428419630E618721E37 /* UnifiedTextRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnifiedTextRenderer.swift; sourceTree = "<group>"; };
 		13D1E2EE401D4C3053FB687A /* MockURLSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockURLSession.swift; sourceTree = "<group>"; };
@@ -2785,6 +2788,7 @@
 		24C8BFB5527C2D54F626AAA5 /* MockTranslator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockTranslator.swift; sourceTree = "<group>"; };
 		5EDA96165B36E0EAD72D570F /* YueduSources.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = YueduSources.xcstrings; sourceTree = "<group>"; };
 		D937B1C58E26D3C78416CE7B /* YueduHome.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = YueduHome.xcstrings; sourceTree = "<group>"; };
+		126582C3507BAF177F6267E2 /* Licenses */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Licenses; sourceTree = "<group>"; };
 		AC418125ABB3F38787B94378 /* YueduLibrary.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = YueduLibrary.xcstrings; sourceTree = "<group>"; };
 		5EFF95845B612E1D435DD2FD /* BilingualTXTBridgeDelegateAdapterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BilingualTXTBridgeDelegateAdapterTests.swift; sourceTree = "<group>"; };
 		5F1B9760CEEF60E7FBE6F1F6 /* EPUBReaderContainerView+ContinuousBilingual.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EPUBReaderContainerView+ContinuousBilingual.swift"; sourceTree = "<group>"; };
@@ -6056,6 +6060,7 @@
 				21EEC4C32DD9D914F5F5B623 /* SettingsSectionHeader.swift */,
 				DB8220CC5FF3C114CFA6B6E3 /* SettingsToggleRow.swift */,
 				138AEC5BBAD52B075096E5C8 /* SettingsView.swift */,
+				0C7933C0BBC1089C9E8E555B /* OpenSourceLicensesView.swift */,
 				B26C021C4069FC6E8D93FABF /* SettingsDiagnosticsReport.swift */,
 				607527B5658D62101B056B98 /* SettingsView+Sections.swift */,
 				B011230154D950EDFE2EA274 /* SettingsView+StatsSheet.swift */,
@@ -7387,6 +7392,7 @@
 				992AC0E82EBC418E99998384 /* Localizable.xcstrings */,
 				5EDA96165B36E0EAD72D570F /* YueduSources.xcstrings */,
 				D937B1C58E26D3C78416CE7B /* YueduHome.xcstrings */,
+				126582C3507BAF177F6267E2 /* Licenses */,
 				AC418125ABB3F38787B94378 /* YueduLibrary.xcstrings */,
 				6F9321F2A7CBA64EDCC39D6F /* Fonts */,
 			);
@@ -7596,6 +7602,7 @@
 				AF710860E4C45D5A6750EC74 /* SourceSerif4-Regular.otf in Resources */,
 				FBD300B01A78C228449CA28A /* YueduSources.xcstrings in Resources */,
 				E2218A95574CE57D88A24069 /* YueduHome.xcstrings in Resources */,
+				E349C897EC162F2093C1FC4C /* Licenses in Resources */,
 				EC909F13BA25088F85368374 /* YueduLibrary.xcstrings in Resources */,
 				F6F40F9E52D3ED8B95323D65 /* epub.js in Resources */,
 				288E8B70361C21FE18EDD1F9 /* epubcfi.js in Resources */,
@@ -9393,6 +9400,7 @@
 				D58CE69550133B4EC6B18B70 /* SettingsView+Sections.swift in Sources */,
 				F7D805E3B1E665F5E7DD1676 /* SettingsView+StatsSheet.swift in Sources */,
 				8FFE1DA9C8F17FC318BE81BD /* SettingsView.swift in Sources */,
+				7A6E95087C69ACE5340FCF2A /* OpenSourceLicensesView.swift in Sources */,
 				C4DB87E27D50C14E0723528C /* SettingsDiagnosticsReport.swift in Sources */,
 				EBB6F00E3C34370C7C2CB369 /* ShareSheet.swift in Sources */,
 				2ACDD49C29110C6459556A71 /* SheetSectionContract.swift in Sources */,

@@ -128,6 +128,28 @@ extension SettingsView {
             )
             .accessibilityIdentifier("settingsHelpFeedback")
 
+            // Yuedu's own row, from its About page (ProfileView.swift:468-479).
+            NavigationLink {
+                OpenSourceLicensesView()
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "chevron.left.forwardslash.chevron.right")
+                        .font(DSFont.fixed(size: 18, weight: .medium))
+                        .frame(width: 28, height: 28)
+                        .foregroundStyle(DSColor.textPrimary)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(OpenSourceLicensesView.title)
+                            .foregroundStyle(DSColor.textPrimary)
+                        Text(homeText("The source and licences of the projects in this version"))
+                            .font(DSFont.caption)
+                            .foregroundStyle(DSColor.textSecondary)
+                            .lineLimit(2)
+                    }
+                }
+            }
+            .accessibilityIdentifier("settingsOpenSource")
+
             HStack {
                 rowLabel(String(localized: "Version"), systemImage: "info.circle.fill")
                 Spacer(minLength: 12)

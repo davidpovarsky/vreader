@@ -1790,6 +1790,106 @@
           }
         }
       }
+    },
+    "Source Code and Open Source Licences": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קוד מקור ורישיונות קוד פתוח"
+          }
+        }
+      }
+    },
+    "The source and licences of the projects in this version": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המקור והרישיונות של המיזמים בגרסה הזו"
+          }
+        }
+      }
+    },
+    "Source Code": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קוד מקור"
+          }
+        }
+      }
+    },
+    "Licence Text": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נוסח הרישיון"
+          }
+        }
+      }
+    },
+    "The library, sources, home, settings and article screens are adapted from Yuedu-reader at commit cba03375. The adapted files remain under the Mozilla Public License 2.0.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מסכי הספרייה, המקורות, דף הבית, ההגדרות והמאמרים עובדו מ-Yuedu-reader בגרסה cba03375. הקבצים המעובדים נשארים תחת Mozilla Public License 2.0."
+          }
+        }
+      }
+    },
+    "The article reader (NookKit) comes from Nook at commit 29def665.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קורא המאמרים (NookKit) לקוח מ-Nook בגרסה 29def665."
+          }
+        }
+      }
+    },
+    "The reader's visual language follows Readr's Marginalia design at commit acfa21a0.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השפה החזותית של הקורא הולכת בעקבות עיצוב Marginalia של Readr בגרסה acfa21a0."
+          }
+        }
+      }
+    },
+    "This app is built on VReader, whose read-me states the MIT licence.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היישום בנוי על VReader, שקובץ ה-README שלו מציין את רישיון MIT."
+          }
+        }
+      }
+    },
+    "EPUB books are read with the Readium toolkit.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספרי EPUB נקראים בעזרת ערכת הכלים Readium."
+          }
+        }
+      }
+    },
+    "Bundled with Readium.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצורף ל-Readium."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

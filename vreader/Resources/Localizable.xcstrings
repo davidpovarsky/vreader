@@ -22706,23 +22706,6 @@
         }
       }
     },
-    "The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights and bookmarks, to change collections and the reading appearance, to read aloud, and to save web pages or follow sites. It asks before it first uses each tool, and before every deletion and every address it opens.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights and bookmarks, to change collections and the reading appearance, to read aloud, and to save web pages or follow sites. It asks before it first uses each tool, and before every deletion and every address it opens."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "העוזר יוכל לבקש לקרוא את הספרים והכתבות שלך, לחפש בהם ולפתוח אותם, להוסיף, לשנות או למחוק הערות, הדגשות וסימניות, לשנות אוספים ואת מראה הקריאה, להקריא בקול, ולשמור דפי אינטרנט או לעקוב אחר אתרים. הוא יבקש אישור לפני השימוש הראשון בכל כלי, לפני כל מחיקה ולפני כל כתובת שהוא פותח."
-          }
-        }
-      }
-    },
     "Open the assistant": {
       "extractionState": "manual",
       "localizations": {
@@ -22756,6 +22739,210 @@
           "stringUnit": {
             "state": "translated",
             "value": "הגישה אל %@ נדחתה. כדאי לבדוק את שם המשתמש והסיסמה של הקטלוג."
+          }
+        }
+      }
+    },
+    "Download a HebrewBooks book into the library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download a HebrewBooks book into the library"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הורדת ספר מ־HebrewBooks לספרייה"
+          }
+        }
+      }
+    },
+    "List your catalogs and book sources": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List your catalogs and book sources"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת הקטלוגים ומקורות הספרים שלך"
+          }
+        }
+      }
+    },
+    "Browse or search a catalog": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browse or search a catalog"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עיון או חיפוש בקטלוג"
+          }
+        }
+      }
+    },
+    "Download from a catalog into the library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download from a catalog into the library"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הורדה מקטלוג לספרייה"
+          }
+        }
+      }
+    },
+    "Add an attached file to the library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an attached file to the library"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת קובץ מצורף לספרייה"
+          }
+        }
+      }
+    },
+    "Download a book from a web address": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download a book from a web address"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הורדת ספר מכתובת אינטרנט"
+          }
+        }
+      }
+    },
+    "Share a book’s file": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share a book’s file"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיתוף קובץ של ספר"
+          }
+        }
+      }
+    },
+    "Export a book’s notes and highlights": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export a book’s notes and highlights"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא ההערות וההדגשות של ספר"
+          }
+        }
+      }
+    },
+    "List your text replacement rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List your text replacement rules"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת כללי החלפת הטקסט שלך"
+          }
+        }
+      }
+    },
+    "Add or change a text replacement rule": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add or change a text replacement rule"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספה או שינוי של כלל להחלפת טקסט"
+          }
+        }
+      }
+    },
+    "Delete a text replacement rule": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete a text replacement rule"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת כלל להחלפת טקסט"
+          }
+        }
+      }
+    },
+    "The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights, bookmarks and replacement rules, to change collections and the reading appearance, to read aloud, to share books or export notes where you choose, and to add books, web pages and sites from your files, your catalogs or the web. It asks before it first uses each tool and each catalog, and before every deletion and every download.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights, bookmarks and replacement rules, to change collections and the reading appearance, to read aloud, to share books or export notes where you choose, and to add books, web pages and sites from your files, your catalogs or the web. It asks before it first uses each tool and each catalog, and before every deletion and every download."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העוזר יוכל לבקש לקרוא את הספרים והכתבות שלך, לחפש בהם ולפתוח אותם, להוסיף, לשנות או למחוק הערות, הדגשות, סימניות וכללי החלפה, לשנות אוספים ואת מראה הקריאה, להקריא בקול, לשתף ספרים או לייצא הערות ליעד לבחירתך, ולהוסיף ספרים, דפי אינטרנט ואתרים מהקבצים שלך, מהקטלוגים שלך או מהרשת. הוא יבקש אישור לפני השימוש הראשון בכל כלי ובכל קטלוג, ולפני כל מחיקה וכל הורדה."
           }
         }
       }

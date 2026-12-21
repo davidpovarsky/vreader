@@ -321,6 +321,7 @@
 		252CB71020888B6952C2F69E /* ReaderBottomOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A983D06F916C51795A2223E7 /* ReaderBottomOverlay.swift */; };
 		25327C608F6719156A58C8B3 /* LaunchHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62D7DA128D4B2AC1F362D571 /* LaunchHelper.swift */; };
 		254A20BB28776C7E5CFFF9E4 /* AILegacyDocumentProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50381C89E72A4D836A0A2B8 /* AILegacyDocumentProvider.swift */; };
+		6F54D1871B52D0699333E8F7 /* AIFoliateBookReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0EA6CCA74C5A71FB9772558 /* AIFoliateBookReading.swift */; };
 		255947911E4739AAC1E6EEA2 /* ReadrManualCoverContinuationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A38CA65E65C8738AD3A0F4C /* ReadrManualCoverContinuationTests.swift */; };
 		25AF4112EDDB85285F8CDF52 /* ReadrPDFReadingSelectionPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15FBE5B8EEC2E06D1FCD3186 /* ReadrPDFReadingSelectionPolicyTests.swift */; };
 		25BB46C1350DFD0DEC2D66BE /* ReadrNativeSheetLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7C3648F54B6183D649CD21A /* ReadrNativeSheetLifecycle.swift */; };
@@ -511,6 +512,8 @@
 		60ACD64D80E1C13C2184E56C /* NavonModelChoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32A50EE4BC9F007A4B61812 /* NavonModelChoice.swift */; };
 		1C60E7039B8B90B6DA279615 /* NavonTextService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64F08ED78CBD179EEA3FBD4 /* NavonTextService.swift */; };
 		593F5053C2E7F27A4185B41F /* NavonToolRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BF7AC9C1F380BA525B8DBC1 /* NavonToolRunner.swift */; };
+		77FB037CC153C6FC036F961C /* NavonCatalogTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05B3E281C27F13039E8D9E5 /* NavonCatalogTools.swift */; };
+		DECD614F66598B83FDCA6971 /* NavonFileTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C4E6D117B5085FC4E424AC /* NavonFileTools.swift */; };
 		B2C28D73BC8FBE861D958DE2 /* NavonArticleTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 339905B608940508D85D55A6 /* NavonArticleTools.swift */; };
 		1D666CEAD9F42EB9D34B6342 /* NavonAppAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 496D804213FB57D31A98E1E9 /* NavonAppAction.swift */; };
 		3D0E1E890DEC1119DCD91519 /* AIAgentToolExecutionGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4881C495AF97221C71A5D3C0 /* AIAgentToolExecutionGate.swift */; };
@@ -1863,6 +1866,7 @@
 		66D1A30D50CEF8046D02E14B /* LibraryTabRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 563E6C4D66D1A30D50CEF804 /* LibraryTabRoot.swift */; };
 		A5F0C0DE2612210000000001 /* SourcesPageComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F0C0DE2612210000000002 /* SourcesPageComponents.swift */; };
 		EBEC834C7938C11E3E9F5C8C /* FoliateSpikeView+SectionExtracting.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24A33BE5829870D3FBE2446 /* FoliateSpikeView+SectionExtracting.swift */; };
+		EE7F8641C64E24677B3E8D7D /* FoliateSpikeView+BookReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 682E2B474B6B7B6AAECC2F3E /* FoliateSpikeView+BookReading.swift */; };
 		EC595D501E3CD9339A4A35AF /* PersistenceActor+Annotations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C8CF05D0C61938AF454EDA /* PersistenceActor+Annotations.swift */; };
 		EC94A16FA04EA4F5BBE10344 /* JSONExportFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A496DB7B37A1E68FA33AD5A3 /* JSONExportFormatter.swift */; };
 		ECC3926B3DAC2A8B8C857CA1 /* SettingsRowStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C10EE670AC6E2320DF231D2 /* SettingsRowStyle.swift */; };
@@ -3554,6 +3558,8 @@
 		A32A50EE4BC9F007A4B61812 /* NavonModelChoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonModelChoice.swift; sourceTree = "<group>"; };
 		F64F08ED78CBD179EEA3FBD4 /* NavonTextService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonTextService.swift; sourceTree = "<group>"; };
 		1BF7AC9C1F380BA525B8DBC1 /* NavonToolRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonToolRunner.swift; sourceTree = "<group>"; };
+		D05B3E281C27F13039E8D9E5 /* NavonCatalogTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonCatalogTools.swift; sourceTree = "<group>"; };
+		58C4E6D117B5085FC4E424AC /* NavonFileTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonFileTools.swift; sourceTree = "<group>"; };
 		339905B608940508D85D55A6 /* NavonArticleTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonArticleTools.swift; sourceTree = "<group>"; };
 		496D804213FB57D31A98E1E9 /* NavonAppAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonAppAction.swift; sourceTree = "<group>"; };
 		CABA711375AB3BAEB2F42CFE /* WebDAVServerProfileListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAVServerProfileListView.swift; sourceTree = "<group>"; };
@@ -3758,6 +3764,7 @@
 		E21FA39387AC5CD4A056036B /* sha1.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = sha1.h; sourceTree = "<group>"; };
 		E2396FE1BB03C2F3CEFAB8E2 /* AutoPageTurnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoPageTurnerTests.swift; sourceTree = "<group>"; };
 		E24A33BE5829870D3FBE2446 /* FoliateSpikeView+SectionExtracting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FoliateSpikeView+SectionExtracting.swift"; sourceTree = "<group>"; };
+		682E2B474B6B7B6AAECC2F3E /* FoliateSpikeView+BookReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FoliateSpikeView+BookReading.swift"; sourceTree = "<group>"; };
 		E24D3FC7488318277468A7F0 /* LibraryAccessibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryAccessibilityTests.swift; sourceTree = "<group>"; };
 		E25EC6B4A507BE08D646A4AD /* PersistentSearchIndexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistentSearchIndexTests.swift; sourceTree = "<group>"; };
 		E263D78AD1E402D85F454035 /* ReadrInterfaceTXTRenderSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrInterfaceTXTRenderSupport.swift; sourceTree = "<group>"; };
@@ -3784,6 +3791,7 @@
 		E4F77761B8C991CC700BC01E /* HTTPTTSConfigStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPTTSConfigStoreTests.swift; sourceTree = "<group>"; };
 		E4FA2EE6CBC53444A8E0E900 /* Inter-Regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Regular.otf"; sourceTree = "<group>"; };
 		E50381C89E72A4D836A0A2B8 /* AILegacyDocumentProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AILegacyDocumentProvider.swift; sourceTree = "<group>"; };
+		F0EA6CCA74C5A71FB9772558 /* AIFoliateBookReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIFoliateBookReading.swift; sourceTree = "<group>"; };
 		E50B0954852C3621D008EE07 /* TXTBridgeOffsetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TXTBridgeOffsetTests.swift; sourceTree = "<group>"; };
 		E50BDCA7532338D53368A59B /* BookSourceRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookSourceRules.swift; sourceTree = "<group>"; };
 		E54B97E5C67533291971CA1D /* SearchTextNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTextNormalizer.swift; sourceTree = "<group>"; };
@@ -4342,6 +4350,8 @@
 				A32A50EE4BC9F007A4B61812 /* NavonModelChoice.swift */,
 				F64F08ED78CBD179EEA3FBD4 /* NavonTextService.swift */,
 				1BF7AC9C1F380BA525B8DBC1 /* NavonToolRunner.swift */,
+				D05B3E281C27F13039E8D9E5 /* NavonCatalogTools.swift */,
+				58C4E6D117B5085FC4E424AC /* NavonFileTools.swift */,
 				339905B608940508D85D55A6 /* NavonArticleTools.swift */,
 				496D804213FB57D31A98E1E9 /* NavonAppAction.swift */,
 			);
@@ -5735,6 +5745,7 @@
 				086557F549C56946CFD6194E /* FoliateSpikeView+HighlightTap.swift */,
 				597F6A9C185AEBABD1E8F21B /* FoliateSpikeView+Restore.swift */,
 				E24A33BE5829870D3FBE2446 /* FoliateSpikeView+SectionExtracting.swift */,
+				682E2B474B6B7B6AAECC2F3E /* FoliateSpikeView+BookReading.swift */,
 				5ACAE6123700F7FA7AEB1DE7 /* FoliateSpikeView+Selection.swift */,
 				41E57267AD371888A12F00C7 /* FoliateTOCAvailableObserver.swift */,
 				D17013114ADB4797AB48D794 /* FoliateViewBridge.swift */,
@@ -6362,6 +6373,7 @@
 				672A513AF01976E2F6223D8E /* AIDocumentProvider.swift */,
 				834F23039AC4B66498A8F77D /* AIDocumentProviderRegistry.swift */,
 				E50381C89E72A4D836A0A2B8 /* AILegacyDocumentProvider.swift */,
+				F0EA6CCA74C5A71FB9772558 /* AIFoliateBookReading.swift */,
 				52A8612C133755C06391AF5E /* AIPDFDocumentProvider.swift */,
 				5FA8ADE61277605D4FFFF7DE /* AIPDFKitDocumentFacade.swift */,
 				3A274915C50AA67FECA1327B /* AIReadiumDocumentProvider.swift */,
@@ -8491,6 +8503,7 @@
 				CF7BD7CCD5F4DC8BCCF4AA06 /* AIHighlightMutationTools.swift in Sources */,
 				CE677F782CA36012D3B75BE4 /* AIHybridSearchTools.swift in Sources */,
 				254A20BB28776C7E5CFFF9E4 /* AILegacyDocumentProvider.swift in Sources */,
+				6F54D1871B52D0699333E8F7 /* AIFoliateBookReading.swift in Sources */,
 				C505BF982BF84F0B301C465B /* AILiveReaderToolContext.swift in Sources */,
 				2E2FF8BD5DB2C33E868F0641 /* AINavigationTools.swift in Sources */,
 				BDB83FDE392F4583BDC47217 /* AINoteMutationTools.swift in Sources */,
@@ -8786,6 +8799,7 @@
 				C02BE297CD13689403CC7FE3 /* FoliateSpikeView+HighlightTap.swift in Sources */,
 				DD95745C7DEBB12D1A8067CF /* FoliateSpikeView+Restore.swift in Sources */,
 				EBEC834C7938C11E3E9F5C8C /* FoliateSpikeView+SectionExtracting.swift in Sources */,
+				EE7F8641C64E24677B3E8D7D /* FoliateSpikeView+BookReading.swift in Sources */,
 				0670EC8E8E8F884BB2F33BEF /* FoliateSpikeView+Selection.swift in Sources */,
 				A09073BC74E3E77CF9A05D7C /* FoliateSpikeView.swift in Sources */,
 				C8CAC189EAB663B2A0F7269F /* FoliateStyleMapper.swift in Sources */,
@@ -8975,6 +8989,8 @@
 				60ACD64D80E1C13C2184E56C /* NavonModelChoice.swift in Sources */,
 				1C60E7039B8B90B6DA279615 /* NavonTextService.swift in Sources */,
 				593F5053C2E7F27A4185B41F /* NavonToolRunner.swift in Sources */,
+				77FB037CC153C6FC036F961C /* NavonCatalogTools.swift in Sources */,
+				DECD614F66598B83FDCA6971 /* NavonFileTools.swift in Sources */,
 				B2C28D73BC8FBE861D958DE2 /* NavonArticleTools.swift in Sources */,
 				1D666CEAD9F42EB9D34B6342 /* NavonAppAction.swift in Sources */,
 				D2997E6E5680E58471DAA777 /* NoOpPersistenceStores.swift in Sources */,

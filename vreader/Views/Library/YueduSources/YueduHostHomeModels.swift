@@ -120,7 +120,7 @@ struct HomeCardContent: Identifiable {
         title = book.entry.title
         author = book.entry.author ?? ""
         cover = .opds(book)
-        kind = HomeCatalogBrowserView.preferredAcquisitionLink(for: book.entry)?.formatLabel
+        kind = book.entry.homeFileKind
         // A feed's summary may be HTML; the card has room for its words alone.
         let words = book.entry.summary?.replacing(/<[^>]+>/, with: " ").split(whereSeparator: \.isWhitespace).joined(separator: " ")
         blurb = words.flatMap { $0.isEmpty ? nil : $0 }

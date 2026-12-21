@@ -1820,6 +1820,7 @@
 		A769821AB45F88D47A526ECF /* OriginalHomeRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4D4E7860C3FAE915EA3C771 /* OriginalHomeRowView.swift */; };
 		772E65B67D86B682CA1FEADD /* HomeToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DB26A3B14EFCAB57B8B9904 /* HomeToolbar.swift */; };
 		E14601E4C48B8B903638DD1D /* HomePages.swift in Sources */ = {isa = PBXBuildFile; fileRef = E418CCC5263C830D3C35BE0F /* HomePages.swift */; };
+		D660712295EC56FE3562E833 /* HomeCatalogPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2512DA3A834A82F3BA1CFBBB /* HomeCatalogPages.swift */; };
 		E9E91ACE7C5183F3EFBDF7DC /* HomeScrollPinning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8929710CD4893F73C4DB785C /* HomeScrollPinning.swift */; };
 		58ED309D3F94F91C86693330 /* HomeSectionEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 849C13BC08D4E9E515CF69F7 /* HomeSectionEditor.swift */; };
 		64DEAA353F71090304688D53 /* HomeContentSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BAE09799E6F6C8BA7B3807C /* HomeContentSource.swift */; };
@@ -2813,6 +2814,7 @@
 		A4D4E7860C3FAE915EA3C771 /* OriginalHomeRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalHomeRowView.swift; sourceTree = "<group>"; };
 		7DB26A3B14EFCAB57B8B9904 /* HomeToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeToolbar.swift; sourceTree = "<group>"; };
 		E418CCC5263C830D3C35BE0F /* HomePages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomePages.swift; sourceTree = "<group>"; };
+		2512DA3A834A82F3BA1CFBBB /* HomeCatalogPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCatalogPages.swift; sourceTree = "<group>"; };
 		8929710CD4893F73C4DB785C /* HomeScrollPinning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScrollPinning.swift; sourceTree = "<group>"; };
 		849C13BC08D4E9E515CF69F7 /* HomeSectionEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSectionEditor.swift; sourceTree = "<group>"; };
 		8BAE09799E6F6C8BA7B3807C /* HomeContentSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeContentSource.swift; sourceTree = "<group>"; };
@@ -5515,6 +5517,7 @@
 				A4D4E7860C3FAE915EA3C771 /* OriginalHomeRowView.swift */,
 				7DB26A3B14EFCAB57B8B9904 /* HomeToolbar.swift */,
 				E418CCC5263C830D3C35BE0F /* HomePages.swift */,
+				2512DA3A834A82F3BA1CFBBB /* HomeCatalogPages.swift */,
 				8929710CD4893F73C4DB785C /* HomeScrollPinning.swift */,
 				849C13BC08D4E9E515CF69F7 /* HomeSectionEditor.swift */,
 				8BAE09799E6F6C8BA7B3807C /* HomeContentSource.swift */,
@@ -9584,6 +9587,7 @@
 				A769821AB45F88D47A526ECF /* OriginalHomeRowView.swift in Sources */,
 				772E65B67D86B682CA1FEADD /* HomeToolbar.swift in Sources */,
 				E14601E4C48B8B903638DD1D /* HomePages.swift in Sources */,
+				D660712295EC56FE3562E833 /* HomeCatalogPages.swift in Sources */,
 				E9E91ACE7C5183F3EFBDF7DC /* HomeScrollPinning.swift in Sources */,
 				58ED309D3F94F91C86693330 /* HomeSectionEditor.swift in Sources */,
 				64DEAA353F71090304688D53 /* HomeContentSource.swift in Sources */,

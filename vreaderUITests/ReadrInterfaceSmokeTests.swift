@@ -482,7 +482,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     }
 
     private func assertNookWorkspaceAndReturn() {
-        XCTAssertTrue(exactElement("nookOriginalArticleWorkspace").waitForExistence(timeout: 8))
+        // The controls only this workspace has. An identifier on its container is not
+        // reported: the enclosing libraryView is the one container in the tree.
+        XCTAssertTrue(app.buttons["nookWorkspaceActions"].waitForHittable(timeout: 12))
         XCTAssertTrue(app.buttons["nookWorkspaceSourceMenu"].waitForHittable(timeout: 8))
         XCTAssertFalse(exactElement("yueduRootTab_explore").exists)
         XCTAssertFalse(app.tabBars.firstMatch.exists)
@@ -491,7 +493,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             format: "label == %@ AND identifier != %@", "Library", "nookWorkspaceSourceMenu")).firstMatch
         XCTAssertTrue(exit.waitForHittable(timeout: 8))
         exit.tap()
-        XCTAssertTrue(exactElement("nookOriginalArticleWorkspace").waitForDisappearance(timeout: 8))
+        XCTAssertTrue(app.buttons["nookWorkspaceActions"].waitForDisappearance(timeout: 8))
     }
 
     private func exactElement(_ identifier: String) -> XCUIElement {
@@ -544,7 +546,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         let importButton = assertSingleLibraryImport()
         XCTAssertEqual(importButton.label, "Import books")
         readrCapture(app, "library-empty")
-        let picker = app.navigationBars["UIDocumentPickerView"].firstMatch
+        let picker = readrFilesPickerBar(in: app)
         XCTAssertFalse(picker.exists, "The known picker host must be absent before the tap")
         importButton.tap()
 
@@ -794,6 +796,8 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             timeout: 8
         ), "The app window must finish rotating before landscape evidence is captured")
         XCTAssertTrue(app.buttons["libraryActionsMenu"].waitForHittable(timeout: 6))
+        XCTAssertTrue(app.buttons["importBooksToolbarButton"].waitForHittable(timeout: 6))
+        XCTAssertFalse(app.buttons["TopOverflowBarButtonItem"].exists)
         readrCapture(app, "library-hebrew-landscape")
         readrTapLibraryAction("settingsToolbarButton", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))

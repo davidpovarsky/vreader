@@ -12,8 +12,6 @@ struct ContentView: View {
 
     var body: some View {
         LibraryView(viewModel: viewModel, syncMonitor: syncMonitor)
-            // Its own container: a bare identifier replaces that of the article workspace inside.
-            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("libraryView")
     }
 }

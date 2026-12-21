@@ -245,6 +245,8 @@ struct NavonConversationDestination: View {
     @Environment(\.persistenceActor) private var persistenceActor
     @Environment(\.scenePhase) private var scenePhase
     var reader: ReaderAICoordinator? = nil
+    /// The theme of the reader this stands in. The library passes none.
+    var readerTheme: ReaderThemeV2? = nil
     var selection: Binding<NavonSelection?> = .constant(nil)
     var allowsRead: @MainActor () -> Bool = { false }
     let validate: @MainActor () throws -> Void
@@ -266,12 +268,14 @@ struct NavonConversationDestination: View {
                     }
             } else {
                 switch status {
-                case .opening: ProgressView().task { await open() }
-                case .open: ProgressView().task { checkSource() }
-                case .paused: ProgressView()
-                case .consentNeeded: NavonConsentPrompt { status = .opening }
-                case .modelNeeded: NavonModelNeededView { status = .opening }
-                case .failed(let failure): NavonFailureView(failure: failure) { status = .opening }
+                case .opening: ProgressView().navonReaderScheme(readerTheme).task { await open() }
+                case .open: ProgressView().navonReaderScheme(readerTheme).task { checkSource() }
+                case .paused: ProgressView().navonReaderScheme(readerTheme)
+                case .consentNeeded:
+                    NavonConsentPrompt { status = .opening }.navonReaderScheme(readerTheme)
+                case .modelNeeded: NavonModelNeededView(readerTheme: readerTheme) { status = .opening }
+                case .failed(let failure):
+                    NavonFailureView(failure: failure) { status = .opening }.navonReaderScheme(readerTheme)
                 }
             }
         }

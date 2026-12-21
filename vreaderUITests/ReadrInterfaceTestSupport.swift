@@ -180,6 +180,13 @@ extension XCTestCase {
         )
     }
 
+    /// The Files picker's own bar. iOS 27.2 renamed it on iPhone.
+    func readrFilesPickerBar(in app: XCUIApplication) -> XCUIElement {
+        app.navigationBars.matching(NSPredicate(format: "identifier IN %@", [
+            "UIDocumentPickerView", "FullDocumentManagerViewControllerNavigationBar"
+        ] as NSArray)).firstMatch
+    }
+
     /// The host navigation bar can exist while the Files extension is blank.
     /// Query hit testing only after the provider has laid out its own controls.
     func readrRequireFilesPicker(_ app: XCUIApplication, evidence: String,
@@ -211,7 +218,7 @@ extension XCTestCase {
         timing.lifetime = .keepAlways
         add(timing)
         readrCapture(app, evidence)
-        XCTAssertTrue(app.navigationBars["UIDocumentPickerView"].firstMatch.exists,
+        XCTAssertTrue(readrFilesPickerBar(in: app).exists,
                       "Expected the system document picker", file: file, line: line)
         XCTAssertTrue(ready, "Files did not load its browsing view", file: file, line: line)
         XCTAssertTrue(actionable, "Files Cancel must be hittable within 12 seconds", file: file, line: line)
@@ -366,6 +373,8 @@ extension XCTestCase {
     func readrAssertToolbarControls(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
+        XCTAssertFalse(app.buttons["TopOverflowBarButtonItem"].exists,
+                       "The system must not fold the library's buttons away", file: file, line: line)
         for identifier in ["importBooksToolbarButton", "libraryActionsMenu"] {
             let matches = app.buttons.matching(identifier: identifier)
             let control = matches.firstMatch

@@ -15,6 +15,7 @@ extension ReaderContainerView {
     // MARK: - Deferred Setup (bug #64)
 
     func ensureAIReady() {
+        resolvedAICoordinator.controls = .init(settings: settingsStore, speech: ttsService, preparation: narrationStart)
         resolvedAICoordinator.setupIfNeeded()
     }
 

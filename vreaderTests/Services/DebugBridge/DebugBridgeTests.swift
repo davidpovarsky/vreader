@@ -57,17 +57,6 @@ final class DebugBridgeTests: XCTestCase {
     }
 
     @MainActor
-    func test_handle_scrollSheetURL_callsScrollSheetHandler() async {
-        // Bug #271: scroll-sheet?to routes to the scrollSheet handler.
-        let context = RecordingDebugBridgeContext()
-        let bridge = DebugBridge(context: context)
-
-        await bridge.handle(URL(string: "vreader-debug://scroll-sheet?to=bottom")!)
-
-        XCTAssertEqual(context.calls, [.scrollSheet(target: .bottom)])
-    }
-
-    @MainActor
     func test_handle_navigateURL_withFraction_callsNavigateHandler() async {
         // Bug #273: navigate?spine&fraction routes to the navigate handler.
         let context = RecordingDebugBridgeContext()
@@ -391,9 +380,6 @@ final class SlowDebugBridgeContext: DebugBridgeContext {
     func seekFraction(fraction: Double) async throws {
         await record("seek:\(fraction)")
     }
-    func scrollSheet(target: DebugCommand.ScrollTarget) async throws {
-        await record("scroll-sheet:\(target.rawValue)")
-    }
     func navigate(spineIndex: Int, fraction: Double?) async throws {
         await record("navigate:\(spineIndex):\(fraction.map { String($0) } ?? "nil")")
     }
@@ -437,7 +423,6 @@ final class RecordingDebugBridgeContext: DebugBridgeContext {
         case present(sheet: DebugCommand.SheetKind, tab: String?, detent: DebugCommand.SheetDetent?)
         case seedReadingSessions(bookFingerprintKey: String, secondsPerSession: Int)
         case seekFraction(fraction: Double)
-        case scrollSheet(target: DebugCommand.ScrollTarget)
         case navigate(spineIndex: Int, fraction: Double?)
         case locate(highlightIndex: Int)
         case scrollBoundary(spineIndex: Int, near: DebugCommand.ScrollBoundaryEdge)
@@ -483,9 +468,6 @@ final class RecordingDebugBridgeContext: DebugBridgeContext {
     }
     func seekFraction(fraction: Double) async throws {
         calls.append(.seekFraction(fraction: fraction))
-    }
-    func scrollSheet(target: DebugCommand.ScrollTarget) async throws {
-        calls.append(.scrollSheet(target: target))
     }
     func navigate(spineIndex: Int, fraction: Double?) async throws {
         calls.append(.navigate(spineIndex: spineIndex, fraction: fraction))

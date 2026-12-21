@@ -1,5 +1,5 @@
 // Purpose: One open reader's identity, position and contents for the Hanlin conversation.
-// The conversation, its model and its history belong to Hanlin; this holds no text and no engine.
+// The conversation, its model and its history belong to Hanlin; this holds no book text and no engine.
 //
 // @coordinates-with ReaderContainerView.swift, NavonDestinations.swift, NavonReaderTools.swift,
 //   AIDocumentProviderRegistry.swift
@@ -22,6 +22,14 @@ final class ReaderAICoordinator {
     }
 
     var isAIAvailable: Bool { NavonOwner.authorized }
+
+    /// The open reader's own listening and appearance objects, for the actions the user approves.
+    struct Controls {
+        let settings: ReaderSettingsStore
+        let speech: TTSService
+        let preparation: ReadrNarrationStartCoordinator
+    }
+    @ObservationIgnored var controls: Controls?
 
     let fallbackTitle: String
     let bookFormat: BookFormat

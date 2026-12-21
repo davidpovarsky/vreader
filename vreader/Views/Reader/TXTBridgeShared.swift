@@ -33,7 +33,7 @@ enum TXTBridgeShared {
     /// Translate actions.
     ///
     /// - Parameter isAITranslateAvailable: When false, the Translate action is
-    ///   omitted entirely. Callers should pass `AIReaderAvailability.isAvailable(...)`
+    ///   omitted entirely. Callers should pass `NavonOwner.authorized`
     ///   so that revoking AI consent (bug #90) hides the entry point instead
     ///   of letting the user discover the failure mid-action.
     /// - Parameter bilingualSegmentMap: feature #56 WI-12b — source↔display

@@ -17182,23 +17182,6 @@
         }
       }
     },
-    "Open AI tab": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open AI tab"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתיחת לשונית AI"
-          }
-        }
-      }
-    },
     "No translatable text on this page — the page contains only an image or scan. Continue to the next page for the translation.": {
       "extractionState": "manual",
       "localizations": {
@@ -22519,23 +22502,6 @@
         }
       }
     },
-    "The assistant can then ask to read, search and open your books, and to add, change or delete notes, highlights and bookmarks. It asks before it first uses each tool, and before every deletion.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The assistant can then ask to read, search and open your books, and to add, change or delete notes, highlights and bookmarks. It asks before it first uses each tool, and before every deletion."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "העוזר יוכל לבקש לקרוא בספרים, לחפש בהם ולפתוח אותם, וגם להוסיף, לשנות או למחוק הערות, הדגשות וסימניות. הוא יבקש אישור לפני השימוש הראשון בכל כלי, ולפני כל מחיקה."
-          }
-        }
-      }
-    },
     "Translate this passage into %@:": {
       "extractionState": "manual",
       "localizations": {
@@ -22583,6 +22549,193 @@
           "stringUnit": {
             "state": "translated",
             "value": "המודל לא סיים את התשובה. אפשר לנסות שוב."
+          }
+        }
+      }
+    },
+    "Start or stop reading aloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start or stop reading aloud"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעלה או עצירה של הקראה"
+          }
+        }
+      }
+    },
+    "Change the reading appearance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the reading appearance"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי מראה הקריאה"
+          }
+        }
+      }
+    },
+    "Add a book to a collection or take it out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a book to a collection or take it out"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת ספר לאוסף או הסרתו ממנו"
+          }
+        }
+      }
+    },
+    "Search the HebrewBooks catalog": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search the HebrewBooks catalog"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש בקטלוג HebrewBooks"
+          }
+        }
+      }
+    },
+    "Search your articles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search your articles"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש בכתבות שלך"
+          }
+        }
+      }
+    },
+    "Read an article": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read an article"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת כתבה"
+          }
+        }
+      }
+    },
+    "Mark an article read or starred": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark an article read or starred"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סימון כתבה כנקראה או בכוכב"
+          }
+        }
+      }
+    },
+    "Save a web page to your articles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a web page to your articles"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירת דף אינטרנט בכתבות"
+          }
+        }
+      }
+    },
+    "Follow a website’s articles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow a website’s articles"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעקב אחר הכתבות של אתר"
+          }
+        }
+      }
+    },
+    "The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights and bookmarks, to change collections and the reading appearance, to read aloud, and to save web pages or follow sites. It asks before it first uses each tool, and before every deletion and every address it opens.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights and bookmarks, to change collections and the reading appearance, to read aloud, and to save web pages or follow sites. It asks before it first uses each tool, and before every deletion and every address it opens."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העוזר יוכל לבקש לקרוא את הספרים והכתבות שלך, לחפש בהם ולפתוח אותם, להוסיף, לשנות או למחוק הערות, הדגשות וסימניות, לשנות אוספים ואת מראה הקריאה, להקריא בקול, ולשמור דפי אינטרנט או לעקוב אחר אתרים. הוא יבקש אישור לפני השימוש הראשון בכל כלי, לפני כל מחיקה ולפני כל כתובת שהוא פותח."
+          }
+        }
+      }
+    },
+    "Open the assistant": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the assistant"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת העוזר"
           }
         }
       }

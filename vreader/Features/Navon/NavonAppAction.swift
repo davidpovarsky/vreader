@@ -22,19 +22,30 @@ enum NavonAppAction: String, CaseIterable {
     case addBookmark = "asufa_add_bookmark"
     case renameBookmark = "asufa_rename_bookmark"
     case removeBookmark = "asufa_remove_bookmark"
+    case readAloud = "asufa_read_aloud"
+    case appearance = "asufa_change_reading_appearance"
     // The library
     case readBook = "asufa_read_library_book"
     case openBook = "asufa_open_library_book"
     case searchLibraryMeaning = "asufa_search_library_by_meaning"
     case collections = "asufa_list_collections"
     case readingStats = "asufa_reading_stats"
+    case changeCollection = "asufa_change_collection"
+    case searchHebrewBooks = "asufa_search_hebrewbooks"
+    // Articles
+    case searchArticles = "asufa_search_articles"
+    case readArticle = "asufa_read_article"
+    case markArticle = "asufa_mark_article"
+    case saveArticle = "asufa_save_article"
+    case followFeed = "asufa_follow_feed"
 
     enum Effect { case read, navigate, change, delete }
 
     var effect: Effect {
         switch self {
-        case .openPlace, .openBook: .navigate
-        case .createNote, .editNote, .addHighlight, .updateHighlight, .addBookmark, .renameBookmark: .change
+        case .openPlace, .openBook, .readAloud: .navigate
+        case .createNote, .editNote, .addHighlight, .updateHighlight, .addBookmark, .renameBookmark,
+             .appearance, .changeCollection, .markArticle, .saveArticle, .followFeed: .change
         case .deleteNote, .removeHighlight, .removeBookmark: .delete
         default: .read
         }
@@ -43,7 +54,8 @@ enum NavonAppAction: String, CaseIterable {
     /// Tools for the library chat. The rest belong to the reader that opened the chat.
     var isLibrary: Bool {
         switch self {
-        case .readBook, .openBook, .searchLibraryMeaning, .collections, .readingStats: true
+        case .readBook, .openBook, .searchLibraryMeaning, .collections, .readingStats, .changeCollection,
+             .searchHebrewBooks, .searchArticles, .readArticle, .markArticle, .saveArticle, .followFeed: true
         default: false
         }
     }
@@ -51,12 +63,14 @@ enum NavonAppAction: String, CaseIterable {
     /// Every category the app's own policy checks for this action.
     var categories: Set<AIToolPermissionCategory> {
         switch self {
-        case .openPlace: [.navigateReader]
+        case .openPlace, .readAloud, .appearance: [.navigateReader]
         case .createNote, .addHighlight, .addBookmark: [.writeAnnotations]
         case .editNote, .updateHighlight, .renameBookmark: [.modifyAnnotations]
         case .deleteNote, .removeHighlight, .removeBookmark: [.removeData]
         case .openBook: [.readOtherBooks, .navigateReader]
-        case .readBook, .searchLibraryMeaning, .collections, .readingStats: [.readOtherBooks]
+        case .saveArticle, .followFeed: [.readOtherBooks, .externalNetwork]
+        case .readBook, .searchLibraryMeaning, .collections, .readingStats, .changeCollection,
+             .searchHebrewBooks, .searchArticles, .readArticle, .markArticle: [.readOtherBooks]
         default: [.readCurrentBook]
         }
     }
@@ -76,10 +90,11 @@ enum NavonAppAction: String, CaseIterable {
         }
     }
 
-    /// Hanlin remembers an approval per scope. A deletion's scope names the record,
-    /// so an approval never covers a second deletion.
+    /// Hanlin remembers an approval per scope. A deletion's scope names the record, and a
+    /// download's names the address, so an approval never covers a second one.
     var approval: HanlinToolApprovalDescriptor {
-        HanlinToolApprovalDescriptor(scopeParameters: deletedRecordParameter.map { [$0] } ?? [])
+        let address = self == .saveArticle || self == .followFeed ? "url" : nil
+        return HanlinToolApprovalDescriptor(scopeParameters: (deletedRecordParameter ?? address).map { [$0] } ?? [])
     }
 
     var deletedRecordParameter: String? {
@@ -114,6 +129,15 @@ enum NavonAppAction: String, CaseIterable {
         case .searchLibraryMeaning: "Search the library by meaning"
         case .collections: "List the library’s collections"
         case .readingStats: "Read your reading time"
+        case .readAloud: "Start or stop reading aloud"
+        case .appearance: "Change the reading appearance"
+        case .changeCollection: "Add a book to a collection or take it out"
+        case .searchHebrewBooks: "Search the HebrewBooks catalog"
+        case .searchArticles: "Search your articles"
+        case .readArticle: "Read an article"
+        case .markArticle: "Mark an article read or starred"
+        case .saveArticle: "Save a web page to your articles"
+        case .followFeed: "Follow a website’s articles"
         }
     }
 
@@ -131,7 +155,7 @@ enum NavonAppAction: String, CaseIterable {
         switch self {
         case .location, .section, .chapter, .collections:
             return object()
-        case .searchBook, .searchBookMeaning, .searchLibraryMeaning:
+        case .searchBook, .searchBookMeaning, .searchLibraryMeaning, .searchHebrewBooks:
             return object("\"query\":{\(text),\"maxLength\":256}", required: ["query"])
         case .pdfPage:
             return object(#""page":{"type":"integer","minimum":1}"#, required: ["page"])
@@ -162,6 +186,26 @@ enum NavonAppAction: String, CaseIterable {
                           required: ["title"])
         case .openBook:
             return object("\"title\":{\(text),\"maxLength\":500}", required: ["title"])
+        case .readAloud:
+            return object(#""action":{"type":"string","enum":["start","stop","sleep_timer"]},"minutes":{"type":"integer","minimum":1,"maximum":180}"#,
+                          required: ["action"])
+        case .appearance:
+            let sizes = TypographySettings.fontSizeRange
+            return object("\"theme\":{\"type\":\"string\",\"enum\":[\"paper\",\"sepia\",\"dark\",\"oled\"]},\"font_size\":{\"type\":\"integer\",\"minimum\":\(Int(sizes.lowerBound)),\"maximum\":\(Int(sizes.upperBound))}",
+                          extra: #""minProperties":1,"#)
+        case .changeCollection:
+            return object("\"title\":{\(text),\"maxLength\":500},\"collection\":{\(text),\"maxLength\":120},\"change\":{\"type\":\"string\",\"enum\":[\"add\",\"remove\"]}",
+                          required: ["title", "collection", "change"])
+        case .searchArticles:
+            return object("\"query\":{\(text),\"maxLength\":256},\"unread_only\":{\"type\":\"boolean\"}")
+        case .readArticle:
+            return object("\"article_id\":{\(text),\"maxLength\":4096},\"start_char\":{\"type\":\"integer\",\"minimum\":0}",
+                          required: ["article_id"])
+        case .markArticle:
+            return object("\"article_id\":{\(text),\"maxLength\":4096},\"read\":{\"type\":\"boolean\"},\"starred\":{\"type\":\"boolean\"}",
+                          required: ["article_id"], extra: #""minProperties":2,"#)
+        case .saveArticle, .followFeed:
+            return object("\"url\":{\(text),\"maxLength\":2048}", required: ["url"])
         case .readingStats:
             let windows = ReadingStatsWindow.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ",")
             return object("\"period\":{\"type\":\"string\",\"enum\":[\(windows)]}")
@@ -177,7 +221,7 @@ enum NavonAppAction: String, CaseIterable {
     }
 
     private var needsLibraryStore: Bool {
-        isLibrary || effect == .change || effect == .delete || self == .searchBookMeaning
+        isLibrary || (effect == .change && self != .appearance) || effect == .delete || self == .searchBookMeaning
     }
 
     /// What this reader engine can supply. Kindle books have no exact text anchor

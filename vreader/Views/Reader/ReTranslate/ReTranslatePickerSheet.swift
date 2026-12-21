@@ -1,25 +1,17 @@
 // Purpose: Feature #56 WI-15 — the provider-override half-sheet for
-// per-chapter re-translation. Renders the picker (provider list + model
-// chips + style segmented + keep-glossary toggle + CTA) when the VM is in
-// `.picker` state, and routes to `ReTranslateProgress` when running.
-//
-// Surface origin: `dev-docs/designs/vreader-fidelity-v1/project/vreader-retranslate.jsx`
-// — `ReTranslatePickerSheet` JSX. The 5-provider hard-coded list in the JSX
-// is illustrative; vreader's real surface is the user's configured
-// `ProviderProfile` set (loaded by the host from `ProviderProfileStore`).
+// per-chapter re-translation. Renders the picker (model, style, keep-glossary
+// toggle, CTA) when the VM is in `.picker` state, and routes to
+// `ReTranslateProgress` when running. The model row opens Hanlin's own picker.
 //
 // Key decisions:
 // - **Sheet-driven, not push-driven**: opens via SwiftUI `.sheet(isPresented:)`
 //   so the More-menu close → sheet open animation matches the other reader
 //   sheets (Book Details, Setup, etc.).
-// - **Host owns the profile list**: profiles come in as `[ProviderProfile]`
-//   so the picker is not coupled to `ProviderProfileStore`'s actor — tests
-//   pass a deterministic list, the host fetches the live snapshot.
 // - **Style + glossary live in the VM's selection** — every section is a pure
 //   read of `vm.selection`, every interaction routes through
 //   `vm.updateSelection(_:)` so the VM stays the source of truth.
 // - The body is split: `ReTranslatePickerSheetParts.swift` carries the
-//   provider list / model chips / style segmented / glossary row helpers so
+//   model row / style segmented / glossary row helpers so
 //   this file stays under ~300 LoC (rule 50).
 //
 // @coordinates-with: ChapterReTranslateViewModel.swift,

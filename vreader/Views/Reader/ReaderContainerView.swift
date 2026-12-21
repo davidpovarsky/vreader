@@ -465,7 +465,7 @@ struct ReaderContainerView: View {
             DictionarySheet(word: dictionaryWord)
         }
         // Feature #56 WI-13: PDF below-page bilingual panel's
-        // offline-state "Open AI tab" button posts
+        // offline-state "Open the assistant" button posts
         // `.readerOpenAITranslate` to open the conversation
         // without a selection. Routed through a
         // dedicated `ViewModifier` so the body stays under SwiftUI's
@@ -1204,7 +1204,7 @@ private extension ReaderContainerView {
 
 /// Feature #56 WI-13: dedicated `ViewModifier` for the
 /// `.readerOpenAITranslate` notification. The PDF below-page bilingual
-/// panel's offline-state "Open AI tab" button posts this; the
+/// panel's offline-state "Open the assistant" button posts this; the
 /// container opens the Hanlin conversation without a selection. Factored out of
 /// `ReaderContainerView.body` so the body stays under SwiftUI's
 /// type-inference budget after WI-14's translate-book additions.

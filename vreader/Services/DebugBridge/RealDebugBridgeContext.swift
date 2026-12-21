@@ -107,11 +107,6 @@ final class RealDebugBridgeContext: DebugBridgeContext {
             at: ReaderSearchCoordinator.searchIndexDirectoryURL
         )
         NotificationCenter.default.post(name: .debugBridgeLibraryChanged, object: nil)
-        // Bug #271: reset is the verifier's hard session boundary — clear any
-        // unconsumed `scroll-sheet` target so a scroll requested in a prior
-        // session (whose result card never mounted) can't replay onto a later
-        // session's `TranslationResultCard`.
-        DebugBridgeScrollSheetState.shared.pendingTarget = nil
         // Bug #272: the library wipe did NOT clear persisted READER SETTINGS, so
         // a `readerAutoPageTurn=true` leaked from a prior session made the
         // AutoPageTurner advance the paged reader on open — surfacing as a "stale

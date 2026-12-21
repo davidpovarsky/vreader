@@ -71,6 +71,12 @@ struct NavonToolRunner {
         case .collections: return try await collections()
         case .readingStats: return try await readingStats(input)
         case .addHighlight: return try await addHighlight(input, context: context)
+        case .readAloud: return try readAloud(input)
+        case .appearance: return try changeAppearance(input)
+        case .changeCollection: return try await changeCollection(input)
+        case .searchHebrewBooks: return try await searchHebrewBooks(input)
+        case .searchArticles, .readArticle, .markArticle, .saveArticle, .followFeed:
+            return try await NavonArticleTools().run(action, input: input)
         default: break
         }
         let tool = try await tool(for: action, input: input)
@@ -153,7 +159,7 @@ struct NavonToolRunner {
             return UpdateBookmarkTool(coordinator: try coordinator(), context: context, authorizationGate: gate)
         case .removeBookmark:
             return RemoveBookmarkTool(coordinator: try coordinator(), context: context, authorizationGate: gate)
-        case .addHighlight, .readBook, .openBook, .searchLibraryMeaning, .collections, .readingStats:
+        default:
             throw Failure.message("Unavailable.")
         }
     }
@@ -285,5 +291,94 @@ struct NavonToolRunner {
                     notes: $0.notesCount, highlights: $0.highlightsCount)
             })
         return AIReaderToolOutput.boundedResult(try AIReaderToolOutput.encode(payload), maxBytes: Self.maxBytes)
+    }
+
+    private func changeCollection(_ input: JSONValue) async throws -> ToolResult {
+        let library = try store()
+        guard let title = input["title"]?.stringValue, let change = input["change"]?.stringValue,
+              let name = input["collection"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !name.isEmpty else { throw Failure.message("Name a book and a collection.") }
+        let book: BookContentInfo
+        switch await BookContentProviderAdapter(library: library).findBook(title: title) {
+        case .found(let found): book = found
+        case .notFound: throw Failure.message("No book in the library has that exact title.")
+        case .ambiguous: throw Failure.message("More than one book has that title. Ask the user to change the collection in the library.")
+        }
+        let existing = try await library.fetchAllCollections().first {
+            $0.name.compare(name, options: [.caseInsensitive]) == .orderedSame
+        }?.name
+        let collection: String
+        if change == "add" {
+            if let existing { collection = existing } else { collection = try await library.createCollection(name: name) }
+            try await library.addBookToCollection(bookFingerprintKey: book.fingerprintKey, collectionName: collection)
+        } else {
+            guard let existing else { throw Failure.message("There is no collection with that name.") }
+            collection = existing
+            try await library.removeBookFromCollection(bookFingerprintKey: book.fingerprintKey, collectionName: collection)
+        }
+        return ToolResult(toolUseID: "", content: change == "add" ? "The book is in that collection." : "The book is no longer in that collection.",
+                          isError: false)
+    }
+
+    // MARK: Catalogs
+
+    /// Searches the catalog already on this device. Nothing is downloaded.
+    private func searchHebrewBooks(_ input: JSONValue) async throws -> ToolResult {
+        let catalog = HebrewBooksCatalogService.shared
+        guard let query = input["query"]?.stringValue, try await catalog.databaseExists() else {
+            throw Failure.message("The HebrewBooks catalog is not on this device yet. The user can open it once in the app, then try again.")
+        }
+        let rows = try await catalog.books(matching: query, limit: 25, offset: 0).map {
+            ["hebrewbooks_id": String($0.id), "title": ToolResultText.oneLine($0.title, maxChars: 160),
+             "author": ToolResultText.oneLine($0.author ?? "", maxChars: 120), "printed": $0.metadataLine ?? "",
+             "topics": ToolResultText.oneLine($0.topics, maxChars: 120)]
+        }
+        return AIReaderToolOutput.boundedResult(try AIReaderToolOutput.encode(rows), maxBytes: Self.maxBytes)
+    }
+
+    // MARK: Listening and appearance
+
+    private func controls() throws -> ReaderAICoordinator.Controls {
+        guard let controls = reader?.controls else { throw Failure.message("No book is open in this chat.") }
+        return controls
+    }
+
+    /// The reader's own Read Aloud command, which toggles. The state is checked first.
+    private func readAloud(_ input: JSONValue) throws -> ToolResult {
+        let controls = try controls()
+        guard let token = reader?.readerToken else { throw Failure.message("No book is open in this chat.") }
+        let isActive = controls.speech.state != .idle || controls.preparation.isPreparing
+        func toggle() {
+            NotificationCenter.default.post(name: .readerMoreReadAloud, object: nil, userInfo: ["readerToken": token])
+        }
+        let message: String
+        switch input["action"]?.stringValue {
+        case "start":
+            if !isActive { toggle() }
+            message = isActive ? "The book is already being read aloud." : "Reading aloud is starting."
+        case "stop":
+            if isActive { toggle() }
+            message = "Reading aloud is off."
+        case "sleep_timer":
+            guard let minutes = input["minutes"]?.intValue else { throw Failure.message("Say after how many minutes to stop.") }
+            guard controls.speech.state != .idle else { throw Failure.message("Nothing is being read aloud. Start it first.") }
+            controls.speech.setSleepMode(.after(minutes: minutes))
+            message = "Reading aloud will stop after \(minutes) minutes."
+        default: throw Failure.message("Unavailable.")
+        }
+        return ToolResult(toolUseID: "", content: message, isError: false)
+    }
+
+    private func changeAppearance(_ input: JSONValue) throws -> ToolResult {
+        let settings = try controls().settings
+        let theme = input["theme"]?.stringValue.flatMap(ReaderThemeV2.init(rawValue:))
+        let size = input["font_size"]?.intValue.map { CGFloat($0) }
+        guard theme != nil || size != nil else { throw Failure.message("Name a theme or a text size.") }
+        if let size, !TypographySettings.fontSizeRange.contains(size) { throw Failure.message("That text size is not available.") }
+        if let theme { settings.theme = theme }
+        if let size { settings.typography.fontSize = size }
+        return ToolResult(toolUseID: "", content: settings.usesPerBookOverrides
+            ? "Changed until the book is closed. This book has its own saved appearance, which was not changed."
+            : "The reading appearance was changed.", isError: false)
     }
 }

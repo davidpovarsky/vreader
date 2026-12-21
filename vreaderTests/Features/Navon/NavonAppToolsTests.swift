@@ -1,6 +1,7 @@
 import Foundation
 import HanlinHostContracts
 import HanlinPlatformContracts
+import NookKit
 import PDFKit
 import SwiftData
 import Testing
@@ -85,6 +86,13 @@ struct NavonAppDeclarationTests {
                 let schema = try #require(JSONSerialization.jsonObject(with: action.schema) as? [String: Any])
                 #expect((schema["required"] as? [String])?.contains(parameter) == true)
             }
+        }
+    }
+
+    @Test func everyAddressAsksAgain() {
+        for action in [NavonAppAction.saveArticle, .followFeed] {
+            #expect(action.approval.scopeParameters == ["url"])
+            #expect(action.categories.contains(.externalNetwork))
         }
     }
 
@@ -292,5 +300,93 @@ struct NavonAnnotationToolTests {
         await #expect(throws: NavonToolRunner.Failure.self) {
             try await runner.run(.section, input: .object([:]), context: context)
         }
+    }
+}
+
+@MainActor
+@Suite("Navon listening, appearance and collections")
+struct NavonControlTests {
+    @Test func appearanceChangesTheOpenReader() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 0)
+        await #expect(throws: NavonToolRunner.Failure.self) { try await book.run(.appearance, ["theme": .string("dark")]) }
+        let defaults = try #require(UserDefaults(suiteName: "NavonControlTests-\(UUID().uuidString)"))
+        let settings = ReaderSettingsStore(defaults: defaults)
+        book.reader.controls = .init(settings: settings, speech: TTSService(), preparation: ReadrNarrationStartCoordinator())
+        #expect(try await !book.run(.appearance, ["theme": .string("dark"), "font_size": .number(22)]).isError)
+        #expect(settings.theme == .dark && settings.typography.fontSize == 22)
+        await #expect(throws: NavonToolRunner.Failure.self) { try await book.run(.appearance, ["font_size": .number(500)]) }
+        #expect(settings.typography.fontSize == 22)
+    }
+
+    @Test func aSleepTimerNeedsSomethingPlaying() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 0)
+        let settings = ReaderSettingsStore(defaults: try #require(UserDefaults(suiteName: "NavonControlTests-\(UUID().uuidString)")))
+        book.reader.controls = .init(settings: settings, speech: TTSService(), preparation: ReadrNarrationStartCoordinator())
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await book.run(.readAloud, ["action": .string("sleep_timer"), "minutes": .number(10)])
+        }
+    }
+
+    @Test func collectionsChangeOnceAndOnlyForAnExactBook() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 0)
+        let add: [String: JSONValue] = ["title": .string("ספר לדוגמה"), "collection": .string("הלכה"), "change": .string("add")]
+        #expect(try await !book.run(.changeCollection, add).isError)
+        #expect(try await !book.run(.changeCollection, add).isError)
+        #expect(try await book.library.fetchAllCollections().map(\.name) == ["הלכה"])
+        #expect(try await book.library.fetchBooksInCollection(name: "הלכה") == [book.fingerprint.canonicalKey])
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await book.run(.changeCollection, ["title": .string("אחר"), "collection": .string("הלכה"), "change": .string("add")])
+        }
+        #expect(try await !book.run(.changeCollection, add.merging(["change": .string("remove")]) { $1 }).isError)
+        #expect(try await book.library.fetchBooksInCollection(name: "הלכה").isEmpty)
+    }
+}
+
+@MainActor
+@Suite("Navon article tools")
+struct NavonArticleToolTests {
+    private func article(_ id: String, _ title: String, body: String = "", read: Bool = false, day: Double) throws -> Article {
+        Article(id: id, feedID: "f", title: title, summary: "", bodyParagraphs: [body],
+                publishedAt: Date(timeIntervalSince1970: day * 86_400), url: try #require(URL(string: "https://example.org/\(id)")),
+                estimatedReadMinutes: 1, isRead: read, isStarred: false)
+    }
+
+    @Test func searchNeedsEveryWordAndPutsTheNewestFirst() throws {
+        let all = [try article("1", "שבת בירושלים", day: 1), try article("2", "ירושלים", body: "הלכות שבת", read: true, day: 2),
+                   try article("3", "אחר", day: 3)]
+        #expect(NavonArticleTools.matching(all, query: "שבת ירושלים", unreadOnly: false).map(\.id) == ["2", "1"])
+        #expect(NavonArticleTools.matching(all, query: "שבת", unreadOnly: true).map(\.id) == ["1"])
+        #expect(NavonArticleTools.matching(all, query: "", unreadOnly: false, limit: 2).map(\.id) == ["3", "2"])
+    }
+
+    @Test(arguments: ["א", "שָּׁ"])
+    func longArticlesContinueWithoutGapsWithinTheLimit(_ letter: String) throws {
+        let text = String(repeating: letter, count: 9_000)
+        var start = 0, seen = 0
+        while seen < text.count {
+            let page = NavonArticleTools.page(text, title: "כותרת", from: start)
+            #expect(page.utf8.count < NavonToolRunner.maxBytes)
+            seen += page.filter { String($0) == letter }.count
+            guard let next = page.firstMatch(of: /start_char (\d+)/) else { break }
+            start = try #require(Int(next.1))
+            #expect(start == seen)
+        }
+        #expect(seen == text.count)
+        #expect(NavonArticleTools.page(text, title: "כותרת", from: 9_000) == "There is no more text.")
+    }
+
+    @Test func htmlBecomesTextWithoutScripts() {
+        let html = "<style>p{}</style><p>שלום &amp; ברכה</p><script>steal()</script><ul><li>א</li><li>ב</li></ul>"
+        #expect(NavonArticleTools.plainText(html) == "שלום & ברכה\nא\nב")
+    }
+
+    @Test(arguments: ["file:///etc/passwd", "http://localhost/x", "http://127.0.0.1/", "http://[::1]/",
+                      "http://printer.local/", "https://user:pass@example.org/", "not a url"])
+    func onlyPublicWebAddresses(_ raw: String) {
+        #expect(throws: NavonToolRunner.Failure.self) { try NavonArticleTools.webAddress(.object(["url": .string(raw)])) }
+    }
+
+    @Test func aWebAddressIsKeptExactly() throws {
+        #expect(try NavonArticleTools.webAddress(.object(["url": .string("https://example.org/a?b=c")])) == "https://example.org/a?b=c")
     }
 }

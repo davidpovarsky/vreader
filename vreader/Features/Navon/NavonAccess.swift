@@ -146,7 +146,7 @@ struct NavonConsentSettingsView: View {
                         Toggle("Let the assistant use your books", isOn: $usesTools)
                             .accessibilityIdentifier("aiReaderToolsToggle")
                     } footer: {
-                        Text("The assistant can then ask to read, search and open your books, and to add, change or delete notes, highlights and bookmarks. It asks before it first uses each tool, and before every deletion.")
+                        Text("The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights and bookmarks, to change collections and the reading appearance, to read aloud, and to save web pages or follow sites. It asks before it first uses each tool, and before every deletion and every address it opens.")
                             .yueduSettingsFooter()
                     }
                     .listRowBackground(DSColor.surface)

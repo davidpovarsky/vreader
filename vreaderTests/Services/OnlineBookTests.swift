@@ -115,6 +115,13 @@ struct OnlineBookTests {
         #expect(OnlineChapterReference.parse("txtchapter:1:2") == nil)
     }
 
+    @Test func searchFindsTextAtItsChaptersPlace() {
+        let units = OnlineBookTXTService.searchUnits([(start: 1 << 30, text: "One\n\nAlpha"), (start: 3 << 30, text: "Two")])
+        #expect(units.textUnits.map(\.text) == ["One", "Alpha", "Two"])
+        #expect(units.textUnits.map(\.sourceUnitId) == ["txt:segment:0", "txt:segment:1", "txt:segment:2"])
+        #expect(units.segmentBaseOffsets == [0: 1 << 30, 1: (1 << 30) + 5, 2: 3 << 30])
+    }
+
     // MARK: Store
 
     private actor Site {

@@ -26,6 +26,9 @@ final class ReaderSearchCoordinator {
     private(set) var searchViewModel: SearchViewModel?
     /// Whether full setup (indexing) has been started. Prevents double-indexing. (bug #79)
     private var setupStarted = false
+    /// The chapters of an online book in its index, by address. An online book is searched in the
+    /// chapters stored so far, so each opening of the search adds those read since.
+    private var indexedOnlineChapters: Set<String>?
     /// In-flight prepare task — single-flight coalescing so concurrent callers
     /// (reader-open `prepareEagerly` racing the search-sheet `setup`) share ONE
     /// cold SQLite open instead of racing two. (Codex Gate-4 Medium, bug #79)
@@ -142,6 +145,10 @@ final class ReaderSearchCoordinator {
         fileURL: URL,
         format: String
     ) async {
+        if format == "txt", let online = OnlineBookIdentity(fileURL: fileURL) {
+            await setupOnline(online, fingerprint: fingerprint)
+            return
+        }
         guard !setupStarted else { return }
         setupStarted = true
 
@@ -223,6 +230,26 @@ final class ReaderSearchCoordinator {
             // Re-trigger search if user typed a query while indexing
             searchViewModel?.retriggerIfNeeded()
         }
+    }
+
+    private func setupOnline(_ book: OnlineBookIdentity, fingerprint: DocumentFingerprint) async {
+        if searchService == nil { await prepareService(fingerprint: fingerprint) }
+        guard let service = searchService, let store = persistentStore else { return }
+        let stored = await OnlineBookStore.shared.storedChapters(of: book)
+        let addresses = Set(stored.map(\.chapter.url))
+        guard addresses != indexedOnlineChapters else { return }
+        indexedOnlineChapters = addresses
+        guard !stored.isEmpty else {
+            // Nothing to search yet; the search says so instead of waiting for an index.
+            service.markPersistentlyIndexed(fingerprint: fingerprint)
+            return
+        }
+        let chapters = stored.map { (start: $0.chapter.startUTF16, text: $0.text) }
+        let units = await Task.detached(priority: .userInitiated) { OnlineBookTXTService.searchUnits(chapters) }.value
+        await BackgroundIndexingCoordinator(searchService: service).enqueueIndexing(
+            fingerprint: fingerprint, textUnits: units.textUnits, segmentBaseOffsets: units.segmentBaseOffsets)
+        store.setSegmentBaseOffsets(fingerprintKey: fingerprint.canonicalKey, offsets: units.segmentBaseOffsets)
+        searchViewModel?.retriggerIfNeeded()
     }
 
     // MARK: - Persistent Search Index (WI-F06)

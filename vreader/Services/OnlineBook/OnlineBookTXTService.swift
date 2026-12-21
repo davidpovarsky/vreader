@@ -103,4 +103,17 @@ actor OnlineBookTXTService: TXTServiceProtocol {
                 .map { TOCEntry(title: chapter.title, level: 0, locator: $0, sequenceIndex: chapter.index) }
         }
     }
+
+    /// The chapters' paragraphs as one book's, each found at its chapter's place.
+    static func searchUnits(_ chapters: [(start: Int, text: String)]) -> TXTExtractionResult {
+        var units: [TextUnit] = []
+        var offsets: [Int: Int] = [:]
+        for chapter in chapters {
+            for segment in UTF16TextSegmenter.segments(in: chapter.text) {
+                offsets[units.count] = chapter.start + segment.startUTF16
+                units.append(TextUnit(sourceUnitId: "txt:segment:\(units.count)", text: segment.text))
+            }
+        }
+        return TXTExtractionResult(textUnits: units, segmentBaseOffsets: offsets)
+    }
 }

@@ -197,7 +197,7 @@ struct NativeTextPagedView: UIViewRepresentable {
                     rightToLeft = PageAxisResolver.resolve(writingMode: "", direction: "", dir: nil,
                         lang: language, readingDirectionHint: .auto) == .horizontalRTL
                 } else {
-                    rightToLeft = ReaderParagraphDirection.firstStrong(in: sample) == .rightToLeft
+                    rightToLeft = ReaderParagraphDirection.direction(of: sample) == .rightToLeft
                 }
             }
             return rightToLeft

@@ -29,6 +29,9 @@ struct TXTChapter: Codable, Sendable, Equatable {
     /// it for the text before the first detected heading. nil in indexes saved
     /// before this flag existed.
     var isInsertedPreface: Bool? = nil
+    /// true when the builders split a text without headings and made up the
+    /// title. nil for detected headings and in indexes saved before this flag.
+    var isGeneratedTitle: Bool? = nil
 
     /// Raw title stored for an inserted preface. It is a stable marker in saved
     /// indexes, never display text; show `displayTitle` instead.
@@ -40,9 +43,30 @@ struct TXTChapter: Codable, Sendable, Equatable {
         isInsertedPreface ?? (index == 0 && title == Self.prefaceMarker)
     }
 
-    /// Title for the interface.
+    /// Raw title stored for a generated chapter. Never display text.
+    static func generatedTitle(at index: Int) -> String { "Chapter \(index + 1)" }
+
+    /// Title for the interface. A detected heading is shown as written.
     var displayTitle: String {
-        isPreface ? String(localized: "Preface") : title
+        if isPreface { return String(localized: "Preface") }
+        if isGeneratedTitle == true { return localizedGeneratedTitle }
+        return title
+    }
+
+    /// Title for the interface when the chapter's own text is at hand. It
+    /// settles chapters without flags: a detected heading always opens its
+    /// chapter, a made-up title does not.
+    func displayTitle(bodyStart: String?) -> String {
+        guard isInsertedPreface == nil, isGeneratedTitle == nil, let bodyStart else {
+            return displayTitle
+        }
+        let ignored = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}"))
+        if bodyStart.trimmingCharacters(in: ignored).hasPrefix(title) { return title }
+        return title == Self.generatedTitle(at: index) ? localizedGeneratedTitle : displayTitle
+    }
+
+    private var localizedGeneratedTitle: String {
+        String(localized: "Chapter \(String(index + 1))")
     }
 }
 

@@ -3,6 +3,7 @@
 // text, its offsets or its page boundaries.
 
 #if canImport(UIKit)
+import CoreText
 import Testing
 import UIKit
 @testable import vreader
@@ -22,15 +23,54 @@ struct ReaderParagraphDirectionTests {
 
     // MARK: - Detection
 
-    @Test func firstStrongCharacterDecides() {
-        #expect(ReaderParagraphDirection.firstStrong(in: "Hello") == .leftToRight)
-        #expect(ReaderParagraphDirection.firstStrong(in: "שלום") == .rightToLeft)
-        #expect(ReaderParagraphDirection.firstStrong(in: "مرحبا") == .rightToLeft)
-        #expect(ReaderParagraphDirection.firstStrong(in: "第一章") == .leftToRight)
-        #expect(ReaderParagraphDirection.firstStrong(in: "\u{2022} 12. \u{201C}שלום\u{201D} hello") == .rightToLeft)
-        #expect(ReaderParagraphDirection.firstStrong(in: "3) Hello שלום") == .leftToRight)
-        #expect(ReaderParagraphDirection.firstStrong(in: "* * * 12 \u{2014} \u{0661}") == nil)
-        #expect(ReaderParagraphDirection.firstStrong(in: "") == nil)
+    @Test func firstStrongCharacterDecidesWithoutAMajority() {
+        #expect(ReaderParagraphDirection.direction(of: "Hello") == .leftToRight)
+        #expect(ReaderParagraphDirection.direction(of: "שלום") == .rightToLeft)
+        #expect(ReaderParagraphDirection.direction(of: "مرحبا") == .rightToLeft)
+        #expect(ReaderParagraphDirection.direction(of: "第一章") == .leftToRight)
+        #expect(ReaderParagraphDirection.direction(of: "\u{2022} 12. \u{201C}שלום\u{201D} hello") == .rightToLeft)
+        #expect(ReaderParagraphDirection.direction(of: "3) Hello שלום") == .leftToRight)
+        #expect(ReaderParagraphDirection.direction(of: "* * * 12 \u{2014} \u{0661}") == nil)
+        #expect(ReaderParagraphDirection.direction(of: "") == nil)
+    }
+
+    @Test func clearMajorityOutweighsAForeignOpeningWord() {
+        #expect(ReaderParagraphDirection.direction(
+            of: "PDF הוא פורמט נפוץ מאוד לספרים סרוקים.") == .rightToLeft)
+        #expect(ReaderParagraphDirection.direction(
+            of: "תורה is the Hebrew word for teaching.") == .leftToRight)
+        // Half and half, and anything short of double, keep the first strong character.
+        #expect(ReaderParagraphDirection.direction(of: "Hello world שלום עולם") == .leftToRight)
+        #expect(ReaderParagraphDirection.direction(of: "שלום עולם Hello world") == .rightToLeft)
+        #expect(ReaderParagraphDirection.direction(of: "Hello world שלום לכל העולם") == .leftToRight)
+        #expect(ReaderParagraphDirection.direction(of: "PDF קובץ") == .leftToRight)
+        // A link is one word, however long.
+        #expect(ReaderParagraphDirection.direction(
+            of: "ראו https://example.com/a/very/long/path-with-words") == .rightToLeft)
+    }
+
+    /// Scrolled, paged and Markdown text must agree on the same paragraph.
+    @Test func everyPathAgreesOnMixedParagraphs() throws {
+        for (text, expected) in [
+            ("PDF הוא פורמט נפוץ מאוד לספרים סרוקים.", NSWritingDirection.rightToLeft),
+            ("תורה is the Hebrew word for teaching.", .leftToRight),
+        ] {
+            let scrolled = TXTAttributedStringBuilder.build(text: text, config: TXTViewConfig())
+            let chapter = TXTAttributedStringBuilder.buildChapterStart(
+                text: "\(english)\n\(text)", config: TXTViewConfig(), headingLineLength: 0)
+            let range = (chapter.string as NSString).range(of: text)
+            let page = NativeTextPagedView.pageSlice(chapter, range: range)
+            // The continuation of a paragraph on the next page keeps its side.
+            let tail = NativeTextPagedView.pageSlice(
+                chapter, range: NSRange(location: range.location + 10, length: range.length - 10))
+            let markdown = MDAttributedStringRenderer.render(
+                text: "- \(text)", config: .default).renderedAttributedString
+            for result in [scrolled, page, tail, markdown] {
+                let style = try #require(result.attribute(
+                    .paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
+                #expect(style.baseWritingDirection == expected)
+            }
+        }
     }
 
     @Test func spansCoverTheTextAndNeutralParagraphsFollowTheOneBefore() {
@@ -62,30 +102,86 @@ struct ReaderParagraphDirectionTests {
     }
 
     /// The defect on screen: the last line of a justified paragraph hugged the
-    /// side of the interface language.
-    @Test func lastJustifiedLineSitsOnTheReadingSide() {
+    /// side of the interface language. Measures the drawn ink: glyph bounding
+    /// rects are layout values and need not end at the visible edge of a
+    /// right-to-left run.
+    @Test func lastJustifiedLineSitsOnTheReadingSide() throws {
         let width: CGFloat = 300
         // A line separator makes the last line short in the same paragraph.
         for (text, isRTL) in [(english + "\u{2028}end", false), (hebrew + "\u{2028}סוף", true)] {
-            let storage = NSTextStorage(attributedString:
-                TXTAttributedStringBuilder.build(text: text, config: TXTViewConfig()))
-            let manager = NSLayoutManager()
-            let container = NSTextContainer(size: CGSize(width: width, height: 10_000))
-            container.lineFragmentPadding = 0
-            storage.addLayoutManager(manager)
-            manager.addTextContainer(container)
-            manager.ensureLayout(for: container)
-            var line = NSRange()
-            _ = manager.lineFragmentRect(forGlyphAt: manager.numberOfGlyphs - 1, effectiveRange: &line)
-            let rect = manager.boundingRect(forGlyphRange: line, in: container)
-            #expect(line.location > 0, "The fixture must wrap")
-            #expect(rect.width < width - 10, "The last line must be short")
-            if isRTL {
-                #expect(abs(rect.maxX - width) < 2)
-            } else {
-                #expect(abs(rect.minX) < 2)
-            }
+            let justified = TXTAttributedStringBuilder.build(text: text, config: TXTViewConfig())
+            let line = try lastLine(of: justified, width: width)
+            #expect(line.ink.upperBound - line.ink.lowerBound < width / 2, "The last line must be short")
+
+            let gap = isRTL ? width - line.ink.upperBound : line.ink.lowerBound
+            #expect(abs(gap - line.sideBearing) < 1,
+                    "ink gap \(gap), glyph side bearing \(line.sideBearing), layout rect \(line.layoutRect)")
+
+            // The same paragraph with plain one-sided alignment is the control.
+            let aligned = NSMutableAttributedString(attributedString: justified)
+            let style = NSMutableParagraphStyle()
+            style.baseWritingDirection = isRTL ? .rightToLeft : .leftToRight
+            style.alignment = isRTL ? .right : .left
+            aligned.addAttribute(.paragraphStyle, value: style,
+                                 range: NSRange(location: 0, length: aligned.length))
+            let control = try lastLine(of: aligned, width: width)
+            #expect(abs(line.ink.lowerBound - control.ink.lowerBound) < 1)
+            #expect(abs(line.ink.upperBound - control.ink.upperBound) < 1)
         }
+    }
+
+    private struct DrawnLine {
+        /// Horizontal extent of the visible pixels, in container points.
+        let ink: ClosedRange<CGFloat>
+        /// Empty space the first letter's own glyph leaves on the reading side.
+        let sideBearing: CGFloat
+        let layoutRect: CGRect
+    }
+
+    private func lastLine(of text: NSAttributedString, width: CGFloat) throws -> DrawnLine {
+        let storage = NSTextStorage(attributedString: text)
+        let manager = NSLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: width, height: 10_000))
+        container.lineFragmentPadding = 0
+        storage.addLayoutManager(manager)
+        manager.addTextContainer(container)
+        manager.ensureLayout(for: container)
+        var glyphs = NSRange()
+        let fragment = manager.lineFragmentRect(
+            forGlyphAt: manager.numberOfGlyphs - 1, effectiveRange: &glyphs)
+        #expect(glyphs.location > 0, "The fixture must wrap")
+
+        // Draw with a margin so that ink outside the container is seen too.
+        let margin: CGFloat = 20, scale: CGFloat = 4
+        let columns = Int((width + 2 * margin) * scale), rows = Int(ceil(fragment.height) * scale)
+        let context = try #require(CGContext(
+            data: nil, width: columns, height: rows, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.translateBy(x: 0, y: CGFloat(rows))
+        context.scaleBy(x: scale, y: -scale)
+        UIGraphicsPushContext(context)
+        manager.drawGlyphs(forGlyphRange: glyphs, at: CGPoint(x: margin, y: -fragment.minY))
+        UIGraphicsPopContext()
+        let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        let inked = (0..<columns).filter { column in
+            (0..<rows).contains { pixels[$0 * context.bytesPerRow + column * 4 + 3] > 64 }
+        }
+        let first = try #require(inked.first), last = try #require(inked.last)
+
+        // Layout has replaced the font where the original lacks the script.
+        let character = manager.characterIndexForGlyph(at: glyphs.location)
+        let font = try #require(storage.attribute(
+            .font, at: character, effectiveRange: nil) as? UIFont) as CTFont
+        var glyph = manager.cgGlyph(at: glyphs.location)
+        var advance = CGSize.zero
+        CTFontGetAdvancesForGlyphs(font, .horizontal, &glyph, &advance, 1)
+        let box = CTFontGetBoundingRectsForGlyphs(font, .horizontal, &glyph, nil, 1)
+        let style = text.attribute(.paragraphStyle, at: character, effectiveRange: nil) as? NSParagraphStyle
+        return DrawnLine(
+            ink: (CGFloat(first) / scale - margin)...(CGFloat(last + 1) / scale - margin),
+            sideBearing: style?.baseWritingDirection == .rightToLeft ? advance.width - box.maxX : box.minX,
+            layoutRect: manager.boundingRect(forGlyphRange: glyphs, in: container))
     }
 
     @Test func chapterStartKeepsDirectionOnHeadingAndDropCap() throws {

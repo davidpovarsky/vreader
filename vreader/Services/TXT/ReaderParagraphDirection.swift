@@ -6,7 +6,9 @@
 // Hebrew book in the English interface left-to-right).
 //
 // Key decisions:
-// - The first strong character decides (Unicode bidi rules P2/P3).
+// - The first strong character decides (Unicode bidi rules P2/P3), unless the
+//   paragraph is clearly in the other direction: at least twice as many words.
+//   A Hebrew sentence may open with "PDF" or a foreign name.
 // - A paragraph without a strong character (blank, "* * *", "12") follows the
 //   paragraph before it, or the first resolved paragraph at the top of a text.
 // - Attributes only. Characters, UTF-16 offsets and line breaks are unchanged,
@@ -30,19 +32,49 @@ enum ReaderParagraphDirection {
 
     // MARK: - Detection
 
-    /// Direction of the first strong character, or nil when there is none.
-    static func firstStrong(in text: String) -> NSWritingDirection? {
-        for scalar in text.unicodeScalars {
-            if let direction = strongDirection(of: scalar) { return direction }
+    /// Direction of one paragraph, or nil when it has no strong character.
+    static func direction(of paragraph: String) -> NSWritingDirection? {
+        var tally = WordTally()
+        for scalar in paragraph.unicodeScalars { tally.add(scalar) }
+        return tally.direction
+    }
+
+    /// Counts each word once, by its first strong character, so that a long
+    /// link or a run of Latin letters does not outweigh the words around it.
+    private struct WordTally {
+        private var first: NSWritingDirection?
+        private var leftToRight = 0
+        private var rightToLeft = 0
+        private var wordIsCounted = false
+
+        mutating func add(_ scalar: Unicode.Scalar) {
+            switch scalar.value {
+            case 0x09, 0x20, 0xA0, 0x2028:
+                wordIsCounted = false
+            default:
+                guard !wordIsCounted, let strong = ReaderParagraphDirection.strongDirection(of: scalar) else { return }
+                wordIsCounted = true
+                if first == nil { first = strong }
+                if strong == .rightToLeft { rightToLeft += 1 } else { leftToRight += 1 }
+            }
         }
-        return nil
+
+        /// The first strong character decides unless the other direction has at
+        /// least twice as many words: "PDF" may open a Hebrew sentence.
+        var direction: NSWritingDirection? {
+            switch first {
+            case .leftToRight? where rightToLeft >= 2 * leftToRight: return .rightToLeft
+            case .rightToLeft? where leftToRight >= 2 * rightToLeft: return .leftToRight
+            default: return first
+            }
+        }
     }
 
     /// Covers the whole text with direction spans, in order. Empty when the
     /// text has no strong character at all.
     static func spans(in text: String) -> [Span] {
         var spans: [Span] = []
-        var direction: NSWritingDirection?
+        var tally = WordTally()
         var paragraphStart = 0
         var offset = 0
 
@@ -52,7 +84,7 @@ enum ReaderParagraphDirection {
         }
 
         func closeParagraph() {
-            if let direction {
+            if let direction = tally.direction {
                 if spans.last?.direction == direction {
                     extendLast(to: offset)
                 } else {
@@ -65,7 +97,7 @@ enum ReaderParagraphDirection {
                         direction: direction))
                 }
             }
-            direction = nil
+            tally = WordTally()
             paragraphStart = offset
         }
 
@@ -75,7 +107,7 @@ enum ReaderParagraphDirection {
             case 0x0A, 0x0D, 0x2029:
                 closeParagraph()
             default:
-                if direction == nil { direction = strongDirection(of: scalar) }
+                tally.add(scalar)
             }
         }
         closeParagraph()

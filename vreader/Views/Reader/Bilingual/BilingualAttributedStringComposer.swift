@@ -131,7 +131,7 @@ enum BilingualAttributedStringComposer {
                 // The translation is its own paragraph: a Hebrew translation of
                 // an English source reads right to left. The leading newline
                 // still ends the source paragraph and keeps its style.
-                if let direction = ReaderParagraphDirection.firstStrong(in: translationText) {
+                if let direction = ReaderParagraphDirection.direction(of: translationText) {
                     let length = (translationText as NSString).length
                     result.addAttribute(
                         .paragraphStyle,

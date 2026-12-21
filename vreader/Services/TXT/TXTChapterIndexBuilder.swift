@@ -211,9 +211,10 @@ private extension TXTChapterIndexBuilder {
         if fileSize <= syntheticChapterSize {
             return [TXTChapter(
                 index: 0,
-                title: "Chapter 1",
+                title: TXTChapter.generatedTitle(at: 0),
                 startByte: start,
-                endByte: totalBytes
+                endByte: totalBytes,
+                isGeneratedTitle: true
             )]
         }
 
@@ -226,9 +227,10 @@ private extension TXTChapterIndexBuilder {
             if targetEnd >= Int(totalBytes) {
                 chapters.append(TXTChapter(
                     index: chapters.count,
-                    title: "Chapter \(chapters.count + 1)",
+                    title: TXTChapter.generatedTitle(at: chapters.count),
                     startByte: Int64(pos),
-                    endByte: totalBytes
+                    endByte: totalBytes,
+                    isGeneratedTitle: true
                 ))
                 break
             }
@@ -242,9 +244,10 @@ private extension TXTChapterIndexBuilder {
 
             chapters.append(TXTChapter(
                 index: chapters.count,
-                title: "Chapter \(chapters.count + 1)",
+                title: TXTChapter.generatedTitle(at: chapters.count),
                 startByte: Int64(pos),
-                endByte: Int64(splitPos)
+                endByte: Int64(splitPos),
+                isGeneratedTitle: true
             ))
             pos = splitPos
         }

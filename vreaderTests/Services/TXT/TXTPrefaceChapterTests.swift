@@ -1,5 +1,5 @@
-// Purpose: The chapter inserted before the first detected heading is shown with
-// a localized title, while saved indexes keep a stable marker.
+// Purpose: Chapter titles made up by the app (the inserted preface and the parts
+// of a text without headings) are shown localized, while saved indexes stay raw.
 
 import Testing
 import Foundation
@@ -53,5 +53,55 @@ struct TXTPrefaceChapterTests {
         #expect(loaded.chapters[0].isInsertedPreface == nil)
         #expect(loaded.chapters[0].displayTitle == String(localized: "Preface"))
         #expect(loaded.chapters[1].displayTitle == "Chapter 1")
+    }
+
+    // MARK: - Generated titles
+
+    @Test func textWithoutHeadingsGetsLocalizedTitles() throws {
+        let long = String(repeating: body + "\n\n", count: 3_000)
+        let index = TXTService.buildChapterIndexFromFullText(
+            fullText: long as NSString, totalBytes: Int64(long.utf8.count),
+            encodingName: "UTF-8", rule: nil)
+        #expect(index.chapters.count > 1)
+        for chapter in index.chapters {
+            #expect(chapter.title == "Chapter \(chapter.index + 1)")
+            #expect(chapter.isGeneratedTitle == true)
+            #expect(chapter.displayTitle == String(localized: "Chapter \(String(chapter.index + 1))"))
+        }
+        let short = TXTService.buildChapterIndexFromFullText(
+            fullText: body as NSString, totalBytes: 100, encodingName: "UTF-8", rule: nil)
+        #expect(short.chapters.map(\.isGeneratedTitle) == [true])
+    }
+
+    @Test func hebrewCatalogTranslatesTheGeneratedTitle() throws {
+        let path = try #require(Bundle.main.path(forResource: "he", ofType: "lproj"))
+        let hebrew = try #require(Bundle(path: path))
+        #expect(hebrew.localizedString(forKey: "Chapter %@", value: nil, table: nil) == "פרק %@")
+        #expect(hebrew.localizedString(forKey: "Preface", value: nil, table: nil) == "הקדמה")
+    }
+
+    @Test func detectedEnglishHeadingIsNotAGeneratedTitle() throws {
+        let prose = "It was a bright cold day in April, and the clocks were striking thirteen."
+        let chapters = try index("Chapter 1\n\(prose)\nChapter 2\n\(prose)").chapters
+        #expect(chapters.map(\.title) == ["Chapter 1", "Chapter 2"])
+        for chapter in chapters {
+            #expect(chapter.isGeneratedTitle != true)
+            #expect(chapter.displayTitle == chapter.title)
+            #expect(chapter.displayTitle(bodyStart: "\(chapter.title)\n\(prose)") == chapter.title)
+        }
+    }
+
+    /// Without flags only the chapter text tells a heading from a made-up title.
+    @Test func savedIndexWithoutFlagsUsesTheChapterText() {
+        let chapter = TXTChapter(index: 0, title: "Chapter 1", startByte: 0, endByte: 9)
+        let localized = String(localized: "Chapter \(String(1))")
+        #expect(chapter.displayTitle(bodyStart: "\u{FEFF}\n  Chapter 1: Dawn\nText") == "Chapter 1")
+        #expect(chapter.displayTitle(bodyStart: body) == localized)
+        #expect(chapter.displayTitle(bodyStart: nil) == "Chapter 1")
+        let shifted = TXTChapter(index: 1, title: "Chapter 1", startByte: 0, endByte: 9)
+        #expect(shifted.displayTitle(bodyStart: body) == "Chapter 1")
+        let marker = TXTChapter(index: 0, title: TXTChapter.prefaceMarker, startByte: 0, endByte: 9)
+        #expect(marker.displayTitle(bodyStart: "\(TXTChapter.prefaceMarker)\n\(body)") == TXTChapter.prefaceMarker)
+        #expect(marker.displayTitle(bodyStart: body) == String(localized: "Preface"))
     }
 }

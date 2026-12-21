@@ -199,13 +199,17 @@ final class TXTReaderViewModel {
         return idx.chapters[currentChapterIdx].title
     }
 
-    /// Chapter title for the interface. An index saved without the preface
-    /// flag cannot tell a real heading from the marker, but the text can: a
-    /// detected heading is the first line of its chapter.
+    /// Chapter title for the interface; `currentChapterTitle` stays raw.
     var currentChapterDisplayTitle: String? {
         guard let idx = chapterIndex, currentChapterIdx < idx.count else { return nil }
         let chapter = idx.chapters[currentChapterIdx]
-        return currentChapterHeadingLineLength > 0 ? chapter.title : chapter.displayTitle
+        guard let text = currentChapterText as NSString? else { return chapter.displayTitle }
+        // Continuous mode holds the whole book, not the chapter.
+        let start = isContinuousMode ? chapter.globalStartUTF16 : 0
+        guard start >= 0, start <= text.length else { return chapter.displayTitle }
+        let length = min(256 + chapter.title.utf16.count, text.length - start)
+        return chapter.displayTitle(
+            bodyStart: text.substring(with: NSRange(location: start, length: length)))
     }
 
     /// Total chapter count (WI-6 overlay).

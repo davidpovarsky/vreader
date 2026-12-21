@@ -308,9 +308,10 @@ actor TXTService: TXTServiceProtocol {
         let size = 50_000
         guard total > size else {
             return [TXTChapter(
-                index: 0, title: "Chapter 1",
+                index: 0, title: TXTChapter.generatedTitle(at: 0),
                 startByte: 0, endByte: totalBytes,
-                globalStartUTF16: 0, textLengthUTF16: total
+                globalStartUTF16: 0, textLengthUTF16: total,
+                isGeneratedTitle: true
             )]
         }
         var chapters: [TXTChapter] = []
@@ -319,9 +320,10 @@ actor TXTService: TXTServiceProtocol {
             let target = min(pos + size, total)
             if target >= total {
                 chapters.append(TXTChapter(
-                    index: chapters.count, title: "Chapter \(chapters.count + 1)",
+                    index: chapters.count, title: TXTChapter.generatedTitle(at: chapters.count),
                     startByte: 0, endByte: totalBytes,
-                    globalStartUTF16: pos, textLengthUTF16: total - pos
+                    globalStartUTF16: pos, textLengthUTF16: total - pos,
+                    isGeneratedTitle: true
                 ))
                 break
             }
@@ -329,9 +331,10 @@ actor TXTService: TXTServiceProtocol {
             let br = fullText.range(of: "\n\n", options: [], range: searchRange)
             let split = br.location != NSNotFound ? br.location + 2 : target
             chapters.append(TXTChapter(
-                index: chapters.count, title: "Chapter \(chapters.count + 1)",
+                index: chapters.count, title: TXTChapter.generatedTitle(at: chapters.count),
                 startByte: 0, endByte: totalBytes,
-                globalStartUTF16: pos, textLengthUTF16: split - pos
+                globalStartUTF16: pos, textLengthUTF16: split - pos,
+                isGeneratedTitle: true
             ))
             pos = split
         }

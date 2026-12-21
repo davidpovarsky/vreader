@@ -278,6 +278,9 @@ struct ReaderContainerView: View {
                 // Area no document covers still belongs to the reader theme.
                 Color(readerPageColor).ignoresSafeArea()
             }
+            ReaderWindowAppearance(theme: settingsStore.theme)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
 
             Group {
                 if let fingerprint = DocumentFingerprint(canonicalKey: book.fingerprintKey) {

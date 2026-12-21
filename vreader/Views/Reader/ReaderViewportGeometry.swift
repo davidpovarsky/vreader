@@ -31,8 +31,9 @@ struct ReaderViewportMemory {
         let width: CGFloat
         let windowHeight: CGFloat
         let chromeVisible: Bool
-        /// The keyboard is part of the bottom inset, but is not a reader bar.
-        let keyboardVisible: Bool
+        /// Something other than a reader bar (keyboard, narration) is part of
+        /// the bottom inset, so it says nothing about the bars.
+        let bottomIsOccupied: Bool
 
         var isUsable: Bool {
             top.isFinite && bottom.isFinite && width.isFinite && windowHeight.isFinite
@@ -47,7 +48,7 @@ struct ReaderViewportMemory {
     mutating func clearance(for sample: Sample) -> ReaderViewportClearance {
         guard sample.isUsable else { return value }
         let top = max(0, sample.top)
-        let bottom = sample.keyboardVisible ? nil : max(0, sample.bottom)
+        let bottom = sample.bottomIsOccupied ? nil : max(0, sample.bottom)
         let key = CGSize(width: sample.width.rounded(), height: sample.windowHeight.rounded())
         guard size == key else {
             // Rotated or resized. While the bars are hidden their height is
@@ -118,48 +119,118 @@ enum ReaderViewportGeometry {
                    max(minimum, contentHeight + insetBottom - viewportHeight))
     }
 
-    /// PDFKit may need a larger inset to centre a short document. Our own
-    /// earlier value is replaced, for example after rotation.
-    static func reservedInset(current: CGFloat, applied: CGFloat?, wanted: CGFloat) -> CGFloat {
-        current == applied ? wanted : max(current, wanted)
+    /// A document that fills the window gets exactly the bars' room. PDFKit may
+    /// centre a shorter one with a larger inset; only our own earlier value is
+    /// replaced there, for example after rotation.
+    static func reservedInset(current: CGFloat, applied: CGFloat?, wanted: CGFloat,
+                              fillsViewport: Bool) -> CGFloat {
+        fillsViewport || current == applied ? wanted : max(current, wanted)
     }
 }
 
-private struct ReaderViewportClearanceKey: EnvironmentKey {
-    static let defaultValue: ReaderViewportClearance? = nil
+/// Keeps a PDF at its start until the reader moves it.
+///
+/// PDFKit repositions its scroll view by itself: `go(to:)` while opening adds
+/// the safe area on top of the content inset, and a safe-area change can drop
+/// the inset and leave the first lines under the bar. Neither is navigation.
+struct ReaderDocumentStart {
+    private(set) var isAtStart = true
+
+    /// Returns the offset to apply, or nil to leave the document alone.
+    /// `firstPageTop` is the first page's top edge in content coordinates.
+    mutating func correction(offset: CGFloat, insetTop: CGFloat, firstPageTop: CGFloat,
+                             isInteracting: Bool) -> CGFloat? {
+        let start = -insetTop
+        if isInteracting {
+            isAtStart = offset <= start + 0.5
+            return nil
+        }
+        if offset < start - 0.5 {
+            isAtStart = true
+            return start
+        }
+        if isAtStart, offset <= firstPageTop + 0.5 {
+            return offset > start + 0.5 ? start : nil
+        }
+        isAtStart = offset <= start + 0.5
+        return nil
+    }
+
+    /// A finished `go(to:)` that lands on the first page's top means the start.
+    mutating func didNavigate() { isAtStart = true }
+}
+
+@MainActor
+final class ReaderViewportStorage {
+    fileprivate var memory = ReaderViewportMemory()
+    fileprivate var isChromeVisible = true
+}
+
+/// What the hosts share. The provider can be laid out while the reader is still
+/// being pushed and the bar is not at its final place, and a pure move does not
+/// lay it out again. Each surface therefore checks the bars' clearance against
+/// its own, current position.
+struct ReaderViewportContext: Equatable {
+    let storage: ReaderViewportStorage
+    let measured: ReaderViewportClearance
+    /// Changes when the reader only moved, so the surfaces measure again.
+    let revision: Int
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.storage === rhs.storage && lhs.measured == rhs.measured && lhs.revision == rhs.revision
+    }
+
+    @MainActor
+    func clearance(region: CGRect, bottomInset: CGFloat) -> ReaderViewportClearance {
+        // The bottom may include narration here; only the provider sees it alone.
+        storage.memory.clearance(for: ReaderViewportMemory.Sample(
+            top: region.minY, bottom: bottomInset, width: region.width,
+            windowHeight: region.maxY + bottomInset,
+            chromeVisible: storage.isChromeVisible, bottomIsOccupied: true))
+    }
+}
+
+private struct ReaderViewportContextKey: EnvironmentKey {
+    static let defaultValue: ReaderViewportContext? = nil
 }
 
 extension EnvironmentValues {
     /// nil outside the reader container (previews, standalone hosts).
-    var readerViewportClearance: ReaderViewportClearance? {
-        get { self[ReaderViewportClearanceKey.self] }
-        set { self[ReaderViewportClearanceKey.self] = newValue }
+    var readerViewport: ReaderViewportContext? {
+        get { self[ReaderViewportContextKey.self] }
+        set { self[ReaderViewportContextKey.self] = newValue }
     }
 }
 
 /// Measures the bars once for every format host below it.
 struct ReaderViewportProvider: ViewModifier {
-    @MainActor private final class Storage {
-        var memory = ReaderViewportMemory()
-    }
-
     let isChromeVisible: Bool
     // Reference-only memoization: the value is derived during layout and must
     // not publish a state change from there.
-    @State private var storage = Storage()
+    @State private var storage = ReaderViewportStorage()
     @State private var keyboardVisible = false
+    @State private var revision = 0
+
+    private func measure(_ region: CGRect, bottom: CGFloat) -> ReaderViewportContext {
+        storage.isChromeVisible = isChromeVisible
+        let clearance = storage.memory.clearance(for: ReaderViewportMemory.Sample(
+            top: region.minY, bottom: bottom, width: region.width,
+            windowHeight: region.maxY + bottom, chromeVisible: isChromeVisible,
+            bottomIsOccupied: keyboardVisible))
+        return ReaderViewportContext(storage: storage, measured: clearance, revision: revision)
+    }
 
     func body(content: Content) -> some View {
         GeometryReader { proxy in
-            let region = proxy.frame(in: .global)
-            let bottom = proxy.safeAreaInsets.bottom
-            let clearance = storage.memory.clearance(for: ReaderViewportMemory.Sample(
-                top: region.minY, bottom: bottom, width: region.width,
-                windowHeight: region.maxY + bottom, chromeVisible: isChromeVisible,
-                keyboardVisible: keyboardVisible))
             content
                 .frame(width: proxy.size.width, height: proxy.size.height)
-                .environment(\.readerViewportClearance, clearance)
+                .environment(\.readerViewport, measure(proxy.frame(in: .global),
+                                                       bottom: proxy.safeAreaInsets.bottom))
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .global).minY
+        } action: { _ in
+            revision &+= 1
         }
         .onReceive(NotificationCenter.default.publisher(
             for: UIResponder.keyboardWillShowNotification)) { _ in keyboardVisible = true }
@@ -174,13 +245,13 @@ struct ReaderViewportSurface<Content: View>: View {
     /// True while the narration bar occupies the bottom of the reader.
     var endsAtRegion = false
     @ViewBuilder let content: (ReaderViewportClearance) -> Content
-    @Environment(\.readerViewportClearance) private var measured
+    @Environment(\.readerViewport) private var viewport
 
     var body: some View {
         GeometryReader { proxy in
             let region = proxy.frame(in: .global)
             let bottom = proxy.safeAreaInsets.bottom
-            let clearance = measured
+            let clearance = viewport?.clearance(region: region, bottomInset: bottom)
                 ?? ReaderViewportClearance(top: max(0, region.minY), bottom: bottom)
             let span = ReaderViewportGeometry.span(extent, region: region, bottomInset: bottom,
                 clearance: clearance, endsAtRegion: endsAtRegion)
@@ -206,6 +277,86 @@ struct ReaderStatusAreaBackdrop: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// Resolves the reader's window, and with it the status bar, in the reader
+/// theme while a reader is on screen. `preferredColorScheme` would do the same,
+/// but fed a layout loop through the toolbar preferences (cf3c5917).
+struct ReaderWindowAppearance: UIViewControllerRepresentable {
+    let theme: ReaderThemeV2
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.style = theme.isDark ? .dark : .light
+    }
+
+    /// One entry per window. A newer reader takes the entry over, so the older
+    /// one's late dismissal cannot undo it, and the first original value stays.
+    @MainActor
+    final class Ledger {
+        static let shared = Ledger()
+        private final class Entry {
+            let original: UIUserInterfaceStyle
+            weak var owner: AnyObject?
+            init(original: UIUserInterfaceStyle) { self.original = original }
+        }
+        private let entries = NSMapTable<UIWindow, Entry>.weakToStrongObjects()
+
+        func apply(_ style: UIUserInterfaceStyle, to window: UIWindow, owner: AnyObject) {
+            let entry = entries.object(forKey: window)
+                ?? Entry(original: window.overrideUserInterfaceStyle)
+            entry.owner = owner
+            entries.setObject(entry, forKey: window)
+            if window.overrideUserInterfaceStyle != style {
+                window.overrideUserInterfaceStyle = style
+            }
+        }
+
+        func restore(_ window: UIWindow, owner: AnyObject) {
+            guard let entry = entries.object(forKey: window),
+                  entry.owner === owner || entry.owner == nil else { return }
+            entries.removeObject(forKey: window)
+            window.overrideUserInterfaceStyle = entry.original
+        }
+    }
+
+    final class Controller: UIViewController {
+        var style = UIUserInterfaceStyle.unspecified {
+            didSet { if style != oldValue { apply() } }
+        }
+        private weak var styledWindow: UIWindow?
+        private var isOnScreen = false
+
+        override func loadView() {
+            let view = UIView()
+            view.isUserInteractionEnabled = false
+            view.isAccessibilityElement = false
+            view.backgroundColor = .clear
+            self.view = view
+        }
+
+        override func viewIsAppearing(_ animated: Bool) {
+            super.viewIsAppearing(animated)
+            isOnScreen = true
+            apply()
+        }
+
+        // At the start of a pop, so the library slides in as itself. A
+        // cancelled back swipe appears again.
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            isOnScreen = false
+            if let styledWindow { Ledger.shared.restore(styledWindow, owner: self) }
+            styledWindow = nil
+        }
+
+        private func apply() {
+            guard isOnScreen, style != .unspecified, let window = view.window else { return }
+            Ledger.shared.apply(style, to: window, owner: self)
+            styledWindow = window
+        }
     }
 }
 

@@ -289,6 +289,7 @@ struct TXTReaderContainerView: View {
                 aiDocumentAttachTask = nil
                 aiDocumentRegistration?.teardown()
                 aiDocumentRegistration = nil
+                if let readerToken { OnlineNarrationChapters.remove(readerToken) }
                 let bgTaskID = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
                 Task {
                     await viewModel.close()
@@ -623,6 +624,7 @@ struct TXTReaderContainerView: View {
             initialRestoreOffset = viewModel.currentOffsetUTF16
         }
         initializeReadingLayoutIfReady()
+        registerOnlineNarration()
         await attachAIDocumentProviderIfAvailable()
         // Bug #160: wire the renderer + HighlightCoordinator so gesture-driven
         // highlights reach the real PersistenceActor (mirrors MD).

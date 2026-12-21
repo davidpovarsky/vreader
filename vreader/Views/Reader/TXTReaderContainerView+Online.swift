@@ -5,13 +5,43 @@
 // - Paged reading crosses chapters by itself (TXTReaderContainerView+Paged). Scrolling shows one
 //   chapter, so its end offers the next one.
 // - Nothing here is shown for an ordinary text.
+// - Listening reads the chapter on screen: there is no text of the whole book to read on from.
 //
 // @coordinates-with: TXTReaderContainerView.swift, TXTReaderViewModel.swift, OnlineBookTXTService.swift
 
 #if canImport(UIKit)
 import SwiftUI
 
+/// The chapter an online book's reader shows, for listening, by reader.
+@MainActor
+enum OnlineNarrationChapters {
+    struct Chapter: Equatable {
+        let text: String
+        let title: String
+        let startUTF16: Int
+        let localOffsetUTF16: Int
+    }
+
+    private static var readers: [UUID: @MainActor () -> Chapter?] = [:]
+
+    static func register(_ reader: UUID, chapter: @escaping @MainActor () -> Chapter?) { readers[reader] = chapter }
+    static func remove(_ reader: UUID) { readers[reader] = nil }
+    static func chapter(for reader: UUID) -> Chapter? { readers[reader]?() }
+}
+
 extension TXTReaderContainerView {
+    func registerOnlineNarration() {
+        guard viewModel.opensOnline, let readerToken else { return }
+        OnlineNarrationChapters.register(readerToken) { [viewModel] in
+            guard let chapters = viewModel.chapterIndex?.chapters,
+                  chapters.indices.contains(viewModel.currentChapterIdx),
+                  let text = viewModel.currentChapterText else { return nil }
+            let chapter = chapters[viewModel.currentChapterIdx]
+            return .init(text: text, title: chapter.title, startUTF16: chapter.globalStartUTF16,
+                         localOffsetUTF16: viewModel.currentChapterLocalUTF16)
+        }
+    }
+
     @ViewBuilder
     var onlineChapterOverlay: some View {
         if viewModel.opensOnline, let chapters = viewModel.chapterIndex?.chapters {

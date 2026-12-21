@@ -669,6 +669,7 @@
 		50214665FE48786605E6CF7E /* EPUBHighlightBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 435C00E099B7F5D7A7821FDC /* EPUBHighlightBridge.swift */; };
 		50310E393FE9AB501D553068 /* HebrewBooksCatalogStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DE3987456AF2DA6CB602A28 /* HebrewBooksCatalogStorageTests.swift */; };
 		199530F95911A9D0FF81FA47 /* OnlineBookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5DEF39E199530F95911A9D0 /* OnlineBookTests.swift */; };
+		9CDAEFA466A0E3FEDF3E3586 /* OnlineBookNarrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CE15A689CDAEFA466A0E3FE /* OnlineBookNarrationTests.swift */; };
 		4AF6CDABF96086E439701D90 /* OnlineBookReadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63C00DE14AF6CDABF96086E4 /* OnlineBookReadingTests.swift */; };
 		E0F9BBB3577A33D575118002 /* CatalogTransientStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FFC540BE0F9BBB3577A33D5 /* CatalogTransientStoreTests.swift */; };
 		1FAE422D03A4004482DAA361 /* OriginBoundRequestsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A073BCB1FAE422D03A40044 /* OriginBoundRequestsTests.swift */; };
@@ -3267,6 +3268,7 @@
 		9DBD86DDBB52369C831FF078 /* ReadingStatsAggregator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingStatsAggregator.swift; sourceTree = "<group>"; };
 		9DE3987456AF2DA6CB602A28 /* HebrewBooksCatalogStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HebrewBooksCatalogStorageTests.swift; sourceTree = "<group>"; };
 		A5DEF39E199530F95911A9D0 /* OnlineBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineBookTests.swift; sourceTree = "<group>"; };
+		1CE15A689CDAEFA466A0E3FE /* OnlineBookNarrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineBookNarrationTests.swift; sourceTree = "<group>"; };
 		63C00DE14AF6CDABF96086E4 /* OnlineBookReadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineBookReadingTests.swift; sourceTree = "<group>"; };
 		1FFC540BE0F9BBB3577A33D5 /* CatalogTransientStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogTransientStoreTests.swift; sourceTree = "<group>"; };
 		3A073BCB1FAE422D03A40044 /* OriginBoundRequestsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginBoundRequestsTests.swift; sourceTree = "<group>"; };
@@ -6619,6 +6621,7 @@
 				DA1946F92E99B7DCC600147C /* FontSizeCalibratorTests.swift */,
 				9DE3987456AF2DA6CB602A28 /* HebrewBooksCatalogStorageTests.swift */,
 				A5DEF39E199530F95911A9D0 /* OnlineBookTests.swift */,
+				1CE15A689CDAEFA466A0E3FE /* OnlineBookNarrationTests.swift */,
 				63C00DE14AF6CDABF96086E4 /* OnlineBookReadingTests.swift */,
 				1FFC540BE0F9BBB3577A33D5 /* CatalogTransientStoreTests.swift */,
 				3A073BCB1FAE422D03A40044 /* OriginBoundRequestsTests.swift */,
@@ -8005,6 +8008,7 @@
 				FB4B2B41D865A14865DF4DE1 /* HTTPTTSProviderTests.swift in Sources */,
 				50310E393FE9AB501D553068 /* HebrewBooksCatalogStorageTests.swift in Sources */,
 				199530F95911A9D0FF81FA47 /* OnlineBookTests.swift in Sources */,
+				9CDAEFA466A0E3FEDF3E3586 /* OnlineBookNarrationTests.swift in Sources */,
 				4AF6CDABF96086E439701D90 /* OnlineBookReadingTests.swift in Sources */,
 				E0F9BBB3577A33D575118002 /* CatalogTransientStoreTests.swift in Sources */,
 				1FAE422D03A4004482DAA361 /* OriginBoundRequestsTests.swift in Sources */,

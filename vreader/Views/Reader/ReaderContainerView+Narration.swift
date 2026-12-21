@@ -43,6 +43,10 @@ extension ReaderContainerView {
         narrationStart.start(service: service, isCurrent: {
             readerPresentationIsMounted && resolvedAICoordinator.documentSessionID == session
         }) {
+            // An online book has no whole text to attach; its reader offers the chapter it shows.
+            if let chapter = OnlineNarrationChapters.chapter(for: session.readerToken) {
+                return try ReadrNarrationSourceBuilder.onlineChapter(chapter, bookKey: book.fingerprintKey, title: title)
+            }
             // Give the native document provider time to attach. Every lookup
             // is scoped to this window/session, never a fingerprint-only match.
             for attempt in 0..<12 {

@@ -115,6 +115,18 @@ enum ReadrNarrationSourceBuilder {
                 positionNotice: String(localized: "Reading from the beginning of this section")))
     }
 
+    /// An online book's chapter on screen, from the reading place on. Its origin is the chapter's
+    /// place in the book, so the spoken sentence is followed and highlighted as in any text.
+    static func onlineChapter(_ chapter: OnlineNarrationChapters.Chapter, bookKey: String,
+                              title: String) throws -> ReadrNarrationSourcePlan {
+        let length = chapter.text.utf16.count
+        guard !chapter.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              chapter.localOffsetUTF16 < length else { throw ReadrNarrationSourceError.noRemainingText }
+        return .init(text: chapter.text, fromOffset: max(0, chapter.localOffsetUTF16), context: .init(
+            bookKey: bookKey, title: title, documentOffsetUTF16: chapter.startUTF16,
+            chapters: [.init(title: chapter.title, rangeUTF16: 0..<length)]))
+    }
+
     /// Restore the original local-text fallback without inventing offsets or
     /// reopening protected documents. The text must be exactly the imported
     /// bytes, and the current locator must belong to that same fingerprint.

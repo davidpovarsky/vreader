@@ -2988,7 +2988,7 @@
 		7B63050F7F20F9221C00E5AB /* ReadrLayoutCapabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrLayoutCapabilityTests.swift; sourceTree = "<group>"; };
 		7B66B786454DFC6F82CF56F0 /* EPUBReplacementJSTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBReplacementJSTests.swift; sourceTree = "<group>"; };
 		7B7B5370DEFCDD0EF5E82D76 /* ReadrNoteDraftSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrNoteDraftSession.swift; sourceTree = "<group>"; };
-		978A8DB6AB20C94818F33276 /* WebDAVSyncView+Backups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAVSyncView+Backups.swift; sourceTree = "<group>"; };
+		978A8DB6AB20C94818F33276 /* WebDAVSyncView+Backups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WebDAVSyncView+Backups.swift"; sourceTree = "<group>"; };
 		38B04100763D3756B2B6B6A9 /* WebDAVSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAVSyncView.swift; sourceTree = "<group>"; };
 		63D41ACB300716079C52BBFF /* BackupSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSyncView.swift; sourceTree = "<group>"; };
 		7BD36F5CC483659F962BFB3A /* TTSService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTSService.swift; sourceTree = "<group>"; };

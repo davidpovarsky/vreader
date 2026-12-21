@@ -1,3 +1,9 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Presentation adapted from CHANG-JUI-LIN/Yuedu-reader cba03375: OPDSImportView.swift
+// (OPDSFeedView). Loading, pagination and retry are the host's.
+//
 // Purpose: SwiftUI view for browsing OPDS catalog feeds.
 // Supports navigation feeds (category browsing), acquisition feeds (book listings),
 // search, pagination, and book download.
@@ -53,7 +59,8 @@ struct OPDSBrowserView: View {
                     .accessibilityIdentifier("opdsCatalogLoading")
             }
         }
-        .modifier(ReadrFormStyle())
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sourcesPageSurface()
         .navigationTitle(feedState.feed?.title ?? catalogName)
         .navigationBarTitleDisplayMode(.inline)
         // Bug #170 / GH #529 — `.onAppear` instead of `.task`. In the nested
@@ -84,21 +91,27 @@ struct OPDSBrowserView: View {
     @ViewBuilder
     private func feedContent(_ feed: OPDSFeed) -> some View {
         List {
-            ForEach(Array(feed.entries.enumerated()), id: \.element.id) { _, entry in
-                if feed.kind == .navigation {
-                    navigationRow(entry: entry, feed: feed)
-                } else {
-                    acquisitionRow(entry: entry, feed: feed)
+            Section {
+                ForEach(Array(feed.entries.enumerated()), id: \.element.id) { _, entry in
+                    if feed.kind == .navigation {
+                        navigationRow(entry: entry, feed: feed)
+                    } else {
+                        acquisitionRow(entry: entry, feed: feed)
+                    }
+                }
+
+                if let nextURL = feed.nextPageURL {
+                    loadMoreRow(nextURL: nextURL)
                 }
             }
-            .listRowBackground(ReadrDesign.paper)
-
-            if let nextURL = feed.nextPageURL {
-                loadMoreRow(nextURL: nextURL)
+            .sourcesSectionSurface()
+        }
+        .listStyle(.insetGrouped)
+        .overlay {
+            if feed.entries.isEmpty && feed.nextPageURL == nil {
+                SourcesUnavailableView(title: "This catalog is empty", systemImage: "books.vertical")
             }
         }
-        .listStyle(.plain)
-        .modifier(ReadrFormStyle())
         .accessibilityIdentifier("opdsFeedList")
     }
 
@@ -112,22 +125,12 @@ struct OPDSBrowserView: View {
                         credentials: credentials
                     )
                 } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(entry.title)
-                            .font(.body)
-                        if let summary = entry.summary {
-                            Text(summary)
-                                .font(.caption)
-                                .foregroundStyle(ReadrDesign.muted)
-                                .lineLimit(2)
-                        }
-                    }
-                    .padding(.vertical, 4)
+                    SourcesFolderRow(title: entry.title, summary: entry.summary)
                 }
                 .accessibilityIdentifier("opdsNavEntry_\(entry.id)")
             } else {
                 Text(entry.title)
-                    .foregroundStyle(ReadrDesign.muted)
+                    .foregroundStyle(DSColor.textSecondary)
             }
         }
     }
@@ -140,78 +143,47 @@ struct OPDSBrowserView: View {
                 credentials: credentials
             )
         } label: {
-            HStack(spacing: 12) {
-                // Cover thumbnail
-                if let coverURL = entry.coverURL(against: feed.baseURL) {
-                    AsyncImage(url: coverURL) { image in
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                    } placeholder: {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(.quaternary)
-                    }
-                    .frame(width: 48, height: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(entry.title)
-                        .font(.body)
-                        .lineLimit(2)
-                    if let author = entry.author {
-                        Text(author)
-                            .font(.caption)
-                            .foregroundStyle(ReadrDesign.muted)
-                    }
-                    if !entry.acquisitionLinks.isEmpty {
-                        HStack(spacing: 4) {
-                            ForEach(
-                                Array(entry.acquisitionLinks.enumerated()),
-                                id: \.offset
-                            ) { _, link in
-                                if let label = link.formatLabel {
-                                    Text(label)
-                                        .font(.caption2)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(.fill.tertiary)
-                                        .clipShape(Capsule())
-                                }
-                            }
-                        }
-                    }
-                }
+            SourcesBookRow(
+                title: entry.title,
+                author: entry.author,
+                details: formats(of: entry)
+            ) {
+                CatalogRemoteCover(entry: entry, baseURL: feed.baseURL, cornerRadius: DSRadius.sm)
             }
-            .padding(.vertical, 4)
         }
         .accessibilityIdentifier("opdsAcqEntry_\(entry.id)")
     }
 
+    /// Every format the entry offers, on one line.
+    private func formats(of entry: OPDSEntry) -> [String] {
+        let labels = entry.acquisitionLinks.compactMap { $0.formatLabel }
+        return labels.isEmpty ? [] : [labels.joined(separator: " · ")]
+    }
+
     private func loadMoreRow(nextURL: URL) -> some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: DSSpacing.sm) {
             if let error = feedState.nextPageError {
                 Text("Couldn’t load the next page")
-                    .font(.headline)
+                    .font(DSFont.headline)
+                    .foregroundStyle(DSColor.textPrimary)
                     .accessibilityIdentifier("opdsPaginationError")
                 Text(error)
-                    .font(.caption)
-                    .foregroundStyle(ReadrDesign.muted)
+                    .font(DSFont.caption)
+                    .foregroundStyle(DSColor.textSecondary)
             }
             Button {
                 Task { await loadFeed(url: nextURL, append: true) }
             } label: {
                 HStack {
-                    Spacer()
-                    if feedState.isLoading {
-                        ProgressView()
-                    } else if feedState.nextPageError != nil {
+                    if feedState.nextPageError != nil {
                         Text("Retry")
                     } else {
                         Text("Load More")
                     }
                     Spacer()
+                    if feedState.isLoading { ProgressView() }
                 }
+                .contentShape(Rectangle())
             }
             .disabled(feedState.isLoading)
             .accessibilityIdentifier("opdsLoadMore")
@@ -221,25 +193,13 @@ struct OPDSBrowserView: View {
     // MARK: - Error State
 
     private func errorState(_ message: String) -> some View {
-        VStack(spacing: 16) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 48))
-                .foregroundStyle(ReadrDesign.muted)
-
-            Text("Failed to Load Catalog")
-                .font(.headline)
-
-            Text(message)
-                .font(.body)
-                .foregroundStyle(ReadrDesign.muted)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-
-            Button("Retry") {
-                Task { await loadFeed(url: catalogURL) }
-            }
-            .buttonStyle(.borderedProminent)
-        }
+        SourcesUnavailableView(
+            title: "Failed to Load Catalog",
+            systemImage: "exclamationmark.triangle",
+            message: message,
+            retry: { Task { await loadFeed(url: catalogURL) } }
+        )
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("opdsErrorState")
     }
 

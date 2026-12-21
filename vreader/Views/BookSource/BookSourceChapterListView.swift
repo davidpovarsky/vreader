@@ -26,11 +26,10 @@ struct BookSourceChapterListView: View {
             if isLoading {
                 ProgressView("Loading chapters...")
             } else if let error = errorMessage {
-                VStack {
-                    Text(error)
-                        .foregroundStyle(ReadrDesign.muted)
-                    Button("Retry") { loadChapters() }
-                }
+                SourcesUnavailableView(
+                    title: "Couldn’t load the chapters", systemImage: "exclamationmark.triangle",
+                    message: error, retry: { loadChapters() }
+                )
             } else {
                 List(chapters.indices, id: \.self) { index in
                     let chapter = chapters[index]
@@ -42,12 +41,16 @@ struct BookSourceChapterListView: View {
                         )
                     } label: {
                         Text(chapter.name)
+                            .foregroundStyle(DSColor.textPrimary)
                     }
+                    .sourcesSectionSurface()
                 }
             }
         }
-        .modifier(ReadrFormStyle())
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sourcesPageSurface()
         .navigationTitle(bookName)
+        .toolbarTitleDisplayMode(.inline)
         .task { loadChapters() }
     }
 

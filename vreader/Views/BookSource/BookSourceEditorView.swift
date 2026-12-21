@@ -4,7 +4,7 @@
 // Adapted from CHANG-JUI-LIN/Yuedu-reader, cba03375ad378a69479ab37d89fd5f88970a0bcc.
 // Upstream: Modules/Features/BookSource/
 // BookSourceEditView.swift (61de5034) and RuleEditorSheet.swift (0e9445e2).
-// The host supplies the navigation stack and persists a subset of Legado rule fields.
+// A sheet with its own navigation stack, as upstream. The host persists a subset of Legado rule fields.
 
 import Combine
 import SwiftUI
@@ -40,65 +40,67 @@ struct BookSourceEditView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker("Edit Source", selection: $selectedTab) {
-                ForEach(EditTab.allCases) { tab in
-                    Text(LocalizedStringKey(tab.rawValue)).tag(tab)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-            .background(Color(.systemGray6))
-
-            tabContent
-        }
-        .navigationTitle(existing == nil ? Text("New Source") : Text("Edit Source"))
-        .toolbarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden()
-        .interactiveDismissDisabled(source != original)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    if source != original {
-                        showDiscardConfirm = true
-                    } else {
-                        onCancel()
+        NavigationStack {
+            VStack(spacing: 0) {
+                Picker("Edit Source", selection: $selectedTab) {
+                    ForEach(EditTab.allCases) { tab in
+                        Text(LocalizedStringKey(tab.rawValue)).tag(tab)
                     }
-                } label: {
-                    Label("Cancel", systemImage: "xmark")
-                        .labelStyle(.iconOnly)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .background(Color(.systemGray6))
+
+                tabContent
+            }
+            .navigationTitle(existing == nil ? Text("New Source") : Text("Edit Source"))
+            .toolbarTitleDisplayMode(.inline)
+            .sourcesPageSurface()
+            .interactiveDismissDisabled(source != original)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        if source != original {
+                            showDiscardConfirm = true
+                        } else {
+                            onCancel()
+                        }
+                    } label: {
+                        Label("Cancel", systemImage: "xmark")
+                            .labelStyle(.iconOnly)
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        saveError = onSave(source)
+                    } label: {
+                        Label("Save", systemImage: "checkmark")
+                    }
+                    .disabled(!source.canSave)
+                    .accessibilityIdentifier("bookSourceSaveButton")
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    saveError = onSave(source)
-                } label: {
-                    Label("Save", systemImage: "checkmark")
+            .sheet(item: $editingField) { spec in
+                RuleEditorSheet(
+                    spec: spec,
+                    initialValue: source[keyPath: spec.keyPath]
+                ) { newValue in
+                    source[keyPath: spec.keyPath] = newValue
                 }
-                .disabled(!source.canSave)
-                .accessibilityIdentifier("bookSourceSaveButton")
             }
-        }
-        .sheet(item: $editingField) { spec in
-            RuleEditorSheet(
-                spec: spec,
-                initialValue: source[keyPath: spec.keyPath]
-            ) { newValue in
-                source[keyPath: spec.keyPath] = newValue
+            .alert("Discard changes?", isPresented: $showDiscardConfirm) {
+                Button("Keep Editing", role: .cancel) {}
+                Button("Discard", role: .destructive, action: onCancel)
             }
-        }
-        .alert("Discard changes?", isPresented: $showDiscardConfirm) {
-            Button("Keep Editing", role: .cancel) {}
-            Button("Discard", role: .destructive, action: onCancel)
-        }
-        .alert("Save failed", isPresented: .init(
-            get: { saveError != nil },
-            set: { if !$0 { saveError = nil } }
-        )) {
-            Button("OK") { saveError = nil }
-        } message: {
-            Text(saveError ?? "")
+            .alert("Save failed", isPresented: .init(
+                get: { saveError != nil },
+                set: { if !$0 { saveError = nil } }
+            )) {
+                Button("OK") { saveError = nil }
+            } message: {
+                Text(saveError ?? "")
+            }
         }
     }
 
@@ -128,6 +130,7 @@ struct BookSourceEditView: View {
                 .accessibilityIdentifier("bookSourceTypePicker")
                 Toggle("Enabled", isOn: $source.enabled)
             }
+            .sourcesSectionSurface()
 
             Section {
                 TextField("Source URL", text: $source.sourceURL)
@@ -147,6 +150,7 @@ struct BookSourceEditView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             }
+            .sourcesSectionSurface()
         }
         .listStyle(.insetGrouped)
     }
@@ -158,6 +162,7 @@ struct BookSourceEditView: View {
                     fieldRow(spec)
                 }
             }
+            .sourcesSectionSurface()
         }
         .listStyle(.insetGrouped)
     }
@@ -447,6 +452,7 @@ private struct RuleEditorSheet: View {
             }
             .navigationTitle(spec.label)
             .toolbarTitleDisplayMode(.inline)
+            .sourcesPageSurface()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {

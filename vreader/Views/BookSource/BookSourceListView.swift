@@ -15,13 +15,12 @@ struct BookSourceListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \BookSource.customOrder) private var sources: [BookSource]
 
-    @State private var isShowingEditor = false
+    @State private var editor: BookSourceEditorPresentation?
     @State private var isShowingSearch = false
     @State private var isShowingLegadoImporter = false
     @State private var isShowingShareSheet = false
     @State private var shareFileURL: URL?
     @State private var legadoImportMessage: String?
-    @State private var editingSource: BookSource?
 
     @State private var searchText = ""
     @State private var selectedIDs = Set<PersistentIdentifier>()
@@ -52,7 +51,9 @@ struct BookSourceListView: View {
             Divider()
             bottomToolbar
         }
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .sourcesReadableWidth(SourcesLayout.readableWideWidth)
+        .background(DSColor.groupedBackground.ignoresSafeArea())
+        .tint(DSColor.accent)
         .navigationTitle("Book Sources")
         .toolbarTitleDisplayMode(.inline)
         .searchable(
@@ -83,12 +84,13 @@ struct BookSourceListView: View {
                 BookSourceSearchView(source: BookSourceSnapshot(from: firstEnabled))
             }
         }
-        .navigationDestination(isPresented: $isShowingEditor) {
+        .sheet(item: $editor) { presentation in
             BookSourceEditView(
-                source: editingSource,
-                onSave: saveSource,
-                onCancel: { isShowingEditor = false }
+                source: presentation.source,
+                onSave: { saveSource($0, editing: presentation.source) },
+                onCancel: { editor = nil }
             )
+            .sourcesReadableWidth(SourcesLayout.readableExpandedWidth)
         }
         .confirmationDialog("Delete selected sources?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
@@ -129,30 +131,16 @@ struct BookSourceListView: View {
     }
 
     private var emptyView: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            Image(systemName: "books.vertical.circle")
-                .font(Font.system(size: 64))
-                .foregroundStyle(Color.secondary.opacity(0.35))
-            Text("No Book Sources")
-                .font(Font.title2.weight(.semibold))
-                .foregroundStyle(Color.primary)
-            Text("Use + to add a source or import a Legado JSON file.")
-                .font(Font.subheadline).foregroundColor(Color.secondary)
-                .multilineTextAlignment(.center)
-            Button {
-                isShowingLegadoImporter = true
-            } label: {
-                Label("Import Legado JSON", systemImage: "square.and.arrow.down")
-                    .font(Font.headline).foregroundStyle(Color.white)
-                    .padding(.horizontal, 28).padding(.vertical, 13)
-                    .background(Color.accentColor).clipShape(Capsule())
-            }
-            .accessibilityIdentifier("bookSourceLegadoImport")
-            Spacer()
-        }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        SourcesEmptyView(
+            systemImage: "books.vertical.circle",
+            title: "No Book Sources",
+            subtitle: "Use + to add a source or import a Legado JSON file.",
+            actionTitle: "Import Legado JSON",
+            actionImage: "square.and.arrow.down",
+            actionIdentifier: "bookSourceLegadoImport",
+            action: { isShowingLegadoImporter = true }
+        )
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bookSourceEmptyState")
     }
 
@@ -170,6 +158,7 @@ struct BookSourceListView: View {
                 )
             }
             .onDelete { offsets in deleteSources(offsets.map { visible[$0] }) }
+            .sourcesSectionSurface()
         }
         .overlay {
             if visible.isEmpty {
@@ -177,6 +166,7 @@ struct BookSourceListView: View {
             }
         }
         .listStyle(.plain)
+        .sourcesPageSurface()
         .accessibilityIdentifier("bookSourceList")
         .sheet(isPresented: $isShowingShareSheet, onDismiss: {
             if let shareFileURL {
@@ -213,7 +203,7 @@ struct BookSourceListView: View {
                         isPageFullySelected
                             ? Color.accentColor : Color(UIColor.systemGray3))
                     .accessibilityHidden(true)
-                    Text("\(pageSelectedCount)/\(pageIDs.count)")
+                    Text("Select All (\(pageSelectedCount)/\(pageIDs.count))")
                         .font(Font.system(size: 13))
                         .foregroundColor(Color.primary)
                 }
@@ -277,16 +267,16 @@ struct BookSourceListView: View {
                     .frame(minWidth: 44, minHeight: 44)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
+        .background(.bar)
         .disabled(sources.isEmpty)
     }
 
     private func editSource(_ source: BookSource?) {
-        editingSource = source
-        isShowingEditor = true
+        editor = BookSourceEditorPresentation(source: source)
     }
 
-    private func saveSource(_ draft: YueduBookSourceDraft) -> String? {
+    private func saveSource(_ draft: YueduBookSourceDraft, editing editingSource: BookSource?) -> String? {
         if sources.contains(where: { $0.sourceURL == draft.trimmedURL && $0.id != editingSource?.id }) {
             return String(localized: "This source URL is already in use.")
         }
@@ -304,7 +294,7 @@ struct BookSourceListView: View {
         draft.apply(to: target)
         do {
             try transaction.save()
-            isShowingEditor = false
+            editor = nil
             return nil
         } catch {
             return error.localizedDescription
@@ -379,6 +369,13 @@ struct BookSourceListView: View {
             legadoImportMessage = String(localized: "Import failed: \(error.localizedDescription)")
         }
     }
+}
+
+/// What the editor sheet opens on: a source of the list, or a new one. Carried by the sheet's
+/// item so the editor never sees the previous choice.
+private struct BookSourceEditorPresentation: Identifiable {
+    let id = UUID()
+    let source: BookSource?
 }
 
 private struct BookSourceAddToolbarControl: View {

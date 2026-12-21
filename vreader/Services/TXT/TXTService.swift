@@ -446,6 +446,8 @@ actor TXTService: TXTServiceProtocol {
     /// (e.g. ambiguous bytes near the sample boundary).
     static func decodeForDisplayAndSearch(_ data: Data) -> (String, String)? {
         if data.isEmpty { return ("", "UTF-8") }
+        // Its file only says which book it is; nothing should read, index or speak that.
+        if OnlineBookIdentity(document: data) != nil { return nil }
         return decodeWithHint(data, hintName: detectEncodingFromSample(data))
     }
 

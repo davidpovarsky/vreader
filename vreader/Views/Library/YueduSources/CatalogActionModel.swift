@@ -47,9 +47,11 @@ final class CatalogActionModel: ObservableObject {
     private var openedKeys: [String: String] = [:]
 
     /// Starts `action` unless one is running. `download` returns a temporary file this model
-    /// deletes; its extension names the format.
+    /// deletes; its extension names the format. `prepare` runs on the library's record of it,
+    /// before the reader opens.
     func begin(_ action: Action, itemID: String, title: String,
                importer: (any BookImporting)?, persistence: PersistenceActor?,
+               prepare: (@Sendable (LibraryBookItem, PersistenceActor) async throws -> Void)? = nil,
                download: @escaping @Sendable () async throws -> URL) {
         guard self.action == nil else { return }
         guard let importer, let persistence else {
@@ -73,6 +75,7 @@ final class CatalogActionModel: ObservableObject {
                     throw CatalogActionError.importedBookNotFound
                 }
                 openedKeys[itemID] = book.fingerprintKey
+                if !Task.isCancelled { try await prepare?(book, persistence) }
                 switch action {
                 case .read:
                     if Task.isCancelled {

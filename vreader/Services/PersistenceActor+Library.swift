@@ -96,6 +96,7 @@ extension PersistenceActor: LibraryPersisting {
         try context.save()
         // A failed save leaves the book in the library with its cover intact.
         try? CustomCoverStore.removeCover(for: fingerprintKey)
+        OnlineBookStore.removeFiles(fingerprintKey: fingerprintKey)
         await MainActor.run {
             NotificationCenter.default.post(
                 name: .libraryBookDidDelete,

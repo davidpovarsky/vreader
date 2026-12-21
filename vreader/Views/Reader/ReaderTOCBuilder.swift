@@ -68,6 +68,12 @@ enum ReaderTOCFactory {
             return DetailedResult(entries: entries, spineHrefs: [])
 
         case "txt":
+            if let online = OnlineBookIdentity(fileURL: fileURL) {
+                let ledger = await OnlineBookStore.shared.ledger(online)
+                return DetailedResult(
+                    entries: ledger.map { OnlineBookTXTService.tableOfContents($0, fingerprint: fingerprint) } ?? [],
+                    spineHrefs: [])
+            }
             // Bug #286 / GH #30: derive TOC entries from the reader's full-text
             // chapter index — a single source of truth. `buildTXTTOCEntries`
             // decodes via `decodeForDisplayAndSearch` (the reader's decoder) and

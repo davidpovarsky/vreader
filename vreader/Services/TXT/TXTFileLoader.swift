@@ -118,6 +118,7 @@ extension TXTFileLoader {
         let chapters = openResult.chapterIndex.chapters
         let (initialIdx, localOffset, hadSaved) = await resolveChapterPosition(
             chapters: chapters,
+            onDemandChapterURLs: openResult.onDemandChapterURLs,
             positionStore: positionStore,
             bookFingerprintKey: bookFingerprintKey
         )
@@ -135,6 +136,7 @@ extension TXTFileLoader {
     /// UTF-16 binary search (fragile for multi-byte encodings).
     private static func resolveChapterPosition(
         chapters: [TXTChapter],
+        onDemandChapterURLs: [String]? = nil,
         positionStore: any ReadingPositionPersisting,
         bookFingerprintKey: String
     ) async -> (chapterIndex: Int, localOffset: Int, hadSaved: Bool) {
@@ -142,6 +144,12 @@ extension TXTFileLoader {
             guard let savedLocator = try await positionStore.loadPosition(
                 bookFingerprintKey: bookFingerprintKey
             ) else { return (0, 0, false) }
+
+            // An online chapter is found by its address, wherever the site's list has it now.
+            if let onDemandChapterURLs, let saved = OnlineChapterReference.parse(savedLocator.href),
+               let index = onDemandChapterURLs.firstIndex(of: saved.url), index < chapters.count {
+                return (index, saved.offset, true)
+            }
 
             // GH #30: Prefer chapter-encoded href (no offset drift)
             AppLogger.txt.debug("resolve: href=\(savedLocator.href ?? "nil") offset=\(savedLocator.charOffsetUTF16 ?? -1)")

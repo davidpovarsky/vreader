@@ -72,6 +72,7 @@ final class TXTReaderViewModel {
     /// Total progression through the document (0.0 to 1.0). Nil for empty files.
     var totalProgression: Double? {
         guard totalTextLengthUTF16 > 0 else { return nil }
+        if opensOnline { return chapterBasedProgression(scrollFraction: chapterScrollFraction) }
         return Double(currentOffsetUTF16) / Double(totalTextLengthUTF16)
     }
 
@@ -129,6 +130,34 @@ final class TXTReaderViewModel {
     /// full book text in memory (feature #56 WI-12b).
     private(set) var chapterContentLoader: TXTChapterContentLoader?
 
+    // MARK: - Online Books
+
+    /// The book is fetched chapter by chapter from a source's site (OnlineBookTXTService).
+    let opensOnline: Bool
+    /// The chapters' addresses, which its positions are saved by.
+    private var onDemandChapterURLs: [String]?
+    /// A chapter that was asked for and could not be fetched; the one on screen stays.
+    private(set) var failedChapter: FailedChapter?
+    private(set) var isFetchingChapter = false
+
+    struct FailedChapter: Equatable {
+        let index: Int
+        let reason: String
+    }
+
+    func forgetFailedChapter() { failedChapter = nil }
+
+    /// An online chapter owns its whole stretch of offsets until its text says how long it is.
+    /// Seeking and painting highlights go by the length, so it has to be the text's.
+    private func noteLength(of text: String, chapter position: Int) {
+        guard opensOnline, let index = chapterIndex, index.chapters.indices.contains(position) else { return }
+        var chapters = index.chapters
+        chapters[position].textLengthUTF16 = text.utf16.count
+        chapterIndex = TXTChapterIndex(chapters: chapters, totalBytes: index.totalBytes,
+                                       detectedEncoding: index.detectedEncoding,
+                                       totalTextLengthUTF16: index.totalTextLengthUTF16)
+    }
+
     /// Whether the VM is in chapter-based mode (vs legacy full-text mode).
     var isChapterMode: Bool { chapterIndex != nil }
 
@@ -154,7 +183,7 @@ final class TXTReaderViewModel {
     /// The host additionally applies its existing large-file renderer gate.
     var canChangeReadingLayout: Bool {
         isOpenComplete && chapterContentLoader != nil
-            && ReadrTXTLayoutTransition.supports(index: chapterIndex)
+            && (opensOnline || ReadrTXTLayoutTransition.supports(index: chapterIndex))
     }
     var isChangingReadingLayout: Bool { readingLayoutTransition.isPreparing }
     var readingLayoutError: String? { readingLayoutTransition.errorMessage }
@@ -170,6 +199,15 @@ final class TXTReaderViewModel {
     ) async -> Bool {
         guard canChangeReadingLayout, let index = chapterIndex,
               let loader = chapterContentLoader else { return false }
+        if opensOnline {
+            // Both layouts show the chapter that is already here.
+            guard let text = currentChapterText else { return false }
+            restoreSuppressUntil = Date().addingTimeInterval(Self.restoreSuppressDuration)
+            onCommit(ReadrTXTPreparedLayout(
+                continuous: false, text: text, chunks: nil, chapterIndex: currentChapterIdx,
+                globalOffset: currentOffsetUTF16, localOffset: currentChapterLocalUTF16))
+            return true
+        }
         chapterNavigationGeneration &+= 1
         let expectedOpenGeneration = openGeneration
         return await readingLayoutTransition.perform(to: layout, index: index,
@@ -300,8 +338,10 @@ final class TXTReaderViewModel {
         positionStore: any ReadingPositionPersisting,
         sessionTracker: ReadingSessionTracker,
         deviceId: String,
-        positionSaveDebounceNs: UInt64 = 2_000_000_000
+        positionSaveDebounceNs: UInt64 = 2_000_000_000,
+        opensOnline: Bool = false
     ) {
+        self.opensOnline = opensOnline
         self.bookFingerprint = bookFingerprint
         self.bookFingerprintKey = bookFingerprint.canonicalKey
         self.txtService = txtService
@@ -363,6 +403,7 @@ final class TXTReaderViewModel {
             resetState()
             isLoading = false
             errorMessage = (error as? TXTServiceError).map(describeServiceError)
+                ?? (error as? OnlineBookError)?.errorDescription
                 ?? String(localized: "Failed to open file.")
             return
         }
@@ -441,6 +482,7 @@ final class TXTReaderViewModel {
         let openResult = chapterLoadResult.chapterOpenResult
         chapterIndex = openResult.chapterIndex
         chapterContentLoader = openResult.contentLoader
+        onDemandChapterURLs = openResult.onDemandChapterURLs
         currentChapterIdx = chapterLoadResult.initialChapterIndex
 
         let chapters = openResult.chapterIndex.chapters
@@ -448,7 +490,12 @@ final class TXTReaderViewModel {
             let target = chapters[chapterLoadResult.initialChapterIndex]
             do {
                 let text = try await openResult.contentLoader.loadChapter(target)
+                guard myGeneration == openGeneration else {
+                    // Closed while the chapter was being fetched.
+                    await txtService.close(); isLoading = false; return
+                }
                 currentChapterText = text; textContent = text
+                noteLength(of: text, chapter: target.index)
             } catch {
                 resetChapterState(); await txtService.close(); isLoading = false; await open(url: url); return
             }
@@ -461,8 +508,12 @@ final class TXTReaderViewModel {
 
         if chapterLoadResult.hadSavedPosition, !chapters.isEmpty {
             let ch = chapters[chapterLoadResult.initialChapterIndex]
-            currentChapterLocalUTF16 = chapterLoadResult.restoredLocalOffsetUTF16
-            currentOffsetUTF16 = ch.globalStartUTF16 + chapterLoadResult.restoredLocalOffsetUTF16
+            // An online chapter's length is known only now.
+            let local = opensOnline
+                ? min(chapterLoadResult.restoredLocalOffsetUTF16, currentChapterText?.utf16.count ?? 0)
+                : chapterLoadResult.restoredLocalOffsetUTF16
+            currentChapterLocalUTF16 = local
+            currentOffsetUTF16 = ch.globalStartUTF16 + local
         } else {
             currentChapterLocalUTF16 = 0
             currentOffsetUTF16 = 0
@@ -500,6 +551,8 @@ final class TXTReaderViewModel {
     func openContinuous(url: URL) async {
         guard !isLoading else { return }
         AppLogger.txt.debug("openContinuous called")
+        // One continuous surface needs the text of the whole book.
+        if opensOnline { await openChapterBased(url: url); return }
 
         if textContent != nil || chapterIndex != nil { await close() }
 
@@ -626,9 +679,10 @@ final class TXTReaderViewModel {
     /// (Paged) path. In continuous mode the container's `onNavigate` instead
     /// publishes the target as a document-global `uiState.scrollToOffset`
     /// (no text swap); this swap path is the Paged fallback only.
-    func navigateToChapter(_ index: Int) async {
+    /// `localOffset` is a place in the chapter other than its start.
+    func navigateToChapter(_ index: Int, localOffset: Int = 0) async {
         guard let loader = chapterContentLoader,
-              await navigateToChapter(index, using: loader),
+              await navigateToChapter(index, localOffset: localOffset, using: loader),
               let chapters = chapterIndex?.chapters else { return }
         Task.detached { [index] in
             await loader.preloadAdjacent(currentIndex: index, chapters: chapters)
@@ -638,7 +692,7 @@ final class TXTReaderViewModel {
     /// Loader injection keeps the real state publication path testable with a
     /// suspended decode. Production always passes this book's existing loader.
     @discardableResult
-    func navigateToChapter(_ index: Int, using loader: any ReadrTXTLayoutLoading) async -> Bool {
+    func navigateToChapter(_ index: Int, localOffset: Int = 0, using loader: any ReadrTXTLayoutLoading) async -> Bool {
         guard !Task.isCancelled, isOpenComplete, let chIdx = chapterIndex,
               index >= 0, index < chIdx.chapters.count else { return false }
         cancelReadingLayoutChange()
@@ -647,15 +701,23 @@ final class TXTReaderViewModel {
         let expectedOpenGeneration = openGeneration
         let chapter = chIdx.chapters[index]
         AppLogger.txt.debug("navigateToChapter: idx=\(index) title=\(chapter.title)")
+        failedChapter = nil
+        if opensOnline { isFetchingChapter = true }
+        defer { if request == chapterNavigationGeneration { isFetchingChapter = false } }
         do {
             let text = try await loader.loadChapter(chapter)
             guard !Task.isCancelled, request == chapterNavigationGeneration,
                   expectedOpenGeneration == openGeneration, isOpenComplete else { return false }
             currentChapterIdx = index; currentChapterText = text; textContent = text
-            currentChapterLocalUTF16 = 0 // Start at top of new chapter
+            noteLength(of: text, chapter: index)
+            // The top of the new chapter, unless a place in it was asked for.
+            let local = min(max(0, localOffset), text.utf16.count)
+            currentChapterLocalUTF16 = local
+            // The old chapter's scroll position is reported once more while the text changes.
+            if opensOnline { restoreSuppressUntil = Date().addingTimeInterval(Self.restoreSuppressDuration) }
             // Use globalStartUTF16 only if populated; otherwise estimate from byte ratio
             if chapter.globalStartUTF16 >= 0 {
-                currentOffsetUTF16 = chapter.globalStartUTF16
+                currentOffsetUTF16 = chapter.globalStartUTF16 + local
             } else {
                 // Estimate: byte position × average chars/byte ratio
                 let totalBytes = chIdx.totalBytes
@@ -678,6 +740,10 @@ final class TXTReaderViewModel {
         } catch {
             guard !Task.isCancelled, request == chapterNavigationGeneration,
                   expectedOpenGeneration == openGeneration, isOpenComplete else { return false }
+            if opensOnline {
+                failedChapter = FailedChapter(index: index, reason: error.localizedDescription)
+                return false
+            }
             errorMessage = String(localized: "Failed to load chapter \(String(index + 1)).")
             return false
         }
@@ -701,6 +767,13 @@ final class TXTReaderViewModel {
                 } else {
                     break
                 }
+            }
+            if opensOnline {
+                // The chapter on screen scrolls or turns to the place by itself.
+                guard targetIndex != currentChapterIdx else { return }
+                let start = chIdx.chapters[targetIndex].globalStartUTF16
+                await navigateToChapter(targetIndex, localOffset: globalUTF16 - start)
+                return
             }
             await navigateToChapter(targetIndex)
         } else {
@@ -863,13 +936,20 @@ final class TXTReaderViewModel {
     /// GH #30: In chapter mode, encodes chapter index + local offset in `href`
     /// so restore uses the index directly — no global offset reverse-mapping.
     func makeLocator() -> Locator {
-        let progression = totalTextLengthUTF16 > 0
+        // Most of an online book's stretch of offsets is empty; its chapters say how far one is.
+        let progression = opensOnline ? chapterBasedProgression(scrollFraction: chapterScrollFraction)
+            : totalTextLengthUTF16 > 0
             ? Double(currentOffsetUTF16) / Double(totalTextLengthUTF16)
             : 0.0
 
-        let chapterHref: String? = isChapterMode
-            ? "txtchapter:\(currentChapterIdx):\(currentChapterLocalUTF16)"
-            : nil
+        let onlineURL = onDemandChapterURLs.flatMap { $0.indices.contains(currentChapterIdx) ? $0[currentChapterIdx] : nil }
+        let chapterHref: String? = if let onlineURL {
+            OnlineChapterReference.href(url: onlineURL, offset: currentChapterLocalUTF16)
+        } else if isChapterMode {
+            "txtchapter:\(currentChapterIdx):\(currentChapterLocalUTF16)"
+        } else {
+            nil
+        }
 
         AppLogger.txt.debug("makeLocator: isChapterMode=\(self.isChapterMode) chIdx=\(self.currentChapterIdx) local=\(self.currentChapterLocalUTF16) href=\(chapterHref ?? "nil")")
 
@@ -905,6 +985,9 @@ final class TXTReaderViewModel {
 
     private func resetChapterState() {
         chapterIndex = nil
+        onDemandChapterURLs = nil
+        failedChapter = nil
+        isFetchingChapter = false
         currentChapterIdx = 0
         currentChapterText = nil
         chapterContentLoader = nil

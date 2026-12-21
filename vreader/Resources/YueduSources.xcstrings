@@ -1896,6 +1896,86 @@
           }
         }
       }
+    },
+    "The book’s source is no longer in the app. Chapters already read are still here.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המקור של הספר כבר לא נמצא באפליקציה. הפרקים שכבר נקראו נשארו כאן."
+          }
+        }
+      }
+    },
+    "The site lists no chapters for this book.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "באתר אין רשימת פרקים לספר הזה."
+          }
+        }
+      }
+    },
+    "The site no longer has this chapter.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפרק הזה כבר לא נמצא באתר."
+          }
+        }
+      }
+    },
+    "Loading the chapter…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפרק בטעינה…"
+          }
+        }
+      }
+    },
+    "The chapter could not be loaded": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לטעון את הפרק"
+          }
+        }
+      }
+    },
+    "Previous chapter": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפרק הקודם"
+          }
+        }
+      }
+    },
+    "Next chapter": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפרק הבא"
+          }
+        }
+      }
+    },
+    "This book is read from its site chapter by chapter.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הספר הזה נקרא מהאתר שלו פרק אחר פרק."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

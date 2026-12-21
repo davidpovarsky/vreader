@@ -48,6 +48,8 @@ struct TXTChapterOpenResult: Sendable {
     let fileByteCount: Int64
     /// Detected encoding name (e.g. "UTF-8", "GBK").
     let detectedEncoding: String
+    /// The chapters' addresses, in order, for a book fetched chapter by chapter. nil for a file.
+    var onDemandChapterURLs: [String]? = nil
 }
 
 /// Protocol for TXT file loading operations.

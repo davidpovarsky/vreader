@@ -21,14 +21,29 @@ actor TXTChapterContentLoader {
     private var cache: [Int: String] = [:]
     static let maxCacheSize = 3
 
+    /// Set for a book whose chapters come one by one from elsewhere, with no text of the whole.
+    private let provider: (@Sendable (TXTChapter) async throws -> String)?
+
     init(fileData: Data, encoding: String.Encoding) {
         self.fileData = fileData
         self.encoding = encoding
+        provider = nil
+    }
+
+    init(provider: @escaping @Sendable (TXTChapter) async throws -> String) {
+        fileData = Data()
+        encoding = .utf8
+        self.provider = provider
     }
 
     /// Loads a chapter's text by slicing the full decoded string.
-    func loadChapter(_ chapter: TXTChapter) throws -> String {
+    func loadChapter(_ chapter: TXTChapter) async throws -> String {
         if let cached = cache[chapter.index] { return cached }
+        if let provider {
+            let text = try await provider(chapter)
+            store(text, for: chapter)
+            return text
+        }
 
         // Lazy full-file decode (once)
         if fullText == nil {
@@ -53,6 +68,11 @@ actor TXTChapterContentLoader {
             throw TXTChapterLoadError.decodeFailed(chapterIndex: chapter.index)
         }
 
+        store(text, for: chapter)
+        return text
+    }
+
+    private func store(_ text: String, for chapter: TXTChapter) {
         // Evict if cache full
         if cache.count >= Self.maxCacheSize {
             let sorted = cache.keys.sorted {
@@ -62,7 +82,6 @@ actor TXTChapterContentLoader {
         }
 
         cache[chapter.index] = text
-        return text
     }
 
     /// Returns the whole decoded book text without slicing.
@@ -71,6 +90,7 @@ actor TXTChapterContentLoader {
     /// Reuses the same lazy full-file decode `loadChapter` uses, so the
     /// continuous surface and the slicing path always agree on the text.
     func fullDecodedText() throws -> String {
+        if provider != nil { throw TXTChapterLoadError.noWholeText }
         if fullText == nil {
             fullText = (String(data: fileData, encoding: encoding)
                 ?? String(data: fileData, encoding: .utf8)
@@ -80,10 +100,11 @@ actor TXTChapterContentLoader {
     }
 
     /// Preloads adjacent chapters (prev + next) in background.
-    func preloadAdjacent(currentIndex: Int, chapters: [TXTChapter]) {
-        for i in [currentIndex - 1, currentIndex + 1] {
+    func preloadAdjacent(currentIndex: Int, chapters: [TXTChapter]) async {
+        // What comes next is wanted first, which matters once a chapter has to be fetched.
+        for i in provider == nil ? [currentIndex - 1, currentIndex + 1] : [currentIndex + 1, currentIndex - 1] {
             guard i >= 0, i < chapters.count else { continue }
-            _ = try? loadChapter(chapters[i])
+            _ = try? await loadChapter(chapters[i])
         }
     }
 
@@ -101,4 +122,6 @@ actor TXTChapterContentLoader {
 /// Errors from TXTChapterContentLoader.
 enum TXTChapterLoadError: Error, Sendable {
     case decodeFailed(chapterIndex: Int)
+    /// The book's chapters come one by one; there is no text of the whole.
+    case noWholeText
 }

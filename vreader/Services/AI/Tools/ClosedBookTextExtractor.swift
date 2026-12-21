@@ -69,6 +69,7 @@ struct ClosedBookTextExtractor: Sendable {
         if let (decoded, _) = TXTService.decodeForDisplayAndSearch(data) {
             return decoded
         }
+        if OnlineBookIdentity(document: data) != nil { throw OnlineBookError.noWholeText }
         return try String(contentsOf: url, encoding: .utf8)
     }
 

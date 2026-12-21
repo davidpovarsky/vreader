@@ -41,12 +41,19 @@ struct TXTReaderHost: View {
                 store: SwiftDataSessionStore(modelContainer: modelContainer),
                 deviceId: ReaderContainerView.deviceId
             )
+            let online = OnlineBookIdentity(fileURL: fileURL)
+            let service: any TXTServiceProtocol = if let online {
+                OnlineBookTXTService(book: online, source: OnlineBookStore.sources(in: modelContainer))
+            } else {
+                TXTService()
+            }
             viewModel = TXTReaderViewModel(
                 bookFingerprint: fingerprint,
-                txtService: TXTService(),
+                txtService: service,
                 positionStore: persistence,
                 sessionTracker: tracker,
-                deviceId: ReaderContainerView.deviceId
+                deviceId: ReaderContainerView.deviceId,
+                opensOnline: online != nil
             )
         }
     }

@@ -3,13 +3,13 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from CHANG-JUI-LIN/Yuedu-reader cba03375, Modules/Features/BookDetail/
 // OnlineBookView.swift, and Modules/Features/Reader/ReaderTOCViews.swift (ReaderTOCView as a
-// detail page opens it). Left out: adding the online book to the shelf and switching its source,
-// as the host's library holds files; and reviews, related books, genres, author pages and
-// variables, whose data it does not have. A chapter is saved from its open reader instead.
+// detail page opens it). Left out: switching the book's source, reviews, related books, genres,
+// author pages and variables, whose data the host does not have. A book read without being added
+// leaves the library when its reader closes, unless it is saved there.
 
 import SwiftUI
 
-/// A book on a source's site: its details, its contents, and reading a chapter in the app's reader.
+/// A book on a source's site: its details, its contents, reading it and adding it to the library.
 struct OnlineBookView: View {
     let source: BookSourceSnapshot
     let bookURL: String
@@ -21,15 +21,25 @@ struct OnlineBookView: View {
     @Environment(\.persistenceActor) private var persistenceActor
 
     @State private var detail: BookDetail?
-    @State private var chapters: [ChapterInfo] = []
+    @State private var chapters: [OnlineBookLedger.Chapter] = []
     @State private var isLoading = false
     @State private var hasLoaded = false
     @State private var errorMessage: String?
-    /// The chapter last opened from this page, which Continue opens again.
-    @State private var lastChapter: Int?
+    /// Where the book was last read, which Continue returns to: the library's own record of it, or
+    /// what the reader said while it was open, for a book that is not kept.
+    @State private var lastPlace: Place?
+    @State private var isInLibrary = false
     @State private var showsContents = false
     /// Picked in the contents, opened once their sheet has gone.
     @State private var pendingChapter: Int?
+
+    private struct Place: Equatable, Sendable {
+        let url: String
+        let offset: Int
+    }
+
+    private var book: OnlineBookIdentity? { OnlineBookIdentity(source: source, address: bookURL) }
+    private var lastChapter: Int? { lastPlace.flatMap { place in chapters.firstIndex { $0.url == place.url } } }
 
     private func shown(_ detailed: String?, _ found: String?) -> String? {
         [detailed, found].lazy.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
@@ -38,13 +48,13 @@ struct OnlineBookView: View {
     private var title: String { shown(detail?.name, result.name) ?? String(localized: "Unknown Title") }
     private var author: String { shown(detail?.author, result.author) ?? "" }
     private var coverURL: URL? { shown(detail?.coverUrl, result.coverUrl).flatMap { source.address($0) } }
-    private var canRead: Bool { !chapters.isEmpty && actions.action == nil }
+    private var canRead: Bool { !chapters.isEmpty && book != nil && actions.action == nil }
 
     var body: some View {
         BookDetailScaffold(title: title, compactAction: readAction, onRefresh: { await load() }) {
             BookDetailHero(
                 cover: RemoteBookCover(url: coverURL, title: title, author: author),
-                title: title, author: author, meta: "", primary: readAction, secondary: nil,
+                title: title, author: author, meta: "", primary: readAction, secondary: libraryAction,
                 source: BookDetailHeroSource(name: source.sourceName, facts: facts)
             )
         } content: {
@@ -77,6 +87,13 @@ struct OnlineBookView: View {
         }) {
             OnlineBookContentsView(titles: chapters.map(\.name), current: lastChapter) { pendingChapter = $0 }
         }
+        .task(id: actions.action) { if actions.action == nil { await readLibrary() } }
+        .onChange(of: actions.savedItemIDs) { Task { await readLibrary() } }
+        .onReceive(NotificationCenter.default.publisher(for: .readerPositionDidChange)) { note in
+            guard let locator = note.object as? Locator, locator.bookFingerprint == book?.fingerprint,
+                  let read = OnlineChapterReference.parse(locator.href) else { return }
+            lastPlace = Place(url: read.url, offset: read.offset)
+        }
         .onDisappear { actions.cancelForDisappearance() }
         .catalogReader(actions)
     }
@@ -93,7 +110,24 @@ struct OnlineBookView: View {
     private var readAction: BookDetailAction {
         BookDetailAction(title: lastChapter == nil ? sourcesText("Start reading") : sourcesText("Continue reading"),
                          systemImage: "book.fill", isBusy: actions.action == .read, isEnabled: canRead,
-                         identifier: "onlineBookRead", action: { open(lastChapter ?? 0) })
+                         identifier: "onlineBookRead", action: { begin(.read, at: isInLibrary ? nil : lastPlace) })
+    }
+
+    private var libraryAction: BookDetailAction {
+        BookDetailAction(title: isInLibrary ? sourcesText("In the library") : sourcesText("Add to library"),
+                         systemImage: isInLibrary ? "checkmark" : "plus", isBusy: actions.action == .addToLibrary,
+                         isEnabled: canRead && !isInLibrary, identifier: "onlineBookSave",
+                         action: { begin(.addToLibrary, at: lastPlace) })
+    }
+
+    /// Whether the library has the book, and where it was left there.
+    private func readLibrary() async {
+        guard let persistenceActor, let key = book?.fingerprint.canonicalKey else { return }
+        let record = try? await persistenceActor.findBook(byFingerprintKey: key)
+        isInLibrary = record != nil && !CatalogTransientStore.isMarked(key)
+        guard isInLibrary, let locator = try? await persistenceActor.loadPosition(bookFingerprintKey: key),
+              let read = OnlineChapterReference.parse(locator.href) else { return }
+        lastPlace = Place(url: read.url, offset: read.offset)
     }
 
     private func load() async {
@@ -111,8 +145,12 @@ struct OnlineBookView: View {
                 // The source describes no detail page: the book's own page is its contents.
             }
             let found = try await pipeline.chapters(source: source, tocUrl: contentsURL)
-            chapters = found
-            if let last = lastChapter, !found.indices.contains(last) { lastChapter = nil }
+            // The list as the book will have it: each address once, headings without one left out.
+            var contents = OnlineBookLedger(title: title)
+            contents.merge(found.compactMap { chapter in
+                source.address(chapter.url).map { ($0.absoluteString, chapter.name) }
+            })
+            chapters = contents.chapters
             hasLoaded = true
         } catch {
             guard !Task.isCancelled else { return }
@@ -123,14 +161,29 @@ struct OnlineBookView: View {
     }
 
     private func open(_ index: Int) {
-        guard canRead, chapters.indices.contains(index) else { return }
-        let chapter = chapters[index]
-        let source = source
-        lastChapter = index
-        actions.begin(.read, itemID: "\(index)-\(chapter.url)", title: title + " · " + chapter.name,
-                      importer: bookImporter, persistence: persistenceActor) {
-            try await BookSourceChapterFile.download(chapter, from: source)
-        }
+        guard chapters.indices.contains(index) else { return }
+        begin(.read, at: Place(url: chapters[index].url, offset: 0))
+    }
+
+    /// Brings the book into the library, for good or while it is read, opening at `place`; nil
+    /// keeps the place the library has.
+    private func begin(_ action: CatalogActionModel.Action, at place: Place?) {
+        guard canRead, let book else { return }
+        let listed = chapters.map { ChapterInfo(name: $0.name, url: $0.url) }
+        let (source, title, author) = (source, title, author)
+        actions.begin(action, itemID: book.book, title: title, importer: bookImporter, persistence: persistenceActor,
+                      prepare: { record, persistence in
+            let ledger = try await OnlineBookStore.shared.record(
+                listed, of: book, title: title, author: author.isEmpty ? nil : author, source: source)
+            if record.author?.isEmpty != false, !author.isEmpty {
+                try await persistence.updateBookTitle(
+                    fingerprintKey: record.fingerprintKey, title: record.title, author: author)
+            }
+            if let place, let locator = ledger.locator(url: place.url, offset: place.offset, of: book) {
+                try await persistence.savePosition(
+                    bookFingerprintKey: record.fingerprintKey, locator: locator, deviceId: ReaderContainerView.deviceId)
+            }
+        }, download: { try book.writeDocument() })
     }
 }
 

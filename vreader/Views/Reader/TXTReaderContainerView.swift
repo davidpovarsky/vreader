@@ -94,6 +94,8 @@ struct TXTReaderContainerView: View {
     @State var pendingPagedLanding: TXTPagedLanding?
 
     // MARK: - Shared UI State (Phase R3) + Highlight Coordination (Phase R4)
+    /// The online chapter whose text was built last (TXTReaderContainerView+Online).
+    @State var onlineBuiltChapter: Int?
     @State var uiState = TextReaderUIState()
     @State var highlightRenderer: TextHighlightRenderer?
     @State var highlightCoordinator: HighlightCoordinator?
@@ -140,7 +142,7 @@ struct TXTReaderContainerView: View {
 
     /// Whether the loaded text exceeds the large file threshold.
     private var isLargeFile: Bool {
-        viewModel.totalTextLengthUTF16 > Self.largeFileThreshold
+        !viewModel.opensOnline && viewModel.totalTextLengthUTF16 > Self.largeFileThreshold
     }
 
     /// Whether the ViewModel has chapter-based display data available.
@@ -390,6 +392,7 @@ struct TXTReaderContainerView: View {
 
             chapterTitleOverlay
             bottomChromeOverlay
+            onlineChapterOverlay
         }
         // Feature #60 WI-7c2: present `SelectionPopoverView` (WI-7a) when a
         // long-press selection finishes. Theme falls back to `.paper` when no
@@ -713,6 +716,7 @@ struct TXTReaderContainerView: View {
 
         // Chapter-based path (WI-6): build attributed string for current chapter only.
         if let chapterText = viewModel.currentChapterText {
+            forgetReachedOnlineTarget()
             let isInitial = chapterAttrString == nil
             if isInitial { isBuildingInitialAttrString = true }
             defer { if isInitial { isBuildingInitialAttrString = false } }
@@ -946,6 +950,10 @@ struct TXTReaderContainerView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
+            if viewModel.opensOnline {
+                Button("Retry") { Task { await openAndWireOnAppear() } }
+                    .buttonStyle(.bordered)
+            }
         }
         .accessibilityIdentifier("txtReaderError")
     }

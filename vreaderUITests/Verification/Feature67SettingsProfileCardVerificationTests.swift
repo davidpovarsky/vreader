@@ -23,9 +23,8 @@
 //     (`readingDashboardView`). This also exercises the cross-feature
 //     hand-off (the `.openReadingStatsRequested` notification → presenter →
 //     dashboard sheet) end-to-end.
-//   - Criterion 3 (WI-6 AI group — Variant A collapse): the master `aiToggle`
-//     is always present; the `aiProvidersNavLink` + `consentToggle` rows are
-//     present ONLY when AI is enabled, and collapse away when it is disabled.
+//   - Criterion 3: Hanlin's settings (`navonSettings`) and the consent page
+//     (`settingsAIConsent`) replaced the former AI group and its toggles.
 //
 // Out of scope (recorded in the evidence file):
 //   - PURE VISUAL fidelity of the card / rows (exact colored-tile fills, the
@@ -56,9 +55,6 @@ final class Feature67SettingsProfileCardVerificationTests: XCTestCase {
 
     private let profileStatsButtonID = "settingsProfileStatsButton"
     private let readingDashboardID = "readingDashboardView"
-    private let aiToggleID = "aiToggle"
-    private let aiProvidersNavLinkID = "aiProvidersNavLink"
-    private let consentToggleID = "consentToggle"
 
     /// The card's fixed serif-italic header (library-identity model, #862
     /// Option A — never a person name). See `SettingsProfileCard.headerText`.
@@ -123,54 +119,18 @@ final class Feature67SettingsProfileCardVerificationTests: XCTestCase {
         )
     }
 
-    // MARK: - Criterion 3 — AI group collapses when AI disabled (WI-6)
+    // MARK: - Criterion 3 — Hanlin settings and consent replace the AI group
 
-    func test_verify_feature_67_ai_group_collapses_when_disabled() {
+    func test_verify_feature_67_ai_rows_are_hanlin_settings_and_consent() {
         let app = launchApp(seed: .empty, resetPreferences: true)
         openSettings(in: app)
-
-        let aiToggle = aiMasterToggle(in: app)
-        XCTAssertTrue(
-            aiToggle.waitForExistence(timeout: 8),
-            "The AI group's master \"Enable AI Assistant\" toggle should always be present"
-        )
-        scrollToHittable(aiToggle, in: app)
-
-        // Normalize to a known OFF baseline so the assertions are
-        // deterministic regardless of the persisted preference.
-        if aiToggle.value as? String == "1" {
-            aiToggle.tap()
+        for id in ["navonSettings", "settingsAIConsent"] {
+            scrollToHittable(app.descendants(matching: .any)[id].firstMatch, in: app)
+            XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.isHittable, id)
         }
-
-        // OFF → the provider + consent rows are collapsed away (Variant A).
-        assertEventuallyAbsent(
-            app.descendants(matching: .any).matching(identifier: aiProvidersNavLinkID).firstMatch,
-            message: "With AI disabled, the AI Provider row must be hidden (Variant A collapse)"
-        )
-        assertEventuallyAbsent(
-            app.descendants(matching: .any).matching(identifier: consentToggleID).firstMatch,
-            message: "With AI disabled, the Allow-AI-data-sharing row must be hidden"
-        )
-
-        // ON → both rows appear.
-        aiToggle.tap()
-        XCTAssertTrue(
-            app.descendants(matching: .any).matching(identifier: aiProvidersNavLinkID)
-                .firstMatch.waitForExistence(timeout: 5),
-            "Enabling AI should reveal the AI Provider row"
-        )
-        XCTAssertTrue(
-            app.descendants(matching: .any).matching(identifier: consentToggleID)
-                .firstMatch.waitForExistence(timeout: 5),
-            "Enabling AI should reveal the Allow-AI-data-sharing consent row"
-        )
-
-        // OFF again → both rows collapse away once more.
-        aiToggle.tap()
-        assertEventuallyAbsent(
-            app.descendants(matching: .any).matching(identifier: aiProvidersNavLinkID).firstMatch,
-            message: "Disabling AI again should re-collapse the AI Provider row"
-        )
+        for id in ["aiToggle", "aiProvidersNavLink", "consentToggle"] {
+            XCTAssertFalse(app.descendants(matching: .any)[id].firstMatch.exists, id)
+        }
     }
 
     // MARK: - Helpers
@@ -195,16 +155,6 @@ final class Feature67SettingsProfileCardVerificationTests: XCTestCase {
         )
     }
 
-    /// The master "Enable AI Assistant" toggle — the `aiToggle` identifier
-    /// lands on the underlying switch (`PillSwitch` preserves native switch
-    /// a11y). Falls back to an identifier match across any element type if
-    /// the switch query misses.
-    private func aiMasterToggle(in app: XCUIApplication) -> XCUIElement {
-        let asSwitch = app.switches[aiToggleID]
-        if asSwitch.exists { return asSwitch }
-        return app.descendants(matching: .any).matching(identifier: aiToggleID).firstMatch
-    }
-
     /// Scrolls the Settings form until `element` is hittable (it may sit
     /// below the fold in the scrollable `Form`).
     private func scrollToHittable(
@@ -217,19 +167,5 @@ final class Feature67SettingsProfileCardVerificationTests: XCTestCase {
             app.swipeUp()
             swipes += 1
         }
-    }
-
-    /// Asserts that `element` becomes (or stays) absent within a short window.
-    /// SwiftUI removes the collapsed rows from the tree, so we wait for the
-    /// `exists == false` predicate rather than a single instantaneous read.
-    private func assertEventuallyAbsent(
-        _ element: XCUIElement,
-        message: String,
-        timeout: TimeInterval = 5
-    ) {
-        let absent = expectation(for: NSPredicate(format: "exists == false"),
-                                 evaluatedWith: element)
-        let result = XCTWaiter().wait(for: [absent], timeout: timeout)
-        XCTAssertEqual(result, .completed, message)
     }
 }

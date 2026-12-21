@@ -453,7 +453,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "iTorah Actions"
+            "value": "שיתוף עם iTorah Actions"
           }
         }
       }
@@ -26081,6 +26081,210 @@
           "stringUnit": {
             "state": "translated",
             "value": "הקדמה"
+          }
+        }
+      }
+    },
+    "AI Data Sharing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Data Sharing"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיתוף נתונים עם AI"
+          }
+        }
+      }
+    },
+    "Revoke Consent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoke Consent"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול ההסכמה"
+          }
+        }
+      }
+    },
+    "You agreed to this on %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You agreed to this on %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההסכמה ניתנה בתאריך %@."
+          }
+        }
+      }
+    },
+    "Revoking closes AI chat in this app until you agree again. It does not recall anything already sent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoking closes AI chat in this app until you agree again. It does not recall anything already sent."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול ההסכמה סוגר את צ׳אט ה־AI ביישום עד להסכמה מחודשת. הוא לא מחזיר מידע שכבר נשלח."
+          }
+        }
+      }
+    },
+    "Choose a model to start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a model to start"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת מודל כדי להתחיל"
+          }
+        }
+      }
+    },
+    "The assistant has no chat model yet. Set up a model provider in the assistant settings, then come back here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The assistant has no chat model yet. Set up a model provider in the assistant settings, then come back here."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לעוזר אין עדיין מודל צ׳אט. צריך להגדיר ספק מודלים בהגדרות העוזר, ואז לחזור לכאן."
+          }
+        }
+      }
+    },
+    "Open AI Assistant Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open AI Assistant Settings"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת הגדרות עוזר AI"
+          }
+        }
+      }
+    },
+    "Could not open the chat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open the chat"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לפתוח את הצ׳אט"
+          }
+        }
+      }
+    },
+    "The previous chat is still closing. Try again in a moment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous chat is still closing. Try again in a moment."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצ׳אט הקודם עדיין נסגר. אפשר לנסות שוב בעוד רגע."
+          }
+        }
+      }
+    },
+    "The book or library changed while the chat was open. Try again to continue.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The book or library changed while the chat was open. Try again to continue."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הספר או הספרייה השתנו בזמן שהצ׳אט היה פתוח. אפשר לנסות שוב כדי להמשיך."
+          }
+        }
+      }
+    },
+    "This chat no longer exists. Try again to start a new one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This chat no longer exists. Try again to start a new one."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצ׳אט הזה כבר לא קיים. ניסיון חוזר יפתח צ׳אט חדש."
+          }
+        }
+      }
+    },
+    "The assistant could not start. Try again, or restart the app if this keeps happening.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The assistant could not start. Try again, or restart the app if this keeps happening."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העוזר לא הצליח לפעול. אפשר לנסות שוב, ואם הבעיה חוזרת, להפעיל מחדש את היישום."
           }
         }
       }

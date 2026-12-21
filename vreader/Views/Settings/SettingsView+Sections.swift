@@ -52,11 +52,18 @@ extension SettingsView {
             .accessibilityIdentifier("settingsHTTPTTS")
 
             NavigationLink {
-                NavonSettingsDestination()
+                NavonSettingsDestination(requiresConsent: false)
             } label: {
                 rowLabel(String(localized: "AI Assistant Settings"), systemImage: "sparkles")
             }
             .accessibilityIdentifier("navonSettings")
+
+            NavigationLink {
+                NavonConsentSettingsView()
+            } label: {
+                rowLabel(String(localized: "AI Data Sharing"), systemImage: "hand.raised")
+            }
+            .accessibilityIdentifier("settingsAIConsent")
 
             NavigationLink {
                 NookReaderUI.ArticleReaderSettingsView()
@@ -109,7 +116,8 @@ extension SettingsView {
     /// The feedback composer, presented from the form rather than from its lazy row.
     var feedbackSheetContent: some View {
         NavigationStack {
-            FeedbackComposeView(privacy: diagnosticsPrivacy, isSheet: true, transport: nil)
+            FeedbackComposeView(privacy: diagnosticsPrivacy, isSheet: true, transport: nil,
+                                hostAdapter: SettingsDiagnosticsReport.shared)
         }
     }
 

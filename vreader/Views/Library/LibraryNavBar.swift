@@ -35,6 +35,8 @@ struct LibraryNavBar: ToolbarContent {
             Button(action: onImport) {
                 Image(systemName: "plus")
                     .font(DSFont.toolbarIcon)
+                    .frame(minWidth: DSLayout.minimumTapTarget, minHeight: DSLayout.minimumTapTarget)
+                    .contentShape(Rectangle())
             }
             .keyboardShortcut("i", modifiers: .command)
             .accessibilityLabel("Import books")
@@ -92,6 +94,8 @@ private struct LibraryOptionsMenu: View {
         } label: {
             Image(systemName: "ellipsis")
                 .font(DSFont.toolbarIcon)
+                .frame(minWidth: DSLayout.minimumTapTarget, minHeight: DSLayout.minimumTapTarget)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel("Library actions")
         .accessibilityIdentifier("libraryActionsMenu")

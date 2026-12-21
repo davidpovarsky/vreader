@@ -21,7 +21,8 @@ extension LibraryView {
 
     // MARK: - AI Chat
 
-    var isAIChatAvailable: Bool { NavonOwner.authorized }
+    /// Always offered: the destination itself asks for consent and never opens without it.
+    var isAIChatAvailable: Bool { true }
 
     // MARK: - Update Checker (D07a)
 

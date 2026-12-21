@@ -88,6 +88,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let name = "Yuedu P0 Manual Source"
         let group = "Yuedu P0 Manual Group"
         openLegadoInFreshSession()
+        removeLeftoverLegadoFixtures()
         XCTAssertFalse(exactElement("bookSource_" + url, requireExistence: false).exists,
                        "Use an isolated app container without the manual fixture")
         readrTap("bookSourceAdd", in: app)
@@ -132,6 +133,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let group = "Yuedu P0 Imported Group"
         let searchURL = "/search?q={{key}}"
         openLegadoInFreshSession()
+        removeLeftoverLegadoFixtures()
         XCTAssertFalse(exactElement("bookSource_" + url, requireExistence: false).exists,
                        "Use an isolated app container without the imported fixture")
         readrTap("bookSourceAdd", in: app)
@@ -273,6 +275,29 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         readrSelectSidebarDestination("readrSidebarBookSources", in: app)
         XCTAssertTrue(app.navigationBars["Book Sources"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["bookSourceAdd"].waitForHittable(timeout: 8))
+    }
+
+    /// These tests keep one real store, so an earlier test's enabled source would keep Search
+    /// available. Delete leftovers through the app, and only when all are loopback fixtures.
+    private func removeLeftoverLegadoFixtures() {
+        let rows = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'bookSource_'"))
+        let identifiers = Set(rows.allElementsBoundByIndex.map(\.identifier))
+        guard !identifiers.isEmpty else { return }
+        XCTAssertTrue(identifiers.allSatisfy { $0.hasPrefix("bookSource_http://127.0.0.1:18689/") },
+                      "Never delete a source these tests did not create")
+        readrTap("Select All", in: app)
+        let deletes = app.buttons.matching(NSPredicate(format: "label == 'Delete'"))
+        let toolbarDelete = deletes.firstMatch.frame
+        readrTap("Delete", in: app)
+        let deadline = Date().addingTimeInterval(8)
+        var dialogDelete: XCUIElement?
+        while dialogDelete == nil && Date() < deadline {
+            dialogDelete = deletes.allElementsBoundByIndex.first { $0.isHittable && $0.frame != toolbarDelete }
+        }
+        guard let confirm = dialogDelete else { return XCTFail("The app must confirm the deletion") }
+        confirm.tap()
+        XCTAssertTrue(rows.firstMatch.waitForDisappearance(timeout: 8))
     }
 
     private func typeLegadoField(_ identifier: String, text: String) {

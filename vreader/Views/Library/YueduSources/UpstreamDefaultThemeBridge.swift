@@ -11,7 +11,6 @@ enum DSColor {
     static var background: Color { Color(uiColor: .systemBackground) }
     static var groupedBackground: Color { Color(uiColor: .systemGroupedBackground) }
     static var separator: Color { Color(uiColor: .separator) }
-    static let accent = Color.accentColor
     static let destructive = Color.red
     static var surface: Color { Color(uiColor: .secondarySystemGroupedBackground) }
     static let neutralControlFill = Color(uiColor: .systemGray5)

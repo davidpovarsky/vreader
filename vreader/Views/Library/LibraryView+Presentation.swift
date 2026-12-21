@@ -4,26 +4,24 @@ import SwiftUI
 
 extension LibraryView {
     var libraryDetailRoot: some View {
-        VStack(spacing: 0) {
-            if isSearchVisible || sidebarSelection == .search {
-                LibrarySearchBar(query: $searchQuery)
-                    .focused($librarySearchFocused)
+        Group {
+            if viewModel.isInitialLoad {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityIdentifier("libraryLoadingIndicator")
+            } else {
+                libraryPage
             }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .safeAreaInset(edge: .top, spacing: 0) {
             if let syncMonitor, syncMonitor.status != .disabled {
                 SyncStatusView(monitor: syncMonitor)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(.horizontal, DSSpacing.lg)
                     .padding(.bottom, DSSpacing.xs)
             }
-            if viewModel.isInitialLoad {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityIdentifier("libraryLoadingIndicator")
-            } else {
-                librarySelectedContent
-            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Upstream PageBackgroundView: Explore's sections shade a white page.
         .background((sidebarSelection == .home ? DSColor.background : DSColor.groupedBackground).ignoresSafeArea())
         .rootTabTitle(
@@ -31,15 +29,43 @@ extension LibraryView {
             identifier: sidebarSelection == .home ? "readrHomeTitle" : "readrLibraryTitle",
             containerIdentifier: "readrLibraryHeader"
         )
-        .toolbar {
-            if !(isEditingHome && sidebarSelection == .home) { libraryToolbar }
+    }
+
+    /// Each page brings its own toolbar, as upstream's tabs do.
+    @ViewBuilder private var libraryPage: some View {
+        switch sidebarSelection ?? .home {
+        case .home:
+            // The home page's toolbar belongs to the page: `homeContent` in
+            // LibraryView+Home.swift applies it. Nothing is added here.
+            homeContent
+        case .search:
+            // As upstream, the field and its chips are the page's only controls.
+            searchPage
+        case .notes:
+            notesPage.toolbar { hostToolbar }
+        case .hebrewBooks:
+            HebrewBooksBrowserView(
+                viewMode: viewModel.viewMode, searchQuery: searchQuery,
+                onOpenReader: openCatalogReader
+            )
+            .id("hebrewbooks")
+            .modifier(CatalogSearchField(query: $searchQuery, focus: $librarySearchFocused))
+            .toolbar { catalogToolbar }
+        case .catalog(let id):
+            catalogPage(id)
+                .modifier(CatalogSearchField(query: $searchQuery, focus: $librarySearchFocused))
+                .toolbar { catalogToolbar }
+        default:
+            shelfPage
         }
     }
 
+    // MARK: - Title
+
     private var titleStyle: RootTabTitleStyle {
         switch sidebarSelection ?? .home {
-        case .home, .allBooks, .search: return .root
-        default: return .scope
+        case .notes, .hebrewBooks, .catalog: return .scope
+        default: return .root
         }
     }
 
@@ -53,134 +79,100 @@ extension LibraryView {
         }
     }
 
+    /// A tab's root carries its tab's own name. On the shelf the group bar names the page.
     private var detailTitle: String {
-        if containerModel.normalizedQuery != nil, homeSourceSelection == .library { return String(localized: "Results") }
         switch sidebarSelection ?? .home {
-        case .bookSources: return String(localized: "Legado Book Sources")
-        case .sourceIndex: return String(localized: "Sources")
-        case .settings: return String(localized: "Settings")
-        case .search: return String(localized: "Search")
-        // Upstream heads this page with its tab's own name.
         case .home: return String(localized: "Explore")
-        case .allBooks: return String(localized: "All Books")
-        case .books: return String(localized: "Books")
-        case .pdfs: return String(localized: "PDFs")
-        case .finished: return String(localized: "Finished")
+        case .search: return String(localized: "Search")
         case .notes: return String(localized: "Highlights & Notes")
-        case .articles: return String(localized: "Articles")
         case .hebrewBooks: return String(localized: "HebrewBooks")
         case .catalog(let id): return savedOPDSCatalogs.first { $0.id == id }?.name ?? String(localized: "Catalog")
-        case .filter(let filter): return filter.displayName
+        default: return String(localized: "Library")
         }
     }
 
-    private var libraryToolbar: LibraryNavBar {
-        LibraryNavBar(
-            viewMode: viewModel.viewMode,
-            isAIChatAvailable: isAIChatAvailable,
-            isSearchEnabled: homeSourceSelection != .library || !viewModel.isEmpty,
-            onSettings: { isShowingSettings = true },
-            onSearchToggle: {
-                if sidebarSelection == .search {
-                    sidebarSelection = .allBooks
-                    searchQuery = ""
-                    return
+    // MARK: - Host pages
+
+    /// Host only: pages upstream has no counterpart for keep the library's options menu.
+    @ToolbarContentBuilder private var hostToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            LibraryOptionsMenu(host: hostCommands) { _ in EmptyView() }
+        }
+        .visibilityPriority(.high)
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        LibraryImportButton { isShowingImporter = true }
+    }
+
+    @ToolbarContentBuilder private var catalogToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            LibraryOptionsMenu(host: hostCommands) { isShort in
+                LibraryLayoutPicker(
+                    viewMode: Binding(get: { viewModel.viewMode }, set: { viewModel.viewMode = $0 }),
+                    isShort: isShort)
+            }
+        }
+        .visibilityPriority(.high)
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        LibraryImportButton { isShowingImporter = true }
+    }
+
+    private var notesPage: some View {
+        ReadrLibraryNotesView(
+            books: viewModel.books,
+            modelContainer: modelContext.container,
+            selectedBookKey: $selectedNotesBookKey,
+            onCountChange: { annotationCount = $0 },
+            onNavigate: { book, locator in
+                Task { @MainActor in
+                    await AIPendingBookNavigationStore.shared.set(locator, for: book.fingerprintKey)
+                    openBook(book)
                 }
-                isSearchVisible.toggle()
-                if !isSearchVisible { searchQuery = "" }
-            },
-            onViewModeToggle: {
-                viewModel.toggleViewMode()
-                if sidebarSelection == .home { sidebarSelection = .allBooks }
-            },
-            onCollections: { openCollections() },
-            onOPDSCatalogs: { isShowingOPDSCatalogs = true },
-            onAIChat: { isShowingAIChat = true },
-            onImport: { isShowingImporter = true },
-            onOpenArticles: sidebarSelection == .home ? { sidebarSelection = .articles } : nil,
-            // Preserve this scene's search text, but let the new window
-            // take keyboard ownership without a stale focused field.
-            beforeOpeningWindow: { librarySearchFocused = false },
-            sortOrder: homeSourceSelection == .library && sidebarSelection != .home && sidebarSelection != .notes
-                ? $viewModel.sortOrder : nil,
-            sourceSelection: sourceSelectionBinding,
-            catalogs: savedOPDSCatalogs
+            }
         )
     }
 
-    @ViewBuilder private var librarySelectedContent: some View {
-        switch homeSourceSelection {
-        case .hebrewBooks:
-            HebrewBooksBrowserView(
+    @ViewBuilder private func catalogPage(_ id: UUID) -> some View {
+        if let catalog = savedOPDSCatalogs.first(where: { $0.id == id }),
+           let url = URL(string: catalog.url) {
+            HomeCatalogBrowserView(
+                catalogURL: url, catalogName: catalog.name,
+                credentials: HomeCatalogStore.credentials(for: catalog),
                 viewMode: viewModel.viewMode, searchQuery: searchQuery,
                 onOpenReader: openCatalogReader
             )
-                .id("hebrewbooks")
-        case .catalog(let id):
-            if let catalog = savedOPDSCatalogs.first(where: { $0.id == id }),
-               let url = URL(string: catalog.url) {
-                HomeCatalogBrowserView(
-                    catalogURL: url, catalogName: catalog.name,
-                    credentials: HomeCatalogStore.credentials(for: catalog),
-                    viewMode: viewModel.viewMode, searchQuery: searchQuery,
-                    onOpenReader: openCatalogReader
-                )
-                .id(catalog.id)
-            } else {
-                ContentUnavailableView {
-                    Label("Catalog Unavailable", systemImage: "globe")
-                } description: {
-                    EmptyView()
-                } actions: {
-                    Button("Back to Library") { sidebarSelection = .allBooks }
-                }
+            .id(catalog.id)
+        } else {
+            ContentUnavailableView {
+                Label("Catalog Unavailable", systemImage: "globe")
+            } description: {
+                EmptyView()
+            } actions: {
+                Button("Back to Library") { sidebarSelection = .allBooks }
             }
-        case .library:
-            if sidebarSelection == .notes {
-                ReadrLibraryNotesView(
-                    books: viewModel.books,
-                    modelContainer: modelContext.container,
-                    selectedBookKey: $selectedNotesBookKey,
-                    onCountChange: { annotationCount = $0 },
-                    onNavigate: { book, locator in
-                        Task { @MainActor in
-                            await AIPendingBookNavigationStore.shared.set(locator, for: book.fingerprintKey)
-                            openBook(book)
-                        }
-                    }
-                )
-            } else if sidebarSelection == .home && containerModel.normalizedQuery == nil {
-                homeContent
-            } else if viewModel.isEmpty {
-                emptyState
-            } else if displayedBooks.isEmpty {
-                ContentUnavailableView.search(text: containerModel.normalizedQuery ?? detailTitle)
-            } else {
-                // Yuedu's AdaptiveContentContainer: a centred shelf in a regular window.
-                libraryBooksBody
-                    .frame(maxWidth: horizontalSizeClass == .regular ? DSLayout.readableShelfWidth : .infinity,
-                           alignment: .top)
-                    .frame(maxWidth: .infinity, alignment: .top)
-            }
-        }
-    }
-
-    @ViewBuilder private var libraryBooksBody: some View {
-        switch viewModel.viewMode {
-        case .grid:
-            ScrollView {
-                gridBody.rootTabTitleScrollAnchor()
-            }
-            .scrollPosition(id: bookAnchor)
-            .scrollDismissesKeyboard(.immediately)
-        case .list:
-            listBody
         }
     }
 
     private func openCatalogReader(_ book: LibraryBookItem, _ isTransient: Bool) {
         isPushingReader = true
         navigationPath.append(ReadrCatalogReaderRoute(book: book, isTransient: isTransient))
+    }
+}
+
+/// The system's search field over a catalog's page, which filters it as you type.
+private struct CatalogSearchField: ViewModifier {
+    @Binding var query: String
+    let focus: FocusState<Bool>.Binding
+
+    func body(content: Content) -> some View {
+        content
+            .searchable(
+                text: $query,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: shelfLocalized("Title or author")
+            )
+            .searchFocused(focus)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
     }
 }
 

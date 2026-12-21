@@ -8,13 +8,11 @@ private let log = Logger(subsystem: "com.vreader.app", category: "LibraryView")
 extension LibraryView {
     // MARK: - Collections
 
-    /// Loads tags / series / collections, then presents the sidebar.
+    /// Reads the collections, then presents their sheet.
     func openCollections() {
         Task {
             let persistence = PersistenceActor(modelContainer: modelContext.container)
             collectionRecords = (try? await persistence.fetchAllCollections()) ?? []
-            allTags = (try? await persistence.fetchAllTags()) ?? []
-            allSeries = (try? await persistence.fetchAllSeriesNames()) ?? []
             isShowingCollections = true
         }
     }
@@ -37,7 +35,7 @@ extension LibraryView {
     /// Hides the library chrome before pushing to the reader. Feature
     /// #47 WI-5 gate: only `.local` rows open the reader; tapping a
     /// non-`.local` row posts a notification the observer listens for.
-    /// Not `private` — `LibraryView+Body.swift`'s grid/list buttons call it.
+    /// Not `private` — `LibraryView+Shelf.swift` hands it to the shelf.
     func openBook(_ book: LibraryBookItem) {
         log.info("openBook: \(book.fingerprintKey, privacy: .public) fileState=\(book.fileState.rawValue, privacy: .public) isReadable=\(book.isReadable, privacy: .public)")
         guard book.isReadable else {

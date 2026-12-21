@@ -1,5 +1,5 @@
-// Readr LibraryShellView (acfa21a) destination projection. Both compact
-// commands and Yuedu's native TabSections consume these same live records.
+// The library's destinations. The options menu's Browse and Yuedu's native TabSections
+// consume these same live records.
 import NookKit
 import SwiftUI
 
@@ -51,6 +51,17 @@ extension LibraryView {
         let collections = collectionRecords.map {
             Entry("Collection_" + $0.name, $0.name, "folder", .detail(.filter(.collection($0.name))), $0.bookCount)
         }
+        // Tags and series have pages only when a book carries one.
+        let tags = Dictionary(books.flatMap { Set($0.tags) }.map { ($0, 1) }, uniquingKeysWith: +)
+        let series = Dictionary(books.compactMap(\.seriesName).filter { !$0.isEmpty }.map { ($0, 1) }, uniquingKeysWith: +)
+        let named = [
+            LibraryDestinationGroup(title: String(localized: "Tags"), items: tags.keys.sorted().map {
+                Entry("Tag_" + $0, $0, "tag", .detail(.filter(.tag($0))), tags[$0])
+            }),
+            LibraryDestinationGroup(title: String(localized: "Series"), items: series.keys.sorted().map {
+                Entry("Series_" + $0, $0, "books.vertical", .detail(.filter(.series($0))), series[$0])
+            })
+        ].filter { !$0.items.isEmpty }
         return [
             .init(title: String(localized: "Library"), items: [
                 Entry("Library", String(localized: "All Books"), "books.vertical", .detail(.allBooks), books.count),
@@ -71,35 +82,7 @@ extension LibraryView {
             .init(title: String(localized: "Collections"), items: [
                 Entry("ManageCollections", String(localized: "Manage Collections"), "folder.badge.gearshape", .manageCollections)
             ] + collections)
-        ]
-    }
-
-    @ToolbarContentBuilder var compactDestinations: some ToolbarContent {
-        if usesCompactRoutes {
-            // The leading end holds the page title, as on every Yuedu tab root.
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    ForEach(destinationGroups) { group in
-                        Section(group.title) {
-                            ForEach(group.items) { item in
-                                Button { selectRootTab(item.route) } label: {
-                                    Label(item.title, systemImage: item.symbol)
-                                }
-                                .accessibilityIdentifier(item.id)
-                            }
-                        }
-                    }
-                    Section("Hanlin AI") {
-                        Button("AI provider settings") { isShowingSettings = true }
-                            .accessibilityIdentifier("readrSidebarSettings")
-                        chatAction
-                    }
-                } label: {
-                    Label("Browse", systemImage: "rectangle.grid.1x2")
-                }
-                .accessibilityIdentifier("yueduCompactDestinations")
-            }
-        }
+        ] + named
     }
 
     @ViewBuilder private var chatAction: some View {

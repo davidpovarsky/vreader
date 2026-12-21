@@ -6,8 +6,8 @@
 // call off the main actor.
 //
 // The supported set mirrors GetBookContentGate.supportedFormats; an unsupported
-// format (native azw3) throws rather than returning empty — the WI-6c gate already
-// rejects it before extractText is reached, so this throw is a defence-in-depth.
+// format throws rather than returning empty. A protected or damaged Kindle file
+// throws too: libmobi does not decrypt.
 //
 // @coordinates-with: BookContentProviderAdapter.swift (consumer), EPUBParser.swift
 //   + EPUBTextExtractor.stripHTML, TXTService (encoding detect), BookFormat.swift,
@@ -26,6 +26,7 @@ struct ClosedBookTextExtractor: Sendable {
         case "epub": return try await Self.extractEPUB(url: url)
         case "txt", "md": return try Self.extractPlainText(url: url)
         case "pdf": return try Self.extractPDF(url: url)
+        case "azw3": return try await Self.extractKindle(url: url)
         default:
             throw AIError.providerError("Text extraction is not supported for \(format) books.")
         }
@@ -46,6 +47,16 @@ struct ClosedBookTextExtractor: Sendable {
         }
         await parser.close()
         return parts.joined(separator: "\n\n")
+    }
+
+    /// The importer's own Kindle conversion, into a temporary EPUB that is read and removed.
+    static func extractKindle(url: URL) async throws -> String {
+        let epub = try await Task.detached {
+            try MobiEPUBConverter.convertToFile(
+                mobiPath: url.path, destinationDir: FileManager.default.temporaryDirectory)
+        }.value
+        defer { try? FileManager.default.removeItem(at: epub) }
+        return try await extractEPUB(url: epub)
     }
 
     /// TXT/MD — decode through the SAME canonical decoder the reader + search use

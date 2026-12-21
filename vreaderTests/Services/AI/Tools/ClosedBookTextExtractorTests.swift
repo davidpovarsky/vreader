@@ -67,9 +67,19 @@ struct ClosedBookTextExtractorTests {
         #expect(resolved.lastPathComponent == "\(safeName).text")   // found the existing .text, not .txt
     }
 
-    @Test("an unsupported format (azw3) throws, never returns empty")
+    @Test("an unsupported format throws, never returns empty")
     func unsupportedFormatThrows() async {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("x.azw3")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("x.cbz")
+        await #expect(throws: (any Error).self) {
+            _ = try await ClosedBookTextExtractor().extract(url: url, format: "cbz")
+        }
+    }
+
+    @Test("a damaged Kindle file throws, never returns empty")
+    func damagedKindleThrows() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).azw3")
+        try Data("not a book".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
         await #expect(throws: (any Error).self) {
             _ = try await ClosedBookTextExtractor().extract(url: url, format: "azw3")
         }

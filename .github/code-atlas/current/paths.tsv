@@ -1,19 +1,16 @@
 path	size	category
-.cc-suite.md	2612	תיעוד
-.claude/README.md	6421	תיעוד
-.claude/agents/auditor.md	309	תיעוד
-.claude/agents/impact-analyst.md	347	תיעוד
-.claude/agents/implementer.md	1552	תיעוד
-.claude/agents/manual-test-author.md	1189	תיעוד
-.claude/agents/planner.md	1163	תיעוד
-.claude/agents/release-steward.md	429	תיעוד
-.claude/agents/spec-guardian.md	404	תיעוד
-.claude/agents/test-runner.md	15098	תיעוד
-.claude/agents/verifier.md	976	תיעוד
+.cc-suite.md	2615	תיעוד
+.claude/README.md	6620	תיעוד
+.claude/agents/implementer.md	4103	תיעוד
+.claude/agents/verifier.md	3287	תיעוד
 .claude/codex-audits/README.md	2684	תיעוד
 .claude/codex-audits/bug-277-audit-prompt.md	3577	תיעוד
+.claude/codex-audits/chore-128-verified-finalize-audit.md	2388	תיעוד
+.claude/codex-audits/chore-128-wi4-version-bump-audit.md	1261	תיעוד
 .claude/codex-audits/chore-adopt-cc-suite-config-audit.md	3425	תיעוד
 .claude/codex-audits/chore-agents-md-no-self-designed-ui-rule-audit.md	2261	תיעוד
+.claude/codex-audits/chore-export-formatter-tests-audit.md	1957	תיעוד
+.claude/codex-audits/chore-feature-125-wi4-test-robustness-audit.md	1731	תיעוד
 .claude/codex-audits/chore-feature-44-reverify-after-bug-121-audit.md	2951	תיעוד
 .claude/codex-audits/chore-loop-verification-batch-20260505-audit.md	4067	תיעוד
 .claude/codex-audits/chore-nlpm-fix-skill-cleanup-audit.md	3882	תיעוד
@@ -55,6 +52,141 @@ path	size	category
 .claude/codex-audits/docs-triage-bug-249-notes-panel-no-delete-audit.md	3750	תיעוד
 .claude/codex-audits/docs-triage-feature-71-epub-continuous-scroll-audit.md	3704	תיעוד
 .claude/codex-audits/docs-trim-readme-screenshots-audit.md	3472	תיעוד
+.claude/codex-audits/feat-128-wi1-author-preserving-audit.md	3728	תיעוד
+.claude/codex-audits/feat-128-wi2-addedat-test-precision-audit.md	1565	תיעוד
+.claude/codex-audits/feat-128-wi2-author-backup-parity-audit.md	2983	תיעוד
+.claude/codex-audits/feat-128-wi3-extraction-seams-audit.md	3829	תיעוד
+.claude/codex-audits/feat-128-wi4-fts-schema-audit.md	3663	תיעוד
+.claude/codex-audits/feat-128-wi5-index-coordinator-audit.md	3676	תיעוד
+.claude/codex-audits/feat-128-wi6-query-pipeline-audit.md	3375	תיעוד
+.claude/codex-audits/feat-128-wi7-search-screen-audit.md	3606	תיעוד
+.claude/codex-audits/feat-129-wi4-txt-md-display-audit.md	6350	תיעוד
+.claude/codex-audits/feat-129-wi5-epub-display-audit.md	3118	תיעוד
+.claude/codex-audits/feat-129-wi6-azw3-display-audit.md	2453	תיעוד
+.claude/codex-audits/feat-129-wi7-pdf-theme-audit.md	3528	תיעוד
+.claude/codex-audits/feat-129-wi8-verified-audit.md	3238	תיעוד
+.claude/codex-audits/feat-131-bilingual-gate2-round2.md	624935	תיעוד
+.claude/codex-audits/feat-131-bilingual-gate2-round3.md	360944	תיעוד
+.claude/codex-audits/feat-131-bilingual-gate2-round4.md	598371	תיעוד
+.claude/codex-audits/feat-131-bilingual-gate2-round5.md	469020	תיעוד
+.claude/codex-audits/feat-131-bilingual-gate2-round6.md	125970	תיעוד
+.claude/codex-audits/feat-131-wi1-value-types-audit.md	3954	תיעוד
+.claude/codex-audits/feat-131-wi2-room-cache-audit.md	2927	תיעוד
+.claude/codex-audits/feat-131-wi3-translation-service-audit.md	3558	תיעוד
+.claude/codex-audits/feat-131-wi4a-provider-prefetcher-audit.md	3814	תיעוד
+.claude/codex-audits/feat-131-wi4b-di-audit.md	4712	תיעוד
+.claude/codex-audits/feat-131-wi5-vm-state-audit.md	4201	תיעוד
+.claude/codex-audits/feat-131-wi6-vm-prefetch-audit.md	4613	תיעוד
+.claude/codex-audits/feat-131-wi7a-compose-ui-audit.md	5847	תיעוד
+.claude/codex-audits/feat-131-wi7b-epub-adapter-audit.md	6923	תיעוד
+.claude/codex-audits/feat-131-wi8-txt-host-audit.md	5660	תיעוד
+.claude/codex-audits/feat-131-wi9-entry-acceptance-audit.md	5740	תיעוד
+.claude/codex-audits/feat-131-wiaip-ai-providers-sheet-audit.md	3937	תיעוד
+.claude/codex-audits/feat-132-wi1-toc-providers-audit.md	2788	תיעוד
+.claude/codex-audits/feat-132-wi2-reader-top-chrome-audit.md	4097	תיעוד
+.claude/codex-audits/feat-132-wi3-toc-contents-sheet-audit.md	3577	תיעוד
+.claude/codex-audits/feat-132-wi4-annotations-review-sheet-audit.md	3998	תיעוד
+.claude/codex-audits/feat-132-wi5-chrome-scaffold-audit.md	7135	תיעוד
+.claude/codex-audits/feat-132-wi6-txt-md-host-audit.md	8729	תיעוד
+.claude/codex-audits/feat-132-wi6b-annotation-seams-audit.md	2672	תיעוד
+.claude/codex-audits/feat-132-wi7-epub-chrome-audit.md	9198	תיעוד
+.claude/codex-audits/feat-132-wi7-pdf-azw3-hosts-audit.md	8190	תיעוד
+.claude/codex-audits/feat-132-wi8-annotations-backup-audit.md	7213	תיעוד
+.claude/codex-audits/feat-133-wi1-dao-pagination-audit.md	3523	תיעוד
+.claude/codex-audits/feat-133-wi10-txt-host-audit.md	3930	תיעוד
+.claude/codex-audits/feat-133-wi11-epub-host-audit.md	3856	תיעוד
+.claude/codex-audits/feat-133-wi12-search-hidden-audit.md	2847	תיעוד
+.claude/codex-audits/feat-133-wi13-test-hardening-audit.md	3567	תיעוד
+.claude/codex-audits/feat-133-wi2-structured-query-audit.md	2867	תיעוד
+.claude/codex-audits/feat-133-wi3-raw-offset-matcher-audit.md	4953	תיעוד
+.claude/codex-audits/feat-133-wi4-txtmd-resolver-audit.md	3429	תיעוד
+.claude/codex-audits/feat-133-wi5-epub-search-engine-audit.md	5334	תיעוד
+.claude/codex-audits/feat-133-wi6-repository-audit.md	3460	תיעוד
+.claude/codex-audits/feat-133-wi7-index-state-audit.md	4040	תיעוד
+.claude/codex-audits/feat-133-wi8-viewmodel-audit.md	4528	תיעוד
+.claude/codex-audits/feat-133-wi9-sheet-audit.md	4292	תיעוד
+.claude/codex-audits/feat-134-wi1-book-details-model-audit.md	7499	תיעוד
+.claude/codex-audits/feat-134-wi2-share-plumbing-audit.md	6765	תיעוד
+.claude/codex-audits/feat-134-wi3-more-popup-audit.md	7889	תיעוד
+.claude/codex-audits/feat-134-wi4-details-sheet-audit.md	3038	תיעוד
+.claude/codex-audits/feat-134-wi5-more-wiring-audit.md	3455	תיעוד
+.claude/codex-audits/feat-135-wi1-readium-reconstruct-audit.md	3195	תיעוד
+.claude/codex-audits/feat-135-wi2-azw3-goto-audit.md	3945	תיעוד
+.claude/codex-audits/feat-135-wi3-bookmark-migration-audit.md	3786	תיעוד
+.claude/codex-audits/feat-135-wi4-bookmark-presentation-audit.md	4971	תיעוד
+.claude/codex-audits/feat-135-wi5-bookmark-toggle-audit.md	3135	תיעוד
+.claude/codex-audits/feat-135-wi6-bookmarks-surface-audit.md	3452	תיעוד
+.claude/codex-audits/feat-135-wi7-host-wiring-audit.md	3371	תיעוד
+.claude/codex-audits/feat-135-wi8-backup-restore-jump-audit.md	4181	תיעוד
+.claude/codex-audits/feat-135-wi8b-test-hardening-audit.md	4837	תיעוד
+.claude/codex-audits/feat-136-ai-provider-reachable-gate2.md	489819	תיעוד
+.claude/codex-audits/feat-137-wi1-layout-setting-audit.md	2623	תיעוד
+.claude/codex-audits/feat-137-wi11-acceptance-audit.md	4798	תיעוד
+.claude/codex-audits/feat-137-wi2-display-toggle-audit.md	2225	תיעוד
+.claude/codex-audits/feat-137-wi3-epub-paged-audit.md	3200	תיעוד
+.claude/codex-audits/feat-137-wi4-paginator-audit.md	3481	תיעוד
+.claude/codex-audits/feat-137-wi5-navigator-audit.md	3947	תיעוד
+.claude/codex-audits/feat-137-wi6a-paged-body-audit.md	5243	תיעוד
+.claude/codex-audits/feat-137-wi6b-tapzones-audit.md	3518	תיעוד
+.claude/codex-audits/feat-137-wi7a-selection-audit.md	4894	תיעוד
+.claude/codex-audits/feat-137-wi7b-highlight-wash-audit.md	3301	תיעוד
+.claude/codex-audits/feat-137-wi8910-paged-chrome-audit.md	5456	תיעוד
+.claude/codex-audits/feat-138-wi1-resumable-core-audit.md	4457	תיעוד
+.claude/codex-audits/feat-138-wi2-sealed-partial-index-audit.md	2824	תיעוד
+.claude/codex-audits/feat-138-wi3-windowing-entry-audit.md	5383	תיעוד
+.claude/codex-audits/feat-138-wi4-pagination-session-audit.md	5994	תיעוד
+.claude/codex-audits/feat-138-wi5a-source-offset-jump-audit.md	2366	תיעוד
+.claude/codex-audits/feat-138-wi5b-body-windowed-audit.md	4367	תיעוד
+.claude/codex-audits/feat-138-wi5c-windowed-acceptance-audit.md	5765	תיעוד
+.claude/codex-audits/feat-138-wi6-perf-acceptance-audit.md	4619	תיעוד
+.claude/codex-audits/feat-139-wi-1-toc-rules-audit.md	5998	תיעוד
+.claude/codex-audits/feat-139-wi-2-toc-engine-audit.md	9205	תיעוד
+.claude/codex-audits/feat-139-wi-3-md-scanner-audit.md	8786	תיעוד
+.claude/codex-audits/feat-139-wi-4-toc-provider-audit.md	7448	תיעוד
+.claude/codex-audits/feat-139-wi-5-toc-index-audit.md	11701	תיעוד
+.claude/codex-audits/feat-139-wi-6-lazy-contents-audit.md	4837	תיעוד
+.claude/codex-audits/feat-139-wi-7-host-wiring-audit.md	8274	תיעוד
+.claude/codex-audits/feat-139-wi-8-acceptance-audit.md	10020	תיעוד
+.claude/codex-audits/feat-140-wi-1-toc-parser-audit.md	6395	תיעוד
+.claude/codex-audits/feat-140-wi-2-toc-provider-audit.md	6007	תיעוד
+.claude/codex-audits/feat-140-wi-3-goto-href-audit.md	10405	תיעוד
+.claude/codex-audits/feat-140-wi-4-toc-index-audit.md	8751	תיעוד
+.claude/codex-audits/feat-140-wi-5-extract-audit.md	3820	תיעוד
+.claude/codex-audits/feat-140-wi-6-host-wiring-audit.md	11159	תיעוד
+.claude/codex-audits/feat-140-wi-7-connected-audit.md	6957	תיעוד
+.claude/codex-audits/feat-140-wi-8-acceptance-audit.md	6333	תיעוד
+.claude/codex-audits/feat-141-wi-1-toc-title-filter-audit.md	16264	תיעוד
+.claude/codex-audits/feat-142-wi-2-azw3-annotation-mapper-audit.md	11625	תיעוד
+.claude/codex-audits/feat-142-wi-3-foliate-annotation-js-audit.md	8934	תיעוד
+.claude/codex-audits/feat-155-wi-1-importer-format-audit.md	4226	תיעוד
+.claude/codex-audits/feat-155-wi-2-manifest-filters-audit.md	5673	תיעוד
+.claude/codex-audits/feat-155-wi-3-resolver-audit.md	12895	תיעוד
+.claude/codex-audits/feat-155-wi-4-coordinator-audit.md	16052	תיעוד
+.claude/codex-audits/feat-155-wi-5-activity-audit.md	11649	תיעוד
+.claude/codex-audits/feat-155-wi-6-matrix-audit.md	9378	תיעוד
+.claude/codex-audits/feat-156-wi-0-spike-audit.md	8381	תיעוד
+.claude/codex-audits/feat-156-wi-1-txt-justify-audit.md	7411	תיעוד
+.claude/codex-audits/feat-156-wi-2-epub-justify-audit.md	6693	תיעוד
+.claude/codex-audits/feat-156-wi-3-azw3-justify-audit.md	6548	תיעוד
+.claude/codex-audits/feat-164-wi-1-logcat-source-audit.md	10276	תיעוד
+.claude/codex-audits/feat-164-wi-2b-redactor-scanner-audit.md	11274	תיעוד
+.claude/codex-audits/feat-164-wi-3-vlog-ring-audit.md	10963	תיעוד
+.claude/codex-audits/feat-164-wi-4-log-store-audit.md	9517	תיעוד
+.claude/codex-audits/feat-164-wi-4b-degraded-signal-audit.md	10735	תיעוד
+.claude/codex-audits/feat-164-wi-5-viewmodel-audit.md	9263	תיעוד
+.claude/codex-audits/feat-164-wi-6a-components-audit.md	8226	תיעוד
+.claude/codex-audits/feat-164-wi-6b-screen-audit.md	7176	תיעוד
+.claude/codex-audits/feat-164-wi-7-export-share-audit.md	7299	תיעוד
+.claude/codex-audits/feat-165-wi-1-mapper-audit.md	6397	תיעוד
+.claude/codex-audits/feat-165-wi-2-export-writer-audit.md	7633	תיעוד
+.claude/codex-audits/feat-165-wi-3-import-reader-audit.md	7826	תיעוד
+.claude/codex-audits/feat-165-wi-4-import-applier-audit.md	5187	תיעוד
+.claude/codex-audits/feat-165-wi-4b-bounded-saf-audit.md	9820	תיעוד
+.claude/codex-audits/feat-165-wi-5-preview-sheet-audit.md	12580	תיעוד
+.claude/codex-audits/feat-165-wi-6-details-rows-audit.md	8455	תיעוד
+.claude/codex-audits/feat-165-wi-7-saf-launchers-audit.md	10278	תיעוד
+.claude/codex-audits/feat-172-wi-1-cost-attribution-audit.md	12317	תיעוד
+.claude/codex-audits/feat-172-wi-2-one-matcher-audit.md	8412	תיעוד
 .claude/codex-audits/feat-44-mini-epub3-fixture-audit.md	4077	תיעוד
 .claude/codex-audits/feat-45-wi-4c-a-reader-layout-arg-audit.md	7419	תיעוד
 .claude/codex-audits/feat-45-wi-4c-b-tts-debugbridge-audit.md	12693	תיעוד
@@ -144,6 +276,54 @@ path	size	category
 .claude/codex-audits/feat-feature-118-wi-3-provider-ui-audit.md	2470	תיעוד
 .claude/codex-audits/feat-feature-118-wi-4-chat-panel-audit.md	1952	תיעוד
 .claude/codex-audits/feat-feature-118-wi-5-ai-acceptance-audit.md	1310	תיעוד
+.claude/codex-audits/feat-feature-120-wi-1-opds-source-store-audit.md	3385	תיעוד
+.claude/codex-audits/feat-feature-120-wi-2-opds-sources-ui-audit.md	3204	תיעוד
+.claude/codex-audits/feat-feature-120-wi-3-opds-browse-audit.md	3136	תיעוד
+.claude/codex-audits/feat-feature-120-wi-4-opds-acceptance-audit.md	1581	תיעוד
+.claude/codex-audits/feat-feature-121-wi-1-tts-core-audit.md	1676	תיעוד
+.claude/codex-audits/feat-feature-121-wi-2-android-tts-engine-audit.md	3562	תיעוד
+.claude/codex-audits/feat-feature-121-wi-3-tts-viewmodel-audit.md	2621	תיעוד
+.claude/codex-audits/feat-feature-121-wi-4-tts-control-bar-audit.md	1478	תיעוד
+.claude/codex-audits/feat-feature-121-wi-5-txt-tts-integration-audit.md	2329	תיעוד
+.claude/codex-audits/feat-feature-122-wi-1-stats-schema-audit.md	1856	תיעוד
+.claude/codex-audits/feat-feature-122-wi-2-stats-tracker-audit.md	2467	תיעוד
+.claude/codex-audits/feat-feature-122-wi-3-stats-ui-audit.md	1420	תיעוד
+.claude/codex-audits/feat-feature-122-wi-4-stats-integration-audit.md	4215	תיעוד
+.claude/codex-audits/feat-feature-123-wi-1-annotations-schema-audit.md	2392	תיעוד
+.claude/codex-audits/feat-feature-123-wi-2-annotations-domain-audit.md	2710	תיעוד
+.claude/codex-audits/feat-feature-123-wi-3-epub-selection-audit.md	3557	תיעוד
+.claude/codex-audits/feat-feature-123-wi-4-highlight-edit-audit.md	2597	תיעוד
+.claude/codex-audits/feat-feature-124-wi-1-txt-selection-core-audit.md	1270	תיעוד
+.claude/codex-audits/feat-feature-124-wi-2-txt-wash-audit.md	1759	תיעוד
+.claude/codex-audits/feat-feature-124-wi-3-txt-selection-gesture-audit.md	2857	תיעוד
+.claude/codex-audits/feat-feature-124-wi-4-txt-highlight-edit-audit.md	3091	תיעוד
+.claude/codex-audits/feat-feature-125-wi-1-md-render-map-audit.md	1880	תיעוד
+.claude/codex-audits/feat-feature-125-wi-2-offset-map-audit.md	2284	תיעוד
+.claude/codex-audits/feat-feature-125-wi-3-md-integration-audit.md	2101	תיעוד
+.claude/codex-audits/feat-feature-126-wi-0-spike-audit.md	3179	תיעוד
+.claude/codex-audits/feat-feature-126-wi-1-bundle-shell-audit.md	1166	תיעוד
+.claude/codex-audits/feat-feature-126-wi-2-message-parser-audit.md	1958	תיעוד
+.claude/codex-audits/feat-feature-126-wi-3-secure-bridge-audit.md	2863	תיעוד
+.claude/codex-audits/feat-feature-126-wi-5-locator-bridge-audit.md	1206	תיעוד
+.claude/codex-audits/feat-feature-126-wi-6-reader-activity-audit.md	2574	תיעוד
+.claude/codex-audits/feat-feature-126-wi-7-backup-roundtrip-audit.md	1210	תיעוד
+.claude/codex-audits/feat-feature-126-wi-8-acceptance-audit.md	1485	תיעוד
+.claude/codex-audits/feat-feature-127-wi-1-collections-schema-audit.md	2278	תיעוד
+.claude/codex-audits/feat-feature-127-wi-2-collection-repository-audit.md	2620	תיעוד
+.claude/codex-audits/feat-feature-127-wi-3-shelf-bar-audit.md	2973	תיעוד
+.claude/codex-audits/feat-feature-127-wi-4-assign-sheet-audit.md	3028	תיעוד
+.claude/codex-audits/feat-feature-127-wi-5-manage-sheet-audit.md	5225	תיעוד
+.claude/codex-audits/feat-feature-127-wi-6-collections-backup-audit.md	3844	תיעוד
+.claude/codex-audits/feat-feature-127-wi-7-acceptance-audit.md	1784	תיעוד
+.claude/codex-audits/feat-feature-129-wi-1-settings-store-audit.md	2255	תיעוד
+.claude/codex-audits/feat-feature-129-wi-2-display-sheet-audit.md	3912	תיעוד
+.claude/codex-audits/feat-feature-129-wi-3-chrome-audit.md	3915	תיעוד
+.claude/codex-audits/feat-feature-130-wi-1-hygiene-audit.md	2954	תיעוד
+.claude/codex-audits/feat-feature-130-wi-2-contracts-audit.md	2844	תיעוד
+.claude/codex-audits/feat-feature-130-wi-3-primitives-audit.md	3055	תיעוד
+.claude/codex-audits/feat-feature-130-wi-4-dispatch-audit.md	2824	תיעוד
+.claude/codex-audits/feat-feature-130-wi-5-cleanup-audit.md	2081	תיעוד
+.claude/codex-audits/feat-feature-130-wi-7-cron-cutover-audit.md	3042	תיעוד
 .claude/codex-audits/feat-feature-28-wi-a-txt-native-chinese-conversion-audit.md	5216	תיעוד
 .claude/codex-audits/feat-feature-42-p2-wi6-kindle-convert-default-on-audit.md	3017	תיעוד
 .claude/codex-audits/feat-feature-42-wi-p2-1-libmobi-vendor-audit.md	2419	תיעוד
@@ -408,6 +588,7 @@ path	size	category
 .claude/codex-audits/fix-132-tts-highlight-coordinator-wiring-audit.md	3805	תיעוד
 .claude/codex-audits/fix-133-opds-password-keychain-audit.md	4784	תיעוד
 .claude/codex-audits/fix-134-theme-background-error-propagation-audit.md	2540	תיעוד
+.claude/codex-audits/fix-134-theme-test-setcontent-audit.md	2448	תיעוד
 .claude/codex-audits/fix-135-epub-jsescape-line-terminators-audit.md	2993	תיעוד
 .claude/codex-audits/fix-136-epub-css-jsescape-consolidation-audit.md	2112	תיעוד
 .claude/codex-audits/fix-137-md-auto-page-turn-interval-handler-audit.md	1339	תיעוד
@@ -553,6 +734,9 @@ path	size	category
 .claude/codex-audits/fix-issue-1717-1718-canonical-locator-hardening-audit.md	2230	תיעוד
 .claude/codex-audits/fix-issue-172-haptic-wiring-audit.md	2792	תיעוד
 .claude/codex-audits/fix-issue-18-blank-translate-panel-no-ai-audit.md	2764	תיעוד
+.claude/codex-audits/fix-issue-1860-azw3-reading-interaction-audit.md	3180	תיעוד
+.claude/codex-audits/fix-issue-1890-phantom-verify-skip-audit.md	1901	תיעוד
+.claude/codex-audits/fix-issue-1891-pipe-split-hooks-audit.md	3266	תיעוד
 .claude/codex-audits/fix-issue-21-keyboard-dismiss-in-chat-audit.md	3618	תיעוד
 .claude/codex-audits/fix-issue-221-epub-highlight-restore-race-audit.md	4452	תיעוד
 .claude/codex-audits/fix-issue-223-epub3-nav-titles-audit.md	2636	תיעוד
@@ -677,6 +861,9 @@ path	size	category
 .claude/codex-audits/fix-issue-bug-93-chat-session-cache-audit.md	1797	תיעוד
 .claude/codex-audits/fix-triage-bug-265-azw3-position-resume-audit.md	4939	תיעוד
 .claude/codex-audits/fix-triage-bug-266-bilingual-paragraph-misalignment-audit.md	4786	תיעוד
+.claude/codex-audits/plan-feature-141-gate2-audit.md	13159	תיעוד
+.claude/codex-audits/plan-feature-142-gate2-audit.md	10635	תיעוד
+.claude/codex-audits/plan-feature-152-gate2-audit.md	9556	תיעוד
 .claude/codex-audits/refactor-44-debug-bridge-loc-split-audit.md	5964	תיעוד
 .claude/codex-audits/refactor-44-remove-dead-notimplemented-helper-audit.md	2140	תיעוד
 .claude/codex-audits/refactor-consolidate-foliatets-jsescape-audit.md	1610	תיעוד
@@ -718,57 +905,71 @@ path	size	category
 .claude/codex-audits/verify-feature-17-pdf-fixture-render-theme-audit.md	1950	תיעוד
 .claude/codex-audits/verify-feature-64-gate-5b-partial-audit.md	2102	תיעוד
 .claude/codex-audits/verify-feature-86-keyfree-chat-audit.md	1105	תיעוד
+.claude/codex-audits/worktree-agent-a2bb298c1bb3dfc22-audit.md	8311	תיעוד
+.claude/codex-audits/worktree-agent-a2e991a330c870d97-audit.md	9556	תיעוד
 .claude/codex-audits/worktree-agent-a71ccad431f39e678-audit.md	6233	תיעוד
+.claude/codex-audits/worktree-agent-a93549188e21dc28b-audit.md	9903	תיעוד
+.claude/codex-audits/worktree-agent-a9a6525e57d9db147-audit.md	8218	תיעוד
 .claude/commands/bump.md	2359	תיעוד
 .claude/commands/cron-bootstrap.md	2770	תיעוד
 .claude/commands/cu-diagnose.md	4596	תיעוד
-.claude/commands/feature-workflow.md	32887	תיעוד
+.claude/commands/dispatch.md	391	תיעוד
+.claude/commands/feature-workflow.md	391	תיעוד
 .claude/commands/file-bug.md	4560	תיעוד
 .claude/commands/file-feature.md	4466	תיעוד
-.claude/commands/fix-issue.md	23483	תיעוד
+.claude/commands/fix-issue.md	407	תיעוד
 .claude/commands/fix.md	3957	תיעוד
 .claude/commands/merge-prs.md	3999	תיעוד
 .claude/commands/test-guide.md	1833	תיעוד
 .claude/cron-logs/.gitignore	14	משאבים ונכסים
-.claude/cron-prompts/bugfix.md	2472	תיעוד
-.claude/cron-prompts/feature.md	3416	תיעוד
-.claude/cron-prompts/verify.md	1660	תיעוד
-.claude/cron-prompts/watchdog.md	4124	תיעוד
+.claude/cron-prompts/bugfix.md	5629	תיעוד
+.claude/cron-prompts/feature.md	6311	תיעוד
+.claude/cron-prompts/verify.md	3469	תיעוד
+.claude/cron-prompts/watchdog.md	5356	תיעוד
+.claude/hooks/__tests__/check_audit_debt.test.sh	4611	בדיקות
 .claude/hooks/__tests__/check_codex_audit_artifact.test.sh	5912	בדיקות
+.claude/hooks/__tests__/check_gh_issue_mirror.test.sh	7055	בדיקות
+.claude/hooks/__tests__/check_terminal_status_evidence.test.sh	5752	בדיקות
+.claude/hooks/__tests__/check_unfinished_verification.test.sh	6994	בדיקות
 .claude/hooks/__tests__/code_paths_platform.test.sh	5190	בדיקות
-.claude/hooks/check_audit_debt.sh	3972	מימוש
+.claude/hooks/check_audit_debt.sh	5329	מימוש
+.claude/hooks/check_bash_file_edit.sh	16938	מימוש
 .claude/hooks/check_codex_audit_artifact.sh	10927	מימוש
-.claude/hooks/check_gh_issue_mirror.sh	7150	מימוש
-.claude/hooks/check_terminal_status_evidence.sh	6642	מימוש
-.claude/hooks/check_unfinished_verification.sh	6132	מימוש
+.claude/hooks/check_gh_issue_mirror.sh	7764	מימוש
+.claude/hooks/check_terminal_status_evidence.sh	6535	מימוש
+.claude/hooks/check_unfinished_verification.sh	6885	מימוש
 .claude/hooks/lib/code-paths.sh	6746	מימוש
 .claude/hooks/refine_prompt.sh	668	מימוש
 .claude/hooks/refine_prompt.txt	1079	תיעוד
 .claude/rules/00-engineering-principles.md	644	תיעוד
-.claude/rules/10-tdd.md	11876	תיעוד
+.claude/rules/10-tdd.md	11854	תיעוד
 .claude/rules/20-logging-and-docs.md	215	תיעוד
 .claude/rules/22-comment-maintenance.md	1837	תיעוד
 .claude/rules/24-doc-sync.md	6046	תיעוד
-.claude/rules/40-version-bump.md	6523	תיעוד
-.claude/rules/47-feature-workflow.md	15126	תיעוד
-.claude/rules/48-parallel-execution.md	12750	תיעוד
+.claude/rules/40-version-bump.md	7369	תיעוד
+.claude/rules/47-feature-workflow.md	19520	תיעוד
+.claude/rules/48-parallel-execution.md	13677	תיעוד
 .claude/rules/49-background-shells.md	10612	תיעוד
 .claude/rules/50-codebase-conventions.md	10683	תיעוד
-.claude/rules/51-no-self-designed-ui.md	5049	תיעוד
-.claude/rules/52-test-sim-isolation.md	8670	תיעוד
+.claude/rules/51-no-self-designed-ui.md	6944	תיעוד
+.claude/rules/52-test-sim-isolation.md	8740	תיעוד
 .claude/rules/53-codex-runner-isolation.md	3301	תיעוד
-.claude/settings.json	1477	משאבים ונכסים
+.claude/rules/54-untrusted-external-content.md	6272	תיעוד
+.claude/rules/55-lane-dispatch.md	14514	תיעוד
+.claude/rules/56-canon-collaboration.md	4861	תיעוד
+.claude/settings.json	1652	משאבים ונכסים
 .claude/skills/ai-coding-agents/SKILL.md	17698	תיעוד
 .claude/skills/ai-coding-agents/references/claude-code-advanced.md	11082	תיעוד
 .claude/skills/ai-coding-agents/references/codex-advanced.md	7004	תיעוד
 .claude/skills/ai-coding-agents/references/comparison-and-edge-cases.md	9359	תיעוד
-.claude/skills/feature-workflow/SKILL.md	32732	תיעוד
+.claude/skills/dispatch/SKILL.md	13523	תיעוד
+.claude/skills/feature-workflow/SKILL.md	38304	תיעוד
 .claude/skills/file-bug/SKILL.md	5199	תיעוד
 .claude/skills/file-feature/SKILL.md	5078	תיעוד
-.claude/skills/fix-issue/SKILL.md	22791	תיעוד
+.claude/skills/fix-issue/SKILL.md	26186	תיעוד
 .claude/skills/plan-audit/SKILL.md	2100	תיעוד
 .claude/skills/plan-verify/SKILL.md	1608	תיעוד
-.claude/skills/planning/SKILL.md	5437	תיעוד
+.claude/skills/planning/SKILL.md	6140	תיעוד
 .claude/skills/planning/templates/TEMPLATE.md	1518	תיעוד
 .claude/skills/sim-drive-fallback/SKILL.md	12006	תיעוד
 .claude/skills/sim-drive-fallback/scripts/clickat.swift	1327	מימוש
@@ -777,32 +978,52 @@ path	size	category
 .claude/skills/sim-transfer/SKILL.md	5460	תיעוד
 .claude/skills/triage/SKILL.md	7562	תיעוד
 .claude/skills/triage/evals/evals.json	991	משאבים ונכסים
-.claude/skills/verify/SKILL.md	11679	תיעוד
+.claude/skills/verify/SKILL.md	13954	תיעוד
 .claude/tdd-guardian/config.json	753	משאבים ונכסים
 .claude/tdd-guardian/state.json	155	משאבים ונכסים
+.claude/workflows/hello-lane.js	737	מימוש
 .codex/config.toml	373	בנייה וכלים
 .codex/prompts/.gitkeep	0	משאבים ונכסים
 .gemini/commands/.gitkeep	0	משאבים ונכסים
 .gemini/skills/.gitkeep	0	משאבים ונכסים
+.github/CODEOWNERS	1686	בנייה וכלים
 .github/workflows/evidence-hygiene-guard.yml	3799	בנייה וכלים
 .github/workflows/ios-unsigned-ipa.yml	2968	בנייה וכלים
 .github/workflows/live-activity-bridge.yml	1256	בנייה וכלים
-.gitignore	2242	משאבים ונכסים
-AGENTS.md	22863	תיעוד
-CLAUDE.md	4395	תיעוד
-CODE_ATLAS.md	13404	תיעוד
-EVIDENCE_ARCHIVE.md	1230	תיעוד
+.gitignore	2924	משאבים ונכסים
+AGENTS.md	25451	תיעוד
+BUREAU.md	2338	תיעוד
+CLAUDE.md	4956	תיעוד
+CODE_ATLAS.md	15929	תיעוד
+EVIDENCE_ARCHIVE.md	1491	תיעוד
 GEMINI.md	4266	תיעוד
 PROJECT_BOARD.md	1330	תיעוד
-README.md	20806	תיעוד
+README.md	21484	תיעוד
 TestPlans/All.xctestplan	750	בנייה וכלים
 TestPlans/Verification.xctestplan	4268	בנייה וכלים
-android/app/build.gradle.kts	6691	משאבים ונכסים
+UPSTREAM_FORK.md	1191	תיעוד
+android/app/build.gradle.kts	6997	משאבים ונכסים
+android/app/schemas/com.vreader.app.data.VReaderDatabase/10.json	28260	מודלים וחוזים
 android/app/schemas/com.vreader.app.data.VReaderDatabase/2.json	3916	מודלים וחוזים
+android/app/schemas/com.vreader.app.data.VReaderDatabase/3.json	5140	מודלים וחוזים
+android/app/schemas/com.vreader.app.data.VReaderDatabase/4.json	13471	מודלים וחוזים
+android/app/schemas/com.vreader.app.data.VReaderDatabase/5.json	16707	מודלים וחוזים
+android/app/schemas/com.vreader.app.data.VReaderDatabase/6.json	16849	מודלים וחוזים
+android/app/schemas/com.vreader.app.data.VReaderDatabase/7.json	24850	מודלים וחוזים
+android/app/schemas/com.vreader.app.data.VReaderDatabase/8.json	25226	מודלים וחוזים
+android/app/schemas/com.vreader.app.data.VReaderDatabase/9.json	27915	מודלים וחוזים
+android/app/src/androidTest/assets/foliate-spike/.gitignore	10	משאבים ונכסים
+android/app/src/androidTest/assets/foliate-spike/bundle-patch.md	1158	תיעוד
+android/app/src/androidTest/assets/foliate-spike/foliate-bundle.js	332883	מימוש
+android/app/src/androidTest/assets/foliate-spike/reader.html	3456	משאבים ונכסים
+android/app/src/androidTest/assets/latin-justify-book.txt	3234	תיעוד
+android/app/src/androidTest/assets/latin-justify-sample.txt	2910	תיעוד
 android/app/src/androidTest/assets/literal-markers.txt	27	תיעוד
+android/app/src/androidTest/assets/md-justify.md	2626	תיעוד
 android/app/src/androidTest/assets/md-resume.md	3200	תיעוד
 android/app/src/androidTest/assets/minimal.epub	1572	משאבים ונכסים
 android/app/src/androidTest/assets/not-a.pdf	24	משאבים ונכסים
+android/app/src/androidTest/assets/paged-multipage.epub	3630	משאבים ונכסים
 android/app/src/androidTest/assets/resume-sample.txt	3200	תיעוד
 android/app/src/androidTest/assets/sample-3page.pdf	1260	משאבים ונכסים
 android/app/src/androidTest/assets/sample-note.md	94	תיעוד
@@ -813,26 +1034,142 @@ android/app/src/androidTest/kotlin/com/vreader/app/ai/AiChatPanelTest.kt	2394	מ
 android/app/src/androidTest/kotlin/com/vreader/app/ai/AiProviderEditSheetTest.kt	3182	מסכים וממשק
 android/app/src/androidTest/kotlin/com/vreader/app/ai/AiProviderListScreenTest.kt	1983	מסכים וממשק
 android/app/src/androidTest/kotlin/com/vreader/app/ai/AiRoundTripConnectedTest.kt	1804	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/AnnotationImportPickerMonitor.kt	2843	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/AnnotationImportPreviewSheetTest.kt	28642	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/AnnotationImportProductionPath.kt	11459	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/AnnotationImportReachabilityTest.kt	8727	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/AnnotationImportSheetFixtures.kt	4949	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/AnnotationsConnectedTest.kt	4249	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/AnnotationsIoEntryTest.kt	19000	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/AnnotationsReviewSheetTest.kt	14421	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/AnnotationsRoundTripConnectedTest.kt	17665	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/AnnotationsRoundTripFixtures.kt	13959	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/annotations/SelectionPopoverUiTest.kt	3730	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/backup/AnnotationBackupRoundTripConnectedTest.kt	6190	מימוש
 android/app/src/androidTest/kotlin/com/vreader/app/backup/BackupRestoreScreenTest.kt	5960	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/backup/BookmarkBackupRestoreJumpTest.kt	12319	שירותים וליבה
 android/app/src/androidTest/kotlin/com/vreader/app/backup/RestoreFlowTest.kt	4371	שירותים וליבה
 android/app/src/androidTest/kotlin/com/vreader/app/backup/SelectiveRestoreSheetTest.kt	4577	מסכים וממשק
 android/app/src/androidTest/kotlin/com/vreader/app/backup/ServerEditSheetTest.kt	6295	מסכים וממשק
-android/app/src/androidTest/kotlin/com/vreader/app/backup/WebDavRoundTripConnectedTest.kt	5006	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/backup/WebDavRoundTripConnectedTest.kt	10883	מימוש
 android/app/src/androidTest/kotlin/com/vreader/app/backup/WebDavServersScreenTest.kt	3462	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/bilingual/BilingualInterlinearBodyUiTest.kt	11080	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/bilingual/BilingualPillUiTest.kt	1957	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/bilingual/BilingualRenderStateDerivationTest.kt	3235	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/bilingual/BilingualSetupSheetUiTest.kt	6340	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/bilingual/ReaderAiProvidersSheetUiTest.kt	11176	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/diagnostics/DiagnosticsShareConnectedTest.kt	16086	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/diagnostics/LogcatSelfReadConnectedTest.kt	30803	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsFilterBarTest.kt	13653	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsFooterTest.kt	4915	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsLogRowTest.kt	22929	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsScreenTest.kt	16029	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsStatesTest.kt	14843	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/imports/ImportFilterResolutionConnectedTest.kt	9872	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/imports/IncomingIntentFormatMatrixConnectedTest.kt	42486	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/imports/IncomingIntentImportConnectedTest.kt	35212	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/library/AssignSheetUiTest.kt	3015	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/library/CollectionShelfBarUiTest.kt	2239	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/library/LibraryScreenSearchUiTest.kt	2333	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/library/ManageSheetUiTest.kt	2903	מסכים וממשק
 android/app/src/androidTest/kotlin/com/vreader/app/opds/OpdsRoundTripConnectedTest.kt	2579	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/opds/ui/OpdsAddSheetTest.kt	3662	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/opds/ui/OpdsBrowseScreenTest.kt	3724	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/opds/ui/OpdsErrorViewTest.kt	1945	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/opds/ui/OpdsSourceListScreenTest.kt	2251	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/opds/ui/OpdsUiRoundTripConnectedTest.kt	5192	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/reader/Azw3BookmarkNavTest.kt	14509	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/Azw3DomProbe.kt	15660	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/Azw3JustifyConnectedTest.kt	27472	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/Azw3ProbeSupport.kt	5360	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/Azw3ReaderActivityTest.kt	7577	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/Azw3ReaderChromeUiTest.kt	22718	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/Azw3TocAcceptanceTest.kt	52729	מימוש
 android/app/src/androidTest/kotlin/com/vreader/app/reader/BookOpenerTest.kt	2294	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubBilingualConnectedTest.kt	8896	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubBilingualEntryTest.kt	8446	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubBookmarkNavTest.kt	6056	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubDisplaySettingsConnectedTest.kt	4854	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubDomProbe.kt	15150	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubFindInBookTest.kt	12049	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubJustifyConnectedTest.kt	20048	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubPagedToggleConnectedTest.kt	9889	מודלים וחוזים
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubProbeSupport.kt	12466	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubPublisherStylesEffectsConnectedTest.kt	11776	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/EpubReaderChromeTest.kt	4273	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/JustificationEpubStyleSpikeTest.kt	14993	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/JustificationMeasurementSpikeTest.kt	20472	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/JustifyScreenshotHarnessTest.kt	14279	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/reader/MdHighlightConnectedTest.kt	3039	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/MdReaderHighlightUiTest.kt	9613	מימוש
 android/app/src/androidTest/kotlin/com/vreader/app/reader/MdReaderRenderTest.kt	5808	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/PagedAcceptanceConnectedTest.kt	19627	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/PdfDisplaySettingsConnectedTest.kt	4931	מימוש
 android/app/src/androidTest/kotlin/com/vreader/app/reader/PdfDocumentTest.kt	4495	מימוש
 android/app/src/androidTest/kotlin/com/vreader/app/reader/PdfReaderActivityTest.kt	6241	מימוש
-android/app/src/androidTest/kotlin/com/vreader/app/reader/ReaderActivityTest.kt	3642	מימוש
-android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtReaderActivityTest.kt	4062	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/PdfReaderChromeUiTest.kt	6637	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/ReaderActivityTest.kt	5849	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/ReaderChromeConnectedTest.kt	8047	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/SearchHiddenOnPdfAzw3Test.kt	4813	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtDisplaySettingsUiTest.kt	7737	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtFindInBookTest.kt	16560	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtHighlightConnectedTest.kt	2545	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtJustificationConnectedTest.kt	44918	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPagedBilingualGateConnectedTest.kt	9318	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPagedBodyConnectedTest.kt	12822	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPagedBookmarkConnectedTest.kt	10908	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPagedHighlightConnectedTest.kt	16528	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPagedSelectionConnectedTest.kt	20444	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPagedSourceOffsetJumpConnectedTest.kt	9615	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPagedTapZonesConnectedTest.kt	9255	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPagedTtsFindConnectedTest.kt	11494	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPagedWindowedAcceptanceConnectedTest.kt	42801	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPagedWindowedConnectedTest.kt	16987	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPaginatorPerfBenchmark.kt	32130	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtPdfBookmarkTest.kt	8569	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtReaderActivityTest.kt	12633	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtReaderBilingualConnectedTest.kt	22527	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtReaderBilingualEntryTest.kt	11812	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtReaderBilingualGestureTest.kt	6747	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtReaderChromeUiTest.kt	7595	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtSelectionExclusionTest.kt	6882	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtTocAcceptanceTest.kt	67290	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/TxtTocConnectedTest.kt	24183	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/chrome/BookmarkToggleButtonTest.kt	4506	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/chrome/ReaderBottomChromeSlotsTest.kt	3350	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/chrome/ReaderBottomChromeUiTest.kt	3060	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/chrome/ReaderChromeScaffoldTest.kt	13700	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/chrome/ReaderTopChromeTest.kt	8239	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/details/BookDetailsSheetTest.kt	12127	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/reader/foliate/Azw3GoToSliceTest.kt	7799	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/foliate/Azw3TocConnectedTest.kt	33389	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/foliate/FoliateSpikeHarnessTest.kt	14515	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/more/MorePopupTest.kt	9266	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/nav/TocBookmarksSheetTest.kt	12792	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/reader/nav/TocContentsLargeTocTest.kt	19144	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/nav/TocContentsSheetTest.kt	9926	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/reader/nav/TocFilterCostTest.kt	15837	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/nav/TxtTocScanCostTest.kt	66215	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/reader/settings/ReaderSettingsSheetUiTest.kt	5268	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/search/EpubTextExtractorTest.kt	6375	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/search/InBookSearchSheetTest.kt	19967	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/search/SearchScreenUiTest.kt	12254	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/stats/ReadingStatsConnectedTest.kt	7159	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/stats/StatsUiTest.kt	3173	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/tts/AndroidTtsEngineTest.kt	2998	שירותים וליבה
+android/app/src/androidTest/kotlin/com/vreader/app/tts/TtsControlBarTest.kt	2895	מימוש
+android/app/src/androidTest/kotlin/com/vreader/app/tts/TtsSheetsTest.kt	2615	מסכים וממשק
+android/app/src/androidTest/kotlin/com/vreader/app/tts/TxtTtsConnectedTest.kt	3721	מימוש
 android/app/src/debug/AndroidManifest.xml	705	משאבים ונכסים
 android/app/src/debug/kotlin/com/vreader/app/backup/BackupDebugActivity.kt	1988	מימוש
 android/app/src/debug/kotlin/com/vreader/app/backup/PreviewBackupService.kt	1957	מסכים וממשק
 android/app/src/debug/res/xml/network_security_config.xml	491	משאבים ונכסים
-android/app/src/main/AndroidManifest.xml	1764	משאבים ונכסים
-android/app/src/main/kotlin/com/vreader/app/MainActivity.kt	4562	מימוש
-android/app/src/main/kotlin/com/vreader/app/VReaderApp.kt	2636	מימוש
+android/app/src/main/AndroidManifest.xml	13867	משאבים ונכסים
+android/app/src/main/assets/foliate/bundle-patch.md	1783	תיעוד
+android/app/src/main/assets/foliate/foliate-bundle.js	332897	מימוש
+android/app/src/main/assets/foliate/reader.html	7279	משאבים ונכסים
+android/app/src/main/kotlin/com/vreader/app/MainActivity.kt	12815	מימוש
+android/app/src/main/kotlin/com/vreader/app/VReaderApp.kt	31167	מימוש
 android/app/src/main/kotlin/com/vreader/app/ai/AiChatPanel.kt	10751	מימוש
 android/app/src/main/kotlin/com/vreader/app/ai/AiChatUiState.kt	1337	מימוש
 android/app/src/main/kotlin/com/vreader/app/ai/AiChatViewModel.kt	6867	מסכים וממשק
@@ -844,12 +1181,35 @@ android/app/src/main/kotlin/com/vreader/app/ai/AiProviderKind.kt	1875	שירות
 android/app/src/main/kotlin/com/vreader/app/ai/AiProviderListScreen.kt	6593	מסכים וממשק
 android/app/src/main/kotlin/com/vreader/app/ai/AiProviderStore.kt	5625	שירותים וליבה
 android/app/src/main/kotlin/com/vreader/app/ai/AiSettingsUiState.kt	2326	מימוש
-android/app/src/main/kotlin/com/vreader/app/ai/AiSettingsViewModel.kt	4767	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/ai/AiSettingsViewModel.kt	7073	מסכים וממשק
 android/app/src/main/kotlin/com/vreader/app/ai/AiTypes.kt	2018	מודלים וחוזים
 android/app/src/main/kotlin/com/vreader/app/ai/AnthropicProvider.kt	3472	שירותים וליבה
 android/app/src/main/kotlin/com/vreader/app/ai/OpenAiCompatibleProvider.kt	2945	שירותים וליבה
 android/app/src/main/kotlin/com/vreader/app/ai/SseEventReader.kt	3316	מימוש
-android/app/src/main/kotlin/com/vreader/app/backup/BackupCollector.kt	6951	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/Annotation.kt	4958	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationAnchor.kt	2937	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationCards.kt	13944	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationColor.kt	1591	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationImportModels.kt	7175	מודלים וחוזים
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationImportPreviewParts.kt	8027	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationImportPreviewSections.kt	12090	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationImportPreviewSheet.kt	9980	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationItem.kt	1815	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationsExportWriter.kt	6766	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationsImportApplier.kt	12036	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationsImportReader.kt	22593	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationsIoController.kt	17762	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationsRepository.kt	12408	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationsReviewSheet.kt	12024	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/annotations/AnnotationsSnapshot.kt	1491	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/Azw3AnnotationMapper.kt	7258	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/EpubAnnotationMapper.kt	2983	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/SafCleanup.kt	6199	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/SafDocumentPort.kt	5980	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/SelectionPopover.kt	8465	מימוש
+android/app/src/main/kotlin/com/vreader/app/annotations/SelectionPopoverViewModel.kt	2462	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/backup/AnnotationBackupMapper.kt	4354	מימוש
+android/app/src/main/kotlin/com/vreader/app/backup/BackupCollector.kt	10924	מימוש
 android/app/src/main/kotlin/com/vreader/app/backup/BackupRestoreScreen.kt	10942	מסכים וממשק
 android/app/src/main/kotlin/com/vreader/app/backup/BackupScaffold.kt	11161	מימוש
 android/app/src/main/kotlin/com/vreader/app/backup/BackupService.kt	4075	שירותים וליבה
@@ -857,72 +1217,450 @@ android/app/src/main/kotlin/com/vreader/app/backup/BackupTokens.kt	3208	מימו
 android/app/src/main/kotlin/com/vreader/app/backup/BackupUiState.kt	2136	מימוש
 android/app/src/main/kotlin/com/vreader/app/backup/BackupViewModel.kt	4597	מסכים וממשק
 android/app/src/main/kotlin/com/vreader/app/backup/RestoreFlow.kt	9436	שירותים וליבה
-android/app/src/main/kotlin/com/vreader/app/backup/RestoreImporter.kt	6842	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/backup/RestoreImporter.kt	13118	שירותים וליבה
 android/app/src/main/kotlin/com/vreader/app/backup/SelectiveRestoreSheet.kt	9440	מסכים וממשק
 android/app/src/main/kotlin/com/vreader/app/backup/ServerEditSheet.kt	10117	מסכים וממשק
-android/app/src/main/kotlin/com/vreader/app/backup/WebDavBackupService.kt	12108	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/backup/WebDavBackupService.kt	12776	שירותים וליבה
 android/app/src/main/kotlin/com/vreader/app/backup/WebDavServersScreen.kt	7340	מסכים וממשק
 android/app/src/main/kotlin/com/vreader/app/backup/archive/BackupArchive.kt	7140	מימוש
 android/app/src/main/kotlin/com/vreader/app/backup/archive/BlobPath.kt	2749	מימוש
 android/app/src/main/kotlin/com/vreader/app/backup/net/SecretCipher.kt	3089	מימוש
 android/app/src/main/kotlin/com/vreader/app/backup/net/WebDavClient.kt	20129	שירותים וליבה
 android/app/src/main/kotlin/com/vreader/app/backup/net/WebDavServerStore.kt	3706	שירותים וליבה
-android/app/src/main/kotlin/com/vreader/app/data/BookImporter.kt	7480	מימוש
-android/app/src/main/kotlin/com/vreader/app/data/Daos.kt	2386	מימוש
-android/app/src/main/kotlin/com/vreader/app/data/Entities.kt	2615	מימוש
-android/app/src/main/kotlin/com/vreader/app/data/LibraryRepository.kt	5680	שירותים וליבה
-android/app/src/main/kotlin/com/vreader/app/data/VReaderDatabase.kt	1806	מימוש
-android/app/src/main/kotlin/com/vreader/app/library/LibraryScreen.kt	9534	מסכים וממשק
-android/app/src/main/kotlin/com/vreader/app/library/LibraryViewModel.kt	5231	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualAiReadiness.kt	2403	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualInterlinearBody.kt	13343	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualLanguages.kt	2172	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualPill.kt	2899	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualPrefetching.kt	15640	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualRenderState.kt	5279	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualServices.kt	5952	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualSetupSheet.kt	7304	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualSetupSheetParts.kt	13372	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualUiState.kt	2224	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/BilingualViewModel.kt	14962	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/bilingual/ChapterSegmenter.kt	8705	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/ChapterTextProvider.kt	2214	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/bilingual/ChapterTranslationError.kt	1985	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/ChapterTranslationPrefetcher.kt	8566	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/ChapterTranslationService.kt	17899	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/bilingual/ChapterTranslationStore.kt	5979	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/bilingual/EpubBilingualController.kt	19021	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/EpubBilingualInjectJs.kt	7191	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/EpubBilingualJs.kt	14186	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/EpubChapterTextProvider.kt	4359	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/bilingual/PerBookBilingualStore.kt	4693	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/bilingual/ReaderAiProvidersList.kt	13800	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/bilingual/ReaderAiProvidersSheet.kt	5527	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/bilingual/TranslationChunkContract.kt	5590	מודלים וחוזים
+android/app/src/main/kotlin/com/vreader/app/bilingual/TranslationChunker.kt	6988	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/TranslationGranularity.kt	588	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/TranslationUnitId.kt	1051	מימוש
+android/app/src/main/kotlin/com/vreader/app/bilingual/TxtChapterTextProvider.kt	6337	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/bilingual/Utf16Span.kt	1470	מימוש
+android/app/src/main/kotlin/com/vreader/app/data/BookImporter.kt	8999	מימוש
+android/app/src/main/kotlin/com/vreader/app/data/ChapterTranslationDao.kt	1744	מימוש
+android/app/src/main/kotlin/com/vreader/app/data/ChapterTranslationEntity.kt	2950	מודלים וחוזים
+android/app/src/main/kotlin/com/vreader/app/data/CollectionDao.kt	7334	מימוש
+android/app/src/main/kotlin/com/vreader/app/data/CollectionEntities.kt	2618	מימוש
+android/app/src/main/kotlin/com/vreader/app/data/CollectionRepository.kt	5789	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/data/Daos.kt	24806	מימוש
+android/app/src/main/kotlin/com/vreader/app/data/Entities.kt	10022	מימוש
+android/app/src/main/kotlin/com/vreader/app/data/LibraryRepository.kt	9131	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/data/SearchDao.kt	13464	מימוש
+android/app/src/main/kotlin/com/vreader/app/data/SearchEntities.kt	5738	מימוש
+android/app/src/main/kotlin/com/vreader/app/data/StorageNaming.kt	2250	מימוש
+android/app/src/main/kotlin/com/vreader/app/data/VReaderDatabase.kt	18340	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/CompositeDiagnosticsSource.kt	6935	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsCategory.kt	1330	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsCategoryBounding.kt	5149	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsDayGrouper.kt	4769	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsExportWriter.kt	13959	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsFileProvider.kt	1857	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsLevel.kt	1559	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsLogEntry.kt	2380	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsLogSource.kt	4109	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsLogStore.kt	11939	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsRedactor.kt	26662	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsShareIntent.kt	7187	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsUiState.kt	8144	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/DiagnosticsViewModel.kt	10575	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/diagnostics/LogcatDiagnosticsSource.kt	15621	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/LogcatLineParser.kt	7429	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/RingBufferDiagnosticsSource.kt	3346	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/VLog.kt	9503	מימוש
+android/app/src/main/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsFilterBar.kt	8482	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsFooter.kt	4725	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsIcons.kt	5139	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsLevelStyle.kt	9411	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsLogRow.kt	12243	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsNavShell.kt	11621	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsScreen.kt	9285	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsShareButton.kt	5807	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/diagnostics/ui/DiagnosticsStates.kt	11097	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/imports/BookMagicSniffer.kt	12759	מימוש
+android/app/src/main/kotlin/com/vreader/app/imports/ImportActivity.kt	25451	מימוש
+android/app/src/main/kotlin/com/vreader/app/imports/IncomingBookResolver.kt	18515	מימוש
+android/app/src/main/kotlin/com/vreader/app/imports/IncomingImportCoordinator.kt	37194	מימוש
+android/app/src/main/kotlin/com/vreader/app/library/CollectionManageSheet.kt	10440	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/library/CollectionSheets.kt	9017	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/library/CollectionShelfBar.kt	3094	מימוש
+android/app/src/main/kotlin/com/vreader/app/library/LibraryScreen.kt	13909	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/library/LibraryViewModel.kt	10786	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/library/covers/CoverPaths.kt	3858	מימוש
+android/app/src/main/kotlin/com/vreader/app/library/covers/CoverResult.kt	2491	מימוש
+android/app/src/main/kotlin/com/vreader/app/library/covers/MobiCoverExtractor.kt	2878	מימוש
+android/app/src/main/kotlin/com/vreader/app/library/covers/MobiCoverParser.kt	13711	מימוש
 android/app/src/main/kotlin/com/vreader/app/opds/OpdsAcquisitionService.kt	3531	שירותים וליבה
-android/app/src/main/kotlin/com/vreader/app/opds/OpdsClient.kt	4939	שירותים וליבה
-android/app/src/main/kotlin/com/vreader/app/opds/OpdsModels.kt	6836	מודלים וחוזים
+android/app/src/main/kotlin/com/vreader/app/opds/OpdsClient.kt	8407	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/opds/OpdsModels.kt	7032	מודלים וחוזים
 android/app/src/main/kotlin/com/vreader/app/opds/OpdsParser.kt	4392	מימוש
-android/app/src/main/kotlin/com/vreader/app/reader/BookOpener.kt	4029	מימוש
-android/app/src/main/kotlin/com/vreader/app/reader/MarkdownRenderer.kt	7703	מימוש
-android/app/src/main/kotlin/com/vreader/app/reader/PdfDocument.kt	5018	מימוש
-android/app/src/main/kotlin/com/vreader/app/reader/PdfReaderActivity.kt	14371	מימוש
-android/app/src/main/kotlin/com/vreader/app/reader/ReaderActivity.kt	8678	מימוש
+android/app/src/main/kotlin/com/vreader/app/opds/OpdsSourceStore.kt	4643	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/opds/ui/OpdsAddSheet.kt	10966	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/opds/ui/OpdsBrowseScreen.kt	10877	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/opds/ui/OpdsBrowseUiState.kt	1814	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/opds/ui/OpdsBrowseViewModel.kt	9908	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/opds/ui/OpdsErrorView.kt	4151	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/opds/ui/OpdsSourceListScreen.kt	7727	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/opds/ui/OpdsSourcesUiState.kt	2206	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/opds/ui/OpdsSourcesViewModel.kt	8743	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/reader/AnnotationImportEntry.kt	11192	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/AnnotationImportEntryState.kt	7352	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/Azw3DisplayCss.kt	8143	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/Azw3ReaderActivity.kt	34216	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/Azw3ReaderChrome.kt	14267	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/BilingualTxtAnchors.kt	4582	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/BookOpener.kt	4132	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/ChunkTextMapper.kt	5382	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/EpubPreferencesMapper.kt	4290	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/EpubReaderChrome.kt	18056	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/LazyTxtChapterTextProvider.kt	2813	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/MarkdownOffsetMap.kt	3553	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/MarkdownRenderer.kt	11574	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/PdfDisplayBackdrop.kt	1354	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/PdfDocument.kt	5118	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/PdfReaderActivity.kt	19801	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/PdfReaderScreen.kt	17444	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/reader/ReaderActivity.kt	90650	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/ReaderChromeModel.kt	5754	מודלים וחוזים
+android/app/src/main/kotlin/com/vreader/app/reader/ReaderHighlightController.kt	2927	מימוש
 android/app/src/main/kotlin/com/vreader/app/reader/ReadiumLocatorBridge.kt	4416	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/ReadiumLocatorReconstructor.kt	7686	מימוש
 android/app/src/main/kotlin/com/vreader/app/reader/ResumeResolver.kt	2387	מימוש
 android/app/src/main/kotlin/com/vreader/app/reader/TxtDecoder.kt	3122	מימוש
 android/app/src/main/kotlin/com/vreader/app/reader/TxtDocument.kt	3899	מימוש
-android/app/src/main/kotlin/com/vreader/app/reader/TxtReaderActivity.kt	10927	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/TxtHighlightHitTester.kt	1002	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/TxtHighlightWash.kt	2822	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/TxtProgress.kt	686	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/TxtReaderActivity.kt	126784	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/TxtReaderBody.kt	78970	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/TxtSelection.kt	1623	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/TxtSelectionController.kt	21486	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/TxtSourceOffsets.kt	1875	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/chrome/BilingualMoreRow.kt	5721	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/chrome/BookmarkToggleButton.kt	3036	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/chrome/ReaderBottomChrome.kt	9882	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/chrome/ReaderChromeScaffold.kt	16702	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/chrome/ReaderChromeState.kt	3631	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/chrome/ReaderTopChrome.kt	9858	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/details/BookDetailsMapper.kt	2985	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/details/BookDetailsRows.kt	16013	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/details/BookDetailsSheet.kt	8592	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/reader/details/BookDetailsUiModel.kt	1771	מודלים וחוזים
+android/app/src/main/kotlin/com/vreader/app/reader/foliate/Azw3Document.kt	12113	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/foliate/Azw3LocatorBridge.kt	1591	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/foliate/FoliateAnnotationJs.kt	10245	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/foliate/FoliateAssetServer.kt	2937	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/foliate/FoliateBridge.kt	24775	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/foliate/FoliateBridgePolicy.kt	9702	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/foliate/FoliateMessage.kt	6554	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/foliate/FoliateMessageParser.kt	8839	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/foliate/FoliateTocItem.kt	1308	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/foliate/FoliateTocParser.kt	5233	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/more/MorePopup.kt	10905	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/more/MoreRow.kt	3316	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/nav/BookmarkPresentation.kt	10376	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/nav/BookmarkPreviewProvider.kt	1369	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/reader/nav/DetectedHeading.kt	2925	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/nav/EmptyTocProvider.kt	493	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/nav/FoliateTocIndex.kt	4917	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/nav/FoliateTocProvider.kt	7614	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/nav/MdTocScanner.kt	16846	מודלים וחוזים
+android/app/src/main/kotlin/com/vreader/app/reader/nav/ReadiumTocProvider.kt	4283	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TocBookmarksSheet.kt	16098	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TocContentsSheet.kt	13498	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TocEntry.kt	1495	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TocProvider.kt	656	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TocSheetRows.kt	6288	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TocTitleFilter.kt	19885	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TxtMdTocProvider.kt	7324	מודלים וחוזים
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TxtTocIndex.kt	4241	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TxtTocRule.kt	1670	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TxtTocRuleEngine.kt	14597	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/nav/TxtTocRules.kt	12927	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/paged/ComposeLineMeasurer.kt	4173	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/paged/MeasureCursor.kt	4864	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/paged/PageOffsetMap.kt	10241	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/paged/PagedTapZones.kt	13538	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/paged/PaginationSession.kt	19858	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/paged/TxtPageIndex.kt	7729	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/paged/TxtPageNavigator.kt	15862	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/paged/TxtPaginator.kt	26110	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/settings/ReaderSettings.kt	2889	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/settings/ReaderSettingsSheet.kt	14236	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/reader/settings/ReaderSettingsStore.kt	8774	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/settings/ReaderTextStyles.kt	5574	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/settings/ReaderTheme.kt	1667	מימוש
+android/app/src/main/kotlin/com/vreader/app/reader/share/BookFileProvider.kt	6220	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/reader/share/BookShareIntent.kt	5070	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/BookTextExtractor.kt	2965	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/EpubInBookSearchEngine.kt	17802	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/search/EpubTextExtractor.kt	9796	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/InBookSearchField.kt	6821	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/InBookSearchHitResolver.kt	2483	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/InBookSearchModels.kt	7389	מודלים וחוזים
+android/app/src/main/kotlin/com/vreader/app/search/InBookSearchRepository.kt	18614	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/search/InBookSearchRows.kt	11896	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/InBookSearchSheet.kt	12960	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/search/InBookSearchStates.kt	4428	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/InBookSearchViewModel.kt	17819	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/search/InBookSearchViewState.kt	4797	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/search/IndexStateGate.kt	11641	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/RawOffsetMatcher.kt	11724	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/RecentSearchesStore.kt	3812	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/search/SearchIndexCoordinator.kt	11865	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/SearchQueryBuilder.kt	9952	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/SearchRepository.kt	4319	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/search/SearchScreen.kt	21155	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/search/SearchTextNormalizer.kt	5764	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/SearchViewModel.kt	10476	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/search/SnippetBuilder.kt	6368	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/StructuredQuery.kt	2087	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/TxtMdInBookHitResolver.kt	4363	מימוש
+android/app/src/main/kotlin/com/vreader/app/search/TxtMdTextExtractor.kt	2284	מימוש
+android/app/src/main/kotlin/com/vreader/app/stats/InReaderTimePill.kt	4431	מימוש
+android/app/src/main/kotlin/com/vreader/app/stats/ReadingStatsRepository.kt	4911	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/stats/ReadingTimeTracker.kt	4819	מימוש
+android/app/src/main/kotlin/com/vreader/app/stats/StatsDashboard.kt	9437	מימוש
+android/app/src/main/kotlin/com/vreader/app/stats/StatsUiState.kt	731	מימוש
+android/app/src/main/kotlin/com/vreader/app/stats/StatsViewModel.kt	2315	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/stats/clock/Clocks.kt	3050	מימוש
+android/app/src/main/kotlin/com/vreader/app/tts/AndroidTtsEngine.kt	9013	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/tts/TtsChunker.kt	5720	מימוש
+android/app/src/main/kotlin/com/vreader/app/tts/TtsControlBar.kt	8211	מימוש
+android/app/src/main/kotlin/com/vreader/app/tts/TtsEngine.kt	1970	שירותים וליבה
+android/app/src/main/kotlin/com/vreader/app/tts/TtsHighlight.kt	1004	מימוש
+android/app/src/main/kotlin/com/vreader/app/tts/TtsModels.kt	3631	מודלים וחוזים
+android/app/src/main/kotlin/com/vreader/app/tts/TtsSpeedSheet.kt	3342	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/tts/TtsUiState.kt	1587	מימוש
+android/app/src/main/kotlin/com/vreader/app/tts/TtsViewModel.kt	9950	מסכים וממשק
+android/app/src/main/kotlin/com/vreader/app/tts/TtsVoiceFilter.kt	2092	מימוש
+android/app/src/main/kotlin/com/vreader/app/tts/TtsVoiceSheet.kt	5631	מסכים וממשק
 android/app/src/main/kotlin/com/vreader/app/ui/theme/Theme.kt	2432	מסכים וממשק
 android/app/src/main/kotlin/com/vreader/app/xml/SafeXml.kt	2734	מימוש
+android/app/src/main/res/values/themes.xml	974	משאבים ונכסים
+android/app/src/main/res/xml/diagnostics_paths.xml	785	משאבים ונכסים
+android/app/src/main/res/xml/file_paths.xml	548	משאבים ונכסים
+android/app/src/test/kotlin/com/vreader/app/AppContainerBilingualWiringTest.kt	12263	בדיקות
+android/app/src/test/kotlin/com/vreader/app/AppContainerDiagnosticsWiringTest.kt	7187	בדיקות
 android/app/src/test/kotlin/com/vreader/app/VersionWiringTest.kt	2230	בדיקות
 android/app/src/test/kotlin/com/vreader/app/ai/AiChatViewModelTest.kt	4249	בדיקות
 android/app/src/test/kotlin/com/vreader/app/ai/AiFakeServer.kt	3181	בדיקות
 android/app/src/test/kotlin/com/vreader/app/ai/AiMarkdownRendererTest.kt	1824	בדיקות
 android/app/src/test/kotlin/com/vreader/app/ai/AiProviderKindTest.kt	1533	בדיקות
 android/app/src/test/kotlin/com/vreader/app/ai/AiProviderStoreTest.kt	3834	בדיקות
-android/app/src/test/kotlin/com/vreader/app/ai/AiSettingsViewModelTest.kt	3739	בדיקות
+android/app/src/test/kotlin/com/vreader/app/ai/AiSettingsViewModelTest.kt	8516	בדיקות
 android/app/src/test/kotlin/com/vreader/app/ai/AnthropicProviderTest.kt	3228	בדיקות
 android/app/src/test/kotlin/com/vreader/app/ai/OpenAiCompatibleProviderTest.kt	4309	בדיקות
 android/app/src/test/kotlin/com/vreader/app/ai/SseEventReaderTest.kt	1714	בדיקות
-android/app/src/test/kotlin/com/vreader/app/backup/BackupCollectorTest.kt	7065	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationAnchorTest.kt	2107	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationColorTest.kt	1679	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationImportFixtures.kt	6779	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationSnapshotTest.kt	5145	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsExportWriterTest.kt	26419	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsImportApplierBookMissingTest.kt	8062	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsImportApplierHarness.kt	5880	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsImportApplierInvariantTest.kt	14333	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsImportApplierTest.kt	12743	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsImportReaderCollapseTest.kt	16378	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsImportReaderRowGateTest.kt	16035	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsImportReaderTest.kt	16401	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsIoControllerFlowTest.kt	9751	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsIoControllerHarness.kt	11131	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsIoControllerTest.kt	26327	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/AnnotationsRepositoryTest.kt	6110	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/Azw3AnnotationMapperCfiTest.kt	11556	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/Azw3AnnotationMapperSelectionTest.kt	14027	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/EpubAnnotationMapperTest.kt	3553	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/RestoreAnnotationsTest.kt	8395	בדיקות
+android/app/src/test/kotlin/com/vreader/app/annotations/SelectionPopoverViewModelTest.kt	2184	בדיקות
+android/app/src/test/kotlin/com/vreader/app/backup/AnnotationBackupMapperTest.kt	17258	בדיקות
+android/app/src/test/kotlin/com/vreader/app/backup/BackupAnnotationsCollectorTest.kt	14491	בדיקות
+android/app/src/test/kotlin/com/vreader/app/backup/BackupCollectorTest.kt	8482	בדיקות
 android/app/src/test/kotlin/com/vreader/app/backup/BackupColorTest.kt	813	בדיקות
 android/app/src/test/kotlin/com/vreader/app/backup/BackupViewModelTest.kt	8473	בדיקות
-android/app/src/test/kotlin/com/vreader/app/backup/RestoreImporterTest.kt	8351	בדיקות
+android/app/src/test/kotlin/com/vreader/app/backup/CollectionBackupTest.kt	10719	בדיקות
+android/app/src/test/kotlin/com/vreader/app/backup/RestoreImporterTest.kt	11199	בדיקות
 android/app/src/test/kotlin/com/vreader/app/backup/WebDavBackupServiceTest.kt	8846	בדיקות
 android/app/src/test/kotlin/com/vreader/app/backup/archive/BackupArchiveTest.kt	7076	בדיקות
 android/app/src/test/kotlin/com/vreader/app/backup/net/WebDavClientTest.kt	9917	בדיקות
 android/app/src/test/kotlin/com/vreader/app/backup/net/WebDavServerStoreTest.kt	3980	בדיקות
-android/app/src/test/kotlin/com/vreader/app/data/BookImporterTest.kt	13962	בדיקות
-android/app/src/test/kotlin/com/vreader/app/data/LibraryRepositoryTest.kt	9931	בדיקות
-android/app/src/test/kotlin/com/vreader/app/data/VReaderDatabaseMigrationTest.kt	5522	בדיקות
-android/app/src/test/kotlin/com/vreader/app/library/LibraryViewModelTest.kt	4700	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/BilingualAiReadinessTest.kt	4308	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/BilingualLanguagesTest.kt	2363	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/BilingualPrefetchControllerTest.kt	3863	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/BilingualPrefetchFakes.kt	2920	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/BilingualViewModelPrefetchConcurrencyTest.kt	16186	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/BilingualViewModelPrefetchTest.kt	13404	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/BilingualViewModelTest.kt	12576	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/ChapterSegmenterTest.kt	8140	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/ChapterTranslationErrorMappingTest.kt	2593	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/ChapterTranslationPrefetcherTest.kt	14395	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/ChapterTranslationServiceTest.kt	25241	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/ChapterTranslationStoreTest.kt	5026	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/EpubBilingualControllerTest.kt	16136	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/EpubBilingualJsTest.kt	11600	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/EpubChapterTextProviderTest.kt	2743	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/FakeAiClient.kt	3894	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/PerBookBilingualStoreTest.kt	5582	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/TranslationChunkContractTest.kt	3498	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/TranslationChunkerTest.kt	7316	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/TranslationGranularityTest.kt	582	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/TranslationUnitIdTest.kt	1837	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/TxtChapterTextProviderTest.kt	11903	בדיקות
+android/app/src/test/kotlin/com/vreader/app/bilingual/Utf16SpanTest.kt	1318	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/AnnotationDaoTest.kt	5168	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/BookDaoCoverStateTest.kt	19031	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/BookImporterTest.kt	22941	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/BookmarkToggleTest.kt	8080	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/ChapterTranslationDaoTest.kt	4532	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/CollectionDaoTest.kt	2631	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/CollectionRepositoryTest.kt	6762	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/InBookSearchDaoTest.kt	10659	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/LibraryRepositoryTest.kt	14381	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/ReadingStatsDaoTest.kt	2180	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/SearchDaoTest.kt	15011	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/StorageNamingTest.kt	12496	בדיקות
+android/app/src/test/kotlin/com/vreader/app/data/VReaderDatabaseMigrationTest.kt	60297	בדיקות
+android/app/src/test/kotlin/com/vreader/app/diagnostics/CompositeDiagnosticsSourceTest.kt	20483	בדיקות
+android/app/src/test/kotlin/com/vreader/app/diagnostics/DiagnosticsDayGrouperTest.kt	13145	בדיקות
+android/app/src/test/kotlin/com/vreader/app/diagnostics/DiagnosticsExportWriterTest.kt	26865	בדיקות
+android/app/src/test/kotlin/com/vreader/app/diagnostics/DiagnosticsLevelTest.kt	2471	בדיקות
+android/app/src/test/kotlin/com/vreader/app/diagnostics/DiagnosticsLogStoreTest.kt	44635	בדיקות
+android/app/src/test/kotlin/com/vreader/app/diagnostics/DiagnosticsRedactorTest.kt	51701	בדיקות
+android/app/src/test/kotlin/com/vreader/app/diagnostics/DiagnosticsViewModelTest.kt	26367	בדיקות
+android/app/src/test/kotlin/com/vreader/app/diagnostics/LogcatLineParserTest.kt	17548	בדיקות
+android/app/src/test/kotlin/com/vreader/app/diagnostics/RingBufferDiagnosticsSourceTest.kt	12936	בדיקות
+android/app/src/test/kotlin/com/vreader/app/diagnostics/VLogTest.kt	17495	בדיקות
+android/app/src/test/kotlin/com/vreader/app/imports/BookMagicSnifferTest.kt	21123	בדיקות
+android/app/src/test/kotlin/com/vreader/app/imports/ImportActivityUriExtractionTest.kt	8542	בדיקות
+android/app/src/test/kotlin/com/vreader/app/imports/ImportIntentFilterTest.kt	11085	בדיקות
+android/app/src/test/kotlin/com/vreader/app/imports/IncomingBookResolverTest.kt	42390	בדיקות
+android/app/src/test/kotlin/com/vreader/app/imports/IncomingImportCoordinatorTest.kt	48299	בדיקות
+android/app/src/test/kotlin/com/vreader/app/library/LibraryViewModelCollectionsTest.kt	5817	בדיקות
+android/app/src/test/kotlin/com/vreader/app/library/LibraryViewModelTest.kt	4814	בדיקות
+android/app/src/test/kotlin/com/vreader/app/library/covers/CoverPathsTest.kt	5356	בדיקות
+android/app/src/test/kotlin/com/vreader/app/library/covers/MobiCoverExtractorTest.kt	5455	בדיקות
+android/app/src/test/kotlin/com/vreader/app/library/covers/MobiCoverParserIndexTest.kt	12203	בדיקות
+android/app/src/test/kotlin/com/vreader/app/library/covers/MobiCoverParserTest.kt	9845	בדיקות
+android/app/src/test/kotlin/com/vreader/app/library/covers/MobiCoverResultClassificationTest.kt	9140	בדיקות
+android/app/src/test/kotlin/com/vreader/app/library/covers/MobiFixtures.kt	8960	בדיקות
 android/app/src/test/kotlin/com/vreader/app/opds/OpdsAcquisitionServiceTest.kt	5051	בדיקות
+android/app/src/test/kotlin/com/vreader/app/opds/OpdsClientAuthTest.kt	7314	בדיקות
 android/app/src/test/kotlin/com/vreader/app/opds/OpdsClientTest.kt	5645	בדיקות
 android/app/src/test/kotlin/com/vreader/app/opds/OpdsParserTest.kt	8255	בדיקות
-android/app/src/test/kotlin/com/vreader/app/reader/MarkdownRendererTest.kt	8466	בדיקות
+android/app/src/test/kotlin/com/vreader/app/opds/OpdsSourceStoreTest.kt	3557	בדיקות
+android/app/src/test/kotlin/com/vreader/app/opds/ui/OpdsBrowseViewModelTest.kt	7585	בדיקות
+android/app/src/test/kotlin/com/vreader/app/opds/ui/OpdsSourcesViewModelTest.kt	7401	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/AnnotationImportEntryTest.kt	15492	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/AnnotationScrollOffsetTest.kt	2423	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/Azw3DisplayCssTest.kt	15341	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/BookmarkHostWiringTest.kt	8615	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/ChunkTextMapperTest.kt	4864	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/EpubPreferencesMappingTest.kt	10375	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/MarkdownOffsetMapTest.kt	5946	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/MarkdownRenderMapTest.kt	3302	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/MarkdownRendererTest.kt	12103	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/MdHighlightWashTest.kt	2676	בדיקות
 android/app/src/test/kotlin/com/vreader/app/reader/MdResumeTest.kt	2321	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/PagedTtsFollowTest.kt	4515	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/PdfAnnotationPageTest.kt	2520	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/PdfDisplayBackdropTest.kt	2227	בדיקות
 android/app/src/test/kotlin/com/vreader/app/reader/PdfResumeTest.kt	2068	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/ReaderChromeModelTest.kt	4507	בדיקות
 android/app/src/test/kotlin/com/vreader/app/reader/ReadiumLocatorBridgeTest.kt	4464	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/ReadiumLocatorReconstructorTest.kt	10799	בדיקות
 android/app/src/test/kotlin/com/vreader/app/reader/ResumeResolverTest.kt	3228	בדיקות
 android/app/src/test/kotlin/com/vreader/app/reader/TxtDecoderTest.kt	2733	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/TxtDisplaySettingsTest.kt	7386	בדיקות
 android/app/src/test/kotlin/com/vreader/app/reader/TxtDocumentTest.kt	3301	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/TxtHighlightHitTesterTest.kt	1942	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/TxtPagedWashTest.kt	7336	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/TxtProgressTest.kt	580	בדיקות
 android/app/src/test/kotlin/com/vreader/app/reader/TxtResumeTest.kt	2203	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/TxtSelectionValidateTest.kt	1542	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/TxtSourceOffsetsTest.kt	1855	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/TxtTocHostWiringTest.kt	16860	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/TxtWashMapperTest.kt	2631	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/chrome/ReaderChromeStateSaverTest.kt	4459	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/chrome/ReaderMoreRowsTest.kt	2817	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/details/BookDetailsMapperTest.kt	8988	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/foliate/Azw3BackupRoundTripTest.kt	3144	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/foliate/Azw3LocatorBridgeTest.kt	4340	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/foliate/FoliateAnnotationJsTest.kt	11097	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/foliate/FoliateBridgeAnnotationCallsTest.kt	6521	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/foliate/FoliateBridgePolicyTest.kt	24959	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/foliate/FoliateBundleProvenanceTest.kt	4906	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/foliate/FoliateEvalDispatcherTest.kt	13037	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/foliate/FoliateGoToTest.kt	38903	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/foliate/FoliateMessageParserTest.kt	36324	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/foliate/FoliateTocParserTest.kt	16944	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/BookmarkPresentationTest.kt	20081	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/FoliateTocIndexTest.kt	16877	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/FoliateTocProviderTest.kt	23727	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/MdTocScannerTest.kt	24717	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/ReadiumTocProviderTest.kt	7008	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/TocTitleFilterTest.kt	34379	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/TxtMdTocProviderTest.kt	17343	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/TxtTocEngineWalkEquivalenceTest.kt	42472	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/TxtTocIndexTest.kt	21825	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/TxtTocRuleEngineTest.kt	33907	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/nav/TxtTocRulesTest.kt	25120	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/paged/PageOffsetMapTest.kt	8809	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/paged/PaginationSessionTest.kt	27719	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/paged/TxtPageIndexPartialTest.kt	8594	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/paged/TxtPageIndexTest.kt	2953	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/paged/TxtPageNavigatorTest.kt	14923	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/paged/TxtPageNavigatorWindowedTest.kt	14694	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/paged/TxtPaginatorResumableCoreTest.kt	18911	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/paged/TxtPaginatorTest.kt	30527	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/paged/TxtPaginatorWindowingTest.kt	28669	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/settings/ReaderSettingsStoreTest.kt	11114	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/settings/ReaderThemeTest.kt	2149	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/share/BookFileProviderDisplayNameTest.kt	6768	בדיקות
+android/app/src/test/kotlin/com/vreader/app/reader/share/BookShareIntentTest.kt	7536	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/EpubInBookSearchEngineTest.kt	19878	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/InBookIndexStateTest.kt	15680	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/InBookSearchRepositoryTest.kt	28394	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/InBookSearchViewModelTest.kt	33916	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/RawOffsetMatcherTest.kt	21342	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/RecentSearchesStoreTest.kt	6032	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/SearchIndexCoordinatorTest.kt	20706	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/SearchQueryBuilderTest.kt	6871	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/SearchRepositoryTest.kt	7202	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/SearchTextNormalizerTest.kt	6685	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/SearchViewModelTest.kt	11683	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/SnippetBuilderTest.kt	5080	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/StructuredQueryTest.kt	7290	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/TxtMdInBookHitResolverTest.kt	16693	בדיקות
+android/app/src/test/kotlin/com/vreader/app/search/TxtMdTextExtractorTest.kt	5484	בדיקות
+android/app/src/test/kotlin/com/vreader/app/stats/DateClockTest.kt	4078	בדיקות
+android/app/src/test/kotlin/com/vreader/app/stats/ReadingStatsRepositoryTest.kt	4658	בדיקות
+android/app/src/test/kotlin/com/vreader/app/stats/ReadingTimeTrackerTest.kt	5541	בדיקות
+android/app/src/test/kotlin/com/vreader/app/stats/StatsViewModelTest.kt	3194	בדיקות
+android/app/src/test/kotlin/com/vreader/app/tts/TtsChunkerTest.kt	3796	בדיקות
+android/app/src/test/kotlin/com/vreader/app/tts/TtsHighlightTest.kt	1137	בדיקות
+android/app/src/test/kotlin/com/vreader/app/tts/TtsModelsTest.kt	821	בדיקות
+android/app/src/test/kotlin/com/vreader/app/tts/TtsViewModelTest.kt	8995	בדיקות
+android/app/src/test/kotlin/com/vreader/app/tts/TtsVoiceFilterTest.kt	2138	בדיקות
 android/app/src/test/resources/robolectric.properties	272	בדיקות
 android/build.gradle.kts	1214	משאבים ונכסים
 android/gradle.properties	100	משאבים ונכסים
@@ -946,8 +1684,8 @@ android/identity/src/test/kotlin/vreader/contracts/backup/BackupConformanceTest.
 android/identity/src/test/kotlin/vreader/contracts/backup/BackupSectionsExtendedTest.kt	7588	בדיקות
 android/identity/src/test/kotlin/vreader/contracts/backup/BackupSectionsTest.kt	9855	בדיקות
 android/settings.gradle.kts	625	משאבים ונכסים
-android/version.properties	182	משאבים ונכסים
-archive/bugs-history.md	64631	תיעוד
+android/version.properties	184	משאבים ונכסים
+archive/bugs-history.md	375292	תיעוד
 archive/comprehensive-testing-guide.md	15420	תיעוד
 archive/plans/2026-03-04-ios-reader-app.md	40117	תיעוד
 archive/plans/2026-03-10-full-refactor.md	65077	תיעוד
@@ -970,6 +1708,61 @@ archive/plans/phaseE-plan.md	19755	תיעוד
 archive/plans/remote-server-design.md	19332	תיעוד
 archive/plans/ui-test-plan.md	57488	תיעוד
 archive/pr-checklist.md	7209	תיעוד
+canon/.gitignore	335	משאבים ונכסים
+canon/00-overview.md	2365	תיעוד
+canon/01-reading-guide.md	5960	תיעוד
+canon/02-audit-findings.md	6336	תיעוד
+canon/_compile-state.json	93	משאבים ונכסים
+canon/_config.json	99	משאבים ונכסים
+canon/_coverage-ledger.json	355034	משאבים ונכסים
+canon/_coverage-manifest.md	137581	תיעוד
+canon/_edge-ledger.json	92115	משאבים ונכסים
+canon/_verify.json	931399	משאבים ונכסים
+canon/architecture/app-layer-concurrency.md	16065	תיעוד
+canon/architecture/notification-bus.md	13719	תיעוד
+canon/architecture/reader-dispatch.md	16544	תיעוד
+canon/architecture/schema-migration-history.md	9117	תיעוד
+canon/architecture/system-overview.md	9535	תיעוד
+canon/bureau.json	110	משאבים ונכסים
+canon/decisions/0001-adopt-bureau.md	707	תיעוד
+canon/decisions/android-port-strategy.md	8763	תיעוד
+canon/decisions/composite-dossier-schema.md	2033	תיעוד
+canon/decisions/six-gate-lane-dispatch.md	9926	תיעוד
+canon/logbook/.gitkeep	0	משאבים ונכסים
+canon/logbook/00-logbook.md	578	תיעוד
+canon/logbook/2026/07/014jggU2u3f3t6YRoPLS457u-audit.md	5879	תיעוד
+canon/logbook/2026/07/014jggU2u3f3t6YRoPLS457u.md	1442	תיעוד
+canon/modules/ai-providers.md	22026	תיעוד
+canon/modules/android-port.md	19336	תיעוד
+canon/modules/annotations-highlights.md	14268	תיעוד
+canon/modules/automation-tooling.md	21610	תיעוד
+canon/modules/backup-webdav.md	19317	תיעוד
+canon/modules/bilingual-translation.md	18562	תיעוד
+canon/modules/book-sources.md	13611	תיעוד
+canon/modules/contracts.md	13614	תיעוד
+canon/modules/debug-bridge.md	19513	תיעוד
+canon/modules/diagnostics.md	11279	תיעוד
+canon/modules/epub-reader.md	17533	תיעוד
+canon/modules/export.md	7469	תיעוד
+canon/modules/foliate-azw3-reader.md	15202	תיעוד
+canon/modules/import-pipeline.md	14624	תיעוד
+canon/modules/kindle-azw3-libmobi.md	14038	תיעוד
+canon/modules/library.md	16178	תיעוד
+canon/modules/locator.md	13361	תיעוד
+canon/modules/md-reader.md	9487	תיעוד
+canon/modules/opds.md	10786	תיעוד
+canon/modules/pdf-reader.md	12908	תיעוד
+canon/modules/persistence-data-model.md	17247	תיעוד
+canon/modules/reading-stats.md	13511	תיעוד
+canon/modules/search.md	15894	תיעוד
+canon/modules/settings-preferences.md	18846	תיעוד
+canon/modules/sync.md	12851	תיעוד
+canon/modules/test-architecture.md	8757	תיעוד
+canon/modules/text-mapping.md	9588	תיעוד
+canon/modules/tts.md	15985	תיעוד
+canon/modules/txt-reader.md	15247	תיעוד
+canon/timeline/bug-history.md	12946	תיעוד
+canon/timeline/feature-history.md	12567	תיעוד
 contracts/README.md	5224	תיעוד
 contracts/conformance/.gitignore	6	מודלים וחוזים
 contracts/conformance/README.md	1977	תיעוד
@@ -984,6 +1777,11 @@ contracts/vectors/cache-key.json	2073	מודלים וחוזים
 contracts/vectors/fingerprint.json	2027	מודלים וחוזים
 contracts/vectors/locator.json	5329	מודלים וחוזים
 dev-docs/README.md	2157	תיעוד
+dev-docs/benchmarks/feature-139/DigitTest.java	929	מימוש
+dev-docs/benchmarks/feature-139/HeadScan.java	2296	מימוש
+dev-docs/benchmarks/feature-139/README.md	5085	תיעוד
+dev-docs/benchmarks/feature-139/RuleScan.java	3634	מימוש
+dev-docs/benchmarks/feature-139/WsTest.java	2162	מימוש
 dev-docs/designs/vreader-fidelity-v1/README.md	2026	תיעוד
 dev-docs/designs/vreader-fidelity-v1/chats/chat1.md	19287	תיעוד
 dev-docs/designs/vreader-fidelity-v1/chats/chat10.md	4112	תיעוד
@@ -1148,7 +1946,9 @@ dev-docs/designs/vreader-fidelity-v1/project/vreader-ai-provider-fields.jsx	2763
 dev-docs/designs/vreader-fidelity-v1/project/vreader-ai-readiness.jsx	24398	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-ai-shell.jsx	13784	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-ai-toggles.jsx	12153	משאבים ונכסים
+dev-docs/designs/vreader-fidelity-v1/project/vreader-android-annotations.jsx	17581	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-annotation-import.jsx	26290	משאבים ונכסים
+dev-docs/designs/vreader-fidelity-v1/project/vreader-annotations-actions.jsx	20404	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-annotations.jsx	14177	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-app.jsx	9494	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-autoturn.jsx	1546	משאבים ונכסים
@@ -1157,19 +1957,24 @@ dev-docs/designs/vreader-fidelity-v1/project/vreader-bilingual-offline.jsx	15964
 dev-docs/designs/vreader-fidelity-v1/project/vreader-bilingual-suite.jsx	28180	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-bilingual.jsx	15796	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-book-details.jsx	12921	משאבים ונכסים
+dev-docs/designs/vreader-fidelity-v1/project/vreader-bookmark-delete.jsx	14772	משאבים ונכסים
+dev-docs/designs/vreader-fidelity-v1/project/vreader-collections-delete.jsx	18480	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-cover.jsx	6687	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-data.jsx	11056	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-diagnostics.jsx	26478	משאבים ונכסים
+dev-docs/designs/vreader-fidelity-v1/project/vreader-generated-cover.jsx	13337	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-highlight-popover.jsx	24832	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-icon-final.jsx	3461	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-icon-options.jsx	14068	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-icons.jsx	4957	משאבים ונכסים
+dev-docs/designs/vreader-fidelity-v1/project/vreader-library-android.jsx	19140	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-library.jsx	13163	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-more.jsx	5081	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-note-editor.jsx	31899	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-note-preview.jsx	11780	מסכים וממשק
 dev-docs/designs/vreader-fidelity-v1/project/vreader-notes-delete.jsx	30719	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-notes-unified.jsx	13033	משאבים ונכסים
+dev-docs/designs/vreader-fidelity-v1/project/vreader-opds.jsx	18918	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-panels.jsx	41620	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-pdf-reader.jsx	31172	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-pdf-translation.jsx	25892	משאבים ונכסים
@@ -1179,10 +1984,12 @@ dev-docs/designs/vreader-fidelity-v1/project/vreader-reading-time.jsx	4703	מש�
 dev-docs/designs/vreader-fidelity-v1/project/vreader-retranslate.jsx	17905	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-scroll-mode.jsx	4840	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-search.jsx	12120	משאבים ונכסים
+dev-docs/designs/vreader-fidelity-v1/project/vreader-stats-android.jsx	11956	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-stats.jsx	14259	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-tap-zones.jsx	4491	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-themes.jsx	1383	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-translate-book.jsx	21149	משאבים ונכסים
+dev-docs/designs/vreader-fidelity-v1/project/vreader-tts.jsx	22178	משאבים ונכסים
 dev-docs/designs/vreader-fidelity-v1/project/vreader-tweaks.jsx	4472	משאבים ונכסים
 dev-docs/integration-tests/feature-47-webdav-rclone.md	5709	בדיקות
 dev-docs/plans/20260322-1600-icloud-backup.md	28665	תיעוד
@@ -1270,6 +2077,36 @@ dev-docs/plans/20260620-feature-115-android-pdf-reader.md	13626	תיעוד
 dev-docs/plans/20260620-feature-116-android-webdav-backend.md	20872	תיעוד
 dev-docs/plans/20260622-feature-117-android-opds-backend.md	8565	תיעוד
 dev-docs/plans/20260622-feature-118-android-ai-provider-chat.md	10883	תיעוד
+dev-docs/plans/20260626-feature-120-android-opds-ui.md	9008	תיעוד
+dev-docs/plans/20260626-feature-121-android-tts.md	16470	תיעוד
+dev-docs/plans/20260627-feature-122-android-reading-stats.md	14147	תיעוד
+dev-docs/plans/20260628-feature-123-android-annotations.md	14005	תיעוד
+dev-docs/plans/20260628-feature-124-android-txt-md-highlights.md	11395	תיעוד
+dev-docs/plans/20260628-feature-125-android-md-highlights.md	11660	תיעוד
+dev-docs/plans/20260629-feature-126-android-azw3-reader.md	25061	תיעוד
+dev-docs/plans/20260629-feature-127-android-library-collections-search.md	19584	תיעוד
+dev-docs/plans/20260629-feature-129-android-reader-display-settings.md	21081	תיעוד
+dev-docs/plans/20260708-feature-130-agent-lane-harness.md	59830	תיעוד
+dev-docs/plans/20260710-feature-128-android-library-search.md	100320	תיעוד
+dev-docs/plans/20260710-feature-131-android-bilingual-interlinear.md	115832	תיעוד
+dev-docs/plans/20260710-feature-132-android-reader-nav-chrome-toc-bookmarks.md	68211	תיעוד
+dev-docs/plans/20260710-feature-133-android-find-in-book.md	52093	תיעוד
+dev-docs/plans/20260710-feature-134-android-more-menu-book-details-share.md	60052	תיעוד
+dev-docs/plans/20260710-feature-135-android-bookmarks.md	40835	תיעוד
+dev-docs/plans/20260711-canon-codebase-compile-audit.md	15576	תיעוד
+dev-docs/plans/20260714-feature-137-android-reader-layout-paged.md	20144	תיעוד
+dev-docs/plans/20260715-feature-138-android-windowed-pagination.md	75214	תיעוד
+dev-docs/plans/20260804-feature-139-android-txt-md-toc.md	125662	תיעוד
+dev-docs/plans/20260804-feature-152-android-cover-extraction.md	23552	תיעוד
+dev-docs/plans/20260804-feature-155-android-document-handler.md	113517	תיעוד
+dev-docs/plans/20260804-feature-164-android-diagnostics.md	117040	תיעוד
+dev-docs/plans/20260805-feature-140-android-azw3-toc.md	79313	תיעוד
+dev-docs/plans/20260805-feature-156-android-justified-text.md	79260	תיעוד
+dev-docs/plans/20260805-feature-165-android-annotations-export.md	105216	תיעוד
+dev-docs/plans/20260805-feature-172-android-toc-scan-perf.md	78348	תיעוד
+dev-docs/plans/20260806-feature-141-android-filterable-toc.md	87057	תיעוד
+dev-docs/plans/20260806-feature-142-android-azw3-annotations.md	89497	תיעוד
+dev-docs/plans/20260806-feature-152-android-cover-extraction.md	102684	תיעוד
 dev-docs/test-debt/pre-existing-failures-20260506.md	4053	תיעוד
 dev-docs/verification-red-checks.md	8906	תיעוד
 dev-docs/verification/PLAN-dones-reverify-20260608.md	5545	תיעוד
@@ -2259,6 +3096,7 @@ dev-docs/verification/bug-347-20260611-round2.md	4368	תיעוד
 dev-docs/verification/bug-347-20260611.md	1921	תיעוד
 dev-docs/verification/bug-352-20260614.md	4288	תיעוד
 dev-docs/verification/bug-356-20260617.md	3561	תיעוד
+dev-docs/verification/bug-367-20260806.md	3879	תיעוד
 dev-docs/verification/bug-90-20260505.md	8641	תיעוד
 dev-docs/verification/bug-902-20260519.md	7073	תיעוד
 dev-docs/verification/bug-93-20260521.md	8375	תיעוד
@@ -2290,18 +3128,42 @@ dev-docs/verification/feature-117-20260622.md	3803	תיעוד
 dev-docs/verification/feature-118-20260622.md	3697	תיעוד
 dev-docs/verification/feature-12-20260507.md	9444	תיעוד
 dev-docs/verification/feature-12-20260513.md	3463	תיעוד
+dev-docs/verification/feature-120-20260626.md	4558	תיעוד
+dev-docs/verification/feature-121-20260627.md	4392	תיעוד
+dev-docs/verification/feature-122-20260628.md	4728	תיעוד
+dev-docs/verification/feature-123-20260628.md	5079	תיעוד
+dev-docs/verification/feature-124-20260628.md	4721	תיעוד
+dev-docs/verification/feature-125-20260629.md	5741	תיעוד
+dev-docs/verification/feature-126-20260629.md	5912	תיעוד
+dev-docs/verification/feature-127-20260629.md	5690	תיעוד
+dev-docs/verification/feature-128-20260711.md	5315	תיעוד
+dev-docs/verification/feature-129-20260711.md	7710	תיעוד
 dev-docs/verification/feature-13-20260507.md	12622	תיעוד
 dev-docs/verification/feature-13-20260510.md	34	תיעוד
+dev-docs/verification/feature-130-20260709.md	8008	תיעוד
+dev-docs/verification/feature-131-20260714.md	11911	תיעוד
+dev-docs/verification/feature-132-20260711.md	6549	תיעוד
+dev-docs/verification/feature-133-20260712.md	9547	תיעוד
+dev-docs/verification/feature-134-20260711.md	6921	תיעוד
+dev-docs/verification/feature-135-20260712.md	8966	תיעוד
+dev-docs/verification/feature-137-20260715.md	8795	תיעוד
+dev-docs/verification/feature-138-20260715.md	8585	תיעוד
+dev-docs/verification/feature-139-20260805.md	7226	תיעוד
 dev-docs/verification/feature-14-20260507.md	9755	תיעוד
 dev-docs/verification/feature-14-20260510.md	34	תיעוד
+dev-docs/verification/feature-140-20260805.md	8202	תיעוד
 dev-docs/verification/feature-15-20260507.md	10600	תיעוד
 dev-docs/verification/feature-15-20260510.md	34	תיעוד
+dev-docs/verification/feature-155-20260805.md	9064	תיעוד
+dev-docs/verification/feature-156-20260806.md	8587	תיעוד
+dev-docs/verification/feature-165-20260806.md	7064	תיעוד
 dev-docs/verification/feature-17-20260507.md	10604	תיעוד
 dev-docs/verification/feature-17-20260515-round2.md	7349	תיעוד
 dev-docs/verification/feature-17-20260516.md	7123	תיעוד
 dev-docs/verification/feature-17-20260527-highlight.md	3765	תיעוד
 dev-docs/verification/feature-17-20260527.md	3878	תיעוד
 dev-docs/verification/feature-17-20260528.md	4503	תיעוד
+dev-docs/verification/feature-172-20260805.md	6038	תיעוד
 dev-docs/verification/feature-18-20260507.md	9534	תיעוד
 dev-docs/verification/feature-18-20260510.md	34	תיעוד
 dev-docs/verification/feature-2-20260507.md	6466	תיעוד
@@ -2544,43 +3406,72 @@ dev-docs/verification/feature-97-20260610.md	4348	תיעוד
 dev-docs/verification/feature-98-20260611.md	6569	תיעוד
 dev-docs/verification/feature-99-20260611.md	5903	תיעוד
 dev-docs/verification/v3.17.1-launch-smoke-20260512.md	5564	תיעוד
-docs/architecture.md	117657	תיעוד
-docs/bugs.md	1031018	תיעוד
+docs/architecture.md	137168	תיעוד
+docs/bugs.md	763869	תיעוד
 docs/decisions/0001-android-port-strategy.md	18071	תיעוד
 docs/decisions/README.md	615	תיעוד
-docs/features.md	521099	תיעוד
+docs/features.md	832065	תיעוד
 docs/icon.png	48440	משאבים ונכסים
 docs/manual-test-checklist.md	13841	תיעוד
-docs/parity/README.md	6116	תיעוד
+docs/parity/README.md	7759	תיעוד
+docs/parity/android-checklist.md	25205	תיעוד
 docs/screenshots/library.png	191577	מסכים וממשק
 docs/screenshots/reader.png	209763	מסכים וממשק
 docs/screenshots/settings.png	155899	מסכים וממשק
 docs/subsystems/debug-bridge.md	64372	תיעוד
 docs/subsystems/sim-gesture-driver.md	4780	תיעוד
 docs/tasks.md	21114	תיעוד
-project.yml	19678	בנייה וכלים
+project.yml	19677	בנייה וכלים
+scripts/.orphan-surfaces-allow	977	משאבים ונכסים
+scripts/__tests__/agent-lock.test.sh	2611	בדיקות
+scripts/__tests__/canon-staleness.test.sh	4912	בדיקות
+scripts/__tests__/check-android-log-containment.sh	18557	בדיקות
+scripts/__tests__/check-bash-file-edit.test.sh	10028	בדיקות
+scripts/__tests__/check-orphan-surfaces.test.sh	8320	בדיקות
+scripts/__tests__/check-write-set.test.sh	7458	בדיקות
+scripts/__tests__/deps-check.test.sh	8882	בדיקות
+scripts/__tests__/dispatch-shape.test.sh	8596	בדיקות
+scripts/__tests__/lock.test.sh	8101	בדיקות
+scripts/__tests__/reserve-id.test.sh	2966	בדיקות
 scripts/__tests__/run-android-tests.test.sh	2385	בדיקות
+scripts/__tests__/run-tests-watchdog.test.sh	4614	בדיקות
+scripts/__tests__/sim-lease.test.sh	6182	בדיקות
+scripts/__tests__/sweep-locks.test.sh	2794	בדיקות
 scripts/__tests__/tdd-guardian-test.test.sh	2659	בדיקות
+scripts/__tests__/worktree.test.sh	5690	בדיקות
+scripts/agent-lock.sh	3016	מימוש
 scripts/b329-1px-sweep.sh	4682	מימוש
 scripts/b329-analyze.py	3255	מימוש
 scripts/b329-gesture-probe.sh	2418	מימוש
+scripts/canon-owner.sh	3466	מימוש
+scripts/canon-staleness.sh	7395	מימוש
+scripts/check-orphan-surfaces.sh	8963	מימוש
+scripts/check-write-set.sh	4775	מימוש
 scripts/ci-common.sh	3232	מימוש
 scripts/ci-preview-compile-patches.py	6912	מסכים וממשק
+scripts/deps-check.sh	9738	מימוש
 scripts/grant-debug-scheme-approval.sh	6723	מימוש
+scripts/injection-canary-test.sh	4437	מימוש
+scripts/lib/lock.sh	6567	מימוש
 scripts/package-unsigned-ipa.sh	3710	מימוש
+scripts/reserve-id.sh	2135	מימוש
 scripts/run-ai-roundtrip.sh	3228	מימוש
 scripts/run-android-tests.sh	5784	מימוש
 scripts/run-android-verify.sh	1567	מימוש
 scripts/run-codex.sh	3472	מימוש
-scripts/run-opds-roundtrip.sh	4016	מימוש
-scripts/run-tests.sh	3518	מימוש
+scripts/run-opds-roundtrip.sh	4237	מימוש
+scripts/run-tests.sh	5198	מימוש
 scripts/run-webdav-roundtrip.sh	2744	מימוש
+scripts/scan-untrusted-content.sh	4719	מימוש
+scripts/sim-lease.sh	8017	מימוש
 scripts/sim-tap.sh	5277	מימוש
-scripts/sweep-ghosts.sh	4903	מימוש
+scripts/sweep-ghosts.sh	9187	מימוש
 scripts/tdd-guardian-test.sh	3789	מימוש
 scripts/validate-project-board.sh	500	מימוש
 scripts/verify-debug-has-debugbridge.sh	4942	שירותים וליבה
 scripts/verify-release-no-debugbridge.sh	5503	שירותים וליבה
+scripts/worktree-setup.sh	2510	מימוש
+scripts/worktree-teardown.sh	2410	מימוש
 spikes/android-reader-bench/.gitignore	33	משאבים ונכסים
 spikes/android-reader-bench/app/build.gradle.kts	2749	משאבים ונכסים
 spikes/android-reader-bench/app/src/androidTest/kotlin/vreader/spike/AnchorRestoreTest.kt	13960	שירותים וליבה
@@ -2600,7 +3491,7 @@ spikes/android-reader-bench/gradlew	8762	משאבים ונכסים
 spikes/android-reader-bench/gradlew.bat	2966	משאבים ונכסים
 spikes/android-reader-bench/run-bench.sh	3520	מימוש
 spikes/android-reader-bench/settings.gradle.kts	228	משאבים ונכסים
-vreader.xcodeproj/project.pbxproj	900458	בנייה וכלים
+vreader.xcodeproj/project.pbxproj	900456	בנייה וכלים
 vreader.xcodeproj/project.xcworkspace/contents.xcworkspacedata	135	משאבים ונכסים
 vreader.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved	2535	משאבים ונכסים
 vreader.xcodeproj/xcshareddata/xcschemes/vreader.xcscheme	4710	בנייה וכלים
@@ -3790,7 +4681,7 @@ vreaderTests/Services/EPUB/MockPositionStore.swift	2278	בדיקות
 vreaderTests/Services/EPUB/ZIPReaderTests.swift	8694	בדיקות
 vreaderTests/Services/EPUBThemeOverrideCSSV2Tests.swift	14058	בדיקות
 vreaderTests/Services/EncodingDetectorTests.swift	11896	בדיקות
-vreaderTests/Services/Export/AnnotationExporterTests.swift	6770	בדיקות
+vreaderTests/Services/Export/AnnotationExporterTests.swift	12663	בדיקות
 vreaderTests/Services/Export/ExportTestFixtures.swift	2642	בדיקות
 vreaderTests/Services/Export/JSONExportTests.swift	3609	בדיקות
 vreaderTests/Services/Export/MarkdownExportTests.swift	4517	בדיקות

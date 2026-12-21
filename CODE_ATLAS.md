@@ -1,23 +1,24 @@
 # VReader · קורא ספרים
 
 <!-- code-atlas-live-sync-20261221 -->
-## קטלוג חי לענף הנוכחי (`main`)
+## קטלוג חי לענף הנוכחי (`upstream-sync/vreader-20261222`)
 
-- **מאגר:** `davidpovarsky/vreader` · **ענף:** `main` · **בסיס מסונכרן:** `0cad1194b6ec` · **תאריך סנכרון:** `2026-12-21`
-- **סה״כ נתיבים במעקב (אחרי ניקיון):** `4,342` · **תיקיות קוד:** `161`
+- **מאגר:** `davidpovarsky/vreader` · **ענף:** `upstream-sync/vreader-20261222` · **בסיס מסונכרן:** `ba603ba8a1c7` · **תאריך סנכרון:** `2026-12-21`
+- **סה״כ נתיבים במעקב (אחרי ניקיון):** `5,233` · **תיקיות קוד:** `217`
 - **קבצי הקטלוג החי:** [תיקיות מימוש](.github/code-atlas/current/MODULES.md) · [עץ מלא](.github/code-atlas/current/TREE.txt) · [מפתח נתיבים](.github/code-atlas/current/paths.tsv) · [הצהרות קוד](.github/code-atlas/current/symbols.tsv)
 - **כללי נקיות וראיות:** [`EVIDENCE_ARCHIVE.md`](EVIDENCE_ARCHIVE.md) · [`.github/workflows/evidence-hygiene-guard.yml`](.github/workflows/evidence-hygiene-guard.yml)
 
-### עץ ברמה העליונה (main)
+### עץ ברמה העליונה (upstream-sync/vreader-20261222)
 
 ```text
   .cc-suite.md
-  .claude/  (780)
+  .claude/  (982)
   .codex/  (2)
   .gemini/  (2)
-  .github/  (3)
+  .github/  (4)
   .gitignore
   AGENTS.md
+  BUREAU.md
   CLAUDE.md
   CODE_ATLAS.md
   EVIDENCE_ARCHIVE.md
@@ -25,13 +26,15 @@
   PROJECT_BOARD.md
   README.md
   TestPlans/  (2)
-  android/  (150)
+  UPSTREAM_FORK.md
+  android/  (683)
   archive/  (23)
+  canon/  (55)
   contracts/  (13)
-  dev-docs/  (1561)
-  docs/  (14)
+  dev-docs/  (1630)
+  docs/  (15)
   project.yml
-  scripts/  (22)
+  scripts/  (50)
   spikes/  (19)
   vreader/  (944)
   vreader.xcodeproj/  (4)
@@ -39,18 +42,18 @@
   vreaderUITests/  (74)
 ```
 
-### התפלגות נתיבים (main)
+### התפלגות נתיבים (upstream-sync/vreader-20261222)
 
 | סוג משוער | כמות | דוגמאות |
 |---|---:|---|
-| תיעוד | 1321 | `.cc-suite.md` · `.claude/README.md` |
-| משאבים ונכסים | 1027 | `.claude/cron-logs/.gitignore` · `.claude/settings.json` |
-| בדיקות | 836 | `.claude/hooks/__tests__/check_codex_audit_artifact.test.sh` · `.claude/hooks/__tests__/code_paths_platform.test.sh` |
-| מסכים וממשק | 531 | `android/app/src/androidTest/kotlin/com/vreader/app/ai/AiProviderEditSheetTest.kt` · `android/app/src/androidTest/kotlin/com/vreader/app/ai/AiProviderListScreenTest.kt` |
-| שירותים וליבה | 423 | `android/app/src/androidTest/kotlin/com/vreader/app/backup/RestoreFlowTest.kt` · `android/app/src/main/kotlin/com/vreader/app/ai/AiClient.kt` |
-| מודלים וחוזים | 98 | `android/app/schemas/com.vreader.app.data.VReaderDatabase/2.json` · `android/app/src/main/kotlin/com/vreader/app/ai/AiTypes.kt` |
-| מימוש | 94 | `.claude/hooks/check_audit_debt.sh` · `.claude/hooks/check_codex_audit_artifact.sh` |
-| בנייה וכלים | 12 | `.codex/config.toml` · `.github/workflows/evidence-hygiene-guard.yml` |
+| תיעוד | 1628 | `.cc-suite.md` · `.claude/README.md` |
+| משאבים ונכסים | 1052 | `.claude/cron-logs/.gitignore` · `.claude/settings.json` |
+| בדיקות | 1022 | `.claude/hooks/__tests__/check_audit_debt.test.sh` · `.claude/hooks/__tests__/check_codex_audit_artifact.test.sh` |
+| מסכים וממשק | 602 | `android/app/src/androidTest/kotlin/com/vreader/app/ai/AiProviderEditSheetTest.kt` · `android/app/src/androidTest/kotlin/com/vreader/app/ai/AiProviderListScreenTest.kt` |
+| שירותים וליבה | 456 | `android/app/src/androidTest/kotlin/com/vreader/app/backup/BookmarkBackupRestoreJumpTest.kt` · `android/app/src/androidTest/kotlin/com/vreader/app/backup/RestoreFlowTest.kt` |
+| מימוש | 344 | `.claude/hooks/check_audit_debt.sh` · `.claude/hooks/check_bash_file_edit.sh` |
+| מודלים וחוזים | 116 | `android/app/schemas/com.vreader.app.data.VReaderDatabase/10.json` · `android/app/schemas/com.vreader.app.data.VReaderDatabase/2.json` |
+| בנייה וכלים | 13 | `.codex/config.toml` · `.github/CODEOWNERS` |
 <!-- /code-atlas-live-sync-20261221 -->
 
 [תיקיות מימוש](.github/code-atlas/MODULES.md) · [עץ מלא](.github/code-atlas/TREE.txt) · [מפתח נתיבים](.github/code-atlas/paths.tsv) · [הצהרות נבחרות](.github/code-atlas/symbols.tsv)

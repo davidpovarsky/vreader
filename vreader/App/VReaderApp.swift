@@ -536,14 +536,14 @@ struct VReaderApp: App {
                     Text("Unable to Open Library")
                         .font(.title2)
                         .fontWeight(.semibold)
-                    Text(initError ?? "An unexpected error occurred.")
+                    Text(initError ?? String(localized: "An unexpected error occurred."))
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 40)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("Unable to open library. \(initError ?? "An unexpected error occurred.")")
+                .accessibilityLabel("Unable to open library. \(initError ?? String(localized: "An unexpected error occurred."))")
             }
         }
     }

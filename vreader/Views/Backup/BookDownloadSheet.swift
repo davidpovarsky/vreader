@@ -1,7 +1,14 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Purpose: Sheet that LibraryView presents when the user taps a
 // non-`.local` row. Shows the lazy-download coordinator's live
 // progress for the tapped book and surfaces the outcome (success →
-// auto-dismiss; failure → retry CTA). Feature #47 WI-6.
+// auto-dismiss; failure → retry). Feature #47 WI-6.
+// Drawn as a row of Yuedu-reader cba03375's download manager
+// (Modules/Features/Settings/DownloadManagementView.swift, activeDownloadsSection): the title
+// and its progress label, the bar, then the size and small bordered buttons, in a form under
+// an ✕. The app downloads one book from its backup, so the form holds that one row.
 //
 // @coordinates-with: LibraryView.swift, LazyDownloadCoordinator.swift,
 //   LibraryBookItem.swift,
@@ -22,18 +29,36 @@ struct BookDownloadSheet: View {
     @Environment(\.lazyDownloadCoordinator) private var coordinator
 
     var body: some View {
-        VStack(spacing: 16) {
-            headerSection
-            progressSection
-            footerSection
+        NavigationStack {
+            Form {
+                Section {
+                    row
+                        .padding(.vertical, 4)
+                } header: {
+                    Text(sectionTitle).foregroundStyle(DSColor.textSecondary)
+                }
+                .listRowBackground(DSColor.surface)
+            }
+            .yueduSettingsSurface()
+            .navigationTitle(homeText("Download"))
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    // Hides the sheet; the download goes on.
+                    Button {
+                        presentedBook = nil
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel("Hide")
+                    .accessibilityIdentifier("bookDownloadHide")
+                }
+            }
         }
-        .padding(24)
-        .foregroundStyle(DSColor.textPrimary)
-        .tint(DSColor.accent)
         .presentationDetents([.medium])
         .onChange(of: outcome) { _, newOutcome in
             // Auto-dismiss on success after a short delay so the user
-            // sees the "Done" state for a frame.
+            // sees the "Downloaded" state for a frame.
             if case .completed = newOutcome {
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 800_000_000)
@@ -44,89 +69,87 @@ struct BookDownloadSheet: View {
         }
     }
 
-    private var headerSection: some View {
-        VStack(spacing: 8) {
-            Image(systemName: outcomeIcon)
-                .font(DSFont.fixed(size: 48))
-                .foregroundStyle(outcomeTint)
-            Text(book.title)
-                .font(DSFont.title3.weight(.semibold))
-                .multilineTextAlignment(.center)
-            if let author = book.author {
-                Text(author)
-                    .font(DSFont.subheadline)
-                    .foregroundStyle(DSColor.textSecondary)
-            }
+    private var sectionTitle: String {
+        switch outcome {
+        case .completed: String(localized: "Downloaded")
+        case .failed: String(localized: "Download failed")
+        case .none: String(localized: "Downloading…")
         }
     }
 
-    @ViewBuilder
-    private var progressSection: some View {
-        if let progress = currentProgress {
-            if let total = progress.totalBytes, total > 0 {
-                ProgressView(
-                    value: Double(progress.bytesWritten),
-                    total: Double(total)
-                ) {
-                    Text("Downloading…")
-                        .font(DSFont.caption)
-                } currentValueLabel: {
-                    Text("\(formatBytes(progress.bytesWritten)) / \(formatBytes(total))")
-                        .font(DSFont.caption2)
-                        .foregroundStyle(DSColor.textSecondary)
+    private var row: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(book.title)
+                        .font(DSFont.body)
+                        .foregroundStyle(DSColor.textPrimary)
+                    if let author = book.author {
+                        Text(author)
+                            .font(DSFont.caption)
+                            .foregroundStyle(DSColor.textSecondary)
+                    }
                 }
-            } else {
-                ProgressView()
-                Text("Downloading… (\(formatBytes(progress.bytesWritten)))")
+                Spacer()
+                Text(progressLabel)
+                    .font(DSFont.caption.monospacedDigit())
+                    .foregroundStyle(DSColor.textSecondary)
+            }
+            progressBar
+            HStack {
+                Text(sizeLabel)
                     .font(DSFont.caption)
                     .foregroundStyle(DSColor.textSecondary)
-            }
-        } else if case .completed = outcome {
-            Text("Downloaded")
-                .font(DSFont.subheadline)
-                .foregroundStyle(DSColor.textSecondary)
-        } else if case .failed(_, let reason) = outcome {
-            VStack(spacing: 4) {
-                Text("Download failed")
-                    .font(DSFont.subheadline)
-                    .foregroundStyle(DSColor.destructive)
-                Text(reason)
-                    .font(DSFont.caption2)
-                    .foregroundStyle(DSColor.textSecondary)
-                    .multilineTextAlignment(.center)
                     .lineLimit(3)
+                Spacer()
+                if case .failed = outcome {
+                    Button {
+                        NotificationCenter.default.post(
+                            name: .libraryRowTappedWhileNotLocal,
+                            object: nil,
+                            userInfo: [
+                                "fingerprintKey": book.fingerprintKey,
+                                "fileState": book.fileState.rawValue
+                            ]
+                        )
+                    } label: {
+                        Label("Retry", systemImage: "arrow.clockwise.circle")
+                    }
+                    .font(DSFont.caption.weight(.medium))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("bookDownloadRetry")
+                    Button(role: .cancel) {
+                        coordinator?.clearOutcome(for: book.fingerprintKey)
+                        presentedBook = nil
+                    } label: {
+                        Label("Cancel", systemImage: "xmark")
+                            .labelStyle(.iconOnly)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .tint(DSColor.textSecondary)
+                    .accessibilityIdentifier("bookDownloadCancel")
+                }
             }
-        } else {
-            ProgressView()
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("bookDownloadRow")
     }
 
     @ViewBuilder
-    private var footerSection: some View {
-        if case .failed = outcome {
-            HStack(spacing: 12) {
-                Button("Cancel", role: .cancel) {
-                    coordinator?.clearOutcome(for: book.fingerprintKey)
-                    presentedBook = nil
-                }
-                .buttonStyle(.bordered)
-                Button("Retry") {
-                    NotificationCenter.default.post(
-                        name: .libraryRowTappedWhileNotLocal,
-                        object: nil,
-                        userInfo: [
-                            "fingerprintKey": book.fingerprintKey,
-                            "fileState": book.fileState.rawValue
-                        ]
-                    )
-                }
-                .buttonStyle(.borderedProminent)
+    private var progressBar: some View {
+        switch outcome {
+        case .completed:
+            ProgressView(value: 1).tint(DSColor.accent)
+        case .failed:
+            ProgressView(value: fraction ?? 0).tint(DSColor.textSecondary)
+        case .none:
+            if let fraction {
+                ProgressView(value: fraction).tint(DSColor.accent)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, alignment: .leading)
             }
-        } else {
-            Button("Hide") {
-                presentedBook = nil
-            }
-            .buttonStyle(.bordered)
         }
     }
 
@@ -140,26 +163,27 @@ struct BookDownloadSheet: View {
         coordinator?.outcomes[book.fingerprintKey]
     }
 
-    private var outcomeIcon: String {
-        switch outcome {
-        case .completed: return "checkmark.circle.fill"
-        case .failed: return "exclamationmark.triangle.fill"
-        case .none: return "arrow.down.circle"
-        }
+    private var fraction: Double? {
+        guard let progress = currentProgress, let total = progress.totalBytes, total > 0 else { return nil }
+        return min(1, Double(progress.bytesWritten) / Double(total))
     }
 
-    private var outcomeTint: Color {
-        switch outcome {
-        case .completed: return .green
-        case .failed: return .red
-        case .none: return .accentColor
+    private var progressLabel: String {
+        if case .completed = outcome { return 1.0.formatted(.percent) }
+        return fraction?.formatted(.percent.precision(.fractionLength(0))) ?? ""
+    }
+
+    /// What has come and what will, or why it stopped.
+    private var sizeLabel: String {
+        if case .failed(_, let reason) = outcome { return reason }
+        guard let progress = currentProgress else { return "" }
+        if let total = progress.totalBytes, total > 0 {
+            return "\(formatBytes(progress.bytesWritten)) / \(formatBytes(total))"
         }
+        return formatBytes(progress.bytesWritten)
     }
 
     private func formatBytes(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(
-            fromByteCount: bytes,
-            countStyle: .file
-        )
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 }

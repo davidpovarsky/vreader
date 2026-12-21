@@ -212,12 +212,13 @@ struct ReaderStatusAreaBackdrop: View {
 /// The native bars follow the reader theme, not the app appearance.
 struct ReaderBarAppearance: ViewModifier {
     let theme: ReaderThemeV2
+    let pageColor: UIColor
     /// Original PDF pages show through a translucent bar.
     let overlaysPages: Bool
 
     private var barStyle: AnyShapeStyle {
         overlaysPages ? AnyShapeStyle(.regularMaterial)
-            : AnyShapeStyle(ReadrPalette(theme: theme).canvas)
+            : AnyShapeStyle(Color(pageColor))
     }
 
     func body(content: Content) -> some View {

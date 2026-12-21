@@ -276,7 +276,7 @@ struct ReaderContainerView: View {
                 ThemeBackgroundView(settingsStore: settingsStore)
             } else {
                 // Area no document covers still belongs to the reader theme.
-                Color(settingsStore.theme.backgroundColor).ignoresSafeArea()
+                Color(readerPageColor).ignoresSafeArea()
             }
 
             Group {
@@ -388,7 +388,7 @@ struct ReaderContainerView: View {
         .toolbar(isChromeVisible ? .visible : .hidden, for: .bottomBar)
         .navigationBarBackButtonHidden(true)
         .navigationBarTitleDisplayMode(.inline)
-        .modifier(ReaderBarAppearance(theme: settingsStore.theme,
+        .modifier(ReaderBarAppearance(theme: settingsStore.theme, pageColor: readerPageColor,
             overlaysPages: resolvedFingerprintFormat == .pdf && !readrPDFReadingViewActive))
         .statusBarHidden(!isChromeVisible)
         .modifier(readrInspectorPresentation)
@@ -920,6 +920,14 @@ struct ReaderContainerView: View {
     #endif
 
     // MARK: - Resolved Helpers
+
+    /// Colour of the page itself, so the bar continues it. The scrolling EPUB
+    /// engine paints its text on the theme's paper surface; the others use the
+    /// theme background.
+    private var readerPageColor: UIColor {
+        resolvedFingerprintFormat == .epub && !Self.epubEvalUsesReadiumEngine(store: settingsStore)
+            ? settingsStore.theme.paperColor : settingsStore.theme.backgroundColor
+    }
 
     /// The resolved book format enum value.
     var resolvedBookFormat: BookFormat {

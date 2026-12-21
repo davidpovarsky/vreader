@@ -127,7 +127,9 @@ extension ReaderContainerView {
                             }
                         }
                     }
+                    .toolbarColorScheme(settingsStore.theme.interfaceColorScheme, for: .navigationBar)
             }
+            .readrReaderScheme(settingsStore.theme)
             .accessibilityIdentifier("searchSheet")
         }
     }

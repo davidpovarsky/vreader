@@ -64,6 +64,8 @@ struct ReadiumEPUBHost: View {
     /// another file).
     @State var viewModel: ReadiumEPUBReaderViewModel?
     @State var readrViewportWidth: CGFloat = 0
+    /// False until the first page is on screen; stays true for the session.
+    @State var firstSpreadIsVisible = false
     /// Feature #177 WI-3: exact live-document registration state. The fallback
     /// token keeps preview/test mounts isolated when no dispatcher token exists.
     @State var aiDocumentFallbackToken = UUID()

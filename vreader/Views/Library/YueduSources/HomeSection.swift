@@ -149,6 +149,14 @@ enum HomeSectionBinding: Hashable, Sendable {
     /// of one 來源配置's categories, keeps the binding it had (`HomeSection.listCards`). A build
     /// before it reads it as `.unknown` and writes it back as it came.
     case lists([HomeListCard])
+    // The host's own sources. A build before them reads each as `.unknown`, draws nothing for it
+    // and writes it back as it came, so none needs a newer schema.
+    /// The library's PDFs.
+    case pdfs
+    /// One of the reader's collections, by its name.
+    case collection(name: String)
+    /// HebrewBooks' catalog, narrowed by the section's own `parameters`.
+    case hebrewBooks
     /// A binding a later build wrote, kept exactly as it was read.
     case unknown(PreservedJSON)
 
@@ -168,13 +176,14 @@ enum HomeSectionBinding: Hashable, Sendable {
 
 extension HomeSectionBinding: Codable {
     private enum CodingKeys: String, CodingKey {
-        case type, categories, connectionID, url, id, kind, moduleID, entryID, cards
+        case type, categories, connectionID, url, id, kind, moduleID, entryID, cards, name
     }
 
     private enum Kind: String {
         case myLibrary, continueReading, bookshelf, latest, sourceCategories, opdsFeed
         case gutenbergCollection, gutenbergLists, gutenbergFeed, gutenbergShelf, aozoraNew, aozoraIndex, related, nextInSeries
         case subscriptionArticles, module, aiRecommendations, lists, readBefore
+        case hostPDFs, hostCollection, hostHebrewBooks
     }
 
     init(from decoder: Decoder) throws {
@@ -209,6 +218,9 @@ extension HomeSectionBinding: Codable {
             self = .module(moduleID: try container.decode(String.self, forKey: .moduleID),
                            entryID: try container.decode(String.self, forKey: .entryID))
         case .lists: self = .lists(try container.decode([HomeListCard].self, forKey: .cards))
+        case .hostPDFs: self = .pdfs
+        case .hostCollection: self = .collection(name: try container.decode(String.self, forKey: .name))
+        case .hostHebrewBooks: self = .hebrewBooks
         }
     }
 
@@ -267,6 +279,13 @@ extension HomeSectionBinding: Codable {
         case .lists(let cards):
             try container.encode(Kind.lists.rawValue, forKey: .type)
             try container.encode(cards, forKey: .cards)
+        case .pdfs:
+            try container.encode(Kind.hostPDFs.rawValue, forKey: .type)
+        case .collection(let name):
+            try container.encode(Kind.hostCollection.rawValue, forKey: .type)
+            try container.encode(name, forKey: .name)
+        case .hebrewBooks:
+            try container.encode(Kind.hostHebrewBooks.rawValue, forKey: .type)
         case .unknown:
             break
         }

@@ -106,3 +106,64 @@ extension HomeSectionBinding {
     }
 }
 
+extension HomeSection {
+    /// The most cards a section keeps: the section shows once they all have loaded.
+    static let listCardLimit = 8
+
+    /// Drawn as lists, a card each.
+    var drawsLists: Bool { layout.style.drawsLists }
+
+    /// A chart of one ranking: its column has no header of its own (`HomeChartColumns`), so the
+    /// section's header names the ranking.
+    var headerNamesItsList: Bool { layout.style == .chart && listCards.count == 1 }
+
+    /// The name of an untitled section of lists put together from several: its layout's own, as
+    /// Apple Books names the sections it lays out so. Nil in a layout of books.
+    var layoutTitle: String? {
+        switch layout.style {
+        case .collageCards: homeText("Top Picks")
+        case .collection, .categoryCards, .bannerCards: homeText("More to Explore")
+        case .chart: homeText("Top Charts")
+        case .genreList: homeText("Genres")
+        case .groupedShelves: homeText("Browse by Category")
+        default: nil
+        }
+    }
+
+    /// The cards the section draws in a layout of lists, at most `listCardLimit`; none in a
+    /// layout of books.
+    var listCards: [HomeListCard] {
+        guard drawsLists else { return [] }
+        switch binding {
+        case .lists(let cards):
+            return Array(cards.filter(\.isDrawable).prefix(Self.listCardLimit))
+        case .myLibrary, .unknown:
+            return []
+        default:
+            // A feed is named by the section, which the content picker titled after it.
+            return [HomeListCard.picked(binding, parameters: parameters, name: title)]
+        }
+    }
+
+    /// Whether the section, in a layout of lists, draws exactly `cards`.
+    private func draws(_ cards: [HomeListCard]) -> Bool {
+        var asLists = self
+        asLists.layout = .bannerCards
+        return asLists.listCards == Array(cards.filter(\.isDrawable).prefix(Self.listCardLimit))
+    }
+
+    /// The section with `cards`, written in the oldest form that says them: one card as its own
+    /// binding and parameters. Every card is kept, those this build cannot draw too.
+    func settingCards(_ cards: [HomeListCard]) -> HomeSection {
+        var section = self
+        if cards.count == 1, let card = cards.first, card.isDrawable {
+            section.binding = card.binding
+            section.parameters = card.parameters
+            if section.draws(cards) { return section }
+            section = self
+        }
+        section.binding = .lists(cards)
+        section.parameters = [:]
+        return section
+    }
+}

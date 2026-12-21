@@ -38,7 +38,7 @@ struct HomeSectionCards: View {
     let open: (HomeCardContent, [HomeCardContent]) -> Void
     /// What a shelf copy's ••• offers on 精簡閱讀卡片; none in a fixture or a loading row.
     var bookActions: HomeBookActions?
-    var contextActions: ((LibraryBookItem) -> AnyView)?
+    var contextActions: ((HomeCardContent) -> AnyView)?
     var cardIdentifierPrefix: String?
     /// 呈現方式's gallery: the rows a layout read downwards shows (`HomeLayoutPreview`).
     var previewRows: Int?
@@ -128,7 +128,7 @@ struct HomeSectionCards: View {
         }
         .buttonStyle(ExploreTileButtonStyle())
         .contextMenu {
-            if let book = card.shelfBook, let contextActions { contextActions(book) }
+            if let contextActions { contextActions(card) }
         }
         .homeRowControl()
         .accessibilityElement(children: .ignore)

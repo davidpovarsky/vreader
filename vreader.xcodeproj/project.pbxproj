@@ -1812,6 +1812,20 @@
 		D29C82D5913FC18EE9DE0FBF /* LibraryFilterChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0985611CD6C8B63B73CEE2 /* LibraryFilterChips.swift */; };
 		D2A05D3F78803BFD1248FFC2 /* LegadoImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B58A3A5DB35DA47F032FCEB /* LegadoImporter.swift */; };
 		D2A48B4F4C5CC402F764B4B7 /* HomePageEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49602791D7B8CF064A26C2B4 /* HomePageEditing.swift */; };
+		405DAF7858048210D7ABC6F2 /* OriginalHomeContentSourcePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0E066E811931509DD29582 /* OriginalHomeContentSourcePicker.swift */; };
+		806E9ADDC803236F83578C3F /* OriginalHomeSectionForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF3BA9C3E5D0CAC727A84ABB /* OriginalHomeSectionForm.swift */; };
+		D7993AFAF150A42BC419E3E0 /* OriginalHomeConfigurations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FDA44C71BBE89F9873C2880 /* OriginalHomeConfigurations.swift */; };
+		DE22045594AAA8532FD7DEF7 /* OriginalExploreHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18D3B60034076E5B0C6D08C1 /* OriginalExploreHome.swift */; };
+		A769821AB45F88D47A526ECF /* OriginalHomeRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4D4E7860C3FAE915EA3C771 /* OriginalHomeRowView.swift */; };
+		772E65B67D86B682CA1FEADD /* HomeToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DB26A3B14EFCAB57B8B9904 /* HomeToolbar.swift */; };
+		E14601E4C48B8B903638DD1D /* HomePages.swift in Sources */ = {isa = PBXBuildFile; fileRef = E418CCC5263C830D3C35BE0F /* HomePages.swift */; };
+		E9E91ACE7C5183F3EFBDF7DC /* HomeScrollPinning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8929710CD4893F73C4DB785C /* HomeScrollPinning.swift */; };
+		58ED309D3F94F91C86693330 /* HomeSectionEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 849C13BC08D4E9E515CF69F7 /* HomeSectionEditor.swift */; };
+		64DEAA353F71090304688D53 /* HomeContentSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BAE09799E6F6C8BA7B3807C /* HomeContentSource.swift */; };
+		E09C97419128B8474F6E7DA3 /* HomeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F9E73C52A0D383ED5A5F7CF /* HomeModel.swift */; };
+		9E9B9831EBB317A07053AABC /* HomeConfigurationPhotos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D7D2E44305D14DEE0AA569 /* HomeConfigurationPhotos.swift */; };
+		7F8E157AD51A24E526C08EEE /* HomePageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EF9A1B887CC17A314316CA5 /* HomePageStore.swift */; };
+		E44DC62FF6978154B90A3A7B /* HomeConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C8B454D065773B54EE2797C /* HomeConfiguration.swift */; };
 		48F55E3FB5806CA272DE0FF0 /* HomeText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F75494A84EE5DEEE931DEFE0 /* HomeText.swift */; };
 		D2A9D9BF75759BDA0213247F /* FontSizeCalibrationMeasurementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5664BAD79CD42CE256A6CA0C /* FontSizeCalibrationMeasurementTests.swift */; };
 		D2BAE80DE37658105B7B7A68 /* EPUBReaderContainerView+ContinuousBilingual.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F1B9760CEEF60E7FBE6F1F6 /* EPUBReaderContainerView+ContinuousBilingual.swift */; };
@@ -1841,7 +1855,6 @@
 		D593F2355E1BCAFE99CF7937 /* AIActionConfirmationBroker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379056552B8380F693EEB5D6 /* AIActionConfirmationBroker.swift */; };
 		D5BFB1EBD8FCFB12E438DCE9 /* ChatContextFoundationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CBB56AF58AC56AB5CD3E692 /* ChatContextFoundationTests.swift */; };
 		D5F2A02BCE68112C46DE47B6 /* ChapterBoundsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BC7A4A1B047A76FD209AB3 /* ChapterBoundsTests.swift */; };
-		D600DE883FCC4DA4C1B6131C /* YueduHostHomeSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = B629D13E317036D2F727A570 /* YueduHostHomeSections.swift */; };
 		D6034EEBDE70D48F6E10F95E /* ReaderAICoordinator+StructuredContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2060A22BA3F5D376D72C60 /* ReaderAICoordinator+StructuredContext.swift */; };
 		D62976EE2F316EBEB1CB5A6B /* ReadrTextLayoutHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0DF1CB451E2AA8CC9E5DA3A /* ReadrTextLayoutHandoff.swift */; };
 		D6D157ACED3DB8918F5BFFD7 /* ReadrProviderLifecycleInterfaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A2E7C90084622ADC015F24 /* ReadrProviderLifecycleInterfaceTests.swift */; };
@@ -2791,6 +2804,20 @@
 		495092976A763ACB8B0DF741 /* ReadiumNavigatorRepresentable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadiumNavigatorRepresentable.swift; sourceTree = "<group>"; };
 		4958B137C2DCD4E77A867451 /* ReadrInterfaceSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrInterfaceSmokeTests.swift; sourceTree = "<group>"; };
 		49602791D7B8CF064A26C2B4 /* HomePageEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomePageEditing.swift; sourceTree = "<group>"; };
+		9B0E066E811931509DD29582 /* OriginalHomeContentSourcePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalHomeContentSourcePicker.swift; sourceTree = "<group>"; };
+		FF3BA9C3E5D0CAC727A84ABB /* OriginalHomeSectionForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalHomeSectionForm.swift; sourceTree = "<group>"; };
+		2FDA44C71BBE89F9873C2880 /* OriginalHomeConfigurations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalHomeConfigurations.swift; sourceTree = "<group>"; };
+		18D3B60034076E5B0C6D08C1 /* OriginalExploreHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalExploreHome.swift; sourceTree = "<group>"; };
+		A4D4E7860C3FAE915EA3C771 /* OriginalHomeRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalHomeRowView.swift; sourceTree = "<group>"; };
+		7DB26A3B14EFCAB57B8B9904 /* HomeToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeToolbar.swift; sourceTree = "<group>"; };
+		E418CCC5263C830D3C35BE0F /* HomePages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomePages.swift; sourceTree = "<group>"; };
+		8929710CD4893F73C4DB785C /* HomeScrollPinning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScrollPinning.swift; sourceTree = "<group>"; };
+		849C13BC08D4E9E515CF69F7 /* HomeSectionEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSectionEditor.swift; sourceTree = "<group>"; };
+		8BAE09799E6F6C8BA7B3807C /* HomeContentSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeContentSource.swift; sourceTree = "<group>"; };
+		3F9E73C52A0D383ED5A5F7CF /* HomeModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeModel.swift; sourceTree = "<group>"; };
+		70D7D2E44305D14DEE0AA569 /* HomeConfigurationPhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeConfigurationPhotos.swift; sourceTree = "<group>"; };
+		5EF9A1B887CC17A314316CA5 /* HomePageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomePageStore.swift; sourceTree = "<group>"; };
+		0C8B454D065773B54EE2797C /* HomeConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeConfiguration.swift; sourceTree = "<group>"; };
 		F75494A84EE5DEEE931DEFE0 /* HomeText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeText.swift; sourceTree = "<group>"; };
 		49624FC3C8E1AC31E011351C /* TOCBuilderTXTTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOCBuilderTXTTests.swift; sourceTree = "<group>"; };
 		4962BEF634F94652553FC6BD /* BookImporterAZW3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookImporterAZW3Tests.swift; sourceTree = "<group>"; };
@@ -3729,7 +3756,6 @@
 		B5825B20D8E48C77A28E061A /* SelectionPopoverAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionPopoverAction.swift; sourceTree = "<group>"; };
 		B58BA99C96063F3F0CA7A300 /* SeriesTagPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeriesTagPersistenceTests.swift; sourceTree = "<group>"; };
 		B605655A5F25F5255B1DF56B /* BookFileMaterializerTitleRestoreIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookFileMaterializerTitleRestoreIntegrationTests.swift; sourceTree = "<group>"; };
-		B629D13E317036D2F727A570 /* YueduHostHomeSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YueduHostHomeSections.swift; sourceTree = "<group>"; };
 		B65D826E5B7D1B6AAE5EFEB7 /* SourceSerif4-Bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SourceSerif4-Bold.otf"; sourceTree = "<group>"; };
 		B665BCBA796C6EC1F4D7DB43 /* AIPendingBookNavigationStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIPendingBookNavigationStoreTests.swift; sourceTree = "<group>"; };
 		B6A063C8B833826A5B14CB9A /* Feature23TXTTocVerificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feature23TXTTocVerificationTests.swift; sourceTree = "<group>"; };
@@ -5477,6 +5503,20 @@
 				7A2F477130C66A13FD710145 /* HomeLayoutStyle.swift */,
 				3B9AAFEB42E224D8AA60022A /* HomeListCard.swift */,
 				49602791D7B8CF064A26C2B4 /* HomePageEditing.swift */,
+				9B0E066E811931509DD29582 /* OriginalHomeContentSourcePicker.swift */,
+				FF3BA9C3E5D0CAC727A84ABB /* OriginalHomeSectionForm.swift */,
+				2FDA44C71BBE89F9873C2880 /* OriginalHomeConfigurations.swift */,
+				18D3B60034076E5B0C6D08C1 /* OriginalExploreHome.swift */,
+				A4D4E7860C3FAE915EA3C771 /* OriginalHomeRowView.swift */,
+				7DB26A3B14EFCAB57B8B9904 /* HomeToolbar.swift */,
+				E418CCC5263C830D3C35BE0F /* HomePages.swift */,
+				8929710CD4893F73C4DB785C /* HomeScrollPinning.swift */,
+				849C13BC08D4E9E515CF69F7 /* HomeSectionEditor.swift */,
+				8BAE09799E6F6C8BA7B3807C /* HomeContentSource.swift */,
+				3F9E73C52A0D383ED5A5F7CF /* HomeModel.swift */,
+				70D7D2E44305D14DEE0AA569 /* HomeConfigurationPhotos.swift */,
+				5EF9A1B887CC17A314316CA5 /* HomePageStore.swift */,
+				0C8B454D065773B54EE2797C /* HomeConfiguration.swift */,
 				F75494A84EE5DEEE931DEFE0 /* HomeText.swift */,
 				F88FB314C944B5DFE944E594 /* HomeSection.swift */,
 				A092C9EC7E81E4EA3EE7DC92 /* IPadAdaptiveRootTabStyle.swift */,
@@ -5505,7 +5545,6 @@
 				F63CC7BBBADEF9894A14AF7E /* YueduConnectedSources.swift */,
 				A5F0C0DE2612210000000002 /* SourcesPageComponents.swift */,
 				7F2D71A5EA6DB93B6B659F49 /* YueduHostHomeModels.swift */,
-				B629D13E317036D2F727A570 /* YueduHostHomeSections.swift */,
 				9F2BFD7421544200178D994C /* RSSSourceRules */,
 			);
 			path = YueduSources;
@@ -9530,6 +9569,20 @@
 				67B7F367AD583F3EF93432CE /* HomeLayoutStyle.swift in Sources */,
 				87D6AF524BC4347EA4FD439F /* HomeListCard.swift in Sources */,
 				D2A48B4F4C5CC402F764B4B7 /* HomePageEditing.swift in Sources */,
+				405DAF7858048210D7ABC6F2 /* OriginalHomeContentSourcePicker.swift in Sources */,
+				806E9ADDC803236F83578C3F /* OriginalHomeSectionForm.swift in Sources */,
+				D7993AFAF150A42BC419E3E0 /* OriginalHomeConfigurations.swift in Sources */,
+				DE22045594AAA8532FD7DEF7 /* OriginalExploreHome.swift in Sources */,
+				A769821AB45F88D47A526ECF /* OriginalHomeRowView.swift in Sources */,
+				772E65B67D86B682CA1FEADD /* HomeToolbar.swift in Sources */,
+				E14601E4C48B8B903638DD1D /* HomePages.swift in Sources */,
+				E9E91ACE7C5183F3EFBDF7DC /* HomeScrollPinning.swift in Sources */,
+				58ED309D3F94F91C86693330 /* HomeSectionEditor.swift in Sources */,
+				64DEAA353F71090304688D53 /* HomeContentSource.swift in Sources */,
+				E09C97419128B8474F6E7DA3 /* HomeModel.swift in Sources */,
+				9E9B9831EBB317A07053AABC /* HomeConfigurationPhotos.swift in Sources */,
+				7F8E157AD51A24E526C08EEE /* HomePageStore.swift in Sources */,
+				E44DC62FF6978154B90A3A7B /* HomeConfiguration.swift in Sources */,
 				48F55E3FB5806CA272DE0FF0 /* HomeText.swift in Sources */,
 				A21D53DB659A26D5C58301D2 /* HomeSection.swift in Sources */,
 				8F81483D6EACDC5D63F4F0C6 /* HomeSourceLayer.swift in Sources */,
@@ -10161,7 +10214,6 @@
 				EBD5DF45C8A375C3F3BBA776 /* YueduConnectedSources.swift in Sources */,
 				A5F0C0DE2612210000000001 /* SourcesPageComponents.swift in Sources */,
 				7C43B068BEFA7FAB9265FB13 /* YueduHostHomeModels.swift in Sources */,
-				D600DE883FCC4DA4C1B6131C /* YueduHostHomeSections.swift in Sources */,
 				AEFC819574E845429DFC9D78 /* ZIPReader.swift in Sources */,
 				48515116AAAA6DD5DFAA4ADE /* ZIPWriter.swift in Sources */,
 				734D18CAC0BFEBC21C2C79EC /* buffer.c in Sources */,

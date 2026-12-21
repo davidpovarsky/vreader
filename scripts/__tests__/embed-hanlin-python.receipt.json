@@ -1,0 +1,31 @@
+{
+  "scope": "Asufa vreader Embed Hanlin Python runtime only",
+  "base": "040e0531feeecc0035b17cb3a65b09f368f5a59f",
+  "sdkRevision": "19eb534501a86cfb189baf0aab4200928e68e3f6",
+  "sdkSource": "COV07 Consumer/Vendor/HanlinSDK",
+  "nativeArtifactsSHA256": "6ced288282196ffda1e9fd02ee9e089eedfd3d54d3ef6c9252c156156e3dcb6b",
+  "pythonUtilsSHA256": "4249047c72b297f484e686305c5ea7d7e1b981450444c9de3ba71022ac745495",
+  "adapterSHA256": "59813c09d2381064cd0190606bde59e974819750a5c9eb0ac09d70ae6594e024",
+  "buildPhase": "D787D501EADDFB17A2734D89",
+  "command": "python3 \"$SRCROOT/scripts/embed-hanlin-python.py\"",
+  "original": "Unmodified native_artifacts.py host-python reproduced doubled PROJECT_DIR and rsync exit 23.",
+  "phaseTest": {
+    "platform": "Xcode 27.2 iOS simulator arm64 ad hoc",
+    "source": "Shell command extracted by plutil from vreader.xcodeproj, identical in project.yml",
+    "projectDirectories": ["absolute real path", "/tmp symlink to owned project"],
+    "resultEach": {
+      "exit": 0,
+      "frameworksWithMatchingFworkAndOrigin": 67,
+      "codesignVerifyStrict": 67,
+      "stdlibByteMatches": ["os.py", "json/__init__.py", "encodings/__init__.py", "asyncio/__init__.py"],
+      "rawSoOrLibpythonDylibs": 0
+    },
+    "negativeControls": {
+      "missingUtils": "Rejected by the original SDK",
+      "missingSlice": "Original rsync exit 23 propagated",
+      "unrelatedProjectDirectory": "Rejected by the app adapter"
+    }
+  },
+  "fullAppBuild": "not run",
+  "simulatorLaunch": "not run"
+}

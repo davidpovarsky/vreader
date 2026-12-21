@@ -20,6 +20,7 @@
 #if canImport(UIKit)
 import SwiftUI
 import PDFKit
+import Core
 
 /// A document-scoped original-pages presentation transition.
 struct ReadrPDFModeReturnRequest: Equatable {
@@ -368,6 +369,7 @@ struct PDFViewBridge: UIViewRepresentable {
         coordinator.saveNativePresentation()
         coordinator.invalidateNativePresentation()
         coordinator.isDismantled = true
+        coordinator.openTrace?.end(.cancel)
         (pdfView as? ReadrPDFViewportView)?.invalidateViewportPreservation()
         coordinator.synchronizeModeReturn(nil, completion: nil)
         coordinator.selectionObserver.invalidate(notify: false)
@@ -388,6 +390,12 @@ struct PDFViewBridge: UIViewRepresentable {
         let restorePage = restorePage
         let viewModel = viewModel
 
+        // Capture consent before scheduling the detached load. A later
+        // grant cannot gain an operation that began in another session.
+        coordinator.openTrace?.end(.cancel)
+        let trace = OpenTrace()
+        coordinator.openTrace = trace
+        trace.start()
         Task.detached {
             // The same live bridge owns both the start and terminal result.
             // Do not start loading from a separate SwiftUI appearance task:
@@ -397,12 +405,19 @@ struct PDFViewBridge: UIViewRepresentable {
                 viewModel.beginLoading()
                 return true
             }
-            guard shouldLoad else { return }
+            guard shouldLoad else {
+                await trace.end(.cancel)
+                return
+            }
             guard let document = PDFDocument(url: fileURL) else {
                 await MainActor.run {
                     // Failure callbacks have the same mounted-bridge ownership
                     // requirement as success callbacks below.
-                    guard !coordinator.isDismantled, coordinator.pdfView === pdfView else { return }
+                    guard !coordinator.isDismantled, coordinator.pdfView === pdfView else {
+                        trace.end(.cancel)
+                        return
+                    }
+                    trace.end(.failure)
                     viewModel.documentDidFailToLoad(error: "Failed to load PDF document.")
                 }
                 return
@@ -411,19 +426,27 @@ struct PDFViewBridge: UIViewRepresentable {
             await MainActor.run {
                 // A late load must not reconnect thumbnails after this reader
                 // has closed or its bridge has been replaced.
-                guard !coordinator.isDismantled, coordinator.pdfView === pdfView else { return }
+                guard !coordinator.isDismantled, coordinator.pdfView === pdfView else {
+                    trace.end(.cancel)
+                    return
+                }
                 pdfView.document = document
                 coordinator.viewConnection?.connect(pdfView)
 
                 if document.isLocked {
                     if let pwd, document.unlock(withPassword: pwd) {
+                        trace.end(.success)
                         viewModel.documentDidLoad(totalPages: document.pageCount)
                         coordinator.viewConnection?.connect(pdfView, unlockOriginalWith: pwd)
                     } else {
+                        // Do not keep an open operation across user interaction
+                        // or record password attempts as additional loads.
+                        trace.end(.cancel)
                         viewModel.documentNeedsPassword()
                     }
                 } else {
                     let totalPages = document.pageCount
+                    trace.end(.success)
                     viewModel.documentDidLoad(totalPages: totalPages)
                     coordinator.viewConnection?.connect(pdfView)
                     coordinator.attachAIDocument(
@@ -477,7 +500,24 @@ struct PDFViewBridge: UIViewRepresentable {
     // MARK: - Coordinator
 
     @MainActor
+    final class OpenTrace {
+        private var finish: (@MainActor (DiagnosticsPrivacy.OperationResult) -> Void)?
+
+        func start() {
+            end(.cancel)
+            finish = AsufaSignals.begin(.bookLoad)
+        }
+
+        func end(_ result: DiagnosticsPrivacy.OperationResult) {
+            let callback = finish
+            finish = nil
+            callback?(result)
+        }
+    }
+
+    @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var openTrace: OpenTrace?
         private let readerToken: UUID
         var viewModel: PDFReaderViewModel?
         weak var pdfView: PDFView?

@@ -97,14 +97,14 @@ final class ReadrNookArticleLifecycleTests: XCTestCase {
                             extraLaunchArguments: ["--disable-kindle-convert", "-AppleLanguages", "(en)",
                                                    "-AppleLocale", "en_US", "-asufa.article.interface", "nook"])
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
-        _ = readrFixtureButton("nookWorkspaceActions", in: app, timeout: 25)
+        XCTAssertTrue(app.buttons["nookExitToLibrary"].firstMatch.waitForHittable(timeout: 25))
         XCTAssertTrue(app.buttons["nookToggleArticleList"].waitForExistence(timeout: 8),
                       "Use a regular-width iPad workspace")
         return app
     }
 
     private func followFixture(_ fixture: NookLifecycleFixture, in app: XCUIApplication) {
-        readrFixtureButton("nookWorkspaceActions", in: app).tap()
+        readrNookActionsMenu(in: app).tap()
         menuItem("Follow a Site", id: "nookFollowSiteAction", in: app).tap()
         let address = app.textFields["nookFollowSiteURL"]
         XCTAssertTrue(address.waitForHittable(timeout: 10))
@@ -112,33 +112,24 @@ final class ReadrNookArticleLifecycleTests: XCTestCase {
         address.typeText(fixture.feedURL.absoluteString)
         readrFixtureButton("nookFollowSiteSubmit", in: app).tap()
         XCTAssertTrue(address.waitForDisappearance(timeout: 25))
+        readrSetNookSidebar(open: false, in: app)
         _ = exactRow(fixture.articleID, in: app)
     }
 
     private func selectSource(_ title: String, in app: XCUIApplication) {
-        readrFixtureButton("nookWorkspaceSourceMenu", in: app, timeout: 15).tap()
-        // A long-lived library can have more feeds than fit in the system
-        // menu. Its collection reports full content height, even for rows
-        // clipped by the popover. Drag between visible rows in that menu.
+        // The original iPad shell chooses a source in its sidebar. A long-lived
+        // library can have more feeds than fit, so scroll the sidebar to the row.
+        readrSetNookSidebar(open: true, in: app)
         let predicate = NSPredicate(format: "label == %@", title)
-        let target = app.buttons.matching(predicate).firstMatch
-        if target.waitForExistence(timeout: 5), !target.isHittable {
-            let menus = app.collectionViews.containing(predicate)
-            for _ in 0..<12 {
-                if target.isHittable || menus.count != 1 { break }
-                let visible = menus.element.buttons.allElementsBoundByIndex
-                    .filter { $0.isHittable }.sorted { $0.frame.midY < $1.frame.midY }
-                guard visible.count >= 4 else { break }
-                let low = visible[1]
-                let high = visible[visible.count - 2]
-                let below = target.frame.midY > high.frame.midY
-                let center = CGVector(dx: 0.5, dy: 0.5)
-                let start = (below ? high : low).coordinate(withNormalizedOffset: center)
-                let end = (below ? low : high).coordinate(withNormalizedOffset: center)
-                start.press(forDuration: 0.1, thenDragTo: end)
-            }
+        let row = app.cells.containing(predicate).firstMatch
+        for _ in 0..<12 where !row.waitForHittable(timeout: 2) {
+            let sidebar = app.collectionViews.containing(NSPredicate(format: "label == %@", "All Articles")).firstMatch
+            guard sidebar.exists else { break }
+            sidebar.swipeUp()
         }
-        menuItem(title, in: app).tap()
+        XCTAssertTrue(row.waitForHittable(timeout: 5), "Expected the sidebar source \(title)")
+        row.tap()
+        readrSetNookSidebar(open: false, in: app)
     }
 
     private func articleRow(_ id: String, in app: XCUIApplication) -> XCUIElement {

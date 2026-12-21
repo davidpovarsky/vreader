@@ -1,5 +1,6 @@
 // VRendar host boundary. The reader, list, search, coach marks, browser,
-// haptic and feed-add surfaces are the upstream Nook components.
+// haptic, feed-add, tab shell, iPad split view and settings are the upstream Nook
+// components. This view owns only storage start-up, interface choice and size class.
 import SwiftUI
 import NookKit
 
@@ -21,15 +22,13 @@ public struct ArticleWorkspace: View {
     @State private var tour = TourCoordinator()
     @State private var tabChrome = TabBarChrome()
     @State private var initialized = false
-    private enum CompactRoute: Hashable { case feeds }
-    @State private var compactPath = NavigationPath()
-    @State private var importing = false
-    @State private var showingAddFeed = false
-    @State private var showingAddLink = false
     @State private var errorText: String?
-    @State private var savedLink: Article?
     @Bindable private var navigation: ArticleWorkspaceNavigation
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("autoRefreshEnabled") private var autoRefreshEnabled = false
+    @AppStorage("markReadOnOpen") private var markReadOnOpen = true
+    @AppStorage("markReadDelaySeconds") private var markReadDelaySeconds = 3
     private let onExitToLibrary: () -> Void
 
     public init(navigation: ArticleWorkspaceNavigation = ArticleWorkspaceNavigation(),
@@ -55,54 +54,10 @@ public struct ArticleWorkspace: View {
                         Button(String(localized: "Library", bundle: .module), action: onExitToLibrary)
                             .padding()
                     }
-            } else if sizeClass == .regular {
-                // Nook iOS RootView.swift, 29def665. The local adapter owns only
-                // presentation and the way back to the originating host route.
-                NavigationSplitView(columnVisibility: $navigation.columns) {
-                    ArticleSidebar(store: store)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) { workspaceActions }
-                        }
-                } content: {
-                    ArticleList(store: store, selection: $store.selectedArticleID,
-                                onShowAllArticles: { store.selectSmartSource(.all) })
-                        .toolbar(removing: .sidebarToggle)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button {
-                                    withAnimation {
-                                        navigation.columns = navigation.columns == .all ? .doubleColumn : .all
-                                    }
-                                } label: {
-                                    Label(String(localized: "Library", bundle: .module), systemImage: "sidebar.leading")
-                                }
-                                .accessibilityIdentifier("nookWorkspaceSourceMenu")
-                            }
-                            if navigation.columns != .all {
-                                ToolbarItem(placement: .topBarTrailing) { workspaceActions }
-                            }
-                        }
-                } detail: {
-                    ReaderDetailView(toggleArticleList: {
-                        withAnimation {
-                            navigation.columns = navigation.columns == .detailOnly ? .doubleColumn : .detailOnly
-                        }
-                    }, store: store)
-                }
-                .navigationSplitViewStyle(.balanced)
+            } else if sizeClass == .compact {
+                CompactShell(store: store, navigation: navigation, onExitToLibrary: onExitToLibrary)
             } else {
-                NavigationStack(path: $compactPath) {
-                    ReaderPushingList(store: store, pushed: $navigation.pushedArticle, onShowAllArticles: {
-                        store.selectSmartSource(.all)
-                    })
-                    .navigationDestination(for: CompactRoute.self) { _ in
-                        FeedsTab(store: store)
-                    }
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) { sourceMenu }
-                        ToolbarItem(placement: .topBarTrailing) { workspaceActions }
-                    }
-                }
+                RegularShell(store: store, navigation: navigation, onExitToLibrary: onExitToLibrary)
             }
         }
         .onChange(of: sizeClass, initial: true) { _, next in
@@ -127,14 +82,48 @@ public struct ArticleWorkspace: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) { ImportProgressBanner(store: store) }
-        .modifier(OPMLImporter(store: store, importing: $importing))
-        .sheet(isPresented: $showingAddFeed) {
-            AddFeedView(folders: store.feedFolders) { url, folder in
-                try await store.addFeed(urlString: url, toFolder: folder)
+        // RootView.swift, 180-206: refresh on return when asked to, and never leave
+        // read or star changes waiting in the save window.
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                if autoRefreshEnabled { store.refreshOnActivation(honorThrottle: true) }
+            case .background, .inactive:
+                store.flushPendingShardSave()
+            @unknown default:
+                break
             }
         }
-        .sheet(isPresented: $showingAddLink, onDismiss: openSavedLink) {
-            ArticleSaveLinkSheet(store: store, showingAddLink: $showingAddLink, savedLink: $savedLink)
+        // Mark-read dwell lives here on the always-present root, keyed on the
+        // selected article, so it isn't cancelled by the detail column being
+        // pushed/popped in the collapsed split view (iPad) or a tab's
+        // navigation stack (iPhone).
+        .task(id: store.selectedArticleID) {
+            guard let id = store.selectedArticleID else { return }
+            store.retainArticle(id: id)
+            guard markReadOnOpen else { return }
+            do {
+                if markReadDelaySeconds > 0 {
+                    try await Task.sleep(for: .seconds(Double(markReadDelaySeconds)))
+                } else {
+                    await Task.yield()
+                }
+                store.markArticleOpened(articleID: id)
+            } catch {
+                // Navigated away before the dwell completed — leave it unread.
+            }
+        }
+        .alert(
+            String(localized: "Something Went Wrong", bundle: .module),
+            isPresented: Binding(
+                get: { initialized && store.errorMessage != nil },
+                set: { if !$0 { store.errorMessage = nil } }
+            ),
+            presenting: store.errorMessage
+        ) { _ in
+            Button(String(localized: "OK", bundle: .module), role: .cancel) { store.errorMessage = nil }
+        } message: { message in
+            Text(message)
         }
         .alert(String(localized: "Articles", bundle: .module), isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button(String(localized: "OK", bundle: .module), role: .cancel) {}
@@ -142,65 +131,7 @@ public struct ArticleWorkspace: View {
             Text(errorText ?? "")
         }
     }
-
-    private var workspaceActions: some View {
-        Menu {
-            Button(String(localized: "Save Web Article", bundle: .module), systemImage: "link.badge.plus") {
-                showingAddLink = true
-            }
-            .accessibilityIdentifier("nookSaveArticleAction")
-            Button(String(localized: "Follow a Site", bundle: .module), systemImage: "plus") {
-                showingAddFeed = true
-            }
-            .accessibilityIdentifier("nookFollowSiteAction")
-            if sizeClass == .compact {
-                Button(String(localized: "Feeds", bundle: .module), systemImage: "dot.radiowaves.left.and.right") {
-                    compactPath.append(CompactRoute.feeds)
-                }
-                .accessibilityIdentifier("nookManageFeeds")
-            } else {
-                Button(String(localized: "Import OPML", bundle: .module), systemImage: "square.and.arrow.down") {
-                    importing = true
-                }
-                .accessibilityIdentifier("nookImportOPML")
-            }
-            Button(String(localized: "Library", bundle: .module), systemImage: "books.vertical", action: onExitToLibrary)
-        } label: {
-            Label(String(localized: "Article Actions", bundle: .module), systemImage: "plus.circle")
-                .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
-        }
-        .accessibilityIdentifier("nookWorkspaceActions")
-    }
-
-    private var sourceMenu: some View {
-        let titles = Feed.sourceMenuTitles(for: store.feeds)
-        return Menu {
-            ForEach(SmartSource.allCases) { source in
-                Button(source.title) { store.selectSmartSource(source) }
-            }
-            if !store.feeds.isEmpty {
-                Section(String(localized: "Feeds", bundle: .module)) {
-                    ForEach(store.feeds) { feed in
-                        Button(titles[feed.id] ?? feed.displayTitle) { store.selectFeed(feed.id) }
-                    }
-                }
-            }
-        } label: {
-            Label(String(localized: "Library", bundle: .module), systemImage: "sidebar.leading")
-                .labelStyle(.iconOnly)
-        }
-        .accessibilityIdentifier("nookWorkspaceSourceMenu")
-    }
-
-    private func openSavedLink() {
-        guard let article = savedLink else { return }
-        savedLink = nil
-        store.openArticle(id: article.id)
-        if sizeClass != .regular { navigation.pushedArticle = article }
-    }
 }
-
 
 /// One URL entry sheet for the host's ReaderStore adapters.
 struct ArticleSaveLinkSheet: View {

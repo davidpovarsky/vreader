@@ -11,7 +11,7 @@ struct AppBrandTests {
         let url = try #require(Bundle.main.url(
             forResource: table, withExtension: "strings", subdirectory: nil, localization: language))
         let data = try Data(contentsOf: url)
-        return try #require(PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: String])
+        return try #require(PropertyListSerialization.propertyList(from: data, options: 0, format: nil) as? [String: String])
     }
 
     @Test(arguments: ["en", "he"])

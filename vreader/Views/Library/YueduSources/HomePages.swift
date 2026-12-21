@@ -15,6 +15,9 @@ enum HomeRoute: Hashable {
     case list(HomeListRoute)
     case feed(HomeFeedRoute)
     case hebrewBooks(query: String, title: String)
+    /// A catalog's book, on the page the catalog itself opens it on.
+    case hebrewBook(HebrewBooksCatalogBook)
+    case opdsBook(OPDSBookItem, catalogID: UUID)
     case article(String)
 }
 
@@ -61,7 +64,7 @@ enum HomePlace {
 }
 
 /// The page a route shows. As upstream, the forms and an article take the tab bar's place and
-/// the lists keep it.
+/// the lists keep it; a book's own page hides it itself.
 struct HomeRoutePage: View {
     let route: HomeRoute
     let library: HomeLibrary
@@ -80,6 +83,10 @@ struct HomeRoutePage: View {
             HomeFeedPage(route: feed)
         case .hebrewBooks(let query, let title):
             HomeHebrewBooksPage(query: query, title: title)
+        case .hebrewBook(let book):
+            HebrewBooksBookDetailView(book: book)
+        case .opdsBook(let item, let catalogID):
+            OPDSBookDetailView(item: item, catalogID: catalogID)
         case .article(let id):
             RSSArticlePage(articleID: id).hidesRootTabBar().keepsRootTabSidebarAway()
         }

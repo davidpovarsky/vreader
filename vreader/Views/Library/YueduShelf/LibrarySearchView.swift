@@ -361,18 +361,9 @@ struct LibrarySearchView: View {
         case .hebrewBooks(let book):
             actions.begin(action, book: book, importer: bookImporter, persistence: persistenceActor)
         case .catalog(let match, let catalog):
-            let credentials = HomeCatalogStore.credentials(for: catalog)
-            let format = match.item.preferredFormat
-            actions.begin(action, itemID: match.id, title: match.item.title,
-                          importer: bookImporter, persistence: persistenceActor) {
-                guard let format, format.isSupported else { throw NoSupportedFile() }
-                return try await format.download(client: OPDSClient(), credentials: credentials)()
-            }
+            actions.begin(action, item: match.item, itemID: match.id, catalogID: catalog.id,
+                          importer: bookImporter, persistence: persistenceActor)
         case .library, .passage: break
         }
     }
-}
-
-private struct NoSupportedFile: LocalizedError {
-    var errorDescription: String? { String(localized: "This entry has no supported EPUB or PDF download.") }
 }

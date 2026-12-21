@@ -164,7 +164,35 @@ struct NavonReadScopeTests {
 @Suite("Navon final read delivery")
 struct NavonDeliveryPolicyTests {
     @Test func mutablePersistenceRequiresSynchronousRevision() {
-        #expect(NavonReadAction.allCases.filter(\.hasDeliveryAuthority) == [.passage, .toc])
+        #expect(NavonReadAction.allCases.filter { $0.hasDeliveryAuthority(noteHistory: false) } == [.passage, .toc])
+        #expect(NavonReadAction.allCases.filter { $0.hasDeliveryAuthority(noteHistory: true) } == [.passage, .toc, .notes, .searchNotes])
+    }
+
+    @MainActor @Test func notesRequireOriginalPersistedHistoryAndRejectAnABAEdit() async throws {
+        let schema = Schema(SchemaV10.models)
+        let memory = try ModelContainer(for: schema, configurations: [
+            ModelConfiguration(isStoredInMemoryOnly: true)])
+        let volatile = await PersistenceActor(modelContainer: memory).navonHistoryReader()
+        #expect(volatile.revision() == nil)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".store")
+        let config = ModelConfiguration(url: url, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, configurations: [config])
+        let library = PersistenceActor(modelContainer: container)
+        let fp = try #require(DocumentFingerprint.validated(contentSHA256: String(repeating: "a", count: 64),
+                                                            fileByteCount: 123, format: .pdf))
+        _ = try await library.insertBook(BookRecord(fingerprintKey: fp.canonicalKey, title: "Book",
+            author: nil, coverImagePath: nil, fingerprint: fp, provenance: .init(source: .shareSheet,
+            importedAt: .now, originalURLBookmarkData: nil), detectedEncoding: nil, addedAt: .now))
+        let locator = try #require(Locator.validated(bookFingerprint: fp, page: 0))
+        let note = try await library.addAnnotation(locator: locator, content: "One", toBookWithKey: fp.canonicalKey)
+        let history = await library.navonHistoryReader()
+        let before = try #require(history.revision())
+        let writer = PersistenceActor(modelContainer: try ModelContainer(for: schema, configurations: [config]))
+        try await writer.updateAnnotation(annotationId: note.id, content: "Two")
+        try await writer.updateAnnotation(annotationId: note.id, content: "One")
+        let restored = try await library.fetchAnnotations(forBookWithKey: fp.canonicalKey)
+        #expect(restored.map(\.content) == ["One"])
+        #expect(try #require(history.revision()) != before)
     }
 
     @Test func permissionRevocationAndRegrantInvalidateHeldRead() async {

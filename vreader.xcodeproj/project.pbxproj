@@ -489,6 +489,8 @@
 		60ACD64D80E1C13C2184E56C /* NavonModelChoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32A50EE4BC9F007A4B61812 /* NavonModelChoice.swift */; };
 		1C60E7039B8B90B6DA279615 /* NavonTextService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64F08ED78CBD179EEA3FBD4 /* NavonTextService.swift */; };
 		593F5053C2E7F27A4185B41F /* NavonToolRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BF7AC9C1F380BA525B8DBC1 /* NavonToolRunner.swift */; };
+		77FB037CC153C6FC036F961C /* NavonCatalogTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05B3E281C27F13039E8D9E5 /* NavonCatalogTools.swift */; };
+		DECD614F66598B83FDCA6971 /* NavonFileTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C4E6D117B5085FC4E424AC /* NavonFileTools.swift */; };
 		B2C28D73BC8FBE861D958DE2 /* NavonArticleTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 339905B608940508D85D55A6 /* NavonArticleTools.swift */; };
 		1D666CEAD9F42EB9D34B6342 /* NavonAppAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 496D804213FB57D31A98E1E9 /* NavonAppAction.swift */; };
 		3D0E1E890DEC1119DCD91519 /* AIAgentToolExecutionGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4881C495AF97221C71A5D3C0 /* AIAgentToolExecutionGate.swift */; };
@@ -3500,6 +3502,8 @@
 		A32A50EE4BC9F007A4B61812 /* NavonModelChoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonModelChoice.swift; sourceTree = "<group>"; };
 		F64F08ED78CBD179EEA3FBD4 /* NavonTextService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonTextService.swift; sourceTree = "<group>"; };
 		1BF7AC9C1F380BA525B8DBC1 /* NavonToolRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonToolRunner.swift; sourceTree = "<group>"; };
+		D05B3E281C27F13039E8D9E5 /* NavonCatalogTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonCatalogTools.swift; sourceTree = "<group>"; };
+		58C4E6D117B5085FC4E424AC /* NavonFileTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonFileTools.swift; sourceTree = "<group>"; };
 		339905B608940508D85D55A6 /* NavonArticleTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonArticleTools.swift; sourceTree = "<group>"; };
 		496D804213FB57D31A98E1E9 /* NavonAppAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonAppAction.swift; sourceTree = "<group>"; };
 		CABA711375AB3BAEB2F42CFE /* WebDAVServerProfileListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAVServerProfileListView.swift; sourceTree = "<group>"; };
@@ -4258,6 +4262,8 @@
 				A32A50EE4BC9F007A4B61812 /* NavonModelChoice.swift */,
 				F64F08ED78CBD179EEA3FBD4 /* NavonTextService.swift */,
 				1BF7AC9C1F380BA525B8DBC1 /* NavonToolRunner.swift */,
+				D05B3E281C27F13039E8D9E5 /* NavonCatalogTools.swift */,
+				58C4E6D117B5085FC4E424AC /* NavonFileTools.swift */,
 				339905B608940508D85D55A6 /* NavonArticleTools.swift */,
 				496D804213FB57D31A98E1E9 /* NavonAppAction.swift */,
 			);
@@ -8805,6 +8811,8 @@
 				60ACD64D80E1C13C2184E56C /* NavonModelChoice.swift in Sources */,
 				1C60E7039B8B90B6DA279615 /* NavonTextService.swift in Sources */,
 				593F5053C2E7F27A4185B41F /* NavonToolRunner.swift in Sources */,
+				77FB037CC153C6FC036F961C /* NavonCatalogTools.swift in Sources */,
+				DECD614F66598B83FDCA6971 /* NavonFileTools.swift in Sources */,
 				B2C28D73BC8FBE861D958DE2 /* NavonArticleTools.swift in Sources */,
 				1D666CEAD9F42EB9D34B6342 /* NavonAppAction.swift in Sources */,
 				D2997E6E5680E58471DAA777 /* NoOpPersistenceStores.swift in Sources */,

@@ -32,21 +32,34 @@ enum NavonAppAction: String, CaseIterable {
     case readingStats = "asufa_reading_stats"
     case changeCollection = "asufa_change_collection"
     case searchHebrewBooks = "asufa_search_hebrewbooks"
+    case addHebrewBook = "asufa_add_hebrewbook"
+    case listCatalogs = "asufa_list_catalogs"
+    case browseCatalog = "asufa_browse_catalog"
+    case addCatalogItem = "asufa_add_catalog_item"
     // Articles
     case searchArticles = "asufa_search_articles"
     case readArticle = "asufa_read_article"
     case markArticle = "asufa_mark_article"
     case saveArticle = "asufa_save_article"
     case followFeed = "asufa_follow_feed"
+    // Either chat
+    case importAttachment = "asufa_import_attachment"
+    case importAddress = "asufa_import_from_address"
+    case shareBook = "asufa_share_book"
+    case exportNotes = "asufa_export_notes"
+    case listRules = "asufa_list_replacement_rules"
+    case saveRule = "asufa_save_replacement_rule"
+    case deleteRule = "asufa_delete_replacement_rule"
 
     enum Effect { case read, navigate, change, delete }
 
     var effect: Effect {
         switch self {
-        case .openPlace, .openBook, .readAloud: .navigate
+        case .openPlace, .openBook, .readAloud, .shareBook, .exportNotes: .navigate
         case .createNote, .editNote, .addHighlight, .updateHighlight, .addBookmark, .renameBookmark,
-             .appearance, .changeCollection, .markArticle, .saveArticle, .followFeed: .change
-        case .deleteNote, .removeHighlight, .removeBookmark: .delete
+             .appearance, .changeCollection, .markArticle, .saveArticle, .followFeed,
+             .addHebrewBook, .addCatalogItem, .importAttachment, .importAddress, .saveRule: .change
+        case .deleteNote, .removeHighlight, .removeBookmark, .deleteRule: .delete
         default: .read
         }
     }
@@ -55,7 +68,16 @@ enum NavonAppAction: String, CaseIterable {
     var isLibrary: Bool {
         switch self {
         case .readBook, .openBook, .searchLibraryMeaning, .collections, .readingStats, .changeCollection,
-             .searchHebrewBooks, .searchArticles, .readArticle, .markArticle, .saveArticle, .followFeed: true
+             .searchHebrewBooks, .searchArticles, .readArticle, .markArticle, .saveArticle, .followFeed,
+             .addHebrewBook, .listCatalogs, .browseCatalog, .addCatalogItem: true
+        default: false
+        }
+    }
+
+    /// Tools that serve both the library chat and a reader's chat.
+    var isAnywhere: Bool {
+        switch self {
+        case .importAttachment, .importAddress, .shareBook, .exportNotes, .listRules, .saveRule, .deleteRule: true
         default: false
         }
     }
@@ -66,11 +88,13 @@ enum NavonAppAction: String, CaseIterable {
         case .openPlace, .readAloud, .appearance: [.navigateReader]
         case .createNote, .addHighlight, .addBookmark: [.writeAnnotations]
         case .editNote, .updateHighlight, .renameBookmark: [.modifyAnnotations]
-        case .deleteNote, .removeHighlight, .removeBookmark: [.removeData]
+        case .deleteNote, .removeHighlight, .removeBookmark, .deleteRule: [.removeData]
         case .openBook: [.readOtherBooks, .navigateReader]
-        case .saveArticle, .followFeed: [.readOtherBooks, .externalNetwork]
+        case .saveArticle, .followFeed, .addHebrewBook, .browseCatalog, .addCatalogItem, .importAddress:
+            [.readOtherBooks, .externalNetwork]
         case .readBook, .searchLibraryMeaning, .collections, .readingStats, .changeCollection,
-             .searchHebrewBooks, .searchArticles, .readArticle, .markArticle: [.readOtherBooks]
+             .searchHebrewBooks, .searchArticles, .readArticle, .markArticle, .listCatalogs,
+             .importAttachment, .shareBook, .exportNotes, .listRules, .saveRule: [.readOtherBooks]
         default: [.readCurrentBook]
         }
     }
@@ -90,11 +114,21 @@ enum NavonAppAction: String, CaseIterable {
         }
     }
 
-    /// Hanlin remembers an approval per scope. A deletion's scope names the record, and a
-    /// download's names the address, so an approval never covers a second one.
+    /// Hanlin remembers an approval per scope. A deletion's scope names the record and a
+    /// download's names what is fetched, so an approval never covers a second one.
     var approval: HanlinToolApprovalDescriptor {
-        let address = self == .saveArticle || self == .followFeed ? "url" : nil
-        return HanlinToolApprovalDescriptor(scopeParameters: (deletedRecordParameter ?? address).map { [$0] } ?? [])
+        HanlinToolApprovalDescriptor(scopeParameters: (deletedRecordParameter ?? fetchedParameter).map { [$0] } ?? [])
+    }
+
+    var fetchedParameter: String? {
+        switch self {
+        case .saveArticle, .followFeed, .importAddress: "url"
+        case .importAttachment: "file_name"
+        case .addHebrewBook: "hebrewbooks_id"
+        case .browseCatalog: "catalog_id"
+        case .addCatalogItem: "item_id"
+        default: nil
+        }
     }
 
     var deletedRecordParameter: String? {
@@ -102,6 +136,7 @@ enum NavonAppAction: String, CaseIterable {
         case .deleteNote: "note_id"
         case .removeHighlight: "highlight_id"
         case .removeBookmark: "bookmark_id"
+        case .deleteRule: "rule_id"
         default: nil
         }
     }
@@ -138,6 +173,17 @@ enum NavonAppAction: String, CaseIterable {
         case .markArticle: "Mark an article read or starred"
         case .saveArticle: "Save a web page to your articles"
         case .followFeed: "Follow a website’s articles"
+        case .addHebrewBook: "Download a HebrewBooks book into the library"
+        case .listCatalogs: "List your catalogs and book sources"
+        case .browseCatalog: "Browse or search a catalog"
+        case .addCatalogItem: "Download from a catalog into the library"
+        case .importAttachment: "Add an attached file to the library"
+        case .importAddress: "Download a book from a web address"
+        case .shareBook: "Share a book’s file"
+        case .exportNotes: "Export a book’s notes and highlights"
+        case .listRules: "List your text replacement rules"
+        case .saveRule: "Add or change a text replacement rule"
+        case .deleteRule: "Delete a text replacement rule"
         }
     }
 
@@ -153,7 +199,7 @@ enum NavonAppAction: String, CaseIterable {
             return Data("{\"type\":\"object\",\"properties\":{\(properties)},\"required\":[\(names)],\(extra)\"additionalProperties\":false}".utf8)
         }
         switch self {
-        case .location, .section, .chapter, .collections:
+        case .location, .section, .chapter, .collections, .listCatalogs, .listRules:
             return object()
         case .searchBook, .searchBookMeaning, .searchLibraryMeaning, .searchHebrewBooks:
             return object("\"query\":{\(text),\"maxLength\":256}", required: ["query"])
@@ -204,8 +250,28 @@ enum NavonAppAction: String, CaseIterable {
         case .markArticle:
             return object("\"article_id\":{\(text),\"maxLength\":4096},\"read\":{\"type\":\"boolean\"},\"starred\":{\"type\":\"boolean\"}",
                           required: ["article_id"], extra: #""minProperties":2,"#)
-        case .saveArticle, .followFeed:
+        case .saveArticle, .followFeed, .importAddress:
             return object("\"url\":{\(text),\"maxLength\":2048}", required: ["url"])
+        case .addHebrewBook:
+            return object("\"hebrewbooks_id\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":12},\"title\":{\(text),\"maxLength\":500}",
+                          required: ["hebrewbooks_id", "title"])
+        case .browseCatalog:
+            return object("\"catalog_id\":{\(text),\"maxLength\":2048},\"item_id\":\(id),\"query\":{\(text),\"maxLength\":256}",
+                          required: ["catalog_id"])
+        case .addCatalogItem:
+            return object("\"item_id\":\(id),\"title\":{\(text),\"maxLength\":500}", required: ["item_id", "title"])
+        case .importAttachment:
+            return object("\"file_name\":{\(text),\"maxLength\":500}", required: ["file_name"])
+        case .shareBook:
+            return object("\"title\":{\(text),\"maxLength\":500}")
+        case .exportNotes:
+            return object("\"title\":{\(text),\"maxLength\":500},\"format\":{\"type\":\"string\",\"enum\":[\"markdown\",\"json\"]}")
+        case .saveRule:
+            let flags = ["regular_expression", "enabled", "this_book_only"].map { "\"\($0)\":{\"type\":\"boolean\"}" }
+            return object("\"rule_id\":\(id),\"find\":{\(text),\"maxLength\":1000},\"replace_with\":{\"type\":\"string\",\"maxLength\":1000},\"name\":{\(text),\"maxLength\":200},\(flags.joined(separator: ","))",
+                          extra: #""minProperties":2,"#)
+        case .deleteRule:
+            return object("\"rule_id\":\(id)", required: ["rule_id"])
         case .readingStats:
             let windows = ReadingStatsWindow.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ",")
             return object("\"period\":{\"type\":\"string\",\"enum\":[\(windows)]}")
@@ -216,12 +282,12 @@ enum NavonAppAction: String, CaseIterable {
 
     /// "Ask" is answered by Hanlin's own approval prompt. Only an explicit "deny" hides a tool.
     func allowed(_ preferences: AIAgentPreferences, library: Bool, reader: Bool) -> Bool {
-        guard reader != isLibrary, library || !needsLibraryStore else { return false }
+        guard isAnywhere || reader != isLibrary, library || !needsLibraryStore else { return false }
         return categories.allSatisfy { preferences.decision(for: $0) != .deny }
     }
 
     private var needsLibraryStore: Bool {
-        isLibrary || (effect == .change && self != .appearance) || effect == .delete || self == .searchBookMeaning
+        isLibrary || isAnywhere || (effect == .change && self != .appearance) || effect == .delete || self == .searchBookMeaning
     }
 
     /// What this reader engine can supply. Kindle books have no index for search by meaning.

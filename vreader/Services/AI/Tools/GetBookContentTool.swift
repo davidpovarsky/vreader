@@ -117,7 +117,7 @@ struct GetBookContentTool: AITool {
                 "\"\(ToolResultText.oneLine(info.title, maxChars: 120))\" isn't downloaded to this device yet — its text can't be read until it's downloaded.")
         case .unsupportedFormat:
             return errorResult(
-                "\"\(ToolResultText.oneLine(info.title, maxChars: 120))\" is a \(format.uppercased()) book; its text can't be extracted here (only EPUB, TXT, Markdown, and PDF are supported).")
+                "\"\(ToolResultText.oneLine(info.title, maxChars: 120))\" is a \(format.uppercased()) book; its text can't be extracted here (only EPUB, TXT, Markdown, PDF and Kindle books are supported).")
         case .extractable:
             break
         }

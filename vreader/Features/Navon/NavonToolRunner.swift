@@ -17,6 +17,9 @@ struct NavonToolRunner {
     let reader: ReaderAICoordinator?
     let provider: (any AIDocumentProvider)?
     let library: PersistenceActor?
+    var catalogs = NavonCatalogSession()
+    /// The files the user attached to this chat, oldest first.
+    var attachments: @MainActor () throws -> [URL] = { [] }
 
     static func gate(_ categories: Set<AIToolPermissionCategory>,
                      store: any AIAgentPreferencesStoring = AIAgentPreferencesStore.shared) -> AIAgentToolExecutionGate {
@@ -78,6 +81,17 @@ struct NavonToolRunner {
         case .searchHebrewBooks: return try await searchHebrewBooks(input)
         case .searchArticles, .readArticle, .markArticle, .saveArticle, .followFeed:
             return try await NavonArticleTools().run(action, input: input)
+        case .addHebrewBook: return try await addHebrewBook(input)
+        case .listCatalogs: return try await catalogTools().list()
+        case .browseCatalog: return try await catalogTools().browse(input)
+        case .addCatalogItem: return try await catalogTools().add(input)
+        case .importAttachment: return try await fileTools().importAttachment(input)
+        case .importAddress: return try await fileTools().importAddress(input)
+        case .shareBook: return try await fileTools().share(input)
+        case .exportNotes: return try await fileTools().exportNotes(input)
+        case .listRules: return try await ruleTools().list()
+        case .saveRule: return try await ruleTools().save(input)
+        case .deleteRule: return try await ruleTools().delete(input)
         default: break
         }
         let tool = try await tool(for: action, input: input)
@@ -428,6 +442,28 @@ struct NavonToolRunner {
         }
         return AIReaderToolOutput.boundedResult(try AIReaderToolOutput.encode(rows), maxBytes: Self.maxBytes)
     }
+
+    /// The catalog's own entry decides the title; the model must name the pair it was shown.
+    private func addHebrewBook(_ input: JSONValue) async throws -> ToolResult {
+        let catalog = HebrewBooksCatalogService.shared
+        guard let id = input["hebrewbooks_id"]?.stringValue.flatMap({ Int($0) }), let title = input["title"]?.stringValue,
+              try await catalog.databaseExists(),
+              let book = try await catalog.books(matching: title, limit: 250, offset: 0).first(where: { $0.id == id }) else {
+            throw Failure.message("That ID and title do not match a book in the HebrewBooks catalog. Search for it again.")
+        }
+        return await NavonDownloads.shared.add(key: book.stableCoverKey, title: book.title, library: try store()) {
+            let file = try await catalog.downloadPDF(bookID: id)
+            let target = try NavonFileTools.temporaryFile(named: "\(id).pdf")
+            try FileManager.default.moveItem(at: file, to: target)
+            return target
+        }
+    }
+
+    private func catalogTools() throws -> NavonCatalogTools { .init(library: try store(), session: catalogs) }
+    private func fileTools() throws -> NavonFileTools {
+        .init(library: try store(), openBookKey: reader?.fingerprintKey, attachments: attachments)
+    }
+    private func ruleTools() throws -> NavonRuleTools { .init(library: try store(), openBookKey: reader?.fingerprintKey) }
 
     // MARK: Listening and appearance
 

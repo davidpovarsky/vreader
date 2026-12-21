@@ -42,6 +42,7 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
     }
 
     private let library: PersistenceActor?
+    private let catalogs = NavonCatalogSession()
     private let session: HanlinHostSession
     private let declarations: [HanlinHostTool]
     private weak var lifetime: HanlinConversationLifetime?
@@ -156,7 +157,8 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         }
         guard let action = NavonAppAction(rawValue: alias) else { throw HanlinHostError.denied }
         let isRead = action.effect == .read
-        return Delivery(needsHistory: action.isLibrary && isRead, holdsPosition: !action.isLibrary && isRead) {
+        let isLibrary = action.isLibrary || (action.isAnywhere && document == nil)
+        return Delivery(needsHistory: isLibrary && isRead, holdsPosition: !isLibrary && isRead) {
             action.allowsPublication(library: $0, reader: $1)
         }
     }
@@ -362,7 +364,13 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
     // MARK: App actions
 
     private var toolRunner: NavonToolRunner {
-        NavonToolRunner(reader: reader, provider: provider, library: library)
+        NavonToolRunner(reader: reader, provider: provider, library: library, catalogs: catalogs) { [weak lifetime] in
+            guard let lifetime else { throw HanlinHostError.staleContext }
+            // Reads the saved history only; the original chat remains the one that sends.
+            let history = try lifetime.context.conversationController(lifetime.conversationID)
+            try history.refreshHistory()
+            return history.messages.filter { $0.role == "user" }.flatMap(\.documents)
+        }
     }
 
     /// One path for every existing app tool: Hanlin's approval, then this app's live

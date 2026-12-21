@@ -37,14 +37,14 @@ extension ReadrPDFReadingInterfaceTests {
             .matching(identifier: "readrLibraryHeader").firstMatch
         let titles = header.staticTexts.matching(identifier: "readrLibraryTitle")
         let title = titles.firstMatch
-        if !title.exists || !title.isHittable || title.label != "All Books" {
+        if !title.exists || !title.isHittable || title.label != "Library" {
             readrSelectSidebarDestination("readrSidebarLibrary", in: application)
         }
         // Positive authored-header readiness; do not reuse the failed Home-absence gate.
         readrCapture(application, "preview-observation-existing-library")
         XCTAssertTrue(title.waitForHittable(timeout: 15))
         XCTAssertEqual(titles.count, 1)
-        XCTAssertEqual(title.label, "All Books")
+        XCTAssertEqual(title.label, "Library")
         XCTAssertTrue(pdfBookMatches.firstMatch.waitForHittable(timeout: 15))
         XCTAssertEqual(pdfBookMatches.count, 1)
         let originalID = pdfBookMatches.element.identifier
@@ -107,7 +107,7 @@ extension ReadrPDFReadingInterfaceTests {
         XCTAssertFalse(application.buttons["readerBackButton"].exists)
         XCTAssertTrue(title.waitForHittable(timeout: 15))
         XCTAssertEqual(titles.count, 1)
-        XCTAssertEqual(title.label, "All Books")
+        XCTAssertEqual(title.label, "Library")
         XCTAssertTrue(pdfBookMatches.firstMatch.waitForHittable(timeout: 15))
         XCTAssertEqual(pdfBookMatches.count, 1)
         XCTAssertEqual(pdfBookMatches.element.identifier, originalID,

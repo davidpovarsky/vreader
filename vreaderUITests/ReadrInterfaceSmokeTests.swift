@@ -97,19 +97,19 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrCapture(app, "library-light-grid")
 
         readrTapLibraryAction("librarySearchToggleButton", in: app)
-        let search = app.textFields["librarySearchField"]
+        let search = readrLibrarySearchField(in: app)
         XCTAssertTrue(search.waitForHittable(timeout: 5))
         search.tap()
         search.typeText("Test EPUB")
         XCTAssertTrue(app.buttons.matching(
-            NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")
+            NSPredicate(format: "identifier BEGINSWITH 'searchResult_library|'")
         ).firstMatch.waitForExistence(timeout: 5))
         readrCapture(app, "library-search")
-        readrTap("librarySearchClearButton", in: app)
-        readrTapLibraryAction("librarySearchToggleButton", in: app)
+        search.buttons["Clear text"].tap()
+        readrYueduTapPrimary(.library, in: app)
 
-        readrLibrarySortControl(in: app).tap()
-        for label in ["Title", "Date Added", "Last Read", "Reading Time"] {
+        readrOpenLibrarySort(in: app)
+        for label in ["Title", "Author", "Date Added", "Last Read", "Reading Time"] {
             XCTAssertTrue(app.buttons[label].waitForExistence(timeout: 3), label)
         }
         app.buttons["Title"].tap()
@@ -151,7 +151,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["settingsProfileStatsButton"].waitForHittable(timeout: 10))
         XCTAssertFalse(app.buttons["settingsDoneButton"].exists)
         readrYueduTapPrimary(.search, in: app)
-        XCTAssertTrue(app.textFields["librarySearchField"].waitForHittable(timeout: 10))
+        XCTAssertTrue(readrLibrarySearchField(in: app).waitForHittable(timeout: 10))
         readrYueduTapPrimary(.library, in: app)
         openAndCancelFiles("library")
         XCUIDevice.shared.press(.home)
@@ -182,7 +182,6 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             .waitForHittable(timeout: 8))
         XCTAssertFalse(app.descendants(matching: .any)["readrSidebarHome"].firstMatch.exists)
         XCTAssertFalse(app.descendants(matching: .any)["readrLibrarySidebar"].firstMatch.exists)
-        XCTAssertFalse(app.buttons["yueduCompactDestinations"].firstMatch.isHittable)
         readrCapture(app, "yuedu-regular-sidebar-open")
 
         let books = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'"))
@@ -210,13 +209,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
         let collection = "Yuedu Sidebar Fixture"
         readrSelectSidebarDestination("readrSidebarManageCollections", in: app)
-        readrTap("newCollectionButton", in: app)
-        let field = app.textFields["newCollectionTextField"]
-        XCTAssertTrue(field.waitForHittable(timeout: 8))
-        field.tap()
-        field.typeText(collection)
-        readrTap("addCollectionButton", in: app)
-        XCTAssertTrue(app.buttons["collectionFilterRow_" + collection].waitForExistence(timeout: 8))
+        readrCreateCollection(collection, in: app)
         readrTap("filterDoneButton", in: app)
         XCTAssertTrue(app.buttons["newCollectionButton"].waitForDisappearance(timeout: 8))
         assertLibraryRoute("readrSidebarCollection_" + collection, title: collection,
@@ -275,7 +268,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
         assertNookWorkspaceAndReturn()
         readrYueduTapPrimary(.search, in: app)
-        XCTAssertTrue(app.textFields["librarySearchField"].waitForHittable(timeout: 8))
+        XCTAssertTrue(readrLibrarySearchField(in: app).waitForHittable(timeout: 8))
         readrCapture(app, "yuedu-compact-secondary-routes")
     }
 
@@ -310,8 +303,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(rows.firstMatch.waitForHittable(timeout: 12))
         XCTAssertEqual(rows.count, 1)
         let bookID = rows.firstMatch.identifier
+        let bookKey = String(bookID.dropFirst("bookRow_".count))
         XCTAssertTrue(rows.firstMatch.label.contains("Multi-Chapter EPUB Fixture"))
-        readrLibrarySortControl(in: app).tap()
+        readrOpenLibrarySort(in: app)
         readrTap("Date Added", in: app)
 
         readrOpenBook(in: app)
@@ -335,12 +329,12 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons[bookID].waitForHittable(timeout: 8))
 
         readrYueduTapPrimary(.search, in: app)
-        let search = app.textFields["librarySearchField"]
+        let search = readrLibrarySearchField(in: app)
         XCTAssertTrue(search.waitForHittable(timeout: 8))
         search.tap()
         search.typeText("Multi-Chapter")
         XCTAssertEqual(search.value as? String, "Multi-Chapter")
-        XCTAssertTrue(app.buttons[bookID].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["searchResult_library|" + bookKey].waitForExistence(timeout: 8))
         readrYueduTapPrimary(.sources, in: app)
         XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
         readrSetYueduSidebar(open: true, in: app)
@@ -350,12 +344,12 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrYueduTapPrimary(.search, in: app)
         XCTAssertTrue(search.waitForHittable(timeout: 8))
         XCTAssertEqual(search.value as? String, "Multi-Chapter")
-        XCTAssertTrue(app.buttons[bookID].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["searchResult_library|" + bookKey].waitForExistence(timeout: 8))
 
         readrYueduTapPrimary(.library, in: app)
         XCTAssertTrue(app.buttons[bookID].waitForHittable(timeout: 8))
         XCTAssertEqual(rows.count, 1, "Keep list mode and the same underlying book identity")
-        readrLibrarySortControl(in: app).tap()
+        readrOpenLibrarySort(in: app)
         let sort = app.buttons["Date Added"]
         XCTAssertTrue(sort.waitForHittable(timeout: 8))
         XCTAssertTrue(sort.isSelected, "The selected sort must survive the shell changes")
@@ -404,7 +398,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(exactElement("settingsView").waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["settingsProfileStatsButton"].waitForHittable(timeout: 8))
         readrYueduTapPrimary(.search, in: app)
-        XCTAssertTrue(app.textFields["librarySearchField"].waitForHittable(timeout: 8))
+        XCTAssertTrue(readrLibrarySearchField(in: app).waitForHittable(timeout: 8))
     }
 
     private func assertLibraryRoute(
@@ -417,6 +411,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     }
 
     private func assertLibraryTitle(_ expected: String) {
+        guard expected == "HebrewBooks" else { return readrAssertShelfPage(expected, in: app) }
         let title = app.staticTexts["readrLibraryTitle"]
         XCTAssertTrue(title.wait(for: \.label, toEqual: expected, timeout: 8), expected)
     }
@@ -501,10 +496,8 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     }
 
     private func assertCompactBrowse() {
-        let browse = app.buttons["yueduCompactDestinations"]
-        XCTAssertTrue(browse.waitForHittable(timeout: 8))
-        XCTAssertEqual(browse.label, "Browse")
-        XCTAssertEqual(app.buttons.matching(identifier: "yueduCompactDestinations").count, 1)
+        XCTAssertFalse(app.buttons["yueduCompactDestinations"].exists, "Browse takes no room in the bar")
+        XCTAssertFalse(app.buttons["TopOverflowBarButtonItem"].exists)
         let toggle = readrYueduSidebarToggle(in: app).firstMatch
         XCTAssertFalse(toggle.exists && toggle.isHittable)
     }
@@ -596,7 +589,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(row.waitForHittable(timeout: 8))
         readrCapture(app, "library-dark-list")
         row.press(forDuration: 1.2)
-        for title in ["Info", "Share", "Set Cover", "Add to Collection", "Delete"] {
+        for title in ["Book Info", "Share", "Set Cover", "Add to Collection", "Delete"] {
             XCTAssertTrue(app.buttons[title].waitForExistence(timeout: 4),
                           "Existing book action must survive: \(title)")
         }
@@ -1081,7 +1074,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(rows.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(rows.count, 1)
         let bookIdentifier = rows.firstMatch.identifier
-        readrLibrarySortControl(in: app).tap()
+        readrOpenLibrarySort(in: app)
         XCTAssertTrue(app.buttons["Date Added"].waitForHittable(timeout: 5))
         app.buttons["Date Added"].tap()
         assertLibraryState(bookIdentifier)
@@ -1175,7 +1168,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(app.windows.firstMatch.frame.width, 500)
         XCTAssertLessThanOrEqual(app.windows.firstMatch.frame.width, 700)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
-        XCTAssertTrue(app.buttons["yueduCompactDestinations"].waitForHittable(timeout: 8))
+        XCTAssertTrue(app.buttons["libraryActionsMenu"].waitForHittable(timeout: 8))
         XCTAssertFalse(readrYueduSidebarToggle(in: app).firstMatch.isHittable)
         readrAssertToolbarControls(in: app)
         // The state check reaches Sort through its actual inline/menu route.
@@ -1332,7 +1325,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(minimumReached, "The native minimum-width window must actually be reached")
         XCTAssertLessThan(app.windows.firstMatch.frame.width, 500)
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
-        XCTAssertTrue(app.buttons["yueduCompactDestinations"].waitForHittable(timeout: 8))
+        XCTAssertTrue(app.buttons["libraryActionsMenu"].waitForHittable(timeout: 8))
         XCTAssertFalse(readrYueduSidebarToggle(in: app).firstMatch.isHittable)
         readrAssertToolbarControls(in: app)
         // The state check reaches Sort through its actual inline/menu route.
@@ -1580,10 +1573,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH 'bookRow_'")
         ).count, 1, "List mode and the same real fixture must survive resizing")
-        let sort = readrLibrarySortControl(in: app)
-        XCTAssertEqual(sort.label, "Sort books")
-        readrAssertNativeControl(sort, app: app)
-        sort.tap()
+        readrOpenLibrarySort(in: app)
         let selectedSort = app.buttons["Date Added"]
         XCTAssertTrue(selectedSort.waitForHittable(timeout: 5))
         XCTAssertTrue(selectedSort.isSelected,
@@ -1836,15 +1826,7 @@ final class ReadrYueduLayoutTests: XCTestCase {
     private func createPopulatedCollections() {
         readrYueduTapPrimary(.library, in: app)
         readrTapLibraryAction("collectionsToolbarButton", in: app)
-        for name in collections {
-            readrTap("newCollectionButton", in: app)
-            let field = app.textFields["newCollectionTextField"]
-            XCTAssertTrue(field.waitForHittable(timeout: 8), name)
-            field.tap()
-            field.typeText(name)
-            readrTap("addCollectionButton", in: app)
-            XCTAssertTrue(app.buttons["collectionFilterRow_" + name].waitForExistence(timeout: 8))
-        }
+        for name in collections { readrCreateCollection(name, in: app) }
         readrTap("filterDoneButton", in: app)
 
         for (name, title) in zip(collections, books) {
@@ -1853,19 +1835,15 @@ final class ReadrYueduLayoutTests: XCTestCase {
             XCTAssertEqual(matches.count, 1, title)
             matches.firstMatch.press(forDuration: 1.2)
             readrTap("addToCollectionMenu", in: app)
-            // UIKit projects nested context menus as a separate collection
-            // with the action labels and folder icons, stripping SwiftUI IDs.
-            let menus = app.collectionViews.containing(.button, identifier: collections[0])
-                .containing(.button, identifier: collections[1])
-            XCTAssertTrue(menus.firstMatch.waitForExistence(timeout: 8))
-            XCTAssertEqual(menus.count, 1)
-            let choices = menus.firstMatch.buttons.matching(NSPredicate(format: "label == %@", name))
-            XCTAssertEqual(choices.count, 1, name)
-            let item = choices.firstMatch
+            // Yuedu's sheet, in place of the former submenu. A chosen collection takes the
+            // book into its folder.
+            let item = app.buttons["addToCollectionMenuItem_" + name]
             XCTAssertTrue(item.waitForHittable(timeout: 8), name)
-            XCTAssertTrue(item.images["folder"].exists, name)
             item.tap()
             XCTAssertTrue(item.waitForDisappearance(timeout: 8), name)
+            XCTAssertTrue(app.buttons.matching(NSPredicate(
+                format: "identifier == 'home_group_folder' AND label BEGINSWITH %@", name))
+                .firstMatch.waitForExistence(timeout: 8), name)
         }
     }
 

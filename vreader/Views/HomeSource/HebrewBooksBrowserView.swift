@@ -38,6 +38,12 @@ struct HebrewBooksBrowserView: View {
     /// page that belongs to an earlier search is never added to a later one's.
     @State private var loadedQuery: String?
 
+    /// - Parameter query: the search it opens with, for a home section narrowed to some words.
+    init(isTabRoot: Bool = false, query: String = "") {
+        self.isTabRoot = isTabRoot
+        _query = State(initialValue: query)
+    }
+
     private let pageSize = 120
     private let service = HebrewBooksCatalogService.shared
 

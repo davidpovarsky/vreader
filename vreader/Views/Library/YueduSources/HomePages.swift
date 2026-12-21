@@ -14,7 +14,9 @@ enum HomeRoute: Hashable {
     /// All of a section of the library.
     case list(HomeListRoute)
     case feed(HomeFeedRoute)
-    case hebrewBooks(query: String, title: String)
+    case hebrewBooks(query: String)
+    case hebrewBook(HebrewBooksCatalogBook)
+    case opdsBook(OPDSBookItem, catalogID: UUID)
     case article(String)
 }
 
@@ -43,7 +45,7 @@ enum HomePlace {
         case .continueReading, .readBefore, .bookshelf, .latest, .pdfs, .collection:
             .page(.list(HomeListRoute(title: title, binding: binding)))
         case .subscriptionArticles: .articles
-        case .hebrewBooks: .page(.hebrewBooks(query: parameters[HomeSection.hebrewBooksQueryKey] ?? "", title: title))
+        case .hebrewBooks: .page(.hebrewBooks(query: parameters[HomeSection.hebrewBooksQueryKey] ?? ""))
         case .opdsFeed(let connectionID, let url): .page(.feed(HomeFeedRoute(catalogID: connectionID, address: url, title: title)))
         default: nil
         }
@@ -65,7 +67,6 @@ struct HomeRoutePage: View {
     let route: HomeRoute
     let library: HomeLibrary
     let open: (HomeCardContent) -> Void
-    let openCatalogBook: (LibraryBookItem, Bool) -> Void
     let cardMenu: (HomeCardContent) -> AnyView
 
     var body: some View {
@@ -77,9 +78,13 @@ struct HomeRoutePage: View {
         case .list(let list):
             HomeListPage(route: list, library: library, open: open, cardMenu: cardMenu)
         case .feed(let feed):
-            HomeFeedPage(route: feed, openCatalogBook: openCatalogBook)
-        case .hebrewBooks(let query, let title):
-            HomeHebrewBooksPage(query: query, title: title, openCatalogBook: openCatalogBook)
+            HomeFeedPage(route: feed)
+        case .hebrewBooks(let query):
+            HebrewBooksBrowserView(query: query)
+        case .hebrewBook(let book):
+            HebrewBooksBookDetailView(book: book)
+        case .opdsBook(let item, let catalogID):
+            OPDSBookDetailView(item: item, catalogID: catalogID)
         case .article(let id):
             RSSArticlePage(articleID: id)
         }

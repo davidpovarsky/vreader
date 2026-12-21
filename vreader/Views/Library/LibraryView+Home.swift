@@ -21,10 +21,6 @@ extension LibraryView {
                 // The new window takes keyboard ownership without a stale focused field.
                 beforeOpeningWindow: { librarySearchFocused = false }),
             openBook: openBook,
-            openCatalogBook: { book, isTransient in
-                isPushingReader = true
-                navigationPath.append(ReadrCatalogReaderRoute(book: book, isTransient: isTransient))
-            },
             openArticles: { sidebarSelection = .articles },
             bookMenu: { AnyView(bookContextMenu(for: $0)) },
             refreshLibrary: {

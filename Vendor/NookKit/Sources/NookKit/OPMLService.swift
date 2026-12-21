@@ -59,7 +59,7 @@ public struct OPMLService: Sendable {
         <?xml version="1.0" encoding="UTF-8"?>
         <opml version="2.0">
           <head>
-            <title>Nook Subscriptions</title>
+            <title>\(NookHostApp.displayName.xmlEscaped) Subscriptions</title>
           </head>
           <body>
         \(outlines)

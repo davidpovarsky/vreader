@@ -131,7 +131,7 @@ struct ArticleSidebar: View {
         }
         .scrollContentBackground(.hidden)
         .background(Color("ListBackground", bundle: .module).ignoresSafeArea())
-        .navigationTitle("Nook")
+        .navigationTitle(Text(verbatim: NookHostApp.displayName))
         .refreshable { await store.refreshAllAndWait() }
         .alert(
             String(localized: "Rename Folder", bundle: .module),

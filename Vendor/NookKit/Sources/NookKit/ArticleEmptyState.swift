@@ -44,7 +44,7 @@ public enum ArticleEmptyState: Equatable, Sendable {
         switch self {
         case .recent: String(localized: "Stories you open appear here, even when automatic read marking is off.", bundle: .module)
         case .search: String(localized: "Try another search or clear it to see this collection again.", bundle: .module)
-        case .saved: String(localized: "Links you save to Nook appear here. You can keep reading from your subscriptions.", bundle: .module)
+        case .saved: String(localized: "Links you save to \(NookHostApp.displayName) appear here. You can keep reading from your subscriptions.", bundle: .module)
         case .unread: String(localized: "You've read everything in this collection. Revisit a story or check for new ones.", bundle: .module)
         case .today: String(localized: "No stories dated today yet. Earlier stories are still in your library.", bundle: .module)
         case .starred: String(localized: "Star a story you want to revisit. It will appear here.", bundle: .module)

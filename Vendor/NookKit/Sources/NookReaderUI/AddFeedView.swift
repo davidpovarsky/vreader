@@ -101,7 +101,7 @@ struct AddFeedView: View {
                     } else {
                         // The one place "RSS" may appear, as reassurance for
                         // people who arrived with a feed link in hand.
-                        Text("Paste a website address — Nook finds its posts automatically. Direct RSS links work too.", bundle: .module)
+                        Text("Paste a website address — \(NookHostApp.displayName) finds its posts automatically. Direct RSS links work too.", bundle: .module)
                     }
                 }
             }

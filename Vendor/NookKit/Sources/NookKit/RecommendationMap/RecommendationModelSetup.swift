@@ -99,9 +99,9 @@ public struct RecommendationModelSettings: View {
                 }
                 .padding(14).background(NookTheme.card.opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Community conversions hosted on Hugging Face. Nook downloads a pinned version and verifies each file before use.", bundle: .module)
+                    Text("Community conversions hosted on Hugging Face. \(NookHostApp.displayName) downloads a pinned version and verifies each file before use.", bundle: .module)
                     Label(String(localized: "Article text stays on this Mac. Model downloads connect to Hugging Face; analysis runs locally.", bundle: .module), systemImage: "lock.shield")
-                    Text("After downloading, Nook analyzes your library once. Larger libraries take longer. You can keep exploring, and completed analysis is saved on this Mac.", bundle: .module)
+                    Text("After downloading, \(NookHostApp.displayName) analyzes your library once. Larger libraries take longer. You can keep exploring, and completed analysis is saved on this Mac.", bundle: .module)
                 }.font(.caption).foregroundStyle(.secondary)
                 if setup.ready {
                     Label(String(localized: "Ready for offline exploration", bundle: .module), systemImage: "checkmark.circle.fill")

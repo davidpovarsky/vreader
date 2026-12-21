@@ -1,21 +1,15 @@
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// Purpose: HebrewBooks browsing inside the Library page.
-// Presentation adapted from CHANG-JUI-LIN/Yuedu-reader cba03375: PublicLibraryBooksView.swift
-// and OPDSImportView.swift. The catalog and the transient-save flow are the host's.
+// Adapted from CHANG-JUI-LIN/Yuedu-reader cba03375, Modules/Features/Explore/PublicLibrary/
+// PublicLibraryBooksView.swift (PublicLibraryFeedView) and, for its list, Modules/Features/
+// Bookshelf/OPDSImportView.swift. Upstream has no HebrewBooks: the page is its public-library
+// page over the host's own catalog, a local database of some 60,000 books, searched as you type.
 //
-// Tapping a result is one action: download PDF -> import -> open reader.
-// A long-press/context menu offers "Save to Library" without opening.
+// @coordinates-with: HebrewBooksCatalogService.swift, HebrewBooksBookDetailView.swift,
+//   CatalogActionModel.swift
 
 import SwiftUI
-
-private struct HebrewBooksOpenRoute: Identifiable {
-    let book: LibraryBookItem
-    let isTransient: Bool
-
-    var id: String { book.fingerprintKey }
-}
 
 private struct HebrewBooksSearchTaskKey: Hashable {
     let query: String
@@ -23,268 +17,241 @@ private struct HebrewBooksSearchTaskKey: Hashable {
 }
 
 struct HebrewBooksBrowserView: View {
-    let viewMode: LibraryViewMode
-    let searchQuery: String
-    /// The split shell owns this route while its source list can change.
-    /// Standalone callers retain the original local destination by default.
-    var onOpenReader: ((LibraryBookItem, Bool) -> Void)? = nil
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    private var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 32 }
+    /// The sidebar's HebrewBooks, at the root of its tab, carries a tab root's title.
+    var isTabRoot = false
 
     @Environment(\.bookImporter) private var bookImporter
     @Environment(\.persistenceActor) private var persistenceActor
+    @AppStorage("vreader.yuedu.sources.hebrewBooksShowsGrid") private var showsGrid = true
+    @StateObject private var actions = CatalogActionModel()
 
+    @State private var query = ""
     @State private var books: [HebrewBooksCatalogBook] = []
     @State private var isPreparingCatalog = true
     @State private var isLoadingPage = false
     @State private var isRefreshingCatalog = false
     @State private var errorMessage: String?
-    @State private var openingBookID: Int?
-    @State private var openedRoute: HebrewBooksOpenRoute?
-    @State private var hasMore = true
+    @State private var hasMore = false
     @State private var catalogReady = false
-    @State private var bookCount: Int?
+    @State private var hasLoaded = false
+    /// The search the books on screen answer. Coming back from a book asks nothing again, and a
+    /// page that belongs to an earlier search is never added to a later one's.
+    @State private var loadedQuery: String?
 
     private let pageSize = 120
     private let service = HebrewBooksCatalogService.shared
 
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     var body: some View {
-        ZStack {
-            DSColor.groupedBackground
-                .ignoresSafeArea()
-
-            Group {
-                if isPreparingCatalog && !catalogReady {
-                    preparingState
-                } else if let errorMessage, books.isEmpty {
-                    errorState(errorMessage)
-                } else if books.isEmpty,
-                          !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    emptySearchState
-                } else {
-                    booksContent
-                }
+        content
+            .overlay { placeholder }
+            .modifier(HebrewBooksTitle(isTabRoot: isTabRoot))
+            .searchable(text: $query, prompt: sourcesText("Search HebrewBooks"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { menu }
             }
-            .tint(DSColor.accent)
-        }
-        .task {
-            await bootstrapCatalog()
-        }
-        .task(
-            id: HebrewBooksSearchTaskKey(
-                query: searchQuery,
-                catalogReady: catalogReady
-            )
-        ) {
-            guard catalogReady else { return }
-
-            // Small debounce so typing in the existing LibrarySearchBar does not
-            // issue a SQLite query for every keystroke. Including catalogReady
-            // in the task identity also covers the edge case where the user
-            // begins typing while the first catalog download is still running.
-            try? await Task.sleep(for: .milliseconds(220))
-            guard !Task.isCancelled else { return }
-            await reloadBooks()
-        }
-        .navigationDestination(
-            isPresented: Binding(
-                get: { openedRoute != nil },
-                set: { if !$0 { openedRoute = nil } }
-            )
-        ) {
-            if let route = openedRoute {
-                CatalogTransientReaderView(
-                    book: route.book,
-                    isTransient: route.isTransient
-                )
+            .refreshable { await refreshCatalog() }
+            .task {
+                guard !hasLoaded else { return }
+                await bootstrapCatalog()
             }
-        }
+            .task(id: HebrewBooksSearchTaskKey(query: trimmedQuery, catalogReady: catalogReady)) {
+                guard catalogReady, loadedQuery != trimmedQuery else { return }
+                // Small debounce, so typing does not run a query for every keystroke. Having
+                // catalogReady in the task's identity covers typing begun while the first
+                // catalog is still downloading.
+                if hasLoaded { try? await Task.sleep(for: .milliseconds(220)) }
+                guard !Task.isCancelled else { return }
+                await reloadBooks()
+            }
+            .catalogReader(actions)
+            .onDisappear { actions.cancelForDisappearance() }
+            .alert(sourcesText("Couldn’t complete the action"), isPresented: Binding(
+                get: { actions.failed && actions.message != nil },
+                set: { if !$0 { actions.clearMessage() } }
+            )) {
+                Button("OK") { actions.clearMessage() }
+            } message: {
+                Text(actions.message ?? "")
+            }
     }
 
-    // MARK: - Content
+    // MARK: Content
 
-    private var booksContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DSSpacing.lg) {
-                sourceHeader
-
-                switch viewMode {
-                case .grid:
-                    SourcesBooksGrid {
-                        ForEach(books) { book in
-                            gridButton(book)
-                        }
-                    }
-                case .list:
-                    SourcesRowsCard {
-                        ForEach(Array(books.enumerated()), id: \.element.id) { index, book in
-                            listButton(book)
-
-                            if index < books.count - 1 {
-                                Divider().padding(.leading, SourcesLayout.listCoverWidth + DSSpacing.md)
+    @ViewBuilder
+    private var content: some View {
+        if showsGrid {
+            ScrollView {
+                LazyVStack(spacing: DSSpacing.lg) {
+                    if !books.isEmpty {
+                        PublicLibraryBooksGrid {
+                            ForEach(books) { book in
+                                link(book) {
+                                    PublicLibraryBookCard(title: book.title, author: book.author,
+                                                          detail: detail(of: book), isBusy: isBusy(book)) {
+                                        HebrewBooksGeneratedCover(book: book, cornerRadius: DSRadius.searchListCover)
+                                    }
+                                }
+                                .buttonStyle(ExploreTileButtonStyle())
                             }
                         }
                     }
+                    if hasMore {
+                        nextPageButton
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                    }
                 }
-
-                loadMoreButton
+                .padding(.bottom, DSSpacing.xxl)
             }
-            .padding(.horizontal, contentInset)
-            .padding(.bottom, DSSpacing.xl)
-        }
-        .refreshable {
-            await refreshCatalog()
-        }
-    }
-
-    private var sourceHeader: some View {
-        HStack(alignment: .firstTextBaseline) {
-            SourcesSectionTitle(
-                title: searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    ? "Books" : "Results"
-            )
-
-            Spacer()
-
-            if let bookCount,
-               searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text(bookCount.formatted())
-                    .font(DSFont.subheadline)
-                    .foregroundStyle(DSColor.textSecondary)
+            .sourcesPageSurface()
+        } else {
+            List {
+                Section {
+                    ForEach(books) { book in
+                        link(book) { row(book) }
+                    }
+                    if hasMore { nextPageButton }
+                }
+                .sourcesSectionSurface()
             }
-
-            if isRefreshingCatalog {
-                ProgressView()
-                    .controlSize(.small)
-            }
+            .sourcesPageSurface()
         }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func gridButton(_ book: HebrewBooksCatalogBook) -> some View {
-        Button {
-            guard openingBookID == nil else { return }
-            Task { await open(book) }
-        } label: {
-            HebrewBooksBookCard(
-                book: book,
-                isOpening: openingBookID == book.id
-            )
-        }
-        .buttonStyle(ExploreTileButtonStyle())
-        .disabled(openingBookID != nil)
-        .contextMenu {
-            Button {
-                Task { await saveWithoutOpening(book) }
-            } label: {
-                Label("Save to Library", systemImage: "square.and.arrow.down")
-            }
-        }
-        .accessibilityLabel("Open \(book.title)")
-    }
-
-    private func listButton(_ book: HebrewBooksCatalogBook) -> some View {
-        Button {
-            guard openingBookID == nil else { return }
-            Task { await open(book) }
-        } label: {
-            HebrewBooksBookRow(
-                book: book,
-                isOpening: openingBookID == book.id
-            )
-        }
-        .buttonStyle(.plain)
-        .disabled(openingBookID != nil)
-        .contextMenu {
-            Button {
-                Task { await saveWithoutOpening(book) }
-            } label: {
-                Label("Save to Library", systemImage: "square.and.arrow.down")
-            }
-        }
-        .accessibilityLabel("Open \(book.title)")
     }
 
     @ViewBuilder
-    private var loadMoreButton: some View {
-        if hasMore {
-            SourcesLoadMore(isLoading: isLoadingPage, identifier: "hebrewBooksLoadMore") {
-                Task { await loadNextPage() }
+    private var placeholder: some View {
+        if books.isEmpty {
+            if let errorMessage {
+                ContentUnavailableView {
+                    Label("HebrewBooks Unavailable", systemImage: "wifi.exclamationmark")
+                } description: {
+                    Text(errorMessage)
+                } actions: {
+                    Button("Retry") { Task { await bootstrapCatalog(forceRefresh: true) } }
+                        .disabled(isPreparingCatalog)
+                }
+            } else if isPreparingCatalog {
+                ProgressView("Preparing HebrewBooks…")
+            } else if isLoadingPage || loadedQuery != trimmedQuery {
+                ProgressView()
+            } else if !trimmedQuery.isEmpty {
+                ContentUnavailableView.search(text: trimmedQuery)
             }
         }
     }
 
-    // MARK: - States
-
-    private var preparingState: some View {
-        ProgressView("Preparing HebrewBooks…")
-            .foregroundStyle(DSColor.textSecondary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    private var nextPageButton: some View {
+        Button { Task { await loadNextPage() } } label: {
+            HStack(spacing: DSSpacing.sm) {
+                Text("Load More")
+                if isLoadingPage { ProgressView() }
+            }
+        }
+        .disabled(isLoadingPage)
+        .accessibilityIdentifier("hebrewBooksLoadMore")
     }
 
-    private func errorState(_ message: String) -> some View {
-        SourcesUnavailableView(
-            title: "HebrewBooks Unavailable", systemImage: "exclamationmark.triangle", message: message,
-            retry: { Task { await bootstrapCatalog(forceRefresh: true) } }
-        )
+    private func row(_ book: HebrewBooksCatalogBook) -> some View {
+        HStack(spacing: DSSpacing.md) {
+            HebrewBooksGeneratedCover(book: book, cornerRadius: DSRadius.sm)
+                .frame(width: SourcesLayout.listCoverWidth, height: SourcesLayout.listCoverHeight)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DSSpacing.xs) {
+                Text(book.title).foregroundStyle(DSColor.textPrimary).lineLimit(2)
+                if let author = book.author {
+                    Text(author).font(DSFont.caption).foregroundStyle(DSColor.textSecondary).lineLimit(1)
+                }
+                Text(detail(of: book)).font(DSFont.caption).foregroundStyle(DSColor.textSecondary).lineLimit(1)
+            }
+            .multilineTextAlignment(.leading)
+            if isBusy(book) {
+                Spacer(minLength: 0)
+                ProgressView()
+            }
+        }
     }
 
-    private var emptySearchState: some View {
-        SourcesUnavailableView(title: "No Matching Books", systemImage: "magnifyingglass")
+    /// A book opens its page; a long press reads or saves it at once.
+    private func link<Content: View>(_ book: HebrewBooksCatalogBook, @ViewBuilder label: () -> Content) -> some View {
+        NavigationLink {
+            HebrewBooksBookDetailView(book: book)
+        } label: {
+            label()
+        }
+        .contextMenu {
+            Button { begin(.read, book) } label: { Label(sourcesText("Start reading"), systemImage: "book") }
+            Button { begin(.addToLibrary, book) } label: {
+                Label("Save to Library", systemImage: "square.and.arrow.down")
+            }
+        }
+        .accessibilityIdentifier("hebrewBooksBook_\(book.id)")
     }
 
-    // MARK: - Catalog lifecycle
+    private func detail(of book: HebrewBooksCatalogBook) -> String {
+        if actions.savedItemIDs.contains(book.stableCoverKey) { return sourcesText("In the library") }
+        return book.metadataLine ?? "PDF"
+    }
 
-    @MainActor
+    private func isBusy(_ book: HebrewBooksCatalogBook) -> Bool { actions.activeItemID == book.stableCoverKey }
+
+    private var menu: some View {
+        Menu {
+            Toggle(isOn: $showsGrid) {
+                Label(sourcesText("Grid"), systemImage: "square.grid.2x2")
+            }
+            Divider()
+            Button { Task { await refreshCatalog() } } label: {
+                Label(sourcesText("Update the catalog"), systemImage: "arrow.clockwise")
+            }
+            .disabled(isRefreshingCatalog || isPreparingCatalog)
+        } label: {
+            Label(sourcesText("Catalog actions"), systemImage: "ellipsis").labelStyle(.iconOnly)
+        }
+        .accessibilityIdentifier("hebrewBooksActions")
+    }
+
+    private func begin(_ action: CatalogActionModel.Action, _ book: HebrewBooksCatalogBook) {
+        actions.begin(action, book: book, importer: bookImporter, persistence: persistenceActor)
+    }
+
+    // MARK: Catalog
+
     private func bootstrapCatalog(forceRefresh: Bool = false) async {
         errorMessage = nil
-
         do {
-            let alreadyInstalled = try await service.databaseExists()
-
-            if alreadyInstalled {
+            if try await service.databaseExists() {
                 catalogReady = true
                 isPreparingCatalog = false
                 await reloadBooks()
-                await refreshBookCount()
                 await checkForCatalogUpdate(force: forceRefresh)
                 return
             }
-
             isPreparingCatalog = true
             try await service.installCatalogIfMissing()
             catalogReady = true
             isPreparingCatalog = false
             await reloadBooks()
-            await refreshBookCount()
         } catch {
             isPreparingCatalog = false
             catalogReady = false
-            errorMessage = error.localizedDescription
+            // Left before it was ready: the next visit starts over, with nothing to report.
+            if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
     }
 
-    @MainActor
     private func checkForCatalogUpdate(force: Bool) async {
         isRefreshingCatalog = true
         defer { isRefreshingCatalog = false }
-
         do {
-            let updated = try await service.refreshCatalog(force: force)
-            if updated {
-                await reloadBooks()
-                await refreshBookCount()
-            }
+            if try await service.refreshCatalog(force: force) { await reloadBooks() }
         } catch {
-            // A network/version-check failure must not hide a working cached
-            // catalog. Surface it only when there is no usable data.
-            if books.isEmpty {
-                errorMessage = error.localizedDescription
-            }
+            // A failed version check must not hide a working cached catalog.
+            if books.isEmpty, loadedQuery == nil { errorMessage = error.localizedDescription }
         }
     }
 
-    @MainActor
     private func refreshCatalog() async {
         guard catalogReady else {
             await bootstrapCatalog(forceRefresh: true)
@@ -293,142 +260,76 @@ struct HebrewBooksBrowserView: View {
         await checkForCatalogUpdate(force: true)
     }
 
-    @MainActor
-    private func refreshBookCount() async {
-        do {
-            bookCount = try await service.countBooks()
-        } catch {
-            bookCount = nil
-        }
-    }
-
-    @MainActor
     private func reloadBooks() async {
-        guard catalogReady else { return }
-
+        let asked = trimmedQuery
         isLoadingPage = true
         errorMessage = nil
         defer { isLoadingPage = false }
-
         do {
-            let firstPage = try await service.books(
-                matching: searchQuery,
-                limit: pageSize,
-                offset: 0
-            )
-            books = firstPage
-            hasMore = firstPage.count == pageSize
+            let page = try await service.books(matching: asked, limit: pageSize, offset: 0)
+            guard asked == trimmedQuery else { return }
+            books = page
+            hasMore = page.count == pageSize
         } catch {
+            guard asked == trimmedQuery else { return }
             books = []
             hasMore = false
             errorMessage = error.localizedDescription
         }
+        loadedQuery = asked
+        hasLoaded = true
     }
 
-    @MainActor
     private func loadNextPage() async {
-        guard catalogReady, hasMore, !isLoadingPage else { return }
-
+        guard catalogReady, hasMore, !isLoadingPage, let asked = loadedQuery, asked == trimmedQuery else { return }
         isLoadingPage = true
         defer { isLoadingPage = false }
-
         do {
-            let next = try await service.books(
-                matching: searchQuery,
-                limit: pageSize,
-                offset: books.count
-            )
-            books.append(contentsOf: next)
-            hasMore = next.count == pageSize
+            let page = try await service.books(matching: asked, limit: pageSize, offset: books.count)
+            guard asked == loadedQuery else { return }
+            books.append(contentsOf: page)
+            hasMore = page.count == pageSize
         } catch {
             errorMessage = error.localizedDescription
-        }
-    }
-
-    // MARK: - Open / save
-
-    @MainActor
-    private func open(_ book: HebrewBooksCatalogBook) async {
-        await acquire(book, openAfterImport: true)
-    }
-
-    @MainActor
-    private func saveWithoutOpening(_ book: HebrewBooksCatalogBook) async {
-        await acquire(book, openAfterImport: false)
-    }
-
-    @MainActor
-    private func acquire(
-        _ catalogBook: HebrewBooksCatalogBook,
-        openAfterImport: Bool
-    ) async {
-        guard let bookImporter, let persistenceActor else {
-            errorMessage = String(localized: "The book importer is unavailable.")
-            return
-        }
-
-        openingBookID = catalogBook.id
-        defer { openingBookID = nil }
-
-        var downloadedURL: URL?
-
-        do {
-            let url = try await service.downloadPDF(bookID: catalogBook.id)
-            downloadedURL = url
-
-            let result = try await bookImporter.importFile(
-                at: url,
-                source: .localCopy,
-                titleOverride: catalogBook.title
-            )
-
-            let libraryBooks = try await persistenceActor.fetchAllLibraryBooks()
-            guard let book = libraryBooks.first(where: {
-                $0.fingerprintKey == result.fingerprintKey
-            }) else {
-                throw HebrewBooksOpenError.importedBookNotFound
-            }
-
-            if openAfterImport {
-                let isTransient = !result.isDuplicate
-
-                if isTransient {
-                    CatalogTransientStore.mark(book.fingerprintKey)
-                }
-
-                if let onOpenReader {
-                    onOpenReader(book, isTransient)
-                } else {
-                    openedRoute = HebrewBooksOpenRoute(
-                        book: book,
-                        isTransient: isTransient
-                    )
-                }
-            } else {
-                CatalogTransientStore.unmark(book.fingerprintKey)
-                NotificationCenter.default.post(
-                    name: .bookDidImport,
-                    object: nil,
-                    userInfo: ["fingerprintKey": book.fingerprintKey]
-                )
-            }
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-
-        if let downloadedURL {
-            try? FileManager.default.removeItem(at: downloadedURL)
         }
     }
 }
 
-private enum HebrewBooksOpenError: LocalizedError {
-    case importedBookNotFound
+extension CatalogActionModel {
+    /// Reads or saves a HebrewBooks scan.
+    func begin(_ action: Action, book: HebrewBooksCatalogBook,
+               importer: (any BookImporting)?, persistence: PersistenceActor?) {
+        let id = book.id
+        begin(action, itemID: book.stableCoverKey, title: book.title, importer: importer, persistence: persistence) {
+            try await HebrewBooksCatalogService.shared.downloadPDF(bookID: id)
+        }
+    }
+}
 
-    var errorDescription: String? {
-        switch self {
-        case .importedBookNotFound:
-            return String(localized: "The book downloaded successfully but could not be opened.")
+struct HebrewBooksGeneratedCover: View {
+    let book: HebrewBooksCatalogBook
+    let cornerRadius: CGFloat
+
+    var body: some View {
+        BookCoverArtView(
+            image: nil, fingerprintKey: book.stableCoverKey,
+            title: book.title, author: book.author, cornerRadius: cornerRadius,
+            previewSource: .hebrewBooks(bookID: book.id)
+        )
+    }
+}
+
+private struct HebrewBooksTitle: ViewModifier {
+    let isTabRoot: Bool
+
+    func body(content: Content) -> some View {
+        if isTabRoot {
+            content.rootTabTitle("HebrewBooks", onScroll: .fadesTitle, style: .scope, identifier: "readrLibraryTitle",
+                                 containerIdentifier: "readrLibraryHeader")
+        } else {
+            content
+                .navigationTitle(Text(verbatim: "HebrewBooks"))
+                .toolbarTitleDisplayMode(.inline)
         }
     }
 }

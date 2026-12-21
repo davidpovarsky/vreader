@@ -19,35 +19,6 @@ extension Notification.Name {
         Notification.Name("vreader.catalog.savedToLibrary")
 }
 
-/// Save affordance intentionally mirrors the existing BilingualPill language:
-/// accent-tinted capsule, compact type, and the same pressed-state style.
-/// It is rendered INSIDE ReaderTopChrome, not as a foreign floating button.
-struct CatalogReaderSavePill: View {
-    let theme: ReaderThemeV2
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: "square.and.arrow.down")
-                    .font(.system(size: 10, weight: .bold))
-                Text("Save")
-                    .font(.system(size: 11, weight: .semibold))
-            }
-            .foregroundStyle(Color(theme.accentColor))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(
-                Capsule().fill(Color(theme.accentColor).opacity(0.10))
-            )
-            .padding(.leading, 6)
-        }
-        .buttonStyle(BilingualPillButtonStyle(theme: theme))
-        .accessibilityLabel("Save to Library")
-        .accessibilityIdentifier("catalogSaveToLibrary")
-    }
-}
-
 struct CatalogTransientReaderView: View {
     let book: LibraryBookItem
     let isTransient: Bool

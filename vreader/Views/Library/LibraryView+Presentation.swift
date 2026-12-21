@@ -110,31 +110,9 @@ extension LibraryView {
 
     @ViewBuilder private var librarySelectedContent: some View {
         switch homeSourceSelection {
-        case .hebrewBooks:
-            HebrewBooksBrowserView(
-                viewMode: viewModel.viewMode, searchQuery: searchQuery,
-                onOpenReader: openCatalogReader
-            )
-                .id("hebrewbooks")
-        case .catalog(let id):
-            if let catalog = savedOPDSCatalogs.first(where: { $0.id == id }),
-               let url = URL(string: catalog.url) {
-                HomeCatalogBrowserView(
-                    catalogURL: url, catalogName: catalog.name,
-                    credentials: HomeCatalogStore.credentials(for: catalog),
-                    viewMode: viewModel.viewMode, searchQuery: searchQuery,
-                    onOpenReader: openCatalogReader
-                )
-                .id(catalog.id)
-            } else {
-                ContentUnavailableView {
-                    Label("Catalog Unavailable", systemImage: "globe")
-                } description: {
-                    EmptyView()
-                } actions: {
-                    Button("Back to Library") { sidebarSelection = .allBooks }
-                }
-            }
+        // ContentView gives the catalogs a page and a stack of their own (SourceCatalogTabRoot).
+        case .hebrewBooks, .catalog:
+            EmptyView()
         case .library:
             if sidebarSelection == .notes {
                 ReadrLibraryNotesView(
@@ -177,16 +155,4 @@ extension LibraryView {
             listBody
         }
     }
-
-    private func openCatalogReader(_ book: LibraryBookItem, _ isTransient: Bool) {
-        isPushingReader = true
-        navigationPath.append(ReadrCatalogReaderRoute(book: book, isTransient: isTransient))
-    }
-}
-
-/// A presentation route only. The original transient reader remains the sole
-/// owner of Save-to-Library and unsaved-close cleanup.
-struct ReadrCatalogReaderRoute: Hashable {
-    let book: LibraryBookItem
-    let isTransient: Bool
 }

@@ -118,6 +118,7 @@ struct LibrarySectionAccessoryLabel: View {
             .foregroundStyle(DSColor.textSecondary)
             .frame(width: DSLayout.minimumTapTarget, height: DSLayout.minimumTapTarget)
             .contentShape(Rectangle())
+            .accessibilityHidden(true)
     }
 }
 

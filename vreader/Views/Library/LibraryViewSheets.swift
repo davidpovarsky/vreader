@@ -68,11 +68,6 @@ struct LibraryViewSheets: ViewModifier {
             .sheet(isPresented: $isShowingCollections) {
                 collectionsSheet
             }
-            .onReceive(NotificationCenter.default.publisher(for: .opdsBookDownloaded)) { notification in
-                if let url = notification.userInfo?["url"] as? URL {
-                    Task { await viewModel.importFiles([url]) }
-                }
-            }
             .fileImporter(
                 isPresented: $isShowingImporter,
                 allowedContentTypes: LibraryView.importableTypes,

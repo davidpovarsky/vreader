@@ -8,7 +8,7 @@
 // - Feed.kind inferred from entry link relations (navigation vs acquisition).
 // - All models are Codable for potential persistence of saved catalogs.
 //
-// @coordinates-with: OPDSParser.swift, OPDSClient.swift, OPDSBrowserView.swift
+// @coordinates-with: OPDSParser.swift, OPDSClient.swift, OPDSFeedView.swift
 
 import Foundation
 

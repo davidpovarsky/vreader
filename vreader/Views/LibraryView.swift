@@ -96,8 +96,11 @@ struct LibraryView: View {
         .onChange(of: navigationPath) { _, newPath in
             if newPath.isEmpty { isPushingReader = false }
             else {
-                if sidebarSelection == .settings || sidebarSelection == .articles || sidebarSelection == .sourceIndex || sidebarSelection == .bookSources {
+                // These pages have stacks of their own; a reader opens on the library's.
+                switch sidebarSelection {
+                case .settings, .articles, .sourceIndex, .bookSources, .hebrewBooks, .catalog:
                     sidebarSelection = .allBooks
+                default: break
                 }
             }
         }

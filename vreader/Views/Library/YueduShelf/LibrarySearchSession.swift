@@ -63,6 +63,21 @@ struct CatalogSearchMatch: Identifiable, Sendable {
     let catalogID: UUID
     let entry: OPDSEntry
     let baseURL: URL?
+
+    /// The file to download: an EPUB before a PDF, as on the catalog's own page.
+    var bookLink: OPDSLink? {
+        let links = entry.acquisitionLinks
+        return links.first { Self.fileExtension(of: $0) == "epub" }
+            ?? links.first { Self.fileExtension(of: $0) == "pdf" } ?? links.first
+    }
+
+    static func fileExtension(of link: OPDSLink) -> String {
+        for known in ["epub", "pdf", "mobi"] where link.type?.localizedCaseInsensitiveContains(known) == true {
+            return known
+        }
+        let named = URL(string: link.href)?.pathExtension.lowercased() ?? ""
+        return named.isEmpty ? "epub" : named
+    }
 }
 
 /// A place that could not answer, with why.
@@ -387,13 +402,13 @@ struct LibrarySearchAcquisition {
     func acquire(
         _ match: CatalogSearchMatch, from catalog: OPDSSavedCatalog, keeps: Bool
     ) async throws -> (book: LibraryBookItem, isTransient: Bool) {
-        guard let link = HomeCatalogBrowserView.preferredAcquisitionLink(for: match.entry),
+        guard let link = match.bookLink,
               let url = link.resolvedHref(against: match.baseURL) else { throw LibrarySearchError.noSupportedDownload }
         let downloaded = try await OPDSClient().downloadBook(
             url: url, credentials: HomeCatalogStore.credentials(for: catalog))
         let file = FileManager.default.temporaryDirectory
             .appendingPathComponent("vreader-search-\(UUID().uuidString)")
-            .appendingPathExtension(HomeCatalogBrowserView.fileExtension(for: link))
+            .appendingPathExtension(CatalogSearchMatch.fileExtension(of: link))
         try FileManager.default.moveItem(at: downloaded, to: file)
         return try await bring(in: file, title: match.entry.title, keeps: keeps)
     }

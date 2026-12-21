@@ -192,7 +192,7 @@ struct LibrarySearchView: View {
                 groups.append(RowGroup(
                     id: catalog.id.uuidString, kind: .catalogs, title: catalog.name,
                     rows: (session.catalogMatches[catalog.id] ?? []).map { match in
-                        let format = HomeCatalogBrowserView.preferredAcquisitionLink(for: match.entry)?.formatLabel
+                        let format = match.bookLink?.formatLabel
                         return Row(id: match.id,
                                    content: .init(title: match.entry.title, author: match.entry.author ?? "",
                                                   detail: format ?? catalog.name),
@@ -262,7 +262,15 @@ struct LibrarySearchView: View {
         case .passage(let match): BookshelfCoverArtwork(book: match.book, coverVersion: coverVersion)
         case .hebrewBooks(let book): HebrewBooksGeneratedCover(book: book, cornerRadius: DSRadius.searchListCover)
         case .catalog(let match, _):
-            CatalogRemoteCover(entry: match.entry, baseURL: match.baseURL, cornerRadius: DSRadius.searchListCover)
+            AsyncImage(url: match.entry.coverURL(against: match.baseURL)) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFill()
+                } else if phase.error == nil, match.entry.coverURL(against: match.baseURL) != nil {
+                    Rectangle().fill(DSColor.neutralControlFill)
+                } else {
+                    GeneratedBookCover(title: match.entry.title, author: match.entry.author)
+                }
+            }
         }
     }
 

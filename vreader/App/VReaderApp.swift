@@ -362,6 +362,7 @@ struct VReaderApp: App {
                 syncMonitor: syncMonitor
             )
             self.persistenceActor = persistence
+            CountLibraryBooksIntent.library = persistence
             self.bookImporterRef = importer
             // Feature #59 WI-2: route incoming file:// URLs from iOS Share
             // Sheet / "Open in vreader" to the just-constructed importer.

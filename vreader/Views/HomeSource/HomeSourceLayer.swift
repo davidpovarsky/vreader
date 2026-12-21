@@ -44,6 +44,6 @@ enum HomeCatalogStore {
         else {
             return nil
         }
-        return OPDSCredentials(username: username, password: password, catalogURL: URL(string: catalog.url))
+        return OPDSCredentials(username: username, password: password, catalogURL: OPDSCatalogStore.normalizedURL(catalog.url))
     }
 }

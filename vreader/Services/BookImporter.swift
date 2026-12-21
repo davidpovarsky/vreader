@@ -101,9 +101,13 @@ final class BookImporter: BookImporting, Sendable {
         source: ImportSource,
         titleOverride: String? = nil
     ) async throws -> ImportResult {
+        await CatalogTransientStore.waitForLaunchCleanup()
         let finish = await AsufaSignals.begin(fileURL.pathExtension.lowercased() == "pdf" ? .pdfImport : .bookLoad)
         do {
             let result = try await importContent(at: fileURL, source: source, titleOverride: titleOverride)
+            // The reader's own import, or a restore, of a book that was only opened from a catalog
+            // makes it the library's. A catalog's own imports (.localCopy) mark theirs afterwards.
+            if source != .localCopy { CatalogTransientStore.unmark(result.fingerprintKey) }
             await finish(.success)
             return result
         } catch {

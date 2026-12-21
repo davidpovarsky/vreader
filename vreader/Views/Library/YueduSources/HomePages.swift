@@ -14,9 +14,7 @@ enum HomeRoute: Hashable {
     /// All of a section of the library.
     case list(HomeListRoute)
     case feed(HomeFeedRoute)
-    case hebrewBooks(query: String)
-    case hebrewBook(HebrewBooksCatalogBook)
-    case opdsBook(OPDSBookItem, catalogID: UUID)
+    case hebrewBooks(query: String, title: String)
     case article(String)
 }
 
@@ -45,7 +43,7 @@ enum HomePlace {
         case .continueReading, .readBefore, .bookshelf, .latest, .pdfs, .collection:
             .page(.list(HomeListRoute(title: title, binding: binding)))
         case .subscriptionArticles: .articles
-        case .hebrewBooks: .page(.hebrewBooks(query: parameters[HomeSection.hebrewBooksQueryKey] ?? ""))
+        case .hebrewBooks: .page(.hebrewBooks(query: parameters[HomeSection.hebrewBooksQueryKey] ?? "", title: title))
         case .opdsFeed(let connectionID, let url): .page(.feed(HomeFeedRoute(catalogID: connectionID, address: url, title: title)))
         default: nil
         }
@@ -63,7 +61,7 @@ enum HomePlace {
 }
 
 /// The page a route shows. As upstream, the forms and an article take the tab bar's place and
-/// the lists keep it; a book's own page hides it itself.
+/// the lists keep it.
 struct HomeRoutePage: View {
     let route: HomeRoute
     let library: HomeLibrary
@@ -80,12 +78,8 @@ struct HomeRoutePage: View {
             HomeListPage(route: list, library: library, open: open, cardMenu: cardMenu)
         case .feed(let feed):
             HomeFeedPage(route: feed)
-        case .hebrewBooks(let query):
-            HebrewBooksBrowserView(query: query)
-        case .hebrewBook(let book):
-            HebrewBooksBookDetailView(book: book)
-        case .opdsBook(let item, let catalogID):
-            OPDSBookDetailView(item: item, catalogID: catalogID)
+        case .hebrewBooks(let query, let title):
+            HomeHebrewBooksPage(query: query, title: title)
         case .article(let id):
             RSSArticlePage(articleID: id).hidesRootTabBar().keepsRootTabSidebarAway()
         }

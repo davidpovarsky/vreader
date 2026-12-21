@@ -44,16 +44,16 @@ extension View {
         modifier(RootTabTitleScrollAnchor())
     }
 
+    /// The scroll edge of a tab root whose minimizing bar carries a search field. From iOS 27,
+    /// the host's oldest system, it is the system's own edge: soft behind the bar, and nothing
+    /// under the field once it has risen to the top. Upstream's soft edge is for earlier ones.
+    func rootTabSearchScrollEdges() -> some View { self }
+
     /// For a bar under a tab root's title: it goes with the title as the page leaves its
     /// top. Under VoiceOver it stays, so that it can always be reached.
     func fadesWithRootTabTitle() -> some View {
         modifier(FadesWithRootTabTitle())
     }
-
-    /// The scroll edge of a tab root whose minimizing bar carries a search field. From iOS 27,
-    /// the host's oldest system, it is the system's own edge: soft behind the bar, and nothing
-    /// under the field once it has risen to the top. Upstream's soft edge is for earlier ones.
-    func rootTabSearchScrollEdges() -> some View { self }
 }
 
 /// How far a tab root's title has faded. Only the title observes it, so the page does not

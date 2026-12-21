@@ -96,6 +96,7 @@ struct LibraryView: View {
         }
         .task {
             RSSSourceRuleAdapter.install(into: ReaderStore.shared, context: modelContext)
+            await CatalogTransientStore.waitForLaunchCleanup()
             await viewModel.loadBooks()
             let persistence = PersistenceActor(modelContainer: modelContext.container)
             collectionRecords = (try? await persistence.fetchAllCollections()) ?? []

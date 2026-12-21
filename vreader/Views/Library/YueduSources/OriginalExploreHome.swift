@@ -16,13 +16,15 @@ struct ExploreHome: View {
     @Binding var position: ScrollPosition
     let toolbarActions: HomeToolbarActions
     let openBook: (LibraryBookItem) -> Void
+    /// A book of a catalog, imported to be read: `isTransient` until the reader keeps it.
+    let openCatalogBook: (_ book: LibraryBookItem, _ isTransient: Bool) -> Void
     let openArticles: () -> Void
     let bookMenu: (LibraryBookItem) -> AnyView
     let refreshLibrary: () async -> Void
     let onEditingChange: (Bool) -> Void
 
     @StateObject private var model = HomeModel()
-    @StateObject private var catalogActions = CatalogActionModel()
+    @StateObject private var opener = HomeCatalogOpener()
     @ObservedObject private var pageStore = HomePageStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.bookImporter) private var bookImporter
@@ -82,7 +84,7 @@ struct ExploreHome: View {
                 HomeRoutePage(route: route, library: library, open: open, cardMenu: cardMenu)
                     .environment(\.homeCoverVersion, coverVersion)
             }
-            .modifier(HomeCatalogSaving(actions: catalogActions))
+            .modifier(HomeCatalogOpening(opener: opener))
             // A closed menu's items take no keyboard shortcut; the window's import keeps its own.
             .background {
                 Button("Import books", action: toolbarActions.importBooks)
@@ -225,8 +227,8 @@ struct ExploreHome: View {
     private func open(_ card: HomeCardContent) {
         if let book = card.shelfBook {
             openBook(book)
-        } else if let page = card.catalogPage {
-            path.append(page)
+        } else {
+            Task { await opener.acquire(card, importer: bookImporter, persistence: persistenceActor, open: openCatalogBook) }
         }
     }
 
@@ -240,7 +242,7 @@ struct ExploreHome: View {
     private func cardMenu(_ card: HomeCardContent) -> AnyView {
         if let book = card.shelfBook { return bookMenu(book) }
         return AnyView(Button {
-            catalogActions.save(card, importer: bookImporter, persistence: persistenceActor)
+            Task { await opener.acquire(card, importer: bookImporter, persistence: persistenceActor, open: nil) }
         } label: {
             Label("Save to Library", systemImage: "square.and.arrow.down")
         })

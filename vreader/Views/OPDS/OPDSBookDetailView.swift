@@ -15,15 +15,16 @@ struct OPDSBookFormat: Identifiable, Hashable, Sendable {
     let name: String
     let fileExtension: String
 
-    var bookFormat: BookFormat? {
+    var isSupported: Bool { Self.bookFormat(of: fileExtension) != nil }
+    var readingPreference: Int { Self.preference(of: fileExtension) }
+
+    private static func bookFormat(of fileExtension: String) -> BookFormat? {
         BookFormat.importableFormats.first { $0.fileExtensions.contains(fileExtension) }
     }
 
-    var isSupported: Bool { bookFormat != nil }
-
     /// EPUB first, then PDF, then whatever else can be read, then what cannot.
-    var readingPreference: Int {
-        switch bookFormat {
+    static func preference(of fileExtension: String) -> Int {
+        switch bookFormat(of: fileExtension) {
         case .epub: 0
         case .pdf: 1
         case .some: 2
@@ -75,6 +76,11 @@ struct OPDSBookItem: Hashable, Sendable {
     }
 
     var preferredFormat: OPDSBookFormat? { formats.first }
+
+    /// The link of the entry's preferred format, before its address is known.
+    static func preferredLink(of entry: OPDSEntry) -> OPDSLink? {
+        entry.acquisitionLinks.min { OPDSBookFormat.preference(of: fileExtension(for: $0)) < OPDSBookFormat.preference(of: fileExtension(for: $1)) }
+    }
 
     /// The declared type first, then the address. An entry that names neither has always been
     /// taken for an EPUB.

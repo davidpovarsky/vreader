@@ -18,14 +18,15 @@ private struct HebrewBooksSearchTaskKey: Hashable {
 
 struct HebrewBooksBrowserView: View {
     /// The sidebar's HebrewBooks, at the root of its tab, carries a tab root's title.
-    var isTabRoot = false
+    private let isTabRoot: Bool
+    private let title: String
 
     @Environment(\.bookImporter) private var bookImporter
     @Environment(\.persistenceActor) private var persistenceActor
     @AppStorage("vreader.yuedu.sources.hebrewBooksShowsGrid") private var showsGrid = true
     @StateObject private var actions = CatalogActionModel()
 
-    @State private var query = ""
+    @State private var query: String
     @State private var books: [HebrewBooksCatalogBook] = []
     @State private var isPreparingCatalog = true
     @State private var isLoadingPage = false
@@ -38,21 +39,22 @@ struct HebrewBooksBrowserView: View {
     /// page that belongs to an earlier search is never added to a later one's.
     @State private var loadedQuery: String?
 
-    /// - Parameter query: the search it opens with, for a home section narrowed to some words.
-    init(isTabRoot: Bool = false, query: String = "") {
-        self.isTabRoot = isTabRoot
-        _query = State(initialValue: query)
-    }
-
     private let pageSize = 120
     private let service = HebrewBooksCatalogService.shared
+
+    /// `query` is where the search starts: a home section shows a part of the catalog.
+    init(isTabRoot: Bool = false, title: String = "HebrewBooks", query: String = "") {
+        self.isTabRoot = isTabRoot
+        self.title = title
+        _query = State(initialValue: query)
+    }
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         content
             .overlay { placeholder }
-            .modifier(HebrewBooksTitle(isTabRoot: isTabRoot))
+            .modifier(HebrewBooksTitle(title: title, isTabRoot: isTabRoot))
             .searchable(text: $query, prompt: sourcesText("Search HebrewBooks"))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { menu }
@@ -326,15 +328,16 @@ struct HebrewBooksGeneratedCover: View {
 }
 
 private struct HebrewBooksTitle: ViewModifier {
+    let title: String
     let isTabRoot: Bool
 
     func body(content: Content) -> some View {
         if isTabRoot {
-            content.rootTabTitle("HebrewBooks", onScroll: .fadesTitle, style: .scope, identifier: "readrLibraryTitle",
+            content.rootTabTitle(title, onScroll: .fadesTitle, style: .scope, identifier: "readrLibraryTitle",
                                  containerIdentifier: "readrLibraryHeader")
         } else {
             content
-                .navigationTitle(Text(verbatim: "HebrewBooks"))
+                .navigationTitle(title)
                 .toolbarTitleDisplayMode(.inline)
         }
     }

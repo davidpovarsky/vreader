@@ -43,8 +43,8 @@ extension LibraryView {
             searchPage
         case .notes:
             notesPage.toolbar { hostToolbar }
+        // ContentView gives the catalogs a page and a stack of their own (SourceCatalogTabRoot).
         case .hebrewBooks, .catalog:
-            // ContentView gives the catalogs a page and a stack of their own (SourceCatalogTabRoot).
             EmptyView()
         default:
             shelfPage
@@ -108,4 +108,11 @@ extension LibraryView {
             }
         )
     }
+}
+
+/// A presentation route only. The original transient reader remains the sole
+/// owner of Save-to-Library and unsaved-close cleanup.
+struct ReadrCatalogReaderRoute: Hashable {
+    let book: LibraryBookItem
+    let isTransient: Bool
 }

@@ -29,7 +29,7 @@ struct OPDSFeedRoute: Hashable {
 
     /// A saved catalog's root feed; nil when its address is none.
     init?(catalog: OPDSSavedCatalog) {
-        guard let url = URL(string: catalog.url) else { return nil }
+        guard let url = OPDSCatalogStore.normalizedURL(catalog.url) else { return nil }
         self.init(catalogID: catalog.id, url: url, title: catalog.name)
     }
 }

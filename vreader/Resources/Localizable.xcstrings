@@ -22723,26 +22723,6 @@
         }
       }
     },
-    "%@ refused access. It is not the catalog’s own server, so the catalog’s user name and password were not sent to it.": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הגישה אל %@ נדחתה. זה לא השרת של הקטלוג עצמו, ולכן שם המשתמש והסיסמה של הקטלוג לא נשלחו אליו."
-          }
-        }
-      }
-    },
-    "%@ refused access. Check the catalog’s user name and password.": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הגישה אל %@ נדחתה. כדאי לבדוק את שם המשתמש והסיסמה של הקטלוג."
-          }
-        }
-      }
-    },
     "Download a HebrewBooks book into the library": {
       "extractionState": "manual",
       "localizations": {
@@ -22943,6 +22923,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "העוזר יוכל לבקש לקרוא את הספרים והכתבות שלך, לחפש בהם ולפתוח אותם, להוסיף, לשנות או למחוק הערות, הדגשות, סימניות וכללי החלפה, לשנות אוספים ואת מראה הקריאה, להקריא בקול, לשתף ספרים או לייצא הערות ליעד לבחירתך, ולהוסיף ספרים, דפי אינטרנט ואתרים מהקבצים שלך, מהקטלוגים שלך או מהרשת. הוא יבקש אישור לפני השימוש הראשון בכל כלי ובכל קטלוג, ולפני כל מחיקה וכל הורדה."
+          }
+        }
+      }
+    },
+    "%@ refused access. It is not the catalog’s own server, so the catalog’s user name and password were not sent to it.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגישה אל %@ נדחתה. זה לא השרת של הקטלוג עצמו, ולכן שם המשתמש והסיסמה של הקטלוג לא נשלחו אליו."
+          }
+        }
+      }
+    },
+    "%@ refused access. Check the catalog’s user name and password.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגישה אל %@ נדחתה. כדאי לבדוק את שם המשתמש והסיסמה של הקטלוג."
           }
         }
       }

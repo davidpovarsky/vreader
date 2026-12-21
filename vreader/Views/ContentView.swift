@@ -169,6 +169,12 @@ extension LibraryView {
                         ReaderContainerView(book: book).tint(ReadrDesign.ink)
                             .hidesRootTabBar().keepsRootTabSidebarAway()
                     }
+                    // A book the home opens from one of its catalog sections.
+                    .navigationDestination(for: ReadrCatalogReaderRoute.self) { route in
+                        CatalogTransientReaderView(book: route.book, isTransient: route.isTransient)
+                            .tint(ReadrDesign.ink)
+                            .hidesRootTabBar().keepsRootTabSidebarAway()
+                    }
                     .refreshable {
                         await viewModel.refresh()
                         await checkForBookSourceUpdates()

@@ -290,9 +290,11 @@ final class BookImporter: BookImporting, Sendable {
             // We update only when the override actually differs — saves
             // a SwiftData write on the common case where the user
             // re-imports the same file from the same source.
+            // Only a restore outranks the library: a catalog that offers a
+            // book again must not undo a title the reader has edited.
             let resolvedTitle: String
             let resolvedAuthor: String?
-            if let override = trimmedOverride, override != existing.title {
+            if source == .restore, let override = trimmedOverride, override != existing.title {
                 try await persistence.updateBookTitle(
                     fingerprintKey: fingerprintKey,
                     title: override,

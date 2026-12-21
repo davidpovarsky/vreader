@@ -62,7 +62,8 @@ enum HomePlace {
     }
 }
 
-/// The page a route shows.
+/// The page a route shows. As upstream, the forms and an article take the tab bar's place and
+/// the lists keep it; a book's own page hides it itself.
 struct HomeRoutePage: View {
     let route: HomeRoute
     let library: HomeLibrary
@@ -72,9 +73,9 @@ struct HomeRoutePage: View {
     var body: some View {
         switch route {
         case .section(let id):
-            HomeSectionPage(sectionID: id, library: library)
+            HomeSectionPage(sectionID: id, library: library).hidesRootTabBar()
         case .configurations:
-            HomeConfigurationsPage()
+            HomeConfigurationsPage().hidesRootTabBar()
         case .list(let list):
             HomeListPage(route: list, library: library, open: open, cardMenu: cardMenu)
         case .feed(let feed):
@@ -86,7 +87,7 @@ struct HomeRoutePage: View {
         case .opdsBook(let item, let catalogID):
             OPDSBookDetailView(item: item, catalogID: catalogID)
         case .article(let id):
-            RSSArticlePage(articleID: id)
+            RSSArticlePage(articleID: id).hidesRootTabBar().keepsRootTabSidebarAway()
         }
     }
 }

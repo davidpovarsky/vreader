@@ -100,10 +100,7 @@ struct NavonCatalogTools {
             guard let source = await source(entry.catalog) else { throw unavailable }
             let pipeline = BookSourcePipeline(fetchHTML: fetchPage)
             return await NavonDownloads.shared.add(key: chapter.url, title: entry.title, library: library) {
-                let text = try await pipeline.chapterContent(source: source, chapterUrl: chapter.url)
-                let target = try NavonFileTools.temporaryFile(named: "chapter.txt")
-                try Data("\(chapter.name)\n\n\(text)\n".utf8).write(to: target, options: .atomic)
-                return target
+                try await BookSourceChapterFile.download(chapter, from: source, pipeline: pipeline)
             }
         case .folder, .sourceBook:
             throw NavonToolRunner.Failure.message("That is a list, not a book. Open it to see what is inside.")

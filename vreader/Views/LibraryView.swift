@@ -39,13 +39,15 @@ struct LibraryView: View {
     /// While the home is edited its own Done and + take the bar, as upstream.
     @State var isEditingHome = false
     @State var collectionRecords: [CollectionRecord] = []
-    @State var booksWithUpdates: Set<String> = []
     @State var coverPickCoordinator = CoverPickCoordinator()
     @State var translationProgressByBook: [String: BookTranslationProgress] = [:]
-    @State var navigationPath = NavigationPath()
-    /// The collection whose folder is open, its page the first on the stack.
+    /// Each tab keeps its own pages, as upstream's tabs do.
+    @State var navigationPaths: [RootTabItem: NavigationPath] = [:]
+    /// The collection whose folder is open, its page the first on the library's stack.
     @State var openedFolder: String?
+    /// Set with the push of a reader, until the stack takes it.
     @State var isPushingReader = false
+    @State var openReader: ReaderPlace?
     @State var sidebarSelection: ReadrLibraryDestination? = .home
     @AppStorage(ArticleInterface.storageKey) private var storedArticleInterface: ArticleInterface = .yuedu
     /// A stored choice that is not offered now opens Yuedu; the stored value is kept.
@@ -98,18 +100,22 @@ struct LibraryView: View {
             let persistence = PersistenceActor(modelContainer: modelContext.container)
             collectionRecords = (try? await persistence.fetchAllCollections()) ?? []
         }
-        .onChange(of: navigationPath) { _, newPath in
-            if newPath.isEmpty { openedFolder = nil }
-            if !isReaderOnPath { isPushingReader = false }
-            else {
-                // A reader asked for from elsewhere opens on the stack, not under the search's.
-                searchReader = nil
-                // These pages have stacks of their own; a reader opens on the library's.
-                switch sidebarSelection {
-                case .settings, .articles, .sourceIndex, .bookSources, .hebrewBooks, .catalog:
-                    sidebarSelection = .allBooks
-                default: break
-                }
+        .onChange(of: navigationPaths) { _, paths in
+            if paths[.bookshelf]?.isEmpty ?? true { openedFolder = nil }
+            if isPushingReader {
+                isPushingReader = false
+                if !isReaderOnPath { openReader = ReaderPlace(tab: stackTab, depth: navigationPath.count) }
+            } else if let openReader, (paths[openReader.tab]?.count ?? 0) < openReader.depth {
+                self.openReader = nil
+            }
+            guard isReaderOnPath else { return }
+            // A reader asked for from elsewhere opens on the stack, not under the search's.
+            searchReader = nil
+            // These pages have stacks of their own; a reader opens on the library's.
+            switch sidebarSelection {
+            case .settings, .articles, .sourceIndex, .bookSources, .hebrewBooks, .catalog:
+                sidebarSelection = .allBooks
+            default: break
             }
         }
         .onChange(of: sidebarSelection) { old, selection in
@@ -150,7 +156,7 @@ struct LibraryView: View {
             viewModel: viewModel,
             bookForDownloadSheet: $bookForDownloadSheet,
             isPushingReader: $isPushingReader,
-            navigationPath: $navigationPath
+            navigationPath: navigationPathBinding
         ))
         .modifier(LibraryViewSheets(
             viewModel: viewModel,

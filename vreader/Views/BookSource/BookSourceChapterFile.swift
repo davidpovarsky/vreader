@@ -13,8 +13,10 @@
 import Foundation
 
 enum BookSourceChapterFile {
-    static func download(_ chapter: ChapterInfo, from source: BookSourceSnapshot) async throws -> URL {
-        let text = try await BookSourcePipeline.live().chapterContent(source: source, chapterUrl: chapter.url)
+    static func download(
+        _ chapter: ChapterInfo, from source: BookSourceSnapshot, pipeline: BookSourcePipeline = .live()
+    ) async throws -> URL {
+        let text = try await pipeline.chapterContent(source: source, chapterUrl: chapter.url)
         let document = document(title: chapter.name, text: text)
         guard let document else { throw PipelineError.emptyContent }
         let file = FileManager.default.temporaryDirectory

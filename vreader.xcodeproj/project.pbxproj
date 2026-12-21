@@ -1983,7 +1983,6 @@
 		FCDFF1E5C56E9AC7D3EB298F /* MDChapterStartTypographyIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B244CEE76D4FFD2FE2CFE99 /* MDChapterStartTypographyIntegrationTests.swift */; };
 		FD253FA0CEB159E2B1299BD4 /* SchemaV1Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2EA03BEFDBB65F5D7533EDE /* SchemaV1Tests.swift */; };
 		FD2EA9AA7B4790DCD32DB498 /* BookTranslationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C3959530D53C3CE271377F5 /* BookTranslationCoordinator.swift */; };
-		FD4533737D68364D0A2817E9 /* NookArticleReaderHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1074C21A7AB53DFFB133D0E0 /* NookArticleReaderHost.swift */; };
 		FD754EF38E4AED0F762C024C /* TOCSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C952FEA20844E457FE4C853E /* TOCSheetTests.swift */; };
 		FD88118ABE86FDFBA67DFF50 /* PDFPageNavigatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C39119533D269F76F970FD1 /* PDFPageNavigatorTests.swift */; };
 		FD8C94BFABD79EE0D40DD775 /* TXTLoaderBackedChapterTextProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFC96A0B7273BB922335B1B0 /* TXTLoaderBackedChapterTextProviderTests.swift */; };
@@ -2153,7 +2152,6 @@
 		0FF60B935D0DF315B8705C2B /* PaginationCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaginationCacheTests.swift; sourceTree = "<group>"; };
 		100D07C26663B716E849324B /* Feature177CorrectivePassTests+MCPAndApple.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Feature177CorrectivePassTests+MCPAndApple.swift"; sourceTree = "<group>"; };
 		103B5BF35C8DC9FB2BE4998F /* PDFPageNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFPageNavigator.swift; sourceTree = "<group>"; };
-		1074C21A7AB53DFFB133D0E0 /* NookArticleReaderHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NookArticleReaderHost.swift; sourceTree = "<group>"; };
 		10909449DAD59CD16EE53A7F /* CSSRuleEvaluator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSSRuleEvaluator.swift; sourceTree = "<group>"; };
 		10962D7E47EA2C6714E704CA /* MOBICoverExtractorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MOBICoverExtractorTests.swift; sourceTree = "<group>"; };
 		10B7F1A4BCC11533447A4829 /* TXTChunkedReaderBridgeEditMenuTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TXTChunkedReaderBridgeEditMenuTests.swift; sourceTree = "<group>"; };
@@ -5122,7 +5120,6 @@
 				A092C9EC7E81E4EA3EE7DC92 /* IPadAdaptiveRootTabStyle.swift */,
 				A5F0712211000000000000F1 /* RootTabTitle.swift */,
 				A0A9F99E48DF19EA8AB98486 /* LibraryView+YueduSources.swift */,
-				1074C21A7AB53DFFB133D0E0 /* NookArticleReaderHost.swift */,
 				F31A6DDB324E56D2BE1AED28 /* OriginalExploreTile.swift */,
 				17D026787654CCF78FAF2E3E /* OriginalExploreTileButtonStyle.swift */,
 				6B14987C83F9EB6DADF5B090 /* OriginalHomeArticleCards.swift */,
@@ -8995,7 +8992,6 @@
 				1D666CEAD9F42EB9D34B6342 /* NavonAppAction.swift in Sources */,
 				D2997E6E5680E58471DAA777 /* NoOpPersistenceStores.swift in Sources */,
 				2C05C1DC5E7C1B7C7B438C2B /* NoOpSessionStore.swift in Sources */,
-				FD4533737D68364D0A2817E9 /* NookArticleReaderHost.swift in Sources */,
 				70DE1B7FECAF10D2C2D53BE7 /* NotesActionMenu.swift in Sources */,
 				0258514C78DE454EDE81F87C /* NotesDeleteConfirm.swift in Sources */,
 				ADBB9D22A1034D92C6377775 /* NotesDeleteRow.swift in Sources */,

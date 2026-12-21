@@ -27,7 +27,6 @@ enum ShelfLayout {
     static let selectionMarkShadowRadius: CGFloat = 1.5
     /// Upstream's 104 fits four Chinese characters; the English and Hebrew titles are longer.
     static let addToGroupLabelWidth: CGFloat = 164
-    static let readableNarrowWidth: CGFloat = 480
     static let readableCompactWidth: CGFloat = 640
     static let readableExpandedWidth: CGFloat = 900
 
@@ -60,7 +59,6 @@ enum ShelfColor {
 
 enum ShelfFont {
     static var serifSectionTitle: Font { .system(.title2, design: .serif, weight: .bold) }
-    static var unavailableDescription: Font { .title3 }
 }
 
 /// The library pages' own words: `Resources/YueduLibrary.xcstrings`.

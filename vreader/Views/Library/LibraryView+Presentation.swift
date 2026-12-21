@@ -108,16 +108,4 @@ extension LibraryView {
             }
         )
     }
-
-    private func openCatalogReader(_ book: LibraryBookItem, _ isTransient: Bool) {
-        isPushingReader = true
-        navigationPath.append(ReadrCatalogReaderRoute(book: book, isTransient: isTransient))
-    }
-}
-
-/// A presentation route only. The original transient reader remains the sole
-/// owner of Save-to-Library and unsaved-close cleanup.
-struct ReadrCatalogReaderRoute: Hashable {
-    let book: LibraryBookItem
-    let isTransient: Bool
 }

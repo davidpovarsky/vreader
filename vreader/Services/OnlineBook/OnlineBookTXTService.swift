@@ -17,9 +17,15 @@ actor OnlineBookTXTService: TXTServiceProtocol {
     private let store: OnlineBookStore
     private let source: OnlineBookStore.SourceLookup
     private var failure: OnlineBookError?
+    /// The contents the reader has.
+    private var opened: OnlineBookLedger?
+    /// How old a list may be before an open asks the site for a newer one.
+    private let contentsLifetime: TimeInterval
     private(set) var isOpen = false
 
-    init(book: OnlineBookIdentity, store: OnlineBookStore = .shared, source: @escaping OnlineBookStore.SourceLookup) {
+    init(book: OnlineBookIdentity, store: OnlineBookStore = .shared, contentsLifetime: TimeInterval = 10 * 60,
+         source: @escaping OnlineBookStore.SourceLookup) {
+        self.contentsLifetime = contentsLifetime
         self.book = book
         self.store = store
         self.source = source
@@ -35,6 +41,20 @@ actor OnlineBookTXTService: TXTServiceProtocol {
             throw noted(error)
         }
         isOpen = true
+        opened = ledger
+        return result(for: ledger)
+    }
+
+    /// The site's newer list when the reader's is old and the site's differs; nil otherwise.
+    func updatedContents() async -> TXTChapterOpenResult? {
+        guard isOpen, let opened, Date().timeIntervalSince(opened.updatedAt ?? .distantPast) > contentsLifetime,
+              let fresh = try? await store.refresh(book, source: source),
+              isOpen, fresh.chapters != opened.chapters else { return nil }
+        self.opened = fresh
+        return result(for: fresh)
+    }
+
+    private func result(for ledger: OnlineBookLedger) -> TXTChapterOpenResult {
         let chapters = ledger.chapters
         let loader = TXTChapterContentLoader { [weak self, book, store, source] wanted in
             guard chapters.indices.contains(wanted.index) else { throw OnlineBookError.chapterMissing }
@@ -55,7 +75,10 @@ actor OnlineBookTXTService: TXTServiceProtocol {
         throw failure ?? .noChapters
     }
 
-    func close() async { isOpen = false }
+    func close() async {
+        isOpen = false
+        opened = nil
+    }
 
     private func noted(_ error: Error) -> Error {
         if error is CancellationError || Task.isCancelled { return CancellationError() }
@@ -74,10 +97,10 @@ actor OnlineBookTXTService: TXTServiceProtocol {
                                totalTextLengthUTF16: (ledger.chapters.last?.startUTF16 ?? 0) + OnlineBookLedger.span)
     }
 
-    static func tableOfContents(_ ledger: OnlineBookLedger, fingerprint: DocumentFingerprint) -> [TOCEntry] {
-        ledger.chapters.enumerated().compactMap { index, chapter in
-            Locator.validated(bookFingerprint: fingerprint, charOffsetUTF16: chapter.startUTF16)
-                .map { TOCEntry(title: chapter.name, level: 0, locator: $0, sequenceIndex: index) }
+    static func tableOfContents(_ index: TXTChapterIndex, fingerprint: DocumentFingerprint) -> [TOCEntry] {
+        index.chapters.compactMap { chapter in
+            Locator.validated(bookFingerprint: fingerprint, charOffsetUTF16: chapter.globalStartUTF16)
+                .map { TOCEntry(title: chapter.title, level: 0, locator: $0, sequenceIndex: chapter.index) }
         }
     }
 }

@@ -69,9 +69,12 @@ enum ReaderTOCFactory {
 
         case "txt":
             if let online = OnlineBookIdentity(fileURL: fileURL) {
+                // Until the reader has listed them; it sends its contents when it has.
                 let ledger = await OnlineBookStore.shared.ledger(online)
                 return DetailedResult(
-                    entries: ledger.map { OnlineBookTXTService.tableOfContents($0, fingerprint: fingerprint) } ?? [],
+                    entries: ledger.map {
+                        OnlineBookTXTService.tableOfContents(OnlineBookTXTService.index(of: $0), fingerprint: fingerprint)
+                    } ?? [],
                     spineHrefs: [])
             }
             // Bug #286 / GH #30: derive TOC entries from the reader's full-text

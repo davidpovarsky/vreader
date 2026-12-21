@@ -146,6 +146,15 @@ actor OnlineBookStore {
         await cache(for: book).get(sourceURL: book.source, chapterURL: chapter.url)
     }
 
+    /// Which of these chapter addresses are at hand without the network.
+    func storedURLs(of book: OnlineBookIdentity, among urls: [String]) async -> Set<String> {
+        guard FileManager.default.fileExists(atPath: folder(book).path) else { return [] }
+        let cache = cache(for: book)
+        var found = Set<String>()
+        for url in urls where await cache.contains(sourceURL: book.source, chapterURL: url) { found.insert(url) }
+        return found
+    }
+
     /// The chapters at hand without the network, in order.
     func storedChapters(of book: OnlineBookIdentity) async -> [(chapter: OnlineBookLedger.Chapter, text: String)] {
         guard let ledger = ledger(book) else { return [] }

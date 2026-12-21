@@ -32,8 +32,9 @@ extension TXTReaderContainerView {
                 guard chapterAttrString != nil, chapters.indices.contains(index),
                       Self.chapterLocalScrollOffset(globalOffset: uiState.scrollToOffset,
                                                     chapterIndex: index, chapters: chapters) == nil else { return }
+                // The place in it: its start after a turn, the same line when the list changed.
                 uiState.scrollSnapToTop = true
-                uiState.scrollToOffset = chapters[index].globalStartUTF16
+                uiState.scrollToOffset = chapters[index].globalStartUTF16 + viewModel.currentChapterLocalUTF16
             }
             .alert(sourcesText("The chapter could not be loaded"), isPresented: Binding(
                 get: { viewModel.failedChapter != nil },

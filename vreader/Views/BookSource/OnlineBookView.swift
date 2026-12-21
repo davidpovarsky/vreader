@@ -30,6 +30,8 @@ struct OnlineBookView: View {
     @State private var lastPlace: Place?
     @State private var isInLibrary = false
     @State private var showsContents = false
+    /// Chapters of a book in the library that reading needs the network for.
+    @State private var uncached: Set<Int> = []
     /// Picked in the contents, opened once their sheet has gone.
     @State private var pendingChapter: Int?
 
@@ -85,7 +87,10 @@ struct OnlineBookView: View {
             pendingChapter = nil
             open(index)
         }) {
-            OnlineBookContentsView(titles: chapters.map(\.name), current: lastChapter) { pendingChapter = $0 }
+            OnlineBookContentsView(titles: chapters.map(\.name), current: lastChapter, uncached: uncached) {
+                pendingChapter = $0
+            }
+            .task { await readStoredChapters() }
         }
         .task(id: actions.action) { if actions.action == nil { await readLibrary() } }
         .onChange(of: actions.savedItemIDs) { Task { await readLibrary() } }
@@ -118,6 +123,14 @@ struct OnlineBookView: View {
                          systemImage: isInLibrary ? "checkmark" : "plus", isBusy: actions.action == .addToLibrary,
                          isEnabled: canRead && !isInLibrary, identifier: "onlineBookSave",
                          action: { begin(.addToLibrary, at: lastPlace) })
+    }
+
+    /// Only a book the library keeps has chapters stored; without that every chapter is fetched.
+    private func readStoredChapters() async {
+        guard isInLibrary, let book else { uncached = []; return }
+        let urls = chapters.map(\.url)
+        let stored = await OnlineBookStore.shared.storedURLs(of: book, among: urls)
+        uncached = Set(urls.indices.filter { !stored.contains(urls[$0]) })
     }
 
     /// Whether the library has the book, and where it was left there.
@@ -191,6 +204,8 @@ struct OnlineBookView: View {
 private struct OnlineBookContentsView: View {
     let titles: [String]
     let current: Int?
+    /// Chapters not stored yet, marked as upstream marks them.
+    var uncached: Set<Int> = []
     let onSelect: (Int) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -262,6 +277,13 @@ private struct OnlineBookContentsView: View {
                     .foregroundStyle(DSColor.textPrimary)
                     .lineLimit(2)
                 Spacer(minLength: DSSpacing.sm)
+                if uncached.contains(entry.id) {
+                    // Upstream ReaderTOCViews.swift TOCUncachedMark: reading it needs the network.
+                    Image(systemName: "icloud")
+                        .font(DSFont.caption)
+                        .foregroundStyle(DSColor.textSecondary)
+                        .accessibilityHidden(true)
+                }
                 Image(systemName: "chevron.forward")
                     .font(DSFont.caption.weight(.semibold))
                     .foregroundStyle(DSColor.textTertiary)
@@ -270,6 +292,7 @@ private struct OnlineBookContentsView: View {
             .contentShape(Rectangle())
         }
         .accessibilityAddTraits(entry.id == current ? .isSelected : [])
+        .accessibilityValue(uncached.contains(entry.id) ? sourcesText("Not downloaded") : "")
         .listRowBackground(
             RoundedRectangle(cornerRadius: DSRadius.md, style: .continuous)
                 .fill(entry.id == current ? DSColor.textPrimary.opacity(0.07) : Color.clear)

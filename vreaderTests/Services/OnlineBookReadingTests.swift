@@ -31,13 +31,13 @@ struct OnlineBookReadingTests {
     private let url = URL(fileURLWithPath: "/unused.txt")
 
     /// A reader on this book, as the app makes one; each has its own store on the same files.
-    private func reader() throws -> (TXTReaderViewModel, OnlineBookStore, OnlineBookIdentity) {
+    private func reader(contentsLifetime: TimeInterval = 600) throws -> (TXTReaderViewModel, OnlineBookStore, OnlineBookIdentity) {
         let site = site
         let store = OnlineBookStore(root: root) { BookSourcePipeline(fetchHTML: { url, _ in try await site.page(url) }) }
         let book = try #require(OnlineBookIdentity(source: Self.source, address: "/book"))
         let model = TXTReaderViewModel(
             bookFingerprint: book.fingerprint,
-            txtService: OnlineBookTXTService(book: book, store: store) { _ in Self.source },
+            txtService: OnlineBookTXTService(book: book, store: store, contentsLifetime: contentsLifetime) { _ in Self.source },
             positionStore: positions,
             sessionTracker: ReadingSessionTracker(clock: MockClock(), store: MockSessionStore(), deviceId: "d"),
             deviceId: "d", positionSaveDebounceNs: 0, opensOnline: true)
@@ -120,6 +120,32 @@ struct OnlineBookReadingTests {
         let ledger = try await store.refresh(book) { _ in Self.source }
         #expect(ledger.chapters.map(\.name) == ["Chapter a", "Chapter b", "Chapter 1", "Chapter 2", "Chapter 3"])
         #expect(ledger.chapters[3].startUTF16 == chapter.globalStartUTF16)
+    }
+
+    @Test func aNewerListIsTakenWithoutLosingThePlace() async throws {
+        let (model, _, _) = try reader(contentsLifetime: 0)
+        await model.openChapterBased(url: url)
+        #expect(model.currentOffsetUTF16 == model.chapterIndex?.chapters[0].globalStartUTF16)
+        await model.nextChapter()
+        await model.navigateToTOCTap(globalOffsetUTF16: model.currentOffsetUTF16 + 30)
+        let before = model.currentOffsetUTF16
+        await site.list(["0", "1", "2", "3", "4"])
+        await model.takeNewerOnlineContents()
+        #expect(model.totalChapterCount == 5)
+        #expect(model.currentChapterIdx == 2)
+        #expect(model.currentChapterText?.contains("Text of /2") == true)
+        #expect(model.currentOffsetUTF16 == before)
+        #expect(model.chapterIndex?.chapters[2].textLengthUTF16 == model.currentChapterText?.utf16.count)
+        await model.nextChapter()
+        #expect(model.currentChapterText?.contains("Text of /3") == true)
+    }
+
+    @Test func aListJustFetchedIsKept() async throws {
+        let (model, _, _) = try reader()
+        await model.openChapterBased(url: url)
+        await site.list(["0", "1", "2", "3"])
+        await model.takeNewerOnlineContents()
+        #expect(model.totalChapterCount == 3)
     }
 
     @Test func aChapterThatFailsLeavesTheOpenOne() async throws {

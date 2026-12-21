@@ -157,6 +157,45 @@ final class TXTReaderViewModel {
         return OnlineChapterReference.naming(url: url, offset: localStart, in: locator)
     }
 
+    /// Sends the contents to the reader's sheet, then takes the site's newer list, if any.
+    private func followOnlineContents(generation: Int) {
+        postOnlineContents()
+        Task { [weak self] in await self?.takeNewerOnlineContents(generation: generation) }
+    }
+
+    func takeNewerOnlineContents(generation: Int? = nil) async {
+        let generation = generation ?? openGeneration
+        guard let service = txtService as? OnlineBookTXTService,
+              let result = await service.updatedContents() else { return }
+        adoptOnlineContents(result, generation: generation)
+    }
+
+    private func postOnlineContents() {
+        guard let chapterIndex else { return }
+        NotificationCenter.default.post(name: .foliateTOCAvailable, object: nil, userInfo: [
+            "fingerprintKey": bookFingerprintKey,
+            "entries": OnlineBookTXTService.tableOfContents(chapterIndex, fingerprint: bookFingerprint),
+        ])
+    }
+
+    /// The same chapter, in the new list. Left for the next open while a chapter is being
+    /// fetched, or when the one on screen is no longer listed.
+    private func adoptOnlineContents(_ result: TXTChapterOpenResult, generation: Int) {
+        guard generation == openGeneration, isOpenComplete, !isFetchingChapter,
+              let urls = result.onDemandChapterURLs, let url = currentOnlineURL,
+              let position = urls.firstIndex(of: url), let text = currentChapterText,
+              result.chapterIndex.chapters.indices.contains(position) else { return }
+        chapterNavigationGeneration &+= 1
+        chapterIndex = result.chapterIndex
+        chapterContentLoader = result.contentLoader
+        onDemandChapterURLs = urls
+        totalTextLengthUTF16 = result.chapterIndex.totalTextLengthUTF16
+        currentChapterIdx = position
+        noteLength(of: text, chapter: position)
+        currentOffsetUTF16 = result.chapterIndex.chapters[position].globalStartUTF16 + currentChapterLocalUTF16
+        postOnlineContents()
+    }
+
     /// An online chapter owns its whole stretch of offsets until its text says how long it is.
     /// Seeking and painting highlights go by the length, so it has to be the text's.
     private func noteLength(of text: String, chapter position: Int) {
@@ -526,7 +565,8 @@ final class TXTReaderViewModel {
             currentOffsetUTF16 = ch.globalStartUTF16 + local
         } else {
             currentChapterLocalUTF16 = 0
-            currentOffsetUTF16 = 0
+            // An online book's first chapter starts at its place, not at zero.
+            currentOffsetUTF16 = opensOnline ? (chapters.first?.globalStartUTF16 ?? 0) : 0
         }
 
         restoreSuppressUntil = chapterLoadResult.hadSavedPosition
@@ -550,6 +590,7 @@ final class TXTReaderViewModel {
         // suppress-window logic drops the storm-zero updates AND the
         // legitimate restored offset, so we post once explicitly.
         broadcastPosition(makeLocator())
+        if opensOnline { followOnlineContents(generation: myGeneration) }
     }
 
     /// Opens a chaptered TXT file as one continuous scrollable surface

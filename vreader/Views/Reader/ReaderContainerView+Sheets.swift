@@ -59,6 +59,8 @@ extension ReaderContainerView {
                 fileURL: resolvedFileURL,
                 fingerprint: fingerprint
             )
+            // An online book's reader may have sent its contents while this was built.
+            guard !built.entries.isEmpty || tocEntries.isEmpty else { tocDidLoad = true; return }
             tocEntries = built.entries
             // Bug #313 r2: the spine order rides along so the TOC sheet can
             // resolve entry-less spine items to the preceding entry.

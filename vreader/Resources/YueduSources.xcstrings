@@ -1976,6 +1976,16 @@
           }
         }
       }
+    },
+    "Not downloaded": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הורד"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

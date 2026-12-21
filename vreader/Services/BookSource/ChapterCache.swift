@@ -111,6 +111,13 @@ actor ChapterCache {
         }
     }
 
+    /// Whether a chapter is stored, without reading it or counting it as used.
+    func contains(sourceURL: String, chapterURL: String) -> Bool {
+        let file = directory.appendingPathComponent(Self.hash(for: sourceURL))
+            .appendingPathComponent(Self.hash(for: chapterURL) + ".txt")
+        return FileManager.default.fileExists(atPath: file.path)
+    }
+
     /// Caches chapter content to disk. Empty content is silently ignored.
     ///
     /// After writing, triggers LRU eviction if total exceeds maxSizeBytes.

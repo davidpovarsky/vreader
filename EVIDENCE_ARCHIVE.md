@@ -25,3 +25,17 @@ untracked `.reports/` folder of your worktree, and reference them from Asana by 
 
 `CODE_ATLAS.md` maps describe their recorded reference versions; offloaded evidence paths listed there
 are available at the commit above.
+
+## Additional offload (2026-12-21)
+
+| | |
+|---|---|
+| Offload date | 2026-12-21 |
+| Branch | `sync/gcp-preserve-20261221/asufot-yuedu-shell-20261221` |
+| Parent commit before offload | `2bcf1f0cf13942c931b642c5e60cba8946ebbe6f` |
+| Files offloaded | 1 (3,379 bytes) |
+| Server archive | `/mnt/development/projects/agent-evidence/repo-offload-20261221/vreader/sync__gcp-preserve-20261221__asufot-yuedu-shell-20261221/deduplicated-in-repo-blob-index-and-git-parent` |
+| Archive SHA256 | `deduplicated-in-repo-blob-index` |
+| Manifest | `/mnt/development/projects/agent-evidence/repo-offload-20261221/vreader/sync__gcp-preserve-20261221__asufot-yuedu-shell-20261221/MANIFEST.tsv` |
+
+Restore: `git checkout 2bcf1f0cf13942c931b642c5e60cba8946ebbe6f -- <path>` or extract the archive above.

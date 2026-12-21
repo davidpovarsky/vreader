@@ -559,6 +559,18 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrCapture(app, "library-empty-hebrew")
     }
 
+    func testLibraryImportButtonHasAFullTouchTarget() {
+        app = readrLaunch(seed: .empty)
+        XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 10))
+        let importButton = assertSingleLibraryImport()
+        readrAssertBarButtonTouchTarget(importButton, app: app) { side in
+            readrRequireFilesPicker(app, evidence: "import-target-" + side)
+            let cancel = app.buttons["Cancel"].firstMatch
+            cancel.tap()
+            XCTAssertTrue(cancel.waitForNonExistence(timeout: 10), side)
+        }
+    }
+
     private func assertSingleLibraryImport(
         file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
@@ -569,7 +581,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             format: "identifier == %@ OR identifier == %@", toolbarID, "importBooksButton"
         ))
         XCTAssertEqual(importActions.count, 1, "Expected one Library import action", file: file, line: line)
-        readrAssertInsideWindow(importButton, app: app, file: file, line: line)
+        readrAssertNativeControl(importButton, app: app, file: file, line: line)
         return importButton
     }
 
@@ -592,45 +604,29 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     func testDiagnosticsPilotEnglish() { verifyDiagnosticsPilot(hebrew: false) }
     func testDiagnosticsPilotHebrew() { verifyDiagnosticsPilot(hebrew: true) }
 
-    private func changeConsent(_ wrapper: XCUIElement, to enabled: Bool, hebrew: Bool) {
-        let nested = wrapper.descendants(matching: .switch).firstMatch
-        let toggle = nested.exists ? nested : wrapper
-        XCTAssertTrue(toggle.isHittable)
-        if toggle.frame.width > 100 {
-            // A flattened SwiftUI Form row can expose only the wide outer element.
-            let margin = 28 / toggle.frame.width
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: hebrew ? margin : 1 - margin, dy: 0.5)).tap()
-        } else {
-            toggle.tap()
-        }
-        let changed = NSPredicate(format: "value == %@", enabled ? "1" : "0")
-        let applied = XCTNSPredicateExpectation(predicate: changed, object: wrapper)
-        XCTAssertEqual(XCTWaiter.wait(for: [applied], timeout: 5), .completed)
-        XCTAssertEqual(wrapper.value as? String, enabled ? "1" : "0")
-    }
-
     private func verifyDiagnosticsPilot(hebrew: Bool) {
         app = readrLaunch(hebrew: hebrew)
         readrTapLibraryAction("settingsToolbarButton", in: app)
         readrScrollTo("settingsDiagnostics", in: app)
         readrScrollTo("settingsHelpFeedback", in: app).tap()
-        let toggle = app.switches["feedback_pilot_consent"].firstMatch
-        XCTAssertTrue(toggle.waitForHittable(timeout: 10))
-        XCTAssertEqual(toggle.value as? String, "0")
-        let notice = hebrew ? "תצוגה מקומית בלבד. לא הוגדר מתאם ליישום המארח." :
-            "Local preview only. No host adapter is configured."
-        XCTAssertTrue(app.staticTexts[notice].waitForExistence(timeout: 5))
-        let preview = app.buttons["feedback_compose_preview"]
-        XCTAssertTrue(preview.waitForExistence(timeout: 5))
-        XCTAssertFalse(preview.isEnabled)
-        changeConsent(toggle, to: true, hebrew: hebrew)
-        XCTAssertFalse(app.buttons["feedback_compose_submit"].exists)
-        XCTAssertFalse(app.textViews["feedback_compose_text"].exists)
-        XCTAssertFalse(preview.isEnabled, "There are no synthetic events in a fresh session")
+        // Users get a report they can read and share themselves, not the package's pilot form.
+        let preview = app.buttons["host_diagnostics_preview"]
+        XCTAssertTrue(preview.waitForHittable(timeout: 10))
+        XCTAssertFalse(app.switches["feedback_pilot_consent"].exists)
+        XCTAssertFalse(app.buttons["feedback_compose_submit"].exists, "Nothing can be sent from here")
+        let developerWording = NSPredicate(format:
+            "label CONTAINS[c] 'synthetic' OR label CONTAINS[c] 'host adapter' OR label CONTAINS 'סינתטי' OR label CONTAINS 'מתאם'")
+        XCTAssertEqual(app.staticTexts.matching(developerWording).count, 0)
+        XCTAssertFalse(app.descendants(matching: .any)["host_diagnostics_json"].exists,
+                       "The report is built only when the user asks for it")
+        preview.tap()
+        let report = app.staticTexts["host_diagnostics_json"]
+        XCTAssertTrue(report.waitForExistence(timeout: 5))
+        XCTAssertTrue(report.label.contains("\"build\""))
+        XCTAssertTrue(app.buttons["host_diagnostics_share"].exists)
         readrCapture(app, hebrew ? "feedback-local-he" : "feedback-local-en")
-        changeConsent(toggle, to: false, hebrew: hebrew)
-        XCTAssertFalse(preview.isEnabled)
-        XCTAssertFalse(app.descendants(matching: .any)["feedback_receipt"].exists)
+        app.buttons["host_diagnostics_cancel"].tap()
+        XCTAssertTrue(report.waitForDisappearance(timeout: 5))
     }
 
     func testSettingsRetainsStorageReadingAndAIEntries() {
@@ -642,21 +638,26 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(readrSettingsDoneButton(in: app).isHittable)
         readrCapture(app, "settings-overview")
         for id in ["settingsProfileStatsButton", "settingsWebDAV", "settingsBookSources",
-                   "aiProvidersNavLink", "aiAgentSettingsNavLink", "settingsReplacementRules",
-                   "settingsHTTPTTS", "settingsDiagnostics", "settingsHelpFeedback", "settingsVersion"] {
+                   "settingsReplacementRules", "settingsHTTPTTS", "navonSettings", "settingsAIConsent",
+                   "settingsArticleReading", "settingsDiagnostics", "asufaActionsEnabled",
+                   "settingsHelpFeedback", "settingsVersion"] {
             readrScrollTo(id, in: app)
         }
         readrCapture(app, "settings-support")
         readrSettingsDoneButton(in: app).tap()
         readrTapLibraryAction("settingsToolbarButton", in: app)
-        readrVerifyProviderDraftCancel(in: app)
-        readrScrollTo("aiAgentSettingsNavLink", in: app).tap()
-        XCTAssertTrue(app.switches["agenticToolsToggle"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.switches["ocrToggle"].exists)
-        XCTAssertTrue(app.buttons["mcpServersNavLink"].exists)
-        readrCapture(app, "settings-ai-capabilities")
-        readrScrollTo("semanticSearchToggle", in: app)
-        readrCapture(app, "settings-semantic-model")
+        // The launch helper granted consent, so its page offers to take it back.
+        readrScrollTo("settingsAIConsent", in: app).tap()
+        XCTAssertTrue(app.buttons["aiConsentRevokeButton"].waitForHittable(timeout: 5))
+        readrCapture(app, "settings-ai-consent")
+        app.navigationBars["AI Data Sharing"].buttons.firstMatch.tap()
+        // Models, providers and tools are Hanlin's own settings.
+        readrScrollTo("navonSettings", in: app).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["settingsAIConsent"].firstMatch
+            .waitForDisappearance(timeout: 8))
+        XCTAssertFalse(app.buttons["navonRetryButton"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)[AccessibilityID.aiConsentView].firstMatch.exists)
+        readrCapture(app, "settings-hanlin")
     }
 
     func testEPUBReaderRetainsAllChromeAndSheetRoutes() async throws {

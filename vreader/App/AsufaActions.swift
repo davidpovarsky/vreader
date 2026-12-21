@@ -31,10 +31,14 @@ enum AsufaSignals {
 struct AsufaActionsToggle: View {
     @AppStorage(AsufaTransfer.key) private var enabled = false
     var body: some View {
-        Toggle("iTorah Actions", isOn: Binding(get: { enabled }, set: { value in
+        Toggle(isOn: Binding(get: { enabled }, set: { value in
             enabled = value
             if !value { AsufaTransfer.shared.revoke() }
-        }))
+        })) {
+            Label("iTorah Actions", systemImage: "square.and.arrow.up")
+                .foregroundStyle(DSColor.textPrimary)
+                .labelStyle(IconConsistentLabelStyle())
+        }
         .accessibilityIdentifier("asufaActionsEnabled")
     }
 }

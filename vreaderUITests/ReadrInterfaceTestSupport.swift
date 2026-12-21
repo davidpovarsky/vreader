@@ -17,6 +17,19 @@ enum ReadrYueduPrimaryTab: String, CaseIterable {
         }
     }
 
+    /// The visible title in the language this app was launched in.
+    @MainActor
+    func title(in app: XCUIApplication) -> String {
+        guard app.launchArguments.contains("(he)") else { return title }
+        switch self {
+        case .explore: return "גילוי"
+        case .library: return "ספרייה"
+        case .sources: return "מקורות"
+        case .settings: return "הגדרות"
+        case .search: return "חיפוש"
+        }
+    }
+
     var accessibilityID: String { "yueduRootTab_" + rawValue }
 }
 
@@ -29,20 +42,20 @@ extension XCTestCase {
         file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
         let predicate = NSPredicate(format: "identifier == %@ OR label == %@",
-                                    tab.accessibilityID, tab.title)
+                                    tab.accessibilityID, tab.title(in: app))
         let nativeTabs = app.tabBars.buttons.matching(predicate)
         let authored = app.buttons.matching(identifier: tab.accessibilityID)
         let labeled = app.buttons.matching(NSPredicate(
-            format: "label == %@ AND identifier != 'settingsToolbarButton'", tab.title))
+            format: "label == %@ AND identifier != 'settingsToolbarButton'", tab.title(in: app)))
         let matches = firstHittableQuery([nativeTabs, authored, labeled],
                                          identifier: tab.accessibilityID)
         if matches.count != 1 { readrCapture(app, "ambiguous-tab-" + tab.rawValue) }
-        XCTAssertEqual(matches.count, 1, "One visible system tab for \(tab.title)",
+        XCTAssertEqual(matches.count, 1, "One visible system tab for \(tab.title(in: app))",
                        file: file, line: line)
         let button = matches.first ?? nativeTabs.firstMatch
         XCTAssertTrue(button.exists && button.isHittable && button.isEnabled,
-                      "System tab must be actionable: \(tab.title)", file: file, line: line)
-        XCTAssertEqual(button.label, tab.title, file: file, line: line)
+                      "System tab must be actionable: \(tab.title(in: app))", file: file, line: line)
+        XCTAssertEqual(button.label, tab.title(in: app), file: file, line: line)
         return button
     }
 
@@ -53,7 +66,7 @@ extension XCTestCase {
         let cell = app.cells.matching(identifier: tab.accessibilityID).firstMatch
         if cell.exists && cell.isHittable {
             readrAssertNativeControl(cell, app: app, file: file, line: line)
-            XCTAssertEqual(cell.label, tab.title, file: file, line: line)
+            XCTAssertEqual(cell.label, tab.title(in: app), file: file, line: line)
             cell.tap()
         } else {
             readrYueduPrimaryControl(tab, in: app, file: file, line: line).tap()
@@ -68,11 +81,11 @@ extension XCTestCase {
         for tab in ReadrYueduPrimaryTab.allCases {
             let control = readrYueduPrimaryControl(tab, in: app, file: file, line: line)
             XCTAssertTrue(window.insetBy(dx: -1, dy: -1).contains(control.frame),
-                          tab.title, file: file, line: line)
+                          tab.title(in: app), file: file, line: line)
             if regular {
-                XCTAssertLessThan(control.frame.midY, window.midY, tab.title, file: file, line: line)
+                XCTAssertLessThan(control.frame.midY, window.midY, tab.title(in: app), file: file, line: line)
             } else {
-                XCTAssertGreaterThan(control.frame.midY, window.midY, tab.title, file: file, line: line)
+                XCTAssertGreaterThan(control.frame.midY, window.midY, tab.title(in: app), file: file, line: line)
             }
         }
         XCTAssertFalse(app.descendants(matching: .any)["readrLibrarySidebar"].firstMatch.exists,
@@ -392,6 +405,22 @@ extension XCTestCase {
                       file: file, line: line)
         XCTAssertGreaterThanOrEqual(frame.height, 44,
                                     "Action must retain a 44pt touch target", file: file, line: line)
+    }
+
+    /// A system bar reports its items' accessibility frames scaled down: the 44pt glass
+    /// button measures 36pt. So prove the 44pt target by touching it: a tap just inside
+    /// each edge of that circle must act.
+    func readrAssertBarButtonTouchTarget(
+        _ button: XCUIElement, app: XCUIApplication, opensAndCloses: (String) -> Void,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let reach: CGFloat = 21.5
+        for (side, offset) in [("top", CGVector(dx: 0, dy: -reach)), ("bottom", CGVector(dx: 0, dy: reach)),
+                               ("left", CGVector(dx: -reach, dy: 0)), ("right", CGVector(dx: reach, dy: 0))] {
+            XCTAssertTrue(button.waitForHittable(timeout: 10), side, file: file, line: line)
+            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(offset).tap()
+            opensAndCloses(side)
+        }
     }
 }
 

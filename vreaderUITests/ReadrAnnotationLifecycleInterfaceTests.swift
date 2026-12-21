@@ -188,10 +188,9 @@ final class ReadrAnnotationLifecycleInterfaceTests: XCTestCase {
                 annButton("selectionPopoverMore").tap()
             }
             annButton(action).tap()
-            let readiness = annUnique("readerAIReadinessView", timeout: 10)
-            let aiToggle = annUnique("readinessAIToggle")
-            XCTAssertEqual(aiToggle.value as? String, "0",
-                           "SETUP: the real readiness surface must still report AI disabled")
+            let readiness = annUnique("aiConsentView", timeout: 10)
+            XCTAssertTrue(annButton("aiConsentButton").isHittable,
+                          "SETUP: without consent the reader must ask for it")
             XCTAssertFalse(app.descendants(matching: .any)
                 .matching(identifier: "readrReaderInspector").element.exists,
                 "An unavailable action must show setup, not an AI result surface")
@@ -199,7 +198,7 @@ final class ReadrAnnotationLifecycleInterfaceTests: XCTestCase {
 
             // Dismiss the real native sheet from its navigation bar, without
             // assuming a visible grabber or adding a test-only close control.
-            let bars = app.navigationBars.matching(identifier: "Set up translation")
+            let bars = app.navigationBars.matching(identifier: "AI Assistant")
             XCTAssertEqual(bars.count, 1)
             let bar = bars.element
             XCTAssertTrue(bar.waitForHittable(timeout: 5))

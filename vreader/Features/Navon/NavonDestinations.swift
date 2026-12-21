@@ -202,17 +202,31 @@ final class NavonOwner {
     }
 }
 
+/// Hanlin's own settings. Reader setup asks for consent first; the settings row does not,
+/// because "AI Data Sharing" is the row beside it.
 struct NavonSettingsDestination: View {
+    var requiresConsent = true
     @Environment(\.dismiss) private var dismiss
     @State private var context: HanlinApplicationContext?
     @State private var failed = false
+    @State private var authorized = NavonOwner.authorized
 
     var body: some View {
         Group {
-            if let context {
+            if requiresConsent && !authorized {
+                NavonConsentPrompt { authorized = NavonOwner.authorized }
+                    .navigationTitle("AI Assistant")
+                    .toolbarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { dismiss() }
+                                .accessibilityIdentifier("aiConsentCancelButton")
+                        }
+                    }
+            } else if let context {
                 HanlinSettingsView(context: context, onDone: { dismiss() })
             } else if failed {
-                Button("Try Again", action: load)
+                NavonFailureView(failure: .unavailable) { failed = false }
             } else {
                 ProgressView().task { load() }
             }
@@ -237,7 +251,7 @@ struct NavonConversationDestination: View {
     @SceneStorage("asufa.navon.scene") private var sceneID = ""
     @State private var lifetime: HanlinConversationLifetime?
     @State private var presentation: HanlinConversationPresentation?
-    @State private var failed = false
+    @State private var status = NavonOpenStatus.opening
 
     var body: some View {
         Group {
@@ -250,47 +264,92 @@ struct NavonConversationDestination: View {
                     .onChange(of: selection.wrappedValue?.requestID) { _, _ in
                         if presentation.isReady { consumeSelection(on: presentation, lifetime: lifetime) }
                     }
-            } else if failed {
-                Button("Try Again", action: open)
             } else {
-                ProgressView().task { open() }
+                switch status {
+                case .opening: ProgressView().task { await open() }
+                case .open: ProgressView().task { checkSource() }
+                case .paused: ProgressView()
+                case .consentNeeded: NavonConsentPrompt { status = .opening }
+                case .modelNeeded: NavonModelNeededView { status = .opening }
+                case .failed(let failure): NavonFailureView(failure: failure) { status = .opening }
+                }
             }
         }
-        .onDisappear { retire() }
+        .onDisappear {
+            // A view that returns opens the same conversation again.
+            if lifetime != nil { status = .opening }
+            retire()
+        }
         .onChange(of: persistenceActor.map { ObjectIdentifier($0) }) { _, _ in
             retire()
             conversation = nil
-            failed = true
+            status = .failed(.sourceChanged)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background {
+            if phase == .background, lifetime != nil {
                 retire()
-                failed = true
+                status = .paused
+            } else if phase == .active, status == .paused {
+                status = .opening
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
-            guard let lifetime else { return }
-            do { try lifetime.validateSource() }
-            catch {
-                retire()
-                failed = true
+            if lifetime != nil {
+                checkSource()
+            } else if status == .consentNeeded, NavonOwner.authorized {
+                status = .opening
             }
         }
     }
 
-    private func open() {
-        guard lifetime == nil else { return }
+    /// A conversation that just closed drains first, so give it a moment before reporting it.
+    private func open() async {
+        for _ in 0..<20 {
+            let result = attemptOpen()
+            guard result == .failed(.busy) else {
+                status = result
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(100))
+            if Task.isCancelled { return }
+        }
+        status = .failed(.busy)
+    }
+
+    private func attemptOpen() -> NavonOpenStatus {
+        guard lifetime == nil else { return .open }
+        guard NavonOwner.authorized else { return .consentNeeded }
         if sceneID.isEmpty { sceneID = UUID().uuidString }
-        guard let scene = UUID(uuidString: sceneID) else { failed = true; return }
+        guard let scene = UUID(uuidString: sceneID) else { return .failed(.unavailable) }
         do {
             let opened = try NavonOwner.shared.open(
                 id: conversation, scene: scene, reader: reader, library: persistenceActor,
                 allowsRead: allowsRead, validate: validate
             )
+            do {
+                presentation = try HanlinConversationPresentation(
+                    context: opened.context, conversationID: opened.conversationID)
+            } catch {
+                NavonOwner.shared.retire(opened, scene: scene)
+                throw error
+            }
             conversation = opened.conversationID
             lifetime = opened
-            failed = false
-        } catch { failed = true }
+            return .open
+        } catch {
+            let result = NavonOpenStatus.afterFailure(error, authorized: NavonOwner.authorized)
+            if result == .failed(.conversationMissing) { conversation = nil }
+            return result
+        }
+    }
+
+    private func checkSource() {
+        guard let lifetime else { return }
+        do { try lifetime.validateSource() }
+        catch {
+            retire()
+            status = .afterFailure(error, authorized: NavonOwner.authorized)
+        }
     }
 
     private func consumeSelection(on surface: HanlinConversationPresentation,

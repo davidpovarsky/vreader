@@ -67,44 +67,6 @@ extension XCTestCase {
         XCTAssertEqual(Double((app.sliders["Font size"].value as? String) ?? ""), originalSliderValue)
     }
 
-    func readrVerifyProviderDraftCancel(in app: XCUIApplication) {
-        readrScrollTo("aiProvidersNavLink", in: app).tap()
-        let navigation = app.navigationBars["AI Providers"]
-        XCTAssertTrue(navigation.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.navigationBars.matching(identifier: "AI Providers").count, 1)
-        let emptyStates = app.descendants(matching: .any)
-            .matching(identifier: "aiProvidersEmptyState")
-        let empty = emptyStates.firstMatch
-        XCTAssertTrue(empty.waitForExistence(timeout: 5))
-        XCTAssertEqual(emptyStates.count, 1)
-        let profiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'providerProfileRow_'"))
-        XCTAssertEqual(profiles.count, 0)
-        readrCapture(app, "settings-providers-empty")
-        readrTap("emptyAddProviderButton", in: app)
-        XCTAssertTrue(app.navigationBars["Add Provider"].waitForExistence(timeout: 5))
-        let name = app.textFields["editProviderName"]
-        XCTAssertTrue(name.waitForHittable(timeout: 5))
-        name.tap()
-        name.typeText("Readr UI discarded draft")
-        readrCapture(app, "settings-provider-draft")
-        readrTap("editProviderCancel", in: app)
-        XCTAssertTrue(app.navigationBars["Add Provider"].waitForDisappearance(timeout: 5))
-        XCTAssertTrue(empty.waitForExistence(timeout: 5))
-        XCTAssertEqual(profiles.count, 0, "Cancel must not create a provider profile")
-        readrTap("emptyAddProviderButton", in: app)
-        XCTAssertTrue(name.waitForHittable(timeout: 5))
-        XCTAssertFalse(((name.value as? String) ?? "").contains("Readr UI discarded draft"),
-                       "An explicitly cancelled draft must not leak into the next editor")
-        readrTap("editProviderCancel", in: app)
-        XCTAssertTrue(navigation.waitForExistence(timeout: 5))
-        let back = navigation.buttons.matching(NSPredicate(format: "label == 'Back' OR label == 'Settings'"))
-        XCTAssertTrue(back.firstMatch.waitForHittable(timeout: 5))
-        XCTAssertEqual(back.count, 1)
-        back.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        XCTAssertTrue(readrSettingsDoneButton(in: app).isHittable)
-    }
-
     func readrWaitUntil(
         timeout: TimeInterval = 8, _ condition: @escaping @MainActor () -> Bool
     ) async -> Bool {

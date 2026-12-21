@@ -165,11 +165,20 @@ extension XCTestCase {
                               "readrSidebarBookSources": "Legado Book Sources",
                               "readrSidebarManageCollections": "Manage Collections",
                               "readrSidebarSettings": "AI provider settings", "readrSidebarAI": "AI Chat"]
-                let title = titles[identifier] ?? String(identifier.dropFirst("readrSidebarCollection_".count))
+                let hebrew = ["readrSidebarPDFs": "קובצי PDF", "readrSidebarLibrary": "כל הספרים",
+                              "readrSidebarNotes": "הדגשות והערות", "readrSidebarArticles": "מאמרים",
+                              "readrSidebarBooks": "ספרים", "readrSidebarFinished": "הסתיימה הקריאה",
+                              "readrSidebarCatalogs": "קטלוגי OPDS", "readrSidebarHebrewBooks": "HebrewBooks",
+                              "readrSidebarBookSources": "מקורות ספרים של Legado",
+                              "readrSidebarManageCollections": "ניהול אוספים",
+                              "readrSidebarSettings": "הגדרות ספק AI", "readrSidebarAI": "צ׳אט AI"]
+                let localized = app.launchArguments.contains("(he)") ? hebrew : titles
+                let title = localized[identifier]
+                    ?? String(identifier.dropFirst("readrSidebarCollection_".count))
                 // iOS 27 exports the open SwiftUI toolbar menu as an
                 // AX collection view containing one button per cell.
                 let menu = app.collectionViews.containing(NSPredicate(
-                    format: "label == %@ AND elementType == %d", "PDFs", XCUIElement.ElementType.button.rawValue))
+                    format: "label == %@ AND elementType == %d", localized["readrSidebarPDFs"] ?? "PDFs", XCUIElement.ElementType.button.rawValue))
                 XCTAssertEqual(menu.count, 1, "A single visible Browse collection", file: file, line: line)
                 let matches = menu.buttons.matching(NSPredicate(format: "label == %@", title))
                 let target = matches.firstMatch

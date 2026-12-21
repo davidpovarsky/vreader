@@ -211,12 +211,12 @@ final class GlobalAccessibilityAuditTests: XCTestCase {
 
     /// Accessibility audit on AI consent view.
     func testAIConsentAudit() throws {
-        app = launchApp(seed: .books, enableAI: true)
-
-        let consentView = app.otherElements[AccessibilityID.aiConsentView]
-        guard consentView.waitForExistence(timeout: 5) else {
-            throw XCTSkip("AI consent view not reachable — navigation path not wired")
-        }
+        // `--enable-ai` would grant consent, so launch as a new user.
+        app = launchApp(seed: .books, resetPreferences: true)
+        readrTapLibraryAction("aiChatToolbarButton", in: app)
+        let consentView = app.descendants(matching: .any)
+            .matching(identifier: AccessibilityID.aiConsentView).firstMatch
+        XCTAssertTrue(consentView.waitForExistence(timeout: 8))
 
         auditCurrentScreen(app: app)
     }

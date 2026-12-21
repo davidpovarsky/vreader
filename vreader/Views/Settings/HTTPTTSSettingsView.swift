@@ -35,7 +35,7 @@ struct HTTPTTSSettingsView: View {
 
     var body: some View {
         Form {
-            Section("Provider") {
+            Section {
                 Picker("Type", selection: $providerType) {
                     ForEach(ProviderSelection.allCases, id: \.self) { type in
                         Text(LocalizedStringKey(type.rawValue)).tag(type)
@@ -54,20 +54,24 @@ struct HTTPTTSSettingsView: View {
                 TextField("Voice ID", text: $voice)
                     .autocapitalization(.none)
                     .accessibilityIdentifier("httpTTSVoice")
+            } header: {
+                Text("Provider").foregroundStyle(DSColor.textSecondary)
             }
-            .listRowBackground(ReadrDesign.elevated)
+            .listRowBackground(DSColor.surface)
 
             if providerType == .azure {
-                Section("Azure Settings") {
+                Section {
                     TextField("Region", text: $azureRegion)
                         .autocapitalization(.none)
                         .accessibilityIdentifier("httpTTSAzureRegion")
+                } header: {
+                    Text("Azure Settings").foregroundStyle(DSColor.textSecondary)
                 }
-                .listRowBackground(ReadrDesign.elevated)
+                .listRowBackground(DSColor.surface)
             }
 
             if providerType == .custom {
-                Section("Custom API Settings") {
+                Section {
                     TextField("Custom Headers (JSON)", text: $customHeaders)
                         .autocapitalization(.none)
                         .accessibilityIdentifier("httpTTSCustomHeaders")
@@ -75,12 +79,13 @@ struct HTTPTTSSettingsView: View {
                     TextField("Body Template", text: $customBodyTemplate)
                         .autocapitalization(.none)
                         .accessibilityIdentifier("httpTTSCustomBody")
-
+                } header: {
+                    Text("Custom API Settings").foregroundStyle(DSColor.textSecondary)
+                } footer: {
                     Text("Use {{TEXT}} and {{VOICE}} as placeholders.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                        .yueduSettingsFooter()
                 }
-                .listRowBackground(ReadrDesign.elevated)
+                .listRowBackground(DSColor.surface)
             }
 
             Section {
@@ -94,14 +99,15 @@ struct HTTPTTSSettingsView: View {
                         message,
                         systemImage: isValid == true ? "checkmark.circle.fill" : "xmark.circle.fill"
                     )
-                    .foregroundColor(isValid == true ? .green : .red)
-                    .font(.caption)
+                    .foregroundStyle(isValid == true ? Color.green : DSColor.destructive)
+                    .font(DSFont.caption)
                 }
             }
-            .listRowBackground(ReadrDesign.elevated)
+            .listRowBackground(DSColor.surface)
         }
-        .modifier(ReadrFormStyle())
+        .yueduSettingsSurface()
         .navigationTitle("HTTP TTS Settings")
+        .toolbarTitleDisplayMode(.inline)
         .onAppear { loadConfig() }
     }
 

@@ -1,13 +1,7 @@
-// Purpose: Settings UI for managing content replacement rules.
-// List view with add/edit/delete, enable/disable toggles.
-//
-// Key decisions:
-// - Uses SwiftData @Query for live updates.
-// - Drag-to-reorder via .onMove modifier.
-// - Inline toggle for enable/disable.
-// - Sheet for add/edit form.
-//
-// @coordinates-with: ContentReplacementRule.swift, ReplacementTransform.swift
+// Derived from Yuedu-reader cba03375ad378a69479ab37d89fd5f88970a0bcc; MPL-2.0. See docs/third-party/Yuedu-LICENSE.txt.
+// Content replacement rules, adapted from Modules/Features/Settings/ReplaceRuleListView.swift.
+// The host's SwiftData rules, reordering, scope notice and edit form are unchanged; upstream's
+// JSON import and bulk selection are not features of this app.
 
 import SwiftUI
 import SwiftData
@@ -47,21 +41,26 @@ struct ReplacementRulesView: View {
             Section {
                 Label {
                     Text(Self.nativeModeBannerText)
-                        .font(.footnote)
-                        .foregroundStyle(ReadrDesign.muted)
+                        .font(DSFont.footnote)
+                        .foregroundStyle(DSColor.textSecondary)
                 } icon: {
                     Image(systemName: "info.circle")
-                        .foregroundStyle(ReadrDesign.muted)
+                        .foregroundStyle(DSColor.textSecondary)
                 }
             }
-            .listRowBackground(ReadrDesign.elevated)
+            .listRowBackground(DSColor.surface)
 
             if rules.isEmpty {
-                ContentUnavailableView(
-                    "No Replacement Rules",
-                    systemImage: "text.magnifyingglass",
-                    description: Text("Add rules to fix OCR errors or customize display text.")
+                YueduSettingsEmptyState(
+                    icon: "text.magnifyingglass",
+                    title: "No Replacement Rules",
+                    message: "Add rules to fix OCR errors or customize display text.",
+                    actionTitle: "Add Rule",
+                    actionIdentifier: "replacementRulesEmptyAddButton",
+                    action: { showingAddSheet = true }
                 )
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             } else {
                 ForEach(rules) { rule in
                     ReplacementRuleRow(rule: rule)
@@ -69,10 +68,13 @@ struct ReplacementRulesView: View {
                 }
                 .onDelete(perform: deleteRules)
                 .onMove(perform: moveRules)
+                .listRowBackground(DSColor.surface)
             }
         }
-        .modifier(ReadrFormStyle())
+        .listStyle(.plain)
+        .yueduSettingsSurface()
         .navigationTitle("Replacement Rules")
+        .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -118,42 +120,44 @@ struct ReplacementRulesView: View {
 private struct ReplacementRuleRow: View {
     @Bindable var rule: ContentReplacementRule
 
+    private var name: String { rule.label.isEmpty ? rule.pattern : rule.label }
+
     var body: some View {
         HStack {
-            Toggle("", isOn: $rule.enabled)
-                .labelsHidden()
-                .toggleStyle(.switch)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(rule.label.isEmpty ? rule.pattern : rule.label)
-                    .font(.body)
-                    .lineLimit(1)
-
-                HStack(spacing: 4) {
-                    if rule.isRegex {
-                        Text("regex")
-                            .font(.caption2)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(Color.orange.opacity(0.15))
-                            .cornerRadius(3)
-                    }
-                    Text("\"\(rule.pattern)\" → \"\(rule.replacement)\"")
-                        .font(.caption)
-                        .foregroundStyle(ReadrDesign.muted)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(name)
+                        .font(DSFont.subheadline)
+                        .bold()
+                        .foregroundStyle(rule.enabled ? DSColor.textPrimary : DSColor.textSecondary)
                         .lineLimit(1)
+                    if rule.isGlobal {
+                        tag("Global", color: DSColor.accent)
+                    }
+                    if rule.isRegex {
+                        tag("regex", color: .purple)
+                    }
                 }
+                Text("\"\(rule.pattern)\" → \"\(rule.replacement)\"")
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(DSColor.textSecondary)
+                    .lineLimit(1)
             }
-
             Spacer()
-
-            if rule.isGlobal {
-                Text("Global")
-                    .font(.caption2)
-                    .foregroundStyle(ReadrDesign.faint)
-            }
+            Toggle(name, isOn: $rule.enabled)
+                .labelsHidden()
         }
-        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+    }
+
+    private func tag(_ title: LocalizedStringKey, color: Color) -> some View {
+        Text(title)
+            .font(DSFont.caption2)
+            .fixedSize()
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 3))
+            .foregroundStyle(color)
     }
 }
 
@@ -185,37 +189,47 @@ private struct ReplacementRuleEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Pattern") {
+                Section {
                     TextField("Search pattern", text: $pattern)
                         .font(.system(.body, design: .monospaced))
                     Toggle("Regular Expression", isOn: $isRegex)
+                } header: {
+                    Text("Pattern").foregroundStyle(DSColor.textSecondary)
                 }
-                .listRowBackground(ReadrDesign.elevated)
+                .listRowBackground(DSColor.surface)
 
-                Section("Replacement") {
+                Section {
                     TextField("Replace with", text: $replacement)
                         .font(.system(.body, design: .monospaced))
+                } header: {
+                    Text("Replacement").foregroundStyle(DSColor.textSecondary)
                 }
-                .listRowBackground(ReadrDesign.elevated)
+                .listRowBackground(DSColor.surface)
 
-                Section("Options") {
+                Section {
                     TextField("Label (optional)", text: $label)
                     Toggle("Enabled", isOn: $enabled)
+                } header: {
+                    Text("Options").foregroundStyle(DSColor.textSecondary)
                 }
-                .listRowBackground(ReadrDesign.elevated)
+                .listRowBackground(DSColor.surface)
             }
-            .modifier(ReadrFormStyle())
+            .yueduSettingsSurface()
             .navigationTitle(rule == nil ? "Add Rule" : "Edit Rule")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button { dismiss() } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel("Cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button {
                         save()
                         dismiss()
+                    } label: {
+                        Image(systemName: "checkmark")
                     }
+                    .accessibilityLabel("Save")
                     .disabled(pattern.isEmpty)
                 }
             }

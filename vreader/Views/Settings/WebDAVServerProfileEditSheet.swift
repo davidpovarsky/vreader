@@ -113,14 +113,14 @@ struct WebDAVServerProfileEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                nameSection.listRowBackground(ReadrDesign.elevated)
-                endpointSection.listRowBackground(ReadrDesign.elevated)
-                passwordSection.listRowBackground(ReadrDesign.elevated)
-                testConnectionSection.listRowBackground(ReadrDesign.elevated)
+                nameSection
+                endpointSection
+                passwordSection
+                testConnectionSection
             }
-            .modifier(ReadrFormStyle())
+            .yueduSettingsSurface()
             .navigationTitle(existing == nil ? "Add WebDAV Server" : "Edit WebDAV Server")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

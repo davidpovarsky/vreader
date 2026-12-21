@@ -1,16 +1,17 @@
-// Readr's single native settings navigation surface, adapted to VReader's
-// complete settings routes. The scrolling card column follows
-// Readr/App/Settings/ProviderSettingsView.swift. Hanlin owns AI settings.
+// Derived from Yuedu-reader cba03375ad378a69479ab37d89fd5f88970a0bcc; MPL-2.0. See docs/third-party/Yuedu-LICENSE.txt.
+// Adapted from Modules/Features/Settings/ProfileView.swift: a grouped form of sections, with
+// the tab root's large leading title. Hanlin owns AI settings.
 
 import SwiftUI
 import SwiftData
 import Core
 
-/// App settings screen presented as a sheet (feature #60 WI-10 re-skin,
-/// feature #67 WI-4 profile card + row restyle).
+/// App settings, both a root tab and a sheet.
 struct SettingsView: View {
     @Environment(DiagnosticsPrivacy.self) var diagnosticsPrivacy
     @State var showFeedback = false
+    /// Non-nil marks the tab root, which like upstream's has no Done button: the tab bar
+    /// leaves it. The sheet passes nil and keeps Done.
     var onRootDone: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.persistenceActor) private var persistenceActor
@@ -24,16 +25,9 @@ struct SettingsView: View {
     /// the per-open builder; tests substitute a stub builder.
     @State var statsPresenter = SettingsStatsPresenter()
 
-    /// The design theme for this sheet — the Library is not
-    /// theme-switchable, so it uses the `.paper` light palette per the
-    /// design `SettingsSheet` default.
+    /// The statistics views still take a reader theme; system colours draw everything here.
     @Environment(\.colorScheme) private var colorScheme
     var theme: ReaderThemeV2 { colorScheme == .dark ? .dark : .paper }
-
-    /// The sheet's `.paper` theme — exposed to the
-    /// `+StatsSheet.swift` extension so it can render the dashboard
-    /// over the same surface without re-declaring the constant.
-    var paperTheme: ReaderThemeV2 { theme }
 
     /// The section labels this view declares *directly*, in render
     /// order — exposed for the WI-10 composition test. The design
@@ -87,18 +81,19 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            settingsContent
-                .navigationTitle("Settings")
-                .toolbar {
-                    if onRootDone == nil {
-                        ToolbarItem(placement: .confirmationAction) {
-                            doneButton { dismiss() }
-                        }
+            if onRootDone != nil {
+                settingsForm
+                    .modifier(YueduSettingsRootTitle(title: String(localized: "Settings")))
+            } else {
+                settingsForm
+                    .navigationTitle("Settings")
+                    .toolbarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { doneButton }
                     }
-                }
+            }
         }
-        .tint(ReadrDesign.ink)
-        .presentationBackground(ReadrDesign.canvas)
+        .tint(DSColor.accent)
         // Give the sheet its own identity without replacing the Done action's
         // identifier. This matches the reader settings and annotations sheets.
         .accessibilityElement(children: .contain)
@@ -113,10 +108,9 @@ struct SettingsView: View {
             isPresented: $statsPresenter.isShowing,
             onDismiss: {
                 // Clear the VM on swipe-dismiss so the next open
-                // allocates a fresh presenter. The Done button's
-                // explicit `.dismiss()` path clears too, but `.sheet`'s
-                // native swipe-down bypasses that closure — this
-                // `onDismiss:` covers it.
+                // allocates a fresh presenter. The dashboard's own close
+                // button clears too, but `.sheet`'s native swipe-down
+                // bypasses that closure — this `onDismiss:` covers it.
                 statsPresenter.handleSheetOnDismiss()
             }
         ) {
@@ -126,8 +120,8 @@ struct SettingsView: View {
 
     // MARK: - Settings body
 
-    private func doneButton(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private var doneButton: some View {
+        Button { dismiss() } label: {
             Text("Done")
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
@@ -135,35 +129,16 @@ struct SettingsView: View {
         .accessibilityIdentifier("settingsDoneButton")
     }
 
-    private var settingsContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                if let onRootDone {
-                    // The iPad tab strip owns the detail navigation toolbar.
-                    HStack {
-                        Text("Settings").font(.title2.bold())
-                        Spacer()
-                        doneButton(onRootDone)
-                    }
-                }
-                profileCardForTesting
-                cloudAndSyncSection
-                NavigationLink {
-                    NavonSettingsDestination()
-                } label: {
-                    Label("AI Assistant Settings", systemImage: "sparkles")
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                }
-                .accessibilityIdentifier("navonSettings")
-                readingSection
-                supportSection
-            }
-            .padding(20)
-            .padding(.bottom, 28)
-            .frame(maxWidth: 560, alignment: .leading)
-            .frame(maxWidth: .infinity)
+    private var settingsForm: some View {
+        Form {
+            Section { profileCardForTesting }
+                .listRowBackground(DSColor.surface)
+            cloudAndSyncSection
+            readingSection
+            supportSection
         }
-        .background(ReadrDesign.canvas)
+        .yueduSettingsSurface()
+        .sheet(isPresented: $showFeedback) { feedbackSheetContent }
     }
 
     // MARK: - Private

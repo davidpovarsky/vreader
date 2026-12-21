@@ -1,19 +1,9 @@
-// Purpose: Feature #96 WI-2 — the Diagnostics log viewer pushed from
-// Settings → Support → Diagnostics (design `DiagLogViewer`). A nav bar with a
-// trailing share trigger, the level + category chip filters, a day-grouped
-// newest-first monospace log list, and a pinned capture-status footer. Covers
-// the design's default / loading / empty / filtered-empty / share states.
+// Derived from Yuedu-reader cba03375ad378a69479ab37d89fd5f88970a0bcc; MPL-2.0. See docs/third-party/Yuedu-LICENSE.txt.
+// The log viewer pushed from Settings → Support → Diagnostics, adapted from
+// Modules/Features/Settings/DiagnosticsView.swift: export row, filters, then the entries.
 //
-// Binds to the WI-1 `DiagnosticsLogStore` (via `DiagnosticsLogViewModel`):
-// capture is always-on in Release, so the footer states "Capturing" rather than
-// offering a toggle. Export shares the store's REDACTED text as a `.txt` file
-// through the established `ShareActivityView` (feature #35 pattern).
-//
-// Pinned to `dev-docs/designs/vreader-fidelity-v1/project/vreader-diagnostics.jsx`
-// + `design-notes/diagnostics-log-viewer.md`.
-//
-// @coordinates-with: DiagnosticsLogViewModel.swift, DiagnosticsFilterChips.swift,
-//   DiagnosticsLogRow.swift, ShareSheet.swift, SettingsView.swift
+// Capture is always on, so the export section's footer states it rather than offering a
+// toggle. Export shares the store's REDACTED text, narrowed to the active filters.
 
 import SwiftUI
 
@@ -24,145 +14,121 @@ struct DiagnosticsLogView: View {
     /// what's on screen. `nil` until the first prepare completes.
     @State private var exportURL: URL?
 
-    private let theme: ReaderThemeV2
-
     @MainActor
-    init(
-        theme: ReaderThemeV2 = .paper,
-        viewModel: DiagnosticsLogViewModel? = nil
-    ) {
-        self.theme = theme
+    init(viewModel: DiagnosticsLogViewModel? = nil) {
         _viewModel = State(initialValue: viewModel ?? DiagnosticsLogViewModel())
     }
 
     var body: some View {
-        content
-            .background(ReadrPalette(theme: theme).canvas.ignoresSafeArea())
-            .navigationTitle("Diagnostics")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { trailingToolbar }
-            .task {
-                if !viewModel.hasLoaded { await viewModel.load() }
-                await prepareExport()
+        Form {
+            if viewModel.isLoading || !viewModel.hasLoaded {
+                Section {
+                    HStack(spacing: DSSpacing.md) {
+                        ProgressView()
+                        Text("Reading log store…")
+                            .font(DSFont.subheadline)
+                            .foregroundStyle(DSColor.textSecondary)
+                    }
+                }
+                .listRowBackground(DSColor.surface)
+            } else if viewModel.allEntries.isEmpty {
+                Section { emptyState }
+                    .listRowBackground(DSColor.surface)
+            } else {
+                exportSection
+                filterSection
+                if viewModel.filteredEntries.isEmpty {
+                    Section { filteredEmptyState }
+                        .listRowBackground(DSColor.surface)
+                } else {
+                    entrySections
+                }
             }
-            .onChange(of: viewModel.levelFilter) { Task { await prepareExport() } }
-            .onChange(of: viewModel.categoryFilter) { Task { await prepareExport() } }
-            .accessibilityIdentifier("diagnosticsLogView")
+        }
+        .yueduSettingsSurface()
+        .navigationTitle("Diagnostics")
+        .toolbarTitleDisplayMode(.inline)
+        .task {
+            if !viewModel.hasLoaded { await viewModel.load() }
+            await prepareExport()
+        }
+        .onChange(of: viewModel.levelFilter) { Task { await prepareExport() } }
+        .onChange(of: viewModel.categoryFilter) { Task { await prepareExport() } }
+        .accessibilityIdentifier("diagnosticsLogView")
     }
 
-    @ToolbarContentBuilder
-    private var trailingToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            // Native `ShareLink` — presents the system share sheet correctly even
-            // from this depth (sheet → NavigationStack push). An embedded
-            // `UIActivityViewController` renders blank from three presentation
-            // levels deep; `ShareLink` does not. Shown once a redacted file is
-            // ready and there's something to share.
-            if viewModel.hasLoaded, !viewModel.isLoading,
-               !viewModel.allEntries.isEmpty, let exportURL {
+    // MARK: - Sections
+
+    private var exportSection: some View {
+        Section {
+            // Native `ShareLink`: an embedded `UIActivityViewController` renders blank
+            // from this presentation depth (sheet → push).
+            if let exportURL {
                 ShareLink(item: exportURL) {
-                    Image(systemName: "square.and.arrow.up")
-                        .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    Label("Export log", systemImage: "square.and.arrow.up")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("diagnosticsShareButton")
             }
-        }
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if viewModel.isLoading || !viewModel.hasLoaded {
-            loadingState
-        } else if viewModel.allEntries.isEmpty {
-            DiagnosticsEmptyState(theme: theme, filtered: false) {}
-        } else {
-            VStack(spacing: 0) {
-                DiagnosticsFilterBar(viewModel: viewModel, theme: theme)
-                if viewModel.filteredEntries.isEmpty {
-                    DiagnosticsEmptyState(theme: theme, filtered: true) {
-                        viewModel.levelFilter = .all
-                        viewModel.categoryFilter = nil
-                    }
-                } else {
-                    logList
-                }
-                footer
-            }
-        }
-    }
-
-    private var logList: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                ForEach(viewModel.daySections(now: Date())) { section in
-                    Section {
-                        ForEach(section.entries) { item in
-                            DiagnosticsLogRow(
-                                theme: theme,
-                                entry: item.entry,
-                                isExpanded: viewModel.expandedEntryID == item.id,
-                                onTap: { toggle(item.id) },
-                                onCopy: { copy(item.entry) }
-                            )
-                            Divider().overlay(ReadrPalette(theme: theme).line)
-                        }
-                    } header: {
-                        dayHeader(section.header)
-                    }
-                    .listRowBackground(ReadrDesign.elevated)
-                }
-            }
-        }
-    }
-
-    private func dayHeader(_ text: String) -> some View {
-        Text(text.uppercased())
-            .readrSans(10.5, weight: .semibold)
-            .tracking(0.6)
-            .foregroundStyle(ReadrPalette(theme: theme).muted)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 18)
-            .padding(.top, 10)
-            .padding(.bottom, 4)
-            .background(ReadrPalette(theme: theme).canvas)
-    }
-
-    private var footer: some View {
-        HStack {
-            Text(viewModel.footerScope)
-                .font(.system(size: 10.5, design: .monospaced))
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-            Spacer()
-            HStack(spacing: 5) {
-                Circle()
-                    .fill(Color(diagnosticsHex: 0x4a9a6a))
-                    .frame(width: 6, height: 6)
+        } footer: {
+            VStack(alignment: .leading, spacing: DSSpacing.xs) {
+                Text(viewModel.footerScope)
                 Text("Capturing")
-                    .readrSans(10.5, weight: .semibold)
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
             }
+            .yueduSettingsFooter()
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .overlay(alignment: .top) {
-            Rectangle().fill(ReadrPalette(theme: theme).line).frame(height: 0.5)
+        .listRowBackground(DSColor.surface)
+    }
+
+    private var filterSection: some View {
+        Section {
+            DiagnosticsFilterBar(viewModel: viewModel)
+        } header: {
+            Text("Filter").foregroundStyle(DSColor.textSecondary)
+        }
+        .listRowBackground(DSColor.surface)
+    }
+
+    private var entrySections: some View {
+        ForEach(viewModel.daySections(now: Date())) { section in
+            Section {
+                ForEach(section.entries) { item in
+                    DiagnosticsLogRow(
+                        entry: item.entry,
+                        isExpanded: viewModel.expandedEntryID == item.id,
+                        onTap: { toggle(item.id) },
+                        onCopy: { copy(item.entry) }
+                    )
+                }
+            } header: {
+                Text(section.header).foregroundStyle(DSColor.textSecondary)
+            }
+            .listRowBackground(DSColor.surface)
         }
     }
 
-    private var loadingState: some View {
-        VStack(spacing: 14) {
-            ProgressView()
-                .tint(ReadrPalette(theme: theme).ink)
-            VStack(spacing: 4) {
-                Text("Reading log store…")
-                    .readrSans(14, weight: .semibold)
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                Text("OSLogStore · com.vreader.app")
-                    .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-            }
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label("No log entries yet", systemImage: "text.magnifyingglass")
+        } description: {
+            Text("\(AppBrand.name) records errors and key events as you read. Entries appear here automatically — nothing to turn on.")
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var filteredEmptyState: some View {
+        ContentUnavailableView {
+            Label("No matching entries", systemImage: "text.magnifyingglass")
+        } description: {
+            Text("Nothing matches the active filters in this session.")
+        } actions: {
+            Button("Clear filters") {
+                viewModel.levelFilter = .all
+                viewModel.categoryFilter = nil
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("diagnosticsClearFilters")
+        }
     }
 
     // MARK: - Actions
@@ -198,55 +164,5 @@ struct DiagnosticsLogView: View {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
             return (try? Data(text.utf8).write(to: url, options: .atomic)) != nil ? url : nil
         }.value
-    }
-}
-
-/// The default + filtered empty states (design `DiagEmpty`).
-struct DiagnosticsEmptyState: View {
-    let theme: ReaderThemeV2
-    let filtered: Bool
-    let onClearFilters: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(filtered
-                        ? ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.06 : 0.05)
-                        : Color(diagnosticsHex: 0x5b6770))
-                    .frame(width: 54, height: 54)
-                Image(systemName: filtered ? "line.3.horizontal.decrease" : "waveform.path.ecg")
-                    .readrSans(22, weight: .regular)
-                    .foregroundStyle(filtered ? ReadrPalette(theme: theme).muted : .white)
-            }
-            .padding(.bottom, 16)
-
-            Text(filtered ? "No matching entries" : "No log entries yet")
-                .readrSans(15, weight: .semibold)
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
-            Text(filtered
-                ? "Nothing matches the active filters in this session."
-                : "\(AppBrand.name) records errors and key events as you read. Entries appear here automatically — nothing to turn on.")
-                .readrSans(12.5)
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-                .multilineTextAlignment(.center)
-                .padding(.top, 6)
-
-            if filtered {
-                Button(action: onClearFilters) {
-                    Text("Clear filters")
-                        .readrSans(12.5, weight: .semibold)
-                        .foregroundStyle(ReadrPalette(theme: theme).ink)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(ReadrPalette(theme: theme).ink.opacity(0.1)))
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 14)
-                .accessibilityIdentifier("diagnosticsClearFilters")
-            }
-        }
-        .padding(.horizontal, 44)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

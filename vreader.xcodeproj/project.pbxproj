@@ -2014,6 +2014,7 @@
 		EC595D501E3CD9339A4A35AF /* PersistenceActor+Annotations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C8CF05D0C61938AF454EDA /* PersistenceActor+Annotations.swift */; };
 		EC94A16FA04EA4F5BBE10344 /* JSONExportFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A496DB7B37A1E68FA33AD5A3 /* JSONExportFormatter.swift */; };
 		ECC3926B3DAC2A8B8C857CA1 /* SettingsRowStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C10EE670AC6E2320DF231D2 /* SettingsRowStyle.swift */; };
+		5E7711A65E7711A65E771101 /* YueduSettingsComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7711A65E7711A65E771102 /* YueduSettingsComponents.swift */; };
 		ED2DCD5CE7CFF329783BB358 /* SemanticIndexMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20773C3DEDD2189923E36FF5 /* SemanticIndexMetadata.swift */; };
 		ED76F4B6E806E033E8672680 /* OriginalHomeGroupedShelves.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4654CCD8CAB2A3B4CE506D3E /* OriginalHomeGroupedShelves.swift */; };
 		ED867C938EFBA377CFB282D8 /* SemanticVectorKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = F69FC33C23388ED289116CC3 /* SemanticVectorKey.swift */; };
@@ -2410,6 +2411,7 @@
 		1C04A484503CAD9F3413E602 /* AISummaryTabView+Bilingual.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AISummaryTabView+Bilingual.swift"; sourceTree = "<group>"; };
 		1C07D184EF0E90D5F2DF7A36 /* EPUBWebViewBridgeJS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBWebViewBridgeJS.swift; sourceTree = "<group>"; };
 		1C10EE670AC6E2320DF231D2 /* SettingsRowStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRowStyle.swift; sourceTree = "<group>"; };
+		5E7711A65E7711A65E771102 /* YueduSettingsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YueduSettingsComponents.swift; sourceTree = "<group>"; };
 		1C1B3D47B7CCE2B9CBC61B7A /* SimpTradTransformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimpTradTransformTests.swift; sourceTree = "<group>"; };
 		1C1D51818D5DFDBFEFD51268 /* ReadrAnnotationSelectionActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrAnnotationSelectionActionTests.swift; sourceTree = "<group>"; };
 		1C4B680049F19F417D2B5179 /* SettingsSliderRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSliderRow.swift; sourceTree = "<group>"; };
@@ -6383,6 +6385,7 @@
 				0B9584B44764B8D11C7CC9F6 /* ReplacementRulesView.swift */,
 				0F181A4B41B6349FB9A8F4F7 /* SettingsProfileCard.swift */,
 				1C10EE670AC6E2320DF231D2 /* SettingsRowStyle.swift */,
+				5E7711A65E7711A65E771102 /* YueduSettingsComponents.swift */,
 				21EEC4C32DD9D914F5F5B623 /* SettingsSectionHeader.swift */,
 				DB8220CC5FF3C114CFA6B6E3 /* SettingsToggleRow.swift */,
 				138AEC5BBAD52B075096E5C8 /* SettingsView.swift */,
@@ -9928,6 +9931,7 @@
 				C5E2EFAA979EF5CBE624F14C /* SettingsRowPalette+SwiftUI.swift in Sources */,
 				7860CAF3CC0C1A47AD25F2A2 /* SettingsRowPalette.swift in Sources */,
 				ECC3926B3DAC2A8B8C857CA1 /* SettingsRowStyle.swift in Sources */,
+				5E7711A65E7711A65E771101 /* YueduSettingsComponents.swift in Sources */,
 				2ADFD1412F7B843F92463C57 /* SettingsSectionHeader.swift in Sources */,
 				B8FEB54CE43F9108DB15F66E /* SettingsSliderRow.swift in Sources */,
 				89F6E6A39DB88435F76F7D72 /* SettingsToggleRow.swift in Sources */,

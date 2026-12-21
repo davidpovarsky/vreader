@@ -1,122 +1,92 @@
-// Purpose: Feature #96 WI-2 — one diagnostics log row (design `DiagLogRow`):
-// a meta line (mono timestamp · colored uppercase level · category pill) over a
-// monospace message clamped to 3 lines; tapping expands it in place and reveals
-// a "Copy entry" pill. Chrome stays Inter; only log content is monospace.
-//
-// Pinned to `dev-docs/designs/vreader-fidelity-v1/project/vreader-diagnostics.jsx`.
-//
-// @coordinates-with: DiagnosticsLogView.swift, DiagnosticsLevelStyle.swift,
-//   DiagnosticsLogEntry.swift
+// Derived from Yuedu-reader cba03375ad378a69479ab37d89fd5f88970a0bcc; MPL-2.0. See docs/third-party/Yuedu-LICENSE.txt.
+// Adapted from Modules/Features/Settings/DiagnosticsRowViews.swift (DiagnosticEntryRow).
+// The host expands one entry at a time and offers "Copy entry" on it.
 
 import SwiftUI
 
-extension Color {
-    /// Build a `Color` from a 24-bit `0xRRGGBB` literal — the diagnostics
-    /// viewer's functional level tints are specified as design hex.
-    init(diagnosticsHex rgb: Int) {
-        self.init(
-            .sRGB,
-            red: Double((rgb >> 16) & 0xFF) / 255,
-            green: Double((rgb >> 8) & 0xFF) / 255,
-            blue: Double(rgb & 0xFF) / 255
-        )
-    }
-}
-
-/// The concrete colors for a level tint over a theme — shared by the row and
-/// the filter chips so the "Errors" chip and an error row read the same red.
-extension DiagnosticsLevelTint {
-    func color(isDark: Bool, neutral: Color) -> Color {
-        switch self {
-        case .error:   return isDark ? Color(diagnosticsHex: 0xe0826f) : Color(diagnosticsHex: 0xb13e36)
-        case .info:    return isDark ? Color(diagnosticsHex: 0x7fb2d9) : Color(diagnosticsHex: 0x3a6f9c)
-        case .neutral: return neutral
-        }
-    }
-}
-
 struct DiagnosticsLogRow: View {
-    let theme: ReaderThemeV2
     let entry: DiagnosticsLogEntry
     let isExpanded: Bool
     let onTap: () -> Void
     let onCopy: () -> Void
 
-    /// `HH:mm:ss.SSS` mono timestamp (design meta line).
     private static let timeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "HH:mm:ss.SSS"
-        return f
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH:mm:ss.SSS"
+        return formatter
     }()
 
-    private var levelColor: Color {
-        entry.level.viewerTint.color(isDark: theme.isDark, neutral: ReadrPalette(theme: theme).muted)
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            metaLine
-            Text(entry.message)
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
-                .lineLimit(isExpanded ? nil : 3)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: DSSpacing.xs) {
+            summary
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onTap)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
 
             if isExpanded {
                 Button(action: onCopy) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "doc.on.doc")
-                            .readrSans(11, weight: .semibold)
-                        Text("Copy entry")
-                            .readrSans(11.5, weight: .semibold)
-                    }
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .overlay(
-                        Capsule().stroke(ReadrPalette(theme: theme).line, lineWidth: 0.5)
-                    )
+                    Label("Copy entry", systemImage: "doc.on.doc")
+                        .font(DSFont.subheadline)
+                        .frame(minHeight: DSLayout.minimumTapTarget)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .padding(.top, 5)
+                .buttonStyle(.borderless)
                 .accessibilityIdentifier("diagnosticsCopyEntry")
             }
         }
-        .padding(.vertical, 9)
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            isExpanded
-                ? ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.03 : 0.025)
-                : Color.clear
-        )
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onTap)
+        .padding(.vertical, DSSpacing.xs)
     }
 
-    private var metaLine: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(Self.timeFormatter.string(from: entry.date))
-                .font(.system(size: 10.5, design: .monospaced))
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-            Text(entry.level.exportTag)
-                .readrSans(10, weight: .bold)
-                .tracking(0.8)
-                .foregroundStyle(levelColor)
-            if !entry.category.isEmpty {
-                Text(entry.category)
-                    .font(.system(size: 9.5, design: .monospaced))
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1.5)
-                    .background(
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.07 : 0.05))
-                    )
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: DSSpacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: DSSpacing.sm) {
+                // Severity is carried by symbol + colour + the text below, never by colour alone.
+                Image(systemName: symbolName)
+                    .font(DSFont.footnote)
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
+
+                Text(entry.message)
+                    .font(DSFont.subheadline)
+                    .foregroundStyle(DSColor.textPrimary)
+                    .lineLimit(isExpanded ? nil : 3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Spacer(minLength: 0)
+
+            HStack(spacing: DSSpacing.sm) {
+                Text(entry.level.exportTag)
+                    .foregroundStyle(tint)
+                if !entry.category.isEmpty {
+                    Text(entry.category)
+                }
+                Text(Self.timeFormatter.string(from: entry.date))
+                    .monospacedDigit()
+                Spacer(minLength: 0)
+                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                    .accessibilityHidden(true)
+            }
+            .font(DSFont.caption)
+            .foregroundStyle(DSColor.textSecondary)
+        }
+    }
+
+    private var symbolName: String {
+        switch entry.level {
+        case .debug, .undefined: return "point.3.connected.trianglepath.dotted"
+        case .info:              return "info.circle"
+        case .notice:            return "eye"
+        case .error:             return "xmark.octagon"
+        case .fault:             return "exclamationmark.octagon.fill"
+        }
+    }
+
+    private var tint: Color {
+        switch entry.level.viewerTint {
+        case .error:   return DSColor.destructive
+        case .info:    return DSColor.accent
+        case .neutral: return DSColor.textSecondary
         }
     }
 }

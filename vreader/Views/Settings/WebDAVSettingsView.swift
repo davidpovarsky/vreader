@@ -91,17 +91,15 @@ struct WebDAVSettingsView: View {
                 NavigationLink {
                     WebDAVServerProfileListView(viewModel: profileListVM)
                 } label: {
-                    HStack {
-                        Image(systemName: "externaldrive.connected.to.line.below")
-                            .foregroundStyle(ReadrDesign.ink)
-                        Text("Servers")
-                    }
+                    Label("Servers", systemImage: "externaldrive.connected.to.line.below")
+                        .foregroundStyle(DSColor.textPrimary)
+                        .labelStyle(IconConsistentLabelStyle())
                 }
                 .accessibilityIdentifier("webdavServersNavLink")
             } header: {
-                Text("Servers")
+                Text("Servers").foregroundStyle(DSColor.textSecondary)
             }
-            .listRowBackground(ReadrDesign.elevated)
+            .listRowBackground(DSColor.surface)
 
             // Feature #47 WI-6: Wi-Fi-only toggle for lazy book downloads.
             // Single source of truth — Wi-Fi-only also gates the
@@ -117,16 +115,16 @@ struct WebDAVSettingsView: View {
                     }
                     .accessibilityIdentifier("webdavWiFiOnlyToggle")
                 } header: {
-                    Text("Network policy")
+                    Text("Network policy").foregroundStyle(DSColor.textSecondary)
                 }
-                .listRowBackground(ReadrDesign.elevated)
+                .listRowBackground(DSColor.surface)
             }
 
             backupSection
         }
-        .modifier(ReadrFormStyle())
+        .yueduSettingsSurface()
         .navigationTitle("WebDAV Backup")
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbarTitleDisplayMode(.inline)
         .task {
             await refreshBackupVMIfNeeded()
         }
@@ -182,7 +180,7 @@ struct WebDAVSettingsView: View {
                     VStack(spacing: 12) {
                         ProgressView()
                         Text("Loading backup details…")
-                            .foregroundStyle(ReadrDesign.muted)
+                            .foregroundStyle(DSColor.textSecondary)
                     }
                     .padding()
                 }
@@ -200,8 +198,7 @@ struct WebDAVSettingsView: View {
                     Task { await backupVM?.performBackup() }
                 } label: {
                     HStack {
-                        Image(systemName: "icloud.and.arrow.up")
-                        Text("Back Up Now")
+                        Label("Back Up Now", systemImage: "icloud.and.arrow.up")
                         Spacer()
                         if backupVM?.isBackingUp == true {
                             ProgressView(value: backupVM?.backupProgress ?? 0)
@@ -214,16 +211,16 @@ struct WebDAVSettingsView: View {
                 .disabled(backupVM == nil || backupVM?.isBackingUp == true || backupVM?.isRestoring == true)
                 .accessibilityIdentifier("webdavBackupNowButton")
             } header: {
-                Text("Backup")
+                Text("Backup").foregroundStyle(DSColor.textSecondary)
             }
-            .listRowBackground(ReadrDesign.elevated)
+            .listRowBackground(DSColor.surface)
 
             Section {
                 if backupVM?.isLoading == true {
                     HStack { Spacer(); ProgressView(); Spacer() }
                 } else if backupVM?.backups.isEmpty == true {
                     Text("No backups yet")
-                        .foregroundStyle(ReadrDesign.muted)
+                        .foregroundStyle(DSColor.textSecondary)
                 } else if let backups = backupVM?.backups {
                     ForEach(backups, id: \.id) { backup in
                         backupRow(backup)
@@ -232,26 +229,23 @@ struct WebDAVSettingsView: View {
                 Button {
                     Task { await backupVM?.loadBackups() }
                 } label: {
-                    HStack {
-                        Image(systemName: "arrow.clockwise")
-                        Text("Refresh List")
-                    }
+                    Label("Refresh List", systemImage: "arrow.clockwise")
                 }
                 .disabled(backupVM == nil || backupVM?.isLoading == true)
                 .accessibilityIdentifier("webdavRefreshBackupsButton")
             } header: {
-                Text("Available Backups")
+                Text("Available Backups").foregroundStyle(DSColor.textSecondary)
             }
-            .listRowBackground(ReadrDesign.elevated)
+            .listRowBackground(DSColor.surface)
 
             if let message = backupVM?.errorMessage {
                 Section {
                     Text(message)
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                        .font(DSFont.caption)
+                        .foregroundStyle(DSColor.destructive)
                         .accessibilityIdentifier("webdavBackupErrorText")
                 }
-                .listRowBackground(ReadrDesign.elevated)
+                .listRowBackground(DSColor.surface)
             }
         }
     }
@@ -262,59 +256,59 @@ struct WebDAVSettingsView: View {
             HStack {
                 Image(systemName: "archivebox")
                 Text(backup.createdAt.formatted(date: .abbreviated, time: .shortened))
-                    .font(.body)
+                    .font(DSFont.body)
                 Spacer()
                 Text(byteCountFormatter.string(fromByteCount: backup.totalSizeBytes))
-                    .font(.caption)
-                    .foregroundStyle(ReadrDesign.muted)
+                    .font(DSFont.caption)
+                    .foregroundStyle(DSColor.textSecondary)
             }
             let bookCount = String(localized: "\(backup.bookCount) books")
             Text("\(backup.deviceName) · v\(backup.appVersion) · \(bookCount)")
-                .font(.caption)
-                .foregroundStyle(ReadrDesign.muted)
-            HStack(spacing: 12) {
-                Button {
-                    restoreCandidate = backup
-                    showRestoreConfirm = true
-                } label: {
-                    Label("Restore", systemImage: "icloud.and.arrow.down")
-                        .font(.caption)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(backupVM?.isRestoring == true || backupVM?.isBackingUp == true)
-                .accessibilityIdentifier("webdavRestoreButton-\(backup.id.uuidString)")
-
-                Button {
-                    pickerCandidate = backup
-                } label: {
-                    Label("Pick…", systemImage: "checklist")
-                        .font(.caption)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(backupVM?.isRestoring == true || backupVM?.isBackingUp == true)
-                .accessibilityIdentifier("webdavSelectivePickerButton-\(backup.id.uuidString)")
-
-                Button(role: .destructive) {
-                    deleteCandidate = backup
-                    showDeleteConfirm = true
-                } label: {
-                    Label("Delete", systemImage: "trash")
-                        .font(.caption)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .accessibilityIdentifier("webdavDeleteBackupButton-\(backup.id.uuidString)")
-
-                if backupVM?.isRestoring == true,
-                   restoreCandidate?.id == backup.id {
-                    ProgressView(value: backupVM?.restoreProgress ?? 0)
-                        .frame(width: 60)
-                }
+                .font(DSFont.caption)
+                .foregroundStyle(DSColor.textSecondary)
+            // One row where the translated labels fit, a column where they do not.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { backupActions(backup) }
+                VStack(alignment: .leading, spacing: 8) { backupActions(backup) }
+            }
+            if backupVM?.isRestoring == true,
+               restoreCandidate?.id == backup.id {
+                ProgressView(value: backupVM?.restoreProgress ?? 0)
+                    .frame(width: 60)
             }
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private func backupActions(_ backup: BackupMetadata) -> some View {
+        Button {
+            restoreCandidate = backup
+            showRestoreConfirm = true
+        } label: {
+            Label("Restore", systemImage: "icloud.and.arrow.down")
+        }
+        .buttonStyle(.bordered)
+        .disabled(backupVM?.isRestoring == true || backupVM?.isBackingUp == true)
+        .accessibilityIdentifier("webdavRestoreButton-\(backup.id.uuidString)")
+
+        Button {
+            pickerCandidate = backup
+        } label: {
+            Label("Pick…", systemImage: "checklist")
+        }
+        .buttonStyle(.bordered)
+        .disabled(backupVM?.isRestoring == true || backupVM?.isBackingUp == true)
+        .accessibilityIdentifier("webdavSelectivePickerButton-\(backup.id.uuidString)")
+
+        Button(role: .destructive) {
+            deleteCandidate = backup
+            showDeleteConfirm = true
+        } label: {
+            Label("Delete", systemImage: "trash")
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("webdavDeleteBackupButton-\(backup.id.uuidString)")
     }
 
     private var byteCountFormatter: ByteCountFormatter {

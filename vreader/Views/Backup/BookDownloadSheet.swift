@@ -28,9 +28,8 @@ struct BookDownloadSheet: View {
             footerSection
         }
         .padding(24)
-        .presentationBackground(ReadrDesign.paper)
-        .foregroundStyle(ReadrDesign.ink)
-        .tint(ReadrDesign.ink)
+        .foregroundStyle(DSColor.textPrimary)
+        .tint(DSColor.accent)
         .presentationDetents([.medium])
         .onChange(of: outcome) { _, newOutcome in
             // Auto-dismiss on success after a short delay so the user
@@ -48,15 +47,15 @@ struct BookDownloadSheet: View {
     private var headerSection: some View {
         VStack(spacing: 8) {
             Image(systemName: outcomeIcon)
-                .font(.system(size: 36))
+                .font(DSFont.fixed(size: 48))
                 .foregroundStyle(outcomeTint)
             Text(book.title)
-                .readrSerif(20, weight: .semibold, relativeTo: .headline)
+                .font(DSFont.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
             if let author = book.author {
                 Text(author)
-                    .font(.subheadline)
-                    .foregroundStyle(ReadrDesign.muted)
+                    .font(DSFont.subheadline)
+                    .foregroundStyle(DSColor.textSecondary)
             }
         }
     }
@@ -70,30 +69,30 @@ struct BookDownloadSheet: View {
                     total: Double(total)
                 ) {
                     Text("Downloading…")
-                        .font(.caption)
+                        .font(DSFont.caption)
                 } currentValueLabel: {
                     Text("\(formatBytes(progress.bytesWritten)) / \(formatBytes(total))")
-                        .font(.caption2)
-                        .foregroundStyle(ReadrDesign.muted)
+                        .font(DSFont.caption2)
+                        .foregroundStyle(DSColor.textSecondary)
                 }
             } else {
                 ProgressView()
                 Text("Downloading… (\(formatBytes(progress.bytesWritten)))")
-                    .font(.caption)
-                    .foregroundStyle(ReadrDesign.muted)
+                    .font(DSFont.caption)
+                    .foregroundStyle(DSColor.textSecondary)
             }
         } else if case .completed = outcome {
             Text("Downloaded")
-                .font(.subheadline)
-                .foregroundStyle(ReadrDesign.muted)
+                .font(DSFont.subheadline)
+                .foregroundStyle(DSColor.textSecondary)
         } else if case .failed(_, let reason) = outcome {
             VStack(spacing: 4) {
                 Text("Download failed")
-                    .font(.subheadline)
-                    .foregroundStyle(.red)
+                    .font(DSFont.subheadline)
+                    .foregroundStyle(DSColor.destructive)
                 Text(reason)
-                    .font(.caption2)
-                    .foregroundStyle(ReadrDesign.muted)
+                    .font(DSFont.caption2)
+                    .foregroundStyle(DSColor.textSecondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
             }

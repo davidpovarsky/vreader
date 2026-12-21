@@ -107,48 +107,4 @@ struct SettingsProfileCardTests {
         let card = makeCard(bookCount: 2, monthReadingSeconds: 7_200)
         #expect(card.sublineTextForTesting == "2 books · 2h read this month")
     }
-
-    // MARK: - Design-fill pins (vreader-profile-stats.jsx ProfileCardLibrary)
-
-    /// Extracts the sRGB components of a `Color` for pinning.
-    private func components(_ color: Color) -> (r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat) {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
-        return (r, g, b, a)
-    }
-
-    @Test func cardBackgroundMatchesDesignLightAndDark() {
-        // Design: `t.isDark ? 'rgba(255,255,255,0.04)' : '#fff'`.
-        let light = components(SettingsProfileCardColors.cardBackground(isDark: false))
-        #expect(light.r == 1 && light.g == 1 && light.b == 1)
-        #expect(abs(light.a - 1.0) < 0.005)
-
-        let dark = components(SettingsProfileCardColors.cardBackground(isDark: true))
-        #expect(dark.r == 1 && dark.g == 1 && dark.b == 1)
-        #expect(abs(dark.a - 0.04) < 0.005)
-    }
-
-    @Test func glyphTileFillMatchesDesignLightAndDark() {
-        // Design: `t.isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'`.
-        let light = components(SettingsProfileCardColors.glyphTileFill(isDark: false))
-        #expect(light.r == 0 && light.g == 0 && light.b == 0)
-        #expect(abs(light.a - 0.04) < 0.005)
-
-        let dark = components(SettingsProfileCardColors.glyphTileFill(isDark: true))
-        #expect(dark.r == 1 && dark.g == 1 && dark.b == 1)
-        #expect(abs(dark.a - 0.06) < 0.005)
-    }
-
-    @Test func statsPillFillMatchesDesignLightAndDark() {
-        // Design: `t.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(60,40,20,0.08)'`.
-        let light = components(SettingsProfileCardColors.statsPillFill(isDark: false))
-        #expect(abs(light.r - 60 / 255.0) < 0.005)
-        #expect(abs(light.g - 40 / 255.0) < 0.005)
-        #expect(abs(light.b - 20 / 255.0) < 0.005)
-        #expect(abs(light.a - 0.08) < 0.005)
-
-        let dark = components(SettingsProfileCardColors.statsPillFill(isDark: true))
-        #expect(dark.r == 1 && dark.g == 1 && dark.b == 1)
-        #expect(abs(dark.a - 0.08) < 0.005)
-    }
 }

@@ -1,156 +1,127 @@
-// Readr card composition around the original VReader settings destinations.
-// No destination, statistics callback, or feature gate is replaced here.
+// Derived from Yuedu-reader cba03375ad378a69479ab37d89fd5f88970a0bcc; MPL-2.0. See docs/third-party/Yuedu-LICENSE.txt.
+// Adapted from Modules/Features/Settings/ProfileView.swift (SettingsView's form sections).
+// Every destination, callback and feature gate is the host's own.
 
 import SwiftUI
 import NookReaderUI
 import FeedbackUI
 
 extension SettingsView {
-    // MARK: - Cloud & Sync (design `SettingsSheet` group 1)
+    // MARK: - Cloud & Sync
 
-    /// Backup + content-source destinations — the design's "Cloud &
-    /// Sync" group. (The design's OPDS-catalogs row routes through the
-    /// Library nav bar, not this sheet, so it is not duplicated here.)
+    /// Backup + content-source destinations.
     var cloudAndSyncSection: some View {
-        ReadrSettingsCard(String(localized: "Cloud & Sync")) {
+        Section {
             NavigationLink {
                 WebDAVSettingsView()
             } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.webDAVBackup.symbolName),
-                    iconBackground: SettingsRowPalette.webDAVBackup.background.color,
-                    title: String(localized: "WebDAV Backup"),
-                    showsChevron: true
-                )
+                rowLabel(String(localized: "WebDAV Backup"),
+                         systemImage: "arrow.triangle.2.circlepath.icloud")
             }
             .accessibilityIdentifier("settingsWebDAV")
-
-            ReadrDesign.line.frame(height: 1)
 
             NavigationLink {
                 BookSourceListView()
             } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.bookSources.symbolName),
-                    iconBackground: SettingsRowPalette.bookSources.background.color,
-                    title: String(localized: "Book Sources"),
-                    showsChevron: true
-                )
+                rowLabel(String(localized: "Book Sources"), systemImage: "books.vertical.fill")
             }
             .accessibilityIdentifier("settingsBookSources")
+        } header: {
+            sectionHeader("Cloud & Sync")
         }
-        .buttonStyle(.plain)
+        .listRowBackground(DSColor.surface)
     }
 
-    // MARK: - Reading (design `SettingsSheet` group 3)
+    // MARK: - Reading
 
-    /// Reading-feature destinations — the design's "Reading" group.
+    /// Reading-feature destinations, with the assistant's settings among them as upstream.
     var readingSection: some View {
-        ReadrSettingsCard(String(localized: "Reading")) {
+        Section {
             NavigationLink {
                 ReplacementRulesView()
             } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.replacementRules.symbolName),
-                    iconBackground: SettingsRowPalette.replacementRules.background.color,
-                    title: String(localized: "Replacement Rules"),
-                    showsChevron: true
-                )
+                rowLabel(String(localized: "Replacement Rules"), systemImage: "text.magnifyingglass")
             }
             .accessibilityIdentifier("settingsReplacementRules")
-
-            ReadrDesign.line.frame(height: 1)
 
             NavigationLink {
                 HTTPTTSSettingsView()
             } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.httpTTS.symbolName),
-                    iconBackground: SettingsRowPalette.httpTTS.background.color,
-                    title: String(localized: "HTTP TTS"),
-                    showsChevron: true
-                )
+                rowLabel(String(localized: "HTTP TTS"), systemImage: "waveform")
             }
             .accessibilityIdentifier("settingsHTTPTTS")
 
-            ReadrDesign.line.frame(height: 1)
+            NavigationLink {
+                NavonSettingsDestination()
+            } label: {
+                rowLabel(String(localized: "AI Assistant Settings"), systemImage: "sparkles")
+            }
+            .accessibilityIdentifier("navonSettings")
 
             NavigationLink {
                 NookReaderUI.ArticleReaderSettingsView()
             } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: "newspaper"),
-                    iconBackground: SettingsRowPalette.bookSources.background.color,
-                    title: ArticleReaderSettingsView.localizedTitle,
-                    showsChevron: true
-                )
+                rowLabel(ArticleReaderSettingsView.localizedTitle, systemImage: "newspaper")
             }
             .accessibilityIdentifier("settingsArticleReading")
+        } header: {
+            sectionHeader("Reading")
         }
-        .buttonStyle(.plain)
+        .listRowBackground(DSColor.surface)
     }
 
-    // MARK: - Support (design `DiagSupportGroup`, #1597 — feature #96 WI-2)
+    // MARK: - Support
 
-    /// The Support group at the bottom of the sheet. Per the committed #1597
-    /// design (`design-notes/diagnostics-log-viewer.md`), the former "About"
-    /// group is REGROUPED under "Support" with the new Diagnostics row first —
-    /// so the scripted bug-report ask ("Settings → Diagnostics → tap share") is
-    /// one direct row. The existing Help & Feedback + Version rows are retained
-    /// (the design mock collapsed About to a single version row; this is a
-    /// non-destructive superset). Pinned to `vreader-diagnostics.jsx`
-    /// `DiagSupportGroup`.
+    /// Diagnostics comes first, so a bug report's "Settings → Diagnostics" is one direct row.
     var supportSection: some View {
-        ReadrSettingsCard(String(localized: "Support")) {
+        Section {
             NavigationLink {
-                DiagnosticsLogView(theme: theme)
+                DiagnosticsLogView()
             } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.diagnostics.symbolName),
-                    iconBackground: SettingsRowPalette.diagnostics.background.color,
-                    title: String(localized: "Diagnostics"),
-                    showsChevron: true
-                )
+                rowLabel(String(localized: "Diagnostics"), systemImage: "stethoscope")
             }
             .accessibilityIdentifier("settingsDiagnostics")
 
-            ReadrDesign.line.frame(height: 1)
-
             AsufaActionsToggle()
-            Button { showFeedback = true } label: {
-                SettingsIconRow(
-                    theme: theme,
-                    icon: Image(systemName: SettingsRowPalette.helpFeedback.symbolName),
-                    iconBackground: SettingsRowPalette.helpFeedback.background.color,
-                    title: String(localized: "Help & Feedback"),
-                    showsChevron: false
-                )
-            }
-            .accessibilityIdentifier("settingsHelpFeedback")
-            .sheet(isPresented: $showFeedback) {
-                NavigationStack {
-                    FeedbackComposeView(privacy: diagnosticsPrivacy, isSheet: true, transport: nil)
-                }
-            }
 
-            SettingsIconRow(
-                theme: theme,
-                icon: Image(systemName: SettingsRowPalette.version.symbolName),
-                iconBackground: SettingsRowPalette.version.background.color,
-                title: String(localized: "Version"),
-                trailingValue: Self.appVersion,
-                showsChevron: false
+            DSSettingsRow(
+                icon: "exclamationmark.bubble",
+                title: String(localized: "Help & Feedback"),
+                action: { showFeedback = true }
             )
+            .accessibilityIdentifier("settingsHelpFeedback")
+
+            HStack {
+                rowLabel(String(localized: "Version"), systemImage: "info.circle.fill")
+                Spacer(minLength: 12)
+                Text(Self.appVersion)
+                    .font(DSFont.caption)
+                    .foregroundStyle(DSColor.textSecondary)
+            }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("settingsVersion")
+        } header: {
+            sectionHeader("Support")
         }
-        .buttonStyle(.plain)
+        .listRowBackground(DSColor.surface)
     }
 
+    /// The feedback composer, presented from the form rather than from its lazy row.
+    var feedbackSheetContent: some View {
+        NavigationStack {
+            FeedbackComposeView(privacy: diagnosticsPrivacy, isSheet: true, transport: nil)
+        }
+    }
+
+    // MARK: - Private
+
+    private func rowLabel(_ title: String, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .foregroundStyle(DSColor.textPrimary)
+            .labelStyle(IconConsistentLabelStyle())
+    }
+
+    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
+        Text(title).foregroundStyle(DSColor.textSecondary)
+    }
 }

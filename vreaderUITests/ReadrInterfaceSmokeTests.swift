@@ -147,7 +147,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrYueduTapPrimary(.sources, in: app)
         XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 10))
         readrYueduTapPrimary(.settings, in: app)
-        XCTAssertTrue(app.buttons["settingsDoneButton"].waitForHittable(timeout: 10))
+        // The tab root is left through the tab bar; only the sheet has a Done button.
+        XCTAssertTrue(app.buttons["settingsProfileStatsButton"].waitForHittable(timeout: 10))
+        XCTAssertFalse(app.buttons["settingsDoneButton"].exists)
         readrYueduTapPrimary(.search, in: app)
         XCTAssertTrue(app.textFields["librarySearchField"].waitForHittable(timeout: 10))
         readrYueduTapPrimary(.library, in: app)

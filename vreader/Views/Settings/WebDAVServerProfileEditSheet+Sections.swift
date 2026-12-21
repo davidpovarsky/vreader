@@ -12,12 +12,14 @@ extension WebDAVServerProfileEditSheet {
     // MARK: - Name
 
     var nameSection: some View {
-        Section("Name") {
+        Section {
             TextField("e.g. \"Home Nextcloud\" or \"Work Synology\"", text: $name)
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("webdavProfileEditName")
+        } header: {
+            Text("Name").foregroundStyle(DSColor.textSecondary)
         }
-        .listRowBackground(ReadrDesign.elevated)
+        .listRowBackground(DSColor.surface)
     }
 
     // MARK: - Endpoint (server URL + username)
@@ -27,7 +29,7 @@ extension WebDAVServerProfileEditSheet {
         Section {
             HStack {
                 Text("Server URL")
-                    .foregroundStyle(ReadrDesign.muted)
+                    .foregroundStyle(DSColor.textSecondary)
                 Spacer()
                 TextField("https://dav.example.com/", text: $serverURL)
                     .multilineTextAlignment(.trailing)
@@ -52,14 +54,14 @@ extension WebDAVServerProfileEditSheet {
             }
             if let error = serverURLError {
                 Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                    .font(DSFont.caption)
+                    .foregroundStyle(DSColor.destructive)
                     .accessibilityIdentifier("webdavProfileEditServerURLError")
             }
 
             HStack {
                 Text("Username")
-                    .foregroundStyle(ReadrDesign.muted)
+                    .foregroundStyle(DSColor.textSecondary)
                 Spacer()
                 TextField("alice", text: $username)
                     .multilineTextAlignment(.trailing)
@@ -68,23 +70,24 @@ extension WebDAVServerProfileEditSheet {
                     .accessibilityIdentifier("webdavProfileEditUsername")
             }
         } header: {
-            Text("Endpoint")
+            Text("Endpoint").foregroundStyle(DSColor.textSecondary)
         } footer: {
             // Bug #110: WebDAV accepts http (Tailscale `*.ts.net`, NAS
             // local hostnames). NSAllowsArbitraryLoads covers the
             // transport — this footer reassures the user that http is
             // intentional.
             Text("HTTPS is recommended. HTTP is accepted for Tailscale and local-network WebDAV servers.")
+                .yueduSettingsFooter()
                 .accessibilityIdentifier("webdavProfileEditEndpointHint")
         }
-        .listRowBackground(ReadrDesign.elevated)
+        .listRowBackground(DSColor.surface)
     }
 
     // MARK: - Password
 
     @ViewBuilder
     var passwordSection: some View {
-        Section("Password") {
+        Section {
             HStack {
                 SecureField(
                     existing == nil ? "Enter Password" : "Enter new password to update",
@@ -122,19 +125,21 @@ extension WebDAVServerProfileEditSheet {
                 }
             } else {
                 Text("The password is stored only after the profile is saved. Enter the password above, then tap Add at the top of this sheet.")
-                    .font(.footnote)
-                    .foregroundStyle(ReadrDesign.muted)
+                    .font(DSFont.footnote)
+                    .foregroundStyle(DSColor.textSecondary)
                     .accessibilityIdentifier("webdavProfileEditSavePasswordNote")
             }
+        } header: {
+            Text("Password").foregroundStyle(DSColor.textSecondary)
         }
-        .listRowBackground(ReadrDesign.elevated)
+        .listRowBackground(DSColor.surface)
     }
 
     // MARK: - Test Connection
 
     @ViewBuilder
     var testConnectionSection: some View {
-        Section("Connection") {
+        Section {
             // Bug #184 pattern: add-mode hides the Test Connection button
             // because the keychain entry doesn't exist until the atomic
             // addProfile completes on top-level Save. Edit-mode shows the
@@ -155,17 +160,19 @@ extension WebDAVServerProfileEditSheet {
 
                 if let result = testResultText {
                     Text(result)
-                        .font(.caption)
+                        .font(DSFont.caption)
                         .foregroundStyle(result == Self.testSuccessText ? .green : .red)
                         .accessibilityIdentifier("webdavProfileEditTestResult")
                 }
             } else {
                 Text("Save the profile first, then return here to test the connection.")
-                    .font(.footnote)
-                    .foregroundStyle(ReadrDesign.muted)
+                    .font(DSFont.footnote)
+                    .foregroundStyle(DSColor.textSecondary)
                     .accessibilityIdentifier("webdavProfileEditTestConnectionNote")
             }
+        } header: {
+            Text("Connection").foregroundStyle(DSColor.textSecondary)
         }
-        .listRowBackground(ReadrDesign.elevated)
+        .listRowBackground(DSColor.surface)
     }
 }

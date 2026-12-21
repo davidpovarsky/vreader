@@ -1,6 +1,7 @@
-// Library identity and reading statistics in Readr's compact settings-card
-// layout. Inputs, formatted copy, the Stats callback and testing seams remain
-// unchanged; this component performs no fetches or persistence mutations.
+// Derived from Yuedu-reader cba03375ad378a69479ab37d89fd5f88970a0bcc; MPL-2.0. See docs/third-party/Yuedu-LICENSE.txt.
+// Library identity and reading statistics, adapted from Modules/Features/Settings/
+// ProfileView.swift (AccountRowContent) and UserDetailView.swift (the statistics row).
+// The component performs no fetches or persistence mutations.
 
 import SwiftUI
 
@@ -12,25 +13,22 @@ struct SettingsProfileCard: View {
     static let headerText = "Your library"
 
     @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private let theme: ReaderThemeV2
     private let bookCount: Int
     private let monthReadingSeconds: Int
     private let onOpenStats: () -> Void
 
     /// - Parameters:
-    ///   - theme: the current sheet theme.
+    ///   - theme: accepted for existing callers; the system palette draws the rows.
     ///   - bookCount: the library book count for the subline.
     ///   - monthReadingSeconds: this calendar month's reading seconds.
-    ///   - onOpenStats: invoked when the Stats pill is tapped.
+    ///   - onOpenStats: invoked when the Stats row is tapped.
     init(
         theme: ReaderThemeV2,
         bookCount: Int,
         monthReadingSeconds: Int,
         onOpenStats: @escaping () -> Void
     ) {
-        self.theme = theme
         self.bookCount = bookCount
         self.monthReadingSeconds = monthReadingSeconds
         self.onOpenStats = onOpenStats
@@ -51,75 +49,34 @@ struct SettingsProfileCard: View {
 
     // MARK: - Body
 
+    /// Two rows of the form's first section: who the library is, then its statistics.
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 12) {
-                    glyphTile
-                    summary
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    statsButton
-                }
-            } else {
-                HStack(spacing: 10) {
-                    glyphTile
-                    summary
-                    Spacer(minLength: 8)
-                    statsButton
-                }
+        HStack(spacing: 15) {
+            Image(systemName: "books.vertical.circle.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 50, height: 50)
+                .foregroundStyle(DSColor.accent)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Your library")
+                    .font(DSFont.headline)
+                    .foregroundStyle(DSColor.textPrimary)
+                Text(sublineText)
+                    .font(DSFont.caption)
+                    .foregroundStyle(DSColor.textSecondary)
             }
+            .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
         }
-        .padding(15)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(ReadrPalette(theme: theme).elevated)
+
+        DSSettingsRow(
+            icon: "chart.bar.fill",
+            title: String(localized: "Stats"),
+            action: onOpenStats
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1)
-        )
-    }
-
-    // MARK: - Subviews
-
-    private var summary: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("Your library")
-                .readrSans(15, weight: .semibold, relativeTo: .subheadline)
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
-            Text(sublineText)
-                .readrSans(12)
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    /// Readr's compact, unboxed icon column; the statistics are unchanged.
-    private var glyphTile: some View {
-        Image(systemName: "books.vertical")
-            .font(.system(size: 13))
-            .foregroundStyle(ReadrPalette(theme: theme).muted)
-            .frame(width: 18)
-            .accessibilityHidden(true)
-    }
-
-    /// The trailing pill-shaped Stats button.
-    private var statsButton: some View {
-        Button(action: onOpenStats) {
-            Text("Stats")
-                .readrSans(12, weight: .semibold)
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(ReadrPalette(theme: theme).paper))
-                .overlay(
-                    Capsule()
-                        .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1)
-                )
-                .frame(minHeight: ReadrDesign.minimumTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
         .accessibilityIdentifier("settingsProfileStatsButton")
     }
 
@@ -150,73 +107,5 @@ struct SettingsProfileCard: View {
         default: localized("%lldh read this month", max(0, seconds) / 3600)
         }
         return count + " · " + duration
-    }
-}
-
-// MARK: - Card fills
-
-/// The design's explicit `ProfileCardLibrary` fills, mirroring the JSX
-/// formulas verbatim (`vreader-profile-stats.jsx`). Kept as a named
-/// helper so the composition test can pin the exact colors and the card
-/// uses the *designed* fills rather than substituted theme tokens.
-enum SettingsProfileCardColors {
-
-    /// Card background — design `t.isDark ? 'rgba(255,255,255,0.04)' : '#fff'`.
-    static func cardBackground(isDark: Bool) -> Color {
-        isDark
-            ? Color(.sRGB, white: 1.0, opacity: 0.04)
-            : Color(.sRGB, white: 1.0, opacity: 1.0)
-    }
-
-    /// Glyph-tile fill — design
-    /// `t.isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'`.
-    static func glyphTileFill(isDark: Bool) -> Color {
-        isDark
-            ? Color(.sRGB, white: 1.0, opacity: 0.06)
-            : Color(.sRGB, white: 0.0, opacity: 0.04)
-    }
-
-    /// Stats-pill fill — design
-    /// `t.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(60,40,20,0.08)'`.
-    static func statsPillFill(isDark: Bool) -> Color {
-        isDark
-            ? Color(.sRGB, white: 1.0, opacity: 0.08)
-            : Color(.sRGB, red: 60 / 255.0, green: 40 / 255.0, blue: 20 / 255.0, opacity: 0.08)
-    }
-}
-
-// MARK: - Library glyph
-
-/// The design's three-book-spine library glyph — three rounded
-/// vertical bars of staggered height, mirroring the `<svg>` in
-/// `ProfileCardLibrary`.
-private struct ThreeBookSpineGlyph: View {
-    let theme: ReaderThemeV2
-
-    var body: some View {
-        // The design SVG is 22×26 with three rects:
-        //   x0.6  y3  6×20  fill accent
-        //   x7.6  y0.6 6×22.4 fill dimmed-ink
-        //   x14.6 y5  6×18  fill warm-brown
-        HStack(alignment: .center, spacing: 1) {
-            spine(height: 20, color: ReadrPalette(theme: theme).muted)
-            spine(height: 22.4, color: ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.7 : 0.5))
-            spine(height: 18, color: warmBrown)
-        }
-        .frame(width: 22, height: 26)
-    }
-
-    /// One book spine — a 6pt-wide rounded bar of the given height.
-    private func spine(height: CGFloat, color: Color) -> some View {
-        RoundedRectangle(cornerRadius: 1, style: .continuous)
-            .fill(color)
-            .frame(width: 6, height: height)
-    }
-
-    /// The design's third-spine color — `#8c6a4a` dark / `#5a3a3a` light.
-    private var warmBrown: Color {
-        theme.isDark
-            ? Color(.sRGB, red: 0x8c / 255.0, green: 0x6a / 255.0, blue: 0x4a / 255.0)
-            : Color(.sRGB, red: 0x5a / 255.0, green: 0x3a / 255.0, blue: 0x3a / 255.0)
     }
 }

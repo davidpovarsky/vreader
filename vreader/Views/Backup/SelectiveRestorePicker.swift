@@ -43,9 +43,9 @@ struct SelectiveRestorePicker: View {
                 )
             }
         }
-        .modifier(ReadrFormStyle())
+        .yueduSettingsSurface()
         .navigationTitle("Restore Selectively")
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
@@ -106,17 +106,19 @@ struct SelectiveRestorePicker: View {
                         selectedKeys = []
                     }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(.borderless)
             }
+            .listRowBackground(DSColor.surface)
             Section {
                 ForEach(manifest, id: \.fingerprintKey) { entry in
                     row(entry: entry)
-                        .listRowBackground(ReadrDesign.paper)
+                        .listRowBackground(DSColor.surface)
                 }
             } header: {
                 Text("\(manifest.count) books in backup · ticked = download now, unticked = lazy-load on tap")
-                    .font(.caption)
+                    .foregroundStyle(DSColor.textSecondary)
+                    .textCase(nil)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -135,35 +137,34 @@ struct SelectiveRestorePicker: View {
         return Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title ?? String(localized: "Untitled"))
-                    .font(.body)
+                    .font(DSFont.body)
                     .lineLimit(1)
                 if let author = entry.author {
                     Text(author)
-                        .font(.caption)
-                        .foregroundStyle(ReadrDesign.muted)
+                        .font(DSFont.caption)
+                        .foregroundStyle(DSColor.textSecondary)
                         .lineLimit(1)
                 }
                 Text("\(entry.format.uppercased()) · \(byteCountFormatter.string(fromByteCount: entry.byteCount))")
-                    .font(.caption2)
-                    .foregroundStyle(ReadrDesign.faint)
+                    .font(DSFont.caption2)
+                    .foregroundStyle(DSColor.textSecondary)
             }
         }
     }
 
     private var restoreOverlay: some View {
         ZStack {
-            Color.black.opacity(0.3).ignoresSafeArea()
+            Color.black.opacity(0.35).ignoresSafeArea()
             VStack(spacing: 12) {
                 ProgressView(value: viewModel.restoreProgress)
                     .frame(width: 220)
                 Text("Restoring \(selectedKeys.count) book(s) and \((viewModel.loadedManifest?.count ?? 0) - selectedKeys.count) row(s) marked for later…")
-                    .font(.caption)
+                    .font(DSFont.caption)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
             }
-            .padding(20)
-            .background(ReadrDesign.elevated)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding(DSSpacing.xl)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: DSRadius.xl))
         }
     }
 

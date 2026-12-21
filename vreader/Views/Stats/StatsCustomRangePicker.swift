@@ -1,32 +1,14 @@
-// Purpose: Feature #58 WI-6b — SwiftUI realization of the design's
-// `CustomRangePickerSheet` (`stats-followups-artboards.jsx`). Pinned to:
-//   - title bar (Cancel / "Custom range" / Apply)
-//   - Start/End date chips
-//   - Quick-preset rail (Last 7 / 14 / This month / Last month / This year /
-//     All time)
-//   - Month grid with chevron month-navigation
-//   - Summary footer (empty / picking-end / ready / no-results-in-range)
-//
-// Pure state lives in StatsCustomRangePickerState (separate file) so the
-// transitions are unit-testable without driving the SwiftUI view tree.
-// Subview helpers (chips / grid / preset rail / summary) live in the
-// `+Subviews.swift` companion file so this parent stays under the
-// ~300-line guideline.
-//
-// @coordinates-with: StatsCustomRangePickerState.swift,
-//   StatsCustomRangePicker+Subviews.swift, ReadingStatsCustomRange.swift,
-//   ReaderThemeV2.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/stats-followups-artboards.jsx`
+// The custom range sheet of the reading statistics. Upstream has no custom range, so this
+// uses its plain cards, chips and icon toolbar buttons around the host's month grid.
+// State lives in StatsCustomRangePickerState; subviews in the +Subviews file.
 
 import SwiftUI
 
-/// The design's `CustomRangePickerSheet`. Presented as a SwiftUI `.sheet`
-/// over the stats dashboard.
+/// Presented as a sheet over the statistics.
 struct StatsCustomRangePicker: View {
 
     // Internal to the +Subviews extension; nothing outside the type reads
     // these directly.
-    let theme: ReaderThemeV2
     let today: Date
     let calendar: Calendar
     let onApply: (ReadingStatsCustomRange) -> Void
@@ -46,7 +28,6 @@ struct StatsCustomRangePicker: View {
         onAllTimeSelected: @escaping () -> Void = {},
         onCancel: @escaping () -> Void
     ) {
-        self.theme = theme
         self.today = today
         self.calendar = calendar
         self.onApply = onApply
@@ -82,54 +63,46 @@ struct StatsCustomRangePicker: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(spacing: 0) {
-            titleBar
-            dateChipRow
-            presetRail
-            monthHeader
-            monthGrid
-            Spacer(minLength: 0)
-            summaryBar
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: DSSpacing.lg) {
+                    dateChipRow
+                        .padding(.horizontal, DSSpacing.lg)
+                    presetRail
+                    VStack(spacing: DSSpacing.md) {
+                        monthHeader
+                        monthGrid
+                    }
+                    .yueduSettingsCard()
+                    .padding(.horizontal, DSSpacing.lg)
+                    summaryBar
+                        .padding(.horizontal, DSSpacing.lg)
+                }
+                .padding(.vertical, DSSpacing.lg)
+            }
+            .yueduSettingsSurface()
+            .navigationTitle("Custom range")
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(action: onCancel) {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel("Cancel")
+                    .accessibilityIdentifier("statsCustomRangePickerCancel")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(action: applyTapped) {
+                        Image(systemName: "checkmark")
+                    }
+                    .disabled(!state.canApply)
+                    .accessibilityLabel("Apply")
+                    .accessibilityIdentifier("statsCustomRangePickerApply")
+                }
+            }
         }
-        .background(ReadrPalette(theme: theme).paper)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("statsCustomRangePicker")
-    }
-
-    // MARK: - Title bar
-
-    @ViewBuilder
-    var titleBar: some View {
-        HStack {
-            Button(action: onCancel) {
-                Text("Cancel")
-                    .readrSans(15, weight: .medium)
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("statsCustomRangePickerCancel")
-
-            Spacer()
-            Text("Custom range")
-                .readrSerif(17, weight: .semibold)
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
-            Spacer()
-
-            Button(action: applyTapped) {
-                Text("Apply")
-                    .readrSans(15, weight: .semibold)
-                    .foregroundStyle(state.canApply
-                        ? ReadrPalette(theme: theme).ink
-                        : ReadrPalette(theme: theme).muted)
-            }
-            .buttonStyle(.plain)
-            .disabled(!state.canApply)
-            .accessibilityIdentifier("statsCustomRangePickerApply")
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .overlay(Rectangle()
-            .fill(ReadrPalette(theme: theme).line)
-            .frame(height: 0.5), alignment: .bottom)
     }
 
     // MARK: - Actions
@@ -199,9 +172,8 @@ struct StatsCustomRangePicker: View {
     }
 
     func dayColor(isStart: Bool, isEnd: Bool, isToday: Bool) -> Color {
-        if isStart || isEnd { return ReadrPalette(theme: theme).paper }
-        if isToday { return ReadrPalette(theme: theme).ink }
-        return ReadrPalette(theme: theme).ink
+        if isStart || isEnd { return DSColor.textOnFixedFill }
+        return isToday ? DSColor.accent : DSColor.textPrimary
     }
 
     func formatChip(_ date: Date) -> String {

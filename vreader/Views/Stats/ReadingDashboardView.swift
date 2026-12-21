@@ -1,48 +1,13 @@
-// Purpose: Feature #58 WI-6a/WI-6b — the design's `FullStatsDashboard`
-// (`vreader-profile-stats.jsx`). Wraps the dashboard in the shared
-// `ReaderSheetChrome` "Stats" sheet, composing the
-// `StatsTimeWindowBar` + hero serif total + `StatsPerBookTable`.
-// WI-6b adds the Custom pill / picker sheet wiring on top.
-//
-// Pinned to `dev-docs/designs/vreader-fidelity-v1/project/
-// vreader-profile-stats.jsx` (`FullStatsDashboard`).
-//
-// Key decisions:
-// - **D4-A layout**: ONE hero serif total for the *active* window +
-//   the pill bar. NOT 7 simultaneous cards (the row's old "as cards"
-//   prose was superseded by the committed design — rule 51).
-// - **D1-A entry point**: the dashboard is presented as a SHEET from
-//   the Settings profile-card's Stats button. The user-facing wiring
-//   (`SettingsView` presents `ReadingDashboardView`) ships in feature
-//   #67 WI-4, which is hard-blocked on this WI-6a reaching `DONE` —
-//   the standard mutual-dependency knot. This file ships the
-//   presentable surface; #67 wires it up.
-// - **The view owns no data.** It binds to a `ReadingDashboardViewModel`
-//   (WI-4) and lets the VM drive the aggregator. `onDismiss` is supplied
-//   by the presenter (SettingsView in #67) so the sheet's chrome Done
-//   button works without this file knowing about the parent sheet.
-// - **Hero formatting** uses `ReadingTimeFormatter.formatDuration`
-//   (WI-3) so the format matches the rest of the app.
-// - **Composition seams** (`heroDurationTextForTesting`,
-//   `selectWindowForTesting`, `selectSortForTesting`) expose the
-//   render contract for unit tests.
-//
-// @coordinates-with: ReadingDashboardViewModel.swift,
-//   ReadingStatsAggregator.swift, ReadingStatsModels.swift,
-//   StatsTimeWindowBar.swift, StatsPerBookTable.swift,
-//   ReadingTimeFormatter.swift, ReaderSheetChrome.swift,
-//   `dev-docs/designs/vreader-fidelity-v1/project/vreader-profile-stats.jsx`
+// Derived from Yuedu-reader cba03375ad378a69479ab37d89fd5f88970a0bcc; MPL-2.0. See docs/third-party/Yuedu-LICENSE.txt.
+// The reading statistics sheet, adapted from Modules/Features/Stats/ReadingStatsView.swift:
+// a period filter over summary and per-book cards. The host's view model owns all data.
 
 import SwiftUI
 
-/// The reading-stats dashboard — design `FullStatsDashboard`. Presents
-/// itself in a `ReaderSheetChrome` "Stats" sheet over the active theme.
+/// The reading-stats dashboard, presented as a sheet from Settings.
 struct ReadingDashboardView: View {
 
-    /// Pinned to the design — `FullStatsDashboard` chrome title in
-    /// `vreader-profile-stats.jsx` (`<Sheet … title="Reading" …>`). The
-    /// Stats *button* (in `ProfileCardLibrary`) is labelled "Stats"; the
-    /// *sheet* it opens is titled "Reading" per the design bundle.
+    /// The Settings row is labelled "Stats"; the sheet it opens is titled "Reading".
     static let sheetTitle = String(localized: "Reading")
 
     @Bindable private var viewModel: ReadingDashboardViewModel
@@ -62,7 +27,7 @@ struct ReadingDashboardView: View {
     // MARK: - Testing seams
 
     /// The hero's formatted duration string — what the user sees as the
-    /// big serif total. When a Custom range is active, the hero shows
+    /// total. When a Custom range is active, the hero shows
     /// `customRangeBreakdown.totalSeconds`; otherwise the enum-window
     /// total. Zero when the snapshot is nil.
     var heroDurationTextForTesting: String {
@@ -101,18 +66,46 @@ struct ReadingDashboardView: View {
     // MARK: - Body
 
     var body: some View {
-        ReaderSheetChrome(
-            theme: theme,
-            title: Self.sheetTitle,
-            trailing: {
-                Button("Done") { onDismiss() }
-                    .readrSans(15, weight: .medium)
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                    .accessibilityIdentifier("readingDashboardDoneButton")
+        NavigationStack {
+            VStack(spacing: 0) {
+                StatsTimeWindowBar(
+                    theme: theme,
+                    value: viewModel.activeWindow,
+                    customRange: viewModel.customRange,
+                    onChange: { window in
+                        Task { await viewModel.selectWindow(window) }
+                    },
+                    onCustomTap: { viewModel.isCustomPickerPresented = true }
+                )
+                ScrollView {
+                    VStack(spacing: DSSpacing.lg) {
+                        summaryCard
+                        StatsPerBookTable(
+                            theme: theme,
+                            rows: viewModel.snapshot?.perBook ?? [],
+                            sort: viewModel.sort,
+                            onSort: { newSort in
+                                Task { await viewModel.selectSort(newSort) }
+                            }
+                        )
+                    }
+                    .padding(DSSpacing.lg)
+                }
             }
-        ) {
-            content
+            .yueduSettingsSurface()
+            .navigationTitle(Self.sheetTitle)
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: onDismiss) {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel("Close")
+                    .accessibilityIdentifier("readingDashboardDoneButton")
+                }
+            }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("readingDashboardView")
         .task {
             // Load the initial snapshot when the sheet first appears. The
@@ -141,69 +134,31 @@ struct ReadingDashboardView: View {
         }
     }
 
-    @ViewBuilder
-    private var content: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                StatsTimeWindowBar(
-                    theme: theme,
-                    value: viewModel.activeWindow,
-                    customRange: viewModel.customRange,
-                    onChange: { window in
-                        Task { await viewModel.selectWindow(window) }
-                    },
-                    onCustomTap: { viewModel.isCustomPickerPresented = true }
-                )
-
-                heroSection
-                    .padding(.horizontal, 20)
-                    .padding(.top, 24)
-                    .padding(.bottom, 18)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Rectangle()
-                    .fill(ReadrPalette(theme: theme).line)
-                    .frame(height: 0.5)
-
-                StatsPerBookTable(
-                    theme: theme,
-                    rows: viewModel.snapshot?.perBook ?? [],
-                    sort: viewModel.sort,
-                    onSort: { newSort in
-                        Task { await viewModel.selectSort(newSort) }
-                    }
-                )
+    private var summaryCard: some View {
+        VStack(alignment: .leading, spacing: DSSpacing.sm) {
+            HStack(spacing: DSSpacing.xs) {
+                Image(systemName: "clock.fill")
+                    .foregroundStyle(DSColor.accent)
+                    .accessibilityHidden(true)
+                Text("Reading time, \(activeSublabel)")
+                    .foregroundStyle(DSColor.textSecondary)
             }
-        }
-        .background(ReadrPalette(theme: theme).paper)
-    }
-
-    @ViewBuilder
-    private var heroSection: some View {
-        let durationText = heroDurationTextForTesting
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Reading time, \(activeSublabel)")
-                .readrSans(11, weight: .semibold)
-                .tracking(0.8)
-                .textCase(.uppercase)
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-            Text(durationText)
-                .readrSerif(40, weight: .semibold)
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
+            .font(DSFont.caption)
+            Text(heroDurationTextForTesting)
+                .font(DSFont.headline)
+                .foregroundStyle(DSColor.textPrimary)
                 .accessibilityIdentifier("readingDashboardHeroTotal")
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
-                    .readrSans(12)
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    .font(DSFont.caption)
+                    .foregroundStyle(DSColor.textSecondary)
                     .accessibilityIdentifier("readingDashboardError")
             }
         }
+        .yueduSettingsCard()
     }
 
-    /// Subtitle copy under the hero — pinned to the design
-    /// `FullStatsDashboard` (`vreader-profile-stats.jsx`):
-    ///     `Reading time, {TIME_WINDOWS.label.toLowerCase()}`
-    /// or, when Custom is active, the range summary (`May 1 – May 15`).
+    /// The active window's label or, for a custom range, its summary (`May 1 – May 15`).
     private var activeSublabel: String {
         if let range = viewModel.customRange {
             let summary = range.summaryLabel(calendar: .current)

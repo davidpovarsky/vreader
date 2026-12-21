@@ -348,6 +348,7 @@ struct VReaderApp: App {
             #endif
 
             let persistence = PersistenceActor(modelContainer: container)
+            MainActor.assumeIsolated { CatalogTransientStore.cleanUpAtLaunch(using: persistence) }
             let booksDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
                 .appendingPathComponent("ImportedBooks", isDirectory: true)
             let importer = BookImporter(

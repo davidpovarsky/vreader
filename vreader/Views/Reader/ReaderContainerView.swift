@@ -274,6 +274,9 @@ struct ReaderContainerView: View {
         ZStack {
             if settingsStore.useCustomBackground {
                 ThemeBackgroundView(settingsStore: settingsStore)
+            } else {
+                // Area no document covers still belongs to the reader theme.
+                Color(readerPageColor).ignoresSafeArea()
             }
 
             Group {
@@ -317,6 +320,8 @@ struct ReaderContainerView: View {
         .environment(\.colorScheme, settingsStore.theme.preferredColorScheme)
         .environment(\.readrNativeChromeOwnsSafeArea, true)
         .modifier(narrationPresentation)
+        // Outside the narration bar: it measures only the reader's own bars.
+        .modifier(ReaderViewportProvider(isChromeVisible: isChromeVisible))
         .modifier(pdfPanelSourceObserver)
         .onReceive(NotificationCenter.default.publisher(for: .readerContentTapped)) { _ in
             // A content tap toggles the chrome. If the More popover is
@@ -383,6 +388,8 @@ struct ReaderContainerView: View {
         .toolbar(isChromeVisible ? .visible : .hidden, for: .bottomBar)
         .navigationBarBackButtonHidden(true)
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(ReaderBarAppearance(theme: settingsStore.theme, pageColor: readerPageColor,
+            overlaysPages: resolvedFingerprintFormat == .pdf && !readrPDFReadingViewActive))
         .statusBarHidden(!isChromeVisible)
         .modifier(readrInspectorPresentation)
         .sheet(isPresented: readrReaderSearchBinding) {
@@ -914,6 +921,14 @@ struct ReaderContainerView: View {
 
     // MARK: - Resolved Helpers
 
+    /// Colour of the page itself, so the bar continues it. The scrolling EPUB
+    /// engine paints its text on the theme's paper surface; the others use the
+    /// theme background.
+    private var readerPageColor: UIColor {
+        resolvedFingerprintFormat == .epub && !Self.epubEvalUsesReadiumEngine(store: settingsStore)
+            ? settingsStore.theme.paperColor : settingsStore.theme.backgroundColor
+    }
+
     /// The resolved book format enum value.
     var resolvedBookFormat: BookFormat {
         BookFormat(rawValue: book.format.lowercased()) ?? .txt
@@ -958,8 +973,9 @@ struct ReaderContainerView: View {
 
     // MARK: - Chrome Toggle (bug #62 v3)
 
-    /// Toggles chrome overlay visibility. Content is pixel-stable because we use
-    /// a custom overlay (ReaderTopChrome) instead of the system nav bar.
+    /// Toggles chrome overlay visibility. Content is pixel-stable because every
+    /// host lays its document out with `ReaderViewportSurface`, whose geometry
+    /// does not depend on whether the native bars are shown.
     ///
     /// Feature #60 WI-6c: hiding the chrome also clears `showMorePopover`.
     /// The popover only renders while the chrome does, so without this

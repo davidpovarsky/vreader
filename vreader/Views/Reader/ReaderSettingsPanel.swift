@@ -282,8 +282,10 @@ struct ReaderSettingsPanel: View {
     @ViewBuilder
     private var displaySectionList: some View {
         themeSection
-        fontFamilySection.disabled(!typographyControlsEnabled)
-        lineSpacingSection.disabled(!typographyControlsEnabled)
+        if typographyControlsEnabled {
+            fontFamilySection
+            lineSpacingSection
+        }
         epubLayoutSection
         if let narrationService {
             ReadrAppearanceSection {
@@ -293,7 +295,7 @@ struct ReaderSettingsPanel: View {
         if bookFormat == .pdf {
             ReadrPDFDisplayControl(capabilities: pdfCapabilities, theme: sheetTheme)
         }
-        fontSizeSection.disabled(!typographyControlsEnabled)
+        if typographyControlsEnabled { fontSizeSection }
         DisclosureGroup(isExpanded: $showsAdvancedSettings) {
             VStack(alignment: .leading, spacing: 18) {
                 advancedSectionList
@@ -309,7 +311,7 @@ struct ReaderSettingsPanel: View {
 
     @ViewBuilder
     private var advancedSectionList: some View {
-        if store.epubLayout == .paged {
+        if store.epubLayout == .paged && typographyControlsEnabled {
             pageTurnAnimationSection
             // Bug #156 / GH #456: only render the Auto Page Turn toggle for
             // formats whose reader host actually wires `AutoPageTurner`. Today
@@ -321,11 +323,13 @@ struct ReaderSettingsPanel: View {
                 autoPageTurnSection
             }
         }
-        themeBackgroundSection
-        cjkSection.disabled(!typographyControlsEnabled)
-        chineseConversionSection
+        if typographyControlsEnabled {
+            themeBackgroundSection
+            cjkSection
+        }
+        if showsChineseConversion { chineseConversionSection }
         if bookFingerprintKey != nil { perBookSection }
-        previewSection
+        if typographyControlsEnabled { previewSection }
     }
 
     /// A Section header tinted with the theme's `sub` token (Bug #285 /
@@ -359,7 +363,7 @@ struct ReaderSettingsPanel: View {
                 allowsFontAdjustment: typographyControlsEnabled
             )
         } header: {
-            sectionHeader("Text & theme")
+            sectionHeader(typographyControlsEnabled ? "Text & theme" : "Theme")
         }
     }
 
@@ -426,6 +430,13 @@ struct ReaderSettingsPanel: View {
         return supportsFacingPages ? [.scroll, .singlePage, .twoPages] : [.scroll, .singlePage]
     }
 
+    /// PDF text has no conversion path in either of its views.
+    var showsChineseConversion: Bool {
+        Self.chineseConversionDisableReason(for: bookFormat) != .formatUnsupported
+    }
+
+    /// Fixed PDF pages cannot reflow: their text controls are absent, not
+    /// disabled. PDF Reading View and the text formats keep all of them.
     var typographyControlsEnabled: Bool {
         bookFormat != .pdf || (pdfReadingViewActive && pdfCapabilities.canReadText)
     }

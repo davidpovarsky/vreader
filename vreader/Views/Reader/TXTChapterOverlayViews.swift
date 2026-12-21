@@ -20,6 +20,11 @@ struct ChapterTitleOverlay: View {
     let title: String
     let settingsStore: ReaderSettingsStore?
 
+    /// One caption line plus the vertical padding below.
+    static var reservedHeight: CGFloat {
+        ceil(UIFont.preferredFont(forTextStyle: .caption1).lineHeight) + 12
+    }
+
     var body: some View {
         Text(title)
             .font(.caption)

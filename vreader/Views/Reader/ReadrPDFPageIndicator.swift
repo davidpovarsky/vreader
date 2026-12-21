@@ -1,8 +1,6 @@
 // Adapted from Readr (MIT), acfa21a0, PDFReaderView.bottomOverlay.
 // PDF position remains owned by PDFReaderViewModel/PDFProgressHelper.
 #if canImport(UIKit)
-import Combine
-import PDFKit
 import SwiftUI
 
 struct ReadrPDFPageIndicator: View {
@@ -47,27 +45,6 @@ extension PDFReaderContainerView {
         ReadrPDFPageIndicator(theme: settingsStore?.theme ?? .paper,
             currentPageIndex: viewModel.currentPageIndex, totalPages: viewModel.totalPages,
             compact: compact)
-    }
-
-    // Only the area beyond the native document is guaranteed empty, including
-    // for a full-bleed scan. Scroll bounds are in physical coordinates.
-    var pageCountGutter: AnyPublisher<Edge?, Never> {
-        guard let view = pdfViewConnection.pdfView as? ReadrPDFViewportView,
-              let scroll = view.nativePresentationPanGestureRecognizer?.view as? UIScrollView else {
-            return Just(Edge?.none).eraseToAnyPublisher()
-        }
-        let rtl = pdfLayoutDirection == .rightToLeft
-        return scroll.publisher(for: \.bounds)
-            .combineLatest(scroll.publisher(for: \.contentSize))
-            .map { bounds, size -> Edge? in
-                guard size.width > 0, bounds.width > 0 else { return nil }
-                if bounds.maxX - size.width >= 132 { return rtl ? .leading : .trailing }
-                if -bounds.minX >= 132 { return rtl ? .trailing : .leading }
-                return nil
-            }
-            .removeDuplicates()
-            .receive(on: RunLoop.main)
-            .eraseToAnyPublisher()
     }
 }
 #endif

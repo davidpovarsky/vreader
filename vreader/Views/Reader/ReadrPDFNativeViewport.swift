@@ -170,6 +170,40 @@ final class ReadrPDFViewportView: PDFView {
         return saved.desired.pointInPage
     }
 
+    /// The bars overlay this view. PDFKit lays pages out from `safeAreaInsets`
+    /// and its scroll view added the live value a second time, so every bar
+    /// change moved the page. Both now use this one constant clearance.
+    var viewportClearance: ReaderViewportClearance? {
+        didSet { if viewportClearance != oldValue { setNeedsLayout() } }
+    }
+    private var appliedClearance: ReaderViewportClearance?
+
+    override var safeAreaInsets: UIEdgeInsets {
+        guard let viewportClearance else { return super.safeAreaInsets }
+        return UIEdgeInsets(top: viewportClearance.top, left: 0,
+                            bottom: viewportClearance.bottom, right: 0)
+    }
+
+    private func applyViewportClearance() {
+        guard let viewportClearance, let scroll = documentScrollView() else { return }
+        let oldTop = scroll.adjustedContentInset.top
+        let restsAtTop = scroll.contentOffset.y <= -oldTop + 0.5
+        if scroll.contentInsetAdjustmentBehavior != .never {
+            scroll.contentInsetAdjustmentBehavior = .never
+        }
+        let top = ReaderViewportGeometry.reservedInset(current: scroll.contentInset.top,
+            applied: appliedClearance?.top, wanted: viewportClearance.top)
+        let bottom = ReaderViewportGeometry.reservedInset(current: scroll.contentInset.bottom,
+            applied: appliedClearance?.bottom, wanted: viewportClearance.bottom)
+        if scroll.contentInset.top != top { scroll.contentInset.top = top }
+        if scroll.contentInset.bottom != bottom { scroll.contentInset.bottom = bottom }
+        appliedClearance = viewportClearance
+        // A document resting at its start stays there with the new inset.
+        if restsAtTop, oldTop != top, !Self.hasActiveInteraction(in: self) {
+            scroll.contentOffset.y = -top
+        }
+    }
+
     private var isPreservingViewport = false
     private var isViewportPreservationActive = true
 #if DEBUG
@@ -180,12 +214,18 @@ final class ReadrPDFViewportView: PDFView {
         viewportDiagnostic?.record(event, view: self, measurements: measurements)
     }
 
-    override func layoutSubviews() {
-        recordViewportDiagnostic("pdf.layout.enter")
-        super.layoutSubviews()
-        recordViewportDiagnostic("pdf.layout.exit")
-    }
 #endif
+
+    override func layoutSubviews() {
+#if DEBUG
+        recordViewportDiagnostic("pdf.layout.enter")
+#endif
+        super.layoutSubviews()
+        applyViewportClearance()
+#if DEBUG
+        recordViewportDiagnostic("pdf.layout.exit")
+#endif
+    }
 
     override var frame: CGRect {
         willSet { beginGeometryChange(from: frame.size, to: newValue.size) }

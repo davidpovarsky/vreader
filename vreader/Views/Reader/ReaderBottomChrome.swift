@@ -42,6 +42,8 @@ struct ReaderBottomChrome: View {
     var bookFingerprintKey: String? = nil
     var perBookBaseURL: URL? = nil
     var overlaysPDF = false
+    /// Row height plus its padding above the native bar (see `body`).
+    static let reservedHeight: CGFloat = 44 + 8
 
     /// Feature #101: the current readout. Seeded from the persisted
     /// per-book choice on appear; toggled by tapping the trailing label.

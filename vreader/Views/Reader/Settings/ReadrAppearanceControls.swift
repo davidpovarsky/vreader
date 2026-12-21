@@ -13,12 +13,14 @@ struct ReadrAppearanceControls: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
-                fontStepper
-                Spacer(minLength: 0)
+                if allowsFontAdjustment {
+                    fontStepper
+                    Spacer(minLength: 0)
+                }
                 themeDots
             }
             VStack(alignment: .leading, spacing: 10) {
-                fontStepper
+                if allowsFontAdjustment { fontStepper }
                 themeDots
             }
         }
@@ -32,7 +34,6 @@ struct ReadrAppearanceControls: View {
         }
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.line, lineWidth: 1))
         .fixedSize(horizontal: true, vertical: false)
-        .disabled(!allowsFontAdjustment)
     }
 
     private func stepButton(delta: CGFloat, size: CGFloat, label: LocalizedStringKey) -> some View {

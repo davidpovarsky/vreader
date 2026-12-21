@@ -29,54 +29,27 @@ struct TXTReaderContainerViewPagedLayoutTests {
 
     // MARK: - pagedBottomPadding
 
-    @Test func pagedBottomPadding_chromeVisible_reservesChromeHeightPlusBreath() {
-        #expect(TXTReaderContainerView.pagedBottomPadding(chromeVisible: true) == 136)
-    }
-
-    @Test func pagedBottomPadding_chromeHidden_usesDesignBaseline() {
-        #expect(TXTReaderContainerView.pagedBottomPadding(chromeVisible: false) == 56)
+    @Test func pagedBottomPadding_always_reservesChromeHeightPlusBreath() {
+        #expect(TXTReaderContainerView.pagedBottomPadding == 136)
     }
 
     // MARK: - paginatorViewportSize
 
-    @Test func paginatorViewportSize_chromeVisible_subtractsChromePaddingAndInset() {
+    @Test func paginatorViewportSize_always_subtractsChromePaddingAndInset() {
         // 400×900 proxy, chrome visible: bottom=136, indicator=0, inset=16/side.
         // Width = 400 - 32 = 368; Height = 900 - 136 - 0 - 32 = 732.
         let proxy = CGSize(width: 400, height: 900)
         let viewport = TXTReaderContainerView.paginatorViewportSize(
-            proxy: proxy, chromeVisible: true
+            proxy: proxy
         )
         #expect(viewport.width == 368)
         #expect(viewport.height == 732)
     }
 
-    @Test func paginatorViewportSize_chromeHidden_includesIndicatorReservation() {
-        // 400×900 proxy, chrome hidden: bottom=56, indicator=24, inset=16/side.
-        // Width = 400 - 32 = 368; Height = 900 - 56 - 24 - 32 = 788.
-        let proxy = CGSize(width: 400, height: 900)
-        let viewport = TXTReaderContainerView.paginatorViewportSize(
-            proxy: proxy, chromeVisible: false
-        )
-        #expect(viewport.width == 368)
-        #expect(viewport.height == 788)
-    }
-
-    @Test func paginatorViewportSize_chromeVisibleProducesSmallerPage_thanChromeHidden() {
-        let proxy = CGSize(width: 400, height: 900)
-        let visible = TXTReaderContainerView.paginatorViewportSize(
-            proxy: proxy, chromeVisible: true
-        )
-        let hidden = TXTReaderContainerView.paginatorViewportSize(
-            proxy: proxy, chromeVisible: false
-        )
-        #expect(visible.height < hidden.height)
-        #expect(visible.width == hidden.width)
-    }
-
     @Test func paginatorViewportSize_degenerateProxy_clampsToPositive() {
         let tiny = CGSize(width: 10, height: 10)
         let viewport = TXTReaderContainerView.paginatorViewportSize(
-            proxy: tiny, chromeVisible: true
+            proxy: tiny
         )
         #expect(viewport.width >= 1)
         #expect(viewport.height >= 1)
@@ -86,15 +59,13 @@ struct TXTReaderContainerViewPagedLayoutTests {
 
     @Test func txt_matchesMDFormula_forParity() {
         let proxy = CGSize(width: 393, height: 852) // iPhone 17 Pro points
-        for chromeVisible in [true, false] {
-            let txt = TXTReaderContainerView.paginatorViewportSize(
-                proxy: proxy, chromeVisible: chromeVisible
-            )
-            let md = MDReaderContainerView.paginatorViewportSize(
-                proxy: proxy, chromeVisible: chromeVisible
-            )
-            #expect(txt == md, "TXT + MD paged viewport formulas must stay identical")
-        }
+        let txt = TXTReaderContainerView.paginatorViewportSize(
+            proxy: proxy
+        )
+        let md = MDReaderContainerView.paginatorViewportSize(
+            proxy: proxy
+        )
+        #expect(txt == md, "TXT + MD paged viewport formulas must stay identical")
     }
 }
 #endif

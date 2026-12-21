@@ -45,6 +45,16 @@ struct ReadrPDFAppearanceTests {
         #expect(!panel.typographyControlsEnabled)
     }
 
+    @Test func fixedPagesOfferNoTextConversionAndTextFormatsKeepEverything() {
+        let fixed = ReaderSettingsPanel(store: ReaderSettingsStore(), bookFormat: .pdf,
+            pdfReadingViewActive: false, pdfCapabilities: readable)
+        #expect(!fixed.typographyControlsEnabled && !fixed.showsChineseConversion)
+        for format in [BookFormat.txt, .md, .epub, .azw3] {
+            let panel = ReaderSettingsPanel(store: ReaderSettingsStore(), bookFormat: format)
+            #expect(panel.typographyControlsEnabled && panel.showsChineseConversion)
+        }
+    }
+
     @Test func accessibilityTextCanBeReadWithoutGrantingCopying() {
         let capabilities = ReadrPDFCapabilities(isAvailable: true, isLocked: false,
             allowsCopying: false, allowsContentAccessibility: true, allowsCommenting: false)

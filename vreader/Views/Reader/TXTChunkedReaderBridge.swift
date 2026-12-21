@@ -79,6 +79,8 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
     /// the non-chunked path's same-named param). Default `0` preserves prior
     /// behaviour for callers not yet threaded through.
     var safeAreaTopInset: CGFloat = 0
+    /// Constant room for the shown bottom bars after the last chunk.
+    var safeAreaBottomInset: CGFloat = 0
 
     /// Bug #180 (continuous-scroll re-scoped fix): chapter-awareness layer for
     /// chaptered TXT rendered as one continuous surface. `nil` for the legacy
@@ -239,6 +241,7 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
         // `contentInset.top` on the UITableView (not the per-cell inset)
         // keeps cell sizing/highlight math unchanged.
         tableView.contentInset.top = max(0, safeAreaTopInset)
+        tableView.contentInset.bottom = max(0, safeAreaBottomInset)
         tableView.contentInsetAdjustmentBehavior = .never
 
         context.coordinator.chunks = chunks
@@ -356,7 +359,14 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
         // split-screen resize, etc. can change `proxy.safeAreaInsets.top`).
         let clamped = max(0, safeAreaTopInset)
         if tableView.contentInset.top != clamped {
+            // Keep the same line at the visible top (first measure, rotation).
+            let line = tableView.contentOffset.y + tableView.contentInset.top
             tableView.contentInset.top = clamped
+            tableView.contentOffset.y = line - clamped
+        }
+        let clampedBottom = max(0, safeAreaBottomInset)
+        if tableView.contentInset.bottom != clampedBottom {
+            tableView.contentInset.bottom = clampedBottom
         }
 
         // Sync chunks and offsets if they changed (e.g., parent rebuilt chunks)
@@ -756,12 +766,12 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
                 if let glyphTopY = Self.glyphTopY(
                     forChunk: attr, localOffset: snapLocalOffset, textWidth: textWidth
                 ) {
-                    tableView.contentOffset.y += glyphTopY
+                    Self.scroll(tableView, toChunk: index, offsetInChunk: glyphTopY)
                 }
             } else if let fraction = intraFraction, fraction > 0 {
                 let cellRect = tableView.rectForRow(at: IndexPath(row: index, section: 0))
                 if cellRect.height > 0 {
-                    tableView.contentOffset.y += cellRect.height * fraction
+                    Self.scroll(tableView, toChunk: index, offsetInChunk: cellRect.height * fraction)
                 }
             }
 
@@ -774,6 +784,16 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
                 self?.isRestoringPosition = false
             }
+        }
+
+        /// Measured from the chunk itself: near the end of the book
+        /// `scrollToRow(.top)` stops early, so adding to its result overshot.
+        private static func scroll(_ tableView: UITableView, toChunk index: Int, offsetInChunk: CGFloat) {
+            let chunk = tableView.rectForRow(at: IndexPath(row: index, section: 0))
+            tableView.contentOffset.y = ReaderViewportGeometry.insetScrollOffset(
+                targetY: chunk.minY + offsetInChunk, viewportHeight: tableView.bounds.height,
+                insetTop: tableView.contentInset.top, insetBottom: tableView.contentInset.bottom,
+                contentHeight: tableView.contentSize.height)
         }
 
         /// Bug #312: the y-offset of the glyph at chunk-local UTF-16 `localOffset`

@@ -73,6 +73,8 @@ struct TXTTextViewBridge: UIViewRepresentable {
     /// `MDReaderContainerView` via `GeometryReader { proxy in ... }` using
     /// `proxy.safeAreaInsets.top`.
     var safeAreaTopInset: CGFloat = 0
+    /// Constant room for the shown bottom bars after the last line.
+    var safeAreaBottomInset: CGFloat = 0
     weak var delegate: TXTTextViewBridgeDelegate?
     /// Feature #56 WI-12b: source↔display offset map for bilingual
     /// interlinear rendering. The bridge threads this into
@@ -111,8 +113,13 @@ struct TXTTextViewBridge: UIViewRepresentable {
         // safe-area top inset so the first line clears the Dynamic Island.
         textView.textContainerInset = Self.combinedTextInset(
             base: config.textInset,
-            safeAreaTop: safeAreaTopInset
+            safeAreaTop: safeAreaTopInset,
+            safeAreaBottom: safeAreaBottomInset
         )
+        // The insets above are constant. UIKit must not add the live safe
+        // area again, or the text moves whenever the bars show or hide.
+        textView.contentInsetAdjustmentBehavior = .never
+        context.coordinator.viewportClearance = viewportClearance
         textView.textContainer.lineFragmentPadding = 0
 
         // Performance: defer off-screen glyph layout for large documents.
@@ -301,8 +308,10 @@ struct TXTTextViewBridge: UIViewRepresentable {
         // split-screen, etc.) or when the bridge is rebuilt.
         let combined = Self.combinedTextInset(
             base: config.textInset,
-            safeAreaTop: safeAreaTopInset
+            safeAreaTop: safeAreaTopInset,
+            safeAreaBottom: safeAreaBottomInset
         )
+        context.coordinator.viewportClearance = viewportClearance
         if textView.textContainerInset != combined {
             textView.textContainerInset = combined
         }
@@ -449,14 +458,19 @@ struct TXTTextViewBridge: UIViewRepresentable {
     /// (mirrors EPUB bug #167 audit-fix).
     static func combinedTextInset(
         base: UIEdgeInsets,
-        safeAreaTop: CGFloat
+        safeAreaTop: CGFloat,
+        safeAreaBottom: CGFloat = 0
     ) -> UIEdgeInsets {
         UIEdgeInsets(
             top: base.top + max(0, safeAreaTop),
             left: base.left,
-            bottom: base.bottom,
+            bottom: base.bottom + max(0, safeAreaBottom),
             right: base.right
         )
+    }
+
+    private var viewportClearance: ReaderViewportClearance {
+        ReaderViewportClearance(top: max(0, safeAreaTopInset), bottom: max(0, safeAreaBottomInset))
     }
 
     // MARK: - Private

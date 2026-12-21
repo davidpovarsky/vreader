@@ -755,12 +755,10 @@ struct EPUBReaderContainerView: View {
     }
 
     private func readerContent(contentURL: URL, accessRoot: URL) -> some View {
-        // Bug #163: GeometryReader gives us the SwiftUI safe-area top
-        // (Dynamic Island + status-bar). Threaded into the bridge so the
-        // WKWebView's scroll view positions chapter content below the
-        // notch instead of clipping behind it. GeometryReader fills the
-        // ZStack slot the bridge already occupies — no extra layout cost.
-        GeometryReader { proxy in
+        // Bug #163: the web view starts below the top bar, so its own content
+        // needs no further top inset. Adding the safe area here as well left an
+        // empty band and moved the text whenever the bars changed.
+        ReaderViewportSurface(extent: .belowTopBar, endsAtRegion: (ttsService?.state ?? .idle) != .idle) { _ in
             EPUBWebViewBridge(
                 contentURL: contentURL,
                 baseDirectory: accessRoot,
@@ -799,7 +797,7 @@ struct EPUBReaderContainerView: View {
                 // Bug #340: accent selection handles/caret (the ::selection
                 // wash already ships inside themeCSS).
                 themeAccentColor: settingsStore?.theme.accentColor,
-                safeAreaTopInset: proxy.safeAreaInsets.top,
+                safeAreaTopInset: 0,
                 isNavigationChromeVisible: isNavigationChromeVisible,
                 scrollFraction: seekScrollFraction,
                 currentHref: viewModel.currentPosition?.href,
@@ -957,7 +955,6 @@ struct EPUBReaderContainerView: View {
                 }
             }
             )
-            .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
             .accessibilityIdentifier("epubReaderContent")
         }
     }

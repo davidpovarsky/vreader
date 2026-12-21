@@ -384,6 +384,10 @@ struct TXTReaderContainerView: View {
 
             if viewModel.isChangingReadingLayout { loadingView }
 
+            if settingsStore?.useCustomBackground != true {
+                ReaderStatusAreaBackdrop(color: Color((settingsStore?.theme ?? .paper).backgroundColor))
+            }
+
             chapterTitleOverlay
             bottomChromeOverlay
         }
@@ -474,6 +478,16 @@ struct TXTReaderContainerView: View {
     // Extracted from `body`'s ZStack (Bug #284) so the ZStack stays a small
     // three-child expression and the long trailing modifier chain has type-
     // checker budget to spare.
+
+    /// The title overlay comes and goes with the bars; its room is constant.
+    private var chapterTitleReserve: CGFloat {
+        hasChapterDisplay ? ChapterTitleOverlay.reservedHeight : 0
+    }
+
+    private func bottomReserve(_ clearance: ReaderViewportClearance) -> CGFloat {
+        (ttsService?.state ?? .idle) == .idle
+            ? clearance.bottom + ReaderBottomChrome.reservedHeight : 0
+    }
 
     /// Top overlay: chapter title (WI-6).
     @ViewBuilder
@@ -956,20 +970,10 @@ struct TXTReaderContainerView: View {
         let bilingualTemp = Self.routeNSRange(uiState.highlightRange, map: bilingualSegmentMap)
         let bilingualPersisted = Self.routePersisted(uiState.persistedHighlightRanges, map: bilingualSegmentMap)
         let bilingualLookup = Self.routeLookup(uiState.persistedHighlightLookup, map: bilingualSegmentMap)
-        // Bug #179: the bridge sums a top safe-area inset into
-        // `textContainerInset.top` so the first line clears the Dynamic Island
-        // / status bar. The parent `ReaderContainerView` applies
-        // `.ignoresSafeArea(edges: .top)` for chrome-overlay layout, so
-        // `proxy.safeAreaInsets.top` from a GeometryReader nested here is
-        // unreliable — it returns 0 momentarily on first render before
-        // layout measures (REOPENED scenario A) and stays 0 across the
-        // chapter-nav rebuild (REOPENED scenario B) until SwiftUI has
-        // measured the new view identity. `ReaderSafeAreaResolver` reads
-        // the device-level truth from `UIWindow.safeAreaInsets.top` and
-        // takes the larger of the two — bridging the GeometryReader race
-        // without over-insetting when the device actually has a 0 top
-        // safe area (landscape, non-DI device).
-        GeometryReader { proxy in
+        // Bug #179: the first line must clear the Dynamic Island. The surface
+        // spans the window and passes a clearance that does not change when
+        // the bars show or hide, so the text never moves.
+        ReaderViewportSurface(extent: .window, endsAtRegion: (ttsService?.state ?? .idle) != .idle) { clearance in
             TXTTextViewBridge(
                 text: text,
                 attributedText: attributedText,
@@ -988,7 +992,8 @@ struct TXTReaderContainerView: View {
                     // so a later font/theme re-render can't re-paint it.
                     uiState.highlightRange = nil
                 },
-                safeAreaTopInset: ReaderSafeAreaResolver.topInsetWithFallback(proxy.safeAreaInsets.top),
+                safeAreaTopInset: clearance.top + chapterTitleReserve,
+                safeAreaBottomInset: bottomReserve(clearance),
                 // Feature #56 WI-12b: when bilingual is on, route the
                 // bridge's display-domain delegate calls through the
                 // adapter back to source domain so the VM persists
@@ -1012,7 +1017,6 @@ struct TXTReaderContainerView: View {
                 readerToken: readerToken
             )
         }
-        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
         .accessibilityIdentifier("txtReaderContent")
     }
 
@@ -1063,14 +1067,8 @@ struct TXTReaderContainerView: View {
         let bilingualTemp = Self.routeNSRange(highlights.temp, map: bilingualSegmentMap)
         let bilingualPersisted = Self.routePersisted(highlights.persisted, map: bilingualSegmentMap)
         let bilingualLookup = Self.routeLookup(chapterLookup, map: bilingualSegmentMap)
-        // Bug #179: see readerContent above. The chapter-nav rebuild path
-        // (REOPENED scenario B) was a primary repro for this — when
-        // `chapterAttrString = nil` swaps to `loadingView` then back to the
-        // bridge, SwiftUI creates a fresh `TXTTextViewBridge` whose first
-        // `makeUIView` call runs before the GeometryReader has measured.
-        // `ReaderSafeAreaResolver.topInsetWithFallback` keeps the inset
-        // correct across that race.
-        GeometryReader { proxy in
+        // Bug #179: same constant clearance as readerContent.
+        ReaderViewportSurface(extent: .window, endsAtRegion: (ttsService?.state ?? .idle) != .idle) { clearance in
             TXTTextViewBridge(
                 text: text,
                 attributedText: attributedText,
@@ -1089,7 +1087,8 @@ struct TXTReaderContainerView: View {
                     // so a later font/theme re-render can't re-paint it.
                     uiState.highlightRange = nil
                 },
-                safeAreaTopInset: ReaderSafeAreaResolver.topInsetWithFallback(proxy.safeAreaInsets.top),
+                safeAreaTopInset: clearance.top + chapterTitleReserve,
+                safeAreaBottomInset: bottomReserve(clearance),
                 // Feature #56 WI-12b: see readerContent — route the
                 // bridge's display-domain delegate calls through the
                 // adapter when bilingual is on.
@@ -1102,7 +1101,6 @@ struct TXTReaderContainerView: View {
                 readerToken: readerToken
             )
         }
-        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
         .accessibilityIdentifier("txtReaderChapterContent")
     }
 
@@ -1127,10 +1125,8 @@ struct TXTReaderContainerView: View {
             return CGFloat(offset - chunkStart) / CGFloat(chunkLen)
         }()
 
-        // Bug #179: lift the first chunk below the Dynamic Island. See
-        // readerContent above — same fallback applies to the chunked bridge
-        // (large-file path) for the same GeometryReader-vs-makeUIView race.
-        GeometryReader { proxy in
+        // Bug #179: same constant clearance as readerContent.
+        ReaderViewportSurface(extent: .window, endsAtRegion: (ttsService?.state ?? .idle) != .idle) { clearance in
             TXTChunkedReaderBridge(
                 chunks: chunks,
                 config: settingsStore?.txtViewConfig ?? TXTViewConfig(),
@@ -1151,14 +1147,14 @@ struct TXTReaderContainerView: View {
                     // so a later font/theme re-render can't re-paint it.
                     uiState.highlightRange = nil
                 },
-                safeAreaTopInset: ReaderSafeAreaResolver.topInsetWithFallback(proxy.safeAreaInsets.top),
+                safeAreaTopInset: clearance.top + chapterTitleReserve,
+                safeAreaBottomInset: bottomReserve(clearance),
                 // Bug #239 — gate side-tap → page-turn dispatch in the
                 // chunked bridge's tap recognizer on the current layout.
                 layout: settingsStore?.epubLayout,
                 readerToken: readerToken
             )
         }
-        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
         .accessibilityIdentifier("txtReaderChunkedContent")
     }
 
@@ -1177,7 +1173,7 @@ struct TXTReaderContainerView: View {
     private func continuousChapteredReaderContent(
         chunks: [String], offsets: [Int]
     ) -> some View {
-        GeometryReader { proxy in
+        ReaderViewportSurface(extent: .window, endsAtRegion: (ttsService?.state ?? .idle) != .idle) { clearance in
             TXTChunkedReaderBridge(
                 chunks: chunks,
                 config: settingsStore?.txtViewConfig ?? TXTViewConfig(),
@@ -1200,7 +1196,8 @@ struct TXTReaderContainerView: View {
                     // so a later font/theme re-render can't re-paint it.
                     uiState.highlightRange = nil
                 },
-                safeAreaTopInset: ReaderSafeAreaResolver.topInsetWithFallback(proxy.safeAreaInsets.top),
+                safeAreaTopInset: clearance.top + chapterTitleReserve,
+                safeAreaBottomInset: bottomReserve(clearance),
                 chapterOffsetIndex: viewModel.chapterOffsetIndex,
                 restoreGlobalOffset: viewModel.continuousRestoreGlobalOffset,
                 // Bug #239 — gate side-tap → page-turn dispatch on the
@@ -1211,7 +1208,6 @@ struct TXTReaderContainerView: View {
                 readerToken: readerToken
             )
         }
-        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .bottom : [])
         .accessibilityIdentifier("txtReaderContinuousContent")
     }
 

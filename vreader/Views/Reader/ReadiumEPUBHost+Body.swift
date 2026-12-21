@@ -18,6 +18,16 @@ import ReadiumShared
 
 extension ReadiumEPUBHost {
 
+    private var isPublicationReady: Bool {
+        if case .ready = viewModel?.state { return true }
+        return false
+    }
+
+    private var isWaitingForFirstPage: Bool {
+        if case .failed = viewModel?.state { return false }
+        return !firstSpreadIsVisible
+    }
+
     @ViewBuilder
     var coreBody: some View {
         Group {
@@ -42,8 +52,20 @@ extension ReadiumEPUBHost {
                 }
                 .accessibilityIdentifier("readiumOpenErrorView")
             case .loading, .none:
-                ProgressView()
+                // The overlay below carries the indicator through to the page.
+                Color.clear
             }
+        }
+        .overlay {
+            if isWaitingForFirstPage {
+                ReadiumOpeningIndicator(pageColor: settingsStore.useCustomBackground
+                    ? nil : Color(settingsStore.theme.backgroundColor))
+            }
+        }
+        .task(id: isPublicationReady) {
+            guard isPublicationReady, !firstSpreadIsVisible else { return }
+            await ReadiumFirstSpread.waitUntilVisible { highlightAdapter.hostView }
+            if !Task.isCancelled { firstSpreadIsVisible = true }
         }
         .task { await openHostTask() }
         // WI-8: highlight observers (selection-popover present + create,
@@ -92,6 +114,7 @@ extension ReadiumEPUBHost {
         // Display-settings change mutates one of them, re-runs the body, and
         // re-builds the representable with fresh preferences, which
         // `updateUIViewController` then re-submits.
+        ReaderViewportSurface(extent: .window, endsAtRegion: (ttsService?.state ?? .idle) != .idle) { _ in
         ReadiumNavigatorRepresentable(
             publication: publication,
             preferences: ReadiumEPUBReaderViewModel.epubPreferences(
@@ -215,7 +238,7 @@ extension ReadiumEPUBHost {
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) {
             readrViewportWidth = $0
         }
-        .ignoresSafeArea(edges: (ttsService?.state ?? .idle) == .idle ? .all : [.top, .leading, .trailing])
+        }
         // WI-9a: the jump observer resolves a (legacy, OPF-relative) vreader
         // `Locator` href against the publication's reading-order.
         .onReceive(NotificationCenter.default.publisher(for: .readerNextPage)) { _ in

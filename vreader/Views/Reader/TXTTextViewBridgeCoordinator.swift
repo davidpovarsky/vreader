@@ -64,6 +64,10 @@ extension TXTTextViewBridge {
             (activeTextView as? HighlightableTextView)?.cancelLandingBloom()
         }
 
+        /// Part of `textContainerInset` reserved for the reader bars. Constant
+        /// while the bars show or hide.
+        var viewportClearance = ReaderViewportClearance.zero
+
         var hasRestoredPosition = false
         private var lastScrollCallbackTime: CFTimeInterval = 0
         private static let scrollThrottleInterval: CFTimeInterval = 0.1
@@ -246,11 +250,22 @@ extension TXTTextViewBridge {
             // Bug #312: a TOC / chapter / bookmark jump pins the destination to
             // the TOP edge (headroom 0); a search hit keeps the 0.25 headroom so
             // the match shows in context.
-            let scrollY = TXTOffsetMapper.scrollOffsetForVisibleMatch(
+            // The view spans the window, so "top" is the edge below the bars.
+            // The end limit applies only once the text is laid out to its end;
+            // before that the reported height is still an estimate.
+            let layoutManager = textView.layoutManager
+            let inset = textView.textContainerInset
+            let isFullyLaidOut = layoutManager.firstUnlaidCharacterIndex() >= textLength
+            let contentHeight: CGFloat? = isFullyLaidOut
+                ? layoutManager.usedRect(for: textView.textContainer).maxY + inset.top + inset.bottom
+                : nil
+            let scrollY = ReaderViewportGeometry.scrollOffset(
                 lineY: lineY,
+                topInset: inset.top,
                 viewportHeight: textView.bounds.height,
-                topInset: textView.textContainerInset.top,
-                headroomFraction: snapToTop ? 0 : 0.25
+                clearance: viewportClearance,
+                headroomFraction: snapToTop ? 0 : 0.25,
+                contentHeight: contentHeight
             )
             textView.setContentOffset(CGPoint(x: 0, y: scrollY), animated: false)
 

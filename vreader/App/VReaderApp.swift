@@ -29,11 +29,11 @@ struct VReaderApp: App {
     /// App configuration resolved from build settings.
     private let appConfig: AppConfiguration
     /// Live PersistenceActor — exposed via SwiftUI Environment for sub-screens
-    /// (e.g. WebDAVSettingsView) that need direct access without protocol wrapping.
+    /// (e.g. WebDAVSyncView) that need direct access without protocol wrapping.
     private let persistenceActor: PersistenceActor?
 
     /// Live BookImporter — exposed via SwiftUI Environment for feature #46's
-    /// WebDAV materializing restore (`WebDAVSettingsView` passes it through to
+    /// WebDAV materializing restore (`WebDAVSyncView` passes it through to
     /// `WebDAVProviderFactory.make`). Nil if the SwiftData container failed
     /// to construct.
     private let bookImporterRef: (any BookImporting)?

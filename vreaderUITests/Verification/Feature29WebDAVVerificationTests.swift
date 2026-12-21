@@ -13,7 +13,7 @@
 //   unset.
 // - The UI-surface test runs unconditionally.
 //
-// @coordinates-with: WebDAVSettingsView.swift, SettingsView.swift,
+// @coordinates-with: WebDAVSyncView.swift, SettingsView.swift,
 //   WebDAVProvider.swift
 
 import XCTest
@@ -37,7 +37,7 @@ final class Feature29WebDAVVerificationTests: XCTestCase {
     /// credentials form + Test button render correctly.
     ///
     /// Bug #195 (GH #695): pre-Feature-#52, the URL/username/password
-    /// fields lived directly on `WebDAVSettingsView`. Feature #52
+    /// fields lived directly on `WebDAVSyncView`. Feature #52
     /// (VERIFIED 2026-05-09) moved them into a per-profile edit sheet
     /// reached via NavigationLink → profile list → Add. The test now
     /// traverses that path.
@@ -68,6 +68,10 @@ final class Feature29WebDAVVerificationTests: XCTestCase {
             throw XCTSkip("Cannot reach WebDAV settings section from Settings sheet")
         }
         webdavSettingsRow.tap()
+        // Yuedu's Backup and Sync lists its ways to sync; WebDAV is the one the app has.
+        let syncRow = app.buttons["webdavSyncRow"]
+        XCTAssertTrue(syncRow.waitForExistence(timeout: 5))
+        syncRow.tap()
 
         // Tap the "Servers" NavigationLink (`webdavServersNavLink`,
         // Feature #52) to reach the profile list. Search element-type-
@@ -78,7 +82,7 @@ final class Feature29WebDAVVerificationTests: XCTestCase {
             .firstMatch
         XCTAssertTrue(
             serversNavLink.waitForExistence(timeout: 5),
-            "WebDAVSettingsView should expose `webdavServersNavLink` to enter the profile list (Feature #52)"
+            "WebDAVSyncView should expose `webdavServersNavLink` to enter the profile list (Feature #52)"
         )
         serversNavLink.tap()
 
@@ -153,6 +157,8 @@ final class Feature29WebDAVVerificationTests: XCTestCase {
                 throw XCTSkip("Cannot reach WebDAV settings")
             }
             webdavRow.tap()
+            let syncRow = app.buttons["webdavSyncRow"]
+            if syncRow.waitForExistence(timeout: 5) { syncRow.tap() }
         }
 
         XCTAssertTrue(webdavURLField.waitForExistence(timeout: 5))

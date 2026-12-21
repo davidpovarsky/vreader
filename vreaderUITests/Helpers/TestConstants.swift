@@ -226,7 +226,7 @@ enum AccessibilityID {
     // Bug #195: Feature #52 (multi-WebDAV-server profiles, VERIFIED 2026-05-09)
     // moved these fields out of a top-level WebDAV form into a profile-edit
     // sheet reached via:
-    //   WebDAVSettingsView -> `webdavServersNavLink` (NavigationLink)
+    //   WebDAVSyncView -> `webdavServersNavLink` (NavigationLink)
     //                      -> WebDAVServerProfileListView
     //                      -> `addWebDAVProfileButton` (toolbar +)
     //                      -> WebDAVServerProfileEditSheet
@@ -242,7 +242,7 @@ enum AccessibilityID {
     static let webdavSaveButton = "webdavSaveButton"             // STALE — no production wire
 
     // MARK: - WebDAV Settings — top-level entry points (Feature #52)
-    /// NavigationLink from WebDAVSettingsView into the profile list.
+    /// NavigationLink from WebDAVSyncView into the profile list.
     static let webdavServersNavLink = "webdavServersNavLink"
     /// Toolbar "+" on WebDAVServerProfileListView that opens the edit sheet
     /// in add-mode.

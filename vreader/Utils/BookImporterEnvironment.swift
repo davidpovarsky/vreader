@@ -1,8 +1,8 @@
 // Purpose: SwiftUI Environment injection for the live BookImporter so feature
-// #46's WebDAVSettingsView can pass it to WebDAVProviderFactory without
+// #46's WebDAVSyncView can pass it to WebDAVProviderFactory without
 // threading the reference through every parent view.
 //
-// @coordinates-with: VReaderApp.swift, WebDAVSettingsView.swift,
+// @coordinates-with: VReaderApp.swift, WebDAVSyncView.swift,
 //   PersistenceActorEnvironment.swift, BookImporting.swift
 
 import SwiftUI

@@ -1,5 +1,12 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Purpose: SwiftUI list of saved WebDAV server profiles with active
 // selection, swipe-to-delete, pencil-edit, and Add toolbar button.
+// Drawn as Yuedu-reader cba03375 draws a list to choose from
+// (Modules/Features/Explore/Home/HomeConfigurationsPage.swift): a row each, a check mark on the
+// one in use, swipes to edit and delete, and new ones from a row under the list. Upstream keeps
+// one WebDAV server; the host keeps several.
 // Feature #52 WI-4a — list UI + reachable stub editor. WI-4b adds the
 // real editor form behind the same `.sheet(item:)` binding.
 //
@@ -21,7 +28,7 @@
 //
 // @coordinates-with: WebDAVProfileListViewModel.swift,
 //   WebDAVServerProfile.swift, WebDAVServerProfileStore.swift,
-//   WebDAVServerProfileEditSheet.swift, WebDAVSettingsView.swift
+//   WebDAVServerProfileEditSheet.swift, WebDAVSyncView.swift
 
 import SwiftUI
 
@@ -70,6 +77,9 @@ enum WebDAVListAlertItem: Identifiable {
 
 /// List of saved WebDAV server profiles with active selection.
 struct WebDAVServerProfileListView: View {
+    /// The page's title, and the row's that opens it.
+    static var title: String { homeText("Servers") }
+
     @Bindable var viewModel: WebDAVProfileListViewModel
 
     /// Single `Identifiable` state field that drives the editor sheet
@@ -90,7 +100,7 @@ struct WebDAVServerProfileListView: View {
             }
         }
         .yueduSettingsSurface()
-        .navigationTitle("WebDAV Servers")
+        .navigationTitle(Self.title)
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -226,14 +236,15 @@ struct WebDAVServerProfileListView: View {
     // MARK: - Empty State
 
     private var emptyState: some View {
-        YueduSettingsEmptyState(
-            icon: "externaldrive.connected.to.line.below",
-            title: "No WebDAV Servers",
-            message: "Add a WebDAV server to back up and restore your library. You can save multiple servers and switch between them.",
-            actionTitle: "Add Server",
-            actionIdentifier: "emptyAddWebDAVServerButton",
-            action: { editorContext = .add() }
-        )
+        ContentUnavailableView {
+            Label(homeText("No Servers"), systemImage: "externaldrive.connected.to.line.below")
+        } description: {
+            Text(homeText("Add a WebDAV server to back up and restore your library. You can keep several and switch between them."))
+        } actions: {
+            Button(homeText("Add Server")) { editorContext = .add() }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("emptyAddWebDAVServerButton")
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("webdavServersEmptyState")
     }
@@ -241,81 +252,81 @@ struct WebDAVServerProfileListView: View {
     // MARK: - Profile List
 
     private var profileList: some View {
-        List {
-            ForEach(viewModel.profiles) { profile in
-                profileRow(profile)
+        Form {
+            Section {
+                ForEach(viewModel.profiles) { profile in
+                    profileRow(profile)
+                }
+            } footer: {
+                Text(homeText("Tap a server to back up to it. Swipe to edit or delete."))
+                    .yueduSettingsFooter()
+            }
+            .listRowBackground(DSColor.surface)
+            Section {
+                Button {
+                    editorContext = .add()
+                } label: {
+                    Label(homeText("Add Server"), systemImage: "plus")
+                }
+                .accessibilityIdentifier("addWebDAVServerRow")
             }
             .listRowBackground(DSColor.surface)
         }
-        .listStyle(.insetGrouped)
         .accessibilityIdentifier("webdavServersList")
     }
 
     @ViewBuilder
     private func profileRow(_ profile: WebDAVServerProfile) -> some View {
-        // Two-button row: wide leading half (radio + text) activates the
-        // profile; trailing pencil opens the editor. `.buttonStyle(.borderless)`
-        // is required on BOTH so SwiftUI keeps them as distinct hit areas.
-        HStack(spacing: 12) {
+        let isActive = viewModel.activeID == profile.id
+        HStack(spacing: DSSpacing.md) {
             Button {
                 Task { await viewModel.setActive(profile.id) }
             } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: viewModel.activeID == profile.id
-                          ? "largecircle.fill.circle"
-                          : "circle")
-                        .foregroundStyle(viewModel.activeID == profile.id ? DSColor.accent : DSColor.textSecondary)
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: DSSpacing.md) {
+                    VStack(alignment: .leading, spacing: DSSpacing.xxs) {
                         Text(profile.displayName)
                             .font(DSFont.body)
                             .foregroundStyle(DSColor.textPrimary)
-                        if !profile.username.isEmpty {
-                            Text(profile.username)
-                                .font(DSFont.caption)
-                                .foregroundStyle(DSColor.textSecondary)
-                        }
-                        Text(profile.serverURL)
-                            .font(DSFont.caption2)
+                        Text([profile.username, profile.serverURL].filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(DSFont.subheadline)
                             .foregroundStyle(DSColor.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
-
                     Spacer(minLength: 0)
+                    if isActive {
+                        Image(systemName: "checkmark")
+                            .font(DSFont.body.weight(.semibold))
+                            .foregroundStyle(DSColor.accent)
+                            .accessibilityHidden(true)
+                    }
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("webdavProfileRow_\(profile.id.uuidString)")
             .accessibilityLabel(rowAccessibilityLabel(for: profile))
-            .accessibilityValue(viewModel.activeID == profile.id ? "Active" : "Not active")
-            .accessibilityAddTraits(viewModel.activeID == profile.id ? [.isSelected, .isButton] : .isButton)
-            .accessibilityHint(viewModel.activeID == profile.id ? "" : "Double-tap to make active.")
+            .accessibilityValue(isActive ? "Active" : "Not active")
+            .accessibilityAddTraits(isActive ? [.isSelected, .isButton] : .isButton)
+            .accessibilityHint(isActive ? "" : "Double-tap to make active.")
 
-            // Discoverable edit affordance (bug #174 precedent — leading-
-            // edge swipe alone is not discoverable enough).
             Button {
                 editorContext = .edit(profile)
             } label: {
-                Image(systemName: "pencil")
+                Image(systemName: "info.circle")
                     .font(DSFont.body)
                     .foregroundStyle(DSColor.accent)
-                    .frame(width: 44, height: 44)
+                    .frame(width: DSLayout.minimumTapTarget, height: DSLayout.minimumTapTarget)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("editWebDAVProfileButton_\(profile.id.uuidString)")
             .accessibilityLabel("Edit \(profile.displayName)")
-            .accessibilityHint("Opens the editor for this server.")
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) {
-                // Active-profile swipe → confirmation alert via the
-                // unified alertItem channel.
-                // Inactive-profile swipe → immediate delete (low-risk).
-                if profile.id == viewModel.activeID {
+            // No destructive role: that takes the row away before the dialog has asked.
+            Button {
+                if isActive {
                     alertItem = .confirmDeleteActive(profile: profile)
                 } else {
                     Task { await viewModel.deleteProfile(profile.id) }
@@ -323,17 +334,13 @@ struct WebDAVServerProfileListView: View {
             } label: {
                 Label("Delete", systemImage: "trash")
             }
+            .tint(DSColor.destructive)
             .accessibilityIdentifier("deleteWebDAVProfile_\(profile.id.uuidString)")
-        }
-        // Leading-edge swipe kept as a power-user shortcut, mirroring the
-        // AI provider list view.
-        .swipeActions(edge: .leading, allowsFullSwipe: false) {
             Button {
                 editorContext = .edit(profile)
             } label: {
-                Label("Edit", systemImage: "pencil")
+                Label(homeText("Edit"), systemImage: "pencil")
             }
-            .tint(DSColor.accent)
             .accessibilityIdentifier("editWebDAVProfile_\(profile.id.uuidString)")
         }
     }

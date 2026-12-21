@@ -119,11 +119,12 @@ struct WebDAVServerProfileEditSheet: View {
                 testConnectionSection
             }
             .yueduSettingsSurface()
-            .navigationTitle(existing == nil ? "Add WebDAV Server" : "Edit WebDAV Server")
+            .navigationTitle(existing == nil ? homeText("Add Server") : homeText("Edit Server"))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button { dismiss() } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel("Cancel")
                         .accessibilityIdentifier("webdavProfileEditCancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {

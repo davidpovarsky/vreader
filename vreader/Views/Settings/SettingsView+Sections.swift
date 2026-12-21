@@ -97,16 +97,8 @@ extension SettingsView {
 
     var dataSection: some View {
         Section {
-            NavigationLink {
-                WebDAVSettingsView()
-            } label: {
-                HStack {
-                    rowLabel(homeText("Backup and Sync"), systemImage: "arrow.triangle.2.circlepath.icloud")
-                    Spacer(minLength: 12)
-                    Text(verbatim: "WebDAV")
-                        .font(DSFont.caption)
-                        .foregroundStyle(DSColor.textSecondary)
-                }
+            DSSettingsRow(icon: "arrow.triangle.2.circlepath.icloud", title: BackupSyncView.title, detail: "WebDAV") {
+                showBackupSync = true
             }
             .accessibilityIdentifier("settingsWebDAV")
         } header: {

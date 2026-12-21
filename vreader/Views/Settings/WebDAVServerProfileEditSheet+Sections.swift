@@ -1,6 +1,10 @@
-// Purpose: Form-section view builders for `WebDAVServerProfileEditSheet`.
-// Split out of the main sheet file (Feature #52 WI-4b) to keep both under
-// the ~300-line guideline. Mirrors `AIProviderEditSheet+Sections.swift`.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// The server form's sections, in the rows of Yuedu-reader cba03375's
+// Modules/Features/Settings/WebDAVSyncView.swift (serverSection, actionsSection): a label in the
+// secondary colour beside its field. The name, and saving or deleting the password, are the
+// host's: it keeps several servers, and their passwords in the keychain.
 //
 // @coordinates-with: WebDAVServerProfileEditSheet.swift,
 //   WebDAVProfileListViewModel+Editor.swift
@@ -9,39 +13,43 @@ import SwiftUI
 
 extension WebDAVServerProfileEditSheet {
 
+    private func field<Field: View>(_ title: String, @ViewBuilder _ content: () -> Field) -> some View {
+        HStack {
+            Text(title)
+                .foregroundStyle(DSColor.textSecondary)
+            content()
+        }
+    }
+
     // MARK: - Name
 
     var nameSection: some View {
         Section {
-            TextField("e.g. \"Home Nextcloud\" or \"Work Synology\"", text: $name)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("webdavProfileEditName")
-        } header: {
-            Text("Name").foregroundStyle(DSColor.textSecondary)
+            field(homeText("Name")) {
+                TextField(homeText("Optional"), text: $name)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("webdavProfileEditName")
+            }
+        } footer: {
+            Text(homeText("Empty uses the server's address."))
+                .yueduSettingsFooter()
         }
         .listRowBackground(DSColor.surface)
     }
 
-    // MARK: - Endpoint (server URL + username)
+    // MARK: - Server settings
 
     @ViewBuilder
     var endpointSection: some View {
         Section {
-            HStack {
-                Text("Server URL")
-                    .foregroundStyle(DSColor.textSecondary)
-                Spacer()
-                TextField("https://dav.example.com/", text: $serverURL)
-                    .multilineTextAlignment(.trailing)
+            field(homeText("URL")) {
+                TextField("https://example.com/dav", text: $serverURL)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .keyboardType(.URL)
                     .accessibilityIdentifier("webdavProfileEditServerURL")
                     .onChange(of: serverURL) { _, _ in
-                        // Codex round-1 High fix [1]: shared validator
-                        // (scheme http/https + non-empty host) — used by
-                        // canSave, save, and testConnection too, so all
-                        // four paths agree.
+                        // The validator every path uses: http or https, and a host.
                         let trimmed = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
                         if trimmed.isEmpty || trimmed == "https://" || trimmed == "http://" {
                             serverURLError = nil
@@ -58,24 +66,16 @@ extension WebDAVServerProfileEditSheet {
                     .foregroundStyle(DSColor.destructive)
                     .accessibilityIdentifier("webdavProfileEditServerURLError")
             }
-
-            HStack {
-                Text("Username")
-                    .foregroundStyle(DSColor.textSecondary)
-                Spacer()
-                TextField("alice", text: $username)
-                    .multilineTextAlignment(.trailing)
+            field(homeText("Account")) {
+                TextField(homeText("User Name"), text: $username)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .accessibilityIdentifier("webdavProfileEditUsername")
             }
         } header: {
-            Text("Endpoint").foregroundStyle(DSColor.textSecondary)
+            Text(homeText("Server Settings")).foregroundStyle(DSColor.textSecondary)
         } footer: {
-            // Bug #110: WebDAV accepts http (Tailscale `*.ts.net`, NAS
-            // local hostnames). NSAllowsArbitraryLoads covers the
-            // transport — this footer reassures the user that http is
-            // intentional.
+            // WebDAV accepts http for Tailscale and local network servers.
             Text("HTTPS is recommended. HTTP is accepted for Tailscale and local-network WebDAV servers.")
                 .yueduSettingsFooter()
                 .accessibilityIdentifier("webdavProfileEditEndpointHint")
@@ -88,71 +88,55 @@ extension WebDAVServerProfileEditSheet {
     @ViewBuilder
     var passwordSection: some View {
         Section {
-            HStack {
-                SecureField(
-                    existing == nil ? "Enter Password" : "Enter new password to update",
-                    text: $password
-                )
-                .textContentType(.password)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("webdavProfileEditPassword")
-                if isPasswordSaved {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                        .accessibilityLabel("Password saved")
-                }
+            field(homeText("Password")) {
+                // A saved password is never read back into the field.
+                SecureField(isPasswordSaved ? homeText("Saved. Enter a new one to replace it") : homeText("Password"),
+                            text: $password)
+                    .textContentType(.password)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("webdavProfileEditPassword")
             }
-
-            // Bug #184 pattern: add-mode hides the explicit Save Key /
-            // Delete Key buttons (the atomic addProfile path is the only
-            // keychain-write path in add-mode — see Editor extension).
-            // Edit-mode shows the buttons so the user can rotate / drop
-            // the password without re-creating the profile.
+            // A new server's password is saved with the server; an existing one's on its own.
             if existing != nil {
-                HStack {
-                    Button("Save Password") {
-                        Task { await saveKey() }
-                    }
-                    .disabled(password.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityIdentifier("webdavProfileEditSavePasswordButton")
-
-                    if isPasswordSaved {
-                        Button("Delete Password", role: .destructive) {
-                            Task { await deleteKey() }
-                        }
-                        .accessibilityIdentifier("webdavProfileEditDeletePasswordButton")
-                    }
+                Button(homeText("Save Password")) {
+                    Task { await saveKey() }
                 }
-            } else {
-                Text("The password is stored only after the profile is saved. Enter the password above, then tap Add at the top of this sheet.")
-                    .font(DSFont.footnote)
-                    .foregroundStyle(DSColor.textSecondary)
-                    .accessibilityIdentifier("webdavProfileEditSavePasswordNote")
+                .disabled(password.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityIdentifier("webdavProfileEditSavePasswordButton")
+                if isPasswordSaved {
+                    Button(homeText("Delete Password"), role: .destructive) {
+                        Task { await deleteKey() }
+                    }
+                    .accessibilityIdentifier("webdavProfileEditDeletePasswordButton")
+                }
             }
-        } header: {
-            Text("Password").foregroundStyle(DSColor.textSecondary)
+        } footer: {
+            Text(existing == nil
+                 ? homeText("The password is saved in the keychain with the server.")
+                 : homeText("The password is kept in the keychain and never shown."))
+                .yueduSettingsFooter()
+                .accessibilityIdentifier("webdavProfileEditSavePasswordNote")
         }
         .listRowBackground(DSColor.surface)
     }
 
-    // MARK: - Test Connection
+    // MARK: - Actions
 
     @ViewBuilder
     var testConnectionSection: some View {
         Section {
-            // Bug #184 pattern: add-mode hides the Test Connection button
-            // because the keychain entry doesn't exist until the atomic
-            // addProfile completes on top-level Save. Edit-mode shows the
-            // button.
+            // A new server has no saved password to test with until it is added.
             if existing != nil {
                 Button {
                     Task { await runTest() }
                 } label: {
                     HStack {
+                        Label(homeText("Test Connection"), systemImage: "network")
+                            .foregroundStyle(DSColor.accent)
                         if testInFlight {
-                            ProgressView().padding(.trailing, 8)
+                            Spacer()
+                            ProgressView()
                         }
-                        Text("Test Connection")
                     }
                 }
                 .disabled(testInFlight || (!isPasswordSaved && password.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
@@ -161,17 +145,17 @@ extension WebDAVServerProfileEditSheet {
                 if let result = testResultText {
                     Text(result)
                         .font(DSFont.caption)
-                        .foregroundStyle(result == Self.testSuccessText ? .green : .red)
+                        .foregroundStyle(result == Self.testSuccessText ? DSColor.textSecondary : DSColor.destructive)
                         .accessibilityIdentifier("webdavProfileEditTestResult")
                 }
             } else {
-                Text("Save the profile first, then return here to test the connection.")
+                Text(homeText("Add the server, then test its connection here."))
                     .font(DSFont.footnote)
                     .foregroundStyle(DSColor.textSecondary)
                     .accessibilityIdentifier("webdavProfileEditTestConnectionNote")
             }
         } header: {
-            Text("Connection").foregroundStyle(DSColor.textSecondary)
+            Text(homeText("Actions")).foregroundStyle(DSColor.textSecondary)
         }
         .listRowBackground(DSColor.surface)
     }

@@ -837,7 +837,9 @@
 		66D2DC1C52A9CFA24FBB7E1F /* NativeTextPagedViewSideTapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7456EC54564FFE74772E88E8 /* NativeTextPagedViewSideTapTests.swift */; };
 		66EBE9BC48EBEA51AEC3B77C /* ReaderContainerView+SearchPollAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BB186FF39C9836750BE4499 /* ReaderContainerView+SearchPollAction.swift */; };
 		670518F7C3A801758FDD673F /* BookTranslationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD7224616391A07142BD1979 /* BookTranslationCoordinatorTests.swift */; };
-		671D7F1B0A003041831E308E /* WebDAVSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BA6B74EE0E50E049C9BAC5C /* WebDAVSettingsView.swift */; };
+		10FB39693950A4F9EC172780 /* WebDAVSyncView+Backups.swift in Sources */ = {isa = PBXBuildFile; fileRef = 978A8DB6AB20C94818F33276 /* WebDAVSyncView+Backups.swift */; };
+		11895D0C6F9C36BEC6EF48E9 /* WebDAVSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B04100763D3756B2B6B6A9 /* WebDAVSyncView.swift */; };
+		A303FCF2A36022E1D1A3F111 /* BackupSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63D41ACB300716079C52BBFF /* BackupSyncView.swift */; };
 		672412B314F93503C6EC7BF9 /* BookSourcePipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E62A3435893128F15D5FF2CF /* BookSourcePipelineTests.swift */; };
 		67307D96FA4FE6F86F92B988 /* FormatCapabilitiesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D579834E6924BB521873C38 /* FormatCapabilitiesTests.swift */; };
 		6767CA87416D9FBFF34E37A3 /* BookReadingTimeRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CFA5D9E15FE53DD9845B10 /* BookReadingTimeRow.swift */; };
@@ -2986,7 +2988,9 @@
 		7B63050F7F20F9221C00E5AB /* ReadrLayoutCapabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrLayoutCapabilityTests.swift; sourceTree = "<group>"; };
 		7B66B786454DFC6F82CF56F0 /* EPUBReplacementJSTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBReplacementJSTests.swift; sourceTree = "<group>"; };
 		7B7B5370DEFCDD0EF5E82D76 /* ReadrNoteDraftSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrNoteDraftSession.swift; sourceTree = "<group>"; };
-		7BA6B74EE0E50E049C9BAC5C /* WebDAVSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAVSettingsView.swift; sourceTree = "<group>"; };
+		978A8DB6AB20C94818F33276 /* WebDAVSyncView+Backups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAVSyncView+Backups.swift; sourceTree = "<group>"; };
+		38B04100763D3756B2B6B6A9 /* WebDAVSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAVSyncView.swift; sourceTree = "<group>"; };
+		63D41ACB300716079C52BBFF /* BackupSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSyncView.swift; sourceTree = "<group>"; };
 		7BD36F5CC483659F962BFB3A /* TTSService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTSService.swift; sourceTree = "<group>"; };
 		7C0A7E77EFE308BC9CF8A3FE /* ErrorMessageAuditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorMessageAuditor.swift; sourceTree = "<group>"; };
 		7C37D629889AEF39CFA92994 /* PDFOCRModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFOCRModels.swift; sourceTree = "<group>"; };
@@ -6060,7 +6064,9 @@
 				800ED346D9C0E17741704040 /* WebDAVServerProfileEditSheet.swift */,
 				43A8FA58583DBC9A36B74B2D /* WebDAVServerProfileEditSheet+Sections.swift */,
 				CABA711375AB3BAEB2F42CFE /* WebDAVServerProfileListView.swift */,
-				7BA6B74EE0E50E049C9BAC5C /* WebDAVSettingsView.swift */,
+				978A8DB6AB20C94818F33276 /* WebDAVSyncView+Backups.swift */,
+				38B04100763D3756B2B6B6A9 /* WebDAVSyncView.swift */,
+				63D41ACB300716079C52BBFF /* BackupSyncView.swift */,
 				BAAA25DF05ACD602E533A320 /* Diagnostics */,
 			);
 			path = Settings;
@@ -9522,7 +9528,9 @@
 				C819E99DEF2A16B032B767B1 /* WebDAVServerProfileEditSheet.swift in Sources */,
 				4D82E64F299F0EEBA0FD2851 /* WebDAVServerProfileListView.swift in Sources */,
 				C4E3C3AE9DB2C357B6EDCBA4 /* WebDAVServerProfileStore.swift in Sources */,
-				671D7F1B0A003041831E308E /* WebDAVSettingsView.swift in Sources */,
+				10FB39693950A4F9EC172780 /* WebDAVSyncView+Backups.swift in Sources */,
+				11895D0C6F9C36BEC6EF48E9 /* WebDAVSyncView.swift in Sources */,
+				A303FCF2A36022E1D1A3F111 /* BackupSyncView.swift in Sources */,
 				8E93B4DCB415EC16CEE9F01E /* WebPageEncodingDetector.swift in Sources */,
 				066A3021DFE04C15ECFEBF55 /* XCUITestMockSpeechSynthesizer.swift in Sources */,
 				EBD5DF45C8A375C3F3BBA776 /* YueduConnectedSources.swift in Sources */,

@@ -8076,7 +8076,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "python3 \"$SRCROOT/Vendor/HanlinSDK/Scripts/SDK/native_artifacts.py\" host-nativescript\n";
+			shellScript = "/bin/bash \"$SRCROOT/scripts/navon-host-metadata.sh\"\n";
 		};
 		B38BE880DA857177F42D54E3 /* Copy DebugFixtures (DEBUG only) */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -8115,7 +8115,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "python3 \"$SRCROOT/Vendor/HanlinSDK/Scripts/SDK/native_artifacts.py\" host-python\n";
+			shellScript = "python3 -B -c \"from pathlib import Path; from Vendor.HanlinSDK.Scripts.SDK.native_artifacts import host_stage; host_stage(Path('Vendor/HanlinSDK'), 'host-python')\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

@@ -1,23 +1,34 @@
+@testable import AI_Hanlin
+import SwiftData
 import Foundation
 import PDFKit
 import Testing
 @testable import vreader
+
+// The native SDK retains one process-wide ModelContainer. Both tests use
+// one isolated client and inspect its initial state before any test writes.
+@MainActor
+private enum NavonSDKFixture {
+    static let appID = "org.vreader.tests.navon"
+    static let accountID = UUID().uuidString
+    static let libraryID = UUID().uuidString
+    static let initial = Result { () throws -> (context: HanlinApplicationContext, empty: Bool) in
+        let context = try NavonContextFactory.make(
+            appID: appID, accountID: accountID, libraryID: libraryID
+        )
+        return (context, try context.conversations().isEmpty)
+    }
+}
 
 @Suite("Navon SDK linkage")
 struct NavonLinkageTests {
     @Test("The host creates the original SDK context in an isolated client namespace")
     @MainActor
     func appFactoryCreatesClientContext() throws {
-        let appID = "org.vreader.tests.navon"
-        let accountID = UUID().uuidString
-        let libraryID = UUID().uuidString
-
-        let context = try NavonContextFactory.make(
-            appID: appID,
-            accountID: accountID,
-            libraryID: libraryID
-        )
-
+        let appID = NavonSDKFixture.appID
+        let accountID = NavonSDKFixture.accountID
+        let libraryID = NavonSDKFixture.libraryID
+        let (context, empty) = try NavonSDKFixture.initial.get()
         let configuration = context.configuration
         #expect(configuration.appIdentifier == appID)
         #expect(configuration.accountIdentifier == accountID)
@@ -26,13 +37,31 @@ struct NavonLinkageTests {
             Issue.record("The embedded reader must not enable inbound Bridge hosting")
             return
         }
-        let conversations = try context.conversations()
-        #expect(conversations.isEmpty)
+        #expect(empty)
     }
 }
 
 @Suite("Navon host authority")
 struct NavonHostTests {
+    @Test func bridgeRequiresTheMountedReleaseLibraryAndScene() throws {
+        let native = NavonNamespace(account: UUID(), library: UUID())
+        let app = "com.itorah.vreader", scene = UUID()
+        try native.validateBridgeSource(bundleID: app, appID: app, accountID: native.account.uuidString,
+                                        libraryID: native.library.uuidString, scene: scene, mounted: scene)
+        #expect(throws: NavonBoundary.self) {
+            try native.validateBridgeSource(bundleID: "com.vreader.app", appID: "com.vreader.app",
+                accountID: native.account.uuidString, libraryID: native.library.uuidString, scene: scene, mounted: scene)
+        }
+        #expect(throws: NavonBoundary.self) {
+            try native.validateBridgeSource(bundleID: app, appID: app, accountID: native.library.uuidString,
+                libraryID: native.account.uuidString, scene: scene, mounted: scene)
+        }
+        #expect(throws: NavonBoundary.self) {
+            try native.validateBridgeSource(bundleID: app, appID: app, accountID: native.account.uuidString,
+                libraryID: native.library.uuidString, scene: scene, mounted: UUID())
+        }
+    }
+
     @MainActor
     @Test func offlineNamespaceIsStableAndDoesNotGrantConsent() throws {
         let suite = UUID().uuidString
@@ -61,12 +90,23 @@ struct NavonHostTests {
 struct NavonContributionTests {
     @MainActor @Test func associationAndReadOnlyPreparation() throws {
         let source = UUID()
-        let context = try NavonContextFactory.make(
-            appID: "org.vreader.tests.navon", accountID: UUID().uuidString,
-            libraryID: UUID().uuidString
-        )
+        let context = try NavonSDKFixture.initial.get().context
         let key = NavonReaderTools.association(source)
-        let id = try context.createConversation(sourceAssociation: key)
+        let id: UUID
+        do {
+            id = try context.createConversation(sourceAssociation: key)
+        } catch HanlinApplicationError.noChatModelReady {
+            // A clean simulator has no chat model. Failed creation must leave
+            // no row. Exercise the same SDK association on a saved chat,
+            // without inventing a provider or changing model readiness.
+            #expect(try context.conversations().isEmpty)
+            let saved = ChatRecords(name: "Saved reader conversation", type: "chat")
+            context.modelContainer.mainContext.insert(saved)
+            try context.modelContainer.mainContext.save()
+            id = try #require(saved.id)
+            #expect(try context.conversationSourceAssociation(id) == nil)
+            try context.replaceConversationSourceAssociation(id, with: key, expected: nil)
+        }
         #expect(try context.conversationSourceAssociation(id) == key)
         #expect(try context.conversationSourceAssociation(id) != NavonReaderTools.association(UUID()))
         let preparation = try #require(context.configuration.toolPreparation)

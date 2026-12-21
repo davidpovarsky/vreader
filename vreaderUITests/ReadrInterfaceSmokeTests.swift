@@ -287,12 +287,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         }
         readrYueduTapPrimary(.sources, in: app)
         readrTap("yueduSourceArticles", in: app)
-        readrTap("nookWorkspaceActions", in: app)
-        readrTap("Feeds", in: app)
-        XCTAssertFalse(app.tabBars.firstMatch.exists)
-        readrTap("nookManageFeedActions", in: app)
-        XCTAssertTrue(app.buttons["Import OPML"].waitForHittable(timeout: 8))
-        XCTAssertTrue(app.buttons["New Folder"].isHittable)
+        // Nook's own tab bar replaces the app's: import sits in its Settings tab.
+        XCTAssertTrue(app.buttons["nookTab_settings"].waitForHittable(timeout: 25))
+        XCTAssertFalse(exactElement("yueduRootTab_explore").exists)
+        readrTap("nookTab_settings", in: app)
+        XCTAssertTrue(app.buttons["nookImportOPML"].waitForHittable(timeout: 8))
+        readrNookActionsMenu(in: app).tap()
+        XCTAssertTrue(app.buttons["New Folder"].waitForHittable(timeout: 8))
         readrTap("Follow a Site", in: app)
         XCTAssertTrue(app.textFields["nookFollowSiteURL"].waitForHittable(timeout: 8))
         readrCapture(app, "nook-compact-follow-site")
@@ -439,6 +440,15 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(exactElement("yueduRSSAdd").waitForHittable(timeout: 12))
         XCTAssertTrue(exactElement("yueduRSSOptions").isHittable)
         readrCapture(app, "yuedu-original-rss-default")
+        // Yuedu's own add sheet, not Nook's form.
+        readrTap("yueduRSSAdd", in: app)
+        XCTAssertTrue(app.buttons["New Folder"].waitForHittable(timeout: 8))
+        readrTap("Add RSS Feed", in: app)
+        XCTAssertTrue(app.textFields["yueduRSSAddURL"].waitForHittable(timeout: 8))
+        XCTAssertFalse(app.textFields["nookFollowSiteURL"].exists)
+        readrCapture(app, "yuedu-original-rss-add")
+        readrTap("Cancel", in: app)
+        XCTAssertTrue(app.textFields["yueduRSSAddURL"].waitForDisappearance(timeout: 8))
         readrTap("Today", in: app)
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 8))
         XCTAssertFalse(app.tabBars.firstMatch.exists)
@@ -446,13 +456,15 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(exactElement("yueduRSSAdd").waitForHittable(timeout: 8))
 
-        for choice in ["Nook", "NetNewsWire", "Yuedu"] {
+        for choice in ["Nook", "Yuedu"] {
             readrYueduTapPrimary(.settings, in: app)
             let settings = exactElement("settingsArticleReading")
             for _ in 0..<6 where !settings.isHittable { app.swipeUp() }
             XCTAssertTrue(settings.waitForHittable(timeout: 8))
             settings.tap()
             readrTap("articleReader.interface", in: app)
+            XCTAssertTrue(app.buttons[choice].waitForHittable(timeout: 8))
+            XCTAssertFalse(app.buttons["NetNewsWire"].exists, "Hidden until its original interface is mounted")
             readrTap(choice, in: app)
             if choice == "Nook" {
                 readrTap("articleReader.extraction", in: app)
@@ -464,12 +476,6 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             readrTap("yueduSourceArticles", in: app)
             switch choice {
             case "Nook": assertNookWorkspaceAndReturn()
-            case "NetNewsWire":
-                XCTAssertTrue(exactElement("nnwTimeline").waitForExistence(timeout: 15))
-                XCTAssertFalse(app.tabBars.firstMatch.exists)
-                readrTap("Article Actions", in: app)
-                readrTap("Library", in: app)
-                XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
             default:
                 XCTAssertTrue(exactElement("yueduRSSOptions").waitForHittable(timeout: 12))
                 readrTap("yueduRSSOptions", in: app)
@@ -484,16 +490,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     private func assertNookWorkspaceAndReturn() {
         // The controls only this workspace has. An identifier on its container is not
         // reported: the enclosing libraryView is the one container in the tree.
-        XCTAssertTrue(app.buttons["nookWorkspaceActions"].waitForHittable(timeout: 12))
-        XCTAssertTrue(app.buttons["nookWorkspaceSourceMenu"].waitForHittable(timeout: 8))
+        let exit = app.buttons["nookExitToLibrary"].firstMatch
+        XCTAssertTrue(exit.waitForHittable(timeout: 12))
         XCTAssertFalse(exactElement("yueduRootTab_explore").exists)
-        XCTAssertFalse(app.tabBars.firstMatch.exists)
-        readrTap("nookWorkspaceActions", in: app)
-        let exit = app.buttons.matching(NSPredicate(
-            format: "label == %@ AND identifier != %@", "Library", "nookWorkspaceSourceMenu")).firstMatch
+        XCTAssertTrue(readrNookActionsMenu(in: app).isHittable)
         XCTAssertTrue(exit.waitForHittable(timeout: 8))
         exit.tap()
-        XCTAssertTrue(app.buttons["nookWorkspaceActions"].waitForDisappearance(timeout: 8))
+        XCTAssertTrue(exit.waitForDisappearance(timeout: 8))
     }
 
     private func exactElement(_ identifier: String) -> XCUIElement {

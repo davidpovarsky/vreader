@@ -11842,6 +11842,366 @@
           }
         }
       }
+    },
+    "No feeds yet.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין מינויים."
+          }
+        }
+      }
+    },
+    "Show the page's comments": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת התגובות שבדף"
+          }
+        }
+      }
+    },
+    "Refresh Feed": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון המינוי"
+          }
+        }
+      }
+    },
+    "Add RSS Feed": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת מינוי RSS"
+          }
+        }
+      }
+    },
+    "Refresh All Feeds": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון כל המינויים"
+          }
+        }
+      }
+    },
+    "Add or Import": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספה או ייבוא"
+          }
+        }
+      }
+    },
+    "Show Read Feeds": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת מינויים שנקראו"
+          }
+        }
+      }
+    },
+    "Organize Feeds": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סידור המינויים"
+          }
+        }
+      }
+    },
+    "Refreshed %d / %d": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רועננו %d מתוך %d"
+          }
+        }
+      }
+    },
+    "Refreshing feeds…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המינויים מתרעננים…"
+          }
+        }
+      }
+    },
+    "Get Info": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטי המינוי"
+          }
+        }
+      }
+    },
+    "Open Home Page": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת דף הבית"
+          }
+        }
+      }
+    },
+    "Copy Feed URL": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העתקת כתובת המינוי"
+          }
+        }
+      }
+    },
+    "Copy Home Page URL": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העתקת כתובת דף הבית"
+          }
+        }
+      }
+    },
+    "Edit Feed": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכת המינוי"
+          }
+        }
+      }
+    },
+    "OPML export failed: %@": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא ה־OPML נכשל: %@"
+          }
+        }
+      }
+    },
+    "OPML import failed: %@": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייבוא ה־OPML נכשל: %@"
+          }
+        }
+      }
+    },
+    "Feeds imported: %d": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מינויים שיובאו: %d"
+          }
+        }
+      }
+    },
+    "Delete the feed “%@” and its articles?": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את המינוי ”%@“ ואת המאמרים שלו?"
+          }
+        }
+      }
+    },
+    "Delete the folder “%@” and the feeds in it?": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את התיקייה ”%@“ ואת המינויים שבה?"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם"
+          }
+        }
+      }
+    },
+    "RSS Address": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת RSS"
+          }
+        }
+      }
+    },
+    "No Folder": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא תיקייה"
+          }
+        }
+      }
+    },
+    "Stop Editing": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיום עריכה"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכה"
+          }
+        }
+      }
+    },
+    "OPML Address": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת OPML"
+          }
+        }
+      }
+    },
+    "Import OPML from Address": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייבוא OPML מכתובת"
+          }
+        }
+      }
+    },
+    "File on This Device": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קובץ במכשיר"
+          }
+        }
+      }
+    },
+    "Choose an OPML File": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת קובץ OPML"
+          }
+        }
+      }
+    },
+    "Importing, please wait…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הייבוא מתבצע, נא להמתין…"
+          }
+        }
+      }
+    },
+    "This is not a valid web address.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זו אינה כתובת אינטרנט תקינה."
+          }
+        }
+      }
+    },
+    "Name (Optional)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם (לא חובה)"
+          }
+        }
+      }
+    },
+    "Leave empty to use the feed’s own name": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר להשאיר ריק ולהשתמש בשם של המינוי"
+          }
+        }
+      }
+    },
+    "Checking the feed…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המינוי נבדק…"
+          }
+        }
+      }
+    },
+    "Basic Information": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מידע בסיסי"
+          }
+        }
+      }
+    },
+    "Home Page": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דף הבית"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

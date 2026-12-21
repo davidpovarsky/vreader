@@ -120,6 +120,11 @@ struct OPMLImporter: ViewModifier {
         RSSFeedService.isFetchableWebURL(url) && url.user == nil && url.password == nil
     }
 
+    /// Host: the same HTTP(S) boundary as following a site, for every interface.
+    static func isImportable(_ feed: OPMLFeed) -> Bool {
+        isWebURL(feed.feedURL) && (feed.siteURL.map(isWebURL) ?? true)
+    }
+
     func body(content: Content) -> some View {
         content
             .fileImporter(isPresented: $importing, allowedContentTypes: [.opml, .xml]) { result in
@@ -127,11 +132,11 @@ struct OPMLImporter: ViewModifier {
                 case .success(let url):
                     // Apply the same HTTP(S) boundary as Follow a Site before
                     // previewing or persisting any URL from an external outline.
-                    let candidates = store.parseOPML(at: url).filter { feed in
-                        Self.isWebURL(feed.feedURL) && (feed.siteURL.map(Self.isWebURL) ?? true)
-                    }
+                    let candidates = store.parseOPML(at: url).filter(Self.isImportable)
                     if candidates.isEmpty {
                         failure = store.errorMessage ?? String(localized: "No feeds found in the OPML file.", bundle: .module)
+                        // Shown here, so the workspace must not show it a second time.
+                        store.errorMessage = nil
                     } else {
                         preview = OPMLImportRequest(feeds: candidates)
                     }
@@ -152,6 +157,24 @@ struct OPMLImporter: ViewModifier {
             )) {
                 Button(String(localized: "OK", bundle: .module), role: .cancel) {}
             } message: { Text(failure ?? "") }
+    }
+}
+
+/// RootView.RegularShell / SettingsView export flow, shared by the sidebar and Settings.
+struct OPMLExporter: ViewModifier {
+    let store: ReaderStore
+    @Binding var exporting: Bool
+
+    func body(content: Content) -> some View {
+        content.fileExporter(
+            isPresented: $exporting,
+            document: OPMLDocument(feeds: exporting ? store.exportableFeeds : []),
+            contentType: .opml,
+            defaultFilename: "\(NookHostApp.displayName) Subscriptions.opml"
+        ) { result in
+            if case .failure(let error) = result, (error as? CocoaError)?.code == .userCancelled { return }
+            store.handleOPMLExport(result)
+        }
     }
 }
 

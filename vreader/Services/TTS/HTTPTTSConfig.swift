@@ -7,7 +7,7 @@
 // - Provider enum distinguishes Azure from custom endpoints.
 // - API key stored separately in Keychain; only the account reference is persisted.
 //
-// @coordinates-with: HTTPTTSProvider.swift, HTTPTTSSettingsView.swift
+// @coordinates-with: HTTPTTSProvider.swift, TTSCloudVoiceSettingsView.swift
 
 import Foundation
 

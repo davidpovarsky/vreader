@@ -1,0 +1,616 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Today": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום"
+          }
+        }
+      }
+    },
+    "This Week": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השבוע"
+          }
+        }
+      }
+    },
+    "This Month": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החודש"
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכול"
+          }
+        }
+      }
+    },
+    "Reading Statistics": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סטטיסטיקת קריאה"
+          }
+        }
+      }
+    },
+    "Time Range": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טווח זמן"
+          }
+        }
+      }
+    },
+    "Reading Time": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זמן קריאה"
+          }
+        }
+      }
+    },
+    "Daily Reading (minutes)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאה יומית (בדקות)"
+          }
+        }
+      }
+    },
+    "Most Read": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הנקראים ביותר"
+          }
+        }
+      }
+    },
+    "By Book and Date Range": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לפי ספר וטווח תאריכים"
+          }
+        }
+      }
+    },
+    "Read Aloud Settings": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות הקראה"
+          }
+        }
+      }
+    },
+    "Built-in Voices": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קולות מובנים"
+          }
+        }
+      }
+    },
+    "Online Voices": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קולות מקוונים"
+          }
+        }
+      }
+    },
+    "Uses your own key. One online service is kept at a time.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משתמש במפתח שלך. נשמר שירות מקוון אחד בכל פעם."
+          }
+        }
+      }
+    },
+    "Not Set Up": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הוגדר"
+          }
+        }
+      }
+    },
+    "Set Up": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוגדר"
+          }
+        }
+      }
+    },
+    "In Use": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בשימוש"
+          }
+        }
+      }
+    },
+    "Not Selected": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נבחר"
+          }
+        }
+      }
+    },
+    "Double-tap to use": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה כפולה כדי להשתמש"
+          }
+        }
+      }
+    },
+    "Stop Preview": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עצירת ההשמעה"
+          }
+        }
+      }
+    },
+    "Test Playback": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השמעת ניסיון"
+          }
+        }
+      }
+    },
+    "System Offline Voice": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קול המערכת, ללא חיבור"
+          }
+        }
+      }
+    },
+    "Hello, this is a sample. Choose a book you like and start listening.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שלום, זו דוגמה. אפשר לבחור ספר שאוהבים ולהתחיל להאזין."
+          }
+        }
+      }
+    },
+    "System Voice": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קול המערכת"
+          }
+        }
+      }
+    },
+    "Enhanced": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משופר"
+          }
+        }
+      }
+    },
+    "Premium": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרימיום"
+          }
+        }
+      }
+    },
+    "Default": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ברירת מחדל"
+          }
+        }
+      }
+    },
+    "No voices are available on this device.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין קולות זמינים במכשיר הזה."
+          }
+        }
+      }
+    },
+    "Reset": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איפוס"
+          }
+        }
+      }
+    },
+    "For more voices, download enhanced or premium ones in Settings → Accessibility → Read & Speak → Voices. Siri voices are kept for Apple's own apps.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קולות נוספים, משופרים או פרימיום, אפשר להוריד בהגדרות ← נגישות ← הקראה ודיבור ← קולות. קולות Siri שמורים ליישומים של Apple."
+          }
+        }
+      }
+    },
+    "iOS also lists voices that are not downloaded, which make no sound. Download the ones marked “Not Installed” in Settings.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS מציגה גם קולות שלא הורדו, והם אינם משמיעים דבר. את אלה שמסומנים ״לא מותקן״ מורידים בהגדרות."
+          }
+        }
+      }
+    },
+    "Novelty Voice": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קול משעשע"
+          }
+        }
+      }
+    },
+    "Not Installed": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא מותקן"
+          }
+        }
+      }
+    },
+    "Double-tap to choose and preview": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה כפולה כדי לבחור ולהשמיע"
+          }
+        }
+      }
+    },
+    "Play Sample": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השמעת דוגמה"
+          }
+        }
+      }
+    },
+    "Custom Service": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שירות מותאם אישית"
+          }
+        }
+      }
+    },
+    "Saved. Enter a new key to replace it": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשמר. אפשר להזין מפתח חדש במקומו"
+          }
+        }
+      }
+    },
+    "API Key": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפתח API"
+          }
+        }
+      }
+    },
+    "Address": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת"
+          }
+        }
+      }
+    },
+    "Region": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אזור"
+          }
+        }
+      }
+    },
+    "Body Template": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תבנית גוף הבקשה"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירה"
+          }
+        }
+      }
+    },
+    "Remove Key": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסרת המפתח"
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חשבון"
+          }
+        }
+      }
+    },
+    "The key is kept on this device only. Your account pays for the speech.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המפתח נשמר במכשיר הזה בלבד. ההקראה מחויבת בחשבון שלך."
+          }
+        }
+      }
+    },
+    "Saving replaces the other online service.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השמירה תחליף את השירות המקוון האחר."
+          }
+        }
+      }
+    },
+    "Custom Headers (JSON)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כותרות מותאמות אישית (JSON)"
+          }
+        }
+      }
+    },
+    "Headers saved: %@. Enter new ones to replace them": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כותרות שמורות: %@. אפשר להזין חדשות במקומן"
+          }
+        }
+      }
+    },
+    "Voice ID": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מזהה קול"
+          }
+        }
+      }
+    },
+    "Reading Voice": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קול ההקראה"
+          }
+        }
+      }
+    },
+    "Use for Reading Aloud": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שימוש להקראה"
+          }
+        }
+      }
+    },
+    "The service sent no speech. Check the address, key and voice.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השירות לא החזיר הקראה. כדאי לבדוק את הכתובת, המפתח והקול."
+          }
+        }
+      }
+    },
+    "The headers are not valid JSON. Nothing was changed.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכותרות אינן JSON תקין. דבר לא השתנה."
+          }
+        }
+      }
+    },
+    "The key could not be saved. Nothing was changed.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לשמור את המפתח. דבר לא השתנה."
+          }
+        }
+      }
+    },
+    "The key could not be removed.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן להסיר את המפתח."
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שפה"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כללי"
+          }
+        }
+      }
+    },
+    "Sources": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקורות"
+          }
+        }
+      }
+    },
+    "Data": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נתונים"
+          }
+        }
+      }
+    },
+    "Backup and Sync": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גיבוי וסנכרון"
+          }
+        }
+      }
+    },
+    "Follows the system language. Set it apart in Settings → %@ → Language.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לפי שפת המערכת. אפשר לקבוע שפה נפרדת בהגדרות ← %@ ← שפה."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

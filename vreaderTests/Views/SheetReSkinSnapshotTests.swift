@@ -238,38 +238,21 @@ struct SheetReSkinSnapshotTests {
     func appSettingsViewStillBuilds() {
         let view = SettingsView()
         _ = view.body
-        // The re-skinned settings sheet declares the Cloud & Sync /
-        // Reading / Support groups directly; the design's "AI" group is
-        // delegated to the feature-#50 `AISettingsSection` composite. The
-        // #1597 design (feature #96 WI-2) regrouped the former "About"
-        // group under "Support" (Diagnostics + retained About rows).
-        #expect(view.sectionsForTesting
-            == ["Cloud & Sync", "Reading", "Support"])
-        // The directly-declared groups are a subset of the design's
-        // four-group contract, in design order.
-        let designGroups = ReaderSheetKind.appSettings.sections
-        for group in view.sectionsForTesting {
-            #expect(designGroups.contains(group), "\(group) is a design group")
-        }
+        // The groups of Yuedu's own settings page (ProfileView.swift), in its order.
+        #expect(view.sectionsForTesting == ["General", "Sources", "Reading", "Data", "Support"])
     }
 
     // MARK: - Feature #67 WI-4: profile card mount + core-group restyle
 
     @Test("Settings view renders the WI-4 core-group palette keys in design order")
     func settingsView_rowPaletteKeys_match_designOrder() {
-        // WI-4 mounts the SettingsProfileCard as the first Form row, then
-        // restyles the three core groups (Cloud & Sync / Reading / About)
-        // to SettingsIconRow using SettingsRowPalette. AI group is WI-5
-        // and is excluded from this seam (it lives in AISettingsSection).
-        // Pinned to the plan's "WI-4 Test catalogue" assertion:
-        // ["webDAVBackup", "bookSources", "replacementRules",
-        //  "httpTTS", "helpFeedback", "version"].
+        // In the order of Yuedu's groups: sources, reading, data, support.
         let view = SettingsView()
         #expect(view.rowPaletteKeysForTesting == [
-            "webDAVBackup",
             "bookSources",
-            "replacementRules",
             "httpTTS",
+            "replacementRules",
+            "webDAVBackup",
             "diagnostics",
             "helpFeedback",
             "version"

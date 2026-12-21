@@ -71,6 +71,8 @@ struct SettingsProfileCard: View {
 
             Spacer(minLength: 0)
         }
+        // The first row measures the form's scroll for the title's fade.
+        .rootTabTitleScrollAnchor()
 
         DSSettingsRow(
             icon: "chart.bar.fill",

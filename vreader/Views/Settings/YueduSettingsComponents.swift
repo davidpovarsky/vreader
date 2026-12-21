@@ -1,6 +1,6 @@
 // Derived from Yuedu-reader cba03375ad378a69479ab37d89fd5f88970a0bcc; MPL-2.0. See docs/third-party/Yuedu-LICENSE.txt.
 // Settings components from Modules/SharedUI/Components/Components.swift (DSSettingsRow,
-// IconConsistentLabelStyle, DSCapsuleLabel, DSChip), RootTabTitle.swift, SoftScrollEdgeStyle.swift
+// IconConsistentLabelStyle, DSCapsuleLabel, DSChip), SoftScrollEdgeStyle.swift
 // and the empty state of Features/Settings/ReplaceRuleListView.swift, in the classic
 // (no custom theme) appearance. Paywall locks and theme artwork are not carried over.
 
@@ -164,34 +164,6 @@ struct YueduSettingsEmptyState: View {
         }
         .padding(DSSpacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-/// A tab root's title: large and bold at the leading end of the navigation bar, which
-/// slides away as the page scrolls down. The bar's own title stays set but hidden, because
-/// pushed pages' back buttons read it.
-struct YueduSettingsRootTitle: ViewModifier {
-    let title: String
-
-    func body(content: Content) -> some View {
-        content
-            .navigationTitle(title)
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar(removing: .title)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Text(title)
-                        .font(DSFont.largeTitle.weight(.bold))
-                        .foregroundStyle(DSColor.textPrimary)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .dynamicTypeSize(...DynamicTypeSize.large)
-                        .accessibilityShowsLargeContentViewer()
-                        .accessibilityAddTraits(.isHeader)
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
-            .toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar)
     }
 }
 

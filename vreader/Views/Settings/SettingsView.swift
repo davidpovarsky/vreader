@@ -9,7 +9,9 @@ import Core
 /// App settings, both a root tab and a sheet.
 struct SettingsView: View {
     @Environment(DiagnosticsPrivacy.self) var diagnosticsPrivacy
+    @Environment(\.openURL) var openURL
     @State var showFeedback = false
+    @State var showTTSSettings = false
     /// Non-nil marks the tab root, which like upstream's has no Done button: the tab bar
     /// leaves it. The sheet passes nil and keeps Done.
     var onRootDone: (() -> Void)? = nil
@@ -29,14 +31,9 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     var theme: ReaderThemeV2 { colorScheme == .dark ? .dark : .paper }
 
-    /// The section labels this view declares *directly*, in render
-    /// order — exposed for the WI-10 composition test. The design
-    /// `SettingsSheet` shows four groups; this sheet renders the
-    /// Cloud & Sync / Reading / About groups itself and delegates the
-    /// "AI" group to the established feature-#50 `AISettingsSection`
-    /// composite.
+    /// The section labels, in upstream's order.
     var sectionsForTesting: [String] {
-        ["Cloud & Sync", "Reading", "Support"]
+        ["General", "Sources", "Reading", "Data", "Support"]
     }
 
     /// The `SettingsRowPalette` spec keys for each row this view
@@ -45,10 +42,10 @@ struct SettingsView: View {
     /// `AISettingsSection.rowPaletteKeysForTesting`.
     var rowPaletteKeysForTesting: [String] {
         [
-            SettingsRowPalette.webDAVBackup.paletteKey,
             SettingsRowPalette.bookSources.paletteKey,
-            SettingsRowPalette.replacementRules.paletteKey,
             SettingsRowPalette.httpTTS.paletteKey,
+            SettingsRowPalette.replacementRules.paletteKey,
+            SettingsRowPalette.webDAVBackup.paletteKey,
             SettingsRowPalette.diagnostics.paletteKey,
             SettingsRowPalette.helpFeedback.paletteKey,
             SettingsRowPalette.version.paletteKey
@@ -83,7 +80,7 @@ struct SettingsView: View {
         NavigationStack {
             if onRootDone != nil {
                 settingsForm
-                    .modifier(YueduSettingsRootTitle(title: String(localized: "Settings")))
+                    .rootTabTitle(String(localized: "Settings"), onScroll: .minimizesBar)
             } else {
                 settingsForm
                     .navigationTitle("Settings")
@@ -133,12 +130,15 @@ struct SettingsView: View {
         Form {
             Section { profileCardForTesting }
                 .listRowBackground(DSColor.surface)
-            cloudAndSyncSection
+            generalSection
+            sourcesSection
             readingSection
+            dataSection
             supportSection
         }
         .yueduSettingsSurface()
         .sheet(isPresented: $showFeedback) { feedbackSheetContent }
+        .sheet(isPresented: $showTTSSettings) { TTSSettingsView() }
     }
 
     // MARK: - Private

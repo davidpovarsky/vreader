@@ -1,27 +1,24 @@
 // Derived from Yuedu-reader cba03375ad378a69479ab37d89fd5f88970a0bcc; MPL-2.0. See docs/third-party/Yuedu-LICENSE.txt.
-// The reading statistics sheet, adapted from Modules/Features/Stats/ReadingStatsView.swift:
-// a period filter over summary and per-book cards. The host's view model owns all data.
+// The host's details behind the statistics page (ReadingStatsView.swift): seven periods, a custom range
+// and a sortable table of books. Upstream has no counterpart, so this keeps its plain cards.
 
 import SwiftUI
 
-/// The reading-stats dashboard, presented as a sheet from Settings.
+/// Pushed from the statistics page.
 struct ReadingDashboardView: View {
 
-    /// The Settings row is labelled "Stats"; the sheet it opens is titled "Reading".
-    static let sheetTitle = String(localized: "Reading")
+    /// The page's title, and the row's that opens it.
+    static var sheetTitle: String { homeText("By Book and Date Range") }
 
     @Bindable private var viewModel: ReadingDashboardViewModel
     private let theme: ReaderThemeV2
-    private let onDismiss: () -> Void
 
     init(
         viewModel: ReadingDashboardViewModel,
-        theme: ReaderThemeV2,
-        onDismiss: @escaping () -> Void
+        theme: ReaderThemeV2
     ) {
         self.viewModel = viewModel
         self.theme = theme
-        self.onDismiss = onDismiss
     }
 
     // MARK: - Testing seams
@@ -66,49 +63,38 @@ struct ReadingDashboardView: View {
     // MARK: - Body
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                StatsTimeWindowBar(
-                    theme: theme,
-                    value: viewModel.activeWindow,
-                    customRange: viewModel.customRange,
-                    onChange: { window in
-                        Task { await viewModel.selectWindow(window) }
-                    },
-                    onCustomTap: { viewModel.isCustomPickerPresented = true }
-                )
-                ScrollView {
-                    VStack(spacing: DSSpacing.lg) {
-                        summaryCard
-                        StatsPerBookTable(
-                            theme: theme,
-                            rows: viewModel.snapshot?.perBook ?? [],
-                            sort: viewModel.sort,
-                            onSort: { newSort in
-                                Task { await viewModel.selectSort(newSort) }
-                            }
-                        )
-                    }
-                    .padding(DSSpacing.lg)
+        VStack(spacing: 0) {
+            StatsTimeWindowBar(
+                theme: theme,
+                value: viewModel.activeWindow,
+                customRange: viewModel.customRange,
+                onChange: { window in
+                    Task { await viewModel.selectWindow(window) }
+                },
+                onCustomTap: { viewModel.isCustomPickerPresented = true }
+            )
+            ScrollView {
+                VStack(spacing: DSSpacing.lg) {
+                    summaryCard
+                    StatsPerBookTable(
+                        theme: theme,
+                        rows: viewModel.snapshot?.perBook ?? [],
+                        sort: viewModel.sort,
+                        onSort: { newSort in
+                            Task { await viewModel.selectSort(newSort) }
+                        }
+                    )
                 }
-            }
-            .yueduSettingsSurface()
-            .navigationTitle(Self.sheetTitle)
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(action: onDismiss) {
-                        Image(systemName: "xmark")
-                    }
-                    .accessibilityLabel("Close")
-                    .accessibilityIdentifier("readingDashboardDoneButton")
-                }
+                .padding(DSSpacing.lg)
             }
         }
+        .yueduSettingsSurface()
+        .navigationTitle(Self.sheetTitle)
+        .toolbarTitleDisplayMode(.inline)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("readingDashboardView")
+        .accessibilityIdentifier("readingStatsDetailsView")
         .task {
-            // Load the initial snapshot when the sheet first appears. The
+            // Load the initial snapshot when the page first appears. The
             // VM idempotently re-runs the aggregator on each load() call.
             if viewModel.snapshot == nil && viewModel.errorMessage == nil {
                 await viewModel.load()

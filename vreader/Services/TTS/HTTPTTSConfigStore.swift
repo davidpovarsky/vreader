@@ -2,8 +2,7 @@
 // (UserDefaults `httpTTSConfig`, config minus API key) and inject the API key
 // from the Keychain (account `com.vreader.httpTTS.apiKey`), so the live TTS
 // pipeline (`TTSService.defaultSynthesizer()`, WI-3) can decide whether a valid
-// cloud provider is configured. The persistence shape mirrors
-// `HTTPTTSSettingsView`'s save/load exactly (same keys + Keychain account).
+// cloud provider is configured. `TTSCloudVoiceSettingsView` saves through it.
 //
 // Key decisions:
 // - Reads through a `HTTPTTSKeychainReading` seam (prod: `KeychainService`) +
@@ -13,7 +12,7 @@
 //   (it may still be invalid — caller checks `validate()`); `loadValidConfig()`
 //   is the selection predicate (`validate() == .valid`).
 //
-// @coordinates-with: HTTPTTSConfig.swift, HTTPTTSSettingsView.swift (the writer),
+// @coordinates-with: HTTPTTSConfig.swift, TTSCloudVoiceSettingsView.swift (the writer),
 //   KeychainService.swift, TTSService.swift (WI-3 consumer)
 
 import Foundation
@@ -30,11 +29,12 @@ extension KeychainService: HTTPTTSKeychainReading {}
 struct HTTPTTSConfigStore {
 
     /// UserDefaults key holding the JSON-encoded config (API key blanked).
-    /// Must match `HTTPTTSSettingsView.configKey`.
     static let configKey = "httpTTSConfig"
-    /// Keychain account holding the API key. Must match
-    /// `HTTPTTSSettingsView.keychainAccount`.
+    /// Keychain account holding the API key.
     static let keychainAccount = "com.vreader.httpTTS.apiKey"
+    /// Set when the reader chose the system voice while an online service stays set up. Absent
+    /// for everyone who set one up before the choice existed, so theirs keeps reading.
+    static let prefersSystemVoiceKey = "httpTTSPrefersSystemVoice"
 
     private let defaults: UserDefaults
     private let keychain: HTTPTTSKeychainReading
@@ -59,7 +59,27 @@ struct HTTPTTSConfigStore {
     /// `TTSService.defaultSynthesizer()` (WI-3) uses to select the cloud
     /// synthesizer over the on-device one. `nil` when unconfigured or invalid.
     func loadValidConfig() -> HTTPTTSConfig? {
-        guard let config = load(), config.validate() == .valid else { return nil }
+        guard !prefersSystemVoice, let config = load(), config.validate() == .valid else { return nil }
         return config
+    }
+
+    var prefersSystemVoice: Bool {
+        get { defaults.bool(forKey: Self.prefersSystemVoiceKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.prefersSystemVoiceKey) }
+    }
+
+    /// The key first: when the Keychain refuses it, the saved service stays as it was. Saving a
+    /// service puts it in use, as it always has.
+    func save(_ config: HTTPTTSConfig, writer: KeychainService = KeychainService()) throws {
+        var stored = config
+        stored.apiKey = ""
+        let data = try JSONEncoder().encode(stored)
+        try writer.saveString(config.apiKey, forAccount: Self.keychainAccount)
+        defaults.set(data, forKey: Self.configKey)
+        prefersSystemVoice = false
+    }
+
+    func removeKey(writer: KeychainService = KeychainService()) throws {
+        try writer.delete(forAccount: Self.keychainAccount)
     }
 }

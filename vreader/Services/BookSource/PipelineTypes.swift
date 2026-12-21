@@ -105,6 +105,23 @@ struct BookSourceSnapshot: Sendable {
         return dict
     }
 
+    /// The headers for one of the source's requests. A page can link anywhere, so the cookies and
+    /// tokens among them go only where the source itself is: the origins of its address and of its
+    /// search address, both written by whoever set the source up.
+    func headers(for url: URL) -> [String: String]? {
+        guard let headers = parsedHeaders else { return nil }
+        let own = [sourceURL, searchURL].compactMap { WebOrigin(Self.site(of: $0)) }
+        guard let target = WebOrigin(url), own.contains(target) else { return SourceHeaders.withoutSecrets(headers) }
+        return headers
+    }
+
+    /// An address up to its path. What follows can hold a placeholder no URL allows.
+    private static func site(of text: String?) -> URL? {
+        guard let text, let end = text.range(of: "://") else { return nil }
+        let host = text[end.upperBound...].prefix { !"/?#{, ".contains($0) }
+        return URL(string: text[..<end.upperBound].trimmingCharacters(in: .whitespaces) + host)
+    }
+
     /// Creates a snapshot from a BookSource model object.
     /// Call this on the main actor or within a SwiftData context.
     init(from source: BookSource) {

@@ -352,7 +352,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "למחוק את ״\u2068%@\u2069״?"
+            "value": "למחוק את ״⁨%@⁩״?"
           }
         }
       }
@@ -453,6 +453,1446 @@
           "stringUnit": {
             "state": "translated",
             "value": "פריסה"
+          }
+        }
+      }
+    },
+    "Add a source, or turn one on, to search it.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כדי לחפש, יש להוסיף מקור או להפעיל אחד."
+          }
+        }
+      }
+    },
+    "Add to group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספה לקבוצה"
+          }
+        }
+      }
+    },
+    "Add to library": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספה לספרייה"
+          }
+        }
+      }
+    },
+    "Added to the library": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נוסף לספרייה"
+          }
+        }
+      }
+    },
+    "Adding to the library…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בהוספה לספרייה…"
+          }
+        }
+      }
+    },
+    "Address": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת"
+          }
+        }
+      }
+    },
+    "All %lld": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכול %lld"
+          }
+        }
+      }
+    },
+    "All sources": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל המקורות"
+          }
+        }
+      }
+    },
+    "Beginning": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחלה"
+          }
+        }
+      }
+    },
+    "Book details rules": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כללי פרטי הספר"
+          }
+        }
+      }
+    },
+    "Browse": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עיון"
+          }
+        }
+      }
+    },
+    "Can be searched": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניתנים לחיפוש"
+          }
+        }
+      }
+    },
+    "Cancelled": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בוטל"
+          }
+        }
+      }
+    },
+    "Cancelling…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בביטול…"
+          }
+        }
+      }
+    },
+    "Catalog actions": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעולות בקטלוג"
+          }
+        }
+      }
+    },
+    "Chapter text rules": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כללי טקסט הפרק"
+          }
+        }
+      }
+    },
+    "Chapters": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרקים"
+          }
+        }
+      }
+    },
+    "Choose a source": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת מקור"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגירה"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מכווץ"
+          }
+        }
+      }
+    },
+    "Compatibility": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תאימות"
+          }
+        }
+      }
+    },
+    "Connection succeeded": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החיבור הצליח"
+          }
+        }
+      }
+    },
+    "Contents": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוכן העניינים"
+          }
+        }
+      }
+    },
+    "Contents rules": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כללי תוכן העניינים"
+          }
+        }
+      }
+    },
+    "Continue reading": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך קריאה"
+          }
+        }
+      }
+    },
+    "Copied sources: %lld": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקורות שהועתקו: %lld"
+          }
+        }
+      }
+    },
+    "Copy JSON": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העתקת JSON"
+          }
+        }
+      }
+    },
+    "Copy all": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העתקת הכול"
+          }
+        }
+      }
+    },
+    "Copy selected": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העתקת הנבחרים"
+          }
+        }
+      }
+    },
+    "Copy this group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העתקת הקבוצה"
+          }
+        }
+      }
+    },
+    "Couldn’t complete the action": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן להשלים את הפעולה"
+          }
+        }
+      }
+    },
+    "Delete this group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת הקבוצה"
+          }
+        }
+      }
+    },
+    "Delete this source?": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את המקור?"
+          }
+        }
+      }
+    },
+    "Description": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תיאור"
+          }
+        }
+      }
+    },
+    "Deselect": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול הבחירה"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטים"
+          }
+        }
+      }
+    },
+    "Disable": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השבתה"
+          }
+        }
+      }
+    },
+    "Disable all": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השבתת הכול"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בוצע"
+          }
+        }
+      }
+    },
+    "Enable": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעלה"
+          }
+        }
+      }
+    },
+    "Enable all": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעלת הכול"
+          }
+        }
+      }
+    },
+    "Enabled": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מופעלים"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מורחב"
+          }
+        }
+      }
+    },
+    "Export": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא"
+          }
+        }
+      }
+    },
+    "Export all": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא הכול"
+          }
+        }
+      }
+    },
+    "Export selected": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא הנבחרים"
+          }
+        }
+      }
+    },
+    "Export this group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא הקבוצה"
+          }
+        }
+      }
+    },
+    "Filter this catalog": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סינון הקטלוג"
+          }
+        }
+      }
+    },
+    "First to last": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מהראשון לאחרון"
+          }
+        }
+      }
+    },
+    "Fully supported": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נתמך במלואו"
+          }
+        }
+      }
+    },
+    "Group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קבוצה"
+          }
+        }
+      }
+    },
+    "Group actions": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעולות בקבוצה"
+          }
+        }
+      }
+    },
+    "Group by site": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קיבוץ לפי אתר"
+          }
+        }
+      }
+    },
+    "Group name": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם הקבוצה"
+          }
+        }
+      }
+    },
+    "Grouped": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בקבוצות"
+          }
+        }
+      }
+    },
+    "Grouping by site replaces the groups you have now.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קיבוץ לפי אתר מחליף את הקבוצות הקיימות."
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייבוא"
+          }
+        }
+      }
+    },
+    "In the library": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בספרייה"
+          }
+        }
+      }
+    },
+    "Information": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מידע"
+          }
+        }
+      }
+    },
+    "Last read": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נקרא לאחרונה"
+          }
+        }
+      }
+    },
+    "Last to first": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מהאחרון לראשון"
+          }
+        }
+      }
+    },
+    "Last updated": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדכון אחרון"
+          }
+        }
+      }
+    },
+    "Latest": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האחרון"
+          }
+        }
+      }
+    },
+    "List layout": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תצוגת הרשימה"
+          }
+        }
+      }
+    },
+    "Loading the contents…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תוכן העניינים בטעינה…"
+          }
+        }
+      }
+    },
+    "Manage book sources": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניהול מקורות ספרים"
+          }
+        }
+      }
+    },
+    "Merge into another group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מיזוג לקבוצה אחרת"
+          }
+        }
+      }
+    },
+    "Move to bottom": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העברה לסוף"
+          }
+        }
+      }
+    },
+    "Move to group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העברה לקבוצה"
+          }
+        }
+      }
+    },
+    "Move to top": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העברה להתחלה"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם"
+          }
+        }
+      }
+    },
+    "Name (optional)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם (לא חובה)"
+          }
+        }
+      }
+    },
+    "New group “%@”": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קבוצה חדשה „%@”"
+          }
+        }
+      }
+    },
+    "No chapters": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין פרקים"
+          }
+        }
+      }
+    },
+    "No matching group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין קבוצה מתאימה"
+          }
+        }
+      }
+    },
+    "Not grouped": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא קבוצות"
+          }
+        }
+      }
+    },
+    "Not set": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא מוגדר"
+          }
+        }
+      }
+    },
+    "Not supported": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נתמך"
+          }
+        }
+      }
+    },
+    "Nothing found for “%@”": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נמצאו תוצאות עבור „%@”"
+          }
+        }
+      }
+    },
+    "OPDS libraries": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספריות OPDS"
+          }
+        }
+      }
+    },
+    "OPDS library": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספריית OPDS"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כבוי"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעיל"
+          }
+        }
+      }
+    },
+    "Online": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקוון"
+          }
+        }
+      }
+    },
+    "Opening the book…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הספר נפתח…"
+          }
+        }
+      }
+    },
+    "Order": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סדר"
+          }
+        }
+      }
+    },
+    "Partly supported": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נתמך חלקית"
+          }
+        }
+      }
+    },
+    "Paste sources": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הדבקת מקורות"
+          }
+        }
+      }
+    },
+    "Printed in": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקום הדפוס"
+          }
+        }
+      }
+    },
+    "Public libraries": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספריות ציבוריות"
+          }
+        }
+      }
+    },
+    "Remove from group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסרה מהקבוצה"
+          }
+        }
+      }
+    },
+    "Remove from “%@”": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסרה מהקבוצה „%@”"
+          }
+        }
+      }
+    },
+    "Rename group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי שם הקבוצה"
+          }
+        }
+      }
+    },
+    "Rules": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כללים"
+          }
+        }
+      }
+    },
+    "Scanned Hebrew books": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספרים עבריים סרוקים"
+          }
+        }
+      }
+    },
+    "Search HebrewBooks": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש ב־HebrewBooks"
+          }
+        }
+      }
+    },
+    "Search by title or author": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש לפי שם הספר או המחבר"
+          }
+        }
+      }
+    },
+    "Search chapters": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש פרקים"
+          }
+        }
+      }
+    },
+    "Search groups": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש קבוצות"
+          }
+        }
+      }
+    },
+    "Search or name a new group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש, או שם לקבוצה חדשה"
+          }
+        }
+      }
+    },
+    "Search rules": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כללי חיפוש"
+          }
+        }
+      }
+    },
+    "Select this group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת הקבוצה"
+          }
+        }
+      }
+    },
+    "Select this source": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת המקור"
+          }
+        }
+      }
+    },
+    "Selected sources": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המקורות הנבחרים"
+          }
+        }
+      }
+    },
+    "Server address": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת השרת"
+          }
+        }
+      }
+    },
+    "Set": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוגדר"
+          }
+        }
+      }
+    },
+    "Source": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקור"
+          }
+        }
+      }
+    },
+    "Sources found: %lld. A source with the same address is replaced.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקורות שנמצאו: %lld. מקור עם אותה כתובת יוחלף."
+          }
+        }
+      }
+    },
+    "Sources grouped: %lld": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקורות שקובצו: %lld"
+          }
+        }
+      }
+    },
+    "Start reading": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחלת קריאה"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב"
+          }
+        }
+      }
+    },
+    "Subjects": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נושאים"
+          }
+        }
+      }
+    },
+    "Subscriptions": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מינויים"
+          }
+        }
+      }
+    },
+    "Test connection": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בדיקת החיבור"
+          }
+        }
+      }
+    },
+    "The chapter’s page has no text.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין טקסט בדף של הפרק."
+          }
+        }
+      }
+    },
+    "The clipboard holds no Legado sources.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין בלוח מקורות של Legado."
+          }
+        }
+      }
+    },
+    "The group “%@” and every source in it will be deleted. Sources: %lld": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה „%1$@” וכל המקורות שבה יימחקו. מקורות: %2$lld"
+          }
+        }
+      }
+    },
+    "The site answered with an error (%lld).": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האתר השיב בשגיאה (%lld)."
+          }
+        }
+      }
+    },
+    "The site’s text could not be read.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לקרוא את הטקסט של האתר."
+          }
+        }
+      }
+    },
+    "The source gave an address that can’t be opened.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המקור נתן כתובת שאי אפשר לפתוח."
+          }
+        }
+      }
+    },
+    "This format can’t be read here": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אי אפשר לקרוא כאן את הפורמט הזה"
+          }
+        }
+      }
+    },
+    "This source has no rules for a book’s details.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למקור הזה אין כללים לפרטי הספר."
+          }
+        }
+      }
+    },
+    "This source has no rules for a chapter’s text.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למקור הזה אין כללים לטקסט הפרק."
+          }
+        }
+      }
+    },
+    "This source has no rules for the contents.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למקור הזה אין כללים לתוכן העניינים."
+          }
+        }
+      }
+    },
+    "This source has no search rules.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למקור הזה אין כללי חיפוש."
+          }
+        }
+      }
+    },
+    "Try other words, or another source": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לנסות מילים אחרות, או מקור אחר"
+          }
+        }
+      }
+    },
+    "Type": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוג"
+          }
+        }
+      }
+    },
+    "Type a name to make a group": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כדי ליצור קבוצה, יש להקליד שם"
+          }
+        }
+      }
+    },
+    "Ungrouped": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא קבוצה"
+          }
+        }
+      }
+    },
+    "Unnamed source": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקור ללא שם"
+          }
+        }
+      }
+    },
+    "Update the catalog": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדכון הקטלוג"
+          }
+        }
+      }
+    },
+    "Year": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שנה"
+          }
+        }
+      }
+    },
+    "%lld chapters": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chapter"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chapters"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "פרק אחד"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld פרקים"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld books": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld book"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld books"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ספר אחד"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ספרים"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld feeds": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld feed"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld feeds"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ערוץ אחד"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ערוצים"
+                }
+              }
+            }
           }
         }
       }

@@ -50,14 +50,12 @@ final class OPDSCatalogListTests: XCTestCase {
     func testOPDSToolbarAddCatalogButton() {
         openOPDSCatalogs()
 
-        // The toolbar `+` button is always present, regardless of
-        // whether there are saved catalogs — the empty state's
-        // prominent button is the call-to-action; this is the
-        // discoverable secondary entry.
+        // The row that adds a catalog closes the list, whether or not
+        // there are saved catalogs.
         let toolbarAdd = app.buttons["opdsAddCatalog"]
         XCTAssertTrue(
             toolbarAdd.waitForHittable(timeout: 5),
-            "Toolbar 'Add catalog' (+) button should be hittable"
+            "The 'Add Catalog' row should be hittable"
         )
     }
 
@@ -112,35 +110,22 @@ final class OPDSCatalogListTests: XCTestCase {
         _ = readrTapYueduNavigationRoot("bookshelf", in: app)
         readrTapLibraryAction("opdsCatalogsToolbarButton", in: app)
 
-        let emptyHeading = app.staticTexts["No OPDS Catalogs"]
-        XCTAssertTrue(
-            emptyHeading.waitForExistence(timeout: 5),
-            "Empty state heading should appear when OPDS catalogs are wiped via --reset-preferences"
-        )
+        // The page is one list, empty or not: with nothing saved it holds
+        // only the row that adds a catalog.
+        XCTAssertTrue(app.navigationBars["OPDS Catalogs"].waitForExistence(timeout: 5))
+        let saved = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'opdsCatalog_'"))
+        XCTAssertEqual(saved.count, 0, "--reset-preferences must leave no saved catalog")
 
-        let emptyDescription = app.staticTexts["Add an OPDS catalog server to browse and download books."]
-        XCTAssertTrue(
-            emptyDescription.waitForExistence(timeout: 3),
-            "Empty state descriptive copy should render alongside the heading"
-        )
-
-        // The empty-state's prominent Add Catalog button is queried by
-        // its label rather than its accessibilityIdentifier — iOS 26.4
-        // SwiftUI propagates the outer VStack's `opdsEmptyState`
-        // identifier down to descendant elements, shadowing
-        // `opdsAddCatalogEmpty` on the inner Button. Same propagation
-        // pattern as bug #150 (txtReaderContainer on UITextView).
-        // Querying by label text is robust to that quirk and still
-        // proves the call-to-action is reachable to the user.
         let addCatalogPredicate = NSPredicate(format: "label == %@", "Add Catalog")
         let addCatalogButton = app.buttons.matching(addCatalogPredicate).firstMatch
         XCTAssertTrue(
             addCatalogButton.waitForExistence(timeout: 3),
-            "Empty-state Add Catalog button should be reachable when catalogs UserDefaults is wiped"
+            "The Add Catalog row should be reachable when catalogs UserDefaults is wiped"
         )
         XCTAssertTrue(
             addCatalogButton.isHittable,
-            "Empty-state Add Catalog button should be hittable"
+            "The Add Catalog row should be hittable"
         )
     }
 }

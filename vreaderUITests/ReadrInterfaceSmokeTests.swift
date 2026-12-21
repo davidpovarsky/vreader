@@ -48,7 +48,8 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertEqual(edat.frame, initialEdatFrame,
                        "Loading a cover must preserve the book card's layout")
         readrCapture(app, "hebrewbooks-live-covers-first-layout")
-        readrTapLibraryAction("viewModeToggle", in: app)
+        readrTap("hebrewBooksActions", in: app)
+        readrTap("Grid", in: app)
         XCTAssertTrue(shabbati.waitForHittable(timeout: 10))
         XCTAssertTrue(edat.waitForHittable(timeout: 10))
         readrCapture(app, "hebrewbooks-live-covers-second-layout")
@@ -68,9 +69,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
                         extraLaunchArguments: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
         XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 15))
         readrSelectSidebarDestination("readrSidebarHebrewBooks", in: app)
-        let books = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open "))
+        let books = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "hebrewBooksBook_"))
         XCTAssertTrue(books.firstMatch.waitForHittable(timeout: 150),
-                      "The real catalog must install and expose book actions")
+                      "The real catalog must install and list its books")
         XCTAssertFalse(app.staticTexts["HebrewBooks Unavailable"].exists)
         readrCapture(app, "hebrewbooks-fresh-install")
         let scroll = app.scrollViews.firstMatch
@@ -201,8 +202,15 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
         assertNookWorkspaceAndReturn()
         readrSelectSidebarDestination("readrSidebarBookSources", in: app)
-        XCTAssertTrue(app.buttons["bookSourceLegadoImport"].waitForHittable(timeout: 8))
         XCTAssertTrue(app.buttons["bookSourceAdd"].waitForHittable(timeout: 8))
+        // The empty page's own import button is there only while no source is stored, and this
+        // store is shared: "+" is what must offer the import either way. The structure tests
+        // control the store and cover both states.
+        readrTap("bookSourceAdd", in: app)
+        let importCommand = app.buttons["bookSourceImportMenu"]
+        XCTAssertTrue(importCommand.waitForHittable(timeout: 8))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.7)).tap()
+        XCTAssertTrue(importCommand.waitForDisappearance(timeout: 8))
         readrCapture(app, "yuedu-legado-book-sources")
         readrSelectSidebarDestination("readrSidebarCatalogs", in: app)
         XCTAssertTrue(app.buttons["opdsAddCatalog"].waitForHittable(timeout: 8))

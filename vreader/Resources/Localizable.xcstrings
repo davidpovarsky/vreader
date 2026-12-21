@@ -22739,6 +22739,26 @@
           }
         }
       }
+    },
+    "%@ refused access. It is not the catalog’s own server, so the catalog’s user name and password were not sent to it.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגישה אל %@ נדחתה. זה לא השרת של הקטלוג עצמו, ולכן שם המשתמש והסיסמה של הקטלוג לא נשלחו אליו."
+          }
+        }
+      }
+    },
+    "%@ refused access. Check the catalog’s user name and password.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגישה אל %@ נדחתה. כדאי לבדוק את שם המשתמש והסיסמה של הקטלוג."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

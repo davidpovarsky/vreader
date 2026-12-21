@@ -125,8 +125,7 @@ extension LibraryView {
                         pdfCount: viewModel.books.filter { $0.format.lowercased() == "pdf" }.count
                     ),
                     open: openConnectedSource,
-                    subscriptions: { sidebarSelection = .articles },
-                    catalogs: { isShowingOPDSCatalogs = true }
+                    subscriptions: { sidebarSelection = .articles }
                 )
                 .navigationDestination(isPresented: Binding(
                     get: { sidebarSelection == .articles && articleInterface == .yuedu },
@@ -141,6 +140,13 @@ extension LibraryView {
                     }
                 }
             }
+        } else if tab == .primary(.library) && homeSourceSelection != .library {
+            // A catalog's folders and books are pushed on a stack of its own, so they never
+            // hold the library's reader path, and with it the tab bar.
+            NavigationStack {
+                SourceCatalogTabRoot(selection: homeSourceSelection) { sidebarSelection = .allBooks }
+            }
+            .id(homeSourceSelection)
         } else if tab == selectedRootTab {
             // Only one mounted stack owns the VReader path. Ignore a departing
             // stack's pop notification during a size-class transition.
@@ -152,11 +158,6 @@ extension LibraryView {
                     .navigationDestination(for: LibraryBookItem.self) { book in
                         // The reader keeps the ink it inherited from the former shell tint.
                         ReaderContainerView(book: book).tint(ReadrDesign.ink)
-                            .hidesRootTabBar().keepsRootTabSidebarAway()
-                    }
-                    .navigationDestination(for: ReadrCatalogReaderRoute.self) { route in
-                        CatalogTransientReaderView(book: route.book, isTransient: route.isTransient)
-                            .tint(ReadrDesign.ink)
                             .hidesRootTabBar().keepsRootTabSidebarAway()
                     }
                     .refreshable {

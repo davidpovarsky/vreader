@@ -104,8 +104,11 @@ struct LibraryView: View {
             else {
                 // A reader asked for from elsewhere opens on the stack, not under the search's.
                 searchReader = nil
-                if sidebarSelection == .settings || sidebarSelection == .articles || sidebarSelection == .sourceIndex || sidebarSelection == .bookSources {
+                // These pages have stacks of their own; a reader opens on the library's.
+                switch sidebarSelection {
+                case .settings, .articles, .sourceIndex, .bookSources, .hebrewBooks, .catalog:
                     sidebarSelection = .allBooks
+                default: break
                 }
             }
         }

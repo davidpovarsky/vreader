@@ -80,7 +80,7 @@ actor BookSourcePipeline {
             throw PipelineError.invalidURL(urlString)
         }
 
-        let html = try await fetchHTML(url, source.parsedHeaders)
+        let html = try await fetchHTML(url, source.headers(for: url))
 
         guard let bookListRule = searchRule.bookList, !bookListRule.isEmpty else {
             return []
@@ -121,7 +121,7 @@ actor BookSourcePipeline {
             throw PipelineError.invalidURL(resolved)
         }
 
-        let html = try await fetchHTML(url, source.parsedHeaders)
+        let html = try await fetchHTML(url, source.headers(for: url))
 
         return BookDetail(
             name: extractField(infoRule.name, html: html, baseURL: url),
@@ -159,7 +159,7 @@ actor BookSourcePipeline {
             let resolved = resolveURL(urlStr, against: source.sourceURL)
             guard let url = URL(string: resolved) else { break }
 
-            let html = try await fetchHTML(url, source.parsedHeaders)
+            let html = try await fetchHTML(url, source.headers(for: url))
 
             let chapterElements: [String]
             if let listRule = tocRule.chapterList, !listRule.isEmpty {
@@ -241,7 +241,7 @@ actor BookSourcePipeline {
             let resolved = resolveURL(urlStr, against: source.sourceURL)
             guard let url = URL(string: resolved) else { break }
 
-            let html = try await fetchHTML(url, source.parsedHeaders)
+            let html = try await fetchHTML(url, source.headers(for: url))
 
             let texts = RuleEngine.evaluate(
                 rule: contentSelector, html: html, baseURL: url

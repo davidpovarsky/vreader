@@ -43,18 +43,9 @@ extension LibraryView {
             searchPage
         case .notes:
             notesPage.toolbar { hostToolbar }
-        case .hebrewBooks:
-            HebrewBooksBrowserView(
-                viewMode: viewModel.viewMode, searchQuery: searchQuery,
-                onOpenReader: openCatalogReader
-            )
-            .id("hebrewbooks")
-            .modifier(CatalogSearchField(query: $searchQuery, focus: $librarySearchFocused))
-            .toolbar { catalogToolbar }
-        case .catalog(let id):
-            catalogPage(id)
-                .modifier(CatalogSearchField(query: $searchQuery, focus: $librarySearchFocused))
-                .toolbar { catalogToolbar }
+        case .hebrewBooks, .catalog:
+            // ContentView gives the catalogs a page and a stack of their own (SourceCatalogTabRoot).
+            EmptyView()
         default:
             shelfPage
         }
@@ -103,19 +94,6 @@ extension LibraryView {
         LibraryImportButton { isShowingImporter = true }
     }
 
-    @ToolbarContentBuilder private var catalogToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            LibraryOptionsMenu(host: hostCommands) { isShort in
-                LibraryLayoutPicker(
-                    viewMode: Binding(get: { viewModel.viewMode }, set: { viewModel.viewMode = $0 }),
-                    isShort: isShort)
-            }
-        }
-        .visibilityPriority(.high)
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        LibraryImportButton { isShowingImporter = true }
-    }
-
     private var notesPage: some View {
         ReadrLibraryNotesView(
             books: viewModel.books,
@@ -131,48 +109,9 @@ extension LibraryView {
         )
     }
 
-    @ViewBuilder private func catalogPage(_ id: UUID) -> some View {
-        if let catalog = savedOPDSCatalogs.first(where: { $0.id == id }),
-           let url = URL(string: catalog.url) {
-            HomeCatalogBrowserView(
-                catalogURL: url, catalogName: catalog.name,
-                credentials: HomeCatalogStore.credentials(for: catalog),
-                viewMode: viewModel.viewMode, searchQuery: searchQuery,
-                onOpenReader: openCatalogReader
-            )
-            .id(catalog.id)
-        } else {
-            ContentUnavailableView {
-                Label("Catalog Unavailable", systemImage: "globe")
-            } description: {
-                EmptyView()
-            } actions: {
-                Button("Back to Library") { sidebarSelection = .allBooks }
-            }
-        }
-    }
-
     private func openCatalogReader(_ book: LibraryBookItem, _ isTransient: Bool) {
         isPushingReader = true
         navigationPath.append(ReadrCatalogReaderRoute(book: book, isTransient: isTransient))
-    }
-}
-
-/// The system's search field over a catalog's page, which filters it as you type.
-private struct CatalogSearchField: ViewModifier {
-    @Binding var query: String
-    let focus: FocusState<Bool>.Binding
-
-    func body(content: Content) -> some View {
-        content
-            .searchable(
-                text: $query,
-                placement: .navigationBarDrawer(displayMode: .always),
-                prompt: shelfLocalized("Title or author")
-            )
-            .searchFocused(focus)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
     }
 }
 

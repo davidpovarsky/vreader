@@ -37,7 +37,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(unsaved.frame.width, 44)
         XCTAssertGreaterThanOrEqual(unsaved.frame.height, 44)
         readrCapture(app, "catalog-unsaved-real-pdf-single-save")
-        closeReader()
+        closeCatalogReader()
         await waitForEmptyLibrary()
         try await readrAttachFixtureState(fixture, name: "catalog-first-import-then-unsaved-row-cleanup")
         readrCapture(app, "catalog-unsaved-import-removed-from-library")
@@ -56,7 +56,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         assertOriginalPDFPageOne()
         XCTAssertEqual(app.buttons.matching(identifier: "catalogSaveToLibrary").count, 0)
         readrCapture(app, "catalog-save-committed-button-removed")
-        closeReader()
+        closeCatalogReader()
         let stored = await waitForOneSavedPDF()
         let storedID = stored.identifier
         let canonical = "pdf:\(ReadrUIFixtureServer.pdfSHA256):\(pdfBytes)"
@@ -80,7 +80,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         // not a new transient session, and leaving it must retain the book.
         openCatalogPDF()
         XCTAssertFalse(app.buttons["catalogSaveToLibrary"].exists)
-        closeReader()
+        closeCatalogReader()
         let retainedDuplicate = await waitForOneSavedPDF()
         XCTAssertEqual(retainedDuplicate.identifier, storedID)
         let finalServer = try await fixture.state()
@@ -106,8 +106,8 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         readrFixtureButton("opdsCatalogsDoneButton", in: app).tap()
         XCTAssertTrue(manager.waitForDisappearance(timeout: 8))
 
-        let firstPage = app.buttons["Open " + ReadrSidebarOPDSFixture.firstTitle]
-        let secondPage = app.buttons["Open " + ReadrSidebarOPDSFixture.secondTitle]
+        let firstPage = feedBook(ReadrSidebarOPDSFixture.firstTitle)
+        let secondPage = feedBook(ReadrSidebarOPDSFixture.secondTitle)
         let loadMore = app.buttons["opdsLoadMore"]
 
         openSidebarCatalog(catalogID, named: fixture.catalogName)
@@ -130,7 +130,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         XCTAssertTrue(loadMore.wait(for: \.label, toEqual: "Retry", timeout: 8))
         XCTAssertTrue(firstPage.isHittable, "A failed next page must leave the existing catalog entries usable")
         XCTAssertFalse(secondPage.exists)
-        XCTAssertFalse(app.staticTexts["Catalog Error"].exists)
+        XCTAssertFalse(feedError.exists)
         let warm = try await fixture.state()
         XCTAssertTrue(warm.requests.dropFirst(cold.requests.count).contains(.init(page: 2, served: false)))
         readrCapture(app, "opds-sidebar-warm-pagination-origin-unreachable")
@@ -139,7 +139,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         loadMore.tap()
         XCTAssertTrue(secondPage.waitForHittable(timeout: 15))
         XCTAssertTrue(firstPage.exists, "The second page must append to the first")
-        XCTAssertFalse(app.buttons["Open " + ReadrSidebarOPDSFixture.repeatedTitle].exists,
+        XCTAssertFalse(feedBook(ReadrSidebarOPDSFixture.repeatedTitle).exists,
                        "The second page repeats the first book's Atom ID with a different title")
         XCTAssertTrue(loadMore.waitForDisappearance(timeout: 8), "The second page has no next link")
         XCTAssertFalse(app.staticTexts["opdsPaginationError"].exists)
@@ -152,10 +152,11 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         // after appending must still acquire it relative to page one's URL.
         XCTAssertTrue(firstPage.waitForHittable(timeout: 8))
         firstPage.tap()
+        readrFixtureButton("opdsBookRead", in: app).tap()
         let page = readrFixtureElement("pdfPageIndicator", in: app, timeout: 30)
         XCTAssertEqual(page.label, "Page 1 of 1")
         readrCapture(app, "opds-sidebar-page-one-acquisition-after-append")
-        closeReader()
+        closeCatalogReader()
         XCTAssertTrue(firstPage.waitForHittable(timeout: 15))
         XCTAssertTrue(secondPage.waitForHittable(timeout: 15))
         XCTAssertFalse(loadMore.exists)
@@ -171,9 +172,9 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         app = readrLaunchIsolatedFixtureApp()
         openSidebarCatalog(catalogID, named: fixture.catalogName)
         assertCatalogFetchFailed()
-        XCTAssertFalse(app.buttons["Open " + ReadrSidebarOPDSFixture.firstTitle].exists,
+        XCTAssertFalse(feedBook(ReadrSidebarOPDSFixture.firstTitle).exists,
                        "A process restart requires the origin to load the feed again")
-        XCTAssertFalse(app.buttons["Open " + ReadrSidebarOPDSFixture.secondTitle].exists)
+        XCTAssertFalse(feedBook(ReadrSidebarOPDSFixture.secondTitle).exists)
         let final = try await fixture.state()
         XCTAssertTrue(final.requests.dropFirst(paged.requests.count).contains(.init(page: 1, served: false)))
         XCTAssertEqual(final.requests.filter(\.served).map(\.page), [1, 2])
@@ -186,7 +187,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         readrCapture(app, "opds-sidebar-saved-catalog-after-restart-origin-unreachable")
         assertEmptyLibrary()
         assertLibraryTitle("Library")
-        XCTAssertFalse(app.staticTexts["Catalog Error"].exists)
+        XCTAssertFalse(feedError.exists)
         readrCapture(app, "opds-sidebar-return-to-all-books")
 
         // The second public feed explicitly permits HTTP caching. Leave it
@@ -202,7 +203,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         readrFixtureButton("opdsCatalogsDoneButton", in: app).tap()
         XCTAssertTrue(manager.waitForDisappearance(timeout: 8))
         openSidebarCatalog(publicID, named: cachedName)
-        let cachedEntry = app.buttons["Open " + ReadrSidebarOPDSFixture.firstTitle]
+        let cachedEntry = feedBook(ReadrSidebarOPDSFixture.firstTitle)
         XCTAssertTrue(cachedEntry.waitForHittable(timeout: 15))
         let primed = try await fixture.state()
         XCTAssertEqual(primed.requests.dropFirst(final.requests.count).map(\.page), [3])
@@ -263,10 +264,11 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
             _ = readrFixtureElement("opdsCatalogList", in: app)
             XCTAssertTrue(app.descendants(matching: .any)["opdsCatalog_" + existingCatalog.uuidString]
                 .firstMatch.waitForExistence(timeout: 8))
-            XCTAssertFalse(app.descendants(matching: .any)["opdsEmptyState"].firstMatch.exists)
         } else {
-            _ = readrFixtureElement("opdsEmptyState", in: app)
-            _ = readrFixtureButton("opdsAddCatalogEmpty", in: app)
+            // With nothing saved the page is the same list, holding only the row that adds one.
+            _ = readrFixtureElement("opdsCatalogList", in: app)
+            XCTAssertEqual(app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH 'opdsCatalog_'")).count, 0)
         }
         readrFixtureButton("opdsAddCatalog", in: app).tap()
         let name = readrFixtureElement("opdsCatalogNameField", in: app)
@@ -306,7 +308,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
     }
 
     private func assertCatalogFetchFailed() {
-        XCTAssertTrue(app.staticTexts["Catalog Error"].waitForExistence(timeout: 40))
+        XCTAssertTrue(feedError.waitForExistence(timeout: 40))
         XCTAssertTrue(app.buttons["Retry"].waitForHittable(timeout: 8))
     }
 
@@ -316,11 +318,14 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         XCTAssertTrue(catalog.element.waitForHittable(timeout: 8))
         XCTAssertEqual(catalog.count, 1)
         catalog.element.tap()
-        let entry = app.buttons.matching(NSPredicate(format: "label == %@", "Open " + ReadrUIFixtureServer.bookTitle))
+        let entry = feedBooks(ReadrUIFixtureServer.bookTitle)
         XCTAssertTrue(entry.element.waitForHittable(timeout: 20))
         XCTAssertEqual(entry.count, 1, "One actual acquisition entry must arrive from the OPDS feed")
         readrCapture(app, "catalog-real-acquisition-entry")
         entry.element.tap()
+        // The book's own page, where reading starts and saving is a separate action.
+        XCTAssertTrue(app.buttons["opdsBookSave"].waitForHittable(timeout: 8))
+        readrFixtureButton("opdsBookRead", in: app).tap()
         assertOriginalPDFPageOne()
     }
 
@@ -331,6 +336,27 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
             XCTAssertFalse(app.descendants(matching: .any).matching(identifier: id).element.exists, id)
         }
         readrRevealChrome(in: app)
+    }
+
+    private var feedError: XCUIElement {
+        app.descendants(matching: .any)["opdsErrorState"].firstMatch
+    }
+
+    /// The feed's rows for a book, whose label also names its author and formats.
+    private func feedBooks(_ title: String) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'opdsAcqEntry_' AND label CONTAINS %@", title))
+    }
+
+    private func feedBook(_ title: String) -> XCUIElement { feedBooks(title).firstMatch }
+
+    /// Closes a reader opened from a catalog, then the book's page under it, back to the feed.
+    private func closeCatalogReader() {
+        closeReader()
+        let read = app.buttons["opdsBookRead"]
+        XCTAssertTrue(read.waitForHittable(timeout: 10), "The reader returns to the page it was opened from")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(read.waitForDisappearance(timeout: 8))
     }
 
     private func closeReader() {

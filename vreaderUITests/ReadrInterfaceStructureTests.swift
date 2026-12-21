@@ -94,6 +94,10 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         removeLeftoverLegadoFixtures()
         XCTAssertFalse(exactElement("bookSource_" + url, requireExistence: false).exists,
                        "Use an isolated app container without the manual fixture")
+        // Import must be reachable with no source stored, from the page and from "+".
+        XCTAssertTrue(app.buttons["bookSourceLegadoImport"].waitForHittable(timeout: 8),
+                      "With every source removed the empty page offers the import")
+        assertImportInAddMenu()
         readrTap("bookSourceAdd", in: app)
         readrTap("bookSourceCreate", in: app)
         XCTAssertTrue(app.navigationBars["New Source"].waitForExistence(timeout: 8))
@@ -104,6 +108,9 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         saveLegadoEditor()
         XCTAssertTrue(legadoRow(url, name: name).isHittable)
         assertLegadoEnabled(name, expected: true)
+        // And with one stored, when the empty page and its button are gone.
+        XCTAssertFalse(app.buttons["bookSourceLegadoImport"].exists)
+        assertImportInAddMenu()
         readrCapture(app, "yuedu-legado-created-source")
 
         editLegadoGroup(url, name: name, group: group)
@@ -238,7 +245,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCTAssertTrue(legadoRow(importedURL, name: importedName).isHittable)
         readrCapture(app, "yuedu-settings-he-sources-populated")
         readrTap("bookSourceSearch", in: app)
-        XCTAssertTrue(app.textFields["חיפוש ספרים…"].waitForHittable(timeout: 8))
+        XCTAssertTrue(app.navigationBars["חיפוש"].searchFields.firstMatch.waitForHittable(timeout: 8))
         readrCapture(app, "yuedu-settings-he-source-search")
         returnFromHebrewSourceScreen("חיפוש", to: "מקורות ספרים")
         returnFromHebrewSourceScreen("מקורות ספרים", to: "הגדרות")
@@ -270,6 +277,15 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         back.firstMatch.tap()
         XCTAssertTrue(app.navigationBars[previous].waitForExistence(timeout: 8))
         XCTAssertTrue(app.navigationBars[title].waitForDisappearance(timeout: 8))
+    }
+
+    private func assertImportInAddMenu() {
+        readrTap("bookSourceAdd", in: app)
+        let command = app.buttons["bookSourceImportMenu"]
+        XCTAssertTrue(command.waitForHittable(timeout: 8), "+ must offer the Legado import")
+        // The first tap outside an open menu only closes it.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
+        XCTAssertTrue(command.waitForDisappearance(timeout: 8))
     }
 
     private func openLegadoInFreshSession() {
@@ -357,7 +373,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
 
     private func openAndCloseLegadoSearch() {
         readrTap("bookSourceSearch", in: app)
-        let field = app.textFields["Search books..."]
+        let field = app.navigationBars["Search"].searchFields.firstMatch
         XCTAssertTrue(field.waitForHittable(timeout: 8), "Open the real enabled source's Search view")
         readrCapture(app, "yuedu-legado-enabled-source-search")
         let back = app.navigationBars["Search"].buttons.matching(NSPredicate(

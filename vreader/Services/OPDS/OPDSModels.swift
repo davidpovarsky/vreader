@@ -8,7 +8,7 @@
 // - Feed.kind inferred from entry link relations (navigation vs acquisition).
 // - All models are Codable for potential persistence of saved catalogs.
 //
-// @coordinates-with: OPDSParser.swift, OPDSClient.swift, OPDSBrowserView.swift
+// @coordinates-with: OPDSParser.swift, OPDSClient.swift, OPDSFeedView.swift
 
 import Foundation
 
@@ -252,6 +252,8 @@ enum OPDSParserError: Error, Sendable, Equatable, LocalizedError {
     case emptyData
     case networkError(String)
     case httpError(Int)
+    /// 401 or 403. `credentialsWithheld`: the refusing server is not the catalog's own.
+    case accessRefused(host: String, credentialsWithheld: Bool)
     case invalidURL(String)
 
     var errorDescription: String? {
@@ -264,6 +266,10 @@ enum OPDSParserError: Error, Sendable, Equatable, LocalizedError {
             return String(localized: "Network error: \(detail)")
         case .httpError(let code):
             return String(localized: "Server returned HTTP \(code).")
+        case .accessRefused(let host, true):
+            return String(localized: "\(host) refused access. It is not the catalog’s own server, so the catalog’s user name and password were not sent to it.")
+        case .accessRefused(let host, false):
+            return String(localized: "\(host) refused access. Check the catalog’s user name and password.")
         case .invalidURL(let url):
             return String(localized: "Invalid catalog URL: \(url)")
         }

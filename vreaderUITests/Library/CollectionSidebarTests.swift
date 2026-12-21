@@ -10,7 +10,7 @@ import XCTest
 final class CollectionSidebarTests: XCTestCase {
     var app: XCUIApplication!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         continueAfterFailure = false
         app = launchApp(seed: .books)
         _ = readrTapYueduNavigationRoot("bookshelf", in: app)
@@ -18,7 +18,7 @@ final class CollectionSidebarTests: XCTestCase {
         XCTAssertTrue(app.buttons["newCollectionButton"].waitForHittable(timeout: 8))
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         app = nil
     }
 
@@ -52,6 +52,24 @@ final class CollectionSidebarTests: XCTestCase {
         readrTapFirst("Dissolve Collection")
         readrTapFirst("Dissolve Collection")
         XCTAssertTrue(app.buttons["collectionFilterRow_Halacha"].waitForDisappearance(timeout: 8))
+    }
+
+    /// Tabs answer from a pushed page, keep it for the return, and go to their root when chosen again.
+    func testFolderPageStaysWithItsTab() {
+        readrCreateCollection("Halacha", in: app)
+        readrTap("filterDoneButton", in: app)
+        let folder = app.descendants(matching: .any).matching(identifier: "home_group_folder").firstMatch
+        XCTAssertTrue(folder.waitForHittable(timeout: 8))
+        folder.tap()
+        let page = app.navigationBars["Halacha"]
+        XCTAssertTrue(page.waitForExistence(timeout: 8))
+        _ = readrTapYueduNavigationRoot("settings", in: app)
+        XCTAssertTrue(page.waitForDisappearance(timeout: 8))
+        _ = readrTapYueduNavigationRoot("bookshelf", in: app)
+        XCTAssertTrue(page.waitForExistence(timeout: 8))
+        _ = readrTapYueduNavigationRoot("bookshelf", in: app)
+        XCTAssertTrue(page.waitForDisappearance(timeout: 8))
+        readrAssertShelfPage("All Books", in: app)
     }
 
     func testCollectionsSheetAccessibilityAudit() {

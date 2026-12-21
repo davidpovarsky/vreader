@@ -218,6 +218,55 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         assertEmptyLibrary()
     }
 
+    /// A catalog's card on the home opens the book's page, as upstream; its long press still
+    /// reads at once. Needs a fresh container and the loopback fixture, as the tests above.
+    func testHomeCatalogCardOpensItsBookPageBeforeTheReader() async throws {
+        let fixture = try ReadrUIFixtureServer()
+        app = readrLaunchIsolatedFixtureApp()
+        assertEmptyLibrary()
+        addCatalogThroughExistingForm(fixture)
+
+        _ = readrTapYueduNavigationRoot("explore", in: app)
+        readrTap("libraryActionsMenu", in: app)
+        readrTap("explore.editHome", in: app)
+        readrTap("homeEditor.addSection", in: app)
+        readrTap("homeNewSection.layout.row", in: app)
+        readrTap("homeSection.source", in: app)
+        let catalog = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'homePicker.catalog.' AND label CONTAINS %@", ReadrUIFixtureServer.catalogTitle)).firstMatch
+        XCTAssertTrue(catalog.waitForHittable(timeout: 8))
+        catalog.tap()
+        readrTap("homePicker.item." + ReadrUIFixtureServer.catalogTitle, in: app)
+        readrTap("homeSection.add", in: app)
+        readrTap("home.editDoneBar", in: app)
+
+        let card = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'home.card.opds.' AND label CONTAINS %@", ReadrUIFixtureServer.bookTitle)).firstMatch
+        XCTAssertTrue(card.waitForHittable(timeout: 20))
+        let before = try await fixture.state()
+        card.tap()
+        XCTAssertTrue(app.buttons["opdsBookSave"].waitForHittable(timeout: 8))
+        XCTAssertFalse(app.descendants(matching: .any)["pdfPageIndicator"].firstMatch.exists)
+        let onPage = try await fixture.state()
+        XCTAssertEqual(onPage.pdfDownloads, before.pdfDownloads, "The page downloads nothing by itself")
+        readrCapture(app, "home-catalog-book-page")
+        readrFixtureButton("opdsBookRead", in: app).tap()
+        assertOriginalPDFPageOne()
+        closeCatalogReader()
+
+        XCTAssertTrue(card.waitForHittable(timeout: 10), "Back leads to the home the card is on")
+        card.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Save to Library"].waitForHittable(timeout: 5))
+        let read = app.buttons["Start reading"].firstMatch
+        XCTAssertTrue(read.waitForHittable(timeout: 5))
+        read.tap()
+        assertOriginalPDFPageOne()
+        closeReader()
+        XCTAssertTrue(card.waitForHittable(timeout: 10), "A long press reads without the book's page")
+        XCTAssertFalse(app.buttons["opdsBookRead"].exists)
+        await waitForEmptyLibrary()
+    }
+
     private var bookRows: XCUIElementQuery {
         app.buttons.matching(NSPredicate(format:
             "identifier BEGINSWITH 'bookCard_' OR identifier BEGINSWITH 'bookRow_'"))

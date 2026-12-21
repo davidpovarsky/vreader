@@ -146,6 +146,23 @@ struct HomeConfigurationsTests {
         #expect(content.locations == [CollectionLocation(id: "https://example.org/opds/shelf", title: "Shelf")])
     }
 
+    @Test func aCatalogsBookOpensItsPageAndALibraryBookTheReader() {
+        let hebrew = HebrewBooksCatalogBook(id: 7, title: "ספר", author: nil, printingPlace: nil, printingYear: nil, topics: "")
+        #expect(HomeCardContent(hebrewBook: hebrew).catalogPage == .hebrewBook(hebrew))
+        let base = URL(string: "https://example.org/opds/")
+        let entry = OPDSEntry(title: "Book", id: "1", author: nil, summary: nil, updated: nil,
+                              links: [OPDSLink(rel: "http://opds-spec.org/acquisition", href: "b.epub", type: "application/epub+zip", title: nil)])
+        let catalog = UUID()
+        #expect(HomeCardContent(opdsBook: HomeOPDSBook(catalogID: catalog, entry: entry, baseURL: base)).catalogPage
+            == .opdsBook(OPDSBookItem(entry: entry, baseURL: base), catalogID: catalog))
+        let owned = LibraryBookItem(
+            fingerprintKey: "epub:a:1", title: "Mine", author: nil, coverImagePath: nil, format: "epub", fileByteCount: 1,
+            addedAt: .distantPast, lastOpenedAt: nil, isFavorite: false, totalReadingSeconds: 0,
+            averagePagesPerHour: nil, averageWordsPerMinute: nil)
+        #expect(HomeCardContent(book: owned).catalogPage == nil)
+        #expect(HomeCardContent(book: owned).shelfBook == owned)
+    }
+
     // MARK: The form
 
     @Test func aNewSectionIsAddedOnlyWithContent() throws {

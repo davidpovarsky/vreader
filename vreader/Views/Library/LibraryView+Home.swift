@@ -9,7 +9,7 @@ extension LibraryView {
                 collections: collectionRecords.map { .init(name: $0.name, bookCount: $0.bookCount) }),
             isLibraryEmpty: viewModel.isEmpty,
             coverVersion: coverPickCoordinator.coverVersion,
-            path: $navigationPath,
+            path: navigationPathBinding,
             position: $explorePosition,
             toolbarActions: HomeToolbarActions(
                 sourceSelection: sourceSelectionBinding,
@@ -31,12 +31,7 @@ extension LibraryView {
                 await viewModel.refresh()
                 await checkForBookSourceUpdates()
             },
-            onEditingChange: { isEditingHome = $0 },
-            // A book's menu on a pushed page can lead to its notes, in another tab. Every tab shows
-            // this window's one path, and only the home knows its pages.
-            onPageGone: {
-                if sidebarSelection != .home, !isPushingReader, !navigationPath.isEmpty { navigationPath = NavigationPath() }
-            }
+            onEditingChange: { isEditingHome = $0 }
         )
     }
 }

@@ -2,6 +2,12 @@
 // records and routes their actions to the host's existing stores and sheets.
 import SwiftUI
 
+/// Where a reader was pushed: the pages under it stay when it closes.
+struct ReaderPlace: Equatable {
+    let tab: RootTabItem
+    let depth: Int
+}
+
 /// Books waiting for a collection to be chosen from a book's own menu.
 struct CollectionAssignment: Identifiable {
     let id = UUID()
@@ -102,7 +108,33 @@ extension LibraryView {
         )
     }
 
-    // MARK: - Folders
+    // MARK: - Stacks
+
+    /// The tab whose stack this window's pages are pushed on. Settings and Sources have
+    /// stacks of their own; a book opened while one of them shows goes to the library's.
+    var stackTab: RootTabItem {
+        switch selectedRootTab {
+        case .primary(.explore): .explore
+        case .primary(.search): .search
+        default: .bookshelf
+        }
+    }
+
+    /// The pages pushed in the tab in view.
+    var navigationPath: NavigationPath {
+        get { navigationPaths[stackTab] ?? NavigationPath() }
+        nonmutating set { navigationPaths[stackTab] = newValue }
+    }
+
+    var navigationPathBinding: Binding<NavigationPath> {
+        Binding(get: { navigationPath }, set: { navigationPath = $0 })
+    }
+
+    /// A reader is on the stack in view, which hides the tab bar.
+    var isReaderOnPath: Bool {
+        guard let openReader, openReader.tab == stackTab else { return false }
+        return navigationPath.count >= openReader.depth
+    }
 
     func openFolder(_ name: String) {
         guard openedFolder == nil, navigationPath.isEmpty else { return }
@@ -110,15 +142,12 @@ extension LibraryView {
         navigationPath.append(ShelfFolderRoute(name: name))
     }
 
-    /// Takes a folder's page off the stack, which the tabs share.
+    /// Takes the library back to its own page, from a folder's.
     func closeFolder() {
-        guard openedFolder != nil else { return }
+        guard navigationPaths[.bookshelf]?.isEmpty == false else { return }
         openedFolder = nil
-        navigationPath = NavigationPath()
+        navigationPaths[.bookshelf] = NavigationPath()
     }
-
-    /// A reader is on the stack, over the page or over a folder's.
-    var isReaderOnPath: Bool { navigationPath.count > (openedFolder == nil ? 0 : 1) }
 
     // MARK: - Collections
 
@@ -252,9 +281,8 @@ extension LibraryView {
         }
 
         Button {
-            closeFolder()
             selectedNotesBookKey = book.fingerprintKey
-            sidebarSelection = .notes
+            selectRootTab(.detail(.notes))
         } label: {
             Label("Highlights & Notes", systemImage: "highlighter")
         }

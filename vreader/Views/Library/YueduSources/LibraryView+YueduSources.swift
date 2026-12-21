@@ -3,24 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from Yuedu cba03375, RootTabCustomization.swift and ContentView.swift.
 // See docs/third-party/Yuedu-root-tabs.md for source and changes.
-import NookReaderUI
 import SwiftUI
 
 extension LibraryView {
-    var yueduConnectedSources: some View {
-        YueduConnectedSources(
-            entries: ConnectedSourcesProjection.entries(
-                catalogs: savedOPDSCatalogs,
-                bookCount: viewModel.books.count,
-                pdfCount: viewModel.books.filter { $0.format.lowercased() == "pdf" }.count
-            ),
-            onOpen: openConnectedSource,
-            onManage: { isShowingOPDSCatalogs = true }
-        )
-        .padding(.horizontal, DSSpacing.lg)
-        .padding(.vertical, 12)
-    }
-
     func openConnectedSource(_ route: UnifiedSourceRoute) {
         switch route {
         case .allBooks: sidebarSelection = .allBooks

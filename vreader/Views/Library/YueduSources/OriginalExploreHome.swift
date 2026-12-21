@@ -16,17 +16,15 @@ struct ExploreHome: View {
     @Binding var position: ScrollPosition
     let toolbarActions: HomeToolbarActions
     let openBook: (LibraryBookItem) -> Void
-    /// A book of a catalog, imported to be read: `isTransient` until the reader keeps it.
+    /// A catalog's book read from its card's long press: `isTransient` until the reader keeps it.
     let openCatalogBook: (_ book: LibraryBookItem, _ isTransient: Bool) -> Void
     let openArticles: () -> Void
     let bookMenu: (LibraryBookItem) -> AnyView
     let refreshLibrary: () async -> Void
     let onEditingChange: (Bool) -> Void
-    /// A pushed page left the screen, popped or because the window went to another place.
-    let onPageGone: () -> Void
 
     @StateObject private var model = HomeModel()
-    @StateObject private var opener = HomeCatalogOpener()
+    @StateObject private var catalogActions = CatalogActionModel()
     @ObservedObject private var pageStore = HomePageStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.bookImporter) private var bookImporter
@@ -85,13 +83,13 @@ struct ExploreHome: View {
             .navigationDestination(for: HomeRoute.self) { route in
                 HomeRoutePage(route: route, library: library, open: open, cardMenu: cardMenu)
                     .environment(\.homeCoverVersion, coverVersion)
-                    // The window's router keeps the tab while a page is pushed, so the bar would
-                    // answer no tap.
-                    .hidesRootTabBar()
-                    .keepsRootTabSidebarAway()
-                    .onDisappear(perform: onPageGone)
             }
-            .modifier(HomeCatalogOpening(opener: opener))
+            .modifier(HomeCatalogActionStatus(actions: catalogActions))
+            .onChange(of: catalogActions.reading) { _, reading in
+                guard let reading else { return }
+                catalogActions.reading = nil
+                openCatalogBook(reading.book, reading.isTransient)
+            }
             // A closed menu's items take no keyboard shortcut; the window's import keeps its own.
             .background {
                 Button("Import books", action: toolbarActions.importBooks)
@@ -234,8 +232,8 @@ struct ExploreHome: View {
     private func open(_ card: HomeCardContent) {
         if let book = card.shelfBook {
             openBook(book)
-        } else {
-            Task { await opener.acquire(card, importer: bookImporter, persistence: persistenceActor, open: openCatalogBook) }
+        } else if let page = card.catalogPage {
+            path.append(page)
         }
     }
 
@@ -248,11 +246,18 @@ struct ExploreHome: View {
 
     private func cardMenu(_ card: HomeCardContent) -> AnyView {
         if let book = card.shelfBook { return bookMenu(book) }
-        return AnyView(Button {
-            Task { await opener.acquire(card, importer: bookImporter, persistence: persistenceActor, open: nil) }
-        } label: {
-            Label("Save to Library", systemImage: "square.and.arrow.down")
+        return AnyView(Group {
+            Button { begin(.read, card) } label: {
+                Label(sourcesText("Start reading"), systemImage: "book")
+            }
+            Button { begin(.addToLibrary, card) } label: {
+                Label("Save to Library", systemImage: "square.and.arrow.down")
+            }
         })
+    }
+
+    private func begin(_ action: CatalogActionModel.Action, _ card: HomeCardContent) {
+        catalogActions.begin(action, card: card, importer: bookImporter, persistence: persistenceActor)
     }
 }
 

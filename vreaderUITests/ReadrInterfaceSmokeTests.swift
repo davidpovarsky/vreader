@@ -446,13 +446,15 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(exactElement("yueduRSSAdd").waitForHittable(timeout: 8))
 
-        for choice in ["Nook", "NetNewsWire", "Yuedu"] {
+        for choice in ["Nook", "Yuedu"] {
             readrYueduTapPrimary(.settings, in: app)
             let settings = exactElement("settingsArticleReading")
             for _ in 0..<6 where !settings.isHittable { app.swipeUp() }
             XCTAssertTrue(settings.waitForHittable(timeout: 8))
             settings.tap()
             readrTap("articleReader.interface", in: app)
+            XCTAssertTrue(app.buttons[choice].waitForHittable(timeout: 8))
+            XCTAssertFalse(app.buttons["NetNewsWire"].exists, "Hidden until its original interface is mounted")
             readrTap(choice, in: app)
             if choice == "Nook" {
                 readrTap("articleReader.extraction", in: app)
@@ -464,12 +466,6 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             readrTap("yueduSourceArticles", in: app)
             switch choice {
             case "Nook": assertNookWorkspaceAndReturn()
-            case "NetNewsWire":
-                XCTAssertTrue(exactElement("nnwTimeline").waitForExistence(timeout: 15))
-                XCTAssertFalse(app.tabBars.firstMatch.exists)
-                readrTap("Article Actions", in: app)
-                readrTap("Library", in: app)
-                XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
             default:
                 XCTAssertTrue(exactElement("yueduRSSOptions").waitForHittable(timeout: 12))
                 readrTap("yueduRSSOptions", in: app)

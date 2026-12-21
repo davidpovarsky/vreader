@@ -39,7 +39,7 @@ public struct ArticleWorkspace: View {
     }
 
     public var body: some View {
-        if interface == .netNewsWire {
+        if interface.presented == .netNewsWire {
             NetNewsWireWorkspace(store: store, onExitToLibrary: onExitToLibrary)
         } else {
             nookWorkspace

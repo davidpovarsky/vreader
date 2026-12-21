@@ -71,6 +71,7 @@ struct NavonToolRunner {
         case .collections: return try await collections()
         case .readingStats: return try await readingStats(input)
         case .addHighlight: return try await addHighlight(input, context: context)
+        case .searchBook where provider is AILegacyDocumentProvider: return try await searchKindle(input)
         case .readAloud: return try readAloud(input)
         case .appearance: return try changeAppearance(input)
         case .changeCollection: return try await changeCollection(input)
@@ -80,8 +81,9 @@ struct NavonToolRunner {
         default: break
         }
         let tool = try await tool(for: action, input: input)
+        let marked = await kindleHighlight(input)
         let result = await Self.run(tool, input: input, context: context)
-        if !result.isError { await repaint(action, input: input) }
+        if !result.isError { await repaint(action, input: input, marked: marked) }
         return result
     }
 
@@ -195,6 +197,9 @@ struct NavonToolRunner {
         guard let text = input["text"]?.stringValue, let document = await context.resolveDocument() else {
             throw Failure.message("The open book is not available.")
         }
+        if let kindle = provider as? AILegacyDocumentProvider {
+            return try await addKindleHighlight(text, in: kindle, input: input, context: context, execution: execution)
+        }
         let near = AIReaderToolOutput.decodeLocator(input) ?? document.snapshot.currentLocator
         guard let match = Self.passage(text, near: near, chunks: document.chunks) else {
             throw Failure.message("Those exact words were not found once at that place. Quote them exactly as they appear in the book.")
@@ -258,7 +263,17 @@ struct NavonToolRunner {
     }
 
     /// The readers repaint through the notifications their own highlight sheet posts.
-    private func repaint(_ action: NavonAppAction, input: JSONValue) async {
+    private func repaint(_ action: NavonAppAction, input: JSONValue, marked: HighlightRecord? = nil) async {
+        if let marked {
+            // The Kindle page paints by CFI and does not follow the other readers' notifications.
+            let key = marked.locator.bookFingerprint.canonicalKey
+            if action == .removeHighlight {
+                FoliateHighlightJSBridge().delete(record: marked, fingerprintKey: key)
+            } else if action == .updateHighlight, let color = input["color"]?.stringValue {
+                FoliateHighlightJSBridge().recolor(record: marked, to: color, fingerprintKey: key)
+            }
+            return
+        }
         switch action {
         case .addHighlight, .updateHighlight:
             NotificationCenter.default.post(name: .readerHighlightsDidImport, object: nil)
@@ -266,6 +281,84 @@ struct NavonToolRunner {
             NotificationCenter.default.post(name: .readerHighlightRemoved, object: input["highlight_id"]?.stringValue)
         default: break
         }
+    }
+
+    // MARK: Kindle books
+
+    /// Read before the change, because a deleted record can no longer say what to unpaint.
+    private func kindleHighlight(_ input: JSONValue) async -> HighlightRecord? {
+        guard let provider = provider as? AILegacyDocumentProvider, let library,
+              let id = input["highlight_id"]?.stringValue.flatMap(UUID.init(uuidString:)) else { return nil }
+        return try? await library.fetchHighlights(forBookWithKey: provider.bookFingerprint.canonicalKey)
+            .first { $0.highlightId == id }
+    }
+
+    /// The page script finds the words itself: Kindle books have no saved search index.
+    private func searchKindle(_ input: JSONValue) async throws -> ToolResult {
+        guard let kindle = provider as? AILegacyDocumentProvider, let query = input["query"]?.stringValue else {
+            throw Failure.message("The open book is not available.")
+        }
+        let wholeBook = await AIAgentPreferencesStore.shared.load().readAheadMode == .wholeBookAllowed
+        let matches: [AIFoliateMatch]
+        do { matches = try await kindle.matches(query, exact: false, wholeBook: wholeBook, limit: 12) }
+        catch is CancellationError { throw CancellationError() }
+        catch { throw Failure.message("The open book is still loading. Try again in a moment.") }
+        let rows = try matches.compactMap { match -> [String: String]? in
+            guard let locator = Locator.validated(
+                bookFingerprint: kindle.bookFingerprint, cfi: match.cfi, textQuote: match.match,
+                textContextBefore: match.before, textContextAfter: match.after) else { return nil }
+            return ["text": ToolResultText.oneLine(match.before + match.match + match.after, maxChars: 300),
+                    "locator_json": try AIReaderToolOutput.encode(locator)]
+        }
+        guard !rows.isEmpty else {
+            return ToolResult(toolUseID: "", content: wholeBook ? "No matches in this book."
+                : "No matches up to the section being read. Later sections are not searched.", isError: false)
+        }
+        return AIReaderToolOutput.boundedResult(try AIReaderToolOutput.encode(rows), maxBytes: Self.maxBytes)
+    }
+
+    private func addKindleHighlight(_ text: String, in kindle: AILegacyDocumentProvider, input: JSONValue,
+                                    context: AILiveReaderToolContext, execution: AIToolExecutionContext)
+        async throws -> ToolResult {
+        var matches: [AIFoliateMatch]
+        do {
+            matches = try await kindle.matches(text, exact: true, wholeBook: false, limit: 50)
+            // Models often quote without vowel points. What is saved is always the book's own text.
+            if matches.isEmpty { matches = try await kindle.matches(text, exact: false, wholeBook: false, limit: 50) }
+        }
+        catch is CancellationError { throw CancellationError() }
+        catch { throw Failure.message("The open book is still loading. Try again in a moment.") }
+        let key = kindle.bookFingerprint.canonicalKey
+        guard let match = Self.kindleMatch(matches, at: AIReaderToolOutput.decodeLocator(input)?.cfi,
+                                           isCurrent: kindle.isCurrentSection),
+              let selection = ReadrFoliateSelection(
+                userInfo: ["fingerprintKey": key, "cfi": match.cfi, "text": match.match], bookKey: key) else {
+            throw Failure.message("Those exact words were not found once at that place. Quote them exactly as they appear in the book.")
+        }
+        let color = input["color"]?.stringValue ?? NamedHighlightColor.yellow.rawValue
+        var fields: [String: JSONValue] = [
+            "text": .string(selection.text), "locator_json": .string(try AIReaderToolOutput.encode(selection.locator)),
+            "color": .string(color),
+        ]
+        fields["note"] = input["note"]
+        let tool = AddHighlightTool(coordinator: try coordinator(), context: context,
+                                    authorizationGate: Self.gate(NavonAppAction.addHighlight.categories),
+                                    anchor: selection.anchor)
+        let result = await tool.run(.object(fields), context: execution)
+        if !result.isError {
+            NotificationCenter.default.post(name: .foliateRequestAnnotationJSCreate, object: nil,
+                                            userInfo: ["cfi": match.cfi, "color": color, "fingerprintKey": key])
+        }
+        return result
+    }
+
+    /// The cited place, else the only match, else the only match in the section being read.
+    static func kindleMatch(_ matches: [AIFoliateMatch], at cfi: String?,
+                            isCurrent: (AIFoliateMatch) -> Bool) -> AIFoliateMatch? {
+        if let cfi, let cited = matches.first(where: { $0.cfi == cfi }) { return cited }
+        if matches.count == 1 { return matches[0] }
+        let current = matches.filter(isCurrent)
+        return current.count == 1 ? current[0] : nil
     }
 
     // MARK: Library facts

@@ -295,13 +295,26 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         let snapshot = try await provider.snapshot()
         try await authorize()
         guard snapshot.bookFingerprint == provider.bookFingerprint, snapshot.format == reader.bookFormat,
-              snapshot.exactMappingAvailable, snapshot.readSoFarBoundary.locator.bookFingerprint == snapshot.bookFingerprint,
+              snapshot.readSoFarBoundary.locator.bookFingerprint == snapshot.bookFingerprint,
               snapshot.readSoFarBoundary.locator.validate() == nil else { throw HanlinHostError.staleContext }
         let chunks = try await provider.chunks()
         try await authorize()
-        let result = AIDocumentContextResolver().resolve(
-            snapshot: snapshot, orderedChunks: chunks, scope: .bookSoFar, maxUTF16: AIContextBudget.sectionMaxUTF16
-        )
+        let result: (text: String, sourceChunks: [AIDocumentChunk])
+        if provider is AILegacyDocumentProvider {
+            // The place inside a Kindle section is approximate, so only finished sections count as read.
+            result = Self.finishedSections(chunks, before: snapshot.readSoFarBoundary.sourceUnitIndex,
+                                           maxUTF16: AIContextBudget.sectionMaxUTF16)
+            guard !result.text.isEmpty else {
+                return try answer(ToolResult(toolUseID: "", content: "The reader has not finished a section yet. Read the current section instead.",
+                                             isError: true), invocation: invocation)
+            }
+        } else {
+            guard snapshot.exactMappingAvailable else { throw HanlinHostError.staleContext }
+            let resolved = AIDocumentContextResolver().resolve(
+                snapshot: snapshot, orderedChunks: chunks, scope: .bookSoFar, maxUTF16: AIContextBudget.sectionMaxUTF16
+            )
+            result = (resolved.text, resolved.sourceChunks)
+        }
         guard !result.text.isEmpty, !result.sourceChunks.isEmpty,
               result.sourceChunks.allSatisfy({ !$0.isOCRDerived && $0.locator.validate() == nil })
         else { throw HanlinHostError.denied }
@@ -328,6 +341,22 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         citations = references
         remember(references)
         return response
+    }
+
+    /// The end of the text before `index`, and the sections it came from.
+    static func finishedSections(_ chunks: [AIDocumentChunk], before index: Int?, maxUTF16: Int)
+        -> (text: String, sourceChunks: [AIDocumentChunk]) {
+        guard let index else { return ("", []) }
+        var parts: [String] = [], sources: [AIDocumentChunk] = [], room = maxUTF16
+        for chunk in chunks.reversed() where (chunk.sourceUnitIndex ?? index) < index && room > 0 {
+            let body = chunk.text as NSString
+            let start = max(0, body.length - room)
+            let from = start == 0 ? 0 : body.rangeOfComposedCharacterSequence(at: start).location
+            parts.insert(body.substring(from: from), at: 0)
+            sources.insert(chunk, at: 0)
+            room -= body.length - from
+        }
+        return (parts.joined(separator: "\n\n"), sources)
     }
 
     // MARK: App actions

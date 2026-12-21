@@ -224,12 +224,11 @@ enum NavonAppAction: String, CaseIterable {
         isLibrary || (effect == .change && self != .appearance) || effect == .delete || self == .searchBookMeaning
     }
 
-    /// What this reader engine can supply. Kindle books have no exact text anchor
-    /// outside their own page script, and no persistent search index.
+    /// What this reader engine can supply. Kindle books have no index for search by meaning.
     func supports(_ format: BookFormat?) -> Bool {
         switch self {
         case .pdfPage: format == .pdf
-        case .addHighlight, .searchBook, .searchBookMeaning: format != .azw3
+        case .searchBookMeaning: format != .azw3
         default: true
         }
     }

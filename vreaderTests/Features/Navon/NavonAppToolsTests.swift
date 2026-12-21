@@ -63,6 +63,89 @@ private final class NavonEPUBFacade: AIReadiumPublicationFacading {
     func resources() async throws -> [AIReadiumResource] { items }
 }
 
+/// Stands in for the live Kindle page: plain sections, and a CFI for each occurrence.
+@MainActor
+private final class NavonKindlePage: AIFoliateBookReading {
+    let sections: [String]
+    private(set) var loaded: [[Int]] = []
+    init(_ sections: [String]) { self.sections = sections }
+
+    func sectionTexts(_ indexes: [Int]) async throws -> [AIFoliateSectionText] {
+        loaded.append(indexes)
+        return indexes.map { .init(index: $0, cfi: "epubcfi(/6/\(($0 + 1) * 2))", text: sections[$0]) }
+    }
+
+    func matches(_ query: String, exact: Bool, lastSection: Int?, limit: Int) async throws -> [AIFoliateMatch] {
+        var found: [AIFoliateMatch] = []
+        for index in 0...(lastSection ?? sections.count - 1) {
+            for (n, _) in sections[index].ranges(of: query).enumerated() {
+                found.append(.init(sectionIndex: index, cfi: "epubcfi(/6/\((index + 1) * 2)!/4/2,/1:\(n),/1:\(n + 1))",
+                                   before: "", match: query, after: ""))
+            }
+        }
+        return Array(found.prefix(limit))
+    }
+}
+
+@Suite("Navon Kindle books")
+@MainActor
+struct NavonKindleTests {
+    private func open(_ page: NavonKindlePage, at index: Int) async throws -> NavonBookFixture {
+        try await NavonBookFixture(.azw3) { fingerprint in
+            let provider = AILegacyDocumentProvider(fingerprint: fingerprint, currentSection: .init(
+                sectionIndex: index, href: nil, title: nil, text: page.sections[index],
+                locator: try #require(Locator.validated(bookFingerprint: fingerprint, cfi: "epubcfi(/6/2)")),
+                mappingPrecision: .approximate))
+            provider.book = page
+            return provider
+        }
+    }
+
+    @Test func searchStopsAtTheSectionBeingRead() async throws {
+        let page = NavonKindlePage(["שבת אחת", "שבת שנייה", "שבת בסוף הסיפור"])
+        let book = try await open(page, at: 1)
+        let result = try await book.run(.searchBook, ["query": .string("שבת")])
+        #expect(result.content.contains("/6/2!") && result.content.contains("/6/4!"))
+        #expect(!result.content.contains("/6/6!"))
+    }
+
+    @Test func aHighlightKeepsTheReadersOwnAnchor() async throws {
+        let page = NavonKindlePage(["מילה", "מילה יחידה כאן"])
+        let book = try await open(page, at: 1)
+        #expect(try await !book.run(.addHighlight, ["text": .string("יחידה"), "color": .string("blue")]).isError)
+        let saved = try #require(try await book.library.fetchHighlights(forBookWithKey: book.fingerprint.canonicalKey).first)
+        let cfi = try #require(FoliateHighlightJSBridge.cfi(from: saved.anchor))
+        #expect(cfi.hasPrefix("epubcfi(/6/4!") && saved.locator.cfi == cfi)
+        #expect(saved.selectedText == "יחידה" && saved.color == "blue")
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await book.run(.addHighlight, ["text": .string("אינן בספר")])
+        }
+    }
+
+    @Test func repeatedWordsNeedAPlace() {
+        func match(_ index: Int, _ cfi: String) -> AIFoliateMatch {
+            .init(sectionIndex: index, cfi: cfi, before: "", match: "א", after: "")
+        }
+        let all = [match(0, "a"), match(1, "b"), match(1, "c")]
+        #expect(NavonToolRunner.kindleMatch(all, at: nil) { $0.sectionIndex == 1 } == nil)
+        #expect(NavonToolRunner.kindleMatch(all, at: nil) { $0.sectionIndex == 0 }?.cfi == "a")
+        #expect(NavonToolRunner.kindleMatch(all, at: "c") { $0.sectionIndex == 0 }?.cfi == "c")
+    }
+
+    @Test func onlyFinishedSectionsCountAsRead() async throws {
+        let page = NavonKindlePage(["ראשון", "שני", "שלישי", "רביעי"])
+        let book = try await open(page, at: 2)
+        let chunks = try await book.provider.chunks()
+        #expect(chunks.map(\.text) == ["ראשון", "שני", "שלישי"])
+        _ = try await book.provider.chunks()
+        #expect(page.loaded == [[0, 1]], "earlier sections are read from the page once")
+        let read = NavonReaderTools.finishedSections(chunks, before: 2, maxUTF16: 1_000)
+        #expect(read.text == "ראשון\n\nשני" && read.sourceChunks.count == 2)
+        #expect(NavonReaderTools.finishedSections(chunks, before: 2, maxUTF16: 2).text == "ני")
+        #expect(NavonReaderTools.finishedSections(chunks, before: 0, maxUTF16: 1_000).text.isEmpty)
+    }
+}
+
 @Suite("Navon app tool declarations")
 struct NavonAppDeclarationTests {
     @Test func aliasesSchemasAndTitlesAreComplete() throws {
@@ -119,7 +202,7 @@ struct NavonAppDeclarationTests {
 
     @Test func enginesOfferOnlyWhatTheyCanSupply() {
         #expect(NavonAppAction.pdfPage.supports(.pdf) && !NavonAppAction.pdfPage.supports(.epub))
-        #expect(!NavonAppAction.addHighlight.supports(.azw3) && NavonAppAction.addHighlight.supports(.txt))
+        #expect(!NavonAppAction.searchBookMeaning.supports(.azw3) && NavonAppAction.searchBookMeaning.supports(.txt))
         for format in [BookFormat.epub, .pdf, .txt, .md, .azw3] {
             #expect(NavonAppAction.section.supports(format) && NavonAppAction.createNote.supports(format))
         }

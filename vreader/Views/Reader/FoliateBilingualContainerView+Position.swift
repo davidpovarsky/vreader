@@ -205,6 +205,7 @@ extension FoliateBilingualContainerView {
             )
         }
         guard let registration = legacyDocumentRegistration else { return }
+        registration.book = coordinator
         let href = userInfo?["tocHref"] as? String
         let title = userInfo?["tocLabel"] as? String
 

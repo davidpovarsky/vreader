@@ -137,14 +137,13 @@ struct GetBookContentToolTests {
         #expect(await provider.extractCalls == 0)
     }
 
-    @Test("a native AZW3 book reports unsupported-format, never extracts")
-    func unsupportedFormat() async {
-        let provider = StubContentProvider(resolution: .found(Self.info(format: "azw3")))
+    @Test("a native AZW3 book is read like the others")
+    func readsKindle() async {
+        let provider = StubContentProvider(resolution: .found(Self.info(format: "azw3")), text: "טקסט מקינדל")
         let result = await tool(provider).run(.object(["title": .string("The Book")]))
-        #expect(result.isError == true)
-        #expect(result.content.contains("AZW3"))
-        #expect(result.content.localizedCaseInsensitiveContains("can't be extracted"))
-        #expect(await provider.extractCalls == 0)
+        #expect(!result.isError)
+        #expect(result.content.contains("טקסט מקינדל"))
+        #expect(await provider.extractCalls == 1)
     }
 
     @Test("locality is reported before format: a remote AZW3 says 'not downloaded'")

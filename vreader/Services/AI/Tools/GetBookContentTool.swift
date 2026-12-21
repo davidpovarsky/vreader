@@ -5,8 +5,8 @@
 //
 // Contract (read-only, never throws — AITool):
 // - Resolve the book by title; a no-match → an isError "not found" result.
-// - Gate on locality + format: a remote-only book → "not downloaded"; a native
-//   AZW3/MOBI → "unsupported format" — explicit isError results the model routes
+// - Gate on locality + format: a remote-only book → "not downloaded"; an unknown
+//   format → "unsupported format" — explicit isError results the model routes
 //   around (never a throw, never a silent empty read).
 // - Extract the text; a read failure → an isError result. Cap the returned text
 //   to `max_chars` (optional, ceiling-bounded) and a hard UTF-8 byte budget.

@@ -45,7 +45,7 @@ struct OnlineBookTests {
     // MARK: Places
 
     @Test func addedChaptersNeverMoveOldOnes() {
-        var ledger = OnlineBookLedger(title: "T")
+        var ledger = OnlineBookLedger()
         let changed1 = ledger.merge(listed("a", "b", "c"))
         #expect(changed1)
         let before = places(ledger)
@@ -60,7 +60,7 @@ struct OnlineBookTests {
     }
 
     @Test func aChapterThatReturnsGetsItsPlaceBack() {
-        var ledger = OnlineBookLedger(title: "T")
+        var ledger = OnlineBookLedger()
         ledger.merge(listed("a", "b", "c"))
         let before = places(ledger)
         ledger.merge(listed("a", "c"))
@@ -71,7 +71,7 @@ struct OnlineBookTests {
     }
 
     @Test func aSiteThatMovedKeepsPlacesByName() {
-        var ledger = OnlineBookLedger(title: "T")
+        var ledger = OnlineBookLedger()
         ledger.merge(listed("a", "b", "c"))
         let before = places(ledger)
         ledger.merge(["a", "b", "c", "d"].map { ("https://new.test/" + $0, $0) })
@@ -80,7 +80,7 @@ struct OnlineBookTests {
     }
 
     @Test func aNewestFirstBlockAndEmptyListsDoNoHarm() {
-        var ledger = OnlineBookLedger(title: "T")
+        var ledger = OnlineBookLedger()
         ledger.merge(listed("c", "b", "a", "b", "c"))
         #expect(ledger.chapters.map(\.name) == ["a", "b", "c"])
         let before = ledger
@@ -90,7 +90,7 @@ struct OnlineBookTests {
     }
 
     @Test func aReorderedListStaysInItsNewOrder() {
-        var ledger = OnlineBookLedger(title: "T")
+        var ledger = OnlineBookLedger()
         ledger.merge(listed("a", "b", "c", "d"))
         ledger.merge(listed("d", "a", "b", "c"))
         #expect(ledger.chapters.map(\.name) == ["d", "a", "b", "c"])
@@ -99,7 +99,7 @@ struct OnlineBookTests {
     }
 
     @Test func offsetsFindTheirChapter() throws {
-        var ledger = OnlineBookLedger(title: "T")
+        var ledger = OnlineBookLedger()
         ledger.merge(listed("a", "b"))
         let start = ledger.chapters[1].startUTF16
         #expect(ledger.index(containing: start) == 1)

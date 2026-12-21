@@ -872,7 +872,7 @@ struct TXTReaderContainerView: View {
                 let chapters = viewModel.chapterIndex?.chapters ?? []
                 let idx = viewModel.currentChapterIdx
                 let chapter = idx >= 0 && idx < chapters.count ? chapters[idx] : nil
-                return Self.makeLocatorForTXT(
+                let locator = Self.makeLocatorForTXT(
                     fingerprint: fp,
                     localStart: start,
                     localEnd: end,
@@ -880,6 +880,7 @@ struct TXTReaderContainerView: View {
                     chapterGlobalStart: chapter?.globalStartUTF16 ?? 0,
                     isChapterMode: viewModel.isChapterMode
                 )
+                return viewModel.locatorForNote(locator, localStart: start)
             },
             sourceText: { [viewModel] in viewModel.textContent },
             makeCurrentLocator: { [viewModel] in viewModel.makeLocator() },

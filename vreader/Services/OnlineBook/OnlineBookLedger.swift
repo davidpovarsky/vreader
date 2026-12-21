@@ -27,17 +27,10 @@ struct OnlineBookLedger: Codable, Equatable, Sendable {
     static let span = 1 << 20
     static let gap = 1 << 10
 
-    var title: String
-    var author: String?
     var chapters: [Chapter] = []
     /// Places of chapters the site no longer lists, by address.
     var reserved: [String: Int] = [:]
     var updatedAt: Date?
-
-    init(title: String, author: String? = nil) {
-        self.title = title
-        self.author = author
-    }
 
     /// Takes the site's list, in its order. Returns whether the chapters changed.
     @discardableResult
@@ -107,6 +100,23 @@ struct OnlineBookLedger: Codable, Equatable, Sendable {
             charOffsetUTF16: chapters[index].startUTF16 + local)
     }
 
+    /// The place of each chapter these positions were saved in.
+    static func places(in locators: [Locator]) -> [String: Int] {
+        var places: [String: Int] = [:]
+        var owner: [Int: String] = [:]
+        for locator in locators {
+            guard let saved = OnlineChapterReference.parse(locator.href), let offset = locator.charOffsetUTF16 else { continue }
+            let start = offset - saved.offset
+            guard start > 0, start.isMultiple(of: span), saved.offset < span else { continue }
+            let place = start / span
+            // Two chapters cannot share a place, nor one have two: the first found stands.
+            guard places[saved.url] == nil, owner[place] == nil else { continue }
+            places[saved.url] = place
+            owner[place] = saved.url
+        }
+        return places
+    }
+
     // MARK: Pieces
 
     /// Many sites list the newest chapters again above the whole list: the later mention counts.
@@ -162,5 +172,15 @@ enum OnlineChapterReference {
         let rest = href.dropFirst(prefix.count)
         guard let colon = rest.firstIndex(of: ":"), let offset = Int(rest[..<colon]) else { return nil }
         return (String(rest[rest.index(after: colon)...]), offset)
+    }
+
+    /// `locator`, which starts `offset` into the chapter at `url`, naming both.
+    static func naming(url: String, offset: Int, in locator: Locator) -> Locator {
+        Locator(bookFingerprint: locator.bookFingerprint, href: href(url: url, offset: offset),
+                progression: locator.progression, totalProgression: locator.totalProgression,
+                cfi: locator.cfi, page: locator.page, charOffsetUTF16: locator.charOffsetUTF16,
+                charRangeStartUTF16: locator.charRangeStartUTF16, charRangeEndUTF16: locator.charRangeEndUTF16,
+                textQuote: locator.textQuote, textContextBefore: locator.textContextBefore,
+                textContextAfter: locator.textContextAfter)
     }
 }

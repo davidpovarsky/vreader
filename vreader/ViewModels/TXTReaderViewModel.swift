@@ -147,6 +147,16 @@ final class TXTReaderViewModel {
 
     func forgetFailedChapter() { failedChapter = nil }
 
+    private var currentOnlineURL: String? {
+        onDemandChapterURLs.flatMap { $0.indices.contains(currentChapterIdx) ? $0[currentChapterIdx] : nil }
+    }
+
+    /// A note's locator, which in an online book also names the chapter's address.
+    func locatorForNote(_ locator: Locator?, localStart: Int) -> Locator? {
+        guard let locator, let url = currentOnlineURL else { return locator }
+        return OnlineChapterReference.naming(url: url, offset: localStart, in: locator)
+    }
+
     /// An online chapter owns its whole stretch of offsets until its text says how long it is.
     /// Seeking and painting highlights go by the length, so it has to be the text's.
     private func noteLength(of text: String, chapter position: Int) {
@@ -942,9 +952,8 @@ final class TXTReaderViewModel {
             ? Double(currentOffsetUTF16) / Double(totalTextLengthUTF16)
             : 0.0
 
-        let onlineURL = onDemandChapterURLs.flatMap { $0.indices.contains(currentChapterIdx) ? $0[currentChapterIdx] : nil }
-        let chapterHref: String? = if let onlineURL {
-            OnlineChapterReference.href(url: onlineURL, offset: currentChapterLocalUTF16)
+        let chapterHref: String? = if let currentOnlineURL {
+            OnlineChapterReference.href(url: currentOnlineURL, offset: currentChapterLocalUTF16)
         } else if isChapterMode {
             "txtchapter:\(currentChapterIdx):\(currentChapterLocalUTF16)"
         } else {

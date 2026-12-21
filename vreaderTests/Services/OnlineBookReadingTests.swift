@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import vreader
 
@@ -86,6 +87,39 @@ struct OnlineBookReadingTests {
         #expect(again.currentChapterIdx == 2)
         #expect(again.currentChapterLocalUTF16 == 70)
         #expect(again.currentChapterText?.contains("Text of /2") == true)
+    }
+
+    @Test func notesNameTheirChapterAndKeepTheirPlaceOnAnotherDevice() async throws {
+        let (model, store, book) = try reader()
+        await model.openChapterBased(url: url)
+        await model.nextChapter()
+        let chapter = try #require(model.chapterIndex?.chapters[1])
+        let text = try #require(model.currentChapterText)
+        let range = LocatorFactory.txtChapterRange(
+            fingerprint: book.fingerprint, chapterLocalStart: 20, chapterLocalEnd: 30,
+            chapterText: text, chapterGlobalStart: chapter.globalStartUTF16)
+        let note = try #require(model.locatorForNote(range, localStart: 20))
+        #expect(OnlineChapterReference.parse(note.href)?.url == "https://site.test/2")
+        #expect(note.charRangeStartUTF16 == chapter.globalStartUTF16 + 20)
+        #expect(note.textQuote == range?.textQuote)
+
+        // A backup keeps the book, its place and its notes, but not the list of chapters. By then the
+        // site has others before this one.
+        let schema = Schema(SchemaV10.models)
+        let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        let persistence = PersistenceActor(modelContainer: container)
+        _ = try await persistence.insertBook(BookRecord(
+            fingerprintKey: book.fingerprint.canonicalKey, title: "T", author: nil, coverImagePath: nil,
+            fingerprint: book.fingerprint, provenance: ImportProvenance(source: .localCopy, importedAt: Date(), originalURLBookmarkData: nil),
+            detectedEncoding: nil, addedAt: Date()))
+        _ = try await persistence.addHighlight(
+            locator: note, selectedText: "x", color: "yellow", note: nil, toBookWithKey: book.fingerprint.canonicalKey)
+        try FileManager.default.removeItem(at: root)
+        await site.list(["a", "b", "1", "2", "3"])
+        try await store.restorePlaces(of: book, from: container)
+        let ledger = try await store.refresh(book) { _ in Self.source }
+        #expect(ledger.chapters.map(\.name) == ["Chapter a", "Chapter b", "Chapter 1", "Chapter 2", "Chapter 3"])
+        #expect(ledger.chapters[3].startUTF16 == chapter.globalStartUTF16)
     }
 
     @Test func aChapterThatFailsLeavesTheOpenOne() async throws {

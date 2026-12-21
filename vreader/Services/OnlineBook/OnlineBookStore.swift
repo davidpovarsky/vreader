@@ -58,11 +58,8 @@ actor OnlineBookStore {
 
     /// Takes a list a page of the app has just fetched, and returns the book's own.
     @discardableResult
-    func record(_ chapters: [ChapterInfo], of book: OnlineBookIdentity, title: String, author: String?,
-                source: BookSourceSnapshot) throws -> OnlineBookLedger {
-        var ledger = ledger(book) ?? OnlineBookLedger(title: title, author: author)
-        ledger.title = title
-        ledger.author = author ?? ledger.author
+    func record(_ chapters: [ChapterInfo], of book: OnlineBookIdentity, source: BookSourceSnapshot) throws -> OnlineBookLedger {
+        var ledger = ledger(book) ?? OnlineBookLedger()
         ledger.merge(chapters.compactMap { chapter in
             source.address(chapter.url).map { ($0.absoluteString, chapter.name) }
         })
@@ -84,19 +81,37 @@ actor OnlineBookStore {
         guard let source = await lookup(book.source) else { throw OnlineBookError.sourceMissing }
         let pipeline = makePipeline()
         var contentsURL = book.book
-        var detail: BookDetail?
         do {
-            detail = try await pipeline.bookInfo(source: source, bookUrl: book.book)
-            if let address = detail?.tocUrl, !address.isEmpty { contentsURL = address }
+            let detail = try await pipeline.bookInfo(source: source, bookUrl: book.book)
+            if let address = detail.tocUrl, !address.isEmpty { contentsURL = address }
         } catch PipelineError.missingBookInfoRule {
             // The source describes no detail page: the book's own page is its contents.
         }
         let chapters = try await pipeline.chapters(source: source, tocUrl: contentsURL)
-        let known = ledger(book)
-        let ledger = try record(chapters, of: book, title: known?.title ?? detail?.name ?? "",
-                                author: known?.author ?? detail?.author, source: source)
+        let ledger = try record(chapters, of: book, source: source)
         guard !ledger.chapters.isEmpty else { throw OnlineBookError.noChapters }
         return ledger
+    }
+
+    /// Before a book's contents are first listed on this device, as after a restore: its notes and
+    /// place say which offsets their chapters had, and those chapters get them back.
+    func restorePlaces(of book: OnlineBookIdentity, from container: ModelContainer) throws {
+        guard ledger(book) == nil else { return }
+        let places = Self.places(of: book, in: container)
+        guard !places.isEmpty else { return }
+        var ledger = OnlineBookLedger()
+        ledger.reserved = places
+        try write(ledger, for: book)
+    }
+
+    private static func places(of book: OnlineBookIdentity, in container: ModelContainer) -> [String: Int] {
+        let key = book.fingerprint.canonicalKey
+        let context = ModelContext(container)
+        let descriptor = FetchDescriptor<Book>(predicate: #Predicate { $0.fingerprintKey == key })
+        guard let record = try? context.fetch(descriptor).first else { return [:] }
+        let locators = record.highlights.map(\.locator) + record.annotations.map(\.locator)
+            + record.bookmarks.map(\.locator) + [record.readingPosition?.locator].compactMap { $0 }
+        return OnlineBookLedger.places(in: locators)
     }
 
     // MARK: Chapters

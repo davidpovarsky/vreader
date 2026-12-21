@@ -146,7 +146,7 @@ struct OnlineBookView: View {
             }
             let found = try await pipeline.chapters(source: source, tocUrl: contentsURL)
             // The list as the book will have it: each address once, headings without one left out.
-            var contents = OnlineBookLedger(title: title)
+            var contents = OnlineBookLedger()
             contents.merge(found.compactMap { chapter in
                 source.address(chapter.url).map { ($0.absoluteString, chapter.name) }
             })
@@ -173,8 +173,8 @@ struct OnlineBookView: View {
         let (source, title, author) = (source, title, author)
         actions.begin(action, itemID: book.book, title: title, importer: bookImporter, persistence: persistenceActor,
                       prepare: { record, persistence in
-            let ledger = try await OnlineBookStore.shared.record(
-                listed, of: book, title: title, author: author.isEmpty ? nil : author, source: source)
+            try await OnlineBookStore.shared.restorePlaces(of: book, from: persistence.modelContainer)
+            let ledger = try await OnlineBookStore.shared.record(listed, of: book, source: source)
             if record.author?.isEmpty != false, !author.isEmpty {
                 try await persistence.updateBookTitle(
                     fingerprintKey: record.fingerprintKey, title: record.title, author: author)

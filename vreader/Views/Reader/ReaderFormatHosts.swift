@@ -42,6 +42,7 @@ struct TXTReaderHost: View {
                 deviceId: ReaderContainerView.deviceId
             )
             let online = OnlineBookIdentity(fileURL: fileURL)
+            if let online { try? await OnlineBookStore.shared.restorePlaces(of: online, from: modelContainer) }
             let service: any TXTServiceProtocol = if let online {
                 OnlineBookTXTService(book: online, source: OnlineBookStore.sources(in: modelContainer))
             } else {

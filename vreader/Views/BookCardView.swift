@@ -1,96 +1,157 @@
-// Purpose: Grid card view for a book in the library.
-// Yuedu's BookGridCell (cba03375, Bookshelf/HomeView.swift, MPL-2.0): cover, progress
-// capsule on its corner, footnote title and caption author. VReader's cover art,
-// translation badges and accessibility remain.
-//
-// Key decisions:
-// - Type and spacing come from Yuedu's DSFont / DSLayout tokens.
-// - Cover carries the design's spine shadow + page-edge highlight so
-//   plain format-color placeholders read as physical book objects.
-// - Accessibility label uses AccessibilityFormatters for VoiceOver-
-//   friendly expanded text; exposed as a testing surface so the WI-8
-//   contract tests can pin it without inspecting SwiftUI internals.
-//
-// @coordinates-with: AccessibilityFormatters.swift, LibraryBookItem.swift,
-//   CustomCoverStore.swift, LibraryCardTokens.swift
-
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Adapted from CHANG-JUI-LIN/Yuedu-reader, cba03375ad378a69479ab37d89fd5f88970a0bcc:
+// Modules/Features/Bookshelf/HomeView.swift (BookGridCell).
+// Host changes: the book is the host's record; the translation badges are the host's, on the
+// corners upstream leaves free; the menu's items come from the shelf; a long press opens the
+// same menu, as the host's library always did.
 import SwiftUI
 
-/// Grid card view for a single book in the library.
 struct BookCardView: View {
     let book: LibraryBookItem
     /// Bumped by parent when custom cover changes, to force reload.
     var coverVersion: Int = 0
-    /// Feature #56 WI-14 — optional translate-entire-book progress for
-    /// this book. Drives `LibraryCardTranslateBadge` overlay (running
-    /// chip / translated check). Default `.idle` hides the overlay
-    /// entirely so cards stay visually identical for non-translated
-    /// books. The translate action itself lives on the LibraryView's
-    /// `bookContextMenu(for:)`, not inside the card — keeping the card
-    /// view itself purely presentational.
     var translateProgress: BookTranslationProgress = .idle(total: 0)
+    /// Select is on: a tap selects the book instead of opening it, and the cover shows
+    /// whether it is in the selection. The shelf owns the selection; the cell reports taps.
+    var isEditing: Bool = false
+    var isSelected: Bool = false
+    /// How much a selected cover lifts, from `BookshelfGridSelectionStyle.liftScale`.
+    var selectedCoverScale: CGFloat = 1
+    var onOpen: () -> Void = {}
+    var onToggleSelection: () -> Void = {}
+    var menu: () -> AnyView = { AnyView(EmptyView()) }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: DSLayout.bookshelfGridCoverTitleSpacing) {
-            BookCoverArtView(
-                image: customCoverImage,
-                fingerprintKey: book.fingerprintKey,
-                title: book.title,
-                author: book.author,
-                cornerRadius: LibraryCardTokens.cardCoverCornerRadius,
-                previewSource: book.isReadable ? .local(format: book.format) : nil
-            )
-            .overlay(alignment: .topLeading) {
-                if book.format.lowercased() == "pdf" {
-                    Text("PDF")
-                        .font(.caption2.bold())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(.black.opacity(0.55), in: Capsule())
-                        .padding(6)
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                VStack(alignment: .trailing, spacing: 0) {
-                    finishedBadge
+            Button(action: activate) {
+                ZStack(alignment: .topTrailing) {
+                    coverView
                     progressBadge
-                    translateDoneBadge
+                }
+                // While Select is on, a cover out of the selection dims and one in it
+                // lifts. The mark sits outside the dimming, so it stays white.
+                .opacity(isEditing && !isSelected ? ShelfLayout.unselectedCoverOpacity : 1)
+                .overlay(alignment: .bottomTrailing) {
+                    if isEditing {
+                        BookshelfSelectionMark(isSelected: isSelected)
+                            .padding(DSSpacing.sm)
+                            .transition(.opacity)
+                    }
+                }
+                .scaleEffect(coverLiftScale, anchor: BookshelfGridSelectionStyle.liftAnchor)
+                // However the selection changed: a tap, Select All, or clearing it.
+                .animation(DSAnimation.standard, value: isSelected)
+            }
+            .buttonStyle(.plain)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(book.title)
+                    .font(DSFont.bookshelfGridTitle)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(DSColor.textPrimary)
+
+                HStack(alignment: .center, spacing: 2) {
+                    Text(book.author ?? "")
+                        .font(DSFont.caption2)
+                        .foregroundStyle(DSColor.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    BookOverflowMenu(iconSize: 14, controlSize: 32, menu: menu)
+                        // Select takes the per-book menu away, as it does in the list. It keeps
+                        // its room, so the shelf does not reflow on the way in and out.
+                        .opacity(isEditing ? 0 : 1)
+                        .allowsHitTesting(!isEditing)
                 }
             }
-            .overlay(alignment: .bottom) { translateRunningBadge }
-
-            ReadrBookCaption(title: book.title, author: book.author)
+            // While selecting, the title and author select the book too.
+            .contentShape(Rectangle())
+            .gesture(TapGesture().onEnded(onToggleSelection), including: isEditing ? .all : .subviews)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .contextMenu { if !isEditing { menu() } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint(accessibilityHint)
+        .accessibilityAddTraits(isEditing && isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { activate() }
+        // The overflow menu is not its own element, so its items become the cell's rotor
+        // actions instead, gone with the menu while selecting.
+        .accessibilityActions { if !isEditing { menu() } }
+        .accessibilityIdentifier("bookCard_\(book.fingerprintKey)")
     }
 
-    // MARK: - Testing surface
+    /// Opens the book, or while selecting, puts it in or out of the selection.
+    private func activate() {
+        if isEditing {
+            onToggleSelection()
+        } else {
+            onOpen()
+        }
+    }
 
-    /// Exposed so the WI-8 contract tests can assert the accessibility
-    /// contract without inspecting opaque SwiftUI modifier state.
+    /// A selected cover lifts; with Reduce Motion it stays put and the dimming and the
+    /// mark alone tell it apart.
+    private var coverLiftScale: CGFloat {
+        isEditing && isSelected && !reduceMotion ? selectedCoverScale : 1
+    }
+
+    private var coverView: some View {
+        Color.clear
+            .aspectRatio(2 / 3, contentMode: .fit)
+            .overlay(BookshelfCoverArtwork(book: book, coverVersion: coverVersion))
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: ShelfLayout.coverCornerRadius))
+            .shadow(color: .black.opacity(0.18), radius: 4, x: 0, y: 2)
+            .overlay(alignment: .bottomTrailing) {
+                // The selection mark takes this corner while selecting.
+                if let symbol = ShelfMediaCoverBadge.symbol(for: book), !isEditing {
+                    ShelfMediaCoverBadge(systemImage: symbol, glyphSize: 11)
+                }
+            }
+            // Host only: the state of a whole-book translation.
+            .overlay(alignment: .topLeading) {
+                if translateProgress.phase == .completed {
+                    LibraryCardTranslateBadge(progress: translateProgress).padding(6)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                if translateProgress.phase == .running {
+                    LibraryCardTranslateBadge(progress: translateProgress).padding(6)
+                }
+            }
+    }
+
+    /// The share read, on the cover's corner. A finished book carries none, as upstream.
+    @ViewBuilder
+    private var progressBadge: some View {
+        if case .inProgress(let fraction) = book.readingProgressState, fraction > 0.01, fraction < 0.99 {
+            Text("\(Int(fraction * 100))%")
+                .font(DSFont.fixed(size: 10, weight: .semibold))
+                .foregroundStyle(DSColor.textOnFixedFill)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(DSColor.accent.opacity(0.85))
+                .clipShape(Capsule())
+                .padding(6)
+        }
+    }
+
+    // MARK: - Accessibility and its testing surface
+
     var accessibilityLabelForTesting: String { accessibilityLabel }
     var accessibilityHintForTesting: String { accessibilityHint }
+    var progressStateForTesting: LibraryBookItem.ReadingProgressState { book.readingProgressState }
 
-    /// Exposed so the WI-8 contract tests can assert which progress
-    /// state the card derives — the strip / checkmark are otherwise
-    /// opaque SwiftUI overlays.
-    var progressStateForTesting: LibraryBookItem.ReadingProgressState {
-        book.readingProgressState
-    }
-
-    // MARK: - Private
-
-    private let accessibilityHint = String(localized: "Double tap to open")
-
-    /// Loads the custom cover for this book (if any). `coverVersion`
-    /// dependency ensures SwiftUI re-evaluates when covers change.
-    private var customCoverImage: UIImage? {
-        _ = coverVersion // force re-evaluation when version changes
-        return CustomCoverStore.loadCover(for: book.fingerprintKey)
-    }
+    private var accessibilityHint: String { String(localized: "Double tap to open") }
 
     private var accessibilityLabel: String {
         AccessibilityFormatters.accessibleBookDescription(
@@ -100,63 +161,17 @@ struct BookCardView: View {
             readingTimeSeconds: book.totalReadingSeconds
         )
     }
+}
 
-    // MARK: - Reading-progress accents (feature #60 WI-8)
-
-    /// Feature #56 WI-14 — running translate-book chip pinned to the
-    /// bottom of the cover. Only renders while a job is in flight.
-    @ViewBuilder
-    private var translateRunningBadge: some View {
-        if translateProgress.phase == .running {
-            LibraryCardTranslateBadge(progress: translateProgress)
-                .padding(.horizontal, 6)
-                .padding(.bottom, 6)
-        }
-    }
-
-    /// Feature #56 WI-14 — translated check pinned to the cover's
-    /// top-right. Renders only when the book has a completed whole-
-    /// book translation.
-    @ViewBuilder
-    private var translateDoneBadge: some View {
-        if translateProgress.phase == .completed {
-            LibraryCardTranslateBadge(progress: translateProgress)
-                .padding(6)
-        }
-    }
-
-    /// The share read, on the cover's corner as upstream draws it.
-    @ViewBuilder
-    private var progressBadge: some View {
-        if case .inProgress(let fraction) = book.readingProgressState {
-            Text("\(Int((fraction * 100).rounded()))%")
-                .font(DSFont.fixed(size: 10, weight: .semibold))
-                .foregroundStyle(DSColor.textOnFixedFill)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 2)
-                .background(DSColor.accent.opacity(0.85), in: Capsule())
-                .padding(6)
-        }
-    }
-
-    /// Finished checkmark — design `GridView`: a white disc with a
-    /// green check inset from the cover's top-trailing corner, shown
-    /// only when the book is fully read.
-    @ViewBuilder
-    private var finishedBadge: some View {
-        if book.readingProgressState == .finished {
-            Circle()
-                .fill(LibraryCardTokens.coverFinishedBadgeFill)
-                .frame(
-                    width: LibraryCardTokens.finishedBadgeSize,
-                    height: LibraryCardTokens.finishedBadgeSize
-                )
-                .overlay {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(LibraryCardTokens.finished)
-                }
-                .padding(LibraryCardTokens.finishedBadgeInset)
-        }
+// A cell takes its book plus closures, which cannot be compared: without this SwiftUI re-ran
+// every visible cell on every change of the library. The closures only route actions back.
+extension BookCardView: @MainActor Equatable {
+    static func == (lhs: BookCardView, rhs: BookCardView) -> Bool {
+        lhs.book == rhs.book
+            && lhs.coverVersion == rhs.coverVersion
+            && lhs.translateProgress == rhs.translateProgress
+            && lhs.isEditing == rhs.isEditing
+            && lhs.isSelected == rhs.isSelected
+            && lhs.selectedCoverScale == rhs.selectedCoverScale
     }
 }

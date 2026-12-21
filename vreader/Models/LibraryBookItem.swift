@@ -49,6 +49,10 @@ struct LibraryBookItem: Sendable, Identifiable, Equatable, Hashable {
     /// pagination. Drives the Book Details sheet's Pages row (feature #61).
     let totalPageCount: Int?
 
+    /// Tags and series name, for the library's pages of them.
+    let tags: [String]
+    let seriesName: String?
+
     /// Explicit memberwise init with feature-#47 + bug-#155 defaults so
     /// existing call sites that pre-date `fileState`/`blobPath`/`collectionNames`
     /// continue to compile; new call sites pass the persisted values through.
@@ -72,7 +76,9 @@ struct LibraryBookItem: Sendable, Identifiable, Equatable, Hashable {
         blobPath: String? = nil,
         collectionNames: [String] = [],
         progressFraction: Double? = nil,
-        totalPageCount: Int? = nil
+        totalPageCount: Int? = nil,
+        tags: [String] = [],
+        seriesName: String? = nil
     ) {
         self.fingerprintKey = fingerprintKey
         self.title = title
@@ -92,6 +98,8 @@ struct LibraryBookItem: Sendable, Identifiable, Equatable, Hashable {
         self.collectionNames = collectionNames
         self.progressFraction = progressFraction
         self.totalPageCount = totalPageCount
+        self.tags = tags
+        self.seriesName = seriesName
     }
 
     // MARK: - Reading-progress state (feature #60 WI-8)

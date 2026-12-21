@@ -32,11 +32,8 @@ final class Feature36OPDSVerificationTests: XCTestCase {
     /// Verifies the OPDS catalog list UI surface is reachable from the
     /// library toolbar and that the Add Catalog form fields render.
     func test_verify_feature_36_opds_catalog_ui_surface() throws {
-        let opdsButton = app.buttons[AccessibilityID.opdsCatalogsToolbarButton]
-        guard opdsButton.waitForHittable(timeout: 8) else {
-            throw XCTSkip("OPDS catalogs toolbar button not present in library view")
-        }
-        opdsButton.tap()
+        _ = readrTapYueduNavigationRoot("bookshelf", in: app)
+        readrTapLibraryAction("opdsCatalogsToolbarButton", in: app)
 
         // Either the catalog list exists (with prior catalogs) or the
         // empty-state view exists — both are valid UI surfaces. Bug #193
@@ -88,9 +85,8 @@ final class Feature36OPDSVerificationTests: XCTestCase {
             throw XCTSkip("CI_OPDS_URL env var not set")
         }
 
-        let opdsButton = app.buttons[AccessibilityID.opdsCatalogsToolbarButton]
-        XCTAssertTrue(opdsButton.waitForHittable(timeout: 5))
-        opdsButton.tap()
+        _ = readrTapYueduNavigationRoot("bookshelf", in: app)
+        readrTapLibraryAction("opdsCatalogsToolbarButton", in: app)
 
         let addButton = app.buttons[AccessibilityID.opdsAddCatalog]
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))

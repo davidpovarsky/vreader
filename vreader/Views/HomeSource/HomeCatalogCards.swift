@@ -69,7 +69,7 @@ struct CatalogRemoteCover: View {
 
     /// The jacket every library cover in the app falls back to.
     private var placeholder: some View {
-        ReadrCoverPlaceholder(title: entry.title, author: entry.author)
+        GeneratedBookCover(title: entry.title, author: entry.author)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
             .shadow(color: SourcesLayout.detailCoverShadow, radius: 10, y: 6)
     }

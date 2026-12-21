@@ -187,15 +187,13 @@ struct BookRowViewVisualTests {
         #expect(view.progressMetadataTextForTesting == nil)
     }
 
-    @Test("Row in progress shows percent and a relative last-read")
-    func rowInProgressShowsPercentAndLastRead() {
+    @Test("Row in progress shows the percent alone, as Yuedu's shelf; Book Info has the last read")
+    func rowInProgressShowsPercent() {
         let view = BookRowView(book: makeBook(
             progressFraction: 0.37,
             lastReadAt: Date(timeIntervalSinceNow: -3 * 86_400)
         ))
-        // The relative suffix shifts with run time; the percent prefix
-        // and separator are the deterministic part of the contract.
-        #expect(view.progressMetadataTextForTesting?.hasPrefix("37% · ") == true)
+        #expect(view.progressMetadataTextForTesting == "37%")
     }
 
     @Test("Row in progress with no last-read shows percent only")

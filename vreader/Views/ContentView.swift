@@ -43,8 +43,9 @@ extension LibraryView {
     }
 
     func selectRootTab(_ route: RootRoute) {
-        guard navigationPath.isEmpty else { return }
+        guard !isReaderOnPath else { return }
         librarySearchFocused = false
+        if route != .catalogs && route != .manageCollections { closeFolder() }
         switch route {
         case .primary(.explore): sidebarSelection = .home
         case .primary(.bookshelf): sidebarSelection = libraryTabDestination
@@ -112,7 +113,7 @@ extension LibraryView {
         if tab == .primary(.settings) {
             SettingsView(onRootDone: { selectRootTab(.primary(.explore)) })
         } else if tab == .primary(.library) && sidebarSelection == .bookSources {
-            NavigationStack { BookSourceListView().toolbar { compactDestinations } }
+            NavigationStack { BookSourceListView() }
         } else if tab == .primary(.library) && (sidebarSelection == .sourceIndex || sidebarSelection == .articles) {
             NavigationStack {
                 LibraryTabRoot(
@@ -139,7 +140,6 @@ extension LibraryView {
                         AnyView(page.hidesRootTabBar().keepsRootTabSidebarAway())
                     }
                 }
-                .toolbar { compactDestinations }
             }
         } else if tab == selectedRootTab {
             // Only one mounted stack owns the VReader path. Ignore a departing
@@ -148,11 +148,7 @@ extension LibraryView {
                 if tab == selectedRootTab { navigationPath = path }
             })) {
                 libraryDetailRoot
-                    .toolbar {
-                        if tab == .primary(.bookshelf) || tab == .primary(.library) {
-                            compactDestinations
-                        }
-                    }
+                    .navigationDestination(for: ShelfFolderRoute.self) { shelfFolderPage($0.name) }
                     .navigationDestination(for: LibraryBookItem.self) { book in
                         // The reader keeps the ink it inherited from the former shell tint.
                         ReaderContainerView(book: book).tint(ReadrDesign.ink)

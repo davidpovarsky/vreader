@@ -150,7 +150,7 @@ final class ReadrManualCoverContinuationTests: XCTestCase {
             ("readrSidebarPDFs", "PDFs", "pdfs")
         ] {
             readrSelectSidebarDestination(destination, in: app)
-            XCTAssertEqual(component("readrLibraryTitle").label, title)
+            readrAssertShelfPage(title, in: app)
             for grid in [true, false] {
                 let key = key + (grid ? "-grid" : "-list")
                 result[key] = try await captureArtwork(libraryCard(grid: grid), stage: epoch + "-" + key)
@@ -793,7 +793,7 @@ final class ReadrFreshManualCoverAcceptanceTests: XCTestCase {
             ("readrSidebarPDFs", "PDFs", "pdfs")
         ] {
             readrSelectSidebarDestination(destination, in: app)
-            XCTAssertEqual(component("readrLibraryTitle").label, title)
+            readrAssertShelfPage(title, in: app)
             for grid in [true, false] {
                 let key = key + (grid ? "-grid" : "-list")
                 result[key] = try await captureArtwork(libraryCard(grid: grid), stage: epoch + "-" + key)

@@ -47,7 +47,9 @@ extension PersistenceActor: LibraryPersisting {
                 blobPath: book.blobPath,
                 collectionNames: book.bookCollections.map { $0.name },
                 progressFraction: book.readingPosition?.locator.totalProgression,
-                totalPageCount: book.totalPageCount
+                totalPageCount: book.totalPageCount,
+                tags: book.tags,
+                seriesName: book.seriesName
             )
         }
     }

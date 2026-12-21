@@ -144,10 +144,7 @@ enum AccessibilityID {
     static let opdsCatalogsToolbarButton = "opdsCatalogsToolbarButton"
 
     // MARK: - Collections sidebar
-    static let filterAllBooks = "filterAllBooks"
     static let newCollectionButton = "newCollectionButton"
-    static let newCollectionTextField = "newCollectionTextField"
-    static let addCollectionButton = "addCollectionButton"
     static let filterDoneButton = "filterDoneButton"
 
     // MARK: - Book context menu — Add to Collection (Bug #210 / GH #809)

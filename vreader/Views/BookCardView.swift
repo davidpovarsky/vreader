@@ -1,13 +1,10 @@
 // Purpose: Grid card view for a book in the library.
-// Readr grid cell: bottom-aligned jacket, reserved serif caption, external
-// progress hairline. VReader translation badges and accessibility remain.
+// Yuedu's BookGridCell (cba03375, Bookshelf/HomeView.swift, MPL-2.0): cover, progress
+// capsule on its corner, footnote title and caption author. VReader's cover art,
+// translation badges and accessibility remain.
 //
 // Key decisions:
-// - Visual tokens (palette, layout constants, serif title face) come
-//   from `LibraryCardTokens` — the design spec has one home.
-// - Title uses Source Serif 4 via `ReaderTypography`; author uses the
-//   warm-taupe sub-text token. Reading-time / speed metadata rows are
-//   omitted in the v2 design — the card is cover + title + author only.
+// - Type and spacing come from Yuedu's DSFont / DSLayout tokens.
 // - Cover carries the design's spine shadow + page-edge highlight so
 //   plain format-color placeholders read as physical book objects.
 // - Accessibility label uses AccessibilityFormatters for VoiceOver-
@@ -34,7 +31,7 @@ struct BookCardView: View {
     var translateProgress: BookTranslationProgress = .idle(total: 0)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DSLayout.bookshelfGridCoverTitleSpacing) {
             BookCoverArtView(
                 image: customCoverImage,
                 fingerprintKey: book.fingerprintKey,
@@ -53,12 +50,16 @@ struct BookCardView: View {
                         .padding(6)
                 }
             }
-            .overlay(alignment: .topTrailing) { finishedBadge }
+            .overlay(alignment: .topTrailing) {
+                VStack(alignment: .trailing, spacing: 0) {
+                    finishedBadge
+                    progressBadge
+                    translateDoneBadge
+                }
+            }
             .overlay(alignment: .bottom) { translateRunningBadge }
-            .overlay(alignment: .topTrailing) { translateDoneBadge }
 
             ReadrBookCaption(title: book.title, author: book.author)
-            ReadrBookProgress(book: book)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -120,6 +121,20 @@ struct BookCardView: View {
     private var translateDoneBadge: some View {
         if translateProgress.phase == .completed {
             LibraryCardTranslateBadge(progress: translateProgress)
+                .padding(6)
+        }
+    }
+
+    /// The share read, on the cover's corner as upstream draws it.
+    @ViewBuilder
+    private var progressBadge: some View {
+        if case .inProgress(let fraction) = book.readingProgressState {
+            Text("\(Int((fraction * 100).rounded()))%")
+                .font(DSFont.fixed(size: 10, weight: .semibold))
+                .foregroundStyle(DSColor.textOnFixedFill)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(DSColor.accent.opacity(0.85), in: Capsule())
                 .padding(6)
         }
     }

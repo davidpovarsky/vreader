@@ -609,7 +609,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
     private func verifyDiagnosticsPilot(hebrew: Bool) {
         app = readrLaunch(hebrew: hebrew)
-        readrTap("settingsToolbarButton", in: app)
+        readrTapLibraryAction("settingsToolbarButton", in: app)
         readrScrollTo("settingsDiagnostics", in: app)
         readrScrollTo("settingsHelpFeedback", in: app).tap()
         let toggle = app.switches["feedback_pilot_consent"].firstMatch
@@ -633,7 +633,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
     func testSettingsRetainsStorageReadingAndAIEntries() {
         app = readrLaunch()
-        readrTap("settingsToolbarButton", in: app)
+        readrTapLibraryAction("settingsToolbarButton", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.navigationBars.matching(identifier: "Settings").count, 1)
@@ -646,7 +646,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         }
         readrCapture(app, "settings-support")
         readrSettingsDoneButton(in: app).tap()
-        readrTap("settingsToolbarButton", in: app)
+        readrTapLibraryAction("settingsToolbarButton", in: app)
         readrVerifyProviderDraftCancel(in: app)
         readrScrollTo("aiAgentSettingsNavLink", in: app).tap()
         XCTAssertTrue(app.switches["agenticToolsToggle"].waitForExistence(timeout: 5))
@@ -779,9 +779,8 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrCapture(app, "home-hebrew-large-type")
         readrShowAllBooks(in: app)
         readrAssertToolbarControls(in: app)
-        for id in ["settingsToolbarButton", "importBooksToolbarButton", "libraryActionsMenu"] {
+        for id in ["importBooksToolbarButton", "libraryActionsMenu"] {
             readrAssertNativeControl(app.buttons[id], app: app)
-            readrAssertInsideWindow(app.buttons[id], app: app)
         }
         readrCapture(app, "library-hebrew-large-type")
         let portraitSize = app.windows.firstMatch.frame.size
@@ -791,9 +790,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             toEqual: CGSize(width: portraitSize.height, height: portraitSize.width),
             timeout: 8
         ), "The app window must finish rotating before landscape evidence is captured")
-        XCTAssertTrue(app.buttons["settingsToolbarButton"].waitForHittable(timeout: 6))
+        XCTAssertTrue(app.buttons["libraryActionsMenu"].waitForHittable(timeout: 6))
         readrCapture(app, "library-hebrew-landscape")
-        readrTap("settingsToolbarButton", in: app)
+        readrTapLibraryAction("settingsToolbarButton", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
         readrCapture(app, "settings-hebrew-landscape")
     }
@@ -805,7 +804,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrShowAllBooks(in: app)
         readrAssertToolbarControls(in: app)
         readrCapture(app, "library-accessibility-type-ax5-with-sync")
-        readrTap("settingsToolbarButton", in: app)
+        readrTapLibraryAction("settingsToolbarButton", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
         readrAssertNativeControl(readrSettingsDoneButton(in: app), app: app)
         readrCapture(app, "settings-accessibility-type-ax5-profile")
@@ -1248,7 +1247,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 8))
         assertLibraryState(bookIdentifier)
 
-        readrTap("settingsToolbarButton", in: app)
+        readrTapLibraryAction("settingsToolbarButton", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
         assertNativeSheetControl(app.buttons["settingsProfileStatsButton"])
         assertNativeSheetControl(readrSettingsDoneButton(in: app))
@@ -1334,7 +1333,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
 
         readrCapture(app, "window-minimum-library-ready")
         // A real native tap must reach Settings, rather than a system window control.
-        readrTap("settingsToolbarButton", in: app)
+        readrTapLibraryAction("settingsToolbarButton", in: app)
         XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
         assertNativeSheetControl(app.buttons["settingsProfileStatsButton"])
         let minimumSettingsDone = readrSettingsDoneButton(in: app)

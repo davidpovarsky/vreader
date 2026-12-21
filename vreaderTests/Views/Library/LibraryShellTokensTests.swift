@@ -1,11 +1,12 @@
-// Appearance expectations rebaselined to docs/readr-ui/DESIGN_CATALOG.md.
+// Appearance expectations rebaselined to Yuedu cba03375 classic tokens (the shell uses
+// the original Yuedu interface).
 // Original action/composition contracts are unchanged.
 // Purpose: Contract tests for the feature #60 WI-9 Library-container
-// shell tokens — the warm-paper background, nav-bar pill metrics, and
+// shell tokens — the page background, nav-bar pill metrics, and
 // filter-chip palette added to `LibraryCardTokens` for the container
 // re-skin. Structural / token assertions only, not pixel snapshots.
 //
-// Appearance source: docs/readr-ui/DESIGN_CATALOG.md (Readr Marginalia).
+// Appearance source: Yuedu DesignTokens.swift, no theme (UpstreamDefaultThemeBridge.swift).
 //
 // @coordinates-with: LibraryCardTokens.swift, LibraryNavBar.swift,
 //   LibraryFilterChips.swift, LibrarySearchBar.swift
@@ -15,21 +16,22 @@ import SwiftUI
 import Foundation
 @testable import vreader
 
-@Suite("LibraryShellTokens — Readr Marginalia")
+@Suite("LibraryShellTokens — Yuedu classic")
 @MainActor
 struct LibraryShellTokensTests {
 
-    // MARK: - Shell background (design `#efebe1`)
+    // MARK: - Shell background (systemGroupedBackground)
 
-    @Test("Shell background is the design warm paper #efebe1")
+    @Test("Shell background is the system grouped background")
     func shellBackgroundMatchesDesign() {
         assertColor(LibraryCardTokens.shellBackground,
-                    rgb: (0xef, 0xeb, 0xe1))
+                    rgb: (0xf2, 0xf2, 0xf7))
+        #expect(LibraryCardTokens.shellBackground == DSColor.groupedBackground)
     }
 
     @Test("Shell background differs from the reader paper stop")
     func shellBackgroundDistinctFromReaderPaper() {
-        // The file header documents the Library shell (#efebe1) is a
+        // The file header documents the Library shell is a
         // different shade from `ReaderThemeV2.paper` (#f4eee0). Pin the
         // distinction so a future refactor doesn't collapse them.
         let shell = LibraryCardTokens.shellBackground
@@ -62,10 +64,9 @@ struct LibraryShellTokensTests {
                     rgb: (0, 0, 0), alpha: 0)
     }
 
-    @Test("Toolbar icons use Readr ink #26221c")
+    @Test("Shell icons use the Yuedu accent")
     func pillIconTintMatchesDesign() {
-        assertColor(LibraryCardTokens.navIconTint,
-                    rgb: (0x26, 0x22, 0x1c))
+        #expect(LibraryCardTokens.navIconTint == DSColor.accent)
     }
 
     // MARK: - Title typography (Readr system serif)
@@ -75,10 +76,10 @@ struct LibraryShellTokensTests {
         #expect(LibraryCardTokens.titleFontSize == 24)
     }
 
-    @Test("Section header uses the Readr 17pt base size")
+    @Test("Section header uses the Yuedu title3 base size")
     func sectionHeaderFontSizeMatchesDesign() {
         // The shared section title base size scales with Dynamic Type.
-        #expect(LibraryCardTokens.sectionHeaderFontSize == 17)
+        #expect(LibraryCardTokens.sectionHeaderFontSize == 20)
     }
 
     @Test("Subtitle uses the Readr 12pt base size")
@@ -93,24 +94,20 @@ struct LibraryShellTokensTests {
         #expect(LibraryCardTokens.filterChipCornerRadius == 8)
     }
 
-    @Test("Selected filter chip fill is the design near-black ink")
+    @Test("Selected filter chip fill is the accent")
     func selectedChipFillMatchesDesign() {
-        // Selection uses the same ink token as ordinary library controls.
-        assertColor(LibraryCardTokens.filterChipSelectedBackground,
-                    rgb: (0x26, 0x22, 0x1c))
+        #expect(LibraryCardTokens.filterChipSelectedBackground == DSColor.accent)
     }
 
-    @Test("Unselected filter chip is transparent")
+    @Test("Unselected filter chip uses the neutral control fill")
     func unselectedChipFillMatchesDesign() {
-        assertColor(LibraryCardTokens.filterChipBackground,
-                    rgb: (0, 0, 0), alpha: 0)
+        #expect(LibraryCardTokens.filterChipBackground == DSColor.neutralControlFill)
     }
 
-    @Test("Selected filter chip text is the warm-paper shell colour")
+    @Test("Selected filter chip text is white on the accent")
     func selectedChipTextMatchesDesign() {
-        // Selected text uses the Readr paper surface for contrast.
         assertColor(LibraryCardTokens.filterChipSelectedText,
-                    rgb: (0xfa, 0xf7, 0xf0))
+                    rgb: (0xff, 0xff, 0xff))
     }
 
     @Test("Filter chip text uses the design 13pt size")
@@ -146,10 +143,9 @@ struct LibraryShellTokensTests {
 
     // MARK: - Search bar (design search-bar block)
 
-    @Test("Search field fill is the design warm wash rgba(60,40,20,0.06)")
+    @Test("Search field fill is the DSSearchBar wash")
     func searchFieldFillMatchesDesign() {
-        assertColor(LibraryCardTokens.searchFieldBackground,
-                    rgb: (0xfa, 0xf7, 0xf0), alpha: 1)
+        #expect(LibraryCardTokens.searchFieldBackground == DSColor.textSecondary.opacity(0.15))
     }
 
     @Test("Search field uses Readr 8pt corners")

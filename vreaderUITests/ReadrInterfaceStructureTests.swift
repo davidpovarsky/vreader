@@ -34,7 +34,8 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         app = readrLaunch(seed: .twoBooks)
         let home = exactElement("readrHomeView")
         XCTAssertTrue(home.waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["readrHomeTitle"].label, "Home")
+        XCTAssertEqual(app.staticTexts["readrHomeTitle"].label, "Explore",
+                       "The page is titled as its tab")
         XCTAssertTrue(app.staticTexts["Recently Added"].waitForExistence(timeout: 5))
         let recent = exactElement("recentlyAddedRail")
         let recentCards = recent.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'recentCard_'"))
@@ -248,7 +249,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         app = launchApp(seed: .keepExisting, colorScheme: .light,
                         extraLaunchArguments: ["--disable-kindle-convert", "-AppleLanguages", "(he)",
                                                "-AppleLocale", "he_IL"])
-        readrTap("settingsToolbarButton", in: app)
+        readrTapLibraryAction("settingsToolbarButton", in: app)
         XCTAssertTrue(app.navigationBars["הגדרות"].waitForExistence(timeout: 8))
         readrScrollTo("settingsBookSources", in: app).tap()
         XCTAssertTrue(app.navigationBars["מקורות ספרים"].waitForExistence(timeout: 8))
@@ -513,18 +514,22 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCTAssertEqual(allBooksWindows.count, 1)
 
         // Interact with the second window without changing its destination.
-        let secondSettings = allBooksWindows.element.buttons["settingsToolbarButton"]
+        let secondActions = allBooksWindows.element.buttons["libraryActionsMenu"]
         let secondTitle = allBooksWindows.element.staticTexts["readrLibraryTitle"]
         XCTAssertTrue(secondTitle.waitForExistence(timeout: 8))
         _ = try await readrSelectLibraryWindow(title: secondTitle, step: "library", requiredCard: libraryCard)
-        XCTAssertTrue(secondSettings.waitForHittable(timeout: 8))
-        secondSettings.tap()
+        XCTAssertTrue(secondActions.waitForHittable(timeout: 8))
+        secondActions.tap()
+        let secondSettings = app.buttons.matching(identifier: "settingsToolbarButton")
+        XCTAssertTrue(secondSettings.firstMatch.waitForHittable(timeout: 8))
+        XCTAssertEqual(secondSettings.count, 1)
+        secondSettings.element.tap()
         let done = app.buttons.matching(identifier: "settingsDoneButton")
         XCTAssertTrue(done.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(done.count, 1)
         done.element.tap()
         XCTAssertTrue(done.firstMatch.waitForDisappearance(timeout: 8))
-        XCTAssertTrue(secondSettings.waitForHittable(timeout: 8))
+        XCTAssertTrue(secondActions.waitForHittable(timeout: 8))
         XCTAssertEqual(allBooksWindows.count, 1)
         XCTAssertEqual(firstField.value as? String, "first window kept")
         XCTAssertEqual(libraryWindows.count, 2)

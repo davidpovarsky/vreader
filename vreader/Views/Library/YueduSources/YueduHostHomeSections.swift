@@ -7,9 +7,9 @@ struct YueduHostHomeSections<Footer: View>: View {
     let recentBooks: [LibraryBookItem]
     let collections: [CollectionRecord]
     let openCollection: (String) -> Void
-    let openArticles: () -> Void
     let openBook: (LibraryBookItem) -> Void
     let contextActions: (LibraryBookItem) -> AnyView
+    var onEditingChange: (Bool) -> Void = { _ in }
     @ViewBuilder let footer: () -> Footer
     @ObservedObject private var store = HomePageStore.shared
     @State private var editing = false
@@ -41,12 +41,6 @@ struct YueduHostHomeSections<Footer: View>: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Library").font(.title2.bold())
-                Spacer()
-                Button(action: openArticles) { Image(systemName: "doc.text.magnifyingglass") }
-                    .accessibilityLabel("Read article")
-            }.padding(.horizontal, DSSpacing.lg)
             ForEach(entries) { entry in
                 let identifiers = YueduHomeSectionIdentifiers(
                     section: entry.section, sections: (store.page ?? HomePageStore.initialPage).sections)
@@ -104,6 +98,7 @@ struct YueduHostHomeSections<Footer: View>: View {
             }
         }
         .hidesRootTabBar(showsEditorBars, hasBottomBar: true)
+        .onChange(of: showsEditorBars, initial: true) { _, shown in onEditingChange(shown) }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .homeEditMorph(editing)
         .sheet(item: $selectedSection) { section in

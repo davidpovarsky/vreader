@@ -1,23 +1,22 @@
-// Readr's reserved two-line serif title and one-line author caption.
+// Yuedu's shelf caption: footnote title and one-line caption author.
 import SwiftUI
 
 struct ReadrBookCaption: View {
     let title: String
     let author: String?
-    var spacing: CGFloat = 3
+    var spacing: CGFloat = DSSpacing.xxs
 
     var body: some View {
         VStack(alignment: .leading, spacing: spacing) {
-            ZStack(alignment: .topLeading) {
-                Text("A\nA").hidden().accessibilityHidden(true)
-                Text(title).lineLimit(2)
-            }
-            .readrSerif(13, weight: .semibold, relativeTo: .callout)
-            .foregroundStyle(ReadrDesign.ink)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(title)
+                .lineLimit(2)
+                .font(DSFont.bookshelfGridTitle)
+                .foregroundStyle(DSColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Text(author?.isEmpty == false ? (author ?? " ") : " ")
-                .readrSans(11, relativeTo: .caption)
-                .foregroundStyle(ReadrDesign.muted)
+                .font(DSFont.caption2)
+                .foregroundStyle(DSColor.textSecondary)
                 .lineLimit(1, reservesSpace: true)
                 .accessibilityHidden(author?.isEmpty != false)
         }
@@ -51,16 +50,16 @@ struct ReadrBookProgress: View {
         VStack(alignment: .leading, spacing: 5) {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
-                    Rectangle().fill(ReadrDesign.line)
-                    Rectangle().fill(ReadrDesign.ink)
+                    Rectangle().fill(DSColor.separator)
+                    Rectangle().fill(DSColor.accent)
                         .frame(width: geometry.size.width * CGFloat(fraction))
                 }
             }
             .frame(height: 2)
             .accessibilityHidden(true)
             Text(caption ?? " ")
-                .readrSans(11, relativeTo: .caption)
-                .foregroundStyle(ReadrDesign.muted)
+                .font(DSFont.caption2)
+                .foregroundStyle(DSColor.textSecondary)
                 .lineLimit(1, reservesSpace: true)
                 .accessibilityHidden(caption == nil)
         }

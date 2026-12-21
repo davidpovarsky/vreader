@@ -10,11 +10,9 @@
 // Add-to-Collection / Delete context menu (feature #47 share gating +
 // bug #85 collections submenu + bug #155 in-memory refresh).
 //
-// Key decision: list mode is a native `List` (insetGrouped style) so
-// `.swipeActions` swipe-to-delete survives the re-skin. `List` cannot
-// nest inside a `ScrollView`, so the Continue-reading rail + the "All
-// books" sort header are list rows at the top of the `List` in list
-// mode. Grid mode keeps a `ScrollView` + `LazyVGrid`.
+// Key decision: list mode is a native `List` so `.swipeActions`
+// swipe-to-delete survives. Grid mode keeps a `ScrollView` + `LazyVGrid`.
+// Metrics follow Yuedu cba03375, Bookshelf/HomeView.swift (MPL-2.0).
 //
 // @coordinates-with: LibraryView.swift, BookCardView.swift,
 //   BookRowView.swift, LibrarySectionHeader.swift, ContinueReadingRail.swift,
@@ -35,16 +33,15 @@ extension LibraryView {
 
     // MARK: - Grid body
 
-    /// 3-column generative-cover grid — design `GridView`'s
-    /// `repeat(3, 1fr)` with the design's `22px 14px` gaps.
+    /// Yuedu's shelf grid: three covers across a phone, 12pt between columns and
+    /// 16pt between rows. A wider window fits more covers.
     var gridBody: some View {
         LazyVGrid(
             columns: [GridItem(.adaptive(
-                minimum: dynamicTypeSize.isAccessibilitySize ? 220 : (horizontalSizeClass == .compact ? 140 : 158),
-                maximum: dynamicTypeSize.isAccessibilitySize ? 320 : (horizontalSizeClass == .compact ? 200 : 220)
-            ), spacing: horizontalSizeClass == .compact ? 20 : 26, alignment: .top)],
+                minimum: dynamicTypeSize.isAccessibilitySize ? 220 : (horizontalSizeClass == .compact ? 100 : 158)
+            ), spacing: DSSpacing.md, alignment: .top)],
             alignment: .leading,
-            spacing: 30
+            spacing: DSSpacing.lg
         ) {
             ForEach(displayedBooks) { book in
                 Button {
@@ -73,29 +70,33 @@ extension LibraryView {
         }
         .scrollTargetLayout()
         .padding(.horizontal, contentInset)
+        .padding(.vertical, DSSpacing.md)
     }
 
     // MARK: - List body
 
-    /// Rounded white list card — design `ListView`. A native `List`
-    /// with the inset-grouped style gives the design's 20pt-radius
-    /// `#fff` card + hairline dividers natively, and — unlike a
-    /// `LazyVStack` — keeps `.swipeActions` swipe-to-delete working.
-    /// The rail + sort header ride as leading rows because `List`
-    /// cannot nest inside a `ScrollView`.
+    /// Yuedu's shelf list: plain rows on the page background, each drawing its own
+    /// hairline. A native `List` keeps `.swipeActions` swipe-to-delete working.
     var listBody: some View {
-        List {
-            Section {
-                ForEach(displayedBooks) { book in
-                    listRow(for: book).id(book.fingerprintKey)
-                }
+        let books = displayedBooks
+        let firstKey = books.first?.fingerprintKey
+        return List {
+            ForEach(books) { book in
+                listRow(for: book)
+                    .background {
+                        // The first row measures the scroll for the title's fade.
+                        if book.fingerprintKey == firstKey {
+                            Color.clear.rootTabTitleScrollAnchor()
+                        }
+                    }
+                    .id(book.fingerprintKey)
             }
-            .listRowBackground(LibraryCardTokens.listCardBackground)
-            .listRowSeparatorTint(ReadrDesign.line)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: contentInset, bottom: 0, trailing: contentInset))
+            .listRowBackground(Color.clear)
         }
         .scrollPosition(id: bookAnchor)
         .listStyle(.plain)
-        .contentMargins(.horizontal, contentInset, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
     }
@@ -133,26 +134,20 @@ extension LibraryView {
 
     // MARK: - Empty state
 
+    /// Yuedu's EmptyLibraryView. Its add button stays in the toolbar, the library's one
+    /// import action.
     var emptyState: some View {
-        VStack(spacing: 14) {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .strokeBorder(ReadrDesign.faint, lineWidth: 1.5)
-                .frame(width: 54, height: 70)
-                .overlay(alignment: .leading) {
-                    ReadrDesign.faint.frame(width: 1)
-                        .padding(.vertical, 1.5).padding(.leading, 7)
-                }
-                .overlay {
-                    Text(ReadrDesign.aiGlyph).font(.system(size: 15))
-                        .foregroundStyle(ReadrDesign.faint)
-                }
+        VStack(spacing: 20) {
+            Image(systemName: "books.vertical")
+                .font(DSFont.fixed(size: 72))
+                .foregroundStyle(DSColor.textSecondary.opacity(0.35))
                 .accessibilityHidden(true)
             Text("Your library is empty")
-                .readrSerif(19, weight: .semibold, relativeTo: .title3)
-                .foregroundStyle(ReadrDesign.ink)
-                .frame(maxWidth: 340)
+                .font(DSFont.title2.weight(.semibold))
+                .foregroundStyle(DSColor.textPrimary)
+                .multilineTextAlignment(.center)
         }
-        .padding(32)
+        .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("emptyLibraryState")

@@ -171,6 +171,20 @@ extension DSFont {
     static var title2: Font { .title2 }
     static var serifChartRank: Font { .system(.title, design: .serif) }
 }
+extension DSFont {
+    /// A book's title in the shelf's list and under its cover in the grid.
+    static var bookshelfRowTitle: Font { .subheadline.weight(.medium) }
+    static var bookshelfGridTitle: Font { .footnote.weight(.semibold) }
+    static let toolbarIcon = Font.system(size: 16)
+}
+extension DSLayout {
+    static let bookshelfGridCoverTitleSpacing: CGFloat = 6
+    static let readableShelfWidth: CGFloat = 920
+    static let rootTabTitleFadeStart: CGFloat = 10
+    static let rootTabTitleFadeDistance: CGFloat = 30
+    /// Host: the widest a named scope's title gets beside the bar's buttons.
+    static let rootTabScopeTitleMaxWidth: CGFloat = 200
+}
 enum DSAnimation {
     static let standard = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.28)
     static let press = Animation.spring(response: 0.18, dampingFraction: 0.8)

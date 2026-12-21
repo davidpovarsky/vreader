@@ -36,7 +36,8 @@ extension View {
         modifier(ReadrTypographyStyle(size, weight: weight, design: .default, relativeTo: style))
     }
 
+    /// Library titles use the system face, as Yuedu's shelf does.
     func readrLibraryTitle(_ size: CGFloat) -> some View {
-        readrSerif(size, relativeTo: size >= 20 ? .title2 : .body)
+        readrSans(size, relativeTo: size >= 20 ? .title2 : .body)
     }
 }

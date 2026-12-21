@@ -78,38 +78,36 @@ struct BookCardViewVisualTests {
         #expect(LibraryCardTokens.cardAuthorFontSize == 11)
     }
 
-    @Test("Card stack spacing matches design gap:8")
+    @Test("Card stack spacing matches Yuedu cover-to-title 6pt")
     func cardStackSpacingMatchesDesign() {
-        #expect(LibraryCardTokens.cardStackSpacing == 8)
+        #expect(LibraryCardTokens.cardStackSpacing == 6)
     }
 
-    @Test("Library serif and existing reader font factories remain usable")
-    func serifTitleFontResolves() {
+    @Test("Existing reader font factory remains usable")
+    func readerFontFactoryResolves() {
         // ReaderTypography guarantees a usable UIFont for .sourceSerif4
         // (the bundled face, or Georgia/system fallback). The bridge
         // must not crash and must carry the requested point size.
         let uiFont = ReaderTypography.body(for: .sourceSerif4, size: 12.5)
         #expect(uiFont.pointSize == 12.5)
-        // The library keeps a separate system-serif presentation font.
-        _ = LibraryCardTokens.serifTitleFont(size: 12.5)
     }
 
     // MARK: - Palette per design
 
-    @Test("Ink token is Readr #26221c")
+    @Test("Ink token is the system label")
     func inkTokenMatchesDesign() {
-        assertColor(LibraryCardTokens.ink, rgb: (0x26, 0x22, 0x1c))
+        assertColor(LibraryCardTokens.ink, rgb: (0, 0, 0))
     }
 
-    @Test("Metadata uses contrast-adjusted Readr #71695d")
+    @Test("Metadata uses the system secondary label")
     func subTextTokenMatchesDesign() {
-        assertColor(LibraryCardTokens.subText, rgb: (0x71, 0x69, 0x5d))
+        #expect(LibraryCardTokens.subText == DSColor.textSecondary)
     }
 
-    @Test("Library ink and existing reader accent remain separate")
+    @Test("Library accent and existing reader accent remain separate")
     func accentTokenMatchesFeatureAccent() {
-        assertColor(LibraryCardTokens.accent, rgb: (0x26, 0x22, 0x1c))
-        // Reader preference accent remains unchanged; library chrome now uses ink.
+        #expect(LibraryCardTokens.accent == DSColor.accent)
+        // Reader preference accent remains unchanged; library chrome uses the app accent.
         #expect(AccentColor.light.hex == "#8c2f2f")
     }
 
@@ -172,9 +170,9 @@ struct BookCardViewVisualTests {
         #expect(view.progressStateForTesting == .finished)
     }
 
-    @Test("Finished green uses Readr sage #4d6953")
+    @Test("Finished mark uses the app accent")
     func finishedTokenMatchesDesign() {
-        assertColor(LibraryCardTokens.finished, rgb: (0x4d, 0x69, 0x53))
+        #expect(LibraryCardTokens.finished == DSColor.accent)
     }
 
     // MARK: - Color assertion helper

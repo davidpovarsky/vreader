@@ -17,7 +17,7 @@ extension LibraryView {
             onOpen: openConnectedSource,
             onManage: { isShowingOPDSCatalogs = true }
         )
-        .padding(.horizontal, homeContentInset)
+        .padding(.horizontal, DSSpacing.lg)
         .padding(.vertical, 12)
     }
 

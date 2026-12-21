@@ -1,9 +1,6 @@
 // Purpose: Feature #60 WI-9 — the toggleable Library search bar.
-// Mirrors the design `LibraryScreen`'s search block from
-// `dev-docs/designs/vreader-fidelity-v1/project/vreader-library.jsx`:
-// a rounded warm-wash field with a leading magnifier, a borderless
-// text field, and a trailing clear button that appears once text is
-// entered.
+// Drawn as Yuedu's DSSearchBar (cba03375, SharedUI/Components/Components.swift,
+// MPL-2.0) with a 44pt field and clear button.
 //
 // The field filters the library by title / author substring (the
 // derivation lives in `LibraryContainerModel`). The design's
@@ -37,7 +34,7 @@ struct LibrarySearchBar: View {
                 .foregroundStyle(LibraryCardTokens.subText)
 
             TextField("Search title, author, content…", text: $query)
-                .readrSans(LibraryCardTokens.searchFieldFontSize)
+                .font(DSFont.body)
                 .foregroundStyle(LibraryCardTokens.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -60,14 +57,13 @@ struct LibrarySearchBar: View {
         }
         .padding(.horizontal, LibraryCardTokens.searchFieldHorizontalPadding)
         .frame(minHeight: 44)
-        .padding(.vertical, 2)
         .background(
             RoundedRectangle(
                 cornerRadius: LibraryCardTokens.searchFieldCornerRadius
             )
             .fill(LibraryCardTokens.searchFieldBackground)
         )
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(ReadrDesign.line))
         .padding(.horizontal, LibraryCardTokens.shellEdgePadding)
+        .padding(.vertical, DSSpacing.sm)
     }
 }

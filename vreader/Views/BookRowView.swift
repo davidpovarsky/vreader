@@ -1,17 +1,16 @@
-// Purpose: List row view for a book in the library — re-skinned for
-// feature #60 visual identity v2.
+// Purpose: List row view for a book in the library, laid out as Yuedu's
+// BookRow (cba03375, Bookshelf/HomeView.swift, MPL-2.0).
 //
 // Key decisions:
-// - Horizontal layout: cover thumbnail (44×62), then a left-aligned
-//   text stack — Source Serif 4 title, warm-taupe author, and a
-//   metadata line carrying the format chip (or feature-#47 file-state
-//   badge).
+// - Cover thumbnail (45×65), then a leading text stack: subheadline title,
+//   footnote author, and a metadata line carrying the format chip (or
+//   feature-#47 file-state badge) and the share read. A hairline closes it.
 // - Visual tokens come from `LibraryCardTokens` (one home for the
 //   design spec). Reading-time / speed metadata rows are omitted in
 //   the v2 design — the row is cover + title + author + chip.
 // - The feature-#47 file-state badge is preserved verbatim per state
 //   (remote / downloading / failed / missing); only the chip container
-//   is re-skinned to the design's warm-wash capsule.
+//   is re-skinned to a neutral capsule.
 // - Accessibility label uses AccessibilityFormatters for VoiceOver-
 //   friendly expanded text; exposed as a testing surface so the WI-8
 //   contract tests can pin it without inspecting SwiftUI internals.
@@ -28,7 +27,20 @@ struct BookRowView: View {
     var coverVersion: Int = 0
 
     var body: some View {
-        HStack(spacing: LibraryCardTokens.rowContentSpacing) {
+        VStack(spacing: 0) {
+            content
+                .padding(.vertical, 10)
+            Rectangle()
+                .fill(DSColor.separator)
+                .frame(height: 0.5)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint(accessibilityHint)
+    }
+
+    private var content: some View {
+        HStack(alignment: .top, spacing: LibraryCardTokens.rowContentSpacing) {
             // Cover thumbnail — shared spine/page-edge treatment.
             BookCoverArtView(
                 image: customCoverImage,
@@ -44,32 +56,25 @@ struct BookRowView: View {
             )
 
             // Title, author, metadata chip — left-aligned.
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(book.title)
-                    .readrLibraryTitle(LibraryCardTokens.rowTitleFontSize)
-                    .fontWeight(.semibold)
+                    .font(DSFont.bookshelfRowTitle)
                     .lineLimit(2)
                     .foregroundStyle(LibraryCardTokens.ink)
 
                 if let author = book.author {
                     Text(author)
-                        .readrSans(LibraryCardTokens.rowAuthorFontSize, relativeTo: .caption)
+                        .font(DSFont.footnote)
                         .foregroundStyle(LibraryCardTokens.subText)
                         .lineLimit(1)
                 }
 
                 metadataLine
             }
+            .padding(.top, 2)
 
             Spacer(minLength: 0)
-
-            // Trailing reading-progress ring (feature #60 WI-8).
-            progressRing
         }
-        .padding(.vertical, 10)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityHint(accessibilityHint)
     }
 
     // MARK: - Metadata line (feature #60 WI-8)
@@ -80,20 +85,19 @@ struct BookRowView: View {
         HStack(spacing: 8) {
             // Format badge OR file-state indicator (feature #47).
             fileStateBadge
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1.5)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
                 .background(badgeBackground)
                 .foregroundStyle(badgeForeground)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .clipShape(Capsule())
 
             if let progressText = progressMetadataText {
                 Text(progressText)
-                    .font(.system(size: 11))
-                    .foregroundStyle(progressMetadataColor)
+                    .font(DSFont.caption)
+                    .foregroundStyle(DSColor.textSecondary)
                     .lineLimit(1)
             }
         }
-        .padding(.top, 3)
     }
 
     /// Progress span text per `ReadingProgressState`:
@@ -121,23 +125,6 @@ struct BookRowView: View {
         }
     }
 
-    /// Progress span colour — the finished green for a completed book,
-    /// otherwise the warm sub-text token.
-    private var progressMetadataColor: Color {
-        book.readingProgressState == .finished
-            ? LibraryCardTokens.finished
-            : LibraryCardTokens.subText
-    }
-
-    /// Trailing oxblood progress ring — shown only while the book is
-    /// partially read (design `ListView`).
-    @ViewBuilder
-    private var progressRing: some View {
-        if case .inProgress(let fraction) = book.readingProgressState {
-            LibraryProgressRing(progress: fraction)
-        }
-    }
-
     // MARK: - File-state badge (feature #47 WI-5)
 
     /// Replaces the format badge for non-`.local` rows so the user
@@ -152,14 +139,13 @@ struct BookRowView: View {
         let text = fileStateBadgeText
         if let symbol = fileStateBadgeSymbol {
             Label(text, systemImage: symbol)
-                .font(.system(size: LibraryCardTokens.rowChipFontSize))
+                .font(DSFont.caption2)
                 .fontWeight(.semibold)
                 .labelStyle(.titleAndIcon)
         } else {
             Text(text)
-                .font(.system(size: LibraryCardTokens.rowChipFontSize))
+                .font(DSFont.caption2)
                 .fontWeight(.semibold)
-                .tracking(0.5)
         }
     }
 
@@ -187,7 +173,7 @@ struct BookRowView: View {
         }
     }
 
-    /// Chip fill — the design's warm wash for the format badge, the
+    /// Chip fill — the neutral fill for the format badge, the
     /// format color tint for active transfer states (keeps the
     /// feature-#47 status colour-coding).
     private var badgeBackground: Color {
@@ -197,7 +183,7 @@ struct BookRowView: View {
         }
     }
 
-    /// Chip text/icon colour — warm sub-text for the format badge,
+    /// Chip text/icon colour — secondary text for the format badge,
     /// format colour for transfer states.
     private var badgeForeground: Color {
         switch book.fileState {

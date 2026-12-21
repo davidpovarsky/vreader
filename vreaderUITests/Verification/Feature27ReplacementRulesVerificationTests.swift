@@ -38,6 +38,9 @@ final class Feature27ReplacementRulesVerificationTests: XCTestCase {
     /// "Replacement Rules" row visible → tap → ReplacementRulesView
     /// presents with its Add button.
     func test_verify_feature_27_replacement_rule_ui_surface() throws {
+        // Settings sits in the library's options menu; the Settings tab is the visible route.
+        let libraryActions = app.buttons["libraryActionsMenu"]
+        if libraryActions.waitForHittable(timeout: 12) { libraryActions.tap() }
         let settingsButton = app.buttons[AccessibilityID.settingsToolbarButton]
         guard settingsButton.waitForHittable(timeout: 8) else {
             throw XCTSkip("Settings toolbar button not present from library view")

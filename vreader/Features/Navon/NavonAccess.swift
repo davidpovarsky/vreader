@@ -54,6 +54,13 @@ extension NavonOpenStatus.Failure {
     }
 }
 
+extension View {
+    /// Inside a reader these views stand on the reader theme's paper, not the app's.
+    @ViewBuilder func navonReaderScheme(_ theme: ReaderThemeV2?) -> some View {
+        if let theme { readrReaderScheme(theme) } else { self }
+    }
+}
+
 /// The app's existing consent statement, scrollable for short sheets and large type.
 struct NavonConsentPrompt: View {
     let onConsent: () -> Void
@@ -89,6 +96,7 @@ struct NavonFailureView: View {
 
 /// Leads to Hanlin's own settings, where models and providers are set up.
 struct NavonModelNeededView: View {
+    var readerTheme: ReaderThemeV2? = nil
     let onReturn: () -> Void
     @State private var showsSettings = false
 
@@ -102,6 +110,8 @@ struct NavonModelNeededView: View {
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("navonModelSetupButton")
         }
+        // Before the sheet: Hanlin's settings follow the app appearance.
+        .navonReaderScheme(readerTheme)
         .sheet(isPresented: $showsSettings, onDismiss: onReturn) {
             NavigationStack { NavonSettingsDestination() }
         }

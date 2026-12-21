@@ -28,6 +28,7 @@ struct LibraryNavBar: ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             LibraryOptionsMenu(actions: self)
         }
+        .visibilityPriority(.high)
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
         ToolbarItem(placement: .topBarTrailing) {
             // One way to add a book here, so the button acts at once instead of opening
@@ -35,13 +36,13 @@ struct LibraryNavBar: ToolbarContent {
             Button(action: onImport) {
                 Image(systemName: "plus")
                     .font(DSFont.toolbarIcon)
-                    .frame(minWidth: DSLayout.minimumTapTarget, minHeight: DSLayout.minimumTapTarget)
-                    .contentShape(Rectangle())
             }
             .keyboardShortcut("i", modifiers: .command)
             .accessibilityLabel("Import books")
             .accessibilityIdentifier("importBooksToolbarButton")
         }
+        // The bar draws a 44pt button itself. A larger label only pushes it into the overflow.
+        .visibilityPriority(ToolbarItemVisibilityPriority(higherThan: .high))
     }
 }
 
@@ -94,8 +95,6 @@ private struct LibraryOptionsMenu: View {
         } label: {
             Image(systemName: "ellipsis")
                 .font(DSFont.toolbarIcon)
-                .frame(minWidth: DSLayout.minimumTapTarget, minHeight: DSLayout.minimumTapTarget)
-                .contentShape(Rectangle())
         }
         .accessibilityLabel("Library actions")
         .accessibilityIdentifier("libraryActionsMenu")

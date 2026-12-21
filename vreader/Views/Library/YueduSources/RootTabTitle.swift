@@ -3,8 +3,8 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from Yuedu cba03375, Modules/SharedUI/Components/RootTabTitle.swift and the
 // offset reader of Modules/SharedUI/Components/ScrollOffsetReader.swift.
-// Host changes: iOS 27 only, a smaller style for the library's named scopes, and the
-// existing accessibility identifiers of the title.
+// Host changes: iOS 27 only, a smaller style for the library's named scopes, a title that
+// yields to the page's buttons, and the existing accessibility identifiers of the title.
 import Combine
 import SwiftUI
 import UIKit
@@ -95,6 +95,14 @@ private struct RootTabTitleModifier: ViewModifier {
 
     /// Held, not observed: the title alone redraws as the fade changes.
     @State private var titleFade = RootTabTitleFade()
+    @State private var pageWidth: CGFloat?
+    /// The library's three buttons with their gaps, and the bar's margins, on an iPhone.
+    private static let widthBesideTitle: CGFloat = 212
+
+    private var maxWidth: CGFloat {
+        let styled = style == .root ? CGFloat.infinity : DSLayout.rootTabScopeTitleMaxWidth
+        return min(styled, max(0, (pageWidth ?? .infinity) - Self.widthBesideTitle))
+    }
 
     /// The fade, unless the system moves the whole bar.
     private var fade: RootTabTitleFade? {
@@ -104,6 +112,7 @@ private struct RootTabTitleModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.rootTabTitleFade, fade)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
             .navigationTitle(title)
             .toolbarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
@@ -111,12 +120,14 @@ private struct RootTabTitleModifier: ViewModifier {
                 // Without the hidden background the title sits in a glass capsule, like a button.
                 ToolbarItem(placement: .topBarLeading) {
                     HStack(spacing: 0) {
-                        RootTabTitleText(title: title, style: style, identifier: identifier, fade: fade)
+                        RootTabTitleText(title: title, style: style, maxWidth: maxWidth,
+                                         identifier: identifier, fade: fade)
                     }
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(containerIdentifier)
                 }
                 .sharedBackgroundVisibility(.hidden)
+                .visibilityPriority(.low)
             }
             .toolbarMinimizationBehavior(behavior == .minimizesBar ? .onScrollDown : .automatic,
                                          for: .navigationBar)
@@ -129,14 +140,15 @@ private struct RootTabTitleModifier: ViewModifier {
 private struct RootTabTitleText: View {
     let title: String
     let style: RootTabTitleStyle
+    let maxWidth: CGFloat
     let identifier: String
     let fade: RootTabTitleFade?
 
     var body: some View {
         if let fade {
-            FadingTitle(title: title, style: style, identifier: identifier, fade: fade)
+            FadingTitle(title: title, style: style, maxWidth: maxWidth, identifier: identifier, fade: fade)
         } else {
-            TitleText(title: title, style: style, identifier: identifier)
+            TitleText(title: title, style: style, maxWidth: maxWidth, identifier: identifier)
         }
     }
 
@@ -144,23 +156,27 @@ private struct RootTabTitleText: View {
     private struct FadingTitle: View {
         let title: String
         let style: RootTabTitleStyle
+        let maxWidth: CGFloat
         let identifier: String
         @ObservedObject var fade: RootTabTitleFade
 
         var body: some View {
-            TitleText(title: title, style: style, identifier: identifier).opacity(fade.opacity)
+            TitleText(title: title, style: style, maxWidth: maxWidth, identifier: identifier)
+                .opacity(fade.opacity)
         }
     }
 
     private struct TitleText: View {
         let title: String
         let style: RootTabTitleStyle
+        let maxWidth: CGFloat
         let identifier: String
 
         var body: some View {
-            CappedWidth(maxWidth: style == .root ? .infinity : DSLayout.rootTabScopeTitleMaxWidth) {
+            CappedWidth(maxWidth: maxWidth) {
                 Text(title)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier(identifier)
             }

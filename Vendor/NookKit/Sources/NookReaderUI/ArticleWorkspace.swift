@@ -118,8 +118,6 @@ public struct ArticleWorkspace: View {
         .environment(tour)
         .environment(tabChrome)
         .tint(Color("AccentColor", bundle: .module))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("nookOriginalArticleWorkspace")
         .task {
             await store.bootstrap()
             await store.configureLocalStorageIfNeeded()

@@ -245,6 +245,12 @@ an implemented row is not an accepted visual comparison.
 
 ### 2. Library Layer (`vreader/Views/LibraryView.swift`, `vreader/ViewModels/LibraryViewModel.swift`)
 
+The authenticated Count Library Books shortcut uses the same
+`LibraryStatsReading.countLibraryBooks()` query as the profile header.
+`VReaderApp` supplies its live persistence actor after initialization.
+If the library is unavailable, the shortcut throws instead of reporting zero.
+Only the count leaves the host.
+
 - Grid/list view with sort (persisted via `PreferenceStore`)
 - Context menu: Info, Share, Set Cover, Add to Collection, Delete
 - Collections sidebar, OPDS catalog, AI chat entry points

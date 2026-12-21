@@ -19,6 +19,7 @@
 // @coordinates-with: PersistenceActor+ReadingWindow.swift,
 //   SettingsHeaderViewModel.swift
 
+import AppIntents
 import Foundation
 
 /// Read-only reads behind the Settings profile-header card.
@@ -30,4 +31,31 @@ protocol LibraryStatsReading: Sendable {
     /// The sum of `durationSeconds` over every reading session whose
     /// `startedAt` falls within `interval` (`end` exclusive).
     func sumReadingSeconds(in interval: DateInterval) async throws -> Int
+}
+
+
+/// Read the same library as the profile header, without opening a second store.
+struct CountLibraryBooksIntent: AppIntent {
+    static let title: LocalizedStringResource = "Count Library Books"
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @MainActor static var library: (any LibraryStatsReading)?
+
+    enum Failure: LocalizedError {
+        case libraryUnavailable
+
+        var errorDescription: String? {
+            String(localized: "The library is unavailable.")
+        }
+    }
+
+    static func count(in library: (any LibraryStatsReading)?) async throws -> Int {
+        guard let library else { throw Failure.libraryUnavailable }
+        return try await library.countLibraryBooks()
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<Int> {
+        .result(value: try await Self.count(in: Self.library))
+    }
 }

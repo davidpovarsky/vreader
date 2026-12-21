@@ -361,6 +361,7 @@ struct VReaderApp: App {
             )
             self.contentView = ContentView(viewModel: library, syncMonitor: syncMonitor)
             self.persistenceActor = persistence
+            CountLibraryBooksIntent.library = persistence
             self.bookImporterRef = importer
             self.fileURLRouter = FileURLImportRouter(
                 bookImporter: importer,

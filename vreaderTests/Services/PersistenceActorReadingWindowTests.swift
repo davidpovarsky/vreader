@@ -147,10 +147,17 @@ struct PersistenceActorReadingWindowTests {
 
     // MARK: - countLibraryBooks()
 
+    @Test func shortcutRejectsUnavailableLibrary() async {
+        await #expect(throws: CountLibraryBooksIntent.Failure.libraryUnavailable) {
+            try await CountLibraryBooksIntent.count(in: nil)
+        }
+    }
+
     @Test func countLibraryBooksEmptyStoreReturnsZero() async throws {
         let actor = PersistenceActor(modelContainer: try makeContainer())
         let count = try await actor.countLibraryBooks()
         #expect(count == 0)
+        #expect(try await CountLibraryBooksIntent.count(in: actor) == 0)
     }
 
     @Test func countLibraryBooksReturnsSeededRowCount() async throws {
@@ -164,5 +171,6 @@ struct PersistenceActorReadingWindowTests {
         let actor = PersistenceActor(modelContainer: container)
         let count = try await actor.countLibraryBooks()
         #expect(count == 7)
+        #expect(try await CountLibraryBooksIntent.count(in: actor) == 7)
     }
 }

@@ -122,7 +122,6 @@ extension ReaderContainerView {
         // A normal inspector reopen matches the reader toolbar. Only a
         // handoff with a draft should move directly into the conversation.
         if showAIPanel && draft == nil { return }
-        aiInitialTab = draft == nil ? .summarize : .chat
         // The reader made this draft from their own notes. It waits in the composer,
         // unsent, unless the PDF itself forbids taking its text.
         let allowsText = resolvedFingerprintFormat != .pdf
@@ -145,7 +144,6 @@ extension ReaderContainerView {
     }
 
     func resetAIInitialPresentation() {
-        aiInitialTab = .summarize
         #if DEBUG
         aiPanelDetent = .medium
         #endif

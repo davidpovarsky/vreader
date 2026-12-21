@@ -84,7 +84,7 @@ enum NavonReadAction: String, CaseIterable {
     @MainActor func libraryResult(_ library: PersistenceActor, query: String?,
                        authorize: @MainActor () async throws -> Void) async throws -> String {
         try await authorize()
-        let store = try await AgenticToolRegistryBuilder.openIndex()
+        let store = try await BookSearchIndex.open()
         try await authorize()
         let backend = LibrarySearchBackendAdapter(library: library, index: store, search: SearchService(store: store))
         let gate = NavonToolRunner.gate([.readOtherBooks])

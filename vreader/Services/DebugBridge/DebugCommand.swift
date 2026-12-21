@@ -49,22 +49,6 @@ import Foundation
 ///   non-negative. `color` is optional; one of `NamedHighlightColor`'s four
 ///   rawValues (`yellow` / `pink` / `green` / `blue`). No-op when no reader
 ///   is presented.
-/// - `provider?action=add&name=<n>&kind=<k>&endpoint=<url>&apiKey=<k>[&model=<m>][&active=<bool>]`
-///   — add an AI provider profile to `ProviderProfileStore` and save its
-///   API key to Keychain (Bug #243 verification harness). The harness uses
-///   this to configure an AI provider without driving Settings → AI through
-///   CU, unlocking autonomous AI-feature verification (Feature #56 / #65 /
-///   #69, Bug #93) regardless of CU availability. `kind` is one of
-///   `openAICompatible` / `anthropicNative`; `endpoint` is the base URL;
-///   `model` is optional (defaults to `kind.defaultModel`); `active=true`
-///   sets this profile as active. The handler additionally auto-promotes
-///   the first added profile to active so a single `add` URL leaves the
-///   harness in a usable state.
-/// - `provider?action=remove&name=<n>` — remove the profile with display
-///   name `<n>` (case-sensitive). Deletes its per-profile Keychain entry
-///   too. Idempotent — removing an unknown name is a no-op.
-/// - `provider?action=clear` — wipe every profile + every per-profile
-///   Keychain entry + clear active selection. Idempotent.
 /// - `present?sheet=<toc|highlights|ai|settings|bookmarks>[&tab=<...>][&detent=<medium|large>]`
 ///   — present a reader sheet so its rendered content becomes CU-free
 ///   verifiable via `snapshot` + `eval` (Bug #253 verification harness).
@@ -72,9 +56,8 @@ import Foundation
 ///   observer maps `(sheet, tab, detent)` to the SAME `@State` / route the
 ///   chrome buttons set, so the harness drives the real presentation path. The
 ///   optional `tab` selects a sub-tab: `toc` → `contents`/`bookmarks`;
-///   `highlights` → `all`/`highlights`/`notes`/`bookmarks`; `ai` →
-///   `summarize`/`translate`/`chat`. `settings` and `bookmarks` take no
-///   `tab` (`bookmarks` is itself the `TOCSheet` Bookmarks tab). The optional
+///   `highlights` → `all`/`highlights`/`notes`/`bookmarks`. `ai`, `settings`
+///   and `bookmarks` take no `tab` (`bookmarks` is itself the `TOCSheet` Bookmarks tab). The optional
 ///   `detent` (Bug #256) is `ai`-only — `detent=large` exposes the larger AI
 ///   sheet detent so the Translate-tab `.complete` result card
 ///   (`translationResultCard`), which renders below the `.medium` fold beneath
@@ -82,20 +65,6 @@ import Foundation
 ///   it sets the SAME `presentationDetents(selection:)` binding a user drag
 ///   reaches. Rejected on non-`ai` sheets (they declare no `presentationDetents`).
 ///   No-op when no reader is presented (mirrors `tts` / `search` / `highlight`).
-/// - `ai?action=<summarize|chat|translate>[&scope=<section|chapter|book>][&text=<...>]`
-///   — fire the AI action the *presented* AI sheet exposes (Bug #255
-///   verification harness). `present?sheet=ai` opens the panel; this fires
-///   the action the chrome buttons trigger (Summarize tap / chat send /
-///   translate), so the AI-response-card render states become CU-free
-///   verifiable. The handler posts `.debugBridgeAIAction`; the AI panel's
-///   observer invokes the SAME view-model path the button does — no
-///   parallel AI call. `scope` is summarize-only and maps the URL-friendly
-///   `book` → `SummaryScope.bookSoFar` (`section`/`chapter` map 1:1); a
-///   `scope` on chat/translate is rejected. `text` is the chat message
-///   (required for `chat`) or the translate target-language override
-///   (optional for `translate`; absent → the panel's current target
-///   language); ignored for `summarize`. No-op when no AI sheet is
-///   presented (mirrors `present`).
 /// - `scroll-sheet?to=<top|bottom>` — scroll the active presented sheet's
 ///   scrollable content to the requested end (Bug #271 verification harness).
 ///   `detent=large` (Bug #256) reveals the larger AI sheet, but on the
@@ -151,14 +120,12 @@ enum DebugCommand: Equatable {
     /// enable + prefetch (or write the status).
     case bilingual(action: BilingualAction)
     case highlight(startUTF16: Int, endUTF16: Int, color: String?)
-    case provider(action: ProviderAction)
     case present(sheet: SheetKind, tab: String?, detent: SheetDetent?)
     /// Bug #267 — `seek?fraction=<0...1>` drives the active Foliate (AZW3/MOBI)
     /// reader to a fractional position (`readerAPI.goToFraction`) so the
     /// harness can reach a distinguishable non-start position. `fraction` is
     /// clamped to 0...1; a non-finite value is rejected by the parser.
     case seekFraction(fraction: Double)
-    case aiAction(action: AIActionKind, scope: SummaryScope?, text: String?)
     case seedSessions(bookFingerprintKey: String, secondsPerSession: Int)
     /// Bug #271 — `scroll-sheet?to=<top|bottom>` scrolls the active presented
     /// sheet's scrollable content so below-fold content becomes CU-free
@@ -252,24 +219,6 @@ enum DebugCommand: Equatable {
     /// #75) regardless of engine. No-op when no reader is presented.
     case page(direction: PageDirection)
 
-    /// Which AI action the `ai` command fires (Bug #255 — verification
-    /// harness AI-action driver). The handler posts `.debugBridgeAIAction`;
-    /// the AI panel's observer invokes the SAME view-model path the chrome
-    /// buttons trigger (`AISummaryTabView.runSummarize` /
-    /// `AIChatView.sendMessage` / `TranslationPanel.translate`), so there is
-    /// no parallel AI call.
-    ///
-    /// - `summarize` — runs the Summarize tab's summary at the selected
-    ///   `scope` over the full book text.
-    /// - `chat` — sends a chat message (`text`) on the Chat tab.
-    /// - `translate` — runs the Translate tab's translation (optional `text`
-    ///   overrides the target language).
-    enum AIActionKind: String, Equatable, CaseIterable {
-        case summarize
-        case chat
-        case translate
-    }
-
     /// EPUB layout selector for the `set-layout` command (feature #75 WI-5a).
     /// Kept local — mirroring `ThemeMode` — so this file stays a pure
     /// value-type parser. The handler maps it 1:1 to the in-app
@@ -304,29 +253,19 @@ enum DebugCommand: Equatable {
         case photo
     }
 
-    /// Local URL-grammar selector for the `provider?kind=…` parameter.
-    /// The handler maps this 1:1 to the in-app `ProviderKind` enum.
-    /// Kept local (mirroring `ThemeMode`) so this file stays a pure
-    /// value-type parser with no AI-feature imports.
-    enum ProviderActionKind: String, Equatable, CaseIterable {
-        case openAICompatible
-        case anthropicNative
-    }
-
     /// Which reader sheet the `present` command opens (Bug #253 —
     /// verification harness sheet-presenter). The handler posts
     /// `.debugBridgePresentSheet`; the reader-host observer maps each
     /// case (and the optional `tab`) to the SAME `@State` / route the
     /// chrome buttons set, so the harness drives the real presentation
-    /// path. Kept local (mirroring `ThemeMode` / `ProviderActionKind`)
+    /// path. Kept local (mirroring `ThemeMode`)
     /// so this file stays a pure value-type parser with no View-layer
     /// imports.
     ///
     /// - `toc` — the navigation sheet (`TOCSheet`: Contents + Bookmarks).
     /// - `highlights` — the review sheet (`HighlightsSheet`: All /
     ///   Highlights / Notes / Bookmarks).
-    /// - `ai` — the AI assistant panel (`AIReaderPanel`: Summarize /
-    ///   Translate / Chat).
+    /// - `ai` — the Hanlin conversation for this book.
     /// - `settings` — the reader settings panel (`ReaderSettingsPanel`).
     /// - `bookmarks` — a top-level alias for the `TOCSheet` Bookmarks tab.
     enum SheetKind: String, Equatable, CaseIterable {
@@ -342,19 +281,19 @@ enum DebugCommand: Equatable {
         /// same posture as the `highlight` `color` allowlist — so the
         /// parser stays free of View-layer enum imports. The reader-host
         /// observer maps these strings to the concrete tab enums
-        /// (`TOCSheetTab` / `HighlightsSheetFilter` / `AIReaderTab`).
+        /// (`TOCSheetTab` / `HighlightsSheetFilter`).
         var allowedTabs: Set<String>? {
             switch self {
             case .toc:        return ["contents", "bookmarks"]
             case .highlights: return ["all", "highlights", "notes", "bookmarks"]
-            case .ai:         return ["summarize", "translate", "chat"]
+            case .ai:         return nil
             case .settings:   return nil
             case .bookmarks:  return nil
             }
         }
 
         /// Whether this sheet honors a `detent` parameter. Only the AI sheet
-        /// (`AIReaderPanel`) declares `presentationDetents`; the others use a
+        /// declares `presentationDetents`; the others use a
         /// single default-height presentation, so a `detent` on them is a
         /// caller bug the parser rejects (Bug #256). Kept on `SheetKind` so the
         /// parser stays free of View-layer presentation imports.
@@ -418,24 +357,6 @@ enum DebugCommand: Equatable {
     enum ScrollBoundaryEdge: String, Equatable, CaseIterable {
         case top
         case bottom
-    }
-
-    /// Discriminated action carried by `provider`. `add` carries every
-    /// field needed to materialize a `ProviderProfile` plus an `active`
-    /// flag (`true` → set as active on insert). `remove` keys on display
-    /// name (the harness produces names; UUIDs aren't useful at the URL
-    /// boundary). `clear` wipes every profile.
-    enum ProviderAction: Equatable {
-        case add(
-            name: String,
-            kind: ProviderActionKind,
-            endpoint: URL,
-            apiKey: String,
-            model: String?,
-            active: Bool
-        )
-        case remove(name: String)
-        case clear
     }
 
     /// Feature #77 verification harness — sub-actions for the `bilingual` command.
@@ -715,95 +636,6 @@ extension DebugCommand {
             }
             return .highlight(startUTF16: parsedStart, endUTF16: parsedEnd, color: color)
 
-        case "provider":
-            // Bug #243: verification harness AI-provider-setup. Three sub-actions:
-            // - add: insert a new profile + save its API key. Carries every
-            //   field needed to materialize a ProviderProfile.
-            // - remove: delete the profile with the given display name + drop
-            //   its keychain entry. Idempotent.
-            // - clear: wipe every profile + every keychain entry + clear active.
-            //
-            // The parser validates the URL grammar (which params are required
-            // for which action). The handler does the actual store/keychain
-            // mutations.
-            let actionRaw = try requireParam("action", in: params)
-            switch actionRaw {
-            case "add":
-                let name = try requireParam("name", in: params)
-                let kindRaw = try requireParam("kind", in: params)
-                guard let kind = ProviderActionKind(rawValue: kindRaw) else {
-                    let valid = ProviderActionKind.allCases.map(\.rawValue).joined(separator: "|")
-                    throw DebugCommandError.invalidParam(
-                        "kind",
-                        reason: "expected \(valid), got \(kindRaw)"
-                    )
-                }
-                let endpointRaw = try requireParam("endpoint", in: params)
-                // Mirror the production add-provider preflight (see
-                // `AISettingsViewModel.validateBaseURL`): require a parseable
-                // URL with a `host` (rejects opaque forms like `https:foo`),
-                // and require `https` except for localhost loopback
-                // (`http://localhost` / `http://127.0.0.1`). Stops the harness
-                // from inserting profiles the runtime providers would reject.
-                // Round-1 Codex audit Medium finding.
-                guard let endpoint = URL(string: endpointRaw),
-                      let scheme = endpoint.scheme?.lowercased(),
-                      let host = endpoint.host?.lowercased(), !host.isEmpty else {
-                    throw DebugCommandError.invalidParam(
-                        "endpoint",
-                        reason: "expected absolute http(s) URL with a host, got \(endpointRaw)"
-                    )
-                }
-                let isLocalhost = host == "localhost" || host == "127.0.0.1"
-                if scheme != "https" && !(scheme == "http" && isLocalhost) {
-                    throw DebugCommandError.invalidParam(
-                        "endpoint",
-                        reason: "expected https (or http for localhost/127.0.0.1), got \(scheme)://\(host)"
-                    )
-                }
-                let apiKey = try requireParam("apiKey", in: params)
-                let model = nonEmpty(params["model"])
-                let active: Bool
-                if let rawActive = params["active"] {
-                    guard !rawActive.isEmpty else {
-                        throw DebugCommandError.invalidParam(
-                            "active",
-                            reason: "expected true|false, got empty value"
-                        )
-                    }
-                    guard let parsedBool = Bool(rawActive) else {
-                        throw DebugCommandError.invalidParam(
-                            "active",
-                            reason: "expected true|false, got \(rawActive)"
-                        )
-                    }
-                    active = parsedBool
-                } else {
-                    active = false
-                }
-                return .provider(action: .add(
-                    name: name,
-                    kind: kind,
-                    endpoint: endpoint,
-                    apiKey: apiKey,
-                    model: model,
-                    active: active
-                ))
-
-            case "remove":
-                let name = try requireParam("name", in: params)
-                return .provider(action: .remove(name: name))
-
-            case "clear":
-                return .provider(action: .clear)
-
-            default:
-                throw DebugCommandError.invalidParam(
-                    "action",
-                    reason: "expected add|remove|clear, got \(actionRaw)"
-                )
-            }
-
         case "present":
             // Bug #253: verification harness sheet-presenter. `sheet` names
             // which reader sheet to present; optional `tab` selects a sub-tab
@@ -877,11 +709,6 @@ extension DebugCommand {
                 detent = nil
             }
             return .present(sheet: sheet, tab: tab, detent: detent)
-
-        case "ai":
-            // Bug #255: verification harness AI-action driver. Extracted to a
-            // helper to keep this already-large parser switch readable.
-            return try parseAICommand(params)
 
         case "seed-sessions":
             // Bug #263: verification harness reading-session seeder. `book` is
@@ -1069,72 +896,6 @@ extension DebugCommand {
     }
 
     // MARK: - Helpers
-
-    /// Parse the `ai` command's `(action, scope, text)` (Bug #255). `action`
-    /// names which AI action to fire on the presented AI sheet; `scope` is
-    /// summarize-only (maps the URL-friendly `book` → `SummaryScope.bookSoFar`,
-    /// rejected for chat/translate); `text` is the chat message (required for
-    /// chat) or the translate target-language override (optional, ignored for
-    /// summarize). The handler posts `.debugBridgeAIAction`; the AI panel's
-    /// observer invokes the SAME view-model path the chrome buttons trigger —
-    /// no parallel AI call.
-    private static func parseAICommand(_ params: [String: String]) throws -> DebugCommand {
-        let actionRaw = try requireParam("action", in: params)
-        guard let action = AIActionKind(rawValue: actionRaw) else {
-            let valid = AIActionKind.allCases.map(\.rawValue).joined(separator: "|")
-            throw DebugCommandError.invalidParam(
-                "action",
-                reason: "expected \(valid), got \(actionRaw)"
-            )
-        }
-
-        // `scope` is only meaningful for summarize (the Summarize tab's scope
-        // chips). Reject it on chat/translate so a typo surfaces rather than
-        // silently dropping the scope.
-        let scope: SummaryScope?
-        if let rawScope = params["scope"] {
-            guard action == .summarize else {
-                throw DebugCommandError.invalidParam(
-                    "scope",
-                    reason: "scope is only valid for action=summarize, got action=\(actionRaw)"
-                )
-            }
-            guard !rawScope.isEmpty else {
-                throw DebugCommandError.invalidParam(
-                    "scope",
-                    reason: "expected one of section|chapter|book, got empty value"
-                )
-            }
-            // The URL uses the friendly `book`; map it to the
-            // `SummaryScope.bookSoFar` case. `section`/`chapter` map 1:1.
-            switch rawScope {
-            case "section": scope = .section
-            case "chapter": scope = .chapter
-            case "book":    scope = .bookSoFar
-            default:
-                throw DebugCommandError.invalidParam(
-                    "scope",
-                    reason: "expected one of section|chapter|book, got \(rawScope)"
-                )
-            }
-        } else {
-            scope = nil
-        }
-
-        // `text` is required for chat (the message to send) and optional for
-        // translate (target-language override). It is meaningless for
-        // summarize (the scope chip drives it) — accepted but ignored, so the
-        // handler doesn't need a separate guard.
-        let text: String?
-        if action == .chat {
-            // requireParam treats empty as missing — chat with no message has
-            // nothing to send (the VM's sendMessage ignores empties).
-            text = try requireParam("text", in: params)
-        } else {
-            text = nonEmpty(params["text"])
-        }
-        return .aiAction(action: action, scope: scope, text: text)
-    }
 
     /// Allowlist for the highlight `color` parameter — the four
     /// `NamedHighlightColor` rawValues (feature #60 WI-7c). Shared by the

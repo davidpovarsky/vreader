@@ -66,7 +66,6 @@ extension ReaderContainerView {
             // Feature #86 WI-1: sync the freshly-built TOC to the AI coordinator
             // + refresh, so a late TOC upgrades the chat context to chapter scope.
             resolvedAICoordinator.tocEntries = tocEntries
-            resolvedAICoordinator.refreshChatContext()
         }
     }
 

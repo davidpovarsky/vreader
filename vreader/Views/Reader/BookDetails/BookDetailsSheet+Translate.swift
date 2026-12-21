@@ -79,22 +79,8 @@ private struct TranslateBookBoundOverlay: ViewModifier {
                         targetLanguageLabel: sheet.translateBookTargetLanguage,
                         theme: theme,
                         onChangeProvider: {
-                            // Accepted follow-up (Codex Gate-4 medium
-                            // finding): the design's "Change provider"
-                            // CTA routes to an inline provider-picker
-                            // sheet. The picker is owned by feature #50
-                            // (`AIProviderPickerViewModel`) and lives
-                            // behind AI Settings — wiring it into this
-                            // alert without churning the picker shape
-                            // (or duplicating it) is a separate slice.
-                            // For WI-14 we dismiss the alert so the
-                            // user can change the active provider in
-                            // Settings then re-tap "Translate entire
-                            // book…" — the provider snapshot is
-                            // re-resolved fresh at confirm time so the
-                            // new choice IS reflected in the started
-                            // job. Tracked for follow-up; not blocking.
                             viewModel.dismissConfirm()
+                            sheet.showsAISettings = true
                         },
                         onCancel: viewModel.dismissConfirm,
                         onConfirm: {
@@ -102,31 +88,18 @@ private struct TranslateBookBoundOverlay: ViewModifier {
                                 viewModel.dismissConfirm()
                                 return
                             }
-                            // Resolve the active provider snapshot at
-                            // confirm time so a profile / model swap
-                            // between Book Details open and "Translate"
-                            // tap is reflected in the started job (Codex
-                            // Gate-4 medium finding). Reads through the
-                            // same AIService construction as the rest of
-                            // bilingual mode (no shared singleton).
                             Task { @MainActor in
-                                let aiService = AIService(
-                                    featureFlags: FeatureFlags.shared,
-                                    consentManager: AIConsentManager(),
-                                    keychainService: KeychainService(),
-                                    profileStore: ProviderProfileStore.shared)
-                                guard
-                                    let resolved = try? await aiService.resolveActiveProviderConfig(),
-                                    let snapshot = await ProviderProfileStore.shared.activeProfileSnapshot()
-                                else {
+                                // The model may have changed while the alert was open.
+                                guard let model = await BilingualAIReadiness.model() else {
                                     viewModel.dismissConfirm()
+                                    sheet.showsAISettings = true
                                     return
                                 }
                                 await viewModel.confirmTranslate(
                                     textProvider: provider,
                                     targetLanguage: sheet.translateBookTargetLanguage,
-                                    providerProfileID: snapshot.id,
-                                    config: resolved,
+                                    providerProfileID: model.id,
+                                    config: model,
                                     style: .natural)
                             }
                         })
@@ -140,6 +113,9 @@ private struct TranslateBookBoundOverlay: ViewModifier {
                             Task { @MainActor in await viewModel.confirmCancel() }
                         })
                 }
+            }
+            .sheet(isPresented: sheet.$showsAISettings) {
+                NavigationStack { NavonSettingsDestination() }
             }
             .sheet(isPresented: $viewModel.isShowingStatusSheet) {
                 TranslateStatusSheet(

@@ -122,48 +122,34 @@ struct AIToolDTOTests {
         #expect(back == def)
     }
 
-    @Test("ToolCall + ToolContentBlock value semantics + Codable")
-    func toolCallAndContentBlocks() throws {
-        let call = ToolCall(id: "tu_1", name: "get_book_content",
-                            input: .object(["bookId": .string("k"), "range": .number(0)]))
-        #expect(call == ToolCall(id: "tu_1", name: "get_book_content",
-                                 input: .object(["bookId": .string("k"), "range": .number(0)])))
-        // Each content-block kind round-trips through Codable.
-        let blocks: [ToolContentBlock] = [
-            .text("hello"),
-            .toolUse(call),
-            .toolResult(ToolResult(toolUseID: "tu_1", content: "…", isError: false)),
-        ]
-        let back = try JSONDecoder().decode(
-            [ToolContentBlock].self, from: try JSONEncoder().encode(blocks))
-        #expect(back == blocks)
+    @Test("JSONValue object subscript + typed accessors")
+    func jsonAccessors() {
+        let v = JSONValue.object([
+            "q": .string("darcy"), "page": .number(2), "ratio": .number(0.5),
+            "flag": .bool(true), "nested": .object(["k": .string("x")]),
+        ])
+        #expect(v["q"]?.stringValue == "darcy")
+        #expect(v["page"]?.intValue == 2)
+        #expect(v["page"]?.doubleValue == 2)
+        #expect(v["ratio"]?.intValue == nil)         // non-integral → not an Int
+        #expect(v["ratio"]?.doubleValue == 0.5)
+        #expect(v["flag"]?.boolValue == true)
+        #expect(v["nested"]?["k"]?.stringValue == "x")
+        #expect(v["absent"] == nil)
+        // subscript on a non-object is nil.
+        #expect(JSONValue.string("s")["q"] == nil)
+        // a non-finite number is not an Int/Double-as-int.
+        #expect(JSONValue.number(.nan).intValue == nil)
     }
 
-    @Test("AIToolTurn preserves the FULL ordered blocks of a tool-use turn (lossless)")
-    func toolTurnCases() {
-        #expect(AIToolTurn.text("done") == .text("done"))
-        #expect(AIToolTurn.text("done").toolCalls.isEmpty)
-
-        // Gate-4 Medium (round 2): a tool-use turn keeps multiple text blocks AND
-        // multiple tool_use blocks in their original order — not just one preamble.
-        let c1 = ToolCall(id: "a", name: "search", input: .object(["q": .string("x")]))
-        let c2 = ToolCall(id: "b", name: "fetch", input: .null)
-        let turn = AIToolTurn.toolUse(blocks: [
-            .text("Let me look that up."),
-            .toolUse(c1),
-            .text("and also fetch this:"),
-            .toolUse(c2),
-        ])
-        // Both calls extracted, in order.
-        #expect(turn.toolCalls == [c1, c2])
-        // Both text blocks preserved + concatenated.
-        #expect(turn.assistantText == "Let me look that up.\nand also fetch this:")
-        // Equality is over the full ordered block list (order matters).
-        #expect(turn == .toolUse(blocks: [
-            .text("Let me look that up."), .toolUse(c1),
-            .text("and also fetch this:"), .toolUse(c2),
-        ]))
-        #expect(turn != .toolUse(blocks: [.toolUse(c1), .toolUse(c2)]))  // dropped text → not equal
-        #expect(AIToolTurn.text("x") != turn)
+    @Test("intValue is precision-safe: rejects integers beyond 2^53 (lossy)")
+    func intValuePrecisionBoundary() {
+        // 2^53 - 1 is the largest exactly-representable consecutive integer.
+        #expect(JSONValue.number(9_007_199_254_740_991).intValue == 9_007_199_254_740_991)
+        // 2^53 and beyond are NOT exactly representable as Double → rejected (nil)
+        // rather than silently truncated.
+        #expect(JSONValue.number(9_007_199_254_740_992).intValue == nil)
+        #expect(JSONValue.number(-9_007_199_254_740_992).intValue == nil)
+        #expect(JSONValue.number(.infinity).intValue == nil)
     }
 }

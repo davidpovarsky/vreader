@@ -7,7 +7,7 @@
 //
 // @coordinates-with: ChapterReTranslateViewModel.swift,
 //   ChapterTranslationStore.swift, ChapterTranslationService.swift,
-//   AIService.swift,
+//   NavonTextService.swift,
 //   dev-docs/plans/20260519-feature-56-bilingual-reading.md (WI-15)
 
 import Testing
@@ -36,11 +36,8 @@ struct ChapterReTranslateViewModelTests {
         return ChapterTranslationStore(modelContainer: container)
     }
 
-    private static func makeConfig(model: String = "gpt-test") -> ResolvedAIProviderConfig {
-        ResolvedAIProviderConfig(
-            kind: .openAICompatible,
-            baseURL: URL(string: "https://api.test.example.com")!,
-            apiKey: "sk-test", model: model, maxTokens: 4096)
+    private static func makeConfig(model: String = "gpt-test") -> NavonTextModel {
+        NavonTextModel(id: UUID(), name: model)
     }
 
     private static func seedCache(
@@ -60,19 +57,17 @@ struct ChapterReTranslateViewModelTests {
             sourceParagraphCount: segments.count))
     }
 
-    /// Records the calls a VM makes through the AIService seam — captures the
+    /// Records the calls a VM makes through the Hanlin model seam — captures the
     /// (profileID, modelOverride) the picker resolved, and returns a canned
     /// config so the VM never reaches the network.
-    actor MockProviderResolver: RetranslateProviderResolving {
-        private(set) var calls: [(profileID: UUID, modelOverride: String?)] = []
-        private let result: Result<ResolvedAIProviderConfig, Error>
+    actor MockProviderResolver: NavonTextModelResolving {
+        private(set) var modelIDs: [UUID?] = []
+        private let result: Result<NavonTextModel, Error>
 
-        init(result: Result<ResolvedAIProviderConfig, Error>) { self.result = result }
+        init(result: Result<NavonTextModel, Error>) { self.result = result }
 
-        func resolveProviderConfig(
-            profileID: UUID, modelOverride: String?
-        ) async throws -> ResolvedAIProviderConfig {
-            calls.append((profileID, modelOverride))
+        func textModel(_ id: UUID?) async throws -> NavonTextModel {
+            modelIDs.append(id)
             return try result.get()
         }
     }
@@ -117,12 +112,12 @@ struct ChapterReTranslateViewModelTests {
             sourceText: String,
             targetLanguage: String,
             providerProfileID: UUID,
-            config: ResolvedAIProviderConfig,
+            config: NavonTextModel,
             style: TranslationStyle,
             granularity: TranslationGranularity,
             onChunkProgress: (@Sendable (Int, Int) -> Void)?
         ) async throws -> ChapterTranslationResult {
-            calls.append((unit, style, providerProfileID, config.model))
+            calls.append((unit, style, providerProfileID, config.name))
             receivedProgressCallback = (onChunkProgress != nil)
             if captureCallback { capturedCallback = onChunkProgress }
             if simulateChunks > 0, let cb = onChunkProgress {
@@ -320,10 +315,9 @@ struct ChapterReTranslateViewModelTests {
 
         // Resolver was called with the OVERRIDE profile + model — picker
         // selection actually flows through.
-        let resolverCalls = await resolver.calls
+        let resolverCalls = await resolver.modelIDs
         #expect(resolverCalls.count == 1)
-        #expect(resolverCalls.first?.profileID == Self.overrideProfileID)
-        #expect(resolverCalls.first?.modelOverride == "override-model")
+        #expect(resolverCalls.first == Self.overrideProfileID)
 
         // Runner was called with the picker's style.
         let runnerCalls = await runner.calls
@@ -351,10 +345,9 @@ struct ChapterReTranslateViewModelTests {
         vm.presentPicker(unit: Self.unit(), unitTitle: "ch", targetLanguage: "Chinese")
         await vm.submit()
 
-        let resolverCalls = await resolver.calls
-        #expect(resolverCalls.first?.profileID == Self.initialProfileID)
+        let resolverCalls = await resolver.modelIDs
+        #expect(resolverCalls.first == Self.initialProfileID)
         // initialModel was set; modelOverride was sent through.
-        #expect(resolverCalls.first?.modelOverride == "initial-model")
     }
 
     // MARK: - Error path
@@ -510,8 +503,8 @@ struct ChapterReTranslateViewModelTests {
         // The VM has no hook into ProviderProfileStore — confirm only by
         // asserting the override flowed through the resolver shape (the only
         // seam touching profiles), which the prior test already covered.
-        let calls = await resolver.calls
-        #expect(calls.first?.profileID == Self.overrideProfileID)
+        let calls = await resolver.modelIDs
+        #expect(calls.first == Self.overrideProfileID)
     }
 
     // MARK: - Bug #341: atomic swap — never destroy the original on failure

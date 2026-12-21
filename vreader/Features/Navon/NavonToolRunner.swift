@@ -101,7 +101,7 @@ struct NavonToolRunner {
                 guard let semantic = await AIAgentProductionRuntime.shared.semanticSearch(library: library) else {
                     throw Failure.message("Search by meaning is not set up on this device.")
                 }
-                let index = try await AgenticToolRegistryBuilder.openIndex()
+                let index = try await BookSearchIndex.open()
                 return HybridSearchLibraryTool(
                     semanticService: semantic,
                     libraryBackend: LibrarySearchBackendAdapter(
@@ -122,7 +122,7 @@ struct NavonToolRunner {
             return OpenLocationTool(context: context, router: NotificationAIReaderNavigationRouter(),
                                     authorizationGate: gate)
         case .searchBook:
-            guard let search = try await AgenticToolRegistryBuilder.currentBookSearch(context.fingerprint) else {
+            guard let search = try await BookSearchIndex.search(in: context.fingerprint) else {
                 throw Failure.message("This book's search index is not ready. Open Search in the reader once, then try again.")
             }
             return SearchCurrentBookTool(search: search, bookFingerprint: context.fingerprint,
@@ -133,7 +133,7 @@ struct NavonToolRunner {
             }
             return HybridSearchCurrentBookTool(
                 semanticService: semantic,
-                lexicalSearch: try await AgenticToolRegistryBuilder.currentBookSearch(context.fingerprint),
+                lexicalSearch: try await BookSearchIndex.search(in: context.fingerprint),
                 context: context, authorizationGate: gate, maxContentBytes: bytes)
         case .pdfPage:
             return try await pdfPageTool(input, context: context, gate: gate)

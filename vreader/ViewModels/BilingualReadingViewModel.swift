@@ -47,10 +47,14 @@ final class BilingualReadingViewModel {
     /// will translate (it previously hardcoded `configured: true`). Refreshed by
     /// the host when the VM is built / the setup sheet is about to show.
     private(set) var aiConfigured: Bool = false
+    /// The Hanlin model that translates, for the setup sheet's engine row.
+    private(set) var aiModelName: String?
 
     /// Re-resolve `aiConfigured` against the live provider/flag/consent state.
     func refreshAIConfigured() async {
-        aiConfigured = await BilingualAIReadiness.resolve()
+        let model = await BilingualAIReadiness.model()
+        aiConfigured = model != nil
+        aiModelName = model?.name
     }
 
     /// `true` while at least one prefetch `Task` is in flight.

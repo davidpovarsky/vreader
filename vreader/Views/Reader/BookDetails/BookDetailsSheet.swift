@@ -73,6 +73,8 @@ struct BookDetailsSheet: View {
     @AppStorage(AsufaTransfer.key) private var actionsEnabled = false
     @State private var shareDocument = false
     @State var showShareSheet = false
+    /// Hanlin's settings, when translation has no model yet or the user wants another.
+    @State var showsAISettings = false
 
     /// Display projection of the book — a cheap pure struct (WI-1).
     /// `internal` so `+Actions.swift` can read `fingerprintFull`.

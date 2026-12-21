@@ -46,7 +46,6 @@ extension ReaderContainerView {
         if readrPDFCapabilities.aiTextExtractionUnavailableReason != nil {
             resolvedAICoordinator.invalidateStructuredContext()
         }
-        resolvedAICoordinator.refreshChatContext()
         if showSearch { ensureSearchReady() }
     }
 

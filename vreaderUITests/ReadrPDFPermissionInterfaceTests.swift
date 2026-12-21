@@ -125,34 +125,12 @@ extension ReadrPDFReadingInterfaceTests {
         XCTAssertEqual(ai.count, 1)
         XCTAssertTrue(ai.element.waitForHittable(timeout: 8))
         ai.element.tap()
-        let reasons = app.descendants(matching: .any).matching(identifier: "pdfAITextUnavailable")
-        let readiness = app.descendants(matching: .any).matching(identifier: "readerAIReadinessView")
-        let presented = await readrWaitUntil(timeout: 12) { reasons.count == 1 || readiness.count == 1 }
-        XCTAssertTrue(presented, "AI must present either its actual configuration gate or the PDF permission reason")
-        if readiness.count == 1 {
-            XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "aiReaderTabPicker").element.exists)
-            let receipt = XCTAttachment(string: "Existing AI configuration gate was shown. PDF AI permission-panel UI was not exercised in this run; no credentials, consent or provider configuration were changed.")
-            receipt.name = "pdf-permission-ai-configuration-gate-receipt"
-            receipt.lifetime = .keepAlways
-            add(receipt)
-            readrCapture(app, "pdf-permission-ai-readiness-no-extraction-controls")
-            let bars = app.navigationBars.matching(identifier: "Set up translation")
-            XCTAssertTrue(bars.element.waitForHittable(timeout: 8))
-            XCTAssertEqual(bars.count, 1)
-            let start = bars.element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            let window = app.windows.element(boundBy: 0)
-            let distance = window.frame.maxY - 24 - bars.element.frame.midY
-            XCTAssertGreaterThan(distance, 44)
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
-            XCTAssertTrue(readiness.element.waitForDisappearance(timeout: 8))
-            _ = pdfButton("readerBackButton")
-            return
-        }
-        let reason = pdfUnique("pdfAITextUnavailable")
-        XCTAssertEqual(reason.label, "This PDF does not allow text extraction for AI.")
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "aiReaderTabPicker").element.exists)
-        readrCapture(app, "pdf-permission-ai-explicit-reason-no-extraction-controls")
-        pdfButton("aiPanelDoneButton").tap()
-        XCTAssertTrue(reason.waitForDisappearance(timeout: 8))
+        // Without consent the reader shows the consent statement before anything of Hanlin's.
+        let cancel = app.buttons["aiConsentCancelButton"]
+        XCTAssertTrue(cancel.waitForHittable(timeout: 12))
+        readrCapture(app, "pdf-permission-ai-consent-gate")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForDisappearance(timeout: 8))
+        _ = pdfButton("readerBackButton")
     }
 }

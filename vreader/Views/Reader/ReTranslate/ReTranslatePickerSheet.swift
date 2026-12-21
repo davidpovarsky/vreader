@@ -45,16 +45,7 @@ struct ReTranslatePickerSheet: View {
     /// `vm.sheetState`.
     @Bindable var viewModel: ChapterReTranslateViewModel
 
-    /// User's configured AI provider profiles — surfaced as the picker's
-    /// provider list. Host fetches the snapshot before presenting the sheet.
-    let providerProfiles: [ProviderProfile]
-
-    /// Models the user can pick for the active provider profile. For now
-    /// vreader's `ProviderProfile.model` is a single editable field; we
-    /// surface it as a single-item list so the model chip still appears
-    /// even though there's no multi-model picker yet. A provider that
-    /// exposes multiple model options would supply them via this list.
-    let availableModelsForActiveProfile: [String]
+    @State private var showsModels = false
 
     /// Sheet accessibility identifier for XCUITest + verify-cron.
     static let accessibilityIdentifier = "reTranslatePickerSheet"
@@ -67,6 +58,14 @@ struct ReTranslatePickerSheet: View {
             content: { content }
         )
         .accessibilityIdentifier(Self.accessibilityIdentifier)
+        .sheet(isPresented: $showsModels) {
+            NavonModelChoice(selected: viewModel.selection.providerProfileID) { model in
+                viewModel.updateSelection {
+                    $0.providerProfileID = model.id
+                    $0.model = model.name
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -102,30 +101,7 @@ struct ReTranslatePickerSheet: View {
                 if let error = viewModel.lastError {
                     errorBanner(error)
                 }
-                ReTranslateProviderList(
-                    theme: theme,
-                    profiles: providerProfiles,
-                    selectedProfileID: viewModel.selection.providerProfileID,
-                    onSelect: { profile in
-                        viewModel.updateSelection { selection in
-                            selection.providerProfileID = profile.id
-                            // Reset model to the profile's primary so the
-                            // chip row never shows a stale model from a
-                            // different provider.
-                            selection.model = profile.model
-                        }
-                    }
-                )
-                if availableModelsForActiveProfile.count > 1 {
-                    ReTranslateModelChips(
-                        theme: theme,
-                        models: availableModelsForActiveProfile,
-                        selectedModel: viewModel.selection.model,
-                        onSelect: { model in
-                            viewModel.updateSelection { $0.model = model }
-                        }
-                    )
-                }
+                ReTranslateModelRow(theme: theme, name: viewModel.selection.model) { showsModels = true }
                 ReTranslateStyleSegmented(
                     theme: theme,
                     selectedStyle: viewModel.selection.style,

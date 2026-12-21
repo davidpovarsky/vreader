@@ -383,7 +383,7 @@ struct FoliateBilingualContainerView: View {
                 state: $bilingualSetupState,
                 engineDescriptor: BilingualEngineDescriptor(
                     configured: bilingualViewModel?.aiConfigured ?? false,
-                    providerName: nil,
+                    providerName: bilingualViewModel?.aiModelName,
                     subtitle: nil
                 ),
                 onConfirm: { confirmBilingualSetup() },

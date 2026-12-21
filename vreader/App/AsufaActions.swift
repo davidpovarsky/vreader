@@ -102,7 +102,7 @@ final class AsufaTransfer {
                     guard data.count == size else { throw Refusal.unavailable }
                     return data
                 }.value
-                file = IntentFile(data: data, filename: "Asufa." + url.pathExtension,
+                file = IntentFile(data: data, filename: AppBrand.fileName(pathExtension: url.pathExtension),
                                   type: UTType(filenameExtension: url.pathExtension) ?? .data)
             }
             try Task.checkCancellation()
@@ -177,15 +177,18 @@ private struct AsufaTransferModifier: ViewModifier {
     }
 }
 
+// Static metadata is extracted at compile time, so it names its Brand key literally
+// instead of using AppBrand.
 struct AsufaSharedItem: TransientAppEntity {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Asufa item"
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(
+        name: LocalizedStringResource("brand.sharedItem", table: "Brand"))
     @Property(title: "Selected text") var text: String?
     @Property(title: "Document") var document: IntentFile?
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "Asufa") }
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: LocalizedStringResource("brand.name", table: "Brand")) }
 }
 
 struct ReceiveAsufaItem: AppIntent {
-    static let title: LocalizedStringResource = "Receive shared Asufa item"
+    static let title = LocalizedStringResource("brand.receiveSharedItem", table: "Brand")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
     @Parameter(title: "Request ID") var requestID: String
 
@@ -195,6 +198,6 @@ struct ReceiveAsufaItem: AppIntent {
         var output = AsufaSharedItem()
         output.text = item.text
         output.document = item.document
-        return .result(value: output, view: NativeSnippetContentView(content: .richItem(title: "Asufa", subtitle: "")))
+        return .result(value: output, view: NativeSnippetContentView(content: .richItem(title: AppBrand.name, subtitle: "")))
     }
 }

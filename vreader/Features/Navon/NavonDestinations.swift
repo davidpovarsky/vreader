@@ -99,7 +99,7 @@ final class NavonOwner {
     private var sources: [UUID: (reader: ReaderAICoordinator?, library: PersistenceActor?, allowsRead: @MainActor () -> Bool)] = [:]
     private var retiring: Set<UUID> = []
 
-    static var authorized: Bool {
+    nonisolated static var authorized: Bool {
         FeatureFlags.shared.aiAssistant && AIConsentManager().hasConsent
     }
 

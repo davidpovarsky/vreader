@@ -1,6 +1,46 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Translated with AI" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תורגם באמצעות AI"
+          }
+        }
+      }
+    },
+    "AI is not set up yet. Agree to AI and choose a model in the assistant’s settings." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ה־AI עדיין לא הוגדר. יש לאשר שימוש ב־AI ולבחור מודל בהגדרות העוזר."
+          }
+        }
+      }
+    },
+    "Tags your existing articles with keyword rules and AI. With many articles it can take a while and may cost money." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מתייג את הכתבות הקיימות לפי כללי מילות מפתח ובאמצעות AI. כשיש הרבה כתבות זה עלול לקחת זמן ולעלות כסף."
+          }
+        }
+      }
+    },
+    "%@ can translate the article titles on screen into your language with the assistant's AI model, shown beneath the original. Only titles you actually look at are sent to it." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%@ יכולה לתרגם את כותרות הכתבות שעל המסך לשפה שלך באמצעות מודל ה־AI של העוזר, ולהציג את התרגום מתחת למקור. רק כותרות שמופיעות על המסך נשלחות אליו."
+          }
+        }
+      }
+    },
   "Map overview": {
     "extractionState": "manual",
     "localizations": {
@@ -3746,34 +3786,6 @@
         }
       }
     },
-    "A Gemini API key is saved on this device." : {
-      "localizations" : {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מפתח API של Gemini שמור במכשיר הזה."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この端末に Gemini API キーが保存されています。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 기기에 Gemini API 키가 저장되어 있습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此设备上已保存 Gemini API 密钥。"
-          }
-        }
-      }
-    },
     "A filter hides any story that matches it — usually just a word or phrase. Turn on **Regex** on a filter for pattern matching. Matches ignore case unless you turn on **Aa**." : {
       "localizations" : {
         "en" : {
@@ -3894,40 +3906,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI 摘要"
-          }
-        }
-      }
-    },
-    "AI provider" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI provider"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ספק AI"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AIプロバイダ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 제공자"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 提供方"
           }
         }
       }
@@ -4486,34 +4464,6 @@
         }
       }
     },
-    "Apple Intelligence" : {
-      "localizations" : {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence"
-          }
-        }
-      }
-    },
     "Article Parser" : {
       "localizations" : {
         "en" : {
@@ -4854,34 +4804,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自动移除下载"
-          }
-        }
-      }
-    },
-    "Automatic Gemini summaries can increase API usage and may incur charges. A request is made whenever an article is opened." : {
-      "localizations" : {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סיכומים אוטומטיים באמצעות Gemini עלולים להגדיל את השימוש ב-API ולגרור חיובים. בקשה נשלחת בכל פתיחת מאמר."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini の自動要約は API 使用量を増やし、料金が発生する場合があります。記事を開くたびにリクエストが送信されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini 자동 요약은 API 사용량을 늘리고 비용이 발생할 수 있습니다. 글을 열 때마다 요청이 전송됩니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini 自动摘要会增加 API 使用量，并可能产生费用。每次打开文章时都会发送请求。"
           }
         }
       }
@@ -8712,130 +8634,6 @@
         }
       }
     },
-    "Gemini API key" : {
-      "localizations" : {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מפתח API של Gemini"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini API キー"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini API 키"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini API 密钥"
-          }
-        }
-      }
-    },
-    "Gemini classifies over the network and may cost money; article text is sent to Google. Apple Intelligence stays on device and free." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini classifies over the network and may cost money; article text is sent to Google. Apple Intelligence stays on device and free."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסיווג באמצעות Gemini מתבצע ברשת ועלול לעלות כסף. טקסט המאמר נשלח ל-Google. Apple Intelligence פועל במכשיר וללא עלות."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geminiはネットワークで分類し、費用が発生する場合があり、記事の内容がGoogleに送信されます。Apple Intelligenceは端末内で無料で動作します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini는 네트워크로 분류하며 비용이 발생할 수 있고, 글 내용이 Google로 전송됩니다. Apple Intelligence는 기기 내에서 무료로 동작합니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini 通过网络分类，可能产生费用，文章内容会发送给 Google。Apple Intelligence 在设备本地运行且免费。"
-          }
-        }
-      }
-    },
-    "Gemini runs over the network and may incur cost. Article text is sent to Google. Your key is stored only on this device." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini runs over the network and may incur cost. Article text is sent to Google. Your key is stored only on this device."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini פועל דרך הרשת והשימוש בו עלול לעלות כסף. טקסט המאמר נשלח ל-Google. המפתח שלך נשמר רק במכשיר הזה."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geminiはネットワークで動作し費用が発生する場合があります。記事の内容がGoogleに送信されます。キーはこの端末にのみ保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini는 네트워크로 동작해 비용이 발생할 수 있습니다. 글 내용이 Google로 전송됩니다. 키는 이 기기에만 저장됩니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini 通过网络运行，可能产生费用。文章内容会发送给 Google。密钥仅保存在此设备上。"
-          }
-        }
-      }
-    },
-    "Gemini sends article Markdown to Google and requires an API key in Translation Engine settings." : {
-      "localizations" : {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini שולח את המאמר בפורמט Markdown ל-Google ודורש מפתח API בהגדרות מנוע התרגום."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini は記事の Markdown を Google に送信します。翻訳エンジン設定で API キーが必要です。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini는 글의 Markdown을 Google로 전송하며 번역 엔진 설정에 API 키가 필요합니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini 会将文章 Markdown 发送给 Google，并需要在翻译引擎设置中配置 API 密钥。"
-          }
-        }
-      }
-    },
     "Getting your publication ready. You can write in the meantime." : {
       "localizations" : {
         "he": {
@@ -11039,34 +10837,6 @@
         }
       }
     },
-    "No Gemini API key saved yet." : {
-      "localizations" : {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא נשמר עדיין מפתח API של Gemini."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存された Gemini API キーはまだありません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아직 저장된 Gemini API 키가 없습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未保存 Gemini API 密钥。"
-          }
-        }
-      }
-    },
     "No RSS or Atom entries were found at %@." : {
       "localizations" : {
         "en" : {
@@ -11544,40 +11314,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nook 可以把你的文章发布成一个带 RSS 订阅源的小网站，任何人都能在 Nook 或其他阅读器中阅读。"
-          }
-        }
-      }
-    },
-    "%@ can translate the article titles on screen into your language with Apple Intelligence, shown beneath the original. It's on-device and only translates titles you actually look at." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ can translate the article titles on screen into your language with Apple Intelligence, shown beneath the original. It's on-device and only translates titles you actually look at."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "היישום ⁨%@⁩ יכול לתרגם לשפה שלך את כותרות המאמרים שמוצגים על המסך באמצעות Apple Intelligence. התרגום מופיע מתחת לכותרת המקורית, מתבצע במכשיר ומוגבל לכותרות שמוצגות לך בפועל."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ は画面に表示されている記事のタイトルを Apple Intelligence でお使いの言語に翻訳し、原文の下に表示します。すべてオンデバイスで処理され、実際に見たタイトルだけを翻訳します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@은(는) 화면에 보이는 글 제목을 Apple Intelligence로 사용자의 언어로 번역해 원문 아래에 표시합니다. 모두 기기에서 처리되며, 실제로 본 제목만 번역합니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 可使用 Apple Intelligence 将屏幕上的文章标题翻译成你的语言，显示在原文下方。全部在设备上处理，且仅翻译你实际查看的标题。"
           }
         }
       }
@@ -15610,40 +15346,6 @@
         }
       }
     },
-    "Tags your existing articles with keyword rules and AI. With many articles it can take a while; Gemini may cost money." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tags your existing articles with keyword rules and AI. With many articles it can take a while; Gemini may cost money."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מתייג את המאמרים הקיימים לפי מילות מפתח ובאמצעות AI. אם יש מאמרים רבים, הפעולה עשויה לארוך זמן. שימוש ב-Gemini עלול לעלות כסף."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "既存の記事をキーワード規則とAIでタグ付けします。記事が多いと時間がかかることがあり、Geminiは費用が発生する場合があります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기존 글을 키워드 규칙과 AI로 태그합니다. 글이 많으면 시간이 걸릴 수 있고, Gemini는 비용이 발생할 수 있습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用关键词规则和 AI 为现有文章打标签。文章较多时可能耗时，Gemini 可能产生费用。"
-          }
-        }
-      }
-    },
     "Take Down" : {
       "localizations" : {
         "en" : {
@@ -16915,34 +16617,6 @@
         }
       }
     },
-    "The selected AI provider is unavailable. Check Apple Intelligence availability or the Gemini API key in Settings." : {
-      "localizations" : {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ספק ה-AI שנבחר אינו זמין. יש לבדוק בהגדרות את הזמינות של Apple Intelligence או את מפתח ה-API של Gemini."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択した AI プロバイダーを利用できません。Apple Intelligence の利用状況、または設定の Gemini API キーを確認してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택한 AI 제공자를 사용할 수 없습니다. Apple Intelligence 사용 가능 여부 또는 설정의 Gemini API 키를 확인해 주세요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所选 AI 提供商不可用。请检查 Apple Intelligence 的可用性或设置中的 Gemini API 密钥。"
-          }
-        }
-      }
-    },
     "The server could not complete that request." : {
       "localizations" : {
         "en" : {
@@ -18180,40 +17854,6 @@
         }
       }
     },
-    "Use Apple Intelligence" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use Apple Intelligence"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שימוש ב-Apple Intelligence"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence を使う"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence 사용"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 Apple Intelligence"
-          }
-        }
-      }
-    },
     "Use Download Articles to choose which stories to save. Saved articles open instantly without a connection and are kept on this device only." : {
       "localizations" : {
         "en" : {
@@ -18244,108 +17884,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用“下载文章”选择要保存的文章。已保存的文章无需联网即可立即打开，且仅保存在此设备上。"
-          }
-        }
-      }
-    },
-    "Use Gemini" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use Gemini"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שימוש ב-Gemini"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini を使う"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini 사용"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 Gemini"
-          }
-        }
-      }
-    },
-    "Use Gemini (may cost)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use Gemini (may cost)"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שימוש ב-Gemini (ייתכן חיוב)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini を使う（費用の可能性）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemini 사용 (비용 발생 가능)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 Gemini（可能付费）"
-          }
-        }
-      }
-    },
-    "Use Gemini for categorization?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use Gemini for categorization?"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "להשתמש ב-Gemini לסיווג?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分類にGeminiを使いますか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "분류에 Gemini를 사용할까요?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用 Gemini 进行分类？"
           }
         }
       }
@@ -19882,34 +19420,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的 handle 还在网络上传播。在此期间一切照常可用。"
-          }
-        }
-      }
-    },
-    "Your key is stored only on this device and is never synced. Features configured to use Gemini send the relevant article text to Google." : {
-      "localizations" : {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המפתח שלך נשמר רק במכשיר הזה ואינו מסתנכרן. תכונות שמוגדרות להשתמש ב-Gemini שולחות את טקסט המאמר הרלוונטי ל-Google."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーはこの端末にのみ保存され、同期されません。Gemini を使用するよう設定した機能では、関連する記事テキストが Google に送信されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "키는 이 기기에만 저장되며 동기화되지 않습니다. Gemini를 사용하도록 설정한 기능은 관련 기사 텍스트를 Google로 전송합니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密钥仅存储在此设备上，绝不同步。配置为使用 Gemini 的功能会将相关的文章文本发送给 Google。"
           }
         }
       }

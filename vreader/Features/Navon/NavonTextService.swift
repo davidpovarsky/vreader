@@ -1,5 +1,6 @@
 import AI_Hanlin
 import Foundation
+import NookKit
 
 /// One of the models configured in Hanlin. Its endpoint and key stay inside the SDK.
 /// Translation rows record `id` in their existing `providerProfileID` column.
@@ -55,6 +56,16 @@ struct NavonTextService: TranslationRequestSending, NavonTextModelResolving {
             return try await mock.sendTranslationRequest(request, using: model)
         }
         #endif
+        let answer = try await self.answer(request.userPrompt ?? request.contextText, system: nil, using: model)
+        return AIResponse(content: answer, actionType: request.actionType,
+                          promptVersion: request.promptVersion, createdAt: .now)
+    }
+
+    /// The complete answer. `onPartial` gets the whole text so far.
+    @MainActor
+    func answer(_ prompt: String, system: String?, using model: NavonTextModel,
+                onPartial: @Sendable (String) -> Void = { _ in }) async throws -> String {
+        guard NavonOwner.authorized else { throw AIError.consentRequired }
         // Consent holds for this request only: the SDK repeats the check before every network attempt.
         let consent = AIConsentManager().consentDate
         let host = try await NavonOwner.shared.context().prepareModelForHost(model.id) {
@@ -63,8 +74,8 @@ struct NavonTextService: TranslationRequestSending, NavonTextModelResolving {
             }
         }
         let stream = try await host.engine.stream(
-            messages: [.init(role: .user, text: request.userPrompt ?? request.contextText)],
-            baseSystemPrompt: nil, tools: [], maxSteps: 1, prepareStep: { .init(activeToolAliases: []) })
+            messages: [.init(role: .user, text: prompt)],
+            baseSystemPrompt: system, tools: [], maxSteps: 1, prepareStep: { .init(activeToolAliases: []) })
         var answer = ""
         var finish: String?
         for try await event in stream {
@@ -73,6 +84,7 @@ struct NavonTextService: TranslationRequestSending, NavonTextModelResolving {
             case .textDelta(let text):
                 answer += text
                 guard answer.utf8.count <= Self.maximumAnswerBytes else { throw Failure.incomplete }
+                onPartial(answer)
             case .finished(let reason, _): finish = reason
             case .cancelled: throw CancellationError()
             default: break
@@ -80,8 +92,7 @@ struct NavonTextService: TranslationRequestSending, NavonTextModelResolving {
         }
         try Task.checkCancellation()
         guard Self.isComplete(finish), !answer.isEmpty else { throw Failure.incomplete }
-        return AIResponse(content: answer, actionType: request.actionType,
-                          promptVersion: request.promptVersion, createdAt: .now)
+        return answer
     }
 
     /// Providers name a normal end differently. A cut-off or filtered answer must not be cached.
@@ -97,5 +108,28 @@ extension ChapterTranslationService {
     static func hanlin() -> ChapterTranslationService {
         ChapterTranslationService(sender: NavonTextService(), store: ChapterTranslationStore.shared,
                                   promptVersion: "bilingual-v1")
+    }
+}
+
+extension NavonTextService {
+    /// Article translation, summaries and categories use the same consent and Hanlin model as books.
+    static func installForArticles() {
+        ArticleModel.install(.init(
+            isAllowed: { NavonOwner.authorized },
+            isReady: { (try? await NavonTextService().textModel(nil)) != nil },
+            answer: { system, prompt, onPartial in
+                let service = NavonTextService()
+                let model = try await service.textModel(nil)
+                #if DEBUG
+                if AITestOverride.mockTranslator != nil {
+                    return try await service.sendTranslationRequest(
+                        AIRequest(actionType: .translate, bookFingerprint: nil, locator: nil,
+                                  contextText: prompt, userPrompt: prompt, targetLanguage: nil,
+                                  promptVersion: "article"),
+                        using: model).content
+                }
+                #endif
+                return try await service.answer(prompt, system: system, using: model, onPartial: onPartial)
+            }))
     }
 }

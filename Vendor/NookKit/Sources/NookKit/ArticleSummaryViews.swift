@@ -4,7 +4,6 @@ public struct ArticleSummarySettingsContent: View {
     @AppStorage(ArticleSummarySettings.enabledKey) private var enabled = false
     @AppStorage(ArticleSummarySettings.automaticKey) private var automatic = false
     @AppStorage(ArticleSummarySettings.styleKey) private var style = ArticleSummaryStyle.concise.rawValue
-    @AppStorage(TranslationSettings.summaryProviderKey) private var provider = TranslationProvider.appleIntelligence.rawValue
 
     public init() {}
 
@@ -18,38 +17,12 @@ public struct ArticleSummarySettingsContent: View {
         }
         .disabled(!enabled)
 
-        Picker("AI provider", selection: $provider) {
-            Text("Apple Intelligence", bundle: .module)
-                .tag(TranslationProvider.appleIntelligence.rawValue)
-            Text("Gemini", bundle: .module)
-                .tag(TranslationProvider.gemini.rawValue)
-        }
-        .disabled(!enabled)
-
         Toggle("Summarize articles automatically", isOn: $automatic)
             .disabled(!enabled)
-
-        if enabled,
-           automatic,
-           provider == TranslationProvider.gemini.rawValue {
-            Label {
-                Text("Automatic Gemini summaries can increase API usage and may incur charges. A request is made whenever an article is opened.", bundle: .module)
-            } icon: {
-                Image(systemName: "exclamationmark.triangle.fill")
-            }
-            .font(.caption)
-            .foregroundStyle(.orange)
-        }
 
         Text("Summaries use only the Markdown shown by the native reader and appear above the original article. They may be omitted when the content cannot be summarized reliably.", bundle: .module)
             .font(.caption)
             .foregroundStyle(.secondary)
-
-        if enabled, provider == TranslationProvider.gemini.rawValue {
-            Text("Gemini sends article Markdown to Google and requires an API key in Translation Engine settings.", bundle: .module)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
     }
 }
 
@@ -77,7 +50,7 @@ public struct ArticleSummaryCard: View {
                 }
             } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: provider == .appleIntelligence ? "apple.intelligence" : "sparkles")
+                    Image(systemName: "sparkles")
                         .foregroundStyle(.tint)
                     Text("AI Summary", bundle: .module)
                         .fontWeight(.semibold)
@@ -203,7 +176,7 @@ public struct ArticleSummaryActionButton: View {
                         ProgressView()
                             .controlSize(.small)
                     } else {
-                        Image(systemName: issue == nil ? "apple.intelligence" : "arrow.clockwise")
+                        Image(systemName: issue == nil ? "sparkles" : "arrow.clockwise")
                     }
                     buttonTitle
                 }
@@ -221,7 +194,7 @@ public struct ArticleSummaryActionButton: View {
         case .noReliableSummary:
             String(localized: "No reliable summary could be generated. The article may already be concise or may not contain enough readable content.", bundle: .module)
         case .providerUnavailable:
-            String(localized: "The selected AI provider is unavailable. Check Apple Intelligence availability or the Gemini API key in Settings.", bundle: .module)
+            String(localized: "AI is not set up yet. Agree to AI and choose a model in the assistant’s settings.", bundle: .module)
         }
     }
 }

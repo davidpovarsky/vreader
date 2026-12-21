@@ -1,27 +1,17 @@
 import Foundation
 
-/// Gemini translates the article as ordinary Markdown. Its context window is
-/// large enough that custom per-block transport markers add more failure modes
-/// than value: a missing/duplicated marker used to make otherwise completed
-/// blocks retry and eventually revert to source.
-///
-/// The UI still receives cumulative Markdown snapshots for the typewriter
-/// presentation. Only a fully validated STOP response is cached and installed as
-/// the final document; Flash is a whole-document fallback when Lite violates the
-/// Markdown structure or the stream is interrupted.
-enum GeminiMarkdownArticleTranslator {
+/// Translates the article as one ordinary Markdown document. Per-block transport
+/// markers add more failure modes than value. The reader gets cumulative snapshots;
+/// only a validated complete answer is cached and installed, after one retry.
+enum MarkdownArticleTranslator {
     struct Result: Sendable {
         let title: String
         let markdown: String
         let blocks: [HTMLContentBlock]
-        let models: [GeminiTranslator.Model]
         let cacheHit: Bool
     }
 
-    enum RouterError: Error {
-        case length
-        case invalid
-    }
+    struct InvalidDocument: Error {}
 
     private struct ParsedDocument: Sendable {
         let title: String
@@ -54,7 +44,6 @@ enum GeminiMarkdownArticleTranslator {
                 title: cached.translatedTitle,
                 markdown: cached.markdown,
                 blocks: blocks,
-                models: cached.models,
                 cacheHit: true
             )
         }
@@ -63,34 +52,32 @@ enum GeminiMarkdownArticleTranslator {
             let parsed = try await translateDocument(
                 template: template,
                 language: language,
-                model: .flashLite,
                 isCurrent: isCurrent,
                 onDocumentPartial: onDocumentPartial
             )
-            await store(parsed, model: .flashLite, template: template, language: language)
-            return result(parsed, models: [.flashLite])
+            await store(parsed, template: template, language: language)
+            return result(parsed)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
             guard await isCurrent(), !Task.isCancelled else {
                 throw CancellationError()
             }
+            guard ArticleModel.isAllowed else { throw error }
             let parsed = try await translateDocument(
                 template: template,
                 language: language,
-                model: .flash,
                 isCurrent: isCurrent,
                 onDocumentPartial: onDocumentPartial
             )
-            await store(parsed, model: .flash, template: template, language: language)
-            return result(parsed, models: [.flashLite, .flash])
+            await store(parsed, template: template, language: language)
+            return result(parsed)
         }
     }
 
     private static func translateDocument(
         template: MarkdownTranslationTemplate,
         language: String,
-        model: GeminiTranslator.Model,
         isCurrent: @escaping @MainActor () -> Bool,
         onDocumentPartial: @escaping @MainActor (
             String,
@@ -99,52 +86,29 @@ enum GeminiMarkdownArticleTranslator {
         ) -> Void
     ) async throws -> ParsedDocument {
         var final = ""
-        var transportRetries = 0
-
-        streamAttempt: while true {
-            do {
-                for try await partial in GeminiTranslator.stream(
-                    system: instructions(language: language),
-                    prompt: template.markerlessDocumentMarkdown,
-                    model: model,
-                    timeout: 180
-                ) {
-                    guard await isCurrent(), !Task.isCancelled else {
-                        throw CancellationError()
-                    }
-                    final = partial
-                    if let projection = streamingProjection(partial),
-                       let blocks = MarkdownNativeParser.blocks(
-                           from: projection.bodyMarkdown,
-                           baseURL: template.baseURL,
-                           protectedBlocks: [:],
-                           separateLeadingParagraph: template.separateLeadingParagraph, coalesceParagraphs: false
-                       ) {
-                        // Network consumption, cumulative-string handling, and
-                        // Markdown parsing all stay off the main actor. The UI
-                        // callback only publishes already-built native blocks.
-                        await onDocumentPartial(
-                            projection.title,
-                            projection.bodyMarkdown,
-                            blocks
-                        )
-                    }
-                }
-                break streamAttempt
-            } catch is CancellationError {
+        for try await partial in ArticleModel.stream(
+            system: instructions(language: language),
+            prompt: template.markerlessDocumentMarkdown
+        ) {
+            guard await isCurrent(), !Task.isCancelled else {
                 throw CancellationError()
-            } catch let failure as GeminiTranslator.Failure {
-                if failure.isLengthRelated { throw RouterError.length }
-                switch failure.kind {
-                case .http, .transport:
-                    if transportRetries == 0 && final.isEmpty {
-                        transportRetries += 1
-                        continue streamAttempt
-                    }
-                    throw RouterError.invalid
-                case .blocked, .incomplete, .missingCredential:
-                    throw RouterError.invalid
-                }
+            }
+            final = partial
+            if let projection = streamingProjection(partial),
+               let blocks = MarkdownNativeParser.blocks(
+                   from: projection.bodyMarkdown,
+                   baseURL: template.baseURL,
+                   protectedBlocks: [:],
+                   separateLeadingParagraph: template.separateLeadingParagraph, coalesceParagraphs: false
+               ) {
+                // Network consumption, cumulative-string handling, and
+                // Markdown parsing all stay off the main actor. The UI
+                // callback only publishes already-built native blocks.
+                await onDocumentPartial(
+                    projection.title,
+                    projection.bodyMarkdown,
+                    blocks
+                )
             }
         }
 
@@ -155,34 +119,30 @@ enum GeminiMarkdownArticleTranslator {
             language: language,
             separateLeadingParagraph: template.separateLeadingParagraph
         ) else {
-            throw RouterError.invalid
+            throw InvalidDocument()
         }
         return parsed
     }
 
     private static func result(
-        _ parsed: ParsedDocument,
-        models: [GeminiTranslator.Model]
+        _ parsed: ParsedDocument
     ) -> Result {
         Result(
             title: parsed.title,
             markdown: parsed.bodyMarkdown,
             blocks: parsed.blocks,
-            models: models,
             cacheHit: false
         )
     }
 
     private static func store(
         _ parsed: ParsedDocument,
-        model: GeminiTranslator.Model,
         template: MarkdownTranslationTemplate,
         language: String
     ) async {
         await ArticleTranslationCache.shared.store(
             title: parsed.title,
             markdown: parsed.bodyMarkdown,
-            models: [model],
             template: template,
             language: language
         )

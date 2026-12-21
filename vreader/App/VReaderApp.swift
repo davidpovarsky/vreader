@@ -175,6 +175,8 @@ struct VReaderApp: App {
             // so the store is configured well before any caller touches it.
             Task { await ChapterTranslationStore.shared.configure(modelContainer: container) }
 
+            NavonTextService.installForArticles()
+
             // Feature #56 WI-14: wire the global translate-entire-book
             // coordinator (`BookTranslationCoordinator.shared`) with a
             // service over the same store and the user's Hanlin model, so

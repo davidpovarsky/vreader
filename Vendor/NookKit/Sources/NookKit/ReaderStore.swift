@@ -2686,7 +2686,6 @@ public final class ReaderStore {
     // MARK: - Migration (classify existing articles)
 
     /// Classifies existing articles in a background pass (settings migration).
-    /// `provider` lets a Gemini user run this once on Apple Intelligence.
     public func classifyAllExisting(provider: TranslationProvider, onlyUncategorized: Bool = true) {
         // Guard on the task AND set progress synchronously, so a rapid second tap
         // can't slip past (progress is otherwise only set inside the async body).
@@ -3239,12 +3238,6 @@ public final class ReaderStore {
     /// each platform shows it independently. Defaults false.
     public static let translateTitlesPromoSeenKey = "translateTitlesPromoSeen"
 
-    /// `UserDefaults` key for the experimental "coherent long-article translation"
-    /// mode: the native reader keeps one prior translated paragraph as rolling
-    /// context so blocks read together. Falls back to per-block translation on any
-    /// trouble. Defaults off.
-    public static let coherentArticleTranslationKey = "coherentArticleTranslation"
-
     /// `UserDefaults` key recording that the one-time filters tutorial has been
     /// shown (the first time the user opens Filters settings). Per-app, not synced
     /// — seeing the guide is per-install UI state. Defaults false.
@@ -3266,7 +3259,7 @@ public final class ReaderStore {
     public static let aiCategorizationEnabledKey = "aiCategorizationEnabled"
 
     /// Whether AI categorization is on AND its provider is actually usable
-    /// (on-device model available, or a Gemini key stored).
+    /// (the user allows AI).
     public var isAICategorizationActive: Bool {
         #if DEBUG
         if TranslationSettings.fakeCategorizerDelay != nil { return true }

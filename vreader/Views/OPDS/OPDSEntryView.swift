@@ -1,3 +1,9 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Presentation adapted from CHANG-JUI-LIN/Yuedu-reader cba03375: BookDetailComponents.swift
+// (BookDetailHero's cover, title and primary action). Downloading is the host's.
+//
 // Purpose: Detail view for a single OPDS entry (book).
 // Shows cover, metadata, and download buttons for each available format.
 //
@@ -25,51 +31,40 @@ struct OPDSEntryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(spacing: DSSpacing.xl) {
                 // Cover image
                 if let coverURL = entry.coverURL(against: baseURL) {
-                    HStack {
-                        Spacer()
-                        AsyncImage(url: coverURL) { image in
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                        } placeholder: {
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(.quaternary)
-                                .aspectRatio(0.67, contentMode: .fit)
-                        }
-                        .frame(maxWidth: 200, maxHeight: 300)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .shadow(radius: 4)
-                        Spacer()
+                    AsyncImage(url: coverURL) { image in
+                        image
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                    } placeholder: {
+                        Rectangle()
+                            .fill(DSColor.neutralControlFill)
+                            .aspectRatio(DSLayout.discoverCoverAspectRatio, contentMode: .fit)
                     }
+                    .clipShape(RoundedRectangle(cornerRadius: DSRadius.sm))
+                    .frame(maxWidth: SourcesLayout.detailCoverWidth, maxHeight: SourcesLayout.detailCoverHeight)
+                    .shadow(color: SourcesLayout.detailCoverShadow, radius: 18, y: 10)
+                    .accessibilityHidden(true)
                 }
 
                 // Title and author
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(spacing: DSSpacing.xs) {
                     Text(entry.title)
-                        .readrSerif(24, weight: .semibold, relativeTo: .title2)
-                        .fontWeight(.bold)
+                        .font(DSFont.title2.weight(.bold))
+                        .foregroundStyle(DSColor.textPrimary)
 
                     if let author = entry.author {
                         Text(author)
-                            .font(.subheadline)
-                            .foregroundStyle(ReadrDesign.muted)
+                            .font(DSFont.subheadline)
+                            .foregroundStyle(DSColor.textSecondary)
                     }
                 }
-
-                // Summary
-                if let summary = entry.summary {
-                    Text(summary)
-                        .font(.body)
-                        .foregroundStyle(ReadrDesign.muted)
-                }
-
-                Divider()
+                .multilineTextAlignment(.center)
 
                 // Download buttons
-                VStack(spacing: 12) {
+                VStack(spacing: DSSpacing.md) {
                     ForEach(
                         Array(entry.acquisitionLinks.enumerated()),
                         id: \.offset
@@ -80,22 +75,33 @@ struct OPDSEntryView: View {
 
                 if let error = downloadError {
                     Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .padding(.top, 4)
+                        .font(DSFont.subheadline)
+                        .foregroundStyle(DSColor.destructive)
+                        .multilineTextAlignment(.center)
                 }
 
                 if downloadSuccess {
                     Label("Downloaded! Book added to library.", systemImage: "checkmark.circle.fill")
-                        .font(.callout)
-                        .foregroundStyle(.green)
-                        .padding(.top, 4)
+                        .font(DSFont.subheadline)
+                        .foregroundStyle(DSColor.textSecondary)
                         .accessibilityIdentifier("opdsDownloadSuccess")
                 }
+
+                // Summary
+                if let summary = entry.summary {
+                    Text(summary)
+                        .font(DSFont.body)
+                        .foregroundStyle(DSColor.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(DSSpacing.lg)
+                        .interfaceCardSurface(in: RoundedRectangle(cornerRadius: DSRadius.lg, style: .continuous))
+                }
             }
-            .padding()
+            .padding(DSSpacing.lg)
+            .frame(maxWidth: SourcesLayout.readableCompactWidth)
+            .frame(maxWidth: .infinity)
         }
-        .modifier(ReadrFormStyle())
+        .sourcesPageSurface()
         .navigationTitle(entry.title)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("opdsEntryDetail")
@@ -116,10 +122,12 @@ struct OPDSEntryView: View {
                 }
                 Text("Download \(link.formatLabel ?? String(localized: "Book"))")
             }
+            .font(DSFont.headline)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 44)
         }
-        .buttonStyle(ReadrPrimaryButtonStyle())
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
         .disabled(isDownloading)
         .accessibilityIdentifier("opdsDownload_\(link.formatLabel ?? "unknown")")
     }

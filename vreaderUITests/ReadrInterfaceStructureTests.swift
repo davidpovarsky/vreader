@@ -203,7 +203,9 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let editor = app.navigationBars["מקור חדש"]
         XCTAssertTrue(editor.waitForExistence(timeout: 8))
         XCTAssertEqual(app.navigationBars.matching(identifier: "מקור חדש").count, 1)
-        XCTAssertFalse(app.navigationBars["מקורות ספרים"].exists)
+        // Yuedu presents the editor as a sheet: the list stays behind it, out of reach.
+        XCTAssertFalse(app.navigationBars["מקורות ספרים"].isHittable)
+        XCTAssertFalse(add.isHittable)
         XCTAssertFalse(app.navigationBars["New Source"].exists)
         let save = editor.buttons["bookSourceSaveButton"]
         let cancel = editor.buttons["ביטול"]

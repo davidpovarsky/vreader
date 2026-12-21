@@ -1,9 +1,9 @@
-// Purpose: HebrewBooks browsing inside the exact Library visual language.
-//
-// The view deliberately mirrors HomeCatalogBrowserView + the original Library:
-// warm-paper background, Source Serif titles, 3-column grid, list-card spacing,
-// generative physical-book covers, existing LibraryCardTokens, and the existing
-// ReaderContainerView transient-save flow.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Purpose: HebrewBooks browsing inside the Library page.
+// Presentation adapted from CHANG-JUI-LIN/Yuedu-reader cba03375: PublicLibraryBooksView.swift
+// and OPDSImportView.swift. The catalog and the transient-save flow are the host's.
 //
 // Tapping a result is one action: download PDF -> import -> open reader.
 // A long-press/context menu offers "Save to Library" without opening.
@@ -29,7 +29,6 @@ struct HebrewBooksBrowserView: View {
     /// Standalone callers retain the original local destination by default.
     var onOpenReader: ((LibraryBookItem, Bool) -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 36 }
 
     @Environment(\.bookImporter) private var bookImporter
@@ -51,7 +50,7 @@ struct HebrewBooksBrowserView: View {
 
     var body: some View {
         ZStack {
-            LibraryCardTokens.shellBackground
+            DSColor.groupedBackground
                 .ignoresSafeArea()
 
             Group {
@@ -66,6 +65,7 @@ struct HebrewBooksBrowserView: View {
                     booksContent
                 }
             }
+            .tint(DSColor.accent)
         }
         .task {
             await bootstrapCatalog()
@@ -103,94 +103,59 @@ struct HebrewBooksBrowserView: View {
 
     // MARK: - Content
 
-    @ViewBuilder
     private var booksContent: some View {
-        switch viewMode {
-        case .grid:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    sourceHeader
+        ScrollView {
+            VStack(alignment: .leading, spacing: DSSpacing.lg) {
+                sourceHeader
 
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(
-                            minimum: dynamicTypeSize.isAccessibilitySize ? 220 : (horizontalSizeClass == .compact ? 140 : 158),
-                            maximum: dynamicTypeSize.isAccessibilitySize ? 320 : (horizontalSizeClass == .compact ? 200 : 220)
-                        ), spacing: horizontalSizeClass == .compact ? 20 : 26, alignment: .top)],
-                        alignment: .leading,
-                        spacing: 30
-                    ) {
+                switch viewMode {
+                case .grid:
+                    SourcesBooksGrid {
                         ForEach(books) { book in
                             gridButton(book)
                         }
                     }
-
-                    loadMoreButton
-                }
-                .padding(.horizontal, contentInset)
-                .padding(.bottom, 24)
-            }
-            .refreshable {
-                await refreshCatalog()
-            }
-
-        case .list:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    sourceHeader
-
-                    LazyVStack(spacing: 0) {
+                case .list:
+                    SourcesRowsCard {
                         ForEach(Array(books.enumerated()), id: \.element.id) { index, book in
                             listButton(book)
 
                             if index < books.count - 1 {
-                                Divider()
-                                    .overlay(LibraryCardTokens.listRowDivider)
-                                    .padding(.leading, LibraryCardTokens.rowCoverWidth + 12)
+                                Divider().padding(.leading, SourcesLayout.listCoverWidth + DSSpacing.md)
                             }
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .background(LibraryCardTokens.listCardBackground)
-                    .clipShape(
-                        RoundedRectangle(
-                            cornerRadius: LibraryCardTokens.listCardCornerRadius,
-                            style: .continuous
-                        )
-                    )
-
-                    loadMoreButton
                 }
-                .padding(.horizontal, contentInset)
-                .padding(.bottom, 24)
+
+                loadMoreButton
             }
-            .refreshable {
-                await refreshCatalog()
-            }
+            .padding(.horizontal, contentInset)
+            .padding(.bottom, DSSpacing.xl)
+        }
+        .refreshable {
+            await refreshCatalog()
         }
     }
 
     private var sourceHeader: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                 ? "Books"
-                 : "Results")
-                .readrLibraryTitle(LibraryCardTokens.sectionHeaderFontSize)
-                .fontWeight(.semibold)
-                .foregroundStyle(LibraryCardTokens.ink)
+            SourcesSectionTitle(
+                title: searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    ? "Books" : "Results"
+            )
 
             Spacer()
 
             if let bookCount,
                searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(bookCount.formatted())
-                    .font(.system(size: LibraryCardTokens.subtitleFontSize))
-                    .foregroundStyle(LibraryCardTokens.subText)
+                    .font(DSFont.subheadline)
+                    .foregroundStyle(DSColor.textSecondary)
             }
 
             if isRefreshingCatalog {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(LibraryCardTokens.accent)
             }
         }
         .accessibilityElement(children: .combine)
@@ -206,7 +171,7 @@ struct HebrewBooksBrowserView: View {
                 isOpening: openingBookID == book.id
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ExploreTileButtonStyle())
         .disabled(openingBookID != nil)
         .contextMenu {
             Button {
@@ -243,88 +208,29 @@ struct HebrewBooksBrowserView: View {
     @ViewBuilder
     private var loadMoreButton: some View {
         if hasMore {
-            Button {
+            SourcesLoadMore(isLoading: isLoadingPage, identifier: "hebrewBooksLoadMore") {
                 Task { await loadNextPage() }
-            } label: {
-                HStack(spacing: 8) {
-                    if isLoadingPage {
-                        ProgressView()
-                            .controlSize(.small)
-                    }
-                    Text(isLoadingPage ? "Loading…" : "Load More")
-                        .font(
-                            .system(
-                                size: LibraryCardTokens.subtitleFontSize,
-                                weight: .medium
-                            )
-                        )
-                }
-                .foregroundStyle(LibraryCardTokens.seeAllAccent)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
             }
-            .buttonStyle(.plain)
-            .disabled(isLoadingPage)
         }
     }
 
     // MARK: - States
 
     private var preparingState: some View {
-        VStack(spacing: 14) {
-            ProgressView()
-                .controlSize(.large)
-                .tint(LibraryCardTokens.accent)
-
-            Text("Preparing HebrewBooks…")
-                .font(
-                    .system(size: LibraryCardTokens.subtitleFontSize)
-                )
-                .foregroundStyle(LibraryCardTokens.subText)
-
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ProgressView("Preparing HebrewBooks…")
+            .foregroundStyle(DSColor.textSecondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func errorState(_ message: String) -> some View {
-        VStack(spacing: 20) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 56))
-                .foregroundStyle(LibraryCardTokens.subText)
-
-            Text("HebrewBooks Unavailable")
-                .readrLibraryTitle(22)
-                .fontWeight(.semibold)
-                .foregroundStyle(LibraryCardTokens.ink)
-
-            Text(message)
-                .font(.body)
-                .foregroundStyle(LibraryCardTokens.subText)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-
-            Button("Retry") {
-                Task { await bootstrapCatalog(forceRefresh: true) }
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(LibraryCardTokens.accent)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        SourcesUnavailableView(
+            title: "HebrewBooks Unavailable", systemImage: "exclamationmark.triangle", message: message,
+            retry: { Task { await bootstrapCatalog(forceRefresh: true) } }
+        )
     }
 
     private var emptySearchState: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 48))
-                .foregroundStyle(LibraryCardTokens.subText)
-
-            Text("No Matching Books")
-                .readrLibraryTitle(22)
-                .fontWeight(.semibold)
-                .foregroundStyle(LibraryCardTokens.ink)
-
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        SourcesUnavailableView(title: "No Matching Books", systemImage: "magnifyingglass")
     }
 
     // MARK: - Catalog lifecycle

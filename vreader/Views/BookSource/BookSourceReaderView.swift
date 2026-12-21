@@ -25,11 +25,10 @@ struct BookSourceReaderView: View {
             if isLoading {
                 ProgressView("Loading chapter...")
             } else if let error = errorMessage {
-                VStack {
-                    Text(error)
-                        .foregroundStyle(ReadrDesign.muted)
-                    Button("Retry") { loadContent() }
-                }
+                SourcesUnavailableView(
+                    title: "Couldn’t load the chapter", systemImage: "exclamationmark.triangle",
+                    message: error, retry: { loadContent() }
+                )
             } else if let text = content {
                 ScrollView {
                     Text(text)
@@ -41,8 +40,12 @@ struct BookSourceReaderView: View {
                 }
             }
         }
-        .modifier(ReadrFormStyle())
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(DSColor.textPrimary)
+        .background(DSColor.background.ignoresSafeArea())
+        .tint(DSColor.accent)
         .navigationTitle(chapterName)
+        .toolbarTitleDisplayMode(.inline)
         .task { loadContent() }
     }
 

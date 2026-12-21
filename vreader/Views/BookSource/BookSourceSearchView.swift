@@ -25,36 +25,54 @@ struct BookSourceSearchView: View {
             searchBar
             if isSearching {
                 ProgressView("Searching...")
-                    .padding()
-                Spacer()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = errorMessage {
-                Text(error)
-                    .foregroundStyle(.secondary)
-                    .padding()
-                Spacer()
+                SourcesUnavailableView(
+                    title: "Search failed", systemImage: "exclamationmark.triangle", message: error
+                )
             } else if results.isEmpty && !keyword.isEmpty {
-                Text("No results found")
-                    .foregroundStyle(.secondary)
-                    .padding()
-                Spacer()
+                SourcesUnavailableView(title: "No results found", systemImage: "magnifyingglass")
             } else {
                 resultsList
             }
         }
+        .sourcesPageSurface()
         .navigationTitle("Search")
+        .toolbarTitleDisplayMode(.inline)
     }
 
+    /// Upstream DSSearchBar (Modules/SharedUI/Components/Components.swift, cba03375, MPL-2.0),
+    /// with the host's submit button beside it.
     private var searchBar: some View {
-        HStack {
-            TextField("Search books...", text: $keyword)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { performSearch() }
+        HStack(spacing: DSSpacing.sm) {
+            HStack(spacing: DSSpacing.sm) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(DSColor.textSecondary)
+                    .accessibilityHidden(true)
+                TextField("Search books...", text: $keyword)
+                    .submitLabel(.search)
+                    .onSubmit { performSearch() }
+                if !keyword.isEmpty {
+                    Button {
+                        keyword = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(DSColor.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear")
+                }
+            }
+            .padding(10)
+            .background(DSColor.textSecondary.opacity(0.15), in: RoundedRectangle(cornerRadius: DSRadius.md))
             Button("Search") { performSearch() }
+                .frame(minHeight: DSLayout.minimumTapTarget)
                 .disabled(keyword.trimmingCharacters(
                     in: .whitespacesAndNewlines
                 ).isEmpty || isSearching)
         }
-        .padding()
+        .padding(.horizontal, DSSpacing.lg)
+        .padding(.vertical, DSSpacing.sm)
     }
 
     private var resultsList: some View {
@@ -69,16 +87,18 @@ struct BookSourceSearchView: View {
                     )
                 }
             } label: {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: DSSpacing.xs) {
                     Text(result.name ?? String(localized: "Unknown Title"))
-                        .font(.headline)
+                        .font(DSFont.headline)
+                        .foregroundStyle(DSColor.textPrimary)
                     if let author = result.author {
                         Text(author)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .font(DSFont.subheadline)
+                            .foregroundStyle(DSColor.textSecondary)
                     }
                 }
             }
+            .sourcesSectionSurface()
         }
     }
 

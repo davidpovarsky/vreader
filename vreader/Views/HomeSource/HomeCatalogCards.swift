@@ -1,4 +1,8 @@
-// Readr library jackets and captions for the existing OPDS source browser.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Adapted from CHANG-JUI-LIN/Yuedu-reader cba03375: PublicLibraryBooksView.swift and
+// OPDSImportView.swift. The host supplies OPDS entries and the shared book jacket.
 import SwiftUI
 
 // MARK: - Catalog presentation components
@@ -9,30 +13,9 @@ struct CatalogBookCard: View {
     let isOpening: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: LibraryCardTokens.cardStackSpacing) {
-            CatalogRemoteCover(
-                entry: entry,
-                baseURL: baseURL,
-                cornerRadius: LibraryCardTokens.cardCoverCornerRadius
-            )
-            .overlay {
-                if isOpening {
-                    ZStack {
-                        Color.black.opacity(0.16)
-                        ProgressView()
-                            .tint(.white)
-                    }
-                    .clipShape(RoundedRectangle(
-                        cornerRadius: LibraryCardTokens.cardCoverCornerRadius
-                    ))
-                }
-            }
-
-            ReadrBookCaption(title: entry.title, author: entry.author)
-
-            Spacer(minLength: 0)
+        SourcesBookCard(title: entry.title, author: entry.author, isOpening: isOpening) {
+            CatalogRemoteCover(entry: entry, baseURL: baseURL, cornerRadius: DSRadius.sm)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -42,59 +25,15 @@ struct CatalogBookRow: View {
     let isOpening: Bool
 
     var body: some View {
-        HStack(spacing: LibraryCardTokens.rowContentSpacing) {
-            CatalogRemoteCover(
-                entry: entry,
-                baseURL: baseURL,
-                cornerRadius: LibraryCardTokens.rowCoverCornerRadius
-            )
-            .frame(
-                width: LibraryCardTokens.rowCoverWidth,
-                height: LibraryCardTokens.rowCoverHeight
-            )
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title)
-                    .readrLibraryTitle(LibraryCardTokens.rowTitleFontSize)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(LibraryCardTokens.ink)
-                    .lineLimit(1)
-
-                if let author = entry.author {
-                    Text(author)
-                        .font(.system(size: LibraryCardTokens.rowAuthorFontSize))
-                        .foregroundStyle(LibraryCardTokens.subText)
-                        .lineLimit(1)
-                }
-
-                if let link = HomeCatalogBrowserView.preferredAcquisitionLink(for: entry),
-                   let format = link.formatLabel {
-                    Text(format)
-                        .font(.system(size: LibraryCardTokens.rowChipFontSize))
-                        .fontWeight(.semibold)
-                        .tracking(0.5)
-                        .foregroundStyle(LibraryCardTokens.subText)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(LibraryCardTokens.chipBackground)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                        .padding(.top, 3)
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            if isOpening {
-                ProgressView()
-                    .tint(LibraryCardTokens.accent)
-            } else {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(LibraryCardTokens.subText)
-            }
+        SourcesBookRow(
+            title: entry.title,
+            author: entry.author,
+            details: [HomeCatalogBrowserView.preferredAcquisitionLink(for: entry)?.formatLabel].compactMap { $0 },
+            isOpening: isOpening
+        ) {
+            CatalogRemoteCover(entry: entry, baseURL: baseURL, cornerRadius: DSRadius.sm)
         }
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
+        .padding(.vertical, DSSpacing.sm)
     }
 }
 
@@ -105,16 +44,20 @@ struct CatalogRemoteCover: View {
 
     var body: some View {
         Color.clear
-            .aspectRatio(LibraryCardTokens.coverAspectRatio, contentMode: .fit)
+            .aspectRatio(DSLayout.discoverCoverAspectRatio, contentMode: .fit)
             .overlay(alignment: .bottomLeading) {
                 if let coverURL = entry.coverURL(against: baseURL) {
                     AsyncImage(url: coverURL) { phase in
-                        if case .success(let image) = phase {
+                        switch phase {
+                        case .success(let image):
                             image.resizable().scaledToFit()
                                 .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-                                .shadow(color: .black.opacity(0.16), radius: 10, y: 6)
+                                .shadow(color: SourcesLayout.detailCoverShadow, radius: 10, y: 6)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                        } else {
+                        case .empty:
+                            // Upstream BookCoverImage's skeleton while the cover loads.
+                            RoundedRectangle(cornerRadius: cornerRadius).fill(DSColor.neutralControlFill)
+                        default:
                             placeholder
                         }
                     }
@@ -124,14 +67,10 @@ struct CatalogRemoteCover: View {
             }
     }
 
+    /// The jacket every library cover in the app falls back to.
     private var placeholder: some View {
         ReadrCoverPlaceholder(title: entry.title, author: entry.author)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(.black.opacity(0.08), lineWidth: 0.5)
-            }
-            .shadow(color: .black.opacity(0.16), radius: 10, y: 6)
+            .shadow(color: SourcesLayout.detailCoverShadow, radius: 10, y: 6)
     }
 }
-

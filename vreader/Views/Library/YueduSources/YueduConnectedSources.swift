@@ -105,6 +105,8 @@ struct LibraryTabRoot: View {
             }
         }
         .scrollDismissesKeyboard(.immediately)
+        // Upstream PageBackgroundView(scope: .library): its base is DSColor.groupedBackground.
+        .background(DSColor.groupedBackground.ignoresSafeArea())
         .navigationTitle("Sources")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { moreControl }

@@ -1,41 +1,18 @@
-// Readr library jackets and captions for the existing HebrewBooks catalog.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Adapted from CHANG-JUI-LIN/Yuedu-reader cba03375: PublicLibraryBooksView.swift and
+// OPDSImportView.swift. The host supplies HebrewBooks records and their covers.
 import SwiftUI
-
-// MARK: - Exact Library-card presentation
 
 struct HebrewBooksBookCard: View {
     let book: HebrewBooksCatalogBook
     let isOpening: Bool
 
     var body: some View {
-        VStack(
-            alignment: .leading,
-            spacing: LibraryCardTokens.cardStackSpacing
-        ) {
-            HebrewBooksGeneratedCover(
-                book: book,
-                cornerRadius: LibraryCardTokens.cardCoverCornerRadius
-            )
-            .overlay {
-                if isOpening {
-                    ZStack {
-                        Color.black.opacity(0.16)
-                        ProgressView()
-                            .tint(.white)
-                    }
-                    .clipShape(
-                        RoundedRectangle(
-                            cornerRadius: LibraryCardTokens.cardCoverCornerRadius
-                        )
-                    )
-                }
-            }
-
-            ReadrBookCaption(title: book.title, author: book.author)
-
-            Spacer(minLength: 0)
+        SourcesBookCard(title: book.title, author: book.author, isOpening: isOpening) {
+            HebrewBooksGeneratedCover(book: book, cornerRadius: DSRadius.sm)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -44,76 +21,15 @@ struct HebrewBooksBookRow: View {
     let isOpening: Bool
 
     var body: some View {
-        HStack(spacing: LibraryCardTokens.rowContentSpacing) {
-            HebrewBooksGeneratedCover(
-                book: book,
-                cornerRadius: LibraryCardTokens.rowCoverCornerRadius
-            )
-            .frame(
-                width: LibraryCardTokens.rowCoverWidth,
-                height: LibraryCardTokens.rowCoverHeight
-            )
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(book.title)
-                    .readrLibraryTitle(LibraryCardTokens.rowTitleFontSize)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(LibraryCardTokens.ink)
-                    .lineLimit(1)
-
-                if let author = book.author {
-                    Text(author)
-                        .font(
-                            .system(
-                                size: LibraryCardTokens.rowAuthorFontSize
-                            )
-                        )
-                        .foregroundStyle(LibraryCardTokens.subText)
-                        .lineLimit(1)
-                }
-
-                HStack(spacing: 6) {
-                    Text("PDF")
-                        .font(
-                            .system(
-                                size: LibraryCardTokens.rowChipFontSize,
-                                weight: .semibold
-                            )
-                        )
-                        .tracking(0.5)
-                        .foregroundStyle(LibraryCardTokens.subText)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(LibraryCardTokens.chipBackground)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-
-                    if let detail = book.metadataLine {
-                        Text(detail)
-                            .font(
-                                .system(
-                                    size: LibraryCardTokens.rowAuthorFontSize
-                                )
-                            )
-                            .foregroundStyle(LibraryCardTokens.subText)
-                            .lineLimit(1)
-                    }
-                }
-                .padding(.top, 3)
-            }
-
-            Spacer(minLength: 0)
-
-            if isOpening {
-                ProgressView()
-                    .tint(LibraryCardTokens.accent)
-            } else {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(LibraryCardTokens.subText)
-            }
+        SourcesBookRow(
+            title: book.title,
+            author: book.author,
+            details: [book.metadataLine, "PDF"].compactMap { $0 },
+            isOpening: isOpening
+        ) {
+            HebrewBooksGeneratedCover(book: book, cornerRadius: DSRadius.sm)
         }
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
+        .padding(.vertical, DSSpacing.sm)
     }
 }
 
@@ -129,4 +45,3 @@ struct HebrewBooksGeneratedCover: View {
         )
     }
 }
-

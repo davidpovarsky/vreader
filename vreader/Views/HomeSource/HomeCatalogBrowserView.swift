@@ -1,8 +1,10 @@
-// Purpose: OPDS browsing inside the Library visual system.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Purpose: OPDS browsing inside the Library page.
+// Presentation adapted from CHANG-JUI-LIN/Yuedu-reader cba03375: OPDSImportView.swift and
+// PublicLibraryBooksView.swift. Loading, credentials and opening are the host's.
 //
-// This feature reuses the original Library shell instead of inventing a second
-// interface: warm-paper background, Source Serif titles, the same 3-column grid,
-// the same list-card proportions, the same spacing/tokens, and the same accent.
 // Tapping a book downloads and opens it immediately. EPUB is preferred when an
 // entry exposes both EPUB and PDF.
 
@@ -29,7 +31,6 @@ struct HomeCatalogBrowserView: View {
     /// Optional stable-shell route; nil keeps the original standalone push.
     let onOpenReader: ((LibraryBookItem, Bool) -> Void)?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 36 }
 
     @Environment(\.bookImporter) private var bookImporter
@@ -66,7 +67,7 @@ struct HomeCatalogBrowserView: View {
 
     var body: some View {
         ZStack {
-            LibraryCardTokens.shellBackground
+            DSColor.groupedBackground
                 .ignoresSafeArea()
 
             Group {
@@ -78,6 +79,7 @@ struct HomeCatalogBrowserView: View {
                     loadingState
                 }
             }
+            .tint(DSColor.accent)
         }
         .onAppear {
             guard !hasStartedInitialLoad else { return }
@@ -119,114 +121,80 @@ struct HomeCatalogBrowserView: View {
         feed: OPDSFeed
     ) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DSSpacing.lg) {
                 pathHeaderIfNeeded
-                sectionTitle(String(localized: "Browse"))
 
-                VStack(spacing: 0) {
-                    ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                        if let navURL = entry.navigationURL(against: feed.baseURL) {
-                            Button {
-                                navigate(to: navURL, title: entry.title)
-                            } label: {
+                if !entries.isEmpty {
+                    SourcesSectionTitle(title: "Browse")
+
+                    SourcesRowsCard {
+                        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                            if let navURL = entry.navigationURL(against: feed.baseURL) {
+                                Button {
+                                    navigate(to: navURL, title: entry.title)
+                                } label: {
+                                    catalogNavigationRow(entry)
+                                }
+                                .buttonStyle(.plain)
+                            } else {
                                 catalogNavigationRow(entry)
+                                    .opacity(0.55)
                             }
-                            .buttonStyle(.plain)
-                        } else {
-                            catalogNavigationRow(entry)
-                                .opacity(0.55)
-                        }
 
-                        if index < entries.count - 1 {
-                            Divider()
-                                .overlay(LibraryCardTokens.listRowDivider)
-                                .padding(.leading, LibraryCardTokens.rowCoverWidth + 12)
+                            if index < entries.count - 1 {
+                                Divider().padding(.leading, SourcesLayout.folderSymbolWidth + DSSpacing.md)
+                            }
                         }
                     }
+                } else if feed.nextPageURL == nil {
+                    SourcesUnavailableView(title: "This catalog is empty", systemImage: "books.vertical")
                 }
-                .padding(.horizontal, 14)
-                .background(LibraryCardTokens.listCardBackground)
-                .clipShape(RoundedRectangle(
-                    cornerRadius: LibraryCardTokens.listCardCornerRadius,
-                    style: .continuous
-                ))
 
                 loadMoreIfNeeded(feed)
             }
             .padding(.horizontal, contentInset)
-            .padding(.bottom, 24)
+            .padding(.bottom, DSSpacing.xl)
         }
         .refreshable {
             await loadFeed(url: currentURL)
         }
     }
 
-    @ViewBuilder
     private func acquisitionFeed(
         entries: [OPDSEntry],
         feed: OPDSFeed
     ) -> some View {
-        switch viewMode {
-        case .grid:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    pathHeaderIfNeeded
-                    sectionTitle(String(localized: "Books"))
+        ScrollView {
+            VStack(alignment: .leading, spacing: DSSpacing.lg) {
+                pathHeaderIfNeeded
+                SourcesSectionTitle(title: "Books")
 
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(
-                            minimum: dynamicTypeSize.isAccessibilitySize ? 220 : (horizontalSizeClass == .compact ? 140 : 158),
-                            maximum: dynamicTypeSize.isAccessibilitySize ? 320 : (horizontalSizeClass == .compact ? 200 : 220)
-                        ), spacing: horizontalSizeClass == .compact ? 20 : 26, alignment: .top)],
-                        alignment: .leading,
-                        spacing: 30
-                    ) {
+                switch viewMode {
+                case .grid:
+                    SourcesBooksGrid {
                         ForEach(entries, id: \.id) { entry in
                             catalogGridButton(entry: entry, feed: feed)
                         }
                     }
-
-                    loadMoreIfNeeded(feed)
-                }
-                .padding(.horizontal, contentInset)
-                .padding(.bottom, 24)
-            }
-            .refreshable {
-                await loadFeed(url: currentURL)
-            }
-
-        case .list:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    pathHeaderIfNeeded
-                    sectionTitle(String(localized: "Books"))
-
-                    VStack(spacing: 0) {
+                case .list:
+                    SourcesRowsCard {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                             catalogListButton(entry: entry, feed: feed)
 
                             if index < entries.count - 1 {
-                                Divider()
-                                    .overlay(LibraryCardTokens.listRowDivider)
-                                    .padding(.leading, LibraryCardTokens.rowCoverWidth + 12)
+                                Divider().padding(.leading, SourcesLayout.listCoverWidth + DSSpacing.md)
                             }
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .background(LibraryCardTokens.listCardBackground)
-                    .clipShape(RoundedRectangle(
-                        cornerRadius: LibraryCardTokens.listCardCornerRadius,
-                        style: .continuous
-                    ))
-
-                    loadMoreIfNeeded(feed)
                 }
-                .padding(.horizontal, contentInset)
-                .padding(.bottom, 24)
+
+                loadMoreIfNeeded(feed)
             }
-            .refreshable {
-                await loadFeed(url: currentURL)
-            }
+            .padding(.horizontal, contentInset)
+            .padding(.bottom, DSSpacing.xl)
+        }
+        .refreshable {
+            await loadFeed(url: currentURL)
         }
     }
 
@@ -244,7 +212,7 @@ struct HomeCatalogBrowserView: View {
                 isOpening: openingEntryID == entry.id
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ExploreTileButtonStyle())
         .disabled(openingEntryID != nil)
         .contextMenu {
             Button {
@@ -287,18 +255,22 @@ struct HomeCatalogBrowserView: View {
     @ViewBuilder
     private var pathHeaderIfNeeded: some View {
         if !history.isEmpty {
-            HStack(spacing: 10) {
-                LibraryPillButton(
-                    systemImage: "chevron.left",
-                    accessibilityLabel: String(localized: "Back"),
-                    accessibilityIdentifier: "catalogBackButton",
-                    action: goBack
-                )
+            HStack(spacing: DSSpacing.xs) {
+                Button(action: goBack) {
+                    Image(systemName: "chevron.backward")
+                        .font(DSFont.headline)
+                        .foregroundStyle(DSColor.accent)
+                        .frame(width: DSLayout.minimumTapTarget, height: DSLayout.minimumTapTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .hoverEffect(.highlight)
+                .accessibilityLabel("Back")
+                .accessibilityIdentifier("catalogBackButton")
 
                 Text(currentName)
-                    .readrLibraryTitle(LibraryCardTokens.sectionHeaderFontSize)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(LibraryCardTokens.ink)
+                    .font(DSFont.headline)
+                    .foregroundStyle(DSColor.textPrimary)
                     .lineLimit(1)
 
                 Spacer(minLength: 0)
@@ -306,144 +278,41 @@ struct HomeCatalogBrowserView: View {
         }
     }
 
-    private func sectionTitle(_ title: String) -> some View {
-        Text(title)
-            .readrLibraryTitle(LibraryCardTokens.sectionHeaderFontSize)
-            .fontWeight(.semibold)
-            .foregroundStyle(LibraryCardTokens.ink)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
-    }
-
     private func catalogNavigationRow(_ entry: OPDSEntry) -> some View {
-        HStack(spacing: LibraryCardTokens.rowContentSpacing) {
-            Image(systemName: "books.vertical")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(LibraryCardTokens.navIconTint)
-                .frame(
-                    width: LibraryCardTokens.rowCoverWidth,
-                    height: LibraryCardTokens.rowCoverHeight
-                )
-                .background(
-                    RoundedRectangle(cornerRadius: LibraryCardTokens.rowCoverCornerRadius)
-                        .fill(LibraryCardTokens.navPillBackground)
-                )
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title)
-                    .readrLibraryTitle(LibraryCardTokens.rowTitleFontSize)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(LibraryCardTokens.ink)
-                    .lineLimit(2)
-
-                if let summary = entry.summary {
-                    Text(summary)
-                        .font(.system(size: LibraryCardTokens.rowAuthorFontSize))
-                        .foregroundStyle(LibraryCardTokens.subText)
-                        .lineLimit(2)
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(LibraryCardTokens.subText)
+        HStack(spacing: DSSpacing.sm) {
+            SourcesFolderRow(title: entry.title, summary: entry.summary)
+            SourcesDisclosureMark()
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, DSSpacing.md)
+        .frame(minHeight: DSLayout.minimumTapTarget)
         .contentShape(Rectangle())
     }
 
     @ViewBuilder
     private func loadMoreIfNeeded(_ feed: OPDSFeed) -> some View {
         if let nextURL = feed.nextPageURL {
-            VStack(spacing: 8) {
-                if let error = feedState.nextPageError {
-                    Text("Couldn’t load the next page")
-                        .font(.headline)
-                        .accessibilityIdentifier("opdsPaginationError")
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(LibraryCardTokens.subText)
-                }
-                Button {
-                    Task { await loadFeed(url: nextURL, append: true) }
-                } label: {
-                    HStack(spacing: 8) {
-                        if feedState.isLoading {
-                            ProgressView()
-                                .controlSize(.small)
-                            Text("Loading…")
-                        } else if feedState.nextPageError != nil {
-                            Text("Retry")
-                        } else {
-                            Text("Load More")
-                        }
-                    }
-                    .font(.system(size: LibraryCardTokens.subtitleFontSize, weight: .medium))
-                    .foregroundStyle(LibraryCardTokens.seeAllAccent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                }
-                .buttonStyle(.plain)
-                .disabled(feedState.isLoading)
-                .accessibilityIdentifier("opdsLoadMore")
+            SourcesLoadMore(isLoading: feedState.isLoading, error: feedState.nextPageError,
+                            identifier: "opdsLoadMore") {
+                Task { await loadFeed(url: nextURL, append: true) }
             }
         }
     }
 
     private var loadingState: some View {
-        VStack(spacing: 14) {
-            ProgressView()
-                .controlSize(.large)
-                .tint(LibraryCardTokens.accent)
-
-            Text("Loading catalog…")
-                .font(.system(size: LibraryCardTokens.subtitleFontSize))
-                .foregroundStyle(LibraryCardTokens.subText)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ProgressView("Loading catalog…")
+            .foregroundStyle(DSColor.textSecondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func errorState(_ message: String) -> some View {
-        VStack(spacing: 20) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 56))
-                .foregroundStyle(LibraryCardTokens.subText)
-
-            Text("Catalog Error")
-                .readrLibraryTitle(22)
-                .fontWeight(.semibold)
-                .foregroundStyle(LibraryCardTokens.ink)
-
-            Text(message)
-                .font(.body)
-                .foregroundStyle(LibraryCardTokens.subText)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-
-            Button("Retry") {
-                Task { await loadFeed(url: currentURL) }
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(LibraryCardTokens.accent)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        SourcesUnavailableView(
+            title: "Catalog Error", systemImage: "exclamationmark.triangle", message: message,
+            retry: { Task { await loadFeed(url: currentURL) } }
+        )
     }
 
     private var emptySearchState: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 48))
-                .foregroundStyle(LibraryCardTokens.subText)
-
-            Text("No Matching Books")
-                .readrLibraryTitle(22)
-                .fontWeight(.semibold)
-                .foregroundStyle(LibraryCardTokens.ink)
-
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        SourcesUnavailableView(title: "No Matching Books", systemImage: "magnifyingglass")
     }
 
     // MARK: - Navigation

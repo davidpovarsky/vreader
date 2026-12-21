@@ -1,3 +1,10 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Presentation adapted from CHANG-JUI-LIN/Yuedu-reader cba03375: RemoteLibrarySettingsView.swift,
+// OPDSImportView.swift (RemoteLibraryConnectionEditor) and BookSourceListView.swift (emptyView).
+// Storage is the host's.
+//
 // Purpose: View for managing saved OPDS catalog URLs.
 // Users can add, edit, and delete catalog entries, then browse them.
 //
@@ -5,7 +12,7 @@
 // - Catalogs stored in UserDefaults (lightweight, no SwiftData needed).
 // - Each catalog has a name, URL, and optional credentials.
 // - Tapping a catalog navigates to OPDSBrowserView.
-// - Add/edit uses an alert with text fields.
+// - Add/edit is a page pushed on the catalogs' own stack.
 //
 // @coordinates-with: OPDSModels.swift, OPDSBrowserView.swift, LibraryView.swift
 
@@ -14,14 +21,7 @@ import SwiftUI
 /// Manages the user's list of saved OPDS catalogs.
 struct OPDSCatalogListView: View {
     @State private var catalogs: [OPDSSavedCatalog] = []
-    @State private var isShowingAddSheet = false
-    @State private var editingCatalog: OPDSSavedCatalog?
-
-    // Add/edit form fields
-    @State private var formName = ""
-    @State private var formURL = ""
-    @State private var formUsername = ""
-    @State private var formPassword = ""
+    @State private var editor: OPDSCatalogEditorRoute?
 
     private static let storageKey = "opds.savedCatalogs"
     /// Bug #133: passwords are stored in Keychain, keyed by catalog UUID.
@@ -37,13 +37,11 @@ struct OPDSCatalogListView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .modifier(ReadrFormStyle())
+        .sourcesPageSurface()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    resetForm()
-                    editingCatalog = nil
-                    isShowingAddSheet = true
+                    editor = .add
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -51,8 +49,11 @@ struct OPDSCatalogListView: View {
                 .accessibilityIdentifier("opdsAddCatalog")
             }
         }
-        .sheet(isPresented: $isShowingAddSheet) {
-            addEditSheet
+        .navigationDestination(item: $editor) { route in
+            OPDSCatalogEditor(catalog: savedCatalog(for: route)) { edited in
+                saveCatalog(edited)
+                editor = nil
+            }
         }
         .onAppear {
             loadCatalogs()
@@ -62,29 +63,24 @@ struct OPDSCatalogListView: View {
     // MARK: - Subviews
 
     private var emptyCatalogState: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "globe")
-                .font(.system(size: 48))
-                .foregroundStyle(ReadrDesign.muted)
-
-            Text("No OPDS Catalogs")
-                .readrSerif(22, weight: .semibold, relativeTo: .title3)
-                .fontWeight(.semibold)
-
-            Button {
-                resetForm()
-                editingCatalog = nil
-                isShowingAddSheet = true
-            } label: {
-                Label("Add Catalog", systemImage: "plus.circle.fill")
-                    .font(.headline)
-                    .frame(minHeight: 44)
-            }
-            .buttonStyle(ReadrPrimaryButtonStyle())
-            .accessibilityIdentifier("opdsAddCatalogEmpty")
-        }
+        SourcesEmptyView(
+            systemImage: "globe",
+            title: "No OPDS Catalogs",
+            subtitle: "Add an OPDS catalog server to browse and download books.",
+            actionTitle: "Add Catalog",
+            actionImage: "plus",
+            actionIdentifier: "opdsAddCatalogEmpty",
+            action: { editor = .add }
+        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("opdsEmptyState")
+    }
+
+    private func savedCatalog(for route: OPDSCatalogEditorRoute) -> OPDSSavedCatalog? {
+        switch route {
+        case .add: return nil
+        case .edit(let id): return catalogs.first { $0.id == id }
+        }
     }
 
     private var catalogList: some View {
@@ -104,28 +100,23 @@ struct OPDSCatalogListView: View {
                             credentials: creds
                         )
                     } else {
-                        Text("Invalid catalog URL")
-                            .foregroundStyle(ReadrDesign.muted)
+                        SourcesUnavailableView(title: "Invalid catalog URL", systemImage: "exclamationmark.triangle")
+                            .sourcesPageSurface()
                     }
                 } label: {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: DSSpacing.xs) {
                         Text(catalog.name)
-                            .font(.body)
+                            .font(DSFont.body)
+                            .foregroundStyle(DSColor.textPrimary)
                         Text(catalog.url)
-                            .font(.caption)
-                            .foregroundStyle(ReadrDesign.muted)
+                            .font(DSFont.caption)
+                            .foregroundStyle(DSColor.textSecondary)
                             .lineLimit(1)
                     }
-                    .padding(.vertical, 2)
                 }
                 .contextMenu {
                     Button {
-                        formName = catalog.name
-                        formURL = catalog.url
-                        formUsername = catalog.username ?? ""
-                        formPassword = catalog.password ?? ""
-                        editingCatalog = catalog
-                        isShowingAddSheet = true
+                        editor = .edit(catalog.id)
                     } label: {
                         Label("Edit", systemImage: "pencil")
                     }
@@ -137,7 +128,7 @@ struct OPDSCatalogListView: View {
                     }
                 }
                 .accessibilityIdentifier("opdsCatalog_\(catalog.id)")
-                .listRowBackground(ReadrDesign.paper)
+                .sourcesSectionSurface()
             }
             .onDelete { indexSet in
                 for index in indexSet {
@@ -145,52 +136,8 @@ struct OPDSCatalogListView: View {
                 }
             }
         }
-        .listStyle(.plain)
+        .listStyle(.insetGrouped)
         .accessibilityIdentifier("opdsCatalogList")
-    }
-
-    private var addEditSheet: some View {
-        let title: LocalizedStringKey = editingCatalog == nil ? "Add Catalog" : "Edit Catalog"
-        return NavigationStack {
-            Form {
-                Section("Catalog Info") {
-                    TextField("Name", text: $formName)
-                        .accessibilityIdentifier("opdsCatalogNameField")
-                    TextField("URL", text: $formURL)
-                        .keyboardType(.URL)
-                        .autocapitalization(.none)
-                        .accessibilityIdentifier("opdsCatalogURLField")
-                }
-                .listRowBackground(ReadrDesign.elevated)
-
-                Section("Authentication (Optional)") {
-                    TextField("Username", text: $formUsername)
-                        .autocapitalization(.none)
-                        .accessibilityIdentifier("opdsCatalogUsernameField")
-                    SecureField("Password", text: $formPassword)
-                        .accessibilityIdentifier("opdsCatalogPasswordField")
-                }
-                .listRowBackground(ReadrDesign.elevated)
-            }
-            .modifier(ReadrFormStyle())
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        isShowingAddSheet = false
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        saveCatalog()
-                        isShowingAddSheet = false
-                    }
-                    .disabled(formName.isEmpty || formURL.isEmpty)
-                    .accessibilityIdentifier("opdsCatalogSaveButton")
-                }
-            }
-        }
     }
 
     // MARK: - Persistence (Bug #133: passwords in Keychain, rest in UserDefaults)
@@ -244,27 +191,11 @@ struct OPDSCatalogListView: View {
         }
     }
 
-    private func saveCatalog() {
-        let trimmedURL = formURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedName = formName.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        if let editing = editingCatalog,
-           let index = catalogs.firstIndex(where: { $0.id == editing.id }) {
-            catalogs[index] = OPDSSavedCatalog(
-                id: editing.id,
-                name: trimmedName,
-                url: trimmedURL,
-                username: formUsername.isEmpty ? nil : formUsername,
-                password: formPassword.isEmpty ? nil : formPassword
-            )
+    private func saveCatalog(_ catalog: OPDSSavedCatalog) {
+        if let index = catalogs.firstIndex(where: { $0.id == catalog.id }) {
+            catalogs[index] = catalog
         } else {
-            let newCatalog = OPDSSavedCatalog(
-                name: trimmedName,
-                url: trimmedURL,
-                username: formUsername.isEmpty ? nil : formUsername,
-                password: formPassword.isEmpty ? nil : formPassword
-            )
-            catalogs.append(newCatalog)
+            catalogs.append(catalog)
         }
 
         saveCatalogs()
@@ -278,11 +209,77 @@ struct OPDSCatalogListView: View {
         catalogs.removeAll { $0.id == catalog.id }
         saveCatalogs()
     }
+}
 
-    private func resetForm() {
-        formName = ""
-        formURL = ""
-        formUsername = ""
-        formPassword = ""
+private enum OPDSCatalogEditorRoute: Hashable {
+    case add
+    case edit(UUID)
+}
+
+/// Upstream RemoteLibraryConnectionEditor's form with the host's four fields and rules.
+/// It holds a draft: the back button leaves without saving.
+private struct OPDSCatalogEditor: View {
+    let catalog: OPDSSavedCatalog?
+    let onSave: (OPDSSavedCatalog) -> Void
+
+    @State private var name: String
+    @State private var url: String
+    @State private var username: String
+    @State private var password: String
+
+    init(catalog: OPDSSavedCatalog?, onSave: @escaping (OPDSSavedCatalog) -> Void) {
+        self.catalog = catalog
+        self.onSave = onSave
+        _name = State(initialValue: catalog?.name ?? "")
+        _url = State(initialValue: catalog?.url ?? "")
+        _username = State(initialValue: catalog?.username ?? "")
+        _password = State(initialValue: catalog?.password ?? "")
+    }
+
+    var body: some View {
+        Form {
+            Section("Catalog Info") {
+                TextField("Name", text: $name)
+                    .accessibilityIdentifier("opdsCatalogNameField")
+                TextField("URL", text: $url)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("opdsCatalogURLField")
+            }
+            .sourcesSectionSurface()
+
+            Section("Authentication (Optional)") {
+                TextField("Username", text: $username)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("opdsCatalogUsernameField")
+                SecureField("Password", text: $password)
+                    .accessibilityIdentifier("opdsCatalogPasswordField")
+            }
+            .sourcesSectionSurface()
+        }
+        .sourcesPageSurface()
+        .navigationTitle(catalog == nil ? Text("Add Catalog") : Text("Edit Catalog"))
+        .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: save) {
+                    Label("Save", systemImage: "checkmark").labelStyle(.iconOnly)
+                }
+                .disabled(name.isEmpty || url.isEmpty)
+                .accessibilityIdentifier("opdsCatalogSaveButton")
+            }
+        }
+    }
+
+    private func save() {
+        onSave(OPDSSavedCatalog(
+            id: catalog?.id ?? UUID(),
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            url: url.trimmingCharacters(in: .whitespacesAndNewlines),
+            username: username.isEmpty ? nil : username,
+            password: password.isEmpty ? nil : password
+        ))
     }
 }

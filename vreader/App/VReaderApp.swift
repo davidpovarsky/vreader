@@ -794,7 +794,8 @@ struct TestLaunchModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .preferredColorScheme(config.colorSchemeOverride)
+            .preferredColorScheme(ReaderLaunchAppearance.resolve(
+                launch: config.colorSchemeOverride, reader: ReaderLaunchAppearance.shared.scheme))
             .ifLet(config.dynamicTypeOverride) { view, size in
                 view.dynamicTypeSize(size)
             }

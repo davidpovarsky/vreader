@@ -50,6 +50,7 @@ struct ReaderParagraphDirectionTests {
     }
 
     /// Scrolled, paged and Markdown text must agree on the same paragraph.
+    @MainActor
     @Test func everyPathAgreesOnMixedParagraphs() throws {
         for (text, expected) in [
             ("PDF הוא פורמט נפוץ מאוד לספרים סרוקים.", NSWritingDirection.rightToLeft),

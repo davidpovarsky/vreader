@@ -9,6 +9,7 @@ package com.vreader.app.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +57,16 @@ fun LibraryScreen(
     state: LibraryUiState,
     onOpenBook: (LibraryBook) -> Unit,
     onImport: () -> Unit,
+    // feature #128 WI-7 — the functional Search pill in the nav row opens the search takeover.
+    onOpenSearch: () -> Unit = {},
+    // feature #127 — collections shelf-bar (empty list = no bar; "All" = null selection).
+    collections: List<com.vreader.app.data.Collection> = emptyList(),
+    selectedCollectionId: String? = null,
+    onSelectCollection: (String?) -> Unit = {},
+    // feature #127 WI-4 — long-press a book to assign it to collections.
+    onAssignBook: (LibraryBook) -> Unit = {},
+    // feature #127 WI-5 — open the manage-collections sheet (shown once a collection exists).
+    onManageCollections: () -> Unit = {},
 ) {
     // Boolean (not the enum) so rememberSaveable persists the mode across rotation /
     // process recreation without a custom Saver.
@@ -64,44 +76,77 @@ fun LibraryScreen(
     Column(
         Modifier.fillMaxSize().background(VReaderColors.Background).systemBarsPadding(),
     ) {
-        // Nav bar — the functional controls (view-toggle / import). The design's
-        // settings + search pills are added when those features land (separate WIs);
-        // shipping non-functional controls is a fidelity defect, so they're omitted now.
-        Row(
-            Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillIcon(
-                    if (view == LibraryView.Grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
-                    "Toggle view",
-                ) { isGrid = !isGrid }
-                PillIcon(Icons.Filled.Add, "Import book", onImport)
+        // feature #127 — header. When a collection is selected the design's `scope === 'collection'`
+        // surface replaces the WHOLE all-library header (nav pills + "Library" title + shelf-bar) with
+        // just the scoped-collection header: a back breadcrumb to "All", the collection name (serif), and
+        // a "N books · edit collection" subtitle (the DESIGNED manage-sheet entry). The scoped view has NO
+        // action pills (Gate-4 WI-5 round-2 Medium, rule 51) — the nav pills live only in the All branch.
+        val selectedCollection = collections.firstOrNull { it.id == selectedCollectionId }
+        if (selectedCollection != null) {
+            ScopedCollectionHeader(
+                collectionName = selectedCollection.name,
+                bookCount = state.books.size,
+                onBack = { onSelectCollection(null) },
+                onEditCollection = onManageCollections,
+            )
+        } else {
+            // Nav bar — the functional controls (search / view-toggle / import). The Search pill
+            // is wired as of feature #128 WI-7 (opens the search takeover). The design's
+            // settings/More pill is added when that feature lands (a separate WI); shipping a
+            // non-functional control is a fidelity defect, so it's still omitted.
+            Row(
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillIcon(Icons.Filled.Search, "Search", onOpenSearch)
+                    PillIcon(
+                        if (view == LibraryView.Grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
+                        "Toggle view",
+                    ) { isGrid = !isGrid }
+                    PillIcon(Icons.Filled.Add, "Import book", onImport)
+                }
+            }
+
+            // Title + count.
+            Text(
+                "Library",
+                Modifier.padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 4.dp),
+                color = VReaderColors.Ink,
+                fontFamily = VReaderFonts.Serif,
+                fontSize = 36.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                "${state.books.size} books · ${state.readingCount} reading",
+                Modifier.padding(start = 22.dp, bottom = 16.dp),
+                color = VReaderColors.InkMuted,
+                fontSize = 13.sp,
+            )
+
+            // feature #127 — the collections shelf-bar (shown once the user has a collection; the
+            // create/assign entry points are the WI-4/WI-5 sheets). Tapping a chip filters the grid.
+            if (collections.isNotEmpty()) {
+                CollectionShelfBar(
+                    collections = collections,
+                    selectedId = selectedCollectionId,
+                    onSelect = onSelectCollection,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
             }
         }
 
-        // Title + count.
-        Text(
-            "Library",
-            Modifier.padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 4.dp),
-            color = VReaderColors.Ink,
-            fontFamily = VReaderFonts.Serif,
-            fontSize = 36.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            "${state.books.size} books · ${state.readingCount} reading",
-            Modifier.padding(start = 22.dp, bottom = 16.dp),
-            color = VReaderColors.InkMuted,
-            fontSize = 13.sp,
-        )
-
         when {
             state.loading -> Unit
-            state.books.isEmpty() -> EmptyState(onImport)
-            view == LibraryView.Grid -> BookGrid(state.books, onOpenBook)
-            else -> BookList(state.books, onOpenBook)
+            // The import EmptyState is ONLY for a truly-empty LIBRARY ("All" selected) — a selected
+            // collection that happens to be empty must NOT show "Tap + to import" (misleading + import
+            // wouldn't add to the collection). No designed collection-filter-empty state exists, so per
+            // rule 51 we render nothing rather than invent one (Gate-4 WI-3 Medium).
+            state.books.isEmpty() && selectedCollectionId == null -> EmptyState(onImport)
+            state.books.isEmpty() -> Unit
+            view == LibraryView.Grid -> BookGrid(state.books, onOpenBook, onAssignBook)
+            else -> BookList(state.books, onOpenBook, onAssignBook)
         }
     }
 }
@@ -121,8 +166,9 @@ private fun PillIcon(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun BookGrid(books: List<LibraryBook>, onOpen: (LibraryBook) -> Unit) {
+private fun BookGrid(books: List<LibraryBook>, onOpen: (LibraryBook) -> Unit, onAssign: (LibraryBook) -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 60.dp),
@@ -131,24 +177,46 @@ private fun BookGrid(books: List<LibraryBook>, onOpen: (LibraryBook) -> Unit) {
         modifier = Modifier.fillMaxSize(),
     ) {
         items(books, key = { it.id }) { book ->
-            Column(Modifier.clickable { onOpen(book) }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.combinedClickable(
+                    onClick = { onOpen(book) },
+                    onLongClickLabel = "Add to collection",
+                    onLongClick = { onAssign(book) },
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 FallbackCover(book, Modifier.fillMaxWidth().aspectRatio(104f / 156f), 4.dp)
-                Text(
-                    book.title,
-                    color = VReaderColors.Ink,
-                    fontFamily = VReaderFonts.Serif,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.5.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        book.title,
+                        color = VReaderColors.Ink,
+                        fontFamily = VReaderFonts.Serif,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    // feature #128 WI-7 — the designed author subtitle (muted sans, small top margin);
+                    // rendered only when the book has a non-blank author (nullable field, v6/#128).
+                    book.author?.takeIf { it.isNotBlank() }?.let { author ->
+                        Text(
+                            author,
+                            color = VReaderColors.InkMuted,
+                            fontFamily = VReaderFonts.Sans,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun BookList(books: List<LibraryBook>, onOpen: (LibraryBook) -> Unit) {
+private fun BookList(books: List<LibraryBook>, onOpen: (LibraryBook) -> Unit, onAssign: (LibraryBook) -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(1),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 60.dp),
@@ -157,7 +225,8 @@ private fun BookList(books: List<LibraryBook>, onOpen: (LibraryBook) -> Unit) {
     ) {
         items(books, key = { it.id }) { book ->
             Row(
-                Modifier.fillMaxWidth().clickable { onOpen(book) }
+                Modifier.fillMaxWidth()
+                    .combinedClickable(onClick = { onOpen(book) }, onLongClickLabel = "Add to collection", onLongClick = { onAssign(book) })
                     .background(VReaderColors.Surface).padding(14.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,

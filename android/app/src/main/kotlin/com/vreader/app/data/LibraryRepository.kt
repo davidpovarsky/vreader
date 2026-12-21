@@ -26,6 +26,12 @@ data class Book(
     val sourceUri: String? = null,
     val addedAt: Long,
     val lastOpenedAt: Long? = null,
+    val author: String? = null,   // v6 (feature #128) — nullable; set by backfill/restore, never SAF import
+    // v10 (feature #152) — the cover-state pair; written ONLY via [LibraryRepository.setCoverState],
+    // never by an import DTO (the importer knows nothing about covers). See [BookEntity] for the
+    // tri-state these two encode.
+    val coverPath: String? = null,
+    val coverExtractorVersion: Int? = null,
 )
 
 /**
@@ -60,6 +66,49 @@ class LibraryRepository(
         }
 
     suspend fun upsertBook(book: Book) = bookDao.upsert(book.toEntity())
+
+    /**
+     * The SAF import path's upsert (feature #128 WI-1). On a duplicate import it updates only the
+     * import-owned columns and leaves `author` (and `lastOpenedAt`) untouched — so a backfilled author
+     * survives a re-import (Gate-2 Critical). A first import inserts the fresh (author-null) row.
+     */
+    suspend fun upsertBookPreservingAuthor(book: Book) = bookDao.upsertPreservingAuthor(book.toEntity())
+
+    /**
+     * Restore-path metadata apply (built here; wired by WI-2's RestoreImporter). Applies the manifest's
+     * title/addedAt/lastOpenedAt and COALESCEs the author: a non-null [manifestAuthor] wins, a null one
+     * preserves whatever author the coordinator backfilled onto the just-imported row.
+     */
+    suspend fun applyRestoredMetadata(
+        key: String,
+        title: String,
+        addedAt: Long,
+        lastOpenedAt: Long?,
+        manifestAuthor: String?,
+    ) = bookDao.applyRestoredMetadata(key, title, addedAt, lastOpenedAt, manifestAuthor)
+
+    /**
+     * Records a DEFINITE cover-extraction outcome (feature #152 WI-2): art was found at [coverPath].
+     *
+     * These three calls are deliberately separate rather than one nullable pair — see [BookDao] for
+     * why — and are deliberately NOT folded into [upsertBookPreservingAuthor]: cover state is owned by
+     * the extraction pipeline, not by an import, which is exactly why the import's UPDATE excludes
+     * these columns. An extraction that FAILED to access the file calls none of them.
+     *
+     * Returns true when the write was applied, false when the DAO's staleness guard rejected it
+     * (an older extraction finishing after a newer one) — see [BookDao.setCoverArt].
+     */
+    suspend fun setCoverArt(fingerprintKey: String, coverPath: String, extractorVersion: Int): Boolean =
+        bookDao.setCoverArt(fingerprintKey, coverPath, extractorVersion) > 0
+
+    /** Records the other definite outcome: this book carries no art. Stamps the version so the
+     *  backfill stops re-parsing it. Returns false when rejected as stale, or when it would have
+     *  wiped an already-established cover pointer at the same version. */
+    suspend fun setCoverAbsent(fingerprintKey: String, extractorVersion: Int): Boolean =
+        bookDao.setCoverAbsent(fingerprintKey, extractorVersion) > 0
+
+    /** Makes the book eligible for extraction again (both columns NULL). */
+    suspend fun clearCoverState(fingerprintKey: String) = bookDao.clearCoverState(fingerprintKey)
 
     suspend fun findBook(fingerprintKey: String): Book? = bookDao.find(fingerprintKey)?.let(::toBook)
 
@@ -100,6 +149,9 @@ class LibraryRepository(
         sourceUri = e.sourceUri,
         addedAt = e.addedAt,
         lastOpenedAt = e.lastOpenedAt,
+        author = e.author,
+        coverPath = e.coverPath,
+        coverExtractorVersion = e.coverExtractorVersion,
     )
 
     private fun Book.toEntity(): BookEntity = BookEntity(
@@ -112,6 +164,12 @@ class LibraryRepository(
         sourceUri = sourceUri,
         addedAt = addedAt,
         lastOpenedAt = lastOpenedAt,
+        author = author,
+        // Mapped so the DTO⇄entity round-trip is lossless. This does NOT make an import able to write
+        // cover state: the import path's UPDATE (updateImportedColumns) ignores these columns, and the
+        // only caller that writes a whole row is the deliberate whole-row [upsertBook].
+        coverPath = coverPath,
+        coverExtractorVersion = coverExtractorVersion,
     )
 
     /** Nulls a non-finite progression in the legacy locator before storage. */

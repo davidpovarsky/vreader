@@ -9,6 +9,7 @@ package com.vreader.app.data
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import vreader.contracts.BookFormat
 import vreader.contracts.DocumentFingerprint
 import java.io.File
 import java.io.InputStream
@@ -43,23 +44,36 @@ class BookImporter(
      * Copies [input] into app-private storage, fingerprints the stored bytes
      * (exact-match identity — Gate-2 High-2), upserts the [Book], and returns it.
      * Idempotent: re-importing identical bytes yields the same `fingerprintKey` and
-     * atomically replaces the file (the @Upsert preserves any saved position). The
-     * caller (UI) resolves [displayName] + [input] from the SAF content URI;
-     * [sourceUri] is persisted only as provenance metadata. [input] is always closed.
+     * atomically replaces the file. The author-preserving upsert updates in place (not
+     * delete+insert), so a saved position survives AND a backfilled `author` is never
+     * null-clobbered by the re-import (feature #128 WI-1). The caller (UI) resolves
+     * [displayName] + [input] from the SAF content URI; [sourceUri] is persisted only as
+     * provenance metadata. [input] is always closed.
      *
-     * @throws ImportException.UnsupportedFormat if [displayName]'s extension is unknown.
+     * [format], when non-null, REPLACES the extension-derived format lookup (feature #155:
+     * a `content://` URI handed over by another app has no reliable filename, so the caller
+     * resolves the format from the MIME type / magic bytes and passes it here). It wins over
+     * a conflicting extension in [displayName], and skips the unsupported-extension throw.
+     * When null the extension decides, exactly as before. Identity is unaffected either way:
+     * the key is always `Identity.canonicalKey(format.name, sha256, byteCount)`, so the same
+     * bytes resolve to the same library row down both paths.
+     *
+     * @throws ImportException.UnsupportedFormat if [format] is null and [displayName]'s
+     *   extension is unknown.
      */
     suspend fun importStream(
         sourceUri: String,
         displayName: String,
         input: InputStream,
         expectedKey: String? = null,
+        format: BookFormat? = null,
     ): Book =
         withContext(ioDispatcher) {
             // Outer use closes [input] on EVERY exit (incl. unsupported-format /
             // temp-create failures), not only once hashing starts.
             input.use { stream ->
-                val format = DocumentFingerprint.formatForFilename(displayName)
+                val resolvedFormat = format
+                    ?: DocumentFingerprint.formatForFilename(displayName)
                     ?: throw ImportException.UnsupportedFormat(displayName)
                 if (!booksDir.exists()) booksDir.mkdirs()
 
@@ -70,7 +84,7 @@ class BookImporter(
                     val result = temp.outputStream().buffered().use { sink ->
                         DocumentFingerprint.hashing(stream, sink)
                     }
-                    val key = result.canonicalKey(format)
+                    val key = result.canonicalKey(resolvedFormat)
 
                     // Verify identity BEFORE promoting the artifact or writing the DB row, so a
                     // blob that doesn't match the caller's expected identity (a corrupt/mismatched
@@ -92,7 +106,7 @@ class BookImporter(
                     val book = Book(
                         fingerprintKey = key,
                         title = titleFromDisplayName(displayName),
-                        originalFormat = format,
+                        originalFormat = resolvedFormat,
                         contentSHA256 = result.sha256,
                         fileByteCount = result.fileByteCount,
                         localFilePath = finalFile.absolutePath,
@@ -100,7 +114,9 @@ class BookImporter(
                         addedAt = clock(),
                     )
                     try {
-                        repository.upsertBook(book)
+                        // Author-preserving upsert: a duplicate import updates only the import-owned
+                        // columns and never null-clobbers a backfilled `author` (feature #128 WI-1).
+                        repository.upsertBookPreservingAuthor(book)
                     } catch (e: Throwable) {
                         // The artifact is promoted but the DB row failed. Delete it ONLY
                         // if it was freshly created — that's a true orphan. If it
@@ -136,8 +152,13 @@ class BookImporter(
         }
     }
 
-    private fun fileNameForKey(key: String): String =
-        key.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    /**
+     * Delegates to [StorageNaming] — the ONE sanitisation shared with the cover store (feature
+     * #152 WI-1). Kept as a method rather than inlined so `BookImporter.fileNameForKey` remains
+     * the name other files refer to; the mapping itself is frozen, because it already names every
+     * artifact on disk and `localFilePath` points at those names.
+     */
+    private fun fileNameForKey(key: String): String = StorageNaming.fileNameForKey(key)
 
     private fun titleFromDisplayName(name: String): String =
         name.substringBeforeLast('.', name).ifBlank { name }

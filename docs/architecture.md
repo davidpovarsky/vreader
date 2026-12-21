@@ -535,14 +535,60 @@ xcodegen/`project.yml` at the repo root; the two builds never overlap).
 | `:app` | Android application | Compose UI shell + the Room data layer + reader plumbing. `com.vreader.app`. |
 | `:identity` | pure Kotlin/JVM (no Android deps) | The shared canonical contracts — `Identity` (fingerprint canonical key), `CanonicalLocator` (engine-neutral canonical JSON), `DocumentFingerprint` (streaming SHA-256 + format detection), and the `Locator` / `VReaderLocator` / `ReaderLocatorEngine` value types. **Both `:app` AND the `contracts/conformance` lane depend on this one module**, so the golden-vector conformance test proves the SAME code the app runs. |
 
+### Bilingual interlinear (feature #131 — `com.vreader.app.bilingual`)
+
+Per-book bilingual reader mode renders each source paragraph followed by an
+AI-backed translation, cached to disk. It is user-reachable via the reader
+top-chrome `BilingualPill` (`vreader-reader.jsx`) + the More-menu Bilingual
+Toggle / non-interactive "Configure AI provider first" Disabled row
+(`vreader-more.jsx`); the setup sheet's "Set up"/"Change…" pushes the Variant-A
+`ReaderAiProvidersSheet` (reuses the #118 `AiProviderEditSheet` + a
+reader-scoped list over `AiSettingsViewModel`). The pipeline
+(`chapter_translations` Room table added at DB v9, `AiProviderStore` +
+`BilingualServices` in `AppContainer`, `ChapterTranslationStore` / `Service` /
+`Prefetcher`, `PerBookBilingualStore`, `BilingualViewModel`) caches per
+unit+lang+promptVersion. **TXT/MD** render interlinear `Text` children inside
+each chunk's `Column` (`TxtReaderActivity`, one lazy item per chunk so
+lazy-index == chunk-index holds); **EPUB** injects translation nodes into the
+live Readium WebView DOM via `EpubBilingualController` (session-token-guarded
+single writer, main-thread `evaluateJavascript`, clear-before-apply mid-book
+language reconcile).
+
 ### Data layer (`com.vreader.app.data`) — the iOS `PersistenceActor` analog
 
-- **Room** is the SwiftData analog. `VReaderDatabase` (`@Database` v2,
-  `exportSchema`, schema-versioned `MIGRATION_1_2` scaffold) with
-  `BookEntity` + `ReadingPositionEntity`. The reading position stores the
+- **Room** is the SwiftData analog. `VReaderDatabase` (`@Database` **v10**,
+  `exportSchema` with every `N.json` committed under `android/app/schemas/`,
+  schema-versioned `MIGRATION_1_2` … `MIGRATION_9_10` in `ALL_MIGRATIONS`)
+  with `BookEntity` + `ReadingPositionEntity`
+  + `DailyReadingEntity` (feature #122 — per-day/per-book minutes, composite
+  PK `(date, bookKey)` + `bookKey` index) + the feature #123 annotation tables
+  `HighlightEntity` / `AnnotationNoteEntity` / `BookmarkEntity` (each FK→`books`
+  ON DELETE CASCADE; `highlights` has a unique `(profileKey, anchorKey)` dedupe
+  index — `anchorKey` is the non-null `anchorHash ?: "__nil_anchor__"` sentinel so
+  SQLite NULL-distinctness can't bypass dedupe), exposed via `AnnotationDao`
+  (transactional INSERT-OR-IGNORE + UPDATE dedupe). An annotation's `locatorJSON`
+  is the canonical `Locator.canonicalJson()` (the #113 backup contract); the
+  engine-precise anchor (Readium CFI / TXT range) lives in `anchorJSON`. The
+  reading position stores the
   **whole serialized `VReaderLocator` envelope** in one `vreaderLocatorJSON`
   column (not flattened columns), so the envelope evolves independently of
   the Room schema.
+- **Cover state (feature #152 WI-2, DB v10)** — `books` carries the nullable pair
+  `coverPath` (TEXT) + `coverExtractorVersion` (INTEGER), a deliberate tri-state:
+  `null/null` = never looked, `version + null` = **looked, this book has no art**,
+  `version + path` = have art. The second column is what stops the backfill
+  re-parsing every art-less book on **every app start** — a 6.3 MB AZW3 re-read
+  forever, for nothing. It mirrors `search_index_state.indexerVersion`.
+  `coverPath` exists for reactivity: the library grid repaints off
+  `BookDao.observeAll()`, so a freshly extracted cover has to land in a column.
+  **Both columns are excluded from `BookDao.updateImportedColumns`**, joining
+  `author` and `lastOpenedAt`, so a duplicate SAF import cannot null-clobber a
+  cover — and `BookDao.upsert` is deliberately **no longer** a Room `@Upsert`:
+  it is `@Transaction` insert-if-absent plus a column-scoped
+  `updateAllColumnsExceptCoverState`, because the whole-row seam could erase
+  cover state even with the exclusion in place. Writes go through three named
+  transitions (`setCoverArt`, `setCoverAbsent`, `clearCoverState`) that return
+  rows-written, so a staleness-guard rejection is observable rather than silent.
 - DAOs use `@Upsert` (insert-or-UPDATE — never `REPLACE`, which would
   delete-then-insert and fire the `reading_positions` `ON DELETE CASCADE`,
   wiping a saved position on re-import).
@@ -552,6 +598,70 @@ xcodegen/`project.yml` at the repo root; the two builds never overlap).
   fingerprints the **LOCAL artifact** (exact-match, converter-independent
   identity), keeping the source URI only as metadata; atomic promote
   (`Files.move` ATOMIC_MOVE/REPLACE_EXISTING) on an injected IO dispatcher.
+- `BookImporter.importStream` takes an optional trailing `format: BookFormat?`
+  that **replaces** extension-derived detection when non-null (feature #155
+  WI-1) — an inbound `content://` URI carries no reliable filename. `null`
+  is behaviour-identical to extension detection, including its
+  `UnsupportedFormat` throw, so identity is the same down both paths.
+
+### Diagnostics (`com.vreader.app.diagnostics`) — feature #164
+
+- **`VLog`** is the app's logging seam; `VReaderApp.onCreate` installs `AppContainer.diagnosticsRing`
+  as its sink, so every deliberate log call is recorded **in-process** even where the platform
+  refuses an app its own logcat. `scripts/__tests__/check-android-log-containment.sh` enforces that
+  no production source outside `VLog.kt` references `android.util.Log`.
+- **`CompositeDiagnosticsSource`** merges the platform log (primary — it retains entries across
+  process launches, the pre-crash trail a ring cannot have) with the ring (secondary floor).
+  `SourceResult.Available` carries a defaulted `degradedReason`, so "logcat denied, ring healthy"
+  is reported as *degraded* rather than collapsing into a flat `Available` — the export header must
+  never claim `logcat + breadcrumbs` while the platform log is dead.
+- **`DiagnosticsExportWriter`** promotes the single redacted export into `filesDir/diagnostics`
+  (`.part` + atomic rename, clock-derived filename with no caller-supplied parameter, pruned to at
+  most one file). Every payload goes through `DiagnosticsRedactor` regardless of renderer.
+- **`DiagnosticsFileProvider`** — authority `${applicationId}.diagnosticsprovider`,
+  `exported=false`, `grantUriPermissions=true`, backed by `@xml/diagnostics_paths`
+  (`filesDir/diagnostics` **only**). A **second** provider alongside `BookFileProvider`
+  (`${applicationId}.fileprovider`, `@xml/file_paths`, `filesDir/books` only): each grants exactly
+  one directory, so **neither feature can widen the other's scope** — asserted by a negative
+  connected test, not assumed.
+- **Redaction is at every egress**: the export payload *and* the row's "Copy entry" clipboard write
+  (iOS parity, `DiagnosticsLogView.swift:173`). On-device *display* is deliberately unredacted —
+  display is not egress, and redacting it would make the viewer useless.
+
+### Inbound documents (`com.vreader.app.imports`) — feature #155
+
+`ImportActivity` is the app's **only exported activity besides the launcher**,
+and the target of "Open with VReader" / "Share to VReader". It is deliberately
+NOT a filter on `MainActivity`: every activity is launchMode `standard`, so a
+`VIEW` filter there would stack a second `MainActivity` over an open reader.
+
+- **Four SEPARATE `<intent-filter>` elements**, because `<data>` elements merge
+  into a cross-product *within* one filter — MIME matching and `pathPattern`
+  matching must never share a filter. **A** `VIEW` + `DEFAULT`/`BROWSABLE`,
+  schemes `content`+`file`, 12 book MIME types (incl. `application/octet-stream`);
+  **B** `VIEW` typeless, `content` only + `host="*"` (a `file://` URI has an
+  empty authority, so `host="*"` can never match it), 54 `pathPattern`s = 9
+  extensions × lower/UPPER × 1/2/3 `.*\.` repeats (`PATTERN_SIMPLE_GLOB` is not
+  a regex and has no reliable backtracking); **C** `SEND` and **D**
+  `SEND_MULTIPLE`, the same 12 types, type-only and never `BROWSABLE`.
+  `pathSuffix`/`pathAdvancedPattern` are API 31+ and would be silently IGNORED
+  on API 26–30, widening the filter — not used.
+- **Task/theme model**: `taskAffinity=""` + `noHistory` + `excludeFromRecents`
+  keep it out of VReader's task and out of Recents. `Theme.VReader.Import`
+  (`res/values/themes.xml`) is **translucent, never `Theme.NoDisplay`** — a
+  no-display activity must finish before it would become visible, but this one
+  must stay alive long enough to open every incoming stream while its
+  `FLAG_GRANT_READ_URI_PERMISSION` grant is still valid. It declares no label,
+  so the chooser shows the app label.
+- **`ImportActivity.urisFrom(intent)`** is the pure payload boundary: `VIEW`
+  takes `intent.data`; `SEND`/`SEND_MULTIPLE` take `EXTRA_STREAM`, falling back
+  to `ClipData`. It NEVER throws (an exported entry point must survive any
+  malformed extra) and is bounded twice — `MAX_BATCH` = 20 collected URIs,
+  `MAX_SCANNED_ITEMS` = 200 inspected entries, so neither a dense nor a sparse
+  hostile payload is unbounded work.
+- Filter behaviour is proven against the **real** device `PackageManager`
+  (`ImportFilterResolutionConnectedTest`), not Robolectric's shadow resolver,
+  whose `PatternMatcher` need not reproduce platform `pathPattern` semantics.
 
 ### Reader plumbing (`com.vreader.app.reader`)
 
@@ -563,6 +673,75 @@ xcodegen/`project.yml` at the repo root; the two builds never overlap).
   (`contracts/identity/locator.md`): precise-first / canonical-fallback,
   with `ResumeTarget.Precise` carrying the canonical fallback so the host can
   degrade if the Readium anchor won't reapply.
+- `reader.nav.TxtMdTocProvider` (feature #139) is the `TocProvider`
+  implementation for TXT/MD — the auto-generated Contents source beside
+  `ReadiumTocProvider` (EPUB) and `EmptyTocProvider` (PDF). It runs the
+  ported iOS heuristics over the
+  already-decoded document on an **injected** dispatcher it hops onto itself
+  (`TxtTocRuleEngine` = the 25 Legado-derived regex rules with the ICU→Java
+  `\d`/`\s` repairs, ≥2-match confidence threshold, for `.txt`; `MdTocScanner`
+  = ATX/fence/setext/YAML-front-matter line walk for `.md`), and emits
+  `TocEntry` rows whose `canonicalLocator` is built by the same
+  `txtBookmarkLocator` a #135 bookmark uses, so a chapter row and a bookmark at
+  one source offset are one position. Detection policy is exactly iOS's: no
+  density or saturation guard, plus a `MAX_TOC_ENTRIES = 50_000` backstop that
+  **rejects rather than truncates**. Nothing is persisted — the TOC is derived
+  per reader session, so a display-settings reflow cannot invalidate it.
+- `reader.nav.FoliateTocProvider` (feature #140) is the `TocProvider` for the
+  foliate-hosted Kindle formats (AZW3/MOBI/KF8) — the third Contents source
+  beside `ReadiumTocProvider` (EPUB) and `TxtMdTocProvider` (TXT/MD), leaving
+  `EmptyTocProvider` for **PDF alone** — TXT/MD (#139), EPUB (Readium) and
+  AZW3/MOBI/KF8 (#140) all have real providers now. **The AZW3 host wiring is
+  live** (#140 WI-6): `Azw3Document` carries the tree out on
+  `Azw3DocState.Loaded`, `Azw3ReaderActivity` hoists it via `onToc` and flattens
+  it on an injected dispatcher, and the bottom chrome renders the designed
+  Contents slot — so a Kindle book whose file carries an NCX now shows Contents,
+  with the current chapter highlighted from `relocate.tocHref` via
+  `foliateTocIndexFor`. A book with no usable TOC yields an empty list, which is
+  the scaffold's hide-the-control signal. It flattens the `{label, href, subitems}`
+  tree the SHA-pinned foliate-js bundle already posts on every `book-ready`
+  (parsed by `FoliateTocParser`, bounded at `MAX_TOC_DEPTH = 12` /
+  `MAX_TOC_ENTRIES = 10_000`) depth-first with iOS #38's semantics: parent
+  before children, one `depth` increment per nesting level, labels trimmed, and
+  a blank label or blank href **skipping the row while still walking its
+  subitems** (iOS bug #262 — an unlabelled container must not lose its
+  chapters; the skipped node still counts as a nesting level, so its children
+  keep the author's indentation). Each row's `canonicalLocator` carries the book
+  identity triple plus the href and **no progression** — a deliberate divergence
+  from iOS's `0.0`, which is dead on iOS (`FoliateNavSeek.navigationTarget` has
+  no progression leg) but would make Android's `FoliateGoToTarget.from` resolve
+  every chapter tap to `Fraction(0.0)` and jump to the start of the book. It is
+  the second of **two independent defenses**, the first being that resolver's
+  `cfi → href → progression` precedence. Hrefs are **opaque and preserved
+  byte-for-byte** (KF8 `kindle:pos:fid:…:off:…`, MOBI6 `filepos:NNNN`,
+  `decodeURI`'d EPUB-relative paths with fragments/queries/non-ASCII), because
+  both the goTo leg and the current-chapter match are byte-exact. `pageLabel` is
+  null (this host has no page model) and `epubReadiumLocator` is null
+  (non-Readium host); the provider owns its **injected**-dispatcher hop and the
+  walk is cancellation-cooperative. Nothing is persisted — the tree is derived
+  from a message already in flight at book-open.
+
+### In-book search (`com.vreader.app.search`) — feature #133
+
+A per-reader-session `InBookSearchViewModel` + `InBookSearchRepository` unify
+two position engines behind one format-neutral seam: **TXT/MD** use the #128
+FTS index (`SearchDao` book-scoped chunk pages → `RawOffsetMatcher` raw UTF-16
+occurrences → `TxtMdInBookHitResolver` canonical `Locator`); **EPUB** uses
+Readium 3.3.0's own `SearchService` over the live `Publication`
+(`EpubInBookSearchEngine` wraps `publication.search` behind a mockable
+`PublicationSearchSource` seam, returning navigable Readium `Locator`s — the
+FTS index is NOT consulted for EPUB). An `IndexStateGate` maps the #128 index
+state (missing / indexing / indexed / skipped / failed) to a UI state so a
+held TXT/MD query re-runs once indexing settles; EPUB bypasses it. Reachable
+from the #132 reader top-bar Search icon across TXT/MD/EPUB; the
+`InBookSearchSheet` (designed `vreader-search.jsx` "This book" scope, rule 51)
+renders over the host, hits grouped by chapter/section; a tapped hit jumps via
+the host chunk-scroll seam (`chunkForOffset(charOffsetUTF16)`, TXT/MD) or
+`Locator.fromJSON(readiumLocatorJson)` → `navigator.go` (EPUB). PDF/AZW3 have
+no in-book search (the Search icon is hidden via the gate's `Unsupported`
+state). The EPUB path holds ONE live Readium `SearchIterator` per session,
+disposed via `closeAllEpubCursors()` on sheet dismiss and reader `onDestroy`
+before `publication.close()`.
 
 ### Backup/restore backend (`com.vreader.app.backup`) — feature #116
 
@@ -580,8 +759,8 @@ UI is the seam; its production wiring is design-gated).
 | `net.SecretCipher` / `KeystoreSecretCipher` | AndroidKeyStore | AES-256-GCM (fresh IV, non-exportable key) for the password at rest — the EncryptedSharedPreferences replacement. |
 | `archive.BlobPath` | `:identity` `BookFormat` | `(format, sha, bytes)` ↔ the iOS `VReader/books/...` blob path. |
 | `archive.BackupArchive` (Writer/Reader) | #113 `BackupJson`/DTOs | The `*.vreader.zip` container (NO book bytes); ZIP-bomb-bounded reader, dup/malformed/missing-metadata rejected, unknown-section tolerant. |
-| `BackupCollector` | `LibraryRepository` | Room library + positions → the #113 manifest (`BlobPath` per book) + positions section + the `BlobUpload` list; loud-fails on a missing local file or a positionless-Readium envelope. |
-| `RestoreImporter` | `BookImporter`, `LibraryRepository` | Streams each blob → `BookImporter.importStream(expectedKey=…)` (verify-before-mutate) → restore manifest metadata → restore position (book-first FK). Per-book failure isolation, idempotent. |
+| `BackupCollector` | `LibraryRepository`, `CollectionDao`? | Room library + positions → the #113 manifest (`BlobPath` per book) + positions section + the `BlobUpload` list; loud-fails on a missing local file or a positionless-Readium envelope. With a `CollectionDao` (feature #127 WI-6) also emits a deterministic `collections.json` (`BackupCollectionsEnvelope`, sorted by `nameKey`, keys filtered-to-backed-up + sorted → byte-stable). |
+| `RestoreImporter` | `BookImporter`, `LibraryRepository`, `CollectionDao`? | Streams each blob → `BookImporter.importStream(expectedKey=…)` (verify-before-mutate) → restore manifest metadata → restore position (book-first FK). Per-book failure isolation, idempotent. With a `CollectionDao` (#127 WI-6) restores `collections.json` AFTER books (FK holds): merge by `nameKey` (keep existing `createdAt`), union membership for existing books only. |
 | `WebDavBackupService` (impl of the #114 `BackupService`) | the above + a `WebDavTransport` factory | The real service: `listBackups` / `startBackup` (atomic `PUT .tmp`→`MOVE`, PROPFIND-dedupe) / `loadManifest` / `restore` (streaming `channelFlow`) / `retryBook` / `testConnection`. `backupId` = opaque `serverId/zipPath`. |
 
 Verified by `scripts/run-webdav-roundtrip.sh` — a live `rclone serve webdav`
@@ -622,6 +801,65 @@ the follow-on #119). Mirrors iOS `ProviderKind`/`AIProvider`/`AIChatViewModel`.
 
 Verified by `scripts/run-ai-roundtrip.sh` — a live OpenAI-compatible SSE stub,
 test-connection + streamed chat on the emulator (`AiRoundTripConnectedTest`).
+
+### Annotations (`com.vreader.app.annotations`) — feature #123 (EPUB highlights & notes)
+
+Select text in an EPUB → a 5-color highlight / note / copy / share, persisted to the WI-1 Room tables
+and re-rendered as Readium decorations on reopen. The selection gesture is the entry point (no reader
+chrome). TXT/MD highlighting (#124) and the annotations review sheet + bookmark creation (item F) are
+follow-ons; the bookmark table/repo ship here unused-by-UI.
+
+| Type | Purpose |
+| --- | --- |
+| `AnnotationColor` | The 5 design colors (yellow/green/blue/pink/red — design parity; iOS has 4, `red` is Android-only). |
+| `AnnotationAnchor` | Sealed `Text`(sourceUnitId/UTF-16 range) / `Epub`(href/cfi/serializedRange + the verbatim Readium locator JSON for lossless re-apply); SHA-256 `anchorHash` = the dedupe discriminant. |
+| `AnnotationsRepository` | DTO boundary over `AnnotationDao`: CRUD + Flow reads; `addHighlight` dedupes via the transactional upsert and returns the PERSISTED row; rejects a locator whose `fingerprintKey` ≠ the book. Process-singleton in `AppContainer`. |
+| `EpubAnnotationMapper` | Readium `Selection` → (canonical `Locator` + `AnnotationAnchor.Epub` + text); a stored highlight → a Readium `Locator` (via `Locator.fromJSON`) for `applyDecorations`. |
+| `Azw3AnnotationMapper` | foliate-js `selection` → (canonical `Locator` + `AnnotationAnchor.Epub` + text); a stored highlight → the CFI for `readerAPI.addAnnotation`, and a tapped CFI → its highlight id. Both resolve **anchor, else `locator.cfi`** — the backup wire carries no anchor, so `restoreAnnotations` inserts `anchor = null`; without the fallback a restored highlight would be unpaintable, and without it in the *tap* path it would be visible but untappable. |
+| `SelectionPopover` + `SelectionPopoverViewModel` | The designed floating popover (color row + select/edit/note modes); a plain `StateFlow` holder, the Activity performs the side effects. |
+| `reader.ReaderHighlightController` | Wraps Readium's `SelectableNavigator`/`DecorableNavigator`: `applyHighlights` (builds `Decoration.Style.Highlight`), `currentSelectionLocator`, `clearSelection`, `observeActivations` (decoration taps → WI-4 edit/remove). |
+
+`ReaderActivity` configures the `EpubNavigatorFragment` with a `selectionActionModeCallback` that
+captures the live selection and shows the popover over a `ComposeView` overlay; stored highlights are
+re-applied as decorations via an `observeHighlights` Flow on open. Verified on the emulator
+(`ReaderActivityTest.seededHighlight_appliesAsDecoration_onLiveNavigator` drives the real WebView).
+
+**TXT highlighting (feature #124)** reuses the same domain on the `TxtReaderActivity` side via a
+**custom Compose selection engine** (`TxtSelectionController`): the chunked `TxtBody` registers each
+visible chunk's `TextLayoutResult` + `LayoutCoordinates`; one `awaitEachGesture` distinguishes a tap
+(edit an existing highlight) from a long-press-drag (new word selection), converting the pointer
+→ window → chunk-local → SOURCE UTF-16 offset (`TxtSourceOffsets`). Stored highlights render as washes
+via `drawBehind` + `getPathForRange` (`TxtWashMapper`/`drawWashes`); a tap hit-tests via
+`TxtHighlightHitTester`. **Feature #125 extended this to MD** (the same `TxtReaderActivity` hosts both):
+a format-aware `ChunkTextMapper` — `IdentityChunkTextMapper` for TXT, `MarkdownChunkTextMapper` for MD
+over `MarkdownRenderer.renderWithMap`'s per-rendered-char source spans (`MarkdownOffsetMap`) — threads
+through the controller + wash + `TxtBody`, so a chunk's RENDERED offsets (the `TextLayoutResult` speaks
+rendered coords) map to/from the SOURCE UTF-16 coords highlights persist in, with markers stripped (a
+marker-only slice washes nothing). The old `BookFormat.txt` gate is gone — `TxtReaderActivity` builds the
+mapper from `book.originalFormat` and stores `selectedText` = visible text / `locator.textQuote` = source
+/ `locator.format` = `originalFormat.name`. The selection gesture is verifiable via the Compose test
+harness (`TxtReaderActivityTest` long-press/tap E2E), unlike the EPUB WebView gesture.
+
+### Reading-stats (`com.vreader.app.stats`) — feature #122
+
+Reading-time tracking + the dashboard (design #1800). Mirrors the iOS feature
+#58 dashboard at the data layer; the iOS `ReadingSession`-row model is replaced
+by a pre-aggregated `daily_reading` table (per-day/per-book minutes) so a window
+query is a single indexed scan, not a session sweep.
+
+| Type | Purpose |
+| --- | --- |
+| `ReadingStatsDao` | `@Transaction addMinutes` = INSERT-OR-IGNORE a zero row + `UPDATE … += delta` (the minSdk-26-safe upsert-increment — NOT SQLite `UPSERT`/`@Upsert`); window/streak/per-book observe + read queries. |
+| `clock.ElapsedClock` / `clock.DateClock` | The two-clock split: a **monotonic** `SystemClock.elapsedRealtime` clock for durations (immune to wall-clock changes) + a calendar `DateClock` for local-date buckets (`splitByLocalDate` for midnight-crossing sessions). |
+| `ReadingTimeTracker` | Idempotent session state machine (process-singleton): `start`/`flush`/`stop(bookKey?)` bank whole minutes with a per-local-date sub-minute carry, clamp an idle gap to 0, never replay a recovered clock. The durable bank runs under `withContext(NonCancellable)` so a reader teardown can't drop minutes. |
+| `ReadingStatsRepository` | Combines `daily_reading` rows + the library → `DashboardData` (window totals · window-independent current streak · 14-day chart · per-book join omitting orphans). Future-dated rows excluded. |
+| `ReadingStatsViewModel` + `StatsDashboard` / `InReaderSessionPill` | The window-bar · hero · 14-day chart · per-book table sheet + the auto-fading in-reader session pill. Reuses the backup `AppSheet`/`SettingsCard`/`BackupTokens` vocab. |
+
+The TXT reader (`TxtReaderActivity`) brackets a session from the Activity
+lifecycle (`ON_RESUME` start / `ON_STOP` keyed stop, both on the process-lifetime
+`appScope`, skipped on a config-change rotation); the ticker + periodic flush run
+under `repeatOnLifecycle(RESUMED)`. Verified on the emulator by
+`ReadingStatsConnectedTest` (real tracker→repo→Room + a `LifecycleRegistry` bracket).
 
 ### Build / test / version
 

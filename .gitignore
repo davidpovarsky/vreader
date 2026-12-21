@@ -32,6 +32,19 @@ test-books/
 .claude/tdd-guardian/state.json
 # Cron / loop runtime locks (per-session)
 .claude/scheduled_tasks.lock
+# Feature #130 — tracker row-ID reservation state (local, never tracked;
+# reserve-id.sh reconciles against the tracker max so local-only is safe)
+docs/.id-locks/
+docs/.id-counters/
+# Feature #130 WI-3 — lane runtime state (locks/leases, lane worktrees,
+# session state incl. verify-udid + the dispatch kill switch)
+.claude/locks/
+.claude/worktrees/
+.claude/state/
+# Lane overflow channel (lucid precedent): long logs (test output, codex
+# transcripts, repro captures) go to <tree>/.reports/ and travel as PATHS in
+# the HANDOFF — never committed, never swept into a branch by git add -A
+.reports/
 
 # Tokenize / inspection scratch
 .tokenize/
@@ -71,6 +84,9 @@ android/.gradle/
 android/local.properties
 android/app/build/
 .gradle/
+
+# bureau rendered board (built by bureau:inspect, never committed)
+/gazette/
 
 # --- iTorah repository hygiene (2026-12-15) ---
 # Agent evidence, validation captures and run logs live OUTSIDE code repositories:

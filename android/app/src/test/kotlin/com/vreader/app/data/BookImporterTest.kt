@@ -170,6 +170,27 @@ class BookImporterTest {
         assertEquals("红楼梦", book.title)
     }
 
+    /**
+     * Gate-2 CRITICAL regression (feature #128 WI-1): a duplicate SAF import of an already-indexed
+     * book must NOT null-clobber a backfilled author. BookImporter goes through the author-preserving
+     * upsert, so a re-import of identical bytes (fresh null-author Book) leaves the author intact while
+     * the import-owned columns (here the sourceUri) still update.
+     */
+    @Test
+    fun reimport_afterAuthorBackfill_preservesAuthor() = runTest {
+        val repo = LibraryRepository(db.bookDao(), db.readingPositionDao())
+        val first = importer.importStream("content://saf/a1", "Book.epub", ByteArrayInputStream(epubBytes))
+        db.bookDao().backfillAuthorIfNull(first.fingerprintKey, "Herman Melville")
+
+        // Duplicate import: same bytes ⇒ same fingerprintKey; the importer builds a null-author Book.
+        importer.importStream("content://saf/a2", "Book.epub", ByteArrayInputStream(epubBytes))
+
+        val after = repo.findBook(first.fingerprintKey)!!
+        assertEquals("author survives the duplicate import", "Herman Melville", after.author)
+        assertEquals("no duplicate library row", 1, repo.observeLibrary().first().size)
+        assertEquals("import-owned sourceUri DID update to the re-import URI", "content://saf/a2", after.sourceUri)
+    }
+
     @Test
     fun import_emptyStream_storesZeroByteArtifact() = runTest {
         val book = importer.importStream("content://saf/e", "empty.epub", ByteArrayInputStream(ByteArray(0)))
@@ -244,15 +265,9 @@ class BookImporterTest {
     @Test
     fun import_dbWriteFailure_rollsBackPromotedArtifact() = runTest {
         // A repository whose book write fails AFTER the artifact is promoted — the
-        // import must leave no orphaned file behind (Gate-4 r2 Medium).
-        val throwingDao = object : BookDao {
-            override suspend fun upsert(book: BookEntity): Unit = throw RuntimeException("db down")
-            override fun observeAll() = emptyFlow<List<BookEntity>>()
-            override suspend fun find(key: String): BookEntity? = null
-            override suspend fun delete(key: String) = Unit
-            override suspend fun markOpened(key: String, openedAt: Long) = Unit
-            override suspend fun getAll(): List<BookEntity> = emptyList()
-        }
+        // import must leave no orphaned file behind (Gate-4 r2 Medium). The import path now
+        // goes through upsertBookPreservingAuthor, whose first write is insertIfAbsent.
+        val throwingDao = ThrowingBookDao()
         val failingImporter = BookImporter(
             booksDir, LibraryRepository(throwingDao, db.readingPositionDao()), Dispatchers.Unconfined,
         ) { 1L }
@@ -277,14 +292,7 @@ class BookImporterTest {
         // Re-import the SAME bytes through a repo whose write fails after promotion.
         // Same key ⇒ identical content, so the existing row still validly references
         // this file — the rollback must NOT delete it.
-        val throwingDao = object : BookDao {
-            override suspend fun upsert(book: BookEntity): Unit = throw RuntimeException("db down")
-            override fun observeAll() = emptyFlow<List<BookEntity>>()
-            override suspend fun find(key: String): BookEntity? = null
-            override suspend fun delete(key: String) = Unit
-            override suspend fun markOpened(key: String, openedAt: Long) = Unit
-            override suspend fun getAll(): List<BookEntity> = emptyList()
-        }
+        val throwingDao = ThrowingBookDao()
         val failingImporter = BookImporter(
             booksDir, LibraryRepository(throwingDao, db.readingPositionDao()), Dispatchers.Unconfined,
         ) { 2L }
@@ -302,4 +310,174 @@ class BookImporterTest {
         assertEquals(local.absolutePath, repo.findBook(first.fingerprintKey)?.localFilePath)
         assertEquals(first.fingerprintKey, DocumentFingerprint.hash(local).canonicalKey(BookFormat.epub))
     }
+
+    // --- feature #155 WI-1: explicit format override ---
+    // An inbound `content://` URI from another app has no reliable filename, so
+    // extension-derived detection cannot be the only path into the importer. The
+    // trailing `format` parameter REPLACES the extension lookup when non-null;
+    // when null the importer behaves exactly as it always has.
+
+    @Test
+    fun import_explicitNullFormat_reproducesExtensionDerivedBehaviour() = runTest {
+        // Passing the new parameter explicitly as null must be indistinguishable from
+        // omitting it: the extension still decides, and an unknown one still throws.
+        val book = importer.importStream(
+            sourceUri = "content://saf/n1",
+            displayName = "Moby-Dick.epub",
+            input = ByteArrayInputStream(epubBytes),
+            format = null,
+        )
+        assertEquals(BookFormat.epub, book.originalFormat)
+        assertEquals("epub:${book.contentSHA256}:${book.fileByteCount}", book.fingerprintKey)
+
+        var threw = false
+        try {
+            importer.importStream(
+                sourceUri = "content://saf/n2",
+                displayName = "notes.xyz",
+                input = ByteArrayInputStream(epubBytes),
+                format = null,
+            )
+        } catch (e: ImportException.UnsupportedFormat) {
+            threw = true
+            assertEquals("notes.xyz", e.name)
+        }
+        assertTrue("format=null keeps the UnsupportedFormat contract", threw)
+    }
+
+    @Test
+    fun import_explicitFormat_overridesUnknownExtension() = runTest {
+        val book = importer.importStream(
+            sourceUri = "content://saf/o1",
+            displayName = "x.bin",
+            input = ByteArrayInputStream(epubBytes),
+            format = BookFormat.epub,
+        )
+        assertEquals(BookFormat.epub, book.originalFormat)
+        // Key shape asserted from the Book's own fields with a LITERAL prefix — never
+        // rebuilt through the same helper the implementation uses.
+        assertEquals("epub:${book.contentSHA256}:${book.fileByteCount}", book.fingerprintKey)
+        assertTrue("artifact stored", File(book.localFilePath!!).exists())
+        assertNotNull(
+            "book recorded in the library",
+            LibraryRepository(db.bookDao(), db.readingPositionDao()).findBook(book.fingerprintKey),
+        )
+    }
+
+    @Test
+    fun import_explicitFormat_andExtensionDerived_produceIdenticalCanonicalKey() = runTest {
+        // THE identity contract: an open-with import (no filename → explicit format) must
+        // resume the SAME library row a SAF import of the same bytes created, not create a
+        // duplicate. The expectation comes from the UNTOUCHED extension path.
+        val viaExtension = importer.importStream(
+            "content://saf/k1", "Book.epub", ByteArrayInputStream(epubBytes),
+        )
+        val viaOverride = importer.importStream(
+            sourceUri = "content://saf/k2",
+            displayName = "x.bin",
+            input = ByteArrayInputStream(epubBytes),
+            format = BookFormat.epub,
+        )
+        assertEquals(
+            "explicit format and extension detection agree on identity",
+            viaExtension.fingerprintKey,
+            viaOverride.fingerprintKey,
+        )
+        val repo = LibraryRepository(db.bookDao(), db.readingPositionDao())
+        assertEquals("no duplicate library row", 1, repo.observeLibrary().first().size)
+    }
+
+    @Test
+    fun import_explicitFormat_beatsAConflictingValidExtension() = runTest {
+        // Override vs a DIFFERENT *valid* extension: the caller-supplied format wins. The
+        // caller resolves it from MIME/magic bytes, which outrank a provider-supplied name.
+        val book = importer.importStream(
+            sourceUri = "content://saf/c",
+            displayName = "x.pdf",
+            input = ByteArrayInputStream(epubBytes),
+            format = BookFormat.epub,
+        )
+        assertEquals(BookFormat.epub, book.originalFormat)
+        assertEquals("epub:${book.contentSHA256}:${book.fileByteCount}", book.fingerprintKey)
+    }
+
+    @Test
+    fun import_explicitFormat_extensionlessCjkName_keepsWholeNameAsTitle() = runTest {
+        // The realistic content:// shape: a name with no extension at all (and CJK, so the
+        // title path is exercised on non-ASCII). Today this throws; with an override it imports.
+        val book = importer.importStream(
+            sourceUri = "content://saf/cjk",
+            displayName = "红楼梦",
+            input = ByteArrayInputStream(epubBytes),
+            format = BookFormat.azw3,
+        )
+        assertEquals("红楼梦", book.title)
+        assertEquals(BookFormat.azw3, book.originalFormat)
+        assertEquals("azw3:${book.contentSHA256}:${book.fileByteCount}", book.fingerprintKey)
+    }
+
+    @Test
+    fun import_explicitFormat_stillHonoursExpectedKeyVerification() = runTest {
+        val viaExtension = importer.importStream(
+            "content://saf/x1", "Book.epub", ByteArrayInputStream(epubBytes),
+        )
+        // A matching expectation succeeds through the override path.
+        val ok = importer.importStream(
+            sourceUri = "content://saf/x2",
+            displayName = "x.bin",
+            input = ByteArrayInputStream(epubBytes),
+            expectedKey = viaExtension.fingerprintKey,
+            format = BookFormat.epub,
+        )
+        assertEquals(viaExtension.fingerprintKey, ok.fingerprintKey)
+
+        // A wrong expectation still fails — the override does not bypass verification.
+        var mismatch: ImportException.FingerprintMismatch? = null
+        try {
+            importer.importStream(
+                sourceUri = "content://saf/x3",
+                displayName = "x.bin",
+                input = ByteArrayInputStream(epubBytes),
+                expectedKey = "pdf:${viaExtension.contentSHA256}:${viaExtension.fileByteCount}",
+                format = BookFormat.epub,
+            )
+        } catch (e: ImportException.FingerprintMismatch) {
+            mismatch = e
+        }
+        assertNotNull("expectedKey verification still applies under an override", mismatch)
+        assertEquals(viaExtension.fingerprintKey, mismatch!!.actual)
+    }
+}
+
+/**
+ * A [BookDao] whose every WRITE path throws, used by the DB-write-failure rollback tests. The
+ * import path now goes through the author-preserving upsert (insert-if-absent → update), so this
+ * fails the FIRST write (`insertIfAbsent`) and the whole-row `upsert`; reads return absent/empty.
+ * The `@Transaction` default `upsertPreservingAuthor` body is inherited from the interface and calls
+ * these throwing members, so the failure surfaces exactly where the real DAO's would.
+ */
+private class ThrowingBookDao : BookDao {
+    override suspend fun upsert(book: BookEntity): Unit = throw RuntimeException("db down")
+    override suspend fun insertIfAbsent(book: BookEntity): Long = throw RuntimeException("db down")
+    override suspend fun updateImportedColumns(
+        key: String, title: String, fmt: String, sha: String, bytes: Long, path: String?, uri: String?, addedAt: Long,
+    ): Unit = throw RuntimeException("db down")
+    override suspend fun backfillAuthorIfNull(key: String, author: String?): Unit = throw RuntimeException("db down")
+    override suspend fun applyRestoredMetadata(
+        key: String, title: String, addedAt: Long, lastOpenedAt: Long?, manifestAuthor: String?,
+    ): Unit = throw RuntimeException("db down")
+    override fun observeAll() = emptyFlow<List<BookEntity>>()
+    override suspend fun find(key: String): BookEntity? = null
+    override suspend fun delete(key: String) = Unit
+    override suspend fun markOpened(key: String, openedAt: Long) = Unit
+    override suspend fun getAll(): List<BookEntity> = emptyList()
+    // #152 WI-2: the importer never touches cover state, so this fake throwing here would prove
+    // nothing — it stays a no-op, and the import-failure assertions keep testing the write path.
+    override suspend fun setCoverArt(key: String, path: String, version: Int): Int = 0
+    override suspend fun setCoverAbsent(key: String, version: Int): Int = 0
+    override suspend fun clearCoverState(key: String) = Unit
+    override suspend fun updateAllColumnsExceptCoverState(
+        key: String, title: String, fmt: String, sha: String, bytes: Long, path: String?, uri: String?,
+        addedAt: Long, lastOpenedAt: Long?, author: String?,
+    ): Unit = throw RuntimeException("db down")
 }

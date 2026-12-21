@@ -2,15 +2,22 @@
 // the #113 contract DTOs for a backup: the library-manifest (each book → its content-addressed
 // blob path) + the positions section, plus the list of book blobs the WebDavBackupService (WI-5)
 // must upload to the shared blob store. Mirrors the iOS BackupDataCollector / WebDAVProvider
-// collect step. v1 backs up books + positions; the iOS-only sections (annotations/settings/…)
-// are valid-empty (absent), which an iOS restore tolerates.
+// collect step. Backs up books + positions, plus (when the matching repo/dao is wired) a
+// deterministic collections.json (feature #127) and annotations.json (feature #132 WI-8 —
+// highlights/notes/bookmarks filtered to the backed-up books, mapped to the wire shape by the shared
+// AnnotationBackupMapper: byte-stably sorted, PLAIN-Locator locatorJSON). The remaining iOS-only
+// sections (settings/…) stay valid-empty (absent).
 package com.vreader.app.backup
 
+import com.vreader.app.annotations.AnnotationsRepository
 import com.vreader.app.backup.archive.BackupArchiveEntries
 import com.vreader.app.backup.archive.BlobPath
 import com.vreader.app.data.Book
+import com.vreader.app.data.CollectionDao
 import com.vreader.app.data.LibraryRepository
 import vreader.contracts.BookFormat
+import vreader.contracts.backup.BackupCollection
+import vreader.contracts.backup.BackupCollectionsEnvelope
 import vreader.contracts.backup.BackupJson
 import vreader.contracts.backup.BackupLibraryEntry
 import vreader.contracts.backup.BackupLibraryManifestEnvelope
@@ -52,6 +59,12 @@ class BackupCollector(
     private val repository: LibraryRepository,
     // isFile (not merely exists) — a readable directory must not masquerade as a backable book file.
     private val fileChecker: (String) -> Boolean = { File(it).let { f -> f.isFile && f.canRead() } },
+    // feature #127 WI-6 — when present, a deterministic collections.json section is emitted. Null (the
+    // default) keeps the pre-#127 behavior (no collections section) for callers that don't back up them.
+    private val collectionDao: CollectionDao? = null,
+    // feature #132 WI-8 — when present, a deterministic annotations.json section (highlights/notes/
+    // bookmarks) is emitted. Null (the default) keeps the pre-#132 behavior (no annotations section).
+    private val annotationsRepository: AnnotationsRepository? = null,
 ) {
     suspend fun collect(
         deviceName: String,
@@ -99,7 +112,11 @@ class BackupCollector(
         val positionsJson = BackupJson.encode(
             BackupPositionsEnvelope(BackupSchema.CURRENT_SCHEMA_VERSION, backupPositions)
         )
-        val sections = mapOf(POSITIONS_SECTION to positionsJson)
+        val sections = buildMap {
+            put(POSITIONS_SECTION, positionsJson)
+            collectCollectionsJson(collectedKeys)?.let { put(COLLECTIONS_SECTION, it) }
+            collectAnnotationsJson(collectedKeys)?.let { put(ANNOTATIONS_SECTION, it) }
+        }
 
         // iOS computes totalSizeBytes as the sum of the section payload sizes (no blobs in the ZIP).
         val totalSize = sections.values.sumOf { it.toByteArray(Charsets.UTF_8).size.toLong() } +
@@ -116,10 +133,12 @@ class BackupCollector(
         return CollectedBackup(metadata, manifest, sections, blobs)
     }
 
-    /** The manifest entry: canonical identity + blob path + preserved title/dates. `author` and
-     *  `sourceCanonicalKey` are null in v1 (Android `Book` carries neither). `originalExtension`
-     *  derives from the format (BookFormat names = canonical exts; distinct .mobi/.prc is a
-     *  follow-on if Android gains Kindle import). */
+    /** The manifest entry: canonical identity + blob path + preserved title/dates/author (feature
+     *  #128 WI-2 — the book's `author` is now emitted; a null author is OMITTED from the JSON by
+     *  BackupJson's explicitNulls=false, so the manifest stays byte-stable). `sourceCanonicalKey` is
+     *  null in v1 (Android `Book` carries no source key). `originalExtension` derives from the format
+     *  (BookFormat names = canonical exts; distinct .mobi/.prc is a follow-on if Android gains Kindle
+     *  import). */
     private fun Book.toManifestEntry(blobPath: String) = BackupLibraryEntry(
         fingerprintKey = fingerprintKey,
         format = originalFormat.name,
@@ -127,15 +146,54 @@ class BackupCollector(
         byteCount = fileByteCount,
         originalExtension = originalFormat.name,
         title = title,
-        author = null,
+        author = author,
         addedAt = Instant.ofEpochMilli(addedAt),
         lastOpenedAt = lastOpenedAt?.let(Instant::ofEpochMilli),
         blobPath = blobPath,
         sourceCanonicalKey = null,
     )
 
+    /** A deterministic collections.json (feature #127 WI-6): every collection sorted by (nameKey,
+     *  createdAt), each collection's bookFingerprintKeys filtered to the books actually backed up
+     *  ([collectedKeys]) and sorted — so the same logical library serializes byte-identically regardless
+     *  of row insert order (byte-stability). Empty collections are kept (an empty key list). Null when no
+     *  collectionDao is wired (pre-#127 callers). */
+    private suspend fun collectCollectionsJson(collectedKeys: Set<String>): String? {
+        val dao = collectionDao ?: return null
+        val backupCollections = dao.getAllCollections()
+            .sortedWith(compareBy({ it.nameKey }, { it.createdAt }))
+            .map { col ->
+                val keys = dao.bookKeysInCollection(col.id).filter { it in collectedKeys }.sorted()
+                BackupCollection(
+                    name = col.name,
+                    createdAt = Instant.ofEpochMilli(col.createdAt),
+                    bookFingerprintKeys = keys,
+                )
+            }
+        return BackupJson.encode(BackupCollectionsEnvelope(BackupSchema.CURRENT_SCHEMA_VERSION, backupCollections))
+    }
+
+    /** A deterministic annotations.json (feature #132 WI-8): every highlight/note/bookmark whose book is
+     *  in [collectedKeys] (annotations for a book that isn't backed up are dropped — no dangling backup
+     *  reference; iOS parity). The record→wire mapping, the (bookFingerprintKey, id) sort and the
+     *  envelope itself belong to [AnnotationBackupMapper] — feature #165 WI-1 extracted them so the
+     *  per-book annotations exporter shares this one copy of the contract mapping instead of growing a
+     *  second that could drift. `bookmarks` is wired even though it is usually empty until #135, so no
+     *  collector change is needed when bookmark creation lands. Null when no annotationsRepository is
+     *  wired (pre-#132 callers). */
+    private suspend fun collectAnnotationsJson(collectedKeys: Set<String>): String? {
+        val annotations = annotationsRepository ?: return null
+        return AnnotationBackupMapper.json(
+            highlights = annotations.allHighlights().filter { it.bookKey in collectedKeys },
+            notes = annotations.allNotes().filter { it.bookKey in collectedKeys },
+            bookmarks = annotations.allBookmarks().filter { it.bookKey in collectedKeys },
+        )
+    }
+
     companion object {
         const val POSITIONS_SECTION = "positions.json"
+        const val COLLECTIONS_SECTION = "collections.json"
+        const val ANNOTATIONS_SECTION = "annotations.json"
 
         // Re-exported for the WI-5 service so it doesn't reach into the archive package directly.
         val METADATA_ENTRY = BackupArchiveEntries.METADATA

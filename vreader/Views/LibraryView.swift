@@ -43,7 +43,9 @@ struct LibraryView: View {
     @State var navigationPath = NavigationPath()
     @State var isPushingReader = false
     @State var sidebarSelection: ReadrLibraryDestination? = .home
-    @AppStorage(ArticleInterface.storageKey) var articleInterface: ArticleInterface = .yuedu
+    @AppStorage(ArticleInterface.storageKey) private var storedArticleInterface: ArticleInterface = .yuedu
+    /// A stored choice that is not offered now opens Yuedu; the stored value is kept.
+    var articleInterface: ArticleInterface { storedArticleInterface.presented }
     @State var articleReturnDestination: ReadrLibraryDestination = .home
     @State var articleNavigation = ArticleWorkspaceNavigation()
     @State var explorePosition = ScrollPosition()

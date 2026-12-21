@@ -60,11 +60,13 @@ actor AIAnnotationMutationCoordinator {
         locator: Locator,
         selectedText: String,
         color: String = "yellow",
-        note: String? = nil
+        note: String? = nil,
+        anchor: AnnotationAnchor? = nil
     ) async throws -> HighlightRecord {
         try Task.checkCancellation()
         let record = try await highlightPersisting.addHighlight(
             locator: locator,
+            anchor: anchor,
             selectedText: selectedText,
             color: color,
             note: note,

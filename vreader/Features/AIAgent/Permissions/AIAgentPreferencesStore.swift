@@ -20,6 +20,16 @@ actor AIAgentPreferencesStore: AIAgentPreferencesStoring {
     private nonisolated let readRevision = OSAllocatedUnfairLock(initialState: UInt64(0))
     nonisolated var currentBookRevision: UInt64 { readRevision.withLock { $0 } }
 
+    private nonisolated let anyRevision = OSAllocatedUnfairLock(initialState: UInt64(0))
+    /// Changes with every permission or read-ahead edit, including an edit and its reversal.
+    nonisolated var permissionRevision: UInt64 { anyRevision.withLock { $0 } }
+
+    /// The stored policy, or nil when it cannot be read. Never falls back to a looser one.
+    nonisolated static func current(_ store: any PreferenceStoring = UserDefaultsPreferenceStore()) -> AIAgentPreferences? {
+        guard let raw = store.string(forKey: defaultStorageKey) else { return .default }
+        return try? JSONDecoder().decode(AIAgentPreferences.self, from: Data(raw.utf8))
+    }
+
     private let preferences: any PreferenceStoring
     private let storageKey: String
 
@@ -59,6 +69,7 @@ actor AIAgentPreferencesStore: AIAgentPreferencesStoring {
     }
 
     private func persist(_ value: AIAgentPreferences) {
+        anyRevision.withLock { $0 &+= 1 }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         guard let data = try? encoder.encode(value),

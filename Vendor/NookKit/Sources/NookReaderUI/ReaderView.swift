@@ -52,7 +52,6 @@ struct ReaderDetailView: View {
     @AppStorage(ArticleSummarySettings.enabledKey) private var summariesEnabled = false
     @AppStorage(ArticleSummarySettings.automaticKey) private var summariesAutomatic = false
     @AppStorage(ArticleSummarySettings.styleKey) private var summaryStyleRaw = ArticleSummaryStyle.concise.rawValue
-    @AppStorage(TranslationSettings.summaryProviderKey) private var summaryProviderRaw = TranslationProvider.appleIntelligence.rawValue
 
     @State private var isShowingInfo = false
     @State private var confirmingDelete = false
@@ -141,7 +140,7 @@ struct ReaderDetailView: View {
     @State private var starBurstOpacity: Double = 0
 
     // On-device translation. Offered only when the detected content language
-    // differs from the app's language. Prefers Apple Intelligence (natural,
+    // differs from the app's language. Prefers the assistant's model (natural,
     // inline) and falls back to the system Translation overlay.
     @State private var detectedLanguage: String?
     @State private var isShowingTranslation = false
@@ -678,7 +677,7 @@ struct ReaderDetailView: View {
                     title: article.title,
                     markdown: markdown,
                     style: ArticleSummaryStyle(rawValue: summaryStyleRaw) ?? .concise,
-                    provider: TranslationProvider(rawValue: summaryProviderRaw) ?? .appleIntelligence,
+                    provider: TranslationSettings.summaryProvider(),
                     outputLanguage: targetLanguageName
                 )
             )
@@ -785,7 +784,7 @@ struct ReaderDetailView: View {
             String(summariesAutomatic),
             contentState,
             summariesAutomatic
-                ? "\(summaryStyleRaw)|\(summaryProviderRaw)|\(targetLanguageName)"
+                ? "\(summaryStyleRaw)|\(targetLanguageName)"
                 : (summaryRequestedArticleID == article.id ? "manual:\(summaryGenerationID)" : "idle"),
         ].joined(separator: "|")
     }
@@ -983,13 +982,7 @@ struct ReaderDetailView: View {
             .foregroundStyle(.secondary)
 
             if translationActive(article) {
-                Group {
-                    if TranslationSettings.readerProvider() == .gemini {
-                        Label(String(localized: "Translated by Gemini", bundle: .module), systemImage: "sparkles")
-                    } else {
-                        Label(String(localized: "Translated by Apple Intelligence", bundle: .module), systemImage: "apple.intelligence")
-                    }
-                }
+                Label(String(localized: "Translated with AI", bundle: .module), systemImage: "sparkles")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
@@ -1169,7 +1162,7 @@ struct ReaderDetailView: View {
                             .font(.system(size: 20))
                     } else {
                         Image(systemName: summaryController.summary == nil
-                            ? "apple.intelligence"
+                            ? "sparkles"
                             : "checkmark.circle.fill")
                             .font(.system(size: 20))
                     }
@@ -1268,8 +1261,8 @@ struct ReaderDetailView: View {
         return Locale(identifier: "en_US").localizedString(forLanguageCode: code) ?? code
     }
 
-    /// Toggles inline translation. Uses Apple Intelligence for a natural
-    /// translation when available; otherwise presents the system Translation
+    /// Toggles inline translation. Uses the assistant's model for a natural
+    /// translation when it is ready; otherwise presents the system Translation
     /// overlay as a fallback.
     private func toggleTranslation(_ article: Article) {
         // Rich articles translate in place, block by block, preserving markup —
@@ -1278,12 +1271,16 @@ struct ReaderDetailView: View {
         if let html = renderedReaderHTML(for: article) {
             if nativeTranslator.isActive {
                 nativeTranslator.stop()
-            } else if NaturalTranslator.isAvailable(for: TranslationSettings.readerProvider()) {
-                nativeTranslator.start(
-                    html: html, baseURL: article.url, title: article.title, into: targetLanguageName
-                )
             } else {
-                isShowingTranslation = true
+                Task {
+                    let ready = await ArticleModel.isReady()
+                    // The reader may have moved to another article meanwhile.
+                    guard summaryArticleID == article.id else { return }
+                    guard ready else { return isShowingTranslation = true }
+                    nativeTranslator.start(
+                        html: html, baseURL: article.url, title: article.title, into: targetLanguageName
+                    )
+                }
             }
             return
         }
@@ -1322,7 +1319,7 @@ struct ReaderDetailView: View {
                     .filter { !$0.isEmpty }
                 isTranslated = true
             } catch {
-                // Apple Intelligence unavailable mid-flight — fall back.
+                // No model, or it failed — fall back.
                 isShowingTranslation = true
             }
         }
@@ -1603,7 +1600,7 @@ struct InAppBrowserSheet: View {
     /// logins and passkeys work); nil dismisses.
     @State private var safariURL: URL?
 
-    /// Web-view translation uses Apple Intelligence; offer it only when that's
+    /// Web-view translation uses the assistant's model; offer it only when that's
     /// available and the article's language differs from the app's.
     private var canTranslate: Bool {
         guard NaturalTranslator.isAvailable(for: TranslationSettings.readerProvider()),
@@ -1793,11 +1790,7 @@ struct TranslationProgressBanner: View {
     var body: some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
-            if TranslationSettings.readerProvider() == .gemini {
-                Text("Translating with Gemini…", bundle: .module).font(.subheadline)
-            } else {
-                Text("Translating with Apple Intelligence…", bundle: .module).font(.subheadline)
-            }
+            Text("Translating…", bundle: .module).font(.subheadline)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

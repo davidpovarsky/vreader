@@ -716,6 +716,7 @@ final class ReadrNookArticleInteractionTests: XCTestCase {
         replaceText(in: field, with: fixture.appendingPathComponent("feed.xml").absoluteString, replacing: invalid)
         readrFixtureButton("nookFollowSiteSubmit", in: app).tap()
         XCTAssertTrue(field.waitForDisappearance(timeout: 25))
+        showAllArticles(in: app)
         // The feed routes to the exact real parser records. Select a different
         // record even when the regular workspace has already opened its first.
         openArticle(guid: "nook-a", title: "Nook QA Article A", in: app)
@@ -788,13 +789,21 @@ final class ReadrNookArticleInteractionTests: XCTestCase {
         let app = readrLaunchIsolatedFixtureApp()
         readrSelectSidebarDestination("readrSidebarArticles", in: app)
         readrCapture(app, "nook-workspace-on-entry")
-        _ = readrFixtureButton("nookWorkspaceActions", in: app, timeout: 25)
+        _ = readrNookActionsMenu(in: app)
         return app
     }
 
     private func tapWorkspaceAction(_ id: String, titled title: String, in app: XCUIApplication) {
-        readrFixtureButton("nookWorkspaceActions", in: app).tap()
+        readrNookActionsMenu(in: app).tap()
         menuButton(id, titled: title, in: app).tap()
+    }
+
+    /// The list beside the reader on iPad, or Home's All segment on iPhone.
+    private func showAllArticles(in app: XCUIApplication) {
+        let home = app.buttons["nookTab_home"]
+        guard home.exists else { return readrSetNookSidebar(open: false, in: app) }
+        home.tap()
+        readrTap("All", in: app)
     }
 
     private func menuButton(_ id: String, titled title: String, in app: XCUIApplication) -> XCUIElement {

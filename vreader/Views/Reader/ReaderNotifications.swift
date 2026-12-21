@@ -221,7 +221,7 @@ extension Notification.Name {
     /// `resetTriggerState()` — Gate-2 v5 round-1 H2). No payload.
     static let readerBilingualRetry = Notification.Name("vreader.reader.bilingualRetry")
     /// Feature #56 WI-13: posted by the PDF below-page bilingual panel's
-    /// offline-state "Open AI tab" button (also reusable by future
+    /// offline-state "Open the assistant" button (also reusable by future
     /// affordances). `ReaderContainerView` observes, gates on
     /// `resolvedAICoordinator.isAIAvailable` (matches the
     /// `.readerTranslateRequested` defense-in-depth precedent), and

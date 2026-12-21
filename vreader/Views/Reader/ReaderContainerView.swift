@@ -16,7 +16,7 @@
 // - Search sheet wired with SearchService, SearchViewModel, and SearchView.
 // - Book content is indexed for search on first open using format-specific extractors.
 // - AI button conditionally shown when feature flag is ON and API key exists (WI-010).
-// - AIReaderPanel presented as sheet for summarization, translation, and chat (WI-010, WI-012).
+// - The Hanlin conversation is presented as the reader's AI sheet or inspector column.
 // - AITranslationViewModel created alongside AIAssistantViewModel for bilingual translation.
 // - AIChatViewModel created with book fingerprint and book content context.
 // - Book text loaded for AI; AIContextExtractor extracts ~2500 chars around current position.
@@ -122,7 +122,6 @@ struct ReaderContainerView: View {
     /// in one update drops the panel). Set on ready, consumed in `onDismiss`.
     @State var pendingOpenAIPanelAfterReadiness = false
     @State private var readinessSelectionRequestToken: UUID?
-    @State var aiInitialTab: AIReaderTab = .summarize
     @State var navonConversation: UUID?
     @State var pendingNavonSelection: NavonSelection?
     @State var navonSourceRequestPending = false
@@ -151,7 +150,6 @@ struct ReaderContainerView: View {
     /// loaded fresh at picker-open time (Codex Gate-4-pattern from WI-14:
     /// the active profile may have changed between opens).
     @State var reTranslateVM: ChapterReTranslateViewModel?
-    @State var reTranslateProviderProfiles: [ProviderProfile] = []
 
     /// Latest text provider published by the active reader container.
     /// TXT / EPUB / MD / Foliate containers post
@@ -427,7 +425,6 @@ struct ReaderContainerView: View {
                 .translate, info: info, id: notification.userInfo?["selectionRequestToken"] as? UUID,
                 reader: resolvedAICoordinator
             )
-            aiInitialTab = .translate // bug #95
             guard resolvedAICoordinator.isAIAvailable else {
                 showReadinessForSelection(requestToken: notification.userInfo?["selectionRequestToken"] as? UUID)
                 return
@@ -452,7 +449,6 @@ struct ReaderContainerView: View {
                     .ask, info: selection, id: token, reader: resolvedAICoordinator
                 )
             },
-            setInitialTab: { aiInitialTab = $0 },
             setShowAIPanel: {
                 if $0 && (showAIReadiness || pendingOpenAIPanelAfterReadiness) {
                     pendingOpenAIPanelAfterReadiness = true
@@ -469,17 +465,15 @@ struct ReaderContainerView: View {
             DictionarySheet(word: dictionaryWord)
         }
         // Feature #56 WI-13: PDF below-page bilingual panel's
-        // offline-state "Open AI tab" button posts
-        // `.readerOpenAITranslate` to open the AI sheet on the
-        // `.translate` tab without a selection. Routed through a
+        // offline-state "Open the assistant" button posts
+        // `.readerOpenAITranslate` to open the conversation
+        // without a selection. Routed through a
         // dedicated `ViewModifier` so the body stays under SwiftUI's
         // type-inference budget after WI-14's additions.
         .modifier(ReaderOpenAITranslateObserver(
             isAIAvailable: resolvedAICoordinator.isAIAvailable,
             readerToken: resolvedAICoordinator.readerToken,
-            translationViewModel: resolvedAICoordinator.translationViewModel,
             ensureAIReady: { ensureAIReady() },
-            setInitialTab: { aiInitialTab = $0 },
             setShowAIPanel: { showAIPanel = $0 }
         ))
         // AI setup + text loading deferred until AI/TTS is invoked (bug #64)
@@ -507,10 +501,7 @@ struct ReaderContainerView: View {
             onEntries: { entries in
                 tocEntries = entries
                 tocDidLoad = true
-                // Feature #86 WI-1: sync the TOC to the AI coordinator + refresh,
-                // so a TOC that lands AFTER text upgrades the chat to chapter scope.
                 resolvedAICoordinator.tocEntries = entries
-                resolvedAICoordinator.refreshChatContext()
             }
         ))
         .modifier(AIPendingBookNavigationObserver(
@@ -523,9 +514,6 @@ struct ReaderContainerView: View {
             guard let locator = notification.object as? Locator else { return }
             currentLocator = locator
             resolvedAICoordinator.currentLocator = locator
-            // Feature #86 WI-1: re-resolve the chapter on every relocate via the
-            // funnel — never a section snapshot that a scroll would freeze in.
-            resolvedAICoordinator.refreshChatContext()
             #if DEBUG
             // Bug #257: surface the live reading position into the DebugBridge
             // probe so `snapshot.position` reflects where the reader actually
@@ -784,7 +772,6 @@ struct ReaderContainerView: View {
             pendingOpenAIPanelAfterReadiness = false
             pendingNavonSelection = nil
             navonSourceRequestPending = false
-            aiInitialTab = .summarize
             narrationStart.cancel()
             ttsService.stop()
             cancelReadrMorePresentation()
@@ -950,13 +937,6 @@ struct ReaderContainerView: View {
         DocumentFingerprint(canonicalKey: book.fingerprintKey)?.format ?? resolvedBookFormat
     }
 
-    /// Feature #86 WI-4: the annotation stores for the AI sources cache — the
-    /// `PersistenceActor` (which conforms to all three persisting protocols), or
-    /// nil when no store is injected.
-    private var aiAnnotationStores: (any AnnotationPersisting & HighlightPersisting & BookmarkPersisting)? {
-        persistenceActor
-    }
-
     /// Lazily creates the AI coordinator on first access.
     var resolvedAICoordinator: ReaderAICoordinator {
         if let existing = aiCoordinatorStorage.value { return existing }
@@ -964,9 +944,7 @@ struct ReaderContainerView: View {
             fallbackTitle: book.title,
             bookFormat: resolvedBookFormat,
             fingerprintKey: book.fingerprintKey,
-            readerToken: readerToken,
-            annotationStores: aiAnnotationStores,   // Feature #86 WI-4 (nil when no persistence)
-            chatSessionStore: persistenceActor       // Feature #88 (nil when no persistence)
+            readerToken: readerToken
         )
         // Reference-only memoization: do not enqueue a SwiftUI state write
         // from each access during layout. All observers share one coordinator.
@@ -1218,7 +1196,6 @@ private extension ReaderContainerView {
         pendingOpenAIPanelAfterReadiness = false
         pendingNavonSelection = nil
         navonSourceRequestPending = false
-        aiInitialTab = .summarize
         if readerPresentationIsMounted, let selectionRequestToken {
             SelectionPopoverRequest.readinessWasCancelled(requestToken: selectionRequestToken)
         }
@@ -1227,17 +1204,14 @@ private extension ReaderContainerView {
 
 /// Feature #56 WI-13: dedicated `ViewModifier` for the
 /// `.readerOpenAITranslate` notification. The PDF below-page bilingual
-/// panel's offline-state "Open AI tab" button posts this; the
-/// container resets stale Translate-tab state and opens the AI sheet
-/// on the `.translate` tab without a selection. Factored out of
+/// panel's offline-state "Open the assistant" button posts this; the
+/// container opens the Hanlin conversation without a selection. Factored out of
 /// `ReaderContainerView.body` so the body stays under SwiftUI's
 /// type-inference budget after WI-14's translate-book additions.
 private struct ReaderOpenAITranslateObserver: ViewModifier {
     let isAIAvailable: Bool
     let readerToken: UUID
-    let translationViewModel: AITranslationViewModel?
     let ensureAIReady: () -> Void
-    let setInitialTab: (AIReaderTab) -> Void
     let setShowAIPanel: (Bool) -> Void
 
     func body(content: Content) -> some View {
@@ -1249,14 +1223,6 @@ private struct ReaderOpenAITranslateObserver: ViewModifier {
             guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
                   isAIAvailable else { return }
             ensureAIReady()
-            // Gate-4 round-1 M1: clear stale Translate-tab state
-            // before opening cold — `.readerTranslateRequested`
-            // overwrites `originalText` with a fresh selection, but
-            // the no-selection path here would leave the prior
-            // selection's text + result visible. Reset the
-            // translation VM to its idle state.
-            translationViewModel?.reset()
-            setInitialTab(.translate)
             setShowAIPanel(true)
         }
     }
@@ -1274,7 +1240,6 @@ private struct ReaderAskAIReadObserver: ViewModifier {
     let isAIAvailable: Bool
     let readerToken: UUID
     let setPendingSelection: (TextSelectionInfo, UUID?) -> Void
-    let setInitialTab: (AIReaderTab) -> Void
     let setShowAIPanel: (Bool) -> Void
     let showReadinessForSelection: (UUID?) -> Void
     let speakSelection: (TextSelectionInfo) -> Void
@@ -1288,7 +1253,6 @@ private struct ReaderAskAIReadObserver: ViewModifier {
                 let text = info.selectedText
                 guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
                 setPendingSelection(info, notification.userInfo?["selectionRequestToken"] as? UUID)
-                setInitialTab(.chat)
                 if isAIAvailable {
                     setShowAIPanel(true)
                 } else {
@@ -1306,41 +1270,5 @@ private struct ReaderAskAIReadObserver: ViewModifier {
                 guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return }
                 listenFromPDFPosition(notification)
             }
-    }
-}
-
-
-/// The existing Ask-AI presentation boundary, shared with its focused tests.
-/// First opens keep the host's onChange drain; an already-open inspector must
-/// apply the new selection without relying on a true-to-true state change.
-@MainActor
-enum ReaderAskAIPanelPresentation {
-    static func setPresented(
-        _ presented: Bool,
-        panel: Binding<Bool>,
-        readiness: Binding<Bool>,
-        pendingReadinessHandoff: Binding<Bool>,
-        pendingSelection: Binding<String?>,
-        prepare: () -> Void,
-        chatViewModel: () -> AIChatViewModel?
-    ) {
-        if presented && (readiness.wrappedValue || pendingReadinessHandoff.wrappedValue) {
-            pendingReadinessHandoff.wrappedValue = true
-            readiness.wrappedValue = false
-        } else if presented && panel.wrappedValue {
-            prepare()
-            applyPendingSelection(pendingSelection, to: chatViewModel())
-        } else {
-            panel.wrappedValue = presented
-        }
-    }
-
-    /// Preserve the existing clear-then-optional-seed contract. No asynchronous
-    /// retry or replacement of an already typed composer draft is introduced.
-    static func applyPendingSelection(_ pending: Binding<String?>, to model: AIChatViewModel?) {
-        if let text = pending.wrappedValue {
-            pending.wrappedValue = nil
-            model?.seedInput(text)
-        }
     }
 }

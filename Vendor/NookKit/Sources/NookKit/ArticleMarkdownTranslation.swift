@@ -1,7 +1,7 @@
 import Foundation
 import Markdown
 
-/// Builds the ordinary Markdown document Gemini translates as one coherent
+/// Builds the ordinary Markdown document the model translates as one coherent
 /// article. A temporary H1 carries the title in the same context as the body.
 struct MarkdownTranslationTemplate: Sendable {
     static let formatVersion = 2
@@ -22,7 +22,7 @@ struct MarkdownTranslationTemplate: Sendable {
         "\(Self.formatVersion)\n\(baseURL?.absoluteString ?? "")\n\(markerlessDocumentMarkdown)"
     }
 
-    /// Gemini receives one ordinary Markdown document. The temporary H1 lets the
+    /// The model receives one ordinary Markdown document. The temporary H1 lets the
     /// title share article-wide context without custom transport markers; it is
     /// removed again before the body is rendered or exported.
     var markerlessDocumentMarkdown: String {
@@ -44,7 +44,7 @@ struct MarkdownTranslationTemplate: Sendable {
     }
 }
 
-/// Produces display-safe text from Gemini's cumulative Markdown snapshots.
+/// Produces display-safe text from the model's cumulative Markdown snapshots.
 enum MarkdownTranslationStream {
     static func plainProjection(_ markdown: String) -> String {
         displaySafe(markdown)

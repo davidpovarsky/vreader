@@ -29,169 +29,40 @@ struct ReTranslateSectionLabel: View {
     }
 }
 
-// MARK: - Provider list
+// MARK: - Model
 
-/// The "Provider" section — one button per configured `ProviderProfile`.
-/// Tapping a row updates the VM's selection.
-struct ReTranslateProviderList: View {
+/// The Hanlin model for this run. Tapping it opens Hanlin's own picker.
+struct ReTranslateModelRow: View {
     let theme: ReaderThemeV2
-    let profiles: [ProviderProfile]
-    let selectedProfileID: UUID
-    let onSelect: (ProviderProfile) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ReTranslateSectionLabel(theme: theme, text: String(localized: "Provider"))
-            if profiles.isEmpty {
-                emptyState
-            } else {
-                providerRows
-            }
-        }
-    }
-
-    private var emptyState: some View {
-        Text("Configure an AI provider in Settings to enable re-translation.")
-            .readrSans(12)
-            .foregroundStyle(ReadrPalette(theme: theme).muted)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(ReadrPalette(theme: theme).paper)
-            )
-            .accessibilityIdentifier("reTranslateProvidersEmpty")
-    }
-
-    private var providerRows: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(profiles.enumerated()), id: \.element.id) { index, profile in
-                Button {
-                    onSelect(profile)
-                } label: {
-                    providerRow(profile: profile, isFirst: index == 0)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("reTranslateProviderRow-\(profile.id.uuidString)")
-            }
-        }
-        .background(
-            RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
-                .fill(ReadrPalette(theme: theme).paper)
-        )
-    }
-
-    private func providerRow(profile: ProviderProfile, isFirst: Bool) -> some View {
-        let active = profile.id == selectedProfileID
-        return HStack(spacing: 12) {
-            ProviderGlyph(theme: theme, profile: profile, active: active)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(profile.name)
-                    .readrSerif(17, weight: active ? .semibold : .regular, relativeTo: .headline)
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                Text(profile.kind.displayName)
-                    .readrSans(11)
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-            }
-            Spacer()
-            if active {
-                Image(systemName: "checkmark")
-                    .readrSans(14, weight: .semibold)
-                    .foregroundStyle(ReadrPalette(theme: theme).iris)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .overlay(alignment: .top) {
-            if !isFirst {
-                Rectangle()
-                    .fill(ReadrPalette(theme: theme).line)
-                    .frame(height: 0.5)
-            }
-        }
-    }
-}
-
-// MARK: - Provider glyph
-
-/// The square letter glyph next to a provider name. Pulls a fixed-palette
-/// color keyed by the provider's `kind` so the glyph is consistent across
-/// the picker without needing a registered icon per provider.
-struct ProviderGlyph: View {
-    let theme: ReaderThemeV2
-    let profile: ProviderProfile
-    let active: Bool
-
-    var body: some View {
-        let letter = String(profile.name.prefix(1)).uppercased()
-        ZStack {
-            RoundedRectangle(cornerRadius: 7)
-                .fill(ReadrPalette(theme: theme).paper)
-                .overlay(RoundedRectangle(cornerRadius: 7)
-                    .strokeBorder(active ? ReadrPalette(theme: theme).iris : ReadrPalette(theme: theme).line,
-                                  lineWidth: active ? 1 : 0.5))
-                .frame(width: 28, height: 28)
-            Text(letter.isEmpty ? "?" : letter)
-                .readrSerif(14)
-                .fontWeight(.bold)
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
-        }
-    }
-
-}
-
-// MARK: - Model chips
-
-/// Pill chips for the "Model" picker. Only rendered when there's more than
-/// one model to choose from for the active provider.
-struct ReTranslateModelChips: View {
-    @Environment(\.layoutDirection) private var layoutDirection
-    let theme: ReaderThemeV2
-    let models: [String]
-    let selectedModel: String
-    let onSelect: (String) -> Void
+    let name: String
+    let onChange: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ReTranslateSectionLabel(theme: theme, text: String(localized: "Model"))
-            ReTranslateFlowLayout(spacing: 6, layoutDirection: layoutDirection) {
-                ForEach(models, id: \.self) { model in
-                    chip(model)
+            Button(action: onChange) {
+                HStack(spacing: 12) {
+                    Text(verbatim: name)
+                        .readrSerif(17, weight: .semibold, relativeTo: .headline)
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    Spacer()
+                    Image(systemName: "chevron.forward")
+                        .readrSans(14, weight: .semibold)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
-            }
-        }
-    }
-
-    private func chip(_ model: String) -> some View {
-        let active = model == selectedModel
-        return Button {
-            onSelect(model)
-        } label: {
-            Text(model)
-                .readrSans(12, weight: .medium)
-                .foregroundStyle(active
-                    ? ReadrPalette(theme: theme).paper
-                    : ReadrPalette(theme: theme).ink)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 6)
-                .background(
-                    Capsule()
-                        .fill(active
-                            ? ReadrPalette(theme: theme).ink
-                            : ReadrPalette(theme: theme).paper)
-                )
+                .padding(.horizontal, 14)
                 .frame(minHeight: ReadrDesign.minimumTarget)
+                .background(
+                    RoundedRectangle(cornerRadius: ReadrDesign.cardRadius)
+                        .fill(ReadrPalette(theme: theme).paper)
+                )
                 .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("reTranslateModelRow")
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("reTranslateModelChip-\(model)")
     }
 }
-
-// `ReTranslateFlowLayout` (used above by `ReTranslateModelChips`) lives in
-// `ReTranslateFlowLayout.swift` so this file stays under the ~300-LoC
-// budget (rule 50 §9).
 
 // MARK: - Style segmented
 

@@ -111,8 +111,14 @@ struct NavonContributionTests {
         #expect(try context.conversationSourceAssociation(id) != NavonReaderTools.association(UUID()))
         let preparation = try #require(context.configuration.toolPreparation)
         #expect(preparation.replacingNativeToolIDs.isEmpty)
-        #expect(preparation.declarations.count == 6)
-        #expect(preparation.declarations.allSatisfy { $0.writeGuarantee == .readOnly })
+        #expect(preparation.declarations.count == NavonReadAction.allCases.count + NavonAppAction.allCases.count)
+        for declaration in preparation.declarations {
+            let action = NavonAppAction(rawValue: declaration.route.alias)
+            let changes = action?.effect == .change || action?.effect == .delete
+            #expect((declaration.writeGuarantee == .hostManagedMutation) == changes)
+            #expect(declaration.descriptor.approvalPolicy.requiresConsent(
+                arguments: .object([:]), risk: declaration.descriptor.risk))
+        }
         #expect(context.configuration.hostServices != nil)
     }
 }
@@ -122,13 +128,16 @@ struct NavonContributionTests {
 struct NavonReadScopeTests {
     @Test func explicitAccessAndScope() {
         let defaults = AIAgentPreferences.default
-        #expect(!NavonReadAction.library.allowed(defaults, library: true, reader: false))
+        // "Ask" is the default for other books. Hanlin's prompt asks; the tool is not hidden.
+        #expect(NavonReadAction.library.allowed(defaults, library: true, reader: false))
         #expect(!NavonReadAction.notes.allowed(defaults, library: true, reader: false))
         #expect(!NavonReadAction.notes.allowed(defaults, library: false, reader: true))
         #expect(NavonReadAction.notes.allowed(defaults, library: true, reader: true))
         var allowed = defaults
         allowed.setDecision(.allow, for: .readOtherBooks)
         #expect(NavonReadAction.search.allowed(allowed, library: true, reader: false))
+        allowed.setDecision(.deny, for: .readOtherBooks)
+        #expect(!NavonReadAction.search.allowed(allowed, library: true, reader: false))
         allowed.setDecision(.deny, for: .readCurrentBook)
         #expect(!NavonReadAction.searchNotes.allowed(allowed, library: true, reader: true))
     }
@@ -164,8 +173,8 @@ struct NavonReadScopeTests {
 @Suite("Navon final read delivery")
 struct NavonDeliveryPolicyTests {
     @Test func mutablePersistenceRequiresSynchronousRevision() {
-        #expect(NavonReadAction.allCases.filter { $0.hasDeliveryAuthority(noteHistory: false) } == [.passage, .toc])
-        #expect(NavonReadAction.allCases.filter { $0.hasDeliveryAuthority(noteHistory: true) } == [.passage, .toc, .notes, .searchNotes])
+        #expect(NavonReadAction.allCases.filter { $0.hasDeliveryAuthority(storeHistory: false) } == [.passage, .toc])
+        #expect(NavonReadAction.allCases.allSatisfy { $0.hasDeliveryAuthority(storeHistory: true) })
     }
 
     @MainActor @Test func notesRequireOriginalPersistedHistoryAndRejectAnABAEdit() async throws {
@@ -201,6 +210,10 @@ struct NavonDeliveryPolicyTests {
         await store.setDecision(.allow, for: .readCurrentBook)
         await store.setDecision(.deny, for: .readOtherBooks)
         #expect(store.currentBookRevision == admitted)
+        let everyPermission = store.permissionRevision
+        await store.setDecision(.allow, for: .readOtherBooks)
+        await store.setDecision(.deny, for: .readOtherBooks)
+        #expect(store.permissionRevision != everyPermission)
         await store.setDecision(.deny, for: .readCurrentBook)
         await store.setDecision(.allow, for: .readCurrentBook)
         #expect(store.currentBookRevision != admitted)

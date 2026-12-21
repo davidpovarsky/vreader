@@ -1,8 +1,7 @@
 // Purpose: Feature #56 WI-15 host wiring — constructs the
 // `ChapterReTranslateViewModel` on demand, derives the current
 // `TranslationUnitID` + its source text from the published
-// `ChapterTextProviding` adapter, refreshes the picker's provider list
-// from `ProviderProfileStore`, and exposes a `Binding<Bool>` for the
+// `ChapterTextProviding` adapter, starts from Hanlin's current model, and exposes a `Binding<Bool>` for the
 // `.sheet(isPresented:)` modifier.
 //
 // Why this lives in its own file: the `body` block is already at the SwiftUI
@@ -13,7 +12,7 @@
 //
 // @coordinates-with: ReaderContainerView.swift,
 //   ChapterReTranslateViewModel.swift, ReTranslatePickerSheet.swift,
-//   ChapterTextProviding.swift, ProviderProfileStore.swift, AIService.swift,
+//   ChapterTextProviding.swift, NavonTextService.swift,
 //   ChapterTranslationService.swift, ChapterTranslationStore.swift,
 //   dev-docs/plans/20260519-feature-56-bilingual-reading.md (WI-15)
 
@@ -65,11 +64,7 @@ extension ReaderContainerView {
         if let vm = reTranslateVM {
             ReTranslatePickerSheet(
                 theme: settingsStore.theme,
-                viewModel: vm,
-                providerProfiles: reTranslateProviderProfiles,
-                availableModelsForActiveProfile: availableModelsForActiveProfile(
-                    in: reTranslateProviderProfiles,
-                    selectedID: vm.selection.providerProfileID)
+                viewModel: vm
             )
         } else {
             EmptyView()
@@ -91,42 +86,18 @@ extension ReaderContainerView {
         Task { @MainActor in
             guard let unit = await provider.unit(containing: locator) else { return }
 
-            // Refresh the profile list every time the picker opens — picks
-            // up newly-added providers + reflects any active-id change.
-            let snapshot = await ProviderProfileStore.shared.loadSnapshot()
-            reTranslateProviderProfiles = snapshot.profiles
-            guard !snapshot.profiles.isEmpty else {
-                // No providers configured: show the picker anyway so the
-                // user sees the "configure a provider" empty state. We
-                // still need a VM so the sheet has something to render —
-                // build a no-op VM keyed to a sentinel profile id.
-                let vm = ensureReTranslateVM(
-                    initialProfileID: UUID(),
-                    initialModel: "")
-                vm.presentPicker(
-                    unit: unit, unitTitle: nil, targetLanguage: targetLanguageForReTranslate())
+            // Without consent or a model there is nothing to pick: Hanlin's settings come first.
+            guard let model = await BilingualAIReadiness.model() else {
+                showAIReadiness = true
                 return
             }
-
-            // Choose the active profile if one is set; otherwise fall back
-            // to the first listed profile.
-            let activeOrFirstProfile = snapshot.profiles.first(where: { $0.id == snapshot.activeID })
-                ?? snapshot.profiles[0]
-
-            let vm = ensureReTranslateVM(
-                initialProfileID: activeOrFirstProfile.id,
-                initialModel: activeOrFirstProfile.model)
-            // Codex Gate-4 round-1 Low (thread `019e4399-b8cd`): the VM is
-            // reused across opens, so its previous picker selection may
-            // reference a profile that's since been deleted. Reset to the
-            // active-or-first profile so the picker always has a valid
-            // selection — the submit path can't fail purely because the
-            // selected profile vanished between opens.
-            let validProfileIDs = Set(snapshot.profiles.map(\.id))
-            if !validProfileIDs.contains(vm.selection.providerProfileID) {
-                vm.updateSelection { selection in
-                    selection.providerProfileID = activeOrFirstProfile.id
-                    selection.model = activeOrFirstProfile.model
+            let vm = ensureReTranslateVM(initialModel: model)
+            // The last choice stays, unless that model has been removed since.
+            let last = vm.selection.providerProfileID
+            if (try? await NavonTextService().textModel(last)) == nil {
+                vm.updateSelection {
+                    $0.providerProfileID = model.id
+                    $0.model = model.name
                 }
             }
             vm.presentPicker(
@@ -143,27 +114,15 @@ extension ReaderContainerView {
     /// uses the same shared `ChapterTranslationStore` as the global
     /// translate-book coordinator, so cache reads/writes are consistent
     /// across both flows.
-    private func ensureReTranslateVM(
-        initialProfileID: UUID, initialModel: String
-    ) -> ChapterReTranslateViewModel {
+    private func ensureReTranslateVM(initialModel: NavonTextModel) -> ChapterReTranslateViewModel {
         if let existing = reTranslateVM { return existing }
-
-        let aiService = AIService(
-            featureFlags: FeatureFlags.shared,
-            consentManager: AIConsentManager(),
-            keychainService: KeychainService(),
-            profileStore: ProviderProfileStore.shared)
-        let translationService = ChapterTranslationService(
-            sender: aiService,
-            store: ChapterTranslationStore.shared,
-            promptVersion: "bilingual-v1")
 
         let vm = ChapterReTranslateViewModel(
             bookFingerprintKey: book.fingerprintKey,
-            initialProviderProfileID: initialProfileID,
-            initialModel: initialModel,
-            resolver: aiService,
-            runner: translationService,
+            initialProviderProfileID: initialModel.id,
+            initialModel: initialModel.name,
+            resolver: NavonTextService(),
+            runner: ChapterTranslationService.hanlin(),
             sourceTextProvider: { [provider = translateBookTextProvider] unit in
                 // `ChapterTextProviding` is a `Sendable` value-or-actor
                 // protocol (not class-bound), so it's captured strongly here.
@@ -230,20 +189,5 @@ extension ReaderContainerView {
             if entry.locator.href == unit.value { return entry.title }
         }
         return nil
-    }
-
-    // MARK: - Picker helpers
-
-    /// Returns the models available for the picker's currently selected
-    /// provider. vreader's `ProviderProfile.model` is a single editable
-    /// string today — the picker only shows the model chip row when there
-    /// are multiple options, so for now this returns `[profile.model]`,
-    /// and the chip row is hidden. Forward-compat for providers that
-    /// surface a model registry.
-    func availableModelsForActiveProfile(
-        in profiles: [ProviderProfile], selectedID: UUID
-    ) -> [String] {
-        guard let profile = profiles.first(where: { $0.id == selectedID }) else { return [] }
-        return [profile.model]
     }
 }

@@ -175,32 +175,21 @@ struct VReaderApp: App {
             // so the store is configured well before any caller touches it.
             Task { await ChapterTranslationStore.shared.configure(modelContainer: container) }
 
+            NavonTextService.installForArticles()
+
             // Feature #56 WI-14: wire the global translate-entire-book
             // coordinator (`BookTranslationCoordinator.shared`) with a
-            // service that consumes the same store + a per-app
-            // `AIService` (one per app — matches the bilingual prefetch
-            // construction pattern in `TXTReaderContainerView+Bilingual`
-            // et al). `promptVersion` is the canonical bilingual-v1
-            // value, kept aligned with chapter bilingual mode so cache
-            // rows are shared between chapter mode and whole-book mode.
+            // service over the same store and the user's Hanlin model, so
+            // cache rows are shared between chapter mode and whole-book mode.
             Task {
-                let aiService = AIService(
-                    featureFlags: FeatureFlags.shared,
-                    consentManager: AIConsentManager(),
-                    keychainService: KeychainService(),
-                    profileStore: ProviderProfileStore.shared)
-                let service = ChapterTranslationService(
-                    sender: aiService,
-                    store: ChapterTranslationStore.shared,
-                    promptVersion: "bilingual-v1")
                 // Feature #98: the requester lets the job renew a background
                 // grace window per unit so backgrounding doesn't kill it;
                 // the resolver (WI-2) lets resumeInterruptedJob rebuild the
                 // PERSISTED profile's config at the next reader open.
                 let backgroundTasks = await MainActor.run { UIApplication.shared }
                 await BookTranslationCoordinator.shared.configure(
-                    service: service, backgroundTasks: backgroundTasks,
-                    resolver: aiService)
+                    service: .hanlin(), backgroundTasks: backgroundTasks,
+                    resolver: NavonTextService())
             }
 
             // Feature #54 WI-5: one-shot migration retiring the
@@ -219,15 +208,7 @@ struct VReaderApp: App {
             )
 
             #if DEBUG
-            // Bug #237 (+ follow-up): the --enable-ai launch flag enables AI
-            // verification surfaces. Run AITestSetup OUTSIDE the isUITesting gate
-            // so it also applies to CU-free DebugBridge verification (XCUITest
-            // passes --uitesting; `simctl openurl vreader-debug://…` runs do not).
-            // Forwarding to AITestOverride alone only short-circuits
-            // AIReaderAvailability (the UI gate) — but AIService.sendRequest gates
-            // DIRECTLY on featureFlags.aiAssistant + consentManager.hasConsent, so
-            // live AI requests (bilingual translate, summarize, chat) otherwise
-            // throw featureDisabled/consentRequired. AITestSetup sets all three.
+            // Outside the isUITesting gate, so it also covers runs driven by the DebugBridge.
             AITestSetup.apply(
                 enableAI: config.enableAI,
                 mockAI: config.mockAI,
@@ -794,7 +775,8 @@ struct TestLaunchModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .preferredColorScheme(config.colorSchemeOverride)
+            .preferredColorScheme(ReaderLaunchAppearance.resolve(
+                launch: config.colorSchemeOverride, reader: ReaderLaunchAppearance.shared.scheme))
             .ifLet(config.dynamicTypeOverride) { view, size in
                 view.dynamicTypeSize(size)
             }

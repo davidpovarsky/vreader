@@ -295,12 +295,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         }
         readrYueduTapPrimary(.sources, in: app)
         readrTap("yueduSourceArticles", in: app)
-        readrTap("nookWorkspaceActions", in: app)
-        readrTap("Feeds", in: app)
-        XCTAssertFalse(app.tabBars.firstMatch.exists)
-        readrTap("nookManageFeedActions", in: app)
-        XCTAssertTrue(app.buttons["Import OPML"].waitForHittable(timeout: 8))
-        XCTAssertTrue(app.buttons["New Folder"].isHittable)
+        // Nook's own tab bar replaces the app's: import sits in its Settings tab.
+        XCTAssertTrue(app.buttons["nookTab_settings"].waitForHittable(timeout: 25))
+        XCTAssertFalse(exactElement("yueduRootTab_explore").exists)
+        readrTap("nookTab_settings", in: app)
+        XCTAssertTrue(app.buttons["nookImportOPML"].waitForHittable(timeout: 8))
+        readrNookActionsMenu(in: app).tap()
+        XCTAssertTrue(app.buttons["New Folder"].waitForHittable(timeout: 8))
         readrTap("Follow a Site", in: app)
         XCTAssertTrue(app.textFields["nookFollowSiteURL"].waitForHittable(timeout: 8))
         readrCapture(app, "nook-compact-follow-site")
@@ -447,6 +448,15 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(exactElement("yueduRSSAdd").waitForHittable(timeout: 12))
         XCTAssertTrue(exactElement("yueduRSSOptions").isHittable)
         readrCapture(app, "yuedu-original-rss-default")
+        // Yuedu's own add sheet, not Nook's form.
+        readrTap("yueduRSSAdd", in: app)
+        XCTAssertTrue(app.buttons["New Folder"].waitForHittable(timeout: 8))
+        readrTap("Add RSS Feed", in: app)
+        XCTAssertTrue(app.textFields["yueduRSSAddURL"].waitForHittable(timeout: 8))
+        XCTAssertFalse(app.textFields["nookFollowSiteURL"].exists)
+        readrCapture(app, "yuedu-original-rss-add")
+        readrTap("Cancel", in: app)
+        XCTAssertTrue(app.textFields["yueduRSSAddURL"].waitForDisappearance(timeout: 8))
         readrTap("Today", in: app)
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 8))
         XCTAssertFalse(app.tabBars.firstMatch.exists)
@@ -454,13 +464,15 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(exactElement("yueduRSSAdd").waitForHittable(timeout: 8))
 
-        for choice in ["Nook", "NetNewsWire", "Yuedu"] {
+        for choice in ["Nook", "Yuedu"] {
             readrYueduTapPrimary(.settings, in: app)
             let settings = exactElement("settingsArticleReading")
             for _ in 0..<6 where !settings.isHittable { app.swipeUp() }
             XCTAssertTrue(settings.waitForHittable(timeout: 8))
             settings.tap()
             readrTap("articleReader.interface", in: app)
+            XCTAssertTrue(app.buttons[choice].waitForHittable(timeout: 8))
+            XCTAssertFalse(app.buttons["NetNewsWire"].exists, "Hidden until its original interface is mounted")
             readrTap(choice, in: app)
             if choice == "Nook" {
                 readrTap("articleReader.extraction", in: app)
@@ -472,12 +484,6 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             readrTap("yueduSourceArticles", in: app)
             switch choice {
             case "Nook": assertNookWorkspaceAndReturn()
-            case "NetNewsWire":
-                XCTAssertTrue(exactElement("nnwTimeline").waitForExistence(timeout: 15))
-                XCTAssertFalse(app.tabBars.firstMatch.exists)
-                readrTap("Article Actions", in: app)
-                readrTap("Library", in: app)
-                XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
             default:
                 XCTAssertTrue(exactElement("yueduRSSOptions").waitForHittable(timeout: 12))
                 readrTap("yueduRSSOptions", in: app)
@@ -492,16 +498,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
     private func assertNookWorkspaceAndReturn() {
         // The controls only this workspace has. An identifier on its container is not
         // reported: the enclosing libraryView is the one container in the tree.
-        XCTAssertTrue(app.buttons["nookWorkspaceActions"].waitForHittable(timeout: 12))
-        XCTAssertTrue(app.buttons["nookWorkspaceSourceMenu"].waitForHittable(timeout: 8))
+        let exit = app.buttons["nookExitToLibrary"].firstMatch
+        XCTAssertTrue(exit.waitForHittable(timeout: 12))
         XCTAssertFalse(exactElement("yueduRootTab_explore").exists)
-        XCTAssertFalse(app.tabBars.firstMatch.exists)
-        readrTap("nookWorkspaceActions", in: app)
-        let exit = app.buttons.matching(NSPredicate(
-            format: "label == %@ AND identifier != %@", "Library", "nookWorkspaceSourceMenu")).firstMatch
+        XCTAssertTrue(readrNookActionsMenu(in: app).isHittable)
         XCTAssertTrue(exit.waitForHittable(timeout: 8))
         exit.tap()
-        XCTAssertTrue(app.buttons["nookWorkspaceActions"].waitForDisappearance(timeout: 8))
+        XCTAssertTrue(exit.waitForDisappearance(timeout: 8))
     }
 
     private func exactElement(_ identifier: String) -> XCUIElement {
@@ -827,108 +830,23 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrCapture(app, "settings-accessibility-type-ax5")
     }
 
-    func testChatPresentationWithExistingDebugProvider() throws {
-        // Exercises the real composer/coordinator/render path with the existing
-        // deterministic DEBUG provider. This does not validate a live AI service.
+    /// A clean simulator has no model, so the reader's AI is Hanlin's own provider panel.
+    func testReaderAIShowsOnlyHanlin() throws {
         app = readrLaunch(seed: .epubFixture, dark: true, mockAI: true)
         readrOpenBook(in: app)
         readrRevealChrome(in: app)
-        XCTAssertTrue(app.webViews["epubReaderContainer"].staticTexts["Chapter One"]
-            .waitForExistence(timeout: 25), "Chat must receive the real loaded document")
-        readrTap("readerDisplayButton", in: app)
-        let displayPanel = readrPresentationPanel("readerSettingsPanel", in: app)
-        XCTAssertTrue(displayPanel.waitForExistence(timeout: 5))
-        let darkTheme = app.buttons["Dark theme"]
-        XCTAssertTrue(darkTheme.waitForHittable(timeout: 5))
-        darkTheme.tap()
-        XCTAssertTrue(darkTheme.isSelected, "The existing reader Dark theme must be selected")
-        readrCapture(app, "reader-dark-theme-selected")
-        readrTap("sheetCloseButton", in: app)
-        XCTAssertTrue(displayPanel.waitForDisappearance(timeout: 5))
-        readrRevealChrome(in: app)
+        XCTAssertTrue(app.webViews["epubReaderContainer"].staticTexts["Chapter One"].waitForExistence(timeout: 25))
         readrTap("readerAIButton", in: app)
-        let aiPanel = readrPresentationPanel("aiReaderPanel", in: app)
-        let tabs = app.segmentedControls.firstMatch
-        XCTAssertTrue(tabs.waitForExistence(timeout: 8))
-        for title in ["Summarize", "Translate", "Chat"] {
-            XCTAssertEqual(tabs.buttons.matching(NSPredicate(format: "label == %@", title)).count, 1)
-            XCTAssertTrue(tabs.buttons[title].waitForHittable(timeout: 5))
+        let inspector = app.descendants(matching: .any).matching(identifier: "readrReaderInspector").firstMatch
+        XCTAssertTrue(inspector.waitForExistence(timeout: 12))
+        XCTAssertTrue(inspector.navigationBars.firstMatch.waitForExistence(timeout: 12))
+        for legacy in ["aiReaderTabPicker", "aiReaderPanel", "chatInputField", "aiProvidersEmptyState",
+                       "readerAIReadinessView", "navonModelSetupButton"] {
+            XCTAssertFalse(app.descendants(matching: .any).matching(identifier: legacy).firstMatch.exists, legacy)
         }
-        tabs.buttons["Summarize"].tap()
-        XCTAssertTrue(tabs.buttons["Summarize"].isSelected)
-        readrCapture(app, "reader-ai-summary-native-panel")
-        tabs.buttons["Translate"].tap()
-        XCTAssertTrue(tabs.buttons["Translate"].isSelected)
-        readrCapture(app, "reader-ai-translation-native-panel")
-        XCTAssertTrue(tabs.buttons["Chat"].exists)
-        tabs.buttons["Chat"].tap()
-        XCTAssertTrue(tabs.buttons["Chat"].isSelected)
-        let emptyGuidance = app.staticTexts["Ask questions about this book"]
-        XCTAssertTrue(emptyGuidance.waitForExistence(timeout: 5))
-        XCTAssertTrue(emptyGuidance.waitForHittable(timeout: 5),
-                      "Empty chat guidance must be visible in the medium sheet")
-        readrCapture(app, "reader-ai-chat-empty-compact-dark")
-
-        // The panel's accessibility identifier can shadow descendant IDs;
-        // the native input type and Send label are its established UI contract.
-        var input = app.textViews.firstMatch
-        if !input.waitForExistence(timeout: 5) { input = app.textFields.firstMatch }
-        XCTAssertTrue(input.waitForHittable(timeout: 8))
-        input.tap()
-        input.typeText("What is this book about?")
-        let send = app.buttons.matching(NSPredicate(format: "label == 'Send'")).firstMatch
-        XCTAssertTrue(send.waitForHittable(timeout: 5))
-        send.tap()
-        let answer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '[MOCK]'"))
-            .firstMatch
-        XCTAssertTrue(answer.waitForExistence(timeout: 30), "Existing mock response must render")
-        readrCapture(app, "reader-ai-chat-answer-mock")
-        readrAssertNativeControl(app.buttons["aiPanelDoneButton"], app: app)
-        readrTap("aiPanelDoneButton", in: app)
-        XCTAssertTrue(aiPanel.waitForDisappearance(timeout: 5))
-        readrRevealChrome(in: app)
-        XCTAssertTrue(app.webViews["epubReaderContainer"].waitForHittable(timeout: 8))
-        readrTap("readerAIButton", in: app)
-        _ = readrPresentationPanel("aiReaderPanel", in: app)
-        XCTAssertTrue(tabs.buttons["Summarize"].wait(for: \.isSelected, toEqual: true, timeout: 5),
-                      "A normal reopen resets presentation to Summarize")
-        XCTAssertTrue(tabs.buttons["Chat"].waitForHittable(timeout: 5))
-        tabs.buttons["Chat"].tap()
-        XCTAssertTrue(answer.waitForExistence(timeout: 8),
-                      "Closing and reopening the native panel must retain the existing conversation")
-        readrCapture(app, "reader-ai-chat-reopened")
-
-        readrTap("readrInspectorTabNotes", in: app)
-        XCTAssertTrue(aiPanel.waitForDisappearance(timeout: 5))
-        let notes = readrPresentationPanel("highlightsSheet", in: app)
-        XCTAssertTrue(app.buttons["annotationsExportButton"].waitForHittable(timeout: 5))
-        XCTAssertTrue(app.buttons["readrInspectorTabNotes"].isSelected)
-        readrCapture(app, "reader-ai-to-notes-inspector")
-        readrTap("readrInspectorTabAI", in: app)
-        XCTAssertTrue(notes.waitForDisappearance(timeout: 5))
-        _ = readrPresentationPanel("aiReaderPanel", in: app)
-        XCTAssertTrue(tabs.buttons["Summarize"].wait(for: \.isSelected, toEqual: true, timeout: 5))
-        tabs.buttons["Chat"].tap()
-        XCTAssertTrue(answer.waitForExistence(timeout: 8))
-        readrTap("aiPanelDoneButton", in: app)
-        XCTAssertTrue(aiPanel.waitForDisappearance(timeout: 5))
-
-        // Exercise the existing DEBUG presentation route, without a translation
-        // request or a provider call; this proves initial-tab lifecycle only.
-        try readrOpenDebugURLInCurrentProcess(
-            URL(string: "vreader-debug://present?sheet=ai&tab=translate")!,
-            app: app, label: "reader-ai-initial-translate-url"
-        )
-        _ = readrPresentationPanel("aiReaderPanel", in: app)
-        XCTAssertTrue(tabs.buttons["Translate"].wait(for: \.isSelected, toEqual: true, timeout: 5))
-        readrCapture(app, "reader-ai-initial-translate")
-        readrTap("aiPanelDoneButton", in: app)
-        XCTAssertTrue(aiPanel.waitForDisappearance(timeout: 5))
-        readrTap("readerAIButton", in: app)
-        _ = readrPresentationPanel("aiReaderPanel", in: app)
-        XCTAssertTrue(tabs.buttons["Summarize"].wait(for: \.isSelected, toEqual: true, timeout: 5),
-                      "The initial Translate route must not leak into a normal reopen")
+        readrCapture(app, "reader-ai-hanlin-providers")
     }
+
 }
 
 /// Host-driven companion: one real fixture is imported before each invocation.
@@ -1056,9 +974,6 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         let aiDone = app.buttons.matching(identifier: "aiChatDoneButton")
         XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(aiDone.count, 1)
-        var input = app.textViews.firstMatch
-        if !input.waitForExistence(timeout: 5) { input = app.textFields.firstMatch }
-        XCTAssertTrue(input.waitForHittable(timeout: 8))
         readrCapture(app, "window-wide-library-ai")
         aiDone.firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
@@ -1069,7 +984,6 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(aiDone.count, 1)
         readrAssertNativeControl(aiDone.firstMatch, app: app)
-        XCTAssertTrue(input.waitForHittable(timeout: 8))
         readrCapture(app, "window-wide-sidebar-ai")
         aiDone.firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
@@ -1408,134 +1322,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
         readrCapture(app, "window-wide-restored-after-minimum")
 
-        try await verifyOpenReaderDraftAcrossResize()
         assertLibraryState(bookIdentifier)
-    }
-
-    func testReaderDraftAcrossNativeResize() async throws {
-        app = readrLaunch(seed: .epubFixture, mockAI: true)
-        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 10))
-        XCUIDevice.shared.orientation = .landscapeLeft
-        // The system persists a window left narrow by a previous session.
-        // Restore via the native handle before starting the draft scenario.
-        let landscape = await waitUntil { XCUIDevice.shared.orientation == .landscapeLeft }
-        XCTAssertTrue(landscape)
-        let window = app.windows.firstMatch
-        if window.frame.width < 900 {
-            _ = nativeResizeGrabber()
-            let frame = window.frame
-            let origin = window.coordinate(withNormalizedOffset: .zero)
-            let handle = origin.withOffset(CGVector(dx: frame.width - 10, dy: frame.height - 10))
-            let corner = origin.withOffset(CGVector(
-                dx: frame.width + frame.minX - 10, dy: frame.height - 10))
-            handle.press(forDuration: 0.2, thenDragTo: corner)
-        }
-        let isWide = await waitUntil { self.app.windows.firstMatch.frame.width >= 900 }
-        XCTAssertTrue(isWide)
-        readrShowAllBooks(in: app)
-        readrSetYueduSidebar(open: false, in: app)
-        try await verifyOpenReaderDraftAcrossResize()
-    }
-
-    private func verifyOpenReaderDraftAcrossResize() async throws {
-        // Keep this same reader and AI presentation alive through real window changes.
-        // Never submit, reopen, reselect Chat, or retype after the resize.
-        readrOpenBook(in: app)
-        readrRevealChrome(in: app)
-        readrTap("readerAIButton", in: app)
-        _ = readrPresentationPanel("aiReaderPanel", in: app)
-        let modePickers = app.segmentedControls.matching(identifier: "aiReaderTabPicker")
-        XCTAssertTrue(modePickers.firstMatch.waitForExistence(timeout: 8))
-        XCTAssertEqual(modePickers.count, 1)
-        let chatModes = modePickers.firstMatch.buttons.matching(NSPredicate(format: "label == 'Chat'"))
-        XCTAssertTrue(chatModes.firstMatch.waitForHittable(timeout: 8))
-        XCTAssertEqual(chatModes.count, 1)
-        chatModes.firstMatch.tap()
-        let draft = "Unsent draft retained across native iPad window resizing"
-        let draftInputs = app.descendants(matching: .any).matching(identifier: "chatInputField")
-        XCTAssertTrue(draftInputs.firstMatch.waitForHittable(timeout: 8))
-        XCTAssertEqual(draftInputs.count, 1)
-        draftInputs.firstMatch.tap()
-        draftInputs.firstMatch.typeText(draft)
-        readrTap("chatKeyboardDoneButton", in: app)
-        XCTAssertTrue(app.keyboards.firstMatch.waitForDisappearance(timeout: 5))
-        assertReaderChatDraft(draft, embeddedHeader: true)
-        recordWindow("ai-draft-wide-before-resize")
-        readrCapture(app, "window-ai-draft-wide-before-resize")
-
-        _ = nativeResizeGrabber()
-        let inspectorWindow = app.windows.firstMatch
-        let inspectorWideFrame = inspectorWindow.frame
-        XCTAssertGreaterThanOrEqual(inspectorWideFrame.width, 900)
-        let inspectorOrigin = inspectorWindow.coordinate(withNormalizedOffset: .zero)
-        let inspectorNarrowStart = inspectorOrigin.withOffset(CGVector(
-            dx: inspectorWideFrame.width - 10, dy: inspectorWideFrame.height - 10
-        ))
-        let inspectorNarrowEnd = inspectorOrigin.withOffset(CGVector(
-            dx: inspectorWideFrame.width / 2 + 320 / 2 - 10,
-            dy: inspectorWideFrame.height - 30
-        ))
-        inspectorNarrowStart.press(forDuration: 0.2, thenDragTo: inspectorNarrowEnd)
-        let inspectorNarrowed = await waitUntil {
-            self.app.windows.firstMatch.frame.width > 0
-                && self.app.windows.firstMatch.frame.width < 500
-        }
-        recordWindow("ai-draft-after-native-minimum-drag")
-        readrCapture(app, "window-ai-draft-after-native-minimum-drag")
-        XCTAssertTrue(inspectorNarrowed, "The open AI inspector must cross into the actual compact window presentation")
-        XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
-        assertReaderChatDraft(draft, embeddedHeader: false)
-
-        _ = nativeResizeGrabber()
-        let inspectorNarrowWindow = app.windows.firstMatch
-        let inspectorNarrowFrame = inspectorNarrowWindow.frame
-        let inspectorRestoreOrigin = inspectorNarrowWindow.coordinate(withNormalizedOffset: .zero)
-        let inspectorRestoreStart = inspectorRestoreOrigin.withOffset(CGVector(
-            dx: inspectorNarrowFrame.width - 10, dy: inspectorNarrowFrame.height - 10
-        ))
-        let inspectorRestoreEnd = inspectorRestoreOrigin.withOffset(CGVector(
-            dx: inspectorWideFrame.maxX - 10 - inspectorNarrowFrame.minX,
-            dy: inspectorWideFrame.maxY - 10 - inspectorNarrowFrame.minY
-        ))
-        inspectorRestoreStart.press(forDuration: 0.2, thenDragTo: inspectorRestoreEnd)
-        let inspectorWidened = await waitUntil { self.app.windows.firstMatch.frame.width >= 900 }
-        recordWindow("ai-draft-after-native-widen-drag")
-        readrCapture(app, "window-ai-draft-after-native-widen-drag")
-        XCTAssertTrue(inspectorWidened)
-        XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
-        assertReaderChatDraft(draft, embeddedHeader: true)
-        readrTap("aiPanelDoneButton", in: app)
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "aiReaderPanel")
-            .firstMatch.waitForDisappearance(timeout: 5))
-        readrRevealChrome(in: app)
-        readrTap("readerBackButton", in: app)
-        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 8))
-    }
-
-    private func assertReaderChatDraft(_ draft: String, embeddedHeader: Bool) {
-        _ = readrPresentationPanel("readrReaderInspector", in: app)
-        _ = readrPresentationPanel("aiReaderPanel", in: app)
-        let headers = app.descendants(matching: .any).matching(identifier: "readrAIInspectorHeader")
-        if embeddedHeader {
-            XCTAssertTrue(headers.firstMatch.waitForExistence(timeout: 8))
-            XCTAssertEqual(headers.count, 1)
-        } else {
-            XCTAssertTrue(headers.firstMatch.waitForDisappearance(timeout: 8))
-            XCTAssertEqual(headers.count, 0)
-        }
-        let modes = app.segmentedControls.matching(identifier: "aiReaderTabPicker")
-        XCTAssertTrue(modes.firstMatch.waitForExistence(timeout: 8))
-        XCTAssertEqual(modes.count, 1)
-        let chat = modes.firstMatch.buttons.matching(NSPredicate(format: "label == 'Chat'"))
-        XCTAssertTrue(chat.firstMatch.waitForHittable(timeout: 8))
-        XCTAssertEqual(chat.count, 1)
-        XCTAssertTrue(chat.firstMatch.isSelected, "Resizing must retain the selected Chat mode")
-        let inputs = app.descendants(matching: .any).matching(identifier: "chatInputField")
-        XCTAssertTrue(inputs.firstMatch.waitForHittable(timeout: 8))
-        XCTAssertEqual(inputs.count, 1)
-        readrAssertNativeControl(inputs.firstMatch, app: app)
-        XCTAssertEqual(inputs.firstMatch.value as? String, draft,
-                       "The original unsent draft must survive without retyping or submission")
     }
 
     private func assertNativeSheetControl(

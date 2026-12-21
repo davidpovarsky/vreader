@@ -106,9 +106,6 @@ struct LibraryViewSheets: ViewModifier {
         }
     }
 
-    // Kept for the legacy contrast fixture. The SDK owns the live surface.
-    static var generalChatTheme: ReaderThemeV2 { .paper }
-
     private var opdsCatalogsSheet: some View {
         NavigationStack {
             OPDSCatalogListView()

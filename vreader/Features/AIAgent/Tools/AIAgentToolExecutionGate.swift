@@ -6,6 +6,8 @@ import Foundation
 enum AIConfirmationAvailability: Equatable, Sendable {
     case brokerConnected
     case unavailable
+    /// Hanlin's own prompt approved this exact call, for these categories only.
+    case hostApproved(Set<AIToolPermissionCategory>)
 }
 
 enum AIAgentToolAuthorizationOutcome: Equatable, Sendable {
@@ -75,7 +77,7 @@ struct AIAgentToolExecutionGate: Sendable {
         guard !Task.isCancelled else { return .cancelled }
         let preferences = await preferencesStore.load()
         guard !Task.isCancelled else { return .cancelled }
-        return await resolve(policy.authorize(context, preferences: preferences))
+        return await resolve(policy.authorize(context, preferences: preferences), category: context.permissionCategory)
     }
 
     func authorize(
@@ -96,16 +98,34 @@ struct AIAgentToolExecutionGate: Sendable {
         guard !Task.isCancelled else { return .cancelled }
         let preferences = await preferencesStore.load()
         guard !Task.isCancelled else { return .cancelled }
+        if case .hostApproved = confirmationAvailability,
+           preferences.decision(for: .readAhead) != .deny,
+           Self.isOpenUnitWithoutOffset(candidate, boundary: boundary) {
+            return .allowed
+        }
         return await resolve(policy.authorizeReadAhead(
             candidate: candidate,
             boundary: boundary,
             context: context,
             preferences: preferences
-        ))
+        ), category: context.permissionCategory)
+    }
+
+    /// EPUB and Kindle engines report the open section, not an offset inside it.
+    /// The approved tools name that whole section; later sections stay withheld.
+    private static func isOpenUnitWithoutOffset(
+        _ candidate: AIDocumentChunk, boundary: AIReadSoFarBoundary
+    ) -> Bool {
+        boundary.localOffsetUTF16 == nil && boundary.globalOffsetUTF16 == nil
+            && boundary.locator.charOffsetUTF16 == nil
+            && candidate.sourceUnitID == boundary.sourceUnitID
+            && candidate.locator.bookFingerprint == boundary.locator.bookFingerprint
+            && candidate.bookFingerprintKey == boundary.locator.bookFingerprint.canonicalKey
     }
 
     private func resolve(
-        _ decision: AIToolAuthorizationDecision
+        _ decision: AIToolAuthorizationDecision,
+        category: AIToolPermissionCategory
     ) async -> AIAgentToolAuthorizationOutcome {
         switch decision {
         case .allow:
@@ -113,6 +133,9 @@ struct AIAgentToolExecutionGate: Sendable {
         case .deny:
             return .denied
         case .requireConfirmation(let request):
+            if case .hostApproved(let approved) = confirmationAvailability {
+                return approved.contains(category) ? .allowed : .approvalUnavailable
+            }
             guard confirmationAvailability == .brokerConnected else {
                 return .approvalUnavailable
             }

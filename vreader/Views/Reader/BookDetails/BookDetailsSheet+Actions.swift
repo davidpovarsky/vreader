@@ -45,14 +45,17 @@ extension BookDetailsSheet {
             guard let vm = translateBookViewModel,
                   let provider = translateBookTextProvider else { return }
             Task { @MainActor in
+                let model = await BilingualAIReadiness.model()
+                // A running job is still shown without a model.
+                await vm.startObserving()
+                guard model != nil || vm.progress.isRunning else {
+                    showsAISettings = true
+                    return
+                }
                 await vm.handleTranslateRowTap(
                     textProvider: provider,
                     targetLanguage: translateBookTargetLanguage,
-                    resolveProviderLabel: {
-                        guard let snapshot = await ProviderProfileStore.shared.activeProfileSnapshot()
-                        else { return nil }
-                        return "\(snapshot.kind.displayName) \u{00b7} \(snapshot.model)"
-                    })
+                    resolveProviderLabel: { model?.name })
             }
         }
     }

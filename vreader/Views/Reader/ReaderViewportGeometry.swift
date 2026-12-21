@@ -21,7 +21,7 @@ struct ReaderViewportClearance: Equatable, Sendable {
     static let zero = ReaderViewportClearance(top: 0, bottom: 0)
 }
 
-/// Remembers the shown bars' clearance for one window size.
+/// Remembers the shown bars' clearance while they are hidden.
 struct ReaderViewportMemory {
     struct Sample: Equatable {
         /// Top of the safe region, in window coordinates.
@@ -29,47 +29,73 @@ struct ReaderViewportMemory {
         /// Distance from the safe region to the window's bottom edge.
         let bottom: CGFloat
         let width: CGFloat
-        let windowHeight: CGFloat
         let chromeVisible: Bool
         /// Something other than a reader bar (keyboard, narration) is part of
         /// the bottom inset, so it says nothing about the bars.
         let bottomIsOccupied: Bool
 
         var isUsable: Bool {
-            top.isFinite && bottom.isFinite && width.isFinite && windowHeight.isFinite
-                && width > 0 && windowHeight > 0
+            top.isFinite && bottom.isFinite && width.isFinite && width > 0
         }
     }
 
-    private var size: CGSize?
-    private var value = ReaderViewportClearance.zero
-    private var lowest = ReaderViewportClearance.zero
+    /// With the bars shown the latest measurement counts, even when it is
+    /// smaller: during a push UIKit briefly reports the bar twice. Only while
+    /// they are hidden, or still on their way back, is a smaller one ignored.
+    private struct Edge {
+        var value: CGFloat = 0
+        /// Smallest inset seen since the bars were hidden.
+        private var hidden: CGFloat = 0
+        private var isHidden = false
+        private var isReturning = false
+
+        mutating func update(_ sample: CGFloat, chromeVisible: Bool) {
+            guard chromeVisible else {
+                hidden = isHidden ? min(hidden, sample) : min(value, sample)
+                isHidden = true
+                isReturning = true
+                return
+            }
+            isHidden = false
+            if isReturning, sample < value - 0.5 { return }
+            isReturning = false
+            value = sample
+        }
+
+        /// Rotated. The height of hidden bars is known only from before.
+        mutating func resize(_ sample: CGFloat, chromeVisible: Bool) {
+            let bars = isHidden && !chromeVisible ? value - hidden : 0
+            value = sample + bars
+            hidden = sample
+            isHidden = !chromeVisible
+            isReturning = !chromeVisible
+        }
+    }
+
+    /// Bars depend on the width only. A toggle can pass through a layout of
+    /// another height, which must not look like a new window.
+    private var width: CGFloat?
+    private var top = Edge()
+    private var bottom = Edge()
 
     mutating func clearance(for sample: Sample) -> ReaderViewportClearance {
-        guard sample.isUsable else { return value }
-        let top = max(0, sample.top)
-        let bottom = sample.bottomIsOccupied ? nil : max(0, sample.bottom)
-        let key = CGSize(width: sample.width.rounded(), height: sample.windowHeight.rounded())
-        guard size == key else {
-            // Rotated or resized. While the bars are hidden their height is
-            // only known from the previous size.
-            let hiddenBars = sample.chromeVisible || size == nil
-                ? ReaderViewportClearance.zero
-                : ReaderViewportClearance(top: value.top - lowest.top,
-                                          bottom: value.bottom - lowest.bottom)
-            size = key
-            lowest = ReaderViewportClearance(top: top, bottom: bottom ?? lowest.bottom)
-            value = ReaderViewportClearance(top: lowest.top + hiddenBars.top,
-                                            bottom: lowest.bottom + hiddenBars.bottom)
-            return value
+        if sample.isUsable {
+            let resized = width != sample.width.rounded()
+            width = sample.width.rounded()
+            if resized {
+                top.resize(max(0, sample.top), chromeVisible: sample.chromeVisible)
+            } else {
+                top.update(max(0, sample.top), chromeVisible: sample.chromeVisible)
+            }
+            if !sample.bottomIsOccupied {
+                if resized {
+                    bottom.resize(max(0, sample.bottom), chromeVisible: sample.chromeVisible)
+                } else {
+                    bottom.update(max(0, sample.bottom), chromeVisible: sample.chromeVisible)
+                }
+            }
         }
-        lowest.top = min(lowest.top, top)
-        value.top = max(value.top, top)
-        if let bottom {
-            lowest.bottom = min(lowest.bottom, bottom)
-            value.bottom = max(value.bottom, bottom)
-        }
-        return value
+        return ReaderViewportClearance(top: top.value, bottom: bottom.value)
     }
 }
 
@@ -185,7 +211,6 @@ struct ReaderViewportContext: Equatable {
         // The bottom may include narration here; only the provider sees it alone.
         storage.memory.clearance(for: ReaderViewportMemory.Sample(
             top: region.minY, bottom: bottomInset, width: region.width,
-            windowHeight: region.maxY + bottomInset,
             chromeVisible: storage.isChromeVisible, bottomIsOccupied: true))
     }
 }
@@ -210,22 +235,31 @@ struct ReaderViewportProvider: ViewModifier {
     @State private var storage = ReaderViewportStorage()
     @State private var keyboardVisible = false
     @State private var revision = 0
+    /// The document stays transparent over the page colour until the bars'
+    /// clearance has held for a moment, so an opening book is not seen to jump.
+    @State private var isSettled = false
 
     private func measure(_ region: CGRect, bottom: CGFloat) -> ReaderViewportContext {
         storage.isChromeVisible = isChromeVisible
         let clearance = storage.memory.clearance(for: ReaderViewportMemory.Sample(
             top: region.minY, bottom: bottom, width: region.width,
-            windowHeight: region.maxY + bottom, chromeVisible: isChromeVisible,
+            chromeVisible: isChromeVisible,
             bottomIsOccupied: keyboardVisible))
         return ReaderViewportContext(storage: storage, measured: clearance, revision: revision)
     }
 
     func body(content: Content) -> some View {
         GeometryReader { proxy in
+            let context = measure(proxy.frame(in: .global), bottom: proxy.safeAreaInsets.bottom)
             content
                 .frame(width: proxy.size.width, height: proxy.size.height)
-                .environment(\.readerViewport, measure(proxy.frame(in: .global),
-                                                       bottom: proxy.safeAreaInsets.bottom))
+                .environment(\.readerViewport, context)
+                .opacity(isSettled ? 1 : 0)
+                .task(id: context.measured) {
+                    guard !isSettled else { return }
+                    do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                    isSettled = true
+                }
         }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.frame(in: .global).minY
@@ -314,11 +348,14 @@ struct ReaderWindowAppearance: UIViewControllerRepresentable {
             }
         }
 
-        func restore(_ window: UIWindow, owner: AnyObject) {
+        /// Returns whether no reader styles the window any more.
+        @discardableResult
+        func restore(_ window: UIWindow, owner: AnyObject) -> Bool {
             guard let entry = entries.object(forKey: window),
-                  entry.owner === owner || entry.owner == nil else { return }
+                  entry.owner === owner || entry.owner == nil else { return false }
             entries.removeObject(forKey: window)
             window.overrideUserInterfaceStyle = entry.original
+            return true
         }
     }
 
@@ -348,7 +385,9 @@ struct ReaderWindowAppearance: UIViewControllerRepresentable {
         override func viewWillDisappear(_ animated: Bool) {
             super.viewWillDisappear(animated)
             isOnScreen = false
-            if let styledWindow { Ledger.shared.restore(styledWindow, owner: self) }
+            if let styledWindow, Ledger.shared.restore(styledWindow, owner: self) {
+                publishToLaunchOverride(nil)
+            }
             styledWindow = nil
         }
 
@@ -356,9 +395,37 @@ struct ReaderWindowAppearance: UIViewControllerRepresentable {
             guard isOnScreen, style != .unspecified, let window = view.window else { return }
             Ledger.shared.apply(style, to: window, owner: self)
             styledWindow = window
+            publishToLaunchOverride(style == .dark ? .dark : .light)
+        }
+
+        private func publishToLaunchOverride(_ scheme: ColorScheme?) {
+#if DEBUG
+            // Not inside the SwiftUI update or UIKit transition calling this.
+            Task { @MainActor in
+                if ReaderLaunchAppearance.shared.scheme != scheme {
+                    ReaderLaunchAppearance.shared.scheme = scheme
+                }
+            }
+#endif
         }
     }
 }
+
+#if DEBUG
+/// `--force-dark` / `--force-light` stand in for the system appearance, but a
+/// root `preferredColorScheme` outranks a window's style, which the system
+/// appearance does not. `TestLaunchModifier` lets an open reader win here.
+@MainActor @Observable
+final class ReaderLaunchAppearance {
+    static let shared = ReaderLaunchAppearance()
+    var scheme: ColorScheme?
+
+    /// Without a launch override nothing is forced, as in a release build.
+    static func resolve(launch: ColorScheme?, reader: ColorScheme?) -> ColorScheme? {
+        launch == nil ? nil : (reader ?? launch)
+    }
+}
+#endif
 
 /// The native bars follow the reader theme, not the app appearance.
 struct ReaderBarAppearance: ViewModifier {

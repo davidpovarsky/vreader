@@ -106,17 +106,14 @@ public final class ListTitleTranslator {
 
     /// How long a row must stay on screen before its title is translated.
     public var dwell: TimeInterval = 1.5
-    /// How many titles translate at once, drained FIFO from `pending`. Gemini is a
-    /// network backend, so it's processed strictly one-at-a-time (a serial queue)
-    /// to avoid a burst of requests when a screen of titles becomes eligible;
-    /// on-device Apple Intelligence keeps a small parallel cap.
-    private var maxConcurrent: Int { provider == .gemini ? 1 : 2 }
+    /// Titles go to the model one at a time, drained FIFO from `pending`.
+    private var maxConcurrent: Int { 1 }
 
     private var enabled = false
     private var targetLanguageName = ""
     private var targetLanguageCode = ""
     /// Translation backend for list titles, from the title provider setting.
-    private var provider: TranslationProvider = .appleIntelligence
+    private var provider: TranslationProvider = .hanlin
 
     /// Per-article state boxes (stable references, interned by id). Not observed
     /// at the dictionary level — only each box's `state` is.
@@ -276,22 +273,11 @@ public final class ListTitleTranslator {
         let providerChanged = newProvider != self.provider
         let wasEnabled = self.enabled
         self.provider = newProvider
-        // Availability without the Keychain round-trip: `configure` runs on every
-        // list appearance, and `GeminiCredential.hasKey` is a synchronous
-        // SecItemCopyMatching IPC. The UserDefaults mirror exists exactly so hot
-        // paths can check "a key is stored" cheaply (it tracks the actual
-        // Keychain state on every save/clear).
-        let available: Bool
-        switch newProvider {
-        case .appleIntelligence:
-            #if DEBUG
-            available = TranslationSettings.fakeTranslatorDelay != nil || NaturalTranslator.isAvailable
-            #else
-            available = NaturalTranslator.isAvailable
-            #endif
-        case .gemini:
-            available = UserDefaults.standard.bool(forKey: TranslationSettings.geminiKeyConfiguredKey)
-        }
+        #if DEBUG
+        let available = TranslationSettings.fakeTranslatorDelay != nil || NaturalTranslator.isAvailable
+        #else
+        let available = NaturalTranslator.isAvailable
+        #endif
         self.enabled = enabled && available
         self.targetLanguageName = targetLanguageName
         self.targetLanguageCode = targetLanguageCode

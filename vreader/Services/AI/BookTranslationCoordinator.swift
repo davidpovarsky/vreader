@@ -13,7 +13,7 @@
 //   `await self.handleUnitCompleted(...)` so every state mutation happens
 //   on the actor's serial executor.
 // - **Pinned config.** The caller hands in a fully-resolved
-//   `ResolvedAIProviderConfig` (WI-5 seam). The coordinator never re-resolves
+//   `NavonTextModel` (WI-5 seam). The coordinator never re-resolves
 //   the active profile mid-run — a profile swap or deletion after `start`
 //   does not strand the in-flight job (plan acceptance + plan test
 //   "active provider deleted mid-job").
@@ -32,7 +32,7 @@
 //
 // @coordinates-with: BookTranslationProgress.swift, ChapterTextProviding.swift,
 //   ChapterTranslationService.swift, ChapterTranslationStore.swift,
-//   ResolvedAIProviderConfig.swift, ReaderNotifications.swift,
+//   NavonTextModel.swift, ReaderNotifications.swift,
 //   dev-docs/plans/20260519-feature-56-bilingual-reading.md (WI-14)
 
 import Dispatch
@@ -63,7 +63,7 @@ actor BookTranslationCoordinator {
     private var backgroundTasks: (any BackgroundTaskRequesting)?
     /// Feature #98 WI-2: rebuilds a config from a PERSISTED profile id on
     /// resume. Optional — nil (unwired) makes `resumeInterruptedJob` a no-op.
-    private var resolver: (any ProviderConfigResolving)?
+    private var resolver: (any NavonTextModelResolving)?
     /// Feature #98 WI-2: descriptor persistence for expiry-interrupted jobs.
     private let interruptedJobs: InterruptedTranslationJobStore
     private var runningJobs: [String: Task<Void, Never>] = [:]
@@ -94,7 +94,7 @@ actor BookTranslationCoordinator {
     func configure(
         service: ChapterTranslationService,
         backgroundTasks: (any BackgroundTaskRequesting)? = nil,
-        resolver: (any ProviderConfigResolving)? = nil
+        resolver: (any NavonTextModelResolving)? = nil
     ) {
         self.service = service
         if let backgroundTasks { self.backgroundTasks = backgroundTasks }
@@ -176,7 +176,7 @@ actor BookTranslationCoordinator {
         textProvider: any ChapterTextProviding,
         targetLanguage: String,
         providerProfileID: UUID,
-        config: ResolvedAIProviderConfig,
+        config: NavonTextModel,
         style: TranslationStyle
     ) async {
         // One job per book — silent no-op if already running.
@@ -364,10 +364,9 @@ actor BookTranslationCoordinator {
             log.error("resumeInterruptedJob: no resolver configured; keeping descriptor for \(bookFingerprintKey, privacy: .public)")
             return false
         }
-        let config: ResolvedAIProviderConfig
+        let config: NavonTextModel
         do {
-            config = try await resolver.resolveProviderConfig(
-                profileID: descriptor.providerProfileID, modelOverride: nil)
+            config = try await resolver.textModel(descriptor.providerProfileID)
         } catch {
             // Deleted profile / missing key: keep the descriptor so a later
             // foreground (or a manual re-start) can retry.

@@ -66,6 +66,17 @@ final class AIPDFKitDocumentFacade: AIPDFDocumentFacading {
         return thumbnail.cgImage
     }
 
+    #if canImport(UIKit)
+    func highlightAnchor(page index: Int, range: NSRange) -> AnnotationAnchor? {
+        guard textExtractionUnavailableReason == nil, let document, index >= 0, index < document.pageCount,
+              let page = document.page(at: index), let selection = page.selection(for: range) else { return nil }
+        let rects = PDFAnnotationBridge.normalizeRects(
+            selection.selectionsByLine().map { $0.bounds(for: page) }.filter { !$0.isEmpty },
+            pageBounds: page.bounds(for: .mediaBox))
+        return rects.isEmpty ? nil : .pdf(page: index, rects: rects)
+    }
+    #endif
+
     func isAttached(to candidate: PDFDocument) -> Bool {
         document === candidate
     }

@@ -31,25 +31,16 @@ public struct ListTitleTranslationBlock: View {
         let text = presentation?.text ?? ""
         #endif
         let streaming = presentation?.streaming ?? false
-        let provider = presentation?.provider ?? .appleIntelligence
-        let usesGemini = provider == .gemini
 
         HStack(alignment: .top, spacing: 5) {
-            Image(systemName: usesGemini ? "sparkles" : "apple.intelligence")
+            Image(systemName: "sparkles")
                 .symbolEffect(
                     .pulse,
                     options: .repeating,
                     isActive: streaming && !reduceMotion
                 )
                 .accessibilityLabel(
-                    Text(
-                        String(
-                            localized: usesGemini
-                                ? "Translated by Gemini"
-                                : "Translated by Apple Intelligence",
-                            bundle: .main
-                        )
-                    )
+                    Text("Translated with AI", bundle: .module)
                 )
 
             #if os(macOS)

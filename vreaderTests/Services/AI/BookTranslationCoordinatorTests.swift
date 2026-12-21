@@ -6,7 +6,7 @@
 //
 // @coordinates-with: BookTranslationCoordinator.swift,
 //   ChapterTextProviding.swift, ChapterTranslationService.swift,
-//   ChapterTranslationStore.swift, ResolvedAIProviderConfig.swift,
+//   ChapterTranslationStore.swift, NavonTextService.swift,
 //   dev-docs/plans/20260519-feature-56-bilingual-reading.md (WI-14)
 
 import Dispatch
@@ -23,11 +23,8 @@ struct BookTranslationCoordinatorTests {
     private static let bookKey = "epub:fp-coord-tests"
     private static let providerID = UUID(uuidString: "DDDDDDDD-0000-0000-0000-000000000001")!
 
-    private static func makeConfig() -> ResolvedAIProviderConfig {
-        ResolvedAIProviderConfig(
-            kind: .openAICompatible,
-            baseURL: URL(string: "https://api.test.example.com")!,
-            apiKey: "sk-test", model: "test-model", maxTokens: 4096)
+    private static func makeConfig() -> NavonTextModel {
+        NavonTextModel(id: UUID(), name: "test-model")
     }
 
     private static func makeStore() throws -> ChapterTranslationStore {
@@ -948,17 +945,15 @@ private final class BookTranslationNotificationCollector: Sendable {
 // MARK: - Test doubles
 
 /// Feature #98 WI-2: records the profile ids resolved through the
-/// `ProviderConfigResolving` seam and returns a canned result.
-actor StubProviderConfigResolver: ProviderConfigResolving {
+/// `NavonTextModelResolving` seam and returns a canned result.
+actor StubProviderConfigResolver: NavonTextModelResolving {
     private(set) var calls: [UUID] = []
-    private let result: Result<ResolvedAIProviderConfig, Error>
+    private let result: Result<NavonTextModel, Error>
 
-    init(result: Result<ResolvedAIProviderConfig, Error>) { self.result = result }
+    init(result: Result<NavonTextModel, Error>) { self.result = result }
 
-    func resolveProviderConfig(
-        profileID: UUID, modelOverride: String?
-    ) async throws -> ResolvedAIProviderConfig {
-        calls.append(profileID)
+    func textModel(_ id: UUID?) async throws -> NavonTextModel {
+        if let id { calls.append(id) }
         return try result.get()
     }
 }
@@ -986,7 +981,7 @@ actor GatedTranslationSender: TranslationRequestSending {
     var requestCount: Int { requests.count }
 
     func sendTranslationRequest(
-        _ request: AIRequest, using config: ResolvedAIProviderConfig
+        _ request: AIRequest, using config: NavonTextModel
     ) async throws -> AIResponse {
         requests.append(request)
         if requests.count == gatedRequestIndex && !released {
@@ -1046,7 +1041,7 @@ actor MockTranslationSender: TranslationRequestSending {
     var requestCount: Int { requests.count }
 
     func sendTranslationRequest(
-        _ request: AIRequest, using config: ResolvedAIProviderConfig
+        _ request: AIRequest, using config: NavonTextModel
     ) async throws -> AIResponse {
         requests.append(request)
         let next = responses.isEmpty ? "[]" : responses.removeFirst()
@@ -1076,7 +1071,7 @@ actor SlowTranslationSender: TranslationRequestSending {
     var requestCount: Int { requests.count }
 
     func sendTranslationRequest(
-        _ request: AIRequest, using config: ResolvedAIProviderConfig
+        _ request: AIRequest, using config: NavonTextModel
     ) async throws -> AIResponse {
         try await Task.sleep(nanoseconds: perRequestNanos)
         requests.append(request)

@@ -205,7 +205,7 @@ final class BookTranslationViewModel {
         textProvider: any ChapterTextProviding,
         targetLanguage: String,
         providerProfileID: UUID,
-        config: ResolvedAIProviderConfig,
+        config: NavonTextModel,
         style: TranslationStyle
     ) async {
         isShowingConfirmAlert = false

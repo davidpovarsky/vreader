@@ -10,50 +10,6 @@ struct Feature177NoMocksGuardTests {
 
     // MARK: - 1. Source Code Pattern Guards
 
-    @Test("Production ReaderAICoordinator does not use .productionUnavailable()")
-    func readerCoordinatorDoesNotUseProductionUnavailable() throws {
-        let repoRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // AIAgent
-            .deletingLastPathComponent() // Features
-            .deletingLastPathComponent() // vreaderTests
-            .deletingLastPathComponent() // repo root
-        let coordinatorFile = repoRoot.appendingPathComponent("vreader/Views/Reader/ReaderAICoordinator.swift")
-        let content = try String(contentsOf: coordinatorFile, encoding: .utf8)
-
-        #expect(!content.contains("authorizationGate: .productionUnavailable()"),
-                "ReaderAICoordinator must not inject .productionUnavailable() in live reader path.")
-    }
-
-    @Test("Production MCPClientManager does not default-construct MockMCPConnection")
-    func mcpClientManagerDoesNotDefaultMock() throws {
-        let repoRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let file = repoRoot.appendingPathComponent("vreader/Features/AIAgent/MCP/MCPClientManager.swift")
-        let content = try String(contentsOf: file, encoding: .utf8)
-
-        #expect(!content.contains("connection = MockMCPConnection(profile: profile)"),
-                "MCPClientManager must use connectionFactory defaulting to HTTPMCPConnection, not hardcoded MockMCPConnection.")
-    }
-
-    @Test("Production AppleFoundationModelsBackend does not return simulated strings or fake tool calls")
-    func foundationModelsBackendNotSimulated() throws {
-        let repoRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let file = repoRoot.appendingPathComponent("vreader/Features/AIAgent/FoundationModels/AppleFoundationModelsBackend.swift")
-        let content = try String(contentsOf: file, encoding: .utf8)
-
-        #expect(!content.contains("Apple Foundation Models (\\(resolvedMode.rawValue)) response for:"),
-                "AppleFoundationModelsBackend must execute real LanguageModelSession, not return simulated responses.")
-        #expect(!content.contains("// Simulated/fallback execution in test environments"),
-                "AppleFoundationModelsBackend must not contain simulated fallback comments or logic in production.")
-    }
-
     @Test("Production SemanticIndexStore uses USearch, not in-memory brute force dictionary")
     func semanticStoreUsesUSearch() throws {
         let repoRoot = URL(fileURLWithPath: #filePath)
@@ -191,106 +147,7 @@ struct Feature177NoMocksGuardTests {
 
     // MARK: - 4. Turn Routing Invariant
 
-    @Test("Turn Router dispatches to Cloud or Apple based on preference")
-    func turnRouterDispatchesCorrectBackend() async throws {
-        final class SpyTurnExecutor: AIAgentTurnExecuting, @unchecked Sendable {
-            var executed = false
-            func executeTurn(
-                prompt: String,
-                systemPrompt: String,
-                contextText: String?,
-                registry: AIToolRegistry,
-                documentSessionID: AIDocumentSessionID?,
-                turnID: String,
-                conversationID: String? = nil
-            ) async throws -> AgenticResult {
-                executed = true
-                return AgenticResult(finalText: "Spy response", usedTools: false)
-            }
-        }
-
-        final class ChoiceBox: @unchecked Sendable {
-            var choice: AIAgentBackendChoice = .cloudProvider
-        }
-        let box = ChoiceBox()
-
-        let cloudSpy = SpyTurnExecutor()
-        let appleSpy = SpyTurnExecutor()
-
-        let router = AIAgentTurnRouter(
-            cloudExecutor: cloudSpy,
-            appleExecutor: appleSpy,
-            backendChoice: { box.choice }
-        )
-
-        let emptyRegistry = AIToolRegistry([])
-
-        // 1. Dispatch cloud
-        _ = try await router.executeTurn(
-            prompt: "Test", systemPrompt: "Sys", contextText: nil,
-            registry: emptyRegistry, documentSessionID: nil, turnID: "t1"
-        )
-        #expect(cloudSpy.executed == true)
-        #expect(appleSpy.executed == false)
-
-        // 2. Switch to Apple
-        box.choice = .appleFoundationModels
-        _ = try await router.executeTurn(
-            prompt: "Test", systemPrompt: "Sys", contextText: nil,
-            registry: emptyRegistry, documentSessionID: nil, turnID: "t2"
-        )
-        #expect(appleSpy.executed == true)
-    }
-
     // MARK: - 5. Section 31 Final Blockers Guards
-
-    @Test("ReaderAICoordinator explicitly assigns documentSessionID to chat ViewModel")
-    func readerCoordinatorAssignsDocumentSessionID() throws {
-        let repoRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let file = repoRoot.appendingPathComponent("vreader/Views/Reader/ReaderAICoordinator.swift")
-        let content = try String(contentsOf: file, encoding: .utf8)
-
-        #expect(content.contains("chatVM.documentSessionID = self.documentSessionID"),
-                "ReaderAICoordinator must assign exact documentSessionID to chatVM during setup.")
-    }
-
-    @Test("Production Apple Foundation Models backend does not use text-JSON parsing")
-    func appleBackendDoesNotUseTextJSONParsing() throws {
-        let repoRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let file = repoRoot.appendingPathComponent("vreader/Features/AIAgent/FoundationModels/AppleFoundationModelsBackend.swift")
-        let content = try String(contentsOf: file, encoding: .utf8)
-
-        #expect(!content.contains("parseToolCall("),
-                "AppleFoundationModelsBackend must not parse tool calls from response text JSON in production.")
-        #expect(content.contains("ProvenanceTapSink"),
-                "AppleFoundationModelsBackend must track provenance through ProvenanceTapSink.")
-        #expect(content.contains("RealAppleLanguageModelSession"),
-                "AppleFoundationModelsBackend must register native Tool objects into LanguageModelSession.")
-    }
-
-    @Test("Apple Foundation Models Tool Adapter dispatches with AIToolExecutionContext")
-    func appleToolAdapterDispatchesWithContext() throws {
-        let repoRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let file = repoRoot.appendingPathComponent("vreader/Features/AIAgent/FoundationModels/AppleFoundationModelsToolAdapter.swift")
-        let content = try String(contentsOf: file, encoding: .utf8)
-
-        #expect(content.contains("AIToolExecutionContext("),
-                "AppleFoundationModelsToolAdapter must construct AIToolExecutionContext for every invocation.")
-        #expect(content.contains("registry.run(toolCall, context: execContext)"),
-                "AppleFoundationModelsToolAdapter must call registry.run with context, not context-free overload.")
-    }
 
     @Test("SemanticIndexCoordinator does not use direct-hash fallback on missing assigned keys")
     func semanticCoordinatorNoDirectHashFallback() throws {
@@ -324,20 +181,6 @@ struct Feature177NoMocksGuardTests {
                 "AIAgentProductionRuntime must define and maintain explicit AIAgentSemanticRuntimeStatus.")
         #expect(content.contains("getOrInitSemanticCoordinator"),
                 "AIAgentProductionRuntime must reuse long-lived SemanticIndexCoordinator across registry rebuilds.")
-    }
-
-    @Test("MCPOAuthCoordinator binds tokens to resourceEndpoint identity")
-    func mcpOAuthBindsToResourceOrigin() throws {
-        let repoRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let file = repoRoot.appendingPathComponent("vreader/Features/AIAgent/MCP/MCPOAuthCoordinator.swift")
-        let content = try String(contentsOf: file, encoding: .utf8)
-
-        #expect(content.contains("endpoint: pending.resourceEndpoint"),
-                "MCPOAuthCoordinator must save tokens bound to resourceEndpoint, not tokenEndpoint.")
     }
 
     @Test("AIAgentSemanticLibraryIndexer exists and handles multi-format indexing")

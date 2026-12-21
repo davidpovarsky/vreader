@@ -59,15 +59,6 @@ protocol DebugBridgeContext {
     /// a Locator + persists the highlight + re-paints. If no reader is
     /// loaded, the action is a no-op (matches `tts` / `search`).
     func highlight(startUTF16: Int, endUTF16: Int, color: String?) async throws
-    /// Bug #243 — configure an AI provider profile programmatically.
-    /// `add` inserts a new `ProviderProfile`, saves its API key to the
-    /// per-profile Keychain account, and optionally sets it active.
-    /// `remove` deletes the profile with the given display name (and its
-    /// keychain entry). `clear` wipes every profile + every keychain
-    /// entry. Mutations propagate through `ProviderProfileStore`'s usual
-    /// `.providerProfilesDidChange` notification, so any in-app picker
-    /// resyncs without an additional bridge-level notification.
-    func provider(action: DebugCommand.ProviderAction) async throws
     /// Bug #253 — present a reader sheet from outside the chrome so its
     /// rendered content becomes CU-free verifiable via `snapshot` + `eval`.
     /// The handler posts `.debugBridgePresentSheet`; the active reader's
@@ -79,16 +70,6 @@ protocol DebugBridgeContext {
     /// reader is loaded, the action is a no-op (matches `tts` / `search` /
     /// `highlight`).
     func present(sheet: DebugCommand.SheetKind, tab: String?, detent: DebugCommand.SheetDetent?) async throws
-    /// Bug #255 — fire an AI action on the *presented* AI sheet from outside
-    /// the chrome so the AI-response-card render states become CU-free
-    /// verifiable via `snapshot` + `eval`. The handler posts
-    /// `.debugBridgeAIAction`; the AI panel's observer invokes the SAME
-    /// view-model path the chrome buttons trigger (`runSummarize` /
-    /// `sendMessage` / `translate`) — no parallel AI call. `scope` is
-    /// summarize-only; `text` is the chat message / translate language
-    /// override. If no AI sheet is presented, the action is a no-op (matches
-    /// `present` / `tts` / `search`).
-    func aiAction(action: DebugCommand.AIActionKind, scope: SummaryScope?, text: String?) async throws
     /// Bug #263 — seed synthetic `ReadingSession` rows so the reading
     /// dashboard (Feature #58) renders non-zero per-window totals CU-free.
     /// The handler inserts one session per bounded time band attached to
@@ -108,14 +89,6 @@ protocol DebugBridgeContext {
     /// no-op (matches `tts` / `search` / `present`). `fraction` is clamped to
     /// 0...1 by the parser.
     func seekFraction(fraction: Double) async throws
-    /// Bug #271 — scroll the active presented sheet's scrollable content to a
-    /// requested end so below-fold content becomes CU-free capturable. The
-    /// handler posts `.debugBridgeScrollSheet`; the presented sheet's observer
-    /// (today `TranslationResultCard`) maps the target to a `ScrollViewReader`
-    /// `scrollTo(_:anchor:)` against its own top/bottom anchor — no parallel
-    /// scroll logic. If no scrollable sheet observes it, the action is a no-op
-    /// (matches `present` / `tts` / `search`).
-    func scrollSheet(target: DebugCommand.ScrollTarget) async throws
     /// Bug #273 — drive `.readerNavigateToLocator` CU-free (the verification
     /// harness for feature #71 WI-8 continuous-mode navigation). The handler
     /// posts `.debugBridgeNavigateCommand`; the live `EPUBReaderContainerView`
@@ -299,12 +272,8 @@ final class DebugBridge {
             try await context.bilingual(action: action)
         case .highlight(let start, let end, let color):
             try await context.highlight(startUTF16: start, endUTF16: end, color: color)
-        case .provider(let action):
-            try await context.provider(action: action)
         case .present(let sheet, let tab, let detent):
             try await context.present(sheet: sheet, tab: tab, detent: detent)
-        case .aiAction(let action, let scope, let text):
-            try await context.aiAction(action: action, scope: scope, text: text)
         case .seedSessions(let bookFingerprintKey, let secondsPerSession):
             try await context.seedReadingSessions(
                 bookFingerprintKey: bookFingerprintKey,
@@ -312,8 +281,6 @@ final class DebugBridge {
             )
         case .seekFraction(let fraction):
             try await context.seekFraction(fraction: fraction)
-        case .scrollSheet(let target):
-            try await context.scrollSheet(target: target)
         case .navigate(let spineIndex, let fraction):
             try await context.navigate(spineIndex: spineIndex, fraction: fraction)
         case .locate(let highlightIndex):

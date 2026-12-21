@@ -36,7 +36,7 @@ struct InAppWebURL: Hashable, Identifiable, Sendable {
         }
     }
 }
-private struct RSSSafariView: UIViewControllerRepresentable {
+struct RSSSafariView: UIViewControllerRepresentable {
     let url: InAppWebURL
 
     func makeUIViewController(context: Context) -> SFSafariViewController {
@@ -137,7 +137,7 @@ struct RSSArticleReaderView: View {
                 ContentUnavailableView {
                     Label(String(localized: "No articles", bundle: .module), systemImage: "newspaper")
                 } description: {
-                    Text(String(localized: "Reload", bundle: .module)).font(Font.body).foregroundStyle(Color.secondary)
+                    Text(String(localized: "Reload", bundle: .module)).font(DSFont.body).foregroundStyle(DSColor.textSecondary)
                 }
             }
         }

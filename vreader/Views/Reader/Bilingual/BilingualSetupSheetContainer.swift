@@ -43,12 +43,9 @@ struct BilingualSetupSheetContainer: View {
     let currentLanguageKey: String?
     let currentGranularity: TranslationGranularity?
 
-    /// Owns the AI-providers VM + the push/activation transitions. Built once
-    /// from the `onConfigured` init param (which fires when a provider becomes
-    /// the active engine — the host wires it to
-    /// `bilingualViewModel?.refreshAIConfigured()` so the strip re-resolves
-    /// truthfully on the return to the bilingual root).
-    @State private var flow: ReaderAIProvidersFlow
+    /// Runs when the user returns from Hanlin's settings, so the engine row is current.
+    let onConfigured: () async -> Void
+    @State private var showsSettings = false
 
     init(
         theme: ReaderThemeV2,
@@ -73,29 +70,25 @@ struct BilingualSetupSheetContainer: View {
         self.cachedLanguages = cachedLanguages
         self.currentLanguageKey = currentLanguageKey
         self.currentGranularity = currentGranularity
-        _flow = State(initialValue: ReaderAIProvidersFlow(onConfigured: onConfigured))
+        self.onConfigured = onConfigured
     }
 
     var body: some View {
-        @Bindable var flow = flow
-        return NavigationStack {
-            BilingualSetupSheet(
-                theme: theme,
-                state: $state,
-                engineDescriptor: engineDescriptor,
-                onConfirm: onConfirm,
-                onCancel: onCancel,
-                onOpenSettings: { flow.openProviders() },
-                sentenceGranularityAvailable: sentenceGranularityAvailable,
-                mode: mode,
-                cachedLanguages: cachedLanguages,
-                currentLanguageKey: currentLanguageKey,
-                currentGranularity: currentGranularity
-            )
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $flow.showingProviders) {
-                ReaderAIReadinessView(theme: theme, flow: flow)
-            }
+        BilingualSetupSheet(
+            theme: theme,
+            state: $state,
+            engineDescriptor: engineDescriptor,
+            onConfirm: onConfirm,
+            onCancel: onCancel,
+            onOpenSettings: { showsSettings = true },
+            sentenceGranularityAvailable: sentenceGranularityAvailable,
+            mode: mode,
+            cachedLanguages: cachedLanguages,
+            currentLanguageKey: currentLanguageKey,
+            currentGranularity: currentGranularity
+        )
+        .sheet(isPresented: $showsSettings, onDismiss: { Task { await onConfigured() } }) {
+            NavigationStack { NavonSettingsDestination() }
         }
     }
 }

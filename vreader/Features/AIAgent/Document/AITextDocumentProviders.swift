@@ -7,7 +7,10 @@ import Foundation
 final class AITXTDocumentProvider: AIDocumentProvider {
     let bookFingerprint: DocumentFingerprint
     private let text: String
-    private var currentLocator: Locator
+    private(set) var deliveryRevision: UInt64 = 0
+    private var currentLocator: Locator {
+        didSet { if oldValue != currentLocator { deliveryRevision &+= 1 } }
+    }
     private var currentChapterBounds: ChapterBounds?
     /// The loaded decoder's exact string; segment chunks omit separators.
     var exactText: String { text }
@@ -54,7 +57,10 @@ final class AITXTDocumentProvider: AIDocumentProvider {
 final class AIMarkdownDocumentProvider: AIDocumentProvider {
     let bookFingerprint: DocumentFingerprint
     private let renderedText: String
-    private var currentLocator: Locator
+    private(set) var deliveryRevision: UInt64 = 0
+    private var currentLocator: Locator {
+        didSet { if oldValue != currentLocator { deliveryRevision &+= 1 } }
+    }
     private var currentChapterBounds: ChapterBounds?
     /// Rendered coordinates, including all display separators and whitespace.
     var exactText: String { renderedText }

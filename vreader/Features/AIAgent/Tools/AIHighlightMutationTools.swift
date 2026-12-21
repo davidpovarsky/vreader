@@ -12,17 +12,21 @@ struct AddHighlightTool: AIContextualTool {
     let context: any AIReaderToolContextProviding
     let authorizationGate: AIAgentToolExecutionGate
     let maxContentBytes: Int
+    /// Page geometry for engines whose highlights need more than a locator (PDF).
+    let anchor: AnnotationAnchor?
 
     init(
         coordinator: AIAnnotationMutationCoordinator,
         context: any AIReaderToolContextProviding,
         authorizationGate: AIAgentToolExecutionGate,
-        maxContentBytes: Int = 4_000
+        maxContentBytes: Int = 4_000,
+        anchor: AnnotationAnchor? = nil
     ) {
         self.coordinator = coordinator
         self.context = context
         self.authorizationGate = authorizationGate
         self.maxContentBytes = max(256, maxContentBytes)
+        self.anchor = anchor
     }
 
     var definition: ToolDefinition {
@@ -111,7 +115,8 @@ struct AddHighlightTool: AIContextualTool {
                 locator: locator,
                 selectedText: text,
                 color: color,
-                note: note
+                note: note,
+                anchor: anchor
             )
             let summary = "Added highlight with ID: \(record.id.uuidString)"
             await AIToolMutationIdempotency.shared.recordCompleted(

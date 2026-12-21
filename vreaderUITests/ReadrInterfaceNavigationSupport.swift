@@ -24,6 +24,30 @@ extension XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier IN %@", ["ToggleSidebar", "ToggleSideBar"]))
     }
 
+    /// The Nook workspace keeps its add actions in the iPad sidebar's menu and in the
+    /// iPhone Feeds tab, as the original app does. Returns the menu button, on screen.
+    func readrNookActionsMenu(in app: XCUIApplication) -> XCUIElement {
+        XCTAssertTrue(app.buttons["nookExitToLibrary"].firstMatch.waitForHittable(timeout: 25))
+        let feedsTab = app.buttons["nookTab_feeds"]
+        if feedsTab.exists {
+            feedsTab.tap()
+            let menu = app.buttons["nookManageFeedActions"].firstMatch
+            XCTAssertTrue(menu.waitForHittable(timeout: 8))
+            return menu
+        }
+        readrSetNookSidebar(open: true, in: app)
+        return app.buttons["nookWorkspaceActions"].firstMatch
+    }
+
+    func readrSetNookSidebar(open: Bool, in app: XCUIApplication) {
+        let menu = app.buttons["nookWorkspaceActions"].firstMatch
+        guard (menu.exists && menu.isHittable) != open else { return }
+        let toggle = readrYueduSidebarToggle(in: app).firstMatch
+        XCTAssertTrue(toggle.waitForHittable(timeout: 8))
+        toggle.tap()
+        XCTAssertTrue(open ? menu.waitForHittable(timeout: 8) : menu.waitForDisappearance(timeout: 8))
+    }
+
     private func readrVisibleYueduSidebarRow(in app: XCUIApplication) -> XCUIElement? {
         app.descendants(matching: .any).matching(NSPredicate(format:
             "identifier IN %@ OR identifier BEGINSWITH %@ OR identifier BEGINSWITH %@",

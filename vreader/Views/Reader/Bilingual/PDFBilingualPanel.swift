@@ -25,7 +25,7 @@
 // - **Heights pinned to the design.** 260pt expanded / 38pt collapsed.
 //   The host owns the SwiftUI layout via `.safeAreaInset(edge: .bottom)`.
 // - **Two CTAs in the offline state.** Retry posts `.readerBilingualRetry`
-//   (host calls `vm.retryUnit(currentUnit)`). Open AI tab posts
+//   (host calls `vm.retryUnit(currentUnit)`). Open the assistant posts
 //   `.readerOpenAITranslate` (no payload — `ReaderContainerView`
 //   observes and routes to the AI sheet's `.translate` tab).
 //
@@ -65,7 +65,7 @@ struct PDFBilingualPanel: View {
     /// Tapped on the offline-state Retry button.
     let onRetry: () -> Void
 
-    /// Tapped on the offline-state Open AI tab button.
+    /// Tapped on the offline-state Open the assistant button.
     let onOpenAITab: () -> Void
 
     // MARK: - Public API (pinned to PDFBilingualPanelTests)

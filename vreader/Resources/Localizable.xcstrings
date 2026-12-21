@@ -1546,23 +1546,6 @@
         }
       }
     },
-    "Access Other Books": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Access Other Books"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "גישה לספרים אחרים"
-          }
-        }
-      }
-    },
     "Add Highlight": {
       "extractionState": "manual",
       "localizations": {
@@ -1614,125 +1597,6 @@
         }
       }
     },
-    "Allow Once": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow Once"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אפשר פעם אחת"
-          }
-        }
-      }
-    },
-    "Always Allow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Always Allow"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אפשר תמיד"
-          }
-        }
-      }
-    },
-    "Always ask": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Always ask"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שאל תמיד"
-          }
-        }
-      }
-    },
-    "Apple AI — Automatic": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple AI — Automatic"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple AI — אוטומטי"
-          }
-        }
-      }
-    },
-    "Apple AI — On Device": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple AI — On Device"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple AI — על המכשיר"
-          }
-        }
-      }
-    },
-    "Apple AI — Private Cloud Compute": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple AI — Private Cloud Compute"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple AI — מחשוב ענן פרטי"
-          }
-        }
-      }
-    },
-    "Apple Foundation Models": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Foundation Models"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מודלי יסוד של Apple"
-          }
-        }
-      }
-    },
     "Ask": {
       "extractionState": "manual",
       "localizations": {
@@ -1746,23 +1610,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "שאל"
-          }
-        }
-      }
-    },
-    "Ask before reading ahead": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask before reading ahead"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שאל לפני קריאה קדימה"
           }
         }
       }
@@ -1784,23 +1631,6 @@
         }
       }
     },
-    "Confirm Deletion": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confirm Deletion"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אשר מחיקה"
-          }
-        }
-      }
-    },
     "Current chapter": {
       "extractionState": "manual",
       "localizations": {
@@ -1814,40 +1644,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הפרק הנוכחי"
-          }
-        }
-      }
-    },
-    "Deny": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deny"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אל תאפשר"
-          }
-        }
-      }
-    },
-    "Download Model (~470 MB)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Download Model (~470 MB)"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הורד מודל (כ-470 MB)"
           }
         }
       }
@@ -1869,57 +1665,6 @@
         }
       }
     },
-    "MCP Servers": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP Servers"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שרתי MCP"
-          }
-        }
-      }
-    },
-    "Never read ahead": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Never read ahead"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לעולם אל תקרא קדימה"
-          }
-        }
-      }
-    },
-    "OCR for Scanned PDFs": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OCR for Scanned PDFs"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "זיהוי טקסט (OCR) לקובצי PDF סרוקים"
-          }
-        }
-      }
-    },
     "Read ahead": {
       "extractionState": "manual",
       "localizations": {
@@ -1933,40 +1678,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "קריאה קדימה"
-          }
-        }
-      }
-    },
-    "Remove Downloaded Model": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove Downloaded Model"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסר מודל שהורד"
-          }
-        }
-      }
-    },
-    "Semantic Search & Embeddings": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Semantic Search & Embeddings"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חיפוש סמנטי ושיקועים"
           }
         }
       }
@@ -2018,159 +1729,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "כלים"
-          }
-        }
-      }
-    },
-    "Whole book": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whole book"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הספר כולו"
-          }
-        }
-      }
-    },
-    "Whole book allowed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whole book allowed"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הספר כולו מותר"
-          }
-        }
-      }
-    },
-    "Tools & Capabilities": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tools & Capabilities"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כלים ויכולות"
-          }
-        }
-      }
-    },
-    "Use AI Agentic Tools": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use AI Agentic Tools"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השתמש בכלי AI אוטונומיים"
-          }
-        }
-      }
-    },
-    "MCP External Servers": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP External Servers"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שרתי MCP חיצוניים"
-          }
-        }
-      }
-    },
-    "AI Backend": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI Backend"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מנוע AI"
-          }
-        }
-      }
-    },
-    "AI Backend & Foundation Models": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI Backend & Foundation Models"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מנוע AI ומודלי מערכת"
-          }
-        }
-      }
-    },
-    "Apple AI Mode": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple AI Mode"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מצב Apple AI"
-          }
-        }
-      }
-    },
-    "Allow Private Cloud Compute": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow Private Cloud Compute"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אפשר מחשוב ענן פרטי (PCC)"
           }
         }
       }
@@ -2324,23 +1882,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "לא מותקן"
-          }
-        }
-      }
-    },
-    "Configured Provider": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configured Provider"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ספק מוגדר"
           }
         }
       }
@@ -2511,57 +2052,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הסר הדגשה"
-          }
-        }
-      }
-    },
-    "Library Index": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Library Index"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אינדקס ספרייה"
-          }
-        }
-      }
-    },
-    "Cancel Indexing": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel Indexing"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בטל אינדוקס"
-          }
-        }
-      }
-    },
-    "Rebuild Library Index": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rebuild Library Index"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בנה מחדש אינדקס ספרייה"
           }
         }
       }
@@ -2919,23 +2409,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הוספת קטלוג"
-          }
-        }
-      }
-    },
-    "Add Provider": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Provider"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הוספת ספק"
           }
         }
       }
@@ -4504,23 +3977,6 @@
         }
       }
     },
-    "Enter API Key": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter API Key"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הזנת מפתח API"
-          }
-        }
-      }
-    },
     "Enter password": {
       "extractionState": "manual",
       "localizations": {
@@ -4929,23 +4385,6 @@
         }
       }
     },
-    "In use": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In use"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בשימוש"
-          }
-        }
-      }
-    },
     "Info": {
       "extractionState": "manual",
       "localizations": {
@@ -4993,23 +4432,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "כתובת הקטלוג אינה תקינה"
-          }
-        }
-      }
-    },
-    "Keep original": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep original"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שמירת המקור"
           }
         }
       }
@@ -6221,23 +5643,6 @@
         }
       }
     },
-    "Ready to translate": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready to translate"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מוכן לתרגום"
-          }
-        }
-      }
-    },
     "Recently Added": {
       "extractionState": "manual",
       "localizations": {
@@ -6506,23 +5911,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ניסיון חוזר"
-          }
-        }
-      }
-    },
-    "Retry translation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retry translation"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ניסיון תרגום חוזר"
           }
         }
       }
@@ -7220,23 +6608,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "תגיות"
-          }
-        }
-      }
-    },
-    "Temperature": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temperature"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "טמפרטורה"
           }
         }
       }
@@ -10015,227 +9386,6 @@
         }
       }
     },
-    "Apple Intelligence is not supported on this device.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence is not supported on this device."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence אינו נתמך במכשיר זה."
-          }
-        }
-      }
-    },
-    "Apple on-device model is downloading or not yet ready.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple on-device model is downloading or not yet ready."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מודל Apple המקומי נמצא בהורדה או שעדיין אינו מוכן."
-          }
-        }
-      }
-    },
-    "Apple Intelligence is turned off in iOS Settings.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence is turned off in iOS Settings."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence כבוי בהגדרות iOS."
-          }
-        }
-      }
-    },
-    "Apple Intelligence is restricted by device policy or Screen Time.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence is restricted by device policy or Screen Time."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence מוגבל על ידי מדיניות המכשיר או „זמן מסך”."
-          }
-        }
-      }
-    },
-    "Apple Intelligence status could not be determined.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence status could not be determined."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא ניתן לקבוע את מצב Apple Intelligence."
-          }
-        }
-      }
-    },
-    "Apple Foundation Models backend is not available in mode %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Foundation Models backend is not available in mode %@."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מנוע Apple Foundation Models אינו זמין במצב %@."
-          }
-        }
-      }
-    },
-    "Apple Foundation Models requires iOS 26+.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Foundation Models requires iOS 26+."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Foundation Models דורש iOS 26 ואילך."
-          }
-        }
-      }
-    },
-    "Apple Foundation Models framework unavailable on this platform.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Foundation Models framework unavailable on this platform."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Foundation Models אינו זמין בפלטפורמה זו."
-          }
-        }
-      }
-    },
-    "Insecure endpoint. HTTPS required for remote MCP servers.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Insecure endpoint. HTTPS required for remote MCP servers."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הכתובת אינה מאובטחת. שרתי MCP מרוחקים מחייבים HTTPS."
-          }
-        }
-      }
-    },
-    "MCP framework unavailable on this platform.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP framework unavailable on this platform."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP אינו זמין בפלטפורמה זו."
-          }
-        }
-      }
-    },
-    "MCP client not connected.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP client not connected."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לקוח ה־MCP אינו מחובר."
-          }
-        }
-      }
-    },
-    "MCP tool call returned error": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP tool call returned error"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקריאה לכלי MCP החזירה שגיאה"
-          }
-        }
-      }
-    },
-    "Server connection not found or disconnected": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server connection not found or disconnected"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "החיבור לשרת לא נמצא או נותק"
-          }
-        }
-      }
-    },
     "Disconnected": {
       "extractionState": "manual",
       "localizations": {
@@ -10249,312 +9399,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "מנותק"
-          }
-        }
-      }
-    },
-    "Connecting...": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connecting..."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בהתחברות…"
-          }
-        }
-      }
-    },
-    "Connected (%@, %lld tools)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected (%1$@, %2$lld tools)"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מחובר (%1$@, כלים: %2$lld)"
-          }
-        }
-      }
-    },
-    "Authentication Required": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Authentication Required"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נדרש אימות"
-          }
-        }
-      }
-    },
-    "Error: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Error: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שגיאה: %@"
-          }
-        }
-      }
-    },
-    "Incompatible: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Incompatible: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא תואם: %@"
-          }
-        }
-      }
-    },
-    "Invalid URL": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid URL"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הכתובת אינה תקינה"
-          }
-        }
-      }
-    },
-    "Invalid authorization URL components": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid authorization URL components"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רכיבי כתובת ההרשאה אינם תקינים"
-          }
-        }
-      }
-    },
-    "Unknown authentication session error": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown authentication session error"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שגיאה לא ידועה בתהליך האימות"
-          }
-        }
-      }
-    },
-    "Callback URL missing code or state parameter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Callback URL missing code or state parameter"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בכתובת החזרה חסרים קוד או פרמטר מצב"
-          }
-        }
-      }
-    },
-    "Returned state does not match expected state": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Returned state does not match expected state"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ערך המצב שהתקבל אינו תואם לערך הצפוי"
-          }
-        }
-      }
-    },
-    "AuthenticationServices unavailable on this platform": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AuthenticationServices unavailable on this platform"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שירותי האימות אינם זמינים בפלטפורמה זו"
-          }
-        }
-      }
-    },
-    "Invalid OAuth state": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid OAuth state"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מצב ה־OAuth אינו תקין"
-          }
-        }
-      }
-    },
-    "Token exchange failed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Token exchange failed"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "החלפת האסימון נכשלה"
-          }
-        }
-      }
-    },
-    "Malformed token response": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Malformed token response"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תשובת האסימון אינה תקינה"
-          }
-        }
-      }
-    },
-    "No refresh token available": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No refresh token available"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אין אסימון רענון זמין"
-          }
-        }
-      }
-    },
-    "Token refresh failed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Token refresh failed"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רענון האסימון נכשל"
-          }
-        }
-      }
-    },
-    "Malformed token refresh response": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Malformed token refresh response"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תשובת רענון האסימון אינה תקינה"
-          }
-        }
-      }
-    },
-    "Call external tool \"%@\" on server \"%@\"": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Call external tool \"%1$@\" on server \"%2$@\""
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפעלת הכלי החיצוני „%1$@” בשרת „%2$@”"
           }
         }
       }
@@ -10951,329 +9795,6 @@
         }
       }
     },
-    "%@ (Unsupported in 3rd-party SDK)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (Unsupported in 3rd-party SDK)"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (לא נתמך ב־SDK לצד שלישי)"
-          }
-        }
-      }
-    },
-    "• Configured Provider uses your selected cloud provider (OpenAI, Anthropic, etc.).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Configured Provider uses your selected cloud provider (OpenAI, Anthropic, etc.)."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• „ספק מוגדר” משתמש בספק הענן שנבחר (OpenAI,‏ Anthropic ועוד)."
-          }
-        }
-      }
-    },
-    "• On-Device Apple AI processes text entirely on your device with no external data transmission.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• On-Device Apple AI processes text entirely on your device with no external data transmission."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Apple AI על המכשיר מעבד את הטקסט כולו במכשיר, בלי להעביר נתונים החוצה."
-          }
-        }
-      }
-    },
-    "• Private Cloud Compute is managed system-side by iOS and is not available via public 3rd-party developer APIs.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• Private Cloud Compute is managed system-side by iOS and is not available via public 3rd-party developer APIs."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "• מחשוב ענן פרטי מנוהל על ידי iOS ואינו זמין דרך ממשקי המפתחים הציבוריים."
-          }
-        }
-      }
-    },
-    "Read Ahead & Spoilers": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read Ahead & Spoilers"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קריאה קדימה וקלקלנים"
-          }
-        }
-      }
-    },
-    "Read current book": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read current book"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קריאת הספר הנוכחי"
-          }
-        }
-      }
-    },
-    "Read other books": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read other books"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קריאת ספרים אחרים"
-          }
-        }
-      }
-    },
-    "Navigate reader": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Navigate reader"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ניווט בקורא"
-          }
-        }
-      }
-    },
-    "Write annotations": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Write annotations"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כתיבת הערות"
-          }
-        }
-      }
-    },
-    "Modify annotations": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modify annotations"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שינוי הערות"
-          }
-        }
-      }
-    },
-    "External network (MCP)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "External network (MCP)"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רשת חיצונית (MCP)"
-          }
-        }
-      }
-    },
-    "Delete notes & bookmarks": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete notes & bookmarks"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מחיקת הערות וסימניות"
-          }
-        }
-      }
-    },
-    "Permissions & Spoilers": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permissions & Spoilers"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הרשאות וקלקלנים"
-          }
-        }
-      }
-    },
-    "Enable Semantic Search": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enable Semantic Search"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפעלת חיפוש סמנטי"
-          }
-        }
-      }
-    },
-    "Embedding Model": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Embedding Model"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מודל שיקועים"
-          }
-        }
-      }
-    },
-    "Model Status": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Model Status"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מצב המודל"
-          }
-        }
-      }
-    },
-    "Disk Usage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disk Usage"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נפח בדיסק"
-          }
-        }
-      }
-    },
-    "Semantic search finds concepts and meaning even when exact words differ. Runs entirely on-device.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Semantic search finds concepts and meaning even when exact words differ. Runs entirely on-device."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חיפוש סמנטי מוצא רעיונות ומשמעות גם כשהמילים אינן זהות. הוא פועל כולו על המכשיר."
-          }
-        }
-      }
-    },
-    "Loading...": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loading..."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בטעינה…"
-          }
-        }
-      }
-    },
     "Failed: %@": {
       "extractionState": "manual",
       "localizations": {
@@ -11291,57 +9812,6 @@
         }
       }
     },
-    "Server Details": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server Details"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פרטי השרת"
-          }
-        }
-      }
-    },
-    "Server Name": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server Name"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שם השרת"
-          }
-        }
-      }
-    },
-    "Endpoint URL (https://...)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Endpoint URL (https://...)"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כתובת השירות (‎https://...‎)"
-          }
-        }
-      }
-    },
     "Authentication": {
       "extractionState": "manual",
       "localizations": {
@@ -11355,193 +9825,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "אימות"
-          }
-        }
-      }
-    },
-    "Auth Type": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auth Type"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סוג אימות"
-          }
-        }
-      }
-    },
-    "Bearer Token": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bearer Token"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אסימון Bearer"
-          }
-        }
-      }
-    },
-    "Access Token": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Access Token"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אסימון גישה"
-          }
-        }
-      }
-    },
-    "Add MCP Server": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add MCP Server"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הוספת שרת MCP"
-          }
-        }
-      }
-    },
-    "Edit MCP Server": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit MCP Server"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עריכת שרת MCP"
-          }
-        }
-      }
-    },
-    "HTTPS is required for remote endpoints (HTTP allowed only on localhost).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HTTPS is required for remote endpoints (HTTP allowed only on localhost)."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כתובות מרוחקות מחייבות HTTPS (‏HTTP מותר רק ב־localhost)."
-          }
-        }
-      }
-    },
-    "Connected! Found %lld tool(s).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected! Found %lld tool(s)."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "החיבור הצליח! כלים שנמצאו: %lld."
-          }
-        }
-      }
-    },
-    "Connection failed: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connection failed: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "החיבור נכשל: %@"
-          }
-        }
-      }
-    },
-    "No MCP servers configured.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No MCP servers configured."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא הוגדרו שרתי MCP."
-          }
-        }
-      }
-    },
-    "Configured Servers": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configured Servers"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שרתים מוגדרים"
-          }
-        }
-      }
-    },
-    "MCP servers provide external tools to the assistant over secure HTTP/SSE connections.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP servers provide external tools to the assistant over secure HTTP/SSE connections."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שרתי MCP מספקים לעוזר כלים חיצוניים בחיבורי HTTP/SSE מאובטחים."
           }
         }
       }
@@ -11712,40 +9995,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "פתיחת ספר אחר בקורא"
-          }
-        }
-      }
-    },
-    "Semantic search in current book": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Semantic search in current book"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חיפוש סמנטי בספר הנוכחי"
-          }
-        }
-      }
-    },
-    "Semantic search across library books": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Semantic search across library books"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חיפוש סמנטי בספרי הספרייה"
           }
         }
       }
@@ -12277,159 +10526,6 @@
         }
       }
     },
-    "Requires Confirmation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Requires Confirmation"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נדרש אישור"
-          }
-        }
-      }
-    },
-    "Server: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שרת: %@"
-          }
-        }
-      }
-    },
-    "Includes unread content ahead of current position": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Includes unread content ahead of current position"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כולל תוכן שעדיין לא נקרא, מעבר למיקום הנוכחי"
-          }
-        }
-      }
-    },
-    "Create Annotation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create Annotation"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יצירת הערה"
-          }
-        }
-      }
-    },
-    "Update Annotation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update Annotation"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עדכון הערה"
-          }
-        }
-      }
-    },
-    "External Network Request": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "External Network Request"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בקשת גישה לרשת חיצונית"
-          }
-        }
-      }
-    },
-    "Read Ahead Spoiler Confirmation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read Ahead Spoiler Confirmation"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אישור קריאה קדימה (קלקלנים)"
-          }
-        }
-      }
-    },
-    "Read Book Content": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read Book Content"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קריאת תוכן הספר"
-          }
-        }
-      }
-    },
-    "Navigate Reader": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Navigate Reader"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ניווט בקורא"
-          }
-        }
-      }
-    },
     "Page %@": {
       "extractionState": "manual",
       "localizations": {
@@ -12460,53 +10556,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "מקור"
-          }
-        }
-      }
-    },
-    "Used %lld tools": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Used %lld tool"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Used %lld tools"
-                }
-              }
-            }
-          }
-        },
-        "he": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "נעשה שימוש בכלי אחד"
-                }
-              },
-              "two": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "נעשה שימוש בשני כלים"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "נעשה שימוש ב־%lld כלים"
-                }
-              }
-            }
           }
         }
       }
@@ -12817,23 +10866,6 @@
         }
       }
     },
-    "API key requires HTTPS connection (got %@)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "API key requires HTTPS connection (got %@)"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מפתח API מחייב חיבור HTTPS (התקבל %@)"
-          }
-        }
-      }
-    },
     "Invalid response type": {
       "extractionState": "manual",
       "localizations": {
@@ -12847,210 +10879,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "סוג התשובה אינו תקין"
-          }
-        }
-      }
-    },
-    "Authentication failed (HTTP %lld)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Authentication failed (HTTP %lld)"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "האימות נכשל (HTTP %lld)"
-          }
-        }
-      }
-    },
-    "No body": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No body"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אין תוכן"
-          }
-        }
-      }
-    },
-    "Configure a provider in Settings.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configure a provider in Settings."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יש להגדיר ספק בהגדרות."
-          }
-        }
-      }
-    },
-    "The selected AI provider no longer exists.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The selected AI provider no longer exists."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ספק ה־AI שנבחר אינו קיים עוד."
-          }
-        }
-      }
-    },
-    "I wasn't able to finish answering within the tool-call limit.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I wasn't able to finish answering within the tool-call limit."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא הצלחתי להשלים את התשובה במסגרת מגבלת הפעלות הכלים."
-          }
-        }
-      }
-    },
-    "Anthropic stream error": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anthropic stream error"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שגיאה בהזרמת התשובה מ־Anthropic"
-          }
-        }
-      }
-    },
-    "%@ stream error: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ stream error: %2$@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שגיאה בהזרמת התשובה מ־%1$@: %2$@"
-          }
-        }
-      }
-    },
-    "%@ stream ended before message_stop — connection likely dropped mid-response.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ stream ended before message_stop — connection likely dropped mid-response."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הזרמת התשובה מ־%@ נקטעה לפני message_stop. ככל הנראה החיבור נותק באמצע."
-          }
-        }
-      }
-    },
-    "Anthropic response truncated (stop_reason=max_tokens) — increase the token budget and retry.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anthropic response truncated (stop_reason=max_tokens) — increase the token budget and retry."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התשובה של Anthropic נקטעה (stop_reason=max_tokens). יש להגדיל את מכסת הטוקנים ולנסות שוב."
-          }
-        }
-      }
-    },
-    "%@ profile is misconfigured: max_tokens must be >= 1 (got %lld).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ profile is misconfigured: max_tokens must be >= 1 (got %2$lld)."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פרופיל %1$@ אינו מוגדר כראוי: max_tokens חייב להיות 1 לפחות (התקבל %2$lld)."
-          }
-        }
-      }
-    },
-    "Authentication failed (HTTP 401) — check the %@ API key for this profile.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Authentication failed (HTTP 401) — check the %@ API key for this profile."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "האימות נכשל (HTTP 401). יש לבדוק את מפתח ה־API של %@ בפרופיל זה."
-          }
-        }
-      }
-    },
-    "Authorization failed (HTTP 403) — the %@ API key for this profile lacks access to the configured model or workspace.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Authorization failed (HTTP 403) — the %@ API key for this profile lacks access to the configured model or workspace."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ההרשאה נדחתה (HTTP 403). למפתח ה־API של %@ בפרופיל זה אין גישה למודל או לסביבת העבודה שהוגדרו."
           }
         }
       }
@@ -13072,57 +10900,6 @@
         }
       }
     },
-    "no active provider profile": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no active provider profile"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אין פרופיל ספק פעיל"
-          }
-        }
-      }
-    },
-    "provider config unavailable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "provider config unavailable"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הגדרות הספק אינן זמינות"
-          }
-        }
-      }
-    },
-    "your notes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "your notes"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ההערות שלך"
-          }
-        }
-      }
-    },
     "your highlights": {
       "extractionState": "manual",
       "localizations": {
@@ -13136,23 +10913,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ההדגשות שלך"
-          }
-        }
-      }
-    },
-    "your bookmarks": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "your bookmarks"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסימניות שלך"
           }
         }
       }
@@ -13174,142 +10934,6 @@
         }
       }
     },
-    "the book so far": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the book so far"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הספר עד כה"
-          }
-        }
-      }
-    },
-    "Just the passage you’re reading": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Just the passage you’re reading"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רק הקטע שבקריאה"
-          }
-        }
-      }
-    },
-    "The whole current chapter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The whole current chapter"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפרק הנוכחי כולו"
-          }
-        }
-      }
-    },
-    "Everything up to your page": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Everything up to your page"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הכול עד לעמוד שלך"
-          }
-        }
-      }
-    },
-    "Reads the entire book on demand": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reads the entire book on demand"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קריאת הספר כולו לפי דרישה"
-          }
-        }
-      }
-    },
-    "~600 tokens": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~600 tokens"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~600 טוקנים"
-          }
-        }
-      }
-    },
-    "~4.2k tokens": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~4.2k tokens"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~4.2 אלף טוקנים"
-          }
-        }
-      }
-    },
-    "~58k tokens": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~58k tokens"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~58 אלף טוקנים"
-          }
-        }
-      }
-    },
     "on-demand": {
       "extractionState": "manual",
       "localizations": {
@@ -13323,40 +10947,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "לפי דרישה"
-          }
-        }
-      }
-    },
-    "Whole book can reference pages ahead of you — answers may contain spoilers.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whole book can reference pages ahead of you — answers may contain spoilers."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בחירה בספר כולו עשויה להתייחס לעמודים שעוד לא נקראו, והתשובות עלולות לכלול קלקלנים."
-          }
-        }
-      }
-    },
-    "Larger scopes give fuller answers but cost more per message.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Larger scopes give fuller answers but cost more per message."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "היקף רחב יותר נותן תשובות מלאות יותר, אך כל הודעה עולה יותר."
           }
         }
       }
@@ -13391,74 +10981,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "פרק"
-          }
-        }
-      }
-    },
-    "Response truncated (finish_reason=length) — increase the token budget and retry.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Response truncated (finish_reason=length) — increase the token budget and retry."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התשובה נקטעה (finish_reason=length). יש להגדיל את מכסת הטוקנים ולנסות שוב."
-          }
-        }
-      }
-    },
-    "OpenAI-compatible": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI-compatible"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תואם OpenAI"
-          }
-        }
-      }
-    },
-    "Enter the base URL only. The app appends `/chat/completions` when calling the model. Example: `https://api.openai.com/v1` or `https://openrouter.ai/api/v1`.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter the base URL only. The app appends `/chat/completions` when calling the model. Example: `https://api.openai.com/v1` or `https://openrouter.ai/api/v1`."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יש להזין את כתובת הבסיס בלבד. היישום מוסיף `‎/chat/completions` בקריאה למודל. לדוגמה: `https://api.openai.com/v1` או `https://openrouter.ai/api/v1`."
-          }
-        }
-      }
-    },
-    "Enter the base URL only. The app appends `/v1/messages` when calling the model. Example: `https://api.anthropic.com`.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter the base URL only. The app appends `/v1/messages` when calling the model. Example: `https://api.anthropic.com`."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יש להזין את כתובת הבסיס בלבד. היישום מוסיף `‎/v1/messages` בקריאה למודל. לדוגמה: `https://api.anthropic.com`."
           }
         }
       }
@@ -16859,125 +14381,6 @@
         }
       }
     },
-    "Select an action to get AI assistance.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select an action to get AI assistance."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יש לבחור פעולה כדי לקבל עזרה מה־AI."
-          }
-        }
-      }
-    },
-    "AI assistant ready. Select an action to get AI assistance.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI assistant ready. Select an action to get AI assistance."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עוזר ה־AI מוכן. יש לבחור פעולה כדי לקבל עזרה."
-          }
-        }
-      }
-    },
-    "Processing...": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Processing..."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בעיבוד…"
-          }
-        }
-      }
-    },
-    "AI is processing your request.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI is processing your request."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ה־AI מעבד את הבקשה."
-          }
-        }
-      }
-    },
-    "AI response: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI response: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תשובת ה־AI: %@"
-          }
-        }
-      }
-    },
-    "AI response complete: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI response complete: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תשובת ה־AI הושלמה: %@"
-          }
-        }
-      }
-    },
-    "AI error: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI error: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שגיאת AI: %@"
-          }
-        }
-      }
-    },
     "Send": {
       "extractionState": "manual",
       "localizations": {
@@ -16991,142 +14394,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "שליחה"
-          }
-        }
-      }
-    },
-    "Reading… ask once the book is ready": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reading… ask once the book is ready"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בקריאה… אפשר לשאול כשהספר יהיה מוכן"
-          }
-        }
-      }
-    },
-    "Ask about this book…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask about this book…"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שאלה על הספר…"
-          }
-        }
-      }
-    },
-    "Type a message…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Type a message…"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כתיבת הודעה…"
-          }
-        }
-      }
-    },
-    "Clear chat history": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear chat history"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ניקוי היסטוריית הצ׳אט"
-          }
-        }
-      }
-    },
-    "Thinking…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thinking…"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "במחשבה…"
-          }
-        }
-      }
-    },
-    "Ask questions about this book": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask questions about this book"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אפשר לשאול שאלות על הספר"
-          }
-        }
-      }
-    },
-    "Start a conversation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start a conversation"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התחלת שיחה"
-          }
-        }
-      }
-    },
-    "Dismiss error": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dismiss error"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סגירת השגיאה"
           }
         }
       }
@@ -17233,91 +14500,6 @@
         }
       }
     },
-    "Drew on: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drew on: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התבסס על: %@"
-          }
-        }
-      }
-    },
-    "%@, ahead": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, ahead"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, בהמשך הספר"
-          }
-        }
-      }
-    },
-    "%@ · ahead": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · ahead"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · בהמשך"
-          }
-        }
-      }
-    },
-    "Chat sources: %lld on": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chat sources: %lld on"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מקורות פעילים בצ׳אט: %lld"
-          }
-        }
-      }
-    },
-    "Chat sources: off": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chat sources: off"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מקורות בצ׳אט: כבוי"
-          }
-        }
-      }
-    },
     "Context": {
       "extractionState": "manual",
       "localizations": {
@@ -17331,193 +14513,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הקשר"
-          }
-        }
-      }
-    },
-    "Chat context scope: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chat context scope: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "היקף ההקשר בצ׳אט: %@"
-          }
-        }
-      }
-    },
-    "Indexed · ready": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indexed · ready"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אונדקס · מוכן"
-          }
-        }
-      }
-    },
-    "Partial · ready": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partial · ready"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חלקי · מוכן"
-          }
-        }
-      }
-    },
-    "Reads on your next question": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reads on your next question"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ייקרא בשאלה הבאה"
-          }
-        }
-      }
-    },
-    "Reading the whole book…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reading the whole book…"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הספר כולו נקרא…"
-          }
-        }
-      }
-    },
-    "Cancel reading the whole book": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel reading the whole book"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ביטול קריאת הספר כולו"
-          }
-        }
-      }
-    },
-    "Chat context scope: Whole book": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chat context scope: Whole book"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "היקף ההקשר בצ׳אט: הספר כולו"
-          }
-        }
-      }
-    },
-    "Chat context": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chat context"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקשר הצ׳אט"
-          }
-        }
-      }
-    },
-    "How much of the book the assistant reads": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How much of the book the assistant reads"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כמה מהספר העוזר קורא"
-          }
-        }
-      }
-    },
-    "ON-DEMAND": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ON-DEMAND"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לפי דרישה"
-          }
-        }
-      }
-    },
-    "Conversation: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conversation: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שיחה: %@"
           }
         }
       }
@@ -17556,57 +14551,6 @@
         }
       }
     },
-    "Add what you’ve marked to the context": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add what you’ve marked to the context"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הוספת מה שסימנת להקשר"
-          }
-        }
-      }
-    },
-    "%lld in this book": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld in this book"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld בספר זה"
-          }
-        }
-      }
-    },
-    "Included alongside the book text so answers can cite what you marked.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Included alongside the book text so answers can cite what you marked."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נכלל לצד טקסט הספר, כדי שהתשובות יוכלו לצטט את מה שסימנת."
-          }
-        }
-      }
-    },
     "Conversations": {
       "extractionState": "manual",
       "localizations": {
@@ -17624,40 +14568,6 @@
         }
       }
     },
-    "Close conversations": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close conversations"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סגירת השיחות"
-          }
-        }
-      }
-    },
-    "%@, active conversation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, active conversation"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, שיחה פעילה"
-          }
-        }
-      }
-    },
     "Active": {
       "extractionState": "manual",
       "localizations": {
@@ -17671,40 +14581,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "פעיל"
-          }
-        }
-      }
-    },
-    "No past conversations": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No past conversations"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אין שיחות קודמות"
-          }
-        }
-      }
-    },
-    "This is your first chat about this book. Start a new conversation any time and it'll be saved here.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This is your first chat about this book. Start a new conversation any time and it'll be saved here."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "זו השיחה הראשונה על הספר הזה. אפשר להתחיל שיחה חדשה בכל עת, והיא תישמר כאן."
           }
         }
       }
@@ -18865,40 +15741,6 @@
         }
       }
     },
-    "No providers — add one in Settings": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No providers — add one in Settings"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אין ספקים. אפשר להוסיף ספק בהגדרות"
-          }
-        }
-      }
-    },
-    "with this book's context": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "with this book's context"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עם ההקשר של ספר זה"
-          }
-        }
-      }
-    },
     "Mode": {
       "extractionState": "manual",
       "localizations": {
@@ -18912,23 +15754,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "מצב"
-          }
-        }
-      }
-    },
-    "AI ASSISTANT": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI ASSISTANT"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עוזר AI"
           }
         }
       }
@@ -18967,57 +15792,6 @@
         }
       }
     },
-    "Summary language": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summary language"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שפת הסיכום"
-          }
-        }
-      }
-    },
-    "The summary is written in this language.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The summary is written in this language."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסיכום ייכתב בשפה זו."
-          }
-        }
-      }
-    },
-    "Translation uses your configured AI provider. Long summaries may take a few seconds.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translation uses your configured AI provider. Long summaries may take a few seconds."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "התרגום נעשה באמצעות ספק ה־AI שהוגדר. סיכומים ארוכים עשויים להימשך כמה שניות."
-          }
-        }
-      }
-    },
     "Single": {
       "extractionState": "manual",
       "localizations": {
@@ -19052,108 +15826,6 @@
         }
       }
     },
-    "Summary language: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summary language: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שפת הסיכום: %@"
-          }
-        }
-      }
-    },
-    "Summarizing & translating…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summarizing & translating…"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בסיכום ובתרגום…"
-          }
-        }
-      }
-    },
-    "Translating summary": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translating summary"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסיכום מתורגם"
-          }
-        }
-      }
-    },
-    "Couldn’t translate to %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn’t translate to %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא ניתן לתרגם ל%@"
-          }
-        }
-      }
-    },
-    "The summary was generated, but the translation step failed. Show the original summary, or try the translation again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The summary was generated, but the translation step failed. Show the original summary, or try the translation again."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסיכום נוצר, אך התרגום נכשל. אפשר להציג את הסיכום המקורי או לנסות לתרגם שוב."
-          }
-        }
-      }
-    },
-    "Summarize the current section": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summarize the current section"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סיכום המקטע הנוכחי"
-          }
-        }
-      }
-    },
     "Summarize": {
       "extractionState": "manual",
       "localizations": {
@@ -19167,91 +15839,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "סיכום"
-          }
-        }
-      }
-    },
-    "Generating summary… Tap to stop": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Generating summary… Tap to stop"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסיכום נוצר… הקשה תעצור"
-          }
-        }
-      }
-    },
-    "Enable AI in Settings to use this feature.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enable AI in Settings to use this feature."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כדי להשתמש בתכונה זו יש להפעיל AI בהגדרות."
-          }
-        }
-      }
-    },
-    "AI features require your consent.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI features require your consent."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תכונות ה־AI דורשות הסכמה."
-          }
-        }
-      }
-    },
-    "Grant consent in Settings to use AI features.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grant consent in Settings to use AI features."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כדי להשתמש בתכונות ה־AI יש לתת הסכמה בהגדרות."
-          }
-        }
-      }
-    },
-    "Grant Consent": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grant Consent"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מתן הסכמה"
           }
         }
       }
@@ -20595,23 +17182,6 @@
         }
       }
     },
-    "Open AI tab": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open AI tab"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתיחת לשונית AI"
-          }
-        }
-      }
-    },
     "No translatable text on this page — the page contains only an image or scan. Continue to the next page for the translation.": {
       "extractionState": "manual",
       "localizations": {
@@ -20646,176 +17216,6 @@
         }
       }
     },
-    "Add provider": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add provider"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הוספת ספק"
-          }
-        }
-      }
-    },
-    "Allow data sharing": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow data sharing"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אישור שיתוף נתונים"
-          }
-        }
-      }
-    },
-    "Required to translate — paragraphs are sent to your provider as you read.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Required to translate — paragraphs are sent to your provider as you read."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נדרש לתרגום: פסקאות נשלחות לספק תוך כדי הקריאה."
-          }
-        }
-      }
-    },
-    "Sent to provider": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sent to provider"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נשלח לספק"
-          }
-        }
-      }
-    },
-    "The paragraph being read": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The paragraph being read"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפסקה שבקריאה"
-          }
-        }
-      }
-    },
-    "Your target language": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your target language"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שפת היעד שלך"
-          }
-        }
-      }
-    },
-    "Stays on device": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stays on device"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נשאר במכשיר"
-          }
-        }
-      }
-    },
-    "Your API key (keychain)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your API key (keychain)"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מפתח ה־API (בצרור המפתחות)"
-          }
-        }
-      }
-    },
-    "Reading history & notes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reading history & notes"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "היסטוריית קריאה והערות"
-          }
-        }
-      }
-    },
-    "%@ is connected. Go back to turn on bilingual mode.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is connected. Go back to turn on bilingual mode."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ מחובר. אפשר לחזור ולהפעיל את המצב הדו־לשוני."
-          }
-        }
-      }
-    },
     "Turn on AI": {
       "extractionState": "manual",
       "localizations": {
@@ -20829,23 +17229,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הפעלת AI"
-          }
-        }
-      }
-    },
-    "Allow data": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow data"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אישור נתונים"
           }
         }
       }
@@ -21743,23 +18126,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "תורגם מחדש"
-          }
-        }
-      }
-    },
-    "Configure an AI provider in Settings to enable re-translation.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configure an AI provider in Settings to enable re-translation."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כדי לתרגם מחדש יש להגדיר ספק AI בהגדרות."
           }
         }
       }
@@ -22836,40 +19202,6 @@
         }
       }
     },
-    "Tap a language to translate this passage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap a language to translate this passage"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יש להקיש על שפה כדי לתרגם את הקטע"
-          }
-        }
-      }
-    },
-    "Translating… Tap the active language to stop": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translating… Tap the active language to stop"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בתרגום… הקשה על השפה הפעילה תעצור"
-          }
-        }
-      }
-    },
     "Original": {
       "extractionState": "manual",
       "localizations": {
@@ -23185,40 +19517,6 @@
         }
       }
     },
-    "Provider Type": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Provider Type"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סוג הספק"
-          }
-        }
-      }
-    },
-    "e.g. \"ChatGPT\" or \"Local Llama\"": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "e.g. \"ChatGPT\" or \"Local Llama\""
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "למשל „ChatGPT” או „Llama מקומי”"
-          }
-        }
-      }
-    },
     "Sampling": {
       "extractionState": "manual",
       "localizations": {
@@ -23236,91 +19534,6 @@
         }
       }
     },
-    "Max Tokens: %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Max Tokens: %lld"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מספר טוקנים מרבי: %lld"
-          }
-        }
-      }
-    },
-    "Saved to the keychain when you tap Save — but you can test it below first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved to the keychain when you tap Save — but you can test it below first."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המפתח יישמר בצרור המפתחות בהקשה על „שמירה”, אך אפשר לבדוק אותו קודם למטה."
-          }
-        }
-      }
-    },
-    "Enter an API key above to test — no need to save first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter an API key above to test — no need to save first."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כדי לבדוק יש להזין מפתח API למעלה. אין צורך לשמור קודם."
-          }
-        }
-      }
-    },
-    "Connected — the provider responded successfully.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected — the provider responded successfully."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מחובר. הספק השיב בהצלחה."
-          }
-        }
-      }
-    },
-    "Edit Provider": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit Provider"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עריכת ספק"
-          }
-        }
-      }
-    },
     "Profile Error": {
       "extractionState": "manual",
       "localizations": {
@@ -23334,40 +19547,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "שגיאת פרופיל"
-          }
-        }
-      }
-    },
-    "Failed: invalid base URL.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Failed: invalid base URL."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נכשל: כתובת הבסיס אינה תקינה."
-          }
-        }
-      }
-    },
-    "MODEL": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MODEL"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מודל"
           }
         }
       }
@@ -23406,23 +19585,6 @@
         }
       }
     },
-    "Opens the editor for this provider.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens the editor for this provider."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתיחת העורך של ספק זה."
-          }
-        }
-      }
-    },
     "AI Providers": {
       "extractionState": "manual",
       "localizations": {
@@ -23440,108 +19602,6 @@
         }
       }
     },
-    "No AI Providers": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No AI Providers"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אין ספקי AI"
-          }
-        }
-      }
-    },
-    "Add an AI provider to use the assistant. You can save multiple providers and switch between them.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add an AI provider to use the assistant. You can save multiple providers and switch between them."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כדי להשתמש בעוזר יש להוסיף ספק AI. אפשר לשמור כמה ספקים ולעבור ביניהם."
-          }
-        }
-      }
-    },
-    "Enable AI Assistant": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enable AI Assistant"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפעלת עוזר AI"
-          }
-        }
-      }
-    },
-    "Translation, summarize, ask about the text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translation, summarize, ask about the text"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תרגום, סיכום ושאלות על הטקסט"
-          }
-        }
-      }
-    },
-    "AI Agent & Capabilities": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI Agent & Capabilities"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "סוכן AI ויכולות"
-          }
-        }
-      }
-    },
-    "Tools, permissions, retrieval and MCP": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tools, permissions, retrieval and MCP"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כלים, הרשאות, אחזור ו־MCP"
-          }
-        }
-      }
-    },
     "Allow AI data sharing": {
       "extractionState": "manual",
       "localizations": {
@@ -23555,176 +19615,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "אישור שיתוף נתונים עם AI"
-          }
-        }
-      }
-    },
-    "Send passages and chat history for better answers": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Send passages and chat history for better answers"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שליחת קטעים והיסטוריית צ׳אט לקבלת תשובות טובות יותר"
-          }
-        }
-      }
-    },
-    "Failed to save API key: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Failed to save API key: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שמירת מפתח ה־API נכשלה: %@"
-          }
-        }
-      }
-    },
-    "Cannot update an unknown profile. Reload and try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cannot update an unknown profile. Reload and try again."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא ניתן לעדכן פרופיל לא מוכר. יש לטעון מחדש ולנסות שוב."
-          }
-        }
-      }
-    },
-    "Failed to delete API key: %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Failed to delete API key: %@"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מחיקת מפתח ה־API נכשלה: %@"
-          }
-        }
-      }
-    },
-    "URL cannot be empty.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "URL cannot be empty."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הכתובת אינה יכולה להיות ריקה."
-          }
-        }
-      }
-    },
-    "Please enter a valid URL.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Please enter a valid URL."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יש להזין כתובת תקינה."
-          }
-        }
-      }
-    },
-    "URL must include a scheme (e.g., https://).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "URL must include a scheme (e.g., https://)."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הכתובת חייבת לכלול פרוטוקול (למשל ‎https://‎)."
-          }
-        }
-      }
-    },
-    "Only HTTPS URLs are allowed. HTTP is permitted only for localhost.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only HTTPS URLs are allowed. HTTP is permitted only for localhost."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מותרות כתובות HTTPS בלבד. HTTP מותר רק ב־localhost."
-          }
-        }
-      }
-    },
-    "URL must use HTTPS (or HTTP for localhost only).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "URL must use HTTPS (or HTTP for localhost only)."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הכתובת חייבת להשתמש ב־HTTPS (או ב־HTTP עבור localhost בלבד)."
-          }
-        }
-      }
-    },
-    "Profile removed but its saved API key could not be cleared. You may need to delete it manually.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profile removed but its saved API key could not be cleared. You may need to delete it manually."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפרופיל הוסר, אך לא ניתן למחוק את מפתח ה־API השמור. ייתכן שיהיה צורך למחוק אותו ידנית."
           }
         }
       }
@@ -25422,23 +21312,6 @@
         }
       }
     },
-    "Portuguese": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Portuguese"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פורטוגזית"
-          }
-        }
-      }
-    },
     "Russian": {
       "extractionState": "manual",
       "localizations": {
@@ -25677,23 +21550,6 @@
         }
       }
     },
-    "List chapter titles from the bounded passage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "List chapter titles from the bounded passage"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הצגת פרקים בטווח הקריאה"
-          }
-        }
-      }
-    },
     "Search indexed library books": {
       "extractionState": "manual",
       "localizations": {
@@ -25707,40 +21563,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "חיפוש בספרים המאונדקסים בספרייה"
-          }
-        }
-      }
-    },
-    "Read notes in the bounded passage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read notes in the bounded passage"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קריאת הערות בטווח הקריאה"
-          }
-        }
-      }
-    },
-    "Search notes in the bounded passage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search notes in the bounded passage"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חיפוש בהערות בטווח הקריאה"
           }
         }
       }
@@ -26170,57 +21992,6 @@
         }
       }
     },
-    "Choose a model to start": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a model to start"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בחירת מודל כדי להתחיל"
-          }
-        }
-      }
-    },
-    "The assistant has no chat model yet. Set up a model provider in the assistant settings, then come back here.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The assistant has no chat model yet. Set up a model provider in the assistant settings, then come back here."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לעוזר אין עדיין מודל צ׳אט. צריך להגדיר ספק מודלים בהגדרות העוזר, ואז לחזור לכאן."
-          }
-        }
-      }
-    },
-    "Open AI Assistant Settings": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open AI Assistant Settings"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פתיחת הגדרות עוזר AI"
-          }
-        }
-      }
-    },
     "Could not open the chat": {
       "extractionState": "manual",
       "localizations": {
@@ -26319,6 +22090,652 @@
           "stringUnit": {
             "state": "translated",
             "value": "פרק %@"
+          }
+        }
+      }
+    },
+    "Show where you are in this book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show where you are in this book"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת המיקום הנוכחי בספר"
+          }
+        }
+      }
+    },
+    "Read around your place, including text just ahead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read around your place, including text just ahead"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאה סביב המיקום הנוכחי, כולל טקסט שמיד אחריו"
+          }
+        }
+      }
+    },
+    "Read the current chapter, including its unread part": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the current chapter, including its unread part"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת הפרק הנוכחי, כולל החלק שעוד לא נקרא"
+          }
+        }
+      }
+    },
+    "Search this book by meaning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search this book by meaning"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש בספר הזה לפי משמעות"
+          }
+        }
+      }
+    },
+    "Read a PDF page, with text recognition for scans": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read a PDF page, with text recognition for scans"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת עמוד PDF, כולל זיהוי טקסט בסריקות"
+          }
+        }
+      }
+    },
+    "Go to a place in this book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to a place in this book"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעבר למקום בספר"
+          }
+        }
+      }
+    },
+    "Add a note at the current place": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a note at the current place"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת הערה במיקום הנוכחי"
+          }
+        }
+      }
+    },
+    "Edit a note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit a note"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכת הערה"
+          }
+        }
+      }
+    },
+    "Delete a note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete a note"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת הערה"
+          }
+        }
+      }
+    },
+    "Highlight a passage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlight a passage"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הדגשת קטע"
+          }
+        }
+      }
+    },
+    "Change a highlight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change a highlight"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי הדגשה"
+          }
+        }
+      }
+    },
+    "Delete a highlight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete a highlight"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת הדגשה"
+          }
+        }
+      }
+    },
+    "Add a bookmark at the current place": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a bookmark at the current place"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת סימנייה במיקום הנוכחי"
+          }
+        }
+      }
+    },
+    "Rename a bookmark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename a bookmark"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי שם של סימנייה"
+          }
+        }
+      }
+    },
+    "Delete a bookmark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete a bookmark"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת סימנייה"
+          }
+        }
+      }
+    },
+    "Read a book from the library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read a book from the library"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת ספר מהספרייה"
+          }
+        }
+      }
+    },
+    "Open a book from the library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a book from the library"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת ספר מהספרייה"
+          }
+        }
+      }
+    },
+    "Search the library by meaning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search the library by meaning"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש בספרייה לפי משמעות"
+          }
+        }
+      }
+    },
+    "List the library’s collections": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List the library’s collections"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת האוספים בספרייה"
+          }
+        }
+      }
+    },
+    "Read your reading time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read your reading time"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת נתוני זמן הקריאה"
+          }
+        }
+      }
+    },
+    "List this book’s table of contents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List this book’s table of contents"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת תוכן העניינים של הספר"
+          }
+        }
+      }
+    },
+    "Read notes, highlights and bookmarks in this book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read notes, highlights and bookmarks in this book"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת הערות, הדגשות וסימניות בספר"
+          }
+        }
+      }
+    },
+    "Search notes, highlights and bookmarks in this book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search notes, highlights and bookmarks in this book"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש בהערות, בהדגשות ובסימניות בספר"
+          }
+        }
+      }
+    },
+    "Let the assistant use your books": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the assistant use your books"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העוזר יכול להשתמש בספרים"
+          }
+        }
+      }
+    },
+    "Translate this passage into %@:": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate this passage into %@:"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תרגום הקטע הזה ל%@:"
+          }
+        }
+      }
+    },
+    "That model is no longer available. Choose another one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That model is no longer available. Choose another one."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המודל הזה כבר לא זמין. צריך לבחור מודל אחר."
+          }
+        }
+      }
+    },
+    "The model did not finish its answer. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model did not finish its answer. Try again."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המודל לא סיים את התשובה. אפשר לנסות שוב."
+          }
+        }
+      }
+    },
+    "Start or stop reading aloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start or stop reading aloud"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעלה או עצירה של הקראה"
+          }
+        }
+      }
+    },
+    "Change the reading appearance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the reading appearance"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי מראה הקריאה"
+          }
+        }
+      }
+    },
+    "Add a book to a collection or take it out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a book to a collection or take it out"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת ספר לאוסף או הסרתו ממנו"
+          }
+        }
+      }
+    },
+    "Search the HebrewBooks catalog": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search the HebrewBooks catalog"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש בקטלוג HebrewBooks"
+          }
+        }
+      }
+    },
+    "Search your articles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search your articles"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש בכתבות שלך"
+          }
+        }
+      }
+    },
+    "Read an article": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read an article"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קריאת כתבה"
+          }
+        }
+      }
+    },
+    "Mark an article read or starred": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark an article read or starred"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סימון כתבה כנקראה או בכוכב"
+          }
+        }
+      }
+    },
+    "Save a web page to your articles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a web page to your articles"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירת דף אינטרנט בכתבות"
+          }
+        }
+      }
+    },
+    "Follow a website’s articles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow a website’s articles"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעקב אחר הכתבות של אתר"
+          }
+        }
+      }
+    },
+    "The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights and bookmarks, to change collections and the reading appearance, to read aloud, and to save web pages or follow sites. It asks before it first uses each tool, and before every deletion and every address it opens.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights and bookmarks, to change collections and the reading appearance, to read aloud, and to save web pages or follow sites. It asks before it first uses each tool, and before every deletion and every address it opens."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העוזר יוכל לבקש לקרוא את הספרים והכתבות שלך, לחפש בהם ולפתוח אותם, להוסיף, לשנות או למחוק הערות, הדגשות וסימניות, לשנות אוספים ואת מראה הקריאה, להקריא בקול, ולשמור דפי אינטרנט או לעקוב אחר אתרים. הוא יבקש אישור לפני השימוש הראשון בכל כלי, לפני כל מחיקה ולפני כל כתובת שהוא פותח."
+          }
+        }
+      }
+    },
+    "Open the assistant": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the assistant"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת העוזר"
           }
         }
       }

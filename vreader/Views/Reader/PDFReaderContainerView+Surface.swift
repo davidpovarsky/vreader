@@ -20,7 +20,7 @@ extension PDFReaderContainerView {
             let slot = showsNativePageCount && showsNativePDFThumbnails ? layout.pageCountSlotWidth : 0
             let region = geometry.frame(in: .global)
             let bottomInset = geometry.safeAreaInsets.bottom
-            let clearance = viewportClearance
+            let clearance = viewport?.clearance(region: region, bottomInset: bottomInset)
                 ?? ReaderViewportClearance(top: max(0, region.minY), bottom: bottomInset)
             let window = ReaderViewportGeometry.span(.window, region: region,
                 bottomInset: bottomInset, clearance: clearance)

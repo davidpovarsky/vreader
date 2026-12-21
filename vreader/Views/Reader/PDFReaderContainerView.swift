@@ -54,7 +54,7 @@ struct PDFReaderContainerView: View {
     @State var pdfViewConnection = ReadrPDFViewConnection()
     @State var pdfLocationNotice: PDFLocationNotice?
     @Environment(\.layoutDirection) var pdfLayoutDirection
-    @Environment(\.readerViewportClearance) var viewportClearance
+    @Environment(\.readerViewport) var viewport
     @State var pdfReadingSession = ReadrPDFReadingSession()
     @State var nativeModeReturnRequest: ReadrPDFModeReturnRequest?
     @State var pdfNativeNavigation = ReadrPDFNativeNavigation()

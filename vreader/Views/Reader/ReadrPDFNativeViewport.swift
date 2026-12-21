@@ -170,37 +170,88 @@ final class ReadrPDFViewportView: PDFView {
         return saved.desired.pointInPage
     }
 
-    /// The bars overlay this view. PDFKit lays pages out from `safeAreaInsets`
-    /// and its scroll view added the live value a second time, so every bar
-    /// change moved the page. Both now use this one constant clearance.
+    /// The bars overlay this view, and their constant room is the scroll view's
+    /// content inset. PDFKit adds `safeAreaInsets` to that inset when it places
+    /// a page, which opened documents one bar height too low, so with a
+    /// clearance it is told there is none.
     var viewportClearance: ReaderViewportClearance? {
         didSet { if viewportClearance != oldValue { setNeedsLayout() } }
     }
     private var appliedClearance: ReaderViewportClearance?
+    private var documentStart = ReaderDocumentStart()
+    private weak var startDocument: PDFDocument?
+    private weak var observedScroll: UIScrollView?
+    private var scrollObservations: [NSKeyValueObservation] = []
+    private var isReconcilingViewport = false
 
     override var safeAreaInsets: UIEdgeInsets {
-        guard let viewportClearance else { return super.safeAreaInsets }
-        return UIEdgeInsets(top: viewportClearance.top, left: 0,
-                            bottom: viewportClearance.bottom, right: 0)
+        viewportClearance == nil ? super.safeAreaInsets : .zero
     }
 
-    private func applyViewportClearance() {
-        guard let viewportClearance, let scroll = documentScrollView() else { return }
-        let oldTop = scroll.adjustedContentInset.top
-        let restsAtTop = scroll.contentOffset.y <= -oldTop + 0.5
+    /// PDFKit also changes the inset and offset outside this view's layout, for
+    /// example when the bars change the live safe area. Observe the scroll view
+    /// itself instead of waiting for a layout pass that may never come.
+    private func observe(_ scroll: UIScrollView) {
+        guard observedScroll !== scroll else { return }
+        observedScroll = scroll
+        appliedClearance = nil
+        let reconcile: @Sendable () -> Void = { [weak self] in
+            MainActor.assumeIsolated { self?.reconcileViewport() }
+        }
+        scrollObservations = [
+            scroll.observe(\.contentInset) { _, _ in reconcile() },
+            scroll.observe(\.contentOffset) { _, _ in reconcile() }
+        ]
+    }
+
+    private func reconcileViewport() {
+        guard let viewportClearance, !isReconcilingViewport,
+              let scroll = documentScrollView() else { return }
+        isReconcilingViewport = true
+        defer { isReconcilingViewport = false }
+        observe(scroll)
+        if startDocument !== document {
+            startDocument = document
+            documentStart = ReaderDocumentStart()
+        }
         if scroll.contentInsetAdjustmentBehavior != .never {
             scroll.contentInsetAdjustmentBehavior = .never
         }
+        let fillsViewport = scroll.contentSize.height + viewportClearance.top
+            + viewportClearance.bottom >= scroll.bounds.height
         let top = ReaderViewportGeometry.reservedInset(current: scroll.contentInset.top,
-            applied: appliedClearance?.top, wanted: viewportClearance.top)
+            applied: appliedClearance?.top, wanted: viewportClearance.top, fillsViewport: fillsViewport)
         let bottom = ReaderViewportGeometry.reservedInset(current: scroll.contentInset.bottom,
-            applied: appliedClearance?.bottom, wanted: viewportClearance.bottom)
+            applied: appliedClearance?.bottom, wanted: viewportClearance.bottom, fillsViewport: fillsViewport)
         if scroll.contentInset.top != top { scroll.contentInset.top = top }
         if scroll.contentInset.bottom != bottom { scroll.contentInset.bottom = bottom }
         appliedClearance = viewportClearance
-        // A document resting at its start stays there with the new inset.
-        if restsAtTop, oldTop != top, !Self.hasActiveInteraction(in: self) {
-            scroll.contentOffset.y = -top
+        // Navigation and structural changes own the offset until they finish.
+        guard !isPreservingViewport, publicNavigationDepth == 0, geometryDepth == 0 else { return }
+        if let offset = documentStart.correction(offset: scroll.contentOffset.y, insetTop: top,
+            firstPageTop: max(0, pageBreakMargins.top) * scaleFactor,
+            isInteracting: Self.isMoving(scroll)) {
+            scroll.contentOffset.y = offset
+        }
+    }
+
+    private static func isMoving(_ scroll: UIScrollView) -> Bool {
+        scroll.isTracking || scroll.isDragging || scroll.isDecelerating
+            || scroll.isZooming || scroll.isZoomBouncing || scroll.isScrollAnimating
+    }
+
+    /// A fitted document has no manual anchor. When a change leaves its layout
+    /// alone, as the thumbnail strip does, its offset must stay the same too.
+    private func preservingFittedOffset(during change: () -> Void) {
+        guard viewportClearance != nil, autoScales, let scroll = documentScrollView(),
+              !Self.isMoving(scroll) else { change(); return }
+        let offset = scroll.contentOffset
+        let content = scroll.contentSize
+        let size = scroll.bounds.size
+        change()
+        if autoScales, documentScrollView() === scroll, scroll.contentSize == content,
+           scroll.bounds.size == size, scroll.contentOffset != offset, !Self.isMoving(scroll) {
+            scroll.contentOffset = offset
         }
     }
 
@@ -221,7 +272,7 @@ final class ReadrPDFViewportView: PDFView {
         recordViewportDiagnostic("pdf.layout.enter")
 #endif
         super.layoutSubviews()
-        applyViewportClearance()
+        reconcileViewport()
 #if DEBUG
         recordViewportDiagnostic("pdf.layout.exit")
 #endif
@@ -256,6 +307,12 @@ final class ReadrPDFViewportView: PDFView {
 
     private func finishPublicNavigation() {
         publicNavigationDepth -= 1
+        defer {
+            if publicNavigationDepth == 0, !isPreservingViewport, geometryDepth == 0 {
+                documentStart.didNavigate()
+                reconcileViewport()
+            }
+        }
         guard publicNavigationDepth == 0, isViewportPreservationActive,
               !isPreservingViewport, geometryDepth == 0,
               let strip = attachedThumbnailView, strip.pdfView === self,
@@ -470,18 +527,21 @@ final class ReadrPDFViewportView: PDFView {
                                  measurements: ["hasSnapshot": viewport == nil ? 0 : 1])
 #endif
         isPreservingViewport = true
-        change()
+        preservingFittedOffset(during: change)
 #if DEBUG
         recordViewportDiagnostic("attachment.scope.after-change")
 #endif
         isPreservingViewport = false
         settle(viewport, structural: true)
+        reconcileViewport()
 #if DEBUG
         recordViewportDiagnostic("attachment.scope.after-settle")
 #endif
     }
 
     func invalidateViewportPreservation() {
+        scrollObservations = []
+        observedScroll = nil
         discardLimitedOrigin()
         isViewportPreservationActive = false
         onWillPerformPublicNavigation = nil
@@ -525,6 +585,7 @@ final class ReadrPDFViewportView: PDFView {
         let viewport = geometryViewport
         geometryViewport = nil
         settle(viewport, structural: true)
+        reconcileViewport()
     }
 
     private func captureManualViewport(allowingAutomaticFit: Bool = false) -> ManualViewport? {

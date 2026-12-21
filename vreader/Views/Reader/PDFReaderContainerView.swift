@@ -52,9 +52,9 @@ struct PDFReaderContainerView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State var pdfViewConnection = ReadrPDFViewConnection()
-    @State var pageCountEdge: Edge?
     @State var pdfLocationNotice: PDFLocationNotice?
     @Environment(\.layoutDirection) var pdfLayoutDirection
+    @Environment(\.readerViewportClearance) var viewportClearance
     @State var pdfReadingSession = ReadrPDFReadingSession()
     @State var nativeModeReturnRequest: ReadrPDFModeReturnRequest?
     @State var pdfNativeNavigation = ReadrPDFNativeNavigation()

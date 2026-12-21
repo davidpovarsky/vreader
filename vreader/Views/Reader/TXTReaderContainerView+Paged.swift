@@ -70,6 +70,7 @@ extension TXTReaderContainerView {
         let chapterLookup = TXTChapterHighlightHelper.lookupForChapter(
             chapterIndex: viewModel.currentChapterIdx, chapters: viewModel.chapterIndex?.chapters ?? [],
             globalLookup: uiState.persistedHighlightLookup)
+        ReaderViewportSurface(extent: .betweenBars, endsAtRegion: (ttsService?.state ?? .idle) != .idle) { _ in
         GeometryReader { proxy in
             let columns = ReadrPageSpread.columns(requested: settingsStore?.prefersFacingPages ?? false,
                 layout: settingsStore?.epubLayout, width: proxy.size.width)
@@ -94,24 +95,26 @@ extension TXTReaderContainerView {
                         sourceDocumentOffsetUTF16: narrationChapterOrigin,
                         readerToken: readerToken
                     )
-
-                    if nav.totalPages > 0 && !isChromeVisible {
-                        Text(nav.pageDisplayLabel)
-                            .font(.caption)
-                            .foregroundStyle(.secondary.opacity(0.6))
-                            .padding(.bottom, 4)
-                            .accessibilityIdentifier("txtPageIndicator")
-                    }
                 } else {
                     // Navigator not built yet (first render before paginate).
                     Color.clear
                 }
             }
-            .padding(.bottom, Self.pagedBottomPadding(chromeVisible: isChromeVisible))
+            .padding(.bottom, Self.pagedBottomPadding)
+            // Inside the reserved band, so it takes no height from the page.
+            .overlay(alignment: .bottom) {
+                if let nav = uiState.pageNavigator, nav.totalPages > 0, !isChromeVisible {
+                    Text(nav.pageDisplayLabel)
+                        .font(.caption)
+                        .foregroundStyle(.secondary.opacity(0.6))
+                        .padding(.bottom, 4)
+                        .accessibilityIdentifier("txtPageIndicator")
+                }
+            }
             .onAppear {
                 repaginatePagedChapter(
                     viewportSize: Self.paginatorViewportSize(
-                        proxy: proxy.size, chromeVisible: isChromeVisible, columns: columns,
+                        proxy: proxy.size, columns: columns,
                         fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
                     ), columns: columns
                 )
@@ -119,18 +122,7 @@ extension TXTReaderContainerView {
             .onChange(of: proxy.size) { _, newSize in
                 repaginatePagedChapter(
                     viewportSize: Self.paginatorViewportSize(
-                        proxy: newSize, chromeVisible: isChromeVisible, columns: columns,
-                        fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
-                    ), columns: columns
-                )
-            }
-            // Chrome toggle changes the usable height (bottom padding + the
-            // page indicator appears) — re-paginate so boundaries match what
-            // the renderer displays. Mirrors MD's Codex audit Round-1 High #2.
-            .onChange(of: isChromeVisible) { _, newValue in
-                repaginatePagedChapter(
-                    viewportSize: Self.paginatorViewportSize(
-                        proxy: proxy.size, chromeVisible: newValue, columns: columns,
+                        proxy: newSize, columns: columns,
                         fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
                     ), columns: columns
                 )
@@ -145,14 +137,14 @@ extension TXTReaderContainerView {
             .onChange(of: attributedText) { _, _ in
                 repaginatePagedChapter(
                     viewportSize: Self.paginatorViewportSize(
-                        proxy: proxy.size, chromeVisible: isChromeVisible, columns: columns,
+                        proxy: proxy.size, columns: columns,
                         fontSize: settingsStore?.txtViewConfig.fontSize ?? 18
                     ), columns: columns
                 )
             }
             .onChange(of: columns) { _, count in
                 repaginatePagedChapter(viewportSize: Self.paginatorViewportSize(
-                    proxy: proxy.size, chromeVisible: isChromeVisible, columns: count,
+                    proxy: proxy.size, columns: count,
                     fontSize: settingsStore?.txtViewConfig.fontSize ?? 18), columns: count)
             }
             .onChange(of: uiState.scrollToOffset) { _, globalOffset in
@@ -163,6 +155,7 @@ extension TXTReaderContainerView {
                 uiState.pageNavigator?.jumpToOffset(utf16Offset: display)
                 syncPagedSourcePosition()
             }
+        }
         }
         .accessibilityIdentifier("txtReaderPagedChapterContent")
     }
@@ -304,7 +297,7 @@ extension TXTReaderContainerView {
         uiState.autoPageTurner?.pause()
     }
 
-    // MARK: - Chrome-aware viewport helpers
+    // MARK: - Viewport helpers
     //
     // Mirror `MDReaderContainerView`'s extracted `static` formulas (design
     // §3.1 / §3.2) so the paginator's `NSTextContainer` is sized to the
@@ -312,21 +305,16 @@ extension TXTReaderContainerView {
     // the two containers are independent value types; the formula is identical
     // and locked by `TXTReaderContainerViewPagedLayoutTests`.
 
-    /// Chrome-aware bottom inset: chrome-visible reserves the chrome height +
-    /// 8pt breath; chrome-hidden uses the design's 56pt baseline.
-    static func pagedBottomPadding(chromeVisible: Bool) -> CGFloat {
-        chromeVisible ? 128 + 8 : 56
-    }
+    /// The page reserves the bars' room at all times. Showing or hiding them
+    /// must not repaginate, which would change the text on the page.
+    static let pagedBottomPadding: CGFloat = 128 + 8
 
-    /// Effective per-page viewport: proxy minus the chrome-aware bottom
-    /// padding, the page-indicator reservation (chrome-hidden only), and the
-    /// paged textView's `textContainerInset` on both axes. Clamped positive.
-    static func paginatorViewportSize(proxy: CGSize, chromeVisible: Bool,
+    /// Effective per-page viewport: proxy minus the constant bottom reservation
+    /// and the paged textView's `textContainerInset` on both axes.
+    static func paginatorViewportSize(proxy: CGSize,
                                      columns: Int = 1, fontSize: CGFloat = 18) -> CGSize {
-        let bottomPad = pagedBottomPadding(chromeVisible: chromeVisible)
-        let indicatorHeight: CGFloat = chromeVisible ? 0 : 24
         let width = ReadrPageSpread.textWidth(available: proxy.width, columns: columns, fontSize: fontSize)
-        let height = max(proxy.height - bottomPad - indicatorHeight
+        let height = max(proxy.height - pagedBottomPadding
                          - ReadrPageSpread.topInset(columns: columns)
                          - ReadrPageSpread.bottomInset(columns: columns), 1)
         return CGSize(width: width, height: height)

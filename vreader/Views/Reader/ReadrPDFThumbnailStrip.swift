@@ -124,6 +124,8 @@ final class ReadrPDFNativeSurfaceView: UIView {
     private let pdfContent = UIView()
     private let thumbnailBackground = UIView()
     private let thumbnailSeparator = UIView()
+    /// System material behind the strip and the native bottom bar.
+    private let bottomBackdrop = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
     private var showsThumbnails = false
     private var thumbnailInsets = UIEdgeInsets.zero
     private var controlsInsets = UIEdgeInsets.zero
@@ -149,11 +151,14 @@ final class ReadrPDFNativeSurfaceView: UIView {
         pdfContent.isAccessibilityElement = false
         pdfArea.accessibilityIdentifier = "pdfReaderContainer"
         pdfContent.accessibilityIdentifier = "pdfReaderContent"
+        bottomBackdrop.isUserInteractionEnabled = false
+        bottomBackdrop.isHidden = true
         thumbnailBackground.isUserInteractionEnabled = false
         thumbnailSeparator.isUserInteractionEnabled = false
         addSubview(pdfArea)
         pdfArea.addSubview(pdfContent)
         pdfContent.addSubview(pdfView)
+        addSubview(bottomBackdrop)
         addSubview(thumbnailBackground)
         addSubview(thumbnailSeparator)
     }
@@ -165,6 +170,13 @@ final class ReadrPDFNativeSurfaceView: UIView {
         // its weak connection. A later dismantle is only a guarded fallback.
         if window != nil, newWindow == nil, !isInvalidated { onWillLeaveWindow?() }
         super.willMove(toWindow: newWindow)
+    }
+
+    func updateBottomBackdrop(isVisible: Bool, isDark: Bool) {
+        guard !isInvalidated else { return }
+        bottomBackdrop.isHidden = !isVisible
+        // The reader theme decides, not the app appearance.
+        bottomBackdrop.overrideUserInterfaceStyle = isDark ? .dark : .light
     }
 
     func updatePresentation(showsThumbnails: Bool, thumbnailInsets: UIEdgeInsets = .zero,
@@ -249,6 +261,8 @@ final class ReadrPDFNativeSurfaceView: UIView {
             addSubview(strip)
             bringSubviewToFront(thumbnailSeparator)
         }
+        bottomBackdrop.frame = CGRect(x: bounds.minX, y: stripFrame.minY,
+            width: bounds.width, height: max(0, bounds.maxY - stripFrame.minY))
         thumbnailBackground.isHidden = !layout.showsThumbnails
         thumbnailSeparator.isHidden = !layout.showsThumbnails
         if layout.showsThumbnails {

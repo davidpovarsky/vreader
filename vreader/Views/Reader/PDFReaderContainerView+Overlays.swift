@@ -62,16 +62,9 @@ extension PDFReaderContainerView {
 
     @ViewBuilder
     var bottomOverlay: some View {
-        if let pageCountEdge {
-            pageCountCapsule(compact: false)
-                .frame(width: 116)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, alignment: pageCountEdge == .leading ? .leading : .trailing)
-                .padding(.bottom, showsPDFThumbnails ? 46 : 14)
-        }
         if showsPDFProgress {
             HStack(spacing: 0) {
-                if pageCountEdge == nil && !showsPDFThumbnails {
+                if !showsPDFThumbnails {
                     pageCountCapsule(compact: true)
                         .padding(.leading, 8)
                 }

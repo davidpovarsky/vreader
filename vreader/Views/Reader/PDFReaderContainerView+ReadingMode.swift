@@ -55,8 +55,12 @@ extension PDFReaderContainerView {
                 onShowOriginal: { pdfReadingModeRaw = ReadrPDFReadingMode.originalPages.rawValue })
                 .id(source.id)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if showsPDFProgress && isChromeVisible && (ttsService?.state ?? .idle) == .idle {
+                    // Its room stays reserved, so hiding it cannot reflow the text.
+                    if showsPDFProgress && (ttsService?.state ?? .idle) == .idle {
                         progressOverlay
+                            .opacity(isChromeVisible ? 1 : 0)
+                            .allowsHitTesting(isChromeVisible)
+                            .accessibilityHidden(!isChromeVisible)
                     }
                 }
         }

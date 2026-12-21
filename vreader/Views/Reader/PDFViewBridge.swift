@@ -83,6 +83,10 @@ struct PDFViewBridge: UIViewRepresentable {
     var showsThumbnails = false
     var bilingualFooterHeight: CGFloat = 0
     var controlsInsets = UIEdgeInsets.zero
+    /// Constant room for the shown bars; nil keeps PDFKit's own safe area.
+    var viewportClearance: ReaderViewportClearance? = nil
+    /// Keeps the bottom controls legible on any page.
+    var showsBottomBackdrop = false
     var thumbnailInsets = UIEdgeInsets.zero
     var hiddenChromePageLabel: String?
 
@@ -171,6 +175,8 @@ struct PDFViewBridge: UIViewRepresentable {
 
     private func updateSurfacePresentation(_ surface: ReadrPDFNativeSurfaceView) {
         surface.pdfView.accessibilityValue = hiddenChromePageLabel
+        surface.pdfView.viewportClearance = viewportClearance
+        surface.updateBottomBackdrop(isVisible: showsBottomBackdrop, isDark: theme?.isDark ?? false)
         surface.updatePresentation(showsThumbnails: showsThumbnails,
             thumbnailInsets: thumbnailInsets, controlsInsets: controlsInsets,
             footerHeight: bilingualFooterHeight,

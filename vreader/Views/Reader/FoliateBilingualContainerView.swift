@@ -178,7 +178,10 @@ struct FoliateBilingualContainerView: View {
 
     private var observedCore: some View {
         ZStack {
-            spikeWithBilingualWiring
+            // A resized web view reflows the book; the bars must not resize it.
+            ReaderViewportSurface(extent: .betweenBars, endsAtRegion: (ttsService?.state ?? .idle) != .idle) { _ in
+                spikeWithBilingualWiring
+            }
 
             // Bug #260: the shared bottom chrome (scrubber + labels +
             // Contents / Notes / Display / AI toolbar) — previously

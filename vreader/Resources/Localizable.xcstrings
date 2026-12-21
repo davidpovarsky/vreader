@@ -14976,6 +14976,23 @@
         }
       }
     },
+    "Theme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theme"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערכת נושא"
+          }
+        }
+      }
+    },
     "There is no text to read from this position. Move earlier in the book or select text to listen.": {
       "extractionState": "manual",
       "localizations": {

@@ -124,7 +124,7 @@ struct RemoteBookCover: View {
                 } else if let remoteURL, failedURL != remoteURL {
                     Rectangle().fill(DSColor.neutralControlFill)
                 } else {
-                    ReadrCoverPlaceholder(title: title, author: author)
+                    GeneratedBookCover(title: title, author: author)
                 }
             }
             .clipped()

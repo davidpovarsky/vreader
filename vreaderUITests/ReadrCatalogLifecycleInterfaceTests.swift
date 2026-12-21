@@ -163,7 +163,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         let returned = try await fixture.state()
         XCTAssertEqual(returned.requests, paged.requests, "Returning from PDF must preserve both pages")
         await waitForEmptyLibrary()
-        assertLibraryTitle("All Books")
+        assertLibraryTitle("Library")
         XCTAssertFalse(firstPage.exists)
         XCTAssertFalse(secondPage.exists)
 
@@ -186,7 +186,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         add(receipt)
         readrCapture(app, "opds-sidebar-saved-catalog-after-restart-origin-unreachable")
         assertEmptyLibrary()
-        assertLibraryTitle("All Books")
+        assertLibraryTitle("Library")
         XCTAssertFalse(feedError.exists)
         readrCapture(app, "opds-sidebar-return-to-all-books")
 

@@ -1,4 +1,4 @@
-// Shared library jacket, ported from Readr's BookCoverView/Slot.
+// Shared library jacket. Without artwork it is Yuedu's generated cover.
 // VReader still owns custom-cover loading and stable book identity.
 import SwiftUI
 
@@ -41,7 +41,7 @@ struct BookCoverArtView: View {
     static func usesGenerativeFallback(hasImage: Bool) -> Bool { !hasImage }
 
     /// Compatibility seam for the unchanged stored-style derivation contract.
-    /// Library presentation now uses the source Readr jacket, not those styles.
+    /// Library presentation uses `GeneratedBookCover`, whose tone comes from the title.
     var generativeStyleForTesting: GenerativeCoverStyle {
         GenerativeCoverStyle.style(forFingerprintKey: fingerprintKey)
     }
@@ -93,7 +93,7 @@ struct BookCoverArtView: View {
                     )
                 }
         } else {
-            ReadrCoverPlaceholder(title: title, author: author)
+            GeneratedBookCover(title: title, author: author)
         }
     }
 }

@@ -7,49 +7,58 @@ import NookReaderUI
 import FeedbackUI
 
 extension SettingsView {
-    // MARK: - Cloud & Sync
+    // Upstream's groups in its order: general, sources, reading, data, support.
 
-    /// Backup + content-source destinations.
-    var cloudAndSyncSection: some View {
+    // MARK: - General
+
+    /// Upstream's appearance row is left out: the app has no themes of its own.
+    var generalSection: some View {
         Section {
-            NavigationLink {
-                WebDAVSettingsView()
-            } label: {
-                rowLabel(String(localized: "WebDAV Backup"),
-                         systemImage: "arrow.triangle.2.circlepath.icloud")
+            DSSettingsRow(icon: "globe", title: homeText("Language")) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }
-            .accessibilityIdentifier("settingsWebDAV")
+            .accessibilityIdentifier("settingsLanguage")
+        } header: {
+            sectionHeader(homeText("General"))
+        } footer: {
+            Text(homeText("Follows the system language. Set it apart in Settings → \(AppBrand.name) → Language."))
+                .yueduSettingsFooter()
+        }
+        .listRowBackground(DSColor.surface)
+    }
 
+    // MARK: - Sources
+
+    var sourcesSection: some View {
+        Section {
             NavigationLink {
                 BookSourceListView()
             } label: {
                 rowLabel(String(localized: "Book Sources"), systemImage: "books.vertical.fill")
             }
             .accessibilityIdentifier("settingsBookSources")
+
+            NavigationLink {
+                OPDSCatalogListView()
+                    .navigationTitle("OPDS Catalogs")
+                    .toolbarTitleDisplayMode(.inline)
+            } label: {
+                rowLabel(String(localized: "OPDS Catalogs"), systemImage: "server.rack")
+            }
+            .accessibilityIdentifier("settingsCatalogs")
         } header: {
-            sectionHeader("Cloud & Sync")
+            sectionHeader(homeText("Sources"))
         }
         .listRowBackground(DSColor.surface)
     }
 
     // MARK: - Reading
 
-    /// Reading-feature destinations, with the assistant's settings among them as upstream.
+    /// Upstream's three rows in its order, each followed by the host's page nearest to it.
     var readingSection: some View {
         Section {
-            NavigationLink {
-                ReplacementRulesView()
-            } label: {
-                rowLabel(String(localized: "Replacement Rules"), systemImage: "text.magnifyingglass")
-            }
-            .accessibilityIdentifier("settingsReplacementRules")
-
-            NavigationLink {
-                HTTPTTSSettingsView()
-            } label: {
-                rowLabel(String(localized: "HTTP TTS"), systemImage: "waveform")
-            }
-            .accessibilityIdentifier("settingsHTTPTTS")
+            DSSettingsRow(icon: "waveform", title: homeText("Read Aloud Settings")) { showTTSSettings = true }
+                .accessibilityIdentifier("settingsHTTPTTS")
 
             NavigationLink {
                 NavonSettingsDestination(requiresConsent: false)
@@ -66,13 +75,42 @@ extension SettingsView {
             .accessibilityIdentifier("settingsAIConsent")
 
             NavigationLink {
+                ReplacementRulesView()
+            } label: {
+                rowLabel(String(localized: "Replacement Rules"), systemImage: "text.magnifyingglass")
+            }
+            .accessibilityIdentifier("settingsReplacementRules")
+
+            NavigationLink {
                 NookReaderUI.ArticleReaderSettingsView()
             } label: {
                 rowLabel(ArticleReaderSettingsView.localizedTitle, systemImage: "newspaper")
             }
             .accessibilityIdentifier("settingsArticleReading")
         } header: {
-            sectionHeader("Reading")
+            sectionHeader(String(localized: "Reading"))
+        }
+        .listRowBackground(DSColor.surface)
+    }
+
+    // MARK: - Data
+
+    var dataSection: some View {
+        Section {
+            NavigationLink {
+                WebDAVSettingsView()
+            } label: {
+                HStack {
+                    rowLabel(homeText("Backup and Sync"), systemImage: "arrow.triangle.2.circlepath.icloud")
+                    Spacer(minLength: 12)
+                    Text(verbatim: "WebDAV")
+                        .font(DSFont.caption)
+                        .foregroundStyle(DSColor.textSecondary)
+                }
+            }
+            .accessibilityIdentifier("settingsWebDAV")
+        } header: {
+            sectionHeader(homeText("Data"))
         }
         .listRowBackground(DSColor.surface)
     }
@@ -108,7 +146,7 @@ extension SettingsView {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("settingsVersion")
         } header: {
-            sectionHeader("Support")
+            sectionHeader(String(localized: "Support"))
         }
         .listRowBackground(DSColor.surface)
     }
@@ -129,7 +167,7 @@ extension SettingsView {
             .labelStyle(IconConsistentLabelStyle())
     }
 
-    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
+    private func sectionHeader(_ title: String) -> some View {
         Text(title).foregroundStyle(DSColor.textSecondary)
     }
 }

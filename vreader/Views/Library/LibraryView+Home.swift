@@ -1,47 +1,42 @@
-// The Explore page: Yuedu's editable sections, then the connected sources.
-// All cards route through VReader's existing open/context-menu/cover contracts.
+// The Explore page: Yuedu's own home (ExploreHome) over this window's library, stack and actions.
 import SwiftUI
 
 extension LibraryView {
-    // Upstream's home puts every section 16pt from the page's edge and starts at the top. A
-    // shelf with no books takes no room, so an empty library shows its state after the sources.
     var homeContent: some View {
-        ScrollView {
-            YueduHostHomeSections(
-                books: viewModel.books, continueBooks: homeContinueBooks,
-                recentBooks: recentBooks, collections: collectionRecords,
-                openCollection: { sidebarSelection = .filter(.collection($0)) },
-                openBook: openBook,
-                contextActions: { AnyView(bookContextMenu(for: $0)) },
-                onEditingChange: { isEditingHome = $0 }
-            ) {
-                yueduConnectedSources
-                if viewModel.isEmpty {
-                    emptyState.padding(.top, DSSpacing.xl)
-                }
+        ExploreHome(
+            library: HomeLibrary(
+                books: viewModel.books,
+                collections: collectionRecords.map { .init(name: $0.name, bookCount: $0.bookCount) }),
+            isLibraryEmpty: viewModel.isEmpty,
+            coverVersion: coverPickCoordinator.coverVersion,
+            path: $navigationPath,
+            position: $explorePosition,
+            toolbarActions: HomeToolbarActions(
+                sourceSelection: sourceSelectionBinding,
+                catalogs: savedOPDSCatalogs,
+                manageCatalogs: { isShowingOPDSCatalogs = true },
+                openArticles: { sidebarSelection = .articles },
+                importBooks: { isShowingImporter = true },
+                openAIChat: isAIChatAvailable ? { isShowingAIChat = true } : nil,
+                // The new window takes keyboard ownership without a stale focused field.
+                beforeOpeningWindow: { librarySearchFocused = false }),
+            openBook: openBook,
+            openCatalogBook: { book, isTransient in
+                isPushingReader = true
+                navigationPath.append(ReadrCatalogReaderRoute(book: book, isTransient: isTransient))
+            },
+            openArticles: { sidebarSelection = .articles },
+            bookMenu: { AnyView(bookContextMenu(for: $0)) },
+            refreshLibrary: {
+                await viewModel.refresh()
+                await checkForBookSourceUpdates()
+            },
+            onEditingChange: { isEditingHome = $0 },
+            // A book's menu on a pushed page can lead to its notes, in another tab. Every tab shows
+            // this window's one path, and only the home knows its pages.
+            onPageGone: {
+                if sidebarSelection != .home, !isPushingReader, !navigationPath.isEmpty { navigationPath = NavigationPath() }
             }
-            .padding(.vertical, DSSpacing.lg)
-            .rootTabTitleScrollAnchor()
-        }
-        .scrollPosition($explorePosition)
-        .scrollDismissesKeyboard(.immediately)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("readrHomeView")
-    }
-
-    private var homeContinueBooks: [LibraryBookItem] {
-        viewModel.books.filter {
-            ($0.lastOpenedAt != nil || $0.lastReadAt != nil) && $0.readingProgressState != .finished
-        }.sorted {
-            ($0.lastReadAt ?? $0.lastOpenedAt ?? .distantPast)
-                > ($1.lastReadAt ?? $1.lastOpenedAt ?? .distantPast)
-        }
-    }
-
-    private var recentBooks: [LibraryBookItem] {
-        // Unlike upstream's newer "Not started yet", the supplied Home image
-        // intentionally shows Recently Added and may repeat a Continue book.
-        _ = coverPickCoordinator.coverVersion
-        return Array(viewModel.books.sorted { $0.addedAt > $1.addedAt }.prefix(12))
+        )
     }
 }

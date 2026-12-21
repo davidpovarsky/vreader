@@ -179,7 +179,7 @@ final class ReadrLocalCoverInterfaceTests: XCTestCase {
 
     private func captureLibrary(destination: String, title: String, stage: String) async throws {
         readrSelectSidebarDestination(destination, in: app)
-        XCTAssertEqual(element("readrLibraryTitle").label, title)
+        readrAssertShelfPage(title, in: app)
         XCTAssertTrue(libraryBooks.firstMatch.waitForHittable(timeout: 15))
         XCTAssertEqual(libraryBooks.count, 1, "Only the imported real PDF belongs to this fixture")
         if !app.buttons["bookCard_" + fingerprint].exists {

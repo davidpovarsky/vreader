@@ -37,10 +37,9 @@ final class LibraryDarkModeTests: XCTestCase {
             "Empty state should be visible in dark mode"
         )
 
-        let importButton = app.buttons[AccessibilityID.importBooksButton]
-        XCTAssertTrue(importButton.exists, "Import button should be visible in dark mode")
+        XCTAssertTrue(app.buttons["home.edit"].exists, "Edit Home should be visible in dark mode")
 
-        let title = app.staticTexts["Your Library is Empty"]
+        let title = app.staticTexts["Nothing to explore yet"]
         XCTAssertTrue(title.exists, "Empty state title should be visible in dark mode")
     }
 

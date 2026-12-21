@@ -137,8 +137,8 @@ extension XCTestCase {
         return row
     }
 
-    private func readrTapYueduNavigationRoot(
-        _ id: String, in app: XCUIApplication, file: StaticString, line: UInt
+    func readrTapYueduNavigationRoot(
+        _ id: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
         let tab: XCUIElement
         let cell = app.cells.matching(identifier: "yueduRootTab_" + id).firstMatch
@@ -166,14 +166,19 @@ extension XCTestCase {
         if readrVisibleYueduSidebarRow(in: app) != nil || readrYueduSidebarToggle(in: app).firstMatch.isHittable {
             row = readrYueduRevealSecondary(identifier, in: app, file: file, line: line)
         } else {
-            let browse = app.buttons.matching(identifier: "yueduCompactDestinations")
-            if !browse.firstMatch.isHittable {
+            // Browse is a submenu of the library pages' options menu. Settings and AI Chat
+            // stand in that menu themselves.
+            let title = app.staticTexts["readrLibraryTitle"].firstMatch
+            if !title.exists || !app.buttons["libraryActionsMenu"].firstMatch.isHittable {
                 _ = readrTapYueduNavigationRoot("bookshelf", in: app, file: file, line: line)
             }
-            XCTAssertTrue(browse.firstMatch.waitForHittable(timeout: 8),
-                          "Open the compact Browse menu", file: file, line: line)
-            XCTAssertEqual(browse.count, 1, file: file, line: line)
-            browse.element.tap()
+            if identifier == "readrSidebarSettings" {
+                return readrTapLibraryAction("settingsToolbarButton", in: app, file: file, line: line)
+            }
+            if identifier == "readrSidebarAI" {
+                return readrTapLibraryAction("aiChatToolbarButton", in: app, file: file, line: line)
+            }
+            readrTapLibraryAction("yueduCompactDestinations", in: app, file: file, line: line)
             readrCapture(app, "compact-browse-" + identifier)
             let command = readrYueduSecondaryControl(identifier, in: app)
             if command.exists {
@@ -187,15 +192,13 @@ extension XCTestCase {
                               "readrSidebarBooks": "Books", "readrSidebarFinished": "Finished",
                               "readrSidebarCatalogs": "OPDS Catalogs", "readrSidebarHebrewBooks": "HebrewBooks",
                               "readrSidebarBookSources": "Legado Book Sources",
-                              "readrSidebarManageCollections": "Manage Collections",
-                              "readrSidebarSettings": "AI provider settings", "readrSidebarAI": "AI Chat"]
+                              "readrSidebarManageCollections": "Manage Collections"]
                 let hebrew = ["readrSidebarPDFs": "קובצי PDF", "readrSidebarLibrary": "כל הספרים",
                               "readrSidebarNotes": "הדגשות והערות", "readrSidebarArticles": "מאמרים",
                               "readrSidebarBooks": "ספרים", "readrSidebarFinished": "הסתיימה הקריאה",
                               "readrSidebarCatalogs": "קטלוגי OPDS", "readrSidebarHebrewBooks": "HebrewBooks",
                               "readrSidebarBookSources": "מקורות ספרים של Legado",
-                              "readrSidebarManageCollections": "ניהול אוספים",
-                              "readrSidebarSettings": "הגדרות ספק AI", "readrSidebarAI": "צ׳אט AI"]
+                              "readrSidebarManageCollections": "ניהול אוספים"]
                 let localized = app.launchArguments.contains("(he)") ? hebrew : titles
                 let title = localized[identifier]
                     ?? String(identifier.dropFirst("readrSidebarCollection_".count))
@@ -233,8 +236,50 @@ extension XCTestCase {
         _ identifier: String, in app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
+        // Yuedu's home has its own menu. The shelf's commands, and the settings sheet, are in the
+        // library's.
+        if app.descendants(matching: .any).matching(identifier: "readrHomeView").firstMatch.exists {
+            let shared = ["opdsCatalogsToolbarButton", "homeSourceMenu", "aiChatToolbarButton", "libraryNewWindowButton",
+                          "importBooksToolbarButton", "homeReadArticleButton"]
+            if shared.contains(identifier) {
+                readrTap("libraryActionsMenu", in: app, file: file, line: line)
+                return readrTapMenuItem(identifier, in: app, file: file, line: line)
+            }
+            readrYueduTapPrimary(.library, in: app, file: file, line: line)
+        }
+        // Collections and catalogs are commands of Browse.
+        let browsed = ["collectionsToolbarButton": "readrSidebarManageCollections",
+                       "opdsCatalogsToolbarButton": "readrSidebarCatalogs"]
+        if let row = browsed[identifier] {
+            readrTapLibraryAction("yueduCompactDestinations", in: app, file: file, line: line)
+            return readrTapMenuItem(row, in: app, file: file, line: line)
+        }
         readrTap("libraryActionsMenu", in: app, file: file, line: line)
+        if identifier == "viewModeToggle" {
+            // List and grid stand inline; a short screen has them in a submenu.
+            let submenu = app.buttons["viewModeToggle"].firstMatch
+            if submenu.waitForExistence(timeout: 1) { submenu.tap() }
+            let isHebrew = app.launchArguments.contains("(he)")
+            let options = (isHebrew ? ["רשימה", "רשת"] : ["List", "Grid"]).map { app.buttons[$0].firstMatch }
+            XCTAssertTrue(options[0].waitForHittable(timeout: 8), file: file, line: line)
+            let other = options[0].isSelected ? options[1] : options[0]
+            XCTAssertFalse(other.isSelected, "One layout is chosen", file: file, line: line)
+            other.tap()
+            return other
+        }
+        return readrTapMenuItem(identifier, in: app, file: file, line: line)
+    }
+
+    /// An item of the open menu, scrolled to where the menu is taller than the screen.
+    @discardableResult
+    private func readrTapMenuItem(
+        _ identifier: String, in app: XCUIApplication, file: StaticString, line: UInt
+    ) -> XCUIElement {
         let matches = app.buttons.matching(identifier: identifier)
+        XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 8), identifier, file: file, line: line)
+        for _ in 0..<4 where !matches.firstMatch.isHittable {
+            app.collectionViews.containing(.button, identifier: identifier).firstMatch.swipeUp()
+        }
         XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8), file: file, line: line)
         XCTAssertEqual(matches.count, 1, "One preserved library action: " + identifier,
                        file: file, line: line)
@@ -249,18 +294,44 @@ extension XCTestCase {
         app.descendants(matching: .any).matching(identifier: "readerMorePopover")
     }
 
-    func readrLibrarySortControl(
+    /// Opens the options menu at its sort orders: inline, or in a submenu on a short screen.
+    func readrOpenLibrarySort(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
-    ) -> XCUIElement {
-        let matches = app.buttons.matching(identifier: "sortPicker")
-        if !matches.firstMatch.exists || !matches.firstMatch.isHittable {
-            readrTap("libraryActionsMenu", in: app, file: file, line: line)
-        }
-        let sort = matches.firstMatch
-        readrAssertNativeControl(sort, app: app, file: file, line: line)
-        XCTAssertEqual(matches.count, 1, file: file, line: line)
-        XCTAssertEqual(sort.label, "Sort books", file: file, line: line)
-        return sort
+    ) {
+        readrTap("libraryActionsMenu", in: app, file: file, line: line)
+        let submenu = app.buttons["sortPicker"].firstMatch
+        if submenu.waitForExistence(timeout: 1) { submenu.tap() }
+        XCTAssertTrue(app.buttons["Date Added"].firstMatch.waitForExistence(timeout: 8), file: file, line: line)
+    }
+
+    /// The shelf keeps its tab's title; its group bar names the page. With All alone there is no bar.
+    func readrAssertShelfPage(
+        _ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let title = app.staticTexts["readrLibraryTitle"]
+        XCTAssertTrue(title.wait(for: \.label, toEqual: "Library", timeout: 8), name, file: file, line: line)
+        let label = name == "All Books" ? "All" : name
+        let chips = app.buttons.matching(identifier: "home_group_chip")
+        let chip = chips.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        if name == "All Books", !chips.firstMatch.exists { return }
+        XCTAssertTrue(chip.waitForExistence(timeout: 8), name, file: file, line: line)
+        XCTAssertTrue(chip.wait(for: \.isSelected, toEqual: true, timeout: 8), name, file: file, line: line)
+    }
+
+    /// The Search tab's system field.
+    func readrLibrarySearchField(in app: XCUIElement) -> XCUIElement { app.searchFields.firstMatch }
+
+    /// Makes a collection in the open collections sheet, through its name alert.
+    func readrCreateCollection(
+        _ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        readrTap("newCollectionButton", in: app, file: file, line: line)
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.textFields.firstMatch.waitForHittable(timeout: 8), name, file: file, line: line)
+        alert.textFields.firstMatch.tap()
+        alert.textFields.firstMatch.typeText(name)
+        alert.buttons["Create"].tap()
+        XCTAssertTrue(app.buttons["collectionFilterRow_" + name].waitForExistence(timeout: 8), name, file: file, line: line)
     }
 
     func readrPresentationPanel(

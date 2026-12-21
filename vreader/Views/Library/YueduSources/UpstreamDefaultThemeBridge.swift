@@ -236,3 +236,17 @@ extension DSFont {
     static var serifCardTitle: Font { .system(.title3, design: .serif, weight: .semibold) }
     static var largeTitle: Font { .largeTitle }
 }
+
+// The home's configurations, their photos and its editor's header.
+extension DSColor {
+    static let homeConfigurationMonogramFill = Color(uiColor: .systemGray2)
+    static let homeConfigurationMonogramForeground = Color.white
+    /// Under a white name on the reader's photo.
+    static let photoNameScrim = Color.black.opacity(0.55)
+}
+extension DSLayout {
+    static let homeConfigurationRowPhotoSize: CGFloat = 44
+    static let homeConfigurationFormPhotoSize: CGFloat = 96
+    static let homeEditorPhotoSize: CGFloat = 72
+    static let homeEditorPhotoBadgeSize: CGFloat = 26
+}

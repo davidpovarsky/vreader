@@ -79,8 +79,9 @@ extension SettingsView {
     @ViewBuilder
     var statsSheetContent: some View {
         if let dashboardVM = statsPresenter.dashboardViewModel {
-            ReadingDashboardView(
-                viewModel: dashboardVM,
+            ReadingStatsView(
+                store: ReadingStatsStore(modelContainer: modelContext.container),
+                details: dashboardVM,
                 theme: theme,
                 onDismiss: { statsPresenter.dismiss() }
             )

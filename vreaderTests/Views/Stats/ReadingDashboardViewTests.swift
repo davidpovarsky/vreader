@@ -90,7 +90,7 @@ struct ReadingDashboardViewTests {
     }
 
     private func makeView(viewModel: ReadingDashboardViewModel) -> ReadingDashboardView {
-        ReadingDashboardView(viewModel: viewModel, theme: .paper) {}
+        ReadingDashboardView(viewModel: viewModel, theme: .paper)
     }
 
     // MARK: - Build
@@ -98,19 +98,17 @@ struct ReadingDashboardViewTests {
     @Test func buildsForEveryReaderTheme() {
         let (vm, _) = makeViewModel()
         for theme in ReaderThemeV2.allCases {
-            let view = ReadingDashboardView(viewModel: vm, theme: theme) {}
+            let view = ReadingDashboardView(viewModel: vm, theme: theme)
             _ = view.body
         }
     }
 
     // MARK: - Sheet title (D1-A: design's "Stats" chrome)
 
-    @Test func sheetTitleMatchesTheDesign() {
-        // Pinned to `vreader-profile-stats.jsx` `FullStatsDashboard`:
-        // `<Sheet … title="Reading" …>`. The Stats *button* (in
-        // `ProfileCardLibrary`) is labelled "Stats"; the *sheet* it opens
-        // is titled "Reading" per the design.
-        #expect(ReadingDashboardView.sheetTitle == "Reading")
+    @Test func titleNamesTheDetailsBehindTheStatisticsPage() {
+        // The sheet Settings opens is Yuedu's own page (). This view is
+        // pushed from its last row and is titled as that row is.
+        #expect(ReadingDashboardView.sheetTitle == homeText("By Book and Date Range"))
     }
 
     // MARK: - Hero content (D4-A)

@@ -14,14 +14,12 @@
 // @coordinates-with: LibraryView.swift, LibraryViewModel.swift,
 //   BookInfoSheet.swift, ShareSheet.swift, BookDownloadSheet.swift,
 //   SettingsView.swift, AIChatView.swift, OPDSCatalogListView.swift,
-//   CollectionSidebar.swift, CoverPickCoordinator.swift
+//   YueduShelf/ShelfGroupSheet.swift, CoverPickCoordinator.swift
 
 import SwiftUI
 
 /// The sheet / alert / importer chain for the re-skinned `LibraryView`.
 struct LibraryViewSheets: ViewModifier {
-    @Environment(\.modelContext) private var modelContext
-
     let viewModel: LibraryViewModel
 
     @Binding var bookToDelete: LibraryBookItem?
@@ -33,13 +31,21 @@ struct LibraryViewSheets: ViewModifier {
     @Binding var isShowingAIChat: Bool
     @Binding var isShowingOPDSCatalogs: Bool
     @Binding var isShowingCollections: Bool
-    @Binding var activeFilter: LibraryFilter
-    @Binding var collectionRecords: [CollectionRecord]
-    @Binding var allTags: [String]
-    @Binding var allSeries: [String]
+    @Binding var collectionAssignment: CollectionAssignment?
+    let collectionRecords: [CollectionRecord]
+    let collectionActions: CollectionActions
+    let saveBookInfo: (BookInfoEdit, LibraryBookItem) async throws -> Void
     /// Coordinates the custom-cover PhotosPicker flow (feature #61 WI-2).
     let coverPickCoordinator: CoverPickCoordinator
     @State private var navonConversation: UUID?
+
+    struct CollectionActions {
+        let add: (Set<String>, String) -> Void
+        let create: (String) -> Void
+        let rename: (String, String) -> Void
+        let dissolve: (String) -> Void
+        let open: (String) -> Void
+    }
 
     func body(content: Content) -> some View {
         content
@@ -48,7 +54,11 @@ struct LibraryViewSheets: ViewModifier {
                 bookToDelete: $bookToDelete
             ))
             .sheet(item: $bookForInfo) { book in
-                BookInfoSheet(book: book)
+                BookInfoSheet(
+                    book: book, allCollections: collectionRecords.map(\.name),
+                    onCoverChange: { coverPickCoordinator.bumpCoverVersion() },
+                    onSave: { try await saveBookInfo($0, book) }
+                )
             }
             .sheet(item: $bookToShare) { book in
                 ShareSheet(book: book)
@@ -67,6 +77,13 @@ struct LibraryViewSheets: ViewModifier {
             }
             .sheet(isPresented: $isShowingCollections) {
                 collectionsSheet
+            }
+            .sheet(item: $collectionAssignment) { assignment in
+                BookshelfAddToGroupSheet(
+                    groups: collectionRecords,
+                    onCreate: { collectionActions.add(assignment.keys, $0) },
+                    onChoose: { collectionActions.add(assignment.keys, $0) }
+                )
             }
             .fileImporter(
                 isPresented: $isShowingImporter,
@@ -123,28 +140,11 @@ struct LibraryViewSheets: ViewModifier {
     }
 
     private var collectionsSheet: some View {
-        CollectionSidebar(
-            activeFilter: $activeFilter,
-            collections: collectionRecords,
-            allTags: allTags,
-            allSeries: allSeries,
-            onCreateCollection: { name in
-                let persistence = PersistenceActor(modelContainer: modelContext.container)
-                _ = try? await persistence.createCollection(name: name)
-                collectionRecords = (try? await persistence.fetchAllCollections()) ?? []
-            },
-            onDeleteCollection: { name in
-                // Bug #129: propagate the throw so CollectionSidebar can
-                // surface failures via its existing alert path. Refresh
-                // the records list either way (success or failure).
-                let persistence = PersistenceActor(modelContainer: modelContext.container)
-                defer {
-                    Task { @MainActor in
-                        collectionRecords = (try? await persistence.fetchAllCollections()) ?? []
-                    }
-                }
-                try await persistence.deleteCollection(name: name)
-            }
+        BookshelfAddToGroupSheet(
+            groups: collectionRecords,
+            management: .init(onRename: collectionActions.rename, onDissolve: collectionActions.dissolve),
+            onCreate: collectionActions.create,
+            onChoose: collectionActions.open
         )
     }
 }

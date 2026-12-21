@@ -314,7 +314,7 @@ struct HomeCollageCard: View {
 
     /// Under the name: what the list holds, else how many books it has.
     static func caption(_ collection: CollectionSummary) -> String {
-        collection.blurb ?? String(localized: "\(collection.bookCount) books")
+        collection.blurb ?? collection.bookCount.map { String(localized: "\($0) books") } ?? ""
     }
 
     var body: some View {
@@ -420,9 +420,21 @@ struct HomeBannerCards: View {
 /// face in small.
 struct HomeBannerCard: View {
     let title: String
+    let photoID: HomeListCardPhotoID?
     var isThumbnail = false
+    @ObservedObject var photos: HomeListCardPhotos = HomePageStore.shared.cardPhotos
 
-    init(collection: CollectionSummary) { title = collection.title }
+    @Environment(\.redactionReasons) private var redactionReasons
+
+    init(collection: CollectionSummary) {
+        title = collection.title
+        photoID = collection.photoID
+    }
+
+    private var photo: UIImage? {
+        guard !redactionReasons.contains(.placeholder), let photoID else { return nil }
+        return photos.images[photoID]
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: isThumbnail ? DSRadius.lg : DSRadius.xxl, style: .continuous)
@@ -438,12 +450,23 @@ struct HomeBannerCard: View {
                 .padding(.vertical, isThumbnail ? DSSpacing.sm : DSSpacing.xl)
         }
         .background {
-            HomeCategoryArt(name: title)
+            if let photo {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFill()
+                    .overlay {
+                        LinearGradient(colors: [.clear, DSColor.photoNameScrim], startPoint: .center, endPoint: .bottom)
+                    }
+                    .accessibilityHidden(true)
+            } else {
+                HomeCategoryArt(name: title)
+            }
         }
         .clipShape(shape)
         .shadow(color: isThumbnail ? .clear : DSColor.shadow, radius: DSLayout.exploreCardShadowRadius,
                 y: DSLayout.exploreCardShadowY)
         .contentShape(shape)
+        .onAppear { photos.loadIfNeeded() }
     }
 }
 

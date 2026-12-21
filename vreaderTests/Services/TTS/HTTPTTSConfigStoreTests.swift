@@ -24,7 +24,7 @@ struct HTTPTTSConfigStoreTests {
         return d
     }
 
-    /// Persists a config the way `HTTPTTSSettingsView.saveConfig` does: JSON
+    /// Persists a config the way `HTTPTTSConfigStore.save` does: JSON
     /// with the API key blanked (the real key lives in the Keychain).
     private func persist(_ config: HTTPTTSConfig, to defaults: UserDefaults) {
         var stored = config
@@ -52,6 +52,17 @@ struct HTTPTTSConfigStoreTests {
         #expect(loaded?.endpoint == "https://tts.example.com/v1/speak")
         #expect(loaded?.voice == "en-US-JennyNeural")
         #expect(loaded?.apiKey == "REAL-KEY", "the API key must come from the Keychain, not UserDefaults")
+    }
+
+    @Test func choosingTheSystemVoiceKeepsTheServiceSetUp() {
+        let defaults = makeDefaults()
+        persist(validConfig(), to: defaults)
+        let store = HTTPTTSConfigStore(defaults: defaults, keychain: StubKeychain(value: "REAL-KEY"))
+        store.prefersSystemVoice = true
+        #expect(store.loadValidConfig() == nil)
+        #expect(store.load()?.validate() == .valid)
+        store.prefersSystemVoice = false
+        #expect(store.loadValidConfig() != nil)
     }
 
     @Test func loadValidConfig_returnsConfigWhenValid() {

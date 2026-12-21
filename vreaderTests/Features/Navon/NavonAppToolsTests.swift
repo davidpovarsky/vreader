@@ -4,6 +4,7 @@ import HanlinPlatformContracts
 import NookKit
 import PDFKit
 import SwiftData
+import Synchronization
 import Testing
 @testable import vreader
 
@@ -63,6 +64,89 @@ private final class NavonEPUBFacade: AIReadiumPublicationFacading {
     func resources() async throws -> [AIReadiumResource] { items }
 }
 
+/// Stands in for the live Kindle page: plain sections, and a CFI for each occurrence.
+@MainActor
+private final class NavonKindlePage: AIFoliateBookReading {
+    let sections: [String]
+    private(set) var loaded: [[Int]] = []
+    init(_ sections: [String]) { self.sections = sections }
+
+    func sectionTexts(_ indexes: [Int]) async throws -> [AIFoliateSectionText] {
+        loaded.append(indexes)
+        return indexes.map { .init(index: $0, cfi: "epubcfi(/6/\(($0 + 1) * 2))", text: sections[$0]) }
+    }
+
+    func matches(_ query: String, exact: Bool, lastSection: Int?, limit: Int) async throws -> [AIFoliateMatch] {
+        var found: [AIFoliateMatch] = []
+        for index in 0...(lastSection ?? sections.count - 1) {
+            for (n, _) in sections[index].ranges(of: query).enumerated() {
+                found.append(.init(sectionIndex: index, cfi: "epubcfi(/6/\((index + 1) * 2)!/4/2,/1:\(n),/1:\(n + 1))",
+                                   before: "", match: query, after: ""))
+            }
+        }
+        return Array(found.prefix(limit))
+    }
+}
+
+@Suite("Navon Kindle books")
+@MainActor
+struct NavonKindleTests {
+    private func open(_ page: NavonKindlePage, at index: Int) async throws -> NavonBookFixture {
+        try await NavonBookFixture(.azw3) { fingerprint in
+            let provider = AILegacyDocumentProvider(fingerprint: fingerprint, currentSection: .init(
+                sectionIndex: index, href: nil, title: nil, text: page.sections[index],
+                locator: try #require(Locator.validated(bookFingerprint: fingerprint, cfi: "epubcfi(/6/2)")),
+                mappingPrecision: .approximate))
+            provider.book = page
+            return provider
+        }
+    }
+
+    @Test func searchStopsAtTheSectionBeingRead() async throws {
+        let page = NavonKindlePage(["שבת אחת", "שבת שנייה", "שבת בסוף הסיפור"])
+        let book = try await open(page, at: 1)
+        let result = try await book.run(.searchBook, ["query": .string("שבת")])
+        #expect(result.content.contains("/6/2!") && result.content.contains("/6/4!"))
+        #expect(!result.content.contains("/6/6!"))
+    }
+
+    @Test func aHighlightKeepsTheReadersOwnAnchor() async throws {
+        let page = NavonKindlePage(["מילה", "מילה יחידה כאן"])
+        let book = try await open(page, at: 1)
+        #expect(try await !book.run(.addHighlight, ["text": .string("יחידה"), "color": .string("blue")]).isError)
+        let saved = try #require(try await book.library.fetchHighlights(forBookWithKey: book.fingerprint.canonicalKey).first)
+        let cfi = try #require(FoliateHighlightJSBridge.cfi(from: saved.anchor))
+        #expect(cfi.hasPrefix("epubcfi(/6/4!") && saved.locator.cfi == cfi)
+        #expect(saved.selectedText == "יחידה" && saved.color == "blue")
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await book.run(.addHighlight, ["text": .string("אינן בספר")])
+        }
+    }
+
+    @Test func repeatedWordsNeedAPlace() {
+        func match(_ index: Int, _ cfi: String) -> AIFoliateMatch {
+            .init(sectionIndex: index, cfi: cfi, before: "", match: "א", after: "")
+        }
+        let all = [match(0, "a"), match(1, "b"), match(1, "c")]
+        #expect(NavonToolRunner.kindleMatch(all, at: nil) { $0.sectionIndex == 1 } == nil)
+        #expect(NavonToolRunner.kindleMatch(all, at: nil) { $0.sectionIndex == 0 }?.cfi == "a")
+        #expect(NavonToolRunner.kindleMatch(all, at: "c") { $0.sectionIndex == 0 }?.cfi == "c")
+    }
+
+    @Test func onlyFinishedSectionsCountAsRead() async throws {
+        let page = NavonKindlePage(["ראשון", "שני", "שלישי", "רביעי"])
+        let book = try await open(page, at: 2)
+        let chunks = try await book.provider.chunks()
+        #expect(chunks.map(\.text) == ["ראשון", "שני", "שלישי"])
+        _ = try await book.provider.chunks()
+        #expect(page.loaded == [[0, 1]], "earlier sections are read from the page once")
+        let read = NavonReaderTools.finishedSections(chunks, before: 2, maxUTF16: 1_000)
+        #expect(read.text == "ראשון\n\nשני" && read.sourceChunks.count == 2)
+        #expect(NavonReaderTools.finishedSections(chunks, before: 2, maxUTF16: 2).text == "ני")
+        #expect(NavonReaderTools.finishedSections(chunks, before: 0, maxUTF16: 1_000).text.isEmpty)
+    }
+}
+
 @Suite("Navon app tool declarations")
 struct NavonAppDeclarationTests {
     @Test func aliasesSchemasAndTitlesAreComplete() throws {
@@ -90,9 +174,12 @@ struct NavonAppDeclarationTests {
     }
 
     @Test func everyAddressAsksAgain() {
-        for action in [NavonAppAction.saveArticle, .followFeed] {
-            #expect(action.approval.scopeParameters == ["url"])
-            #expect(action.categories.contains(.externalNetwork))
+        let fetching = NavonAppAction.allCases.filter { $0.fetchedParameter != nil }
+        #expect(Set(fetching) == [.saveArticle, .followFeed, .importAddress, .importAttachment,
+                                  .addHebrewBook, .browseCatalog, .addCatalogItem])
+        for action in fetching {
+            #expect(action.approval.scopeParameters == [action.fetchedParameter])
+            #expect(action.categories.contains(.externalNetwork) == (action != .importAttachment))
         }
     }
 
@@ -119,7 +206,7 @@ struct NavonAppDeclarationTests {
 
     @Test func enginesOfferOnlyWhatTheyCanSupply() {
         #expect(NavonAppAction.pdfPage.supports(.pdf) && !NavonAppAction.pdfPage.supports(.epub))
-        #expect(!NavonAppAction.addHighlight.supports(.azw3) && NavonAppAction.addHighlight.supports(.txt))
+        #expect(!NavonAppAction.searchBookMeaning.supports(.azw3) && NavonAppAction.searchBookMeaning.supports(.txt))
         for format in [BookFormat.epub, .pdf, .txt, .md, .azw3] {
             #expect(NavonAppAction.section.supports(format) && NavonAppAction.createNote.supports(format))
         }
@@ -388,5 +475,131 @@ struct NavonArticleToolTests {
 
     @Test func aWebAddressIsKeptExactly() throws {
         #expect(try NavonArticleTools.webAddress(.object(["url": .string("https://example.org/a?b=c")])) == "https://example.org/a?b=c")
+    }
+}
+
+@MainActor
+@Suite("Navon files and rules")
+struct NavonFileToolTests {
+    @Test func bothChatsOfferFilesAndRules() {
+        for action in NavonAppAction.allCases where action.isAnywhere {
+            #expect(action.allowed(.default, library: true, reader: true))
+            #expect(action.allowed(.default, library: true, reader: false))
+            #expect(!action.allowed(.default, library: false, reader: true))
+        }
+    }
+
+    @Test func aRuleIsSavedOnceEditedAndDeleted() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 0)
+        let input: [String: JSONValue] = ["find": .string("ה׳"), "replace_with": .string("השם"), "this_book_only": .bool(true)]
+        #expect(try await !book.run(.saveRule, input).isError)
+        #expect(try await !book.run(.saveRule, input).isError)
+        let saved = await book.library.fetchAllBackupReplacementRules()
+        #expect(saved.count == 1 && saved[0].scopeKey == book.fingerprint.canonicalKey && saved[0].enabled)
+        let id = JSONValue.string(saved[0].ruleId.uuidString)
+        #expect(try await !book.run(.saveRule, ["rule_id": id, "enabled": .bool(false)]).isError)
+        let edited = await book.library.fetchAllBackupReplacementRules()
+        #expect(edited.count == 1 && !edited[0].enabled && edited[0].pattern == "ה׳" && edited[0].replacement == "השם")
+        #expect(try await !book.run(.deleteRule, ["rule_id": id]).isError)
+        #expect(await book.library.fetchAllBackupReplacementRules().isEmpty)
+        await #expect(throws: NavonToolRunner.Failure.self) { try await book.run(.deleteRule, ["rule_id": id]) }
+    }
+
+    @Test func anInvalidExpressionIsRefused() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 0)
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await book.run(.saveRule, ["find": .string("("), "regular_expression": .bool(true)])
+        }
+        #expect(await book.library.fetchAllBackupReplacementRules().isEmpty)
+    }
+
+    @Test func onlyAFileAttachedToThisChatIsTaken() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 0)
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await book.run(.importAttachment, ["file_name": .string("a.epub")])
+        }
+        let runner = NavonToolRunner(reader: book.reader, provider: book.provider, library: book.library,
+                                     attachments: { [URL(filePath: "/tmp/photo.png")] })
+        for name in ["a.epub", "photo.png"] {
+            await #expect(throws: NavonToolRunner.Failure.self) {
+                try await runner.run(.importAttachment, input: .object(["file_name": .string(name)]),
+                                     context: .init(toolCallID: "c", turnID: "t"))
+            }
+        }
+    }
+
+    @Test func aDownloadIsNamedByWhatItIs() throws {
+        let url = try #require(URL(string: "https://example.org/get?id=5"))
+        #expect(NavonFileTools.bookName(suggested: "ספר.pdf", mimeType: nil, url: url) == "ספר.pdf")
+        #expect(NavonFileTools.bookName(suggested: "get", mimeType: "application/epub+zip", url: url) == "get.epub")
+        #expect(NavonFileTools.bookName(suggested: "get.html", mimeType: "text/html", url: url) == nil)
+        let file = try NavonFileTools.temporaryFile(named: "../../etc/x.pdf")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        #expect(file.deletingLastPathComponent().lastPathComponent.hasPrefix("assistant-"))
+    }
+
+    @Test func aSlowDownloadIsReportedAndNeverStartedTwice() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 0)
+        let downloads = NavonDownloads(patience: .milliseconds(200))
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        let started = Mutex(0)
+        let fetch: @Sendable () async throws -> URL = {
+            started.withLock { $0 += 1 }
+            for await _ in gate { break }
+            throw NavonToolRunner.Failure.message("refused")
+        }
+        for _ in 0..<2 {
+            let waiting = await downloads.add(key: "k", title: nil, library: book.library, fetch: fetch)
+            #expect(!waiting.isError && waiting.content.contains("still being fetched"))
+        }
+        open.yield()
+        let result = await downloads.add(key: "k", title: nil, library: book.library, fetch: fetch)
+        #expect(result.isError && result.content == "refused")
+        #expect(started.withLock { $0 } == 1)
+    }
+}
+
+@MainActor
+@Suite("Navon catalog tools")
+struct NavonCatalogToolTests {
+    private func link(_ rel: String, _ href: String, _ type: String?) -> OPDSLink {
+        OPDSLink(rel: "http://opds-spec.org/acquisition" + rel, href: href, type: type, title: nil)
+    }
+
+    @Test func onlyAFreeFileTheImporterTakesIsOffered() throws {
+        let base = URL(string: "https://books.example.org/feed")
+        func entry(_ links: [OPDSLink]) -> OPDSEntry {
+            OPDSEntry(title: "ספר", id: "1", author: nil, summary: nil, updated: nil, links: links)
+        }
+        let both = entry([link("", "a.pdf", "application/pdf"), link("/open-access", "a.epub", "application/epub+zip")])
+        #expect(NavonCatalogTools.book(in: both, base: base)?.url.absoluteString == "https://books.example.org/a.epub")
+        #expect(NavonCatalogTools.book(in: entry([link("/buy", "a.epub", "application/epub+zip")]), base: base) == nil)
+        #expect(NavonCatalogTools.book(in: entry([link("", "file:///a.epub", "application/epub+zip")]), base: base) == nil)
+    }
+
+    @Test func aCatalogsPasswordStaysOnItsSite() throws {
+        let catalog = OPDSSavedCatalog(name: "c", url: "https://books.example.org/opds", username: "u", password: "p")
+        func sent(_ address: String) throws -> Bool {
+            NavonCatalogTools.credentials(for: try #require(URL(string: address)), of: catalog) != nil
+        }
+        #expect(try sent("https://books.example.org/a.epub"))
+        #expect(try !sent("https://cdn.example.net/a.epub"))
+        #expect(try !sent("http://books.example.org/a.epub"))
+    }
+
+    @Test func onlyItemsThisChatWasShownCanBeOpened() async throws {
+        let book = try await NavonBookFixture.text("טקסט", offset: 0)
+        let session = NavonCatalogSession()
+        let tools = NavonCatalogTools(library: book.library, session: session, loadCatalogs: { [] })
+        let id = session.remember(.folder(try #require(URL(string: "https://example.org/"))), title: "מדף", catalog: "one")
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await tools.browse(.object(["catalog_id": .string("two"), "item_id": .string(id)]))
+        }
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await tools.add(.object(["item_id": .string(UUID().uuidString), "title": .string("מדף")]))
+        }
+        await #expect(throws: NavonToolRunner.Failure.self) {
+            try await tools.add(.object(["item_id": .string(id), "title": .string("שם אחר")]))
+        }
     }
 }

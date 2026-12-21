@@ -1,14 +1,12 @@
 // Purpose: Feature #91 WI-6c — the locality + format SAFETY GATE for
 // get_book_content, plus the provider seam the tool depends on. A closed book's
 // text can be extracted ONLY when the file is on-device (BookFileState.local) AND
-// the format has a closed-book text path. This is the Gate-2-flagged coverage
-// risk: native AZW3/MOBI has NO closed-book text extractor, and a remote-only /
-// failed row has no local file — both must yield an explicit error result the
-// model can route around, never a throw and never a silent empty read.
+// the format has a closed-book text path. A remote-only / failed row has no local
+// file and must yield an explicit error result the model can route around, never a
+// throw and never a silent empty read.
 //
-// Supported closed-book formats: EPUB, TXT, Markdown, PDF. NOT azw3 (the canonical
-// Kindle format, which subsumes azw/mobi/prc) — feature #42 converts NEW Kindle
-// imports to EPUB by default, so only legacy-native `.azw3` rows hit this.
+// Supported closed-book formats: EPUB, TXT, Markdown, PDF and azw3 (the canonical
+// Kindle format, which subsumes azw/mobi/prc), read through the import converter.
 //
 // The gate is a PURE function of (isReadable, format) → exhaustively testable.
 // Title resolution is AMBIGUITY-AWARE (Gate-4 High): the model only ever sees
@@ -31,7 +29,7 @@ enum BookContentEligibility: Sendable, Equatable {
     /// The file is not on-device (BookFileState != .local) — remote-only,
     /// downloading, failed, or missing.
     case notLocal
-    /// No closed-book text path for this format (native azw3/mobi/prc).
+    /// No closed-book text path for this format.
     case unsupportedFormat
 }
 
@@ -84,15 +82,15 @@ protocol BookContentProvider: Sendable {
 /// The pure locality + format safety gate (the WI-6c risk core).
 enum GetBookContentGate {
 
-    /// Formats with a closed-book text path. azw3 (native Kindle) is excluded.
-    static let supportedFormats: Set<String> = ["epub", "txt", "md", "pdf"]
+    /// Formats with a closed-book text path.
+    static let supportedFormats: Set<String> = ["epub", "txt", "md", "pdf", "azw3"]
 
     static func isSupportedFormat(_ format: String) -> Bool {
         supportedFormats.contains(format)
     }
 
     /// Decide whether a resolved book's text is extractable. Locality is checked
-    /// FIRST: a remote azw3 reports `notLocal` (you can't read the file at all)
+    /// FIRST: a remote book of an unknown format reports `notLocal` (you can't read the file at all)
     /// rather than `unsupportedFormat`.
     static func evaluate(isReadable: Bool, format: String) -> BookContentEligibility {
         guard isReadable else { return .notLocal }

@@ -48,6 +48,12 @@ extension View {
     /// the host's oldest system, it is the system's own edge: soft behind the bar, and nothing
     /// under the field once it has risen to the top. Upstream's soft edge is for earlier ones.
     func rootTabSearchScrollEdges() -> some View { self }
+
+    /// For a bar under a tab root's title: it goes with the title as the page leaves its
+    /// top. Under VoiceOver it stays, so that it can always be reached.
+    func fadesWithRootTabTitle() -> some View {
+        modifier(FadesWithRootTabTitle())
+    }
 }
 
 /// How far a tab root's title has faded. Only the title observes it, so the page does not
@@ -87,6 +93,35 @@ private struct RootTabTitleScrollAnchor: ViewModifier {
                     ScrollOffsetMeasurer { fade.update(offset: $0) }.accessibilityHidden(true)
                 )
             }
+        }
+    }
+}
+
+private struct FadesWithRootTabTitle: ViewModifier {
+    @Environment(\.rootTabTitleFade) private var fade
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+
+    func body(content: Content) -> some View {
+        if let fade, !voiceOverEnabled {
+            Fading(content: content, fade: fade)
+        } else {
+            content
+        }
+    }
+
+    /// Observes the fade here, so the page around the bar does not redraw as it scrolls.
+    private struct Fading<Bar: View>: View {
+        let content: Bar
+        @ObservedObject var fade: RootTabTitleFade
+
+        /// Taps go through to the page once the bar is more gone than there.
+        private var isShown: Bool { fade.opacity >= 0.5 }
+
+        var body: some View {
+            content
+                .opacity(fade.opacity)
+                .allowsHitTesting(isShown)
+                .accessibilityHidden(!isShown)
         }
     }
 }

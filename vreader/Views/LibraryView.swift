@@ -29,18 +29,22 @@ struct LibraryView: View {
         }
     }
     @State var isShowingCollections = false
-    @State var activeFilter: LibraryFilter = .allBooks
+    /// Books whose menu asked for a collection.
+    @State var collectionAssignment: CollectionAssignment?
     @State var searchQuery = ""
-    @State var isSearchVisible = false
+    /// The search page's answers and the book opened from it. The tab's page is taken down
+    /// when another tab is chosen, so this window keeps them.
+    @State var searchSession = LibrarySearchSession()
+    @State var searchReader: SearchReaderRoute?
     /// While the home is edited its own Done and + take the bar, as upstream.
     @State var isEditingHome = false
     @State var collectionRecords: [CollectionRecord] = []
-    @State var allTags: [String] = []
-    @State var allSeries: [String] = []
     @State var booksWithUpdates: Set<String> = []
     @State var coverPickCoordinator = CoverPickCoordinator()
     @State var translationProgressByBook: [String: BookTranslationProgress] = [:]
     @State var navigationPath = NavigationPath()
+    /// The collection whose folder is open, its page the first on the stack.
+    @State var openedFolder: String?
     @State var isPushingReader = false
     @State var sidebarSelection: ReadrLibraryDestination? = .home
     @AppStorage(ArticleInterface.storageKey) private var storedArticleInterface: ArticleInterface = .yuedu
@@ -56,8 +60,7 @@ struct LibraryView: View {
     @StateObject var rootTabBar = RootTabBarVisibility()
     @State var libraryTabDestination: ReadrLibraryDestination = .allBooks
     @State var routeQueries: [ReadrLibraryDestination: String] = [:]
-    @State var routeSearchBars: Set<ReadrLibraryDestination> = []
-    @State var routeAnchors: [ReadrLibraryDestination: String] = [:]
+    @State var shelfAnchors = ShelfScrollAnchors()
     @State var annotationCount: Int?
     @State var selectedNotesBookKey: String?
     let syncMonitor: SyncStatusMonitor?
@@ -97,8 +100,11 @@ struct LibraryView: View {
             collectionRecords = (try? await persistence.fetchAllCollections()) ?? []
         }
         .onChange(of: navigationPath) { _, newPath in
-            if newPath.isEmpty { isPushingReader = false }
+            if newPath.isEmpty { openedFolder = nil }
+            if !isReaderOnPath { isPushingReader = false }
             else {
+                // A reader asked for from elsewhere opens on the stack, not under the search's.
+                searchReader = nil
                 // These pages have stacks of their own; a reader opens on the library's.
                 switch sidebarSelection {
                 case .settings, .articles, .sourceIndex, .bookSources, .hebrewBooks, .catalog:
@@ -112,19 +118,14 @@ struct LibraryView: View {
             if selection == .articles {
                 articleReturnDestination = old ?? .home
             }
-            if let old {
-                routeQueries[old] = searchQuery
-                if isSearchVisible { routeSearchBars.insert(old) }
-                else { routeSearchBars.remove(old) }
-            }
+            if let old { routeQueries[old] = searchQuery }
             searchQuery = routeQueries[selection] ?? ""
-            isSearchVisible = routeSearchBars.contains(selection)
             applySidebarSelection(selection)
         }
-        .onChange(of: viewModel.isEmpty) { _, isEmpty in
-            if isEmpty {
-                isSearchVisible = false
-                searchQuery = ""
+        .onChange(of: collectionRecords) { _, records in
+            // Its collection is gone, or has another name.
+            if let openedFolder, !isReaderOnPath, !records.contains(where: { $0.name == openedFolder }) {
+                closeFolder()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerAnnotationsDidChange)) { _ in
@@ -163,10 +164,14 @@ struct LibraryView: View {
             isShowingAIChat: $isShowingAIChat,
             isShowingOPDSCatalogs: $isShowingOPDSCatalogs,
             isShowingCollections: $isShowingCollections,
-            activeFilter: collectionFilterBinding,
-            collectionRecords: $collectionRecords,
-            allTags: $allTags,
-            allSeries: $allSeries,
+            collectionAssignment: $collectionAssignment,
+            collectionRecords: collectionRecords,
+            collectionActions: LibraryViewSheets.CollectionActions(
+                add: addBooks(_:toCollection:), create: createCollection, rename: renameCollection,
+                dissolve: dissolveCollection,
+                open: { selectRootTab(.detail(.filter(.collection($0)))) }
+            ),
+            saveBookInfo: saveBookInfo,
             coverPickCoordinator: coverPickCoordinator
         ))
     }
@@ -187,30 +192,10 @@ struct LibraryView: View {
 
     var savedOPDSCatalogs: [OPDSSavedCatalog] { HomeCatalogStore.loadCatalogs() }
 
-    var containerModel: LibraryContainerModel {
-        LibraryContainerModel(searchQuery: searchQuery, activeFilter: activeFilter)
-    }
-
-    var displayedBooks: [LibraryBookItem] {
-        containerModel.matchingBooks(in: viewModel.books).filter {
-            (sidebarSelection ?? .home).includes($0)
-        }
-    }
-
-    var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 32 }
-
-    var collectionFilterBinding: Binding<LibraryFilter> {
-        Binding(get: { activeFilter }, set: { filter in
-            activeFilter = filter
-            sidebarSelection = filter == .allBooks ? .allBooks : .filter(filter)
-        })
-    }
-
     var sourceSelectionBinding: Binding<HomeSourceSelection> {
         Binding(get: { homeSourceSelection }, set: { source in
             switch source {
-            case .library:
-                sidebarSelection = activeFilter == .allBooks ? .allBooks : .filter(activeFilter)
+            case .library: sidebarSelection = libraryTabDestination
             case .hebrewBooks: sidebarSelection = .hebrewBooks
             case .catalog(let id): sidebarSelection = .catalog(id)
             }
@@ -219,17 +204,11 @@ struct LibraryView: View {
 
     func applySidebarSelection(_ selection: ReadrLibraryDestination) {
         // Preserve the last library scope regardless of the entry point
-        // (sidebar, compact Browse menu, Explore or the filter sheet).
+        // (sidebar, Browse, Explore or the collections sheet).
         switch selection {
         case .allBooks, .books, .pdfs, .finished, .filter:
             libraryTabDestination = selection
         default: break
-        }
-        switch selection {
-        case .hebrewBooks, .catalog: break
-        default:
-            if case .filter(let filter) = selection { activeFilter = filter }
-            else { activeFilter = .allBooks }
         }
     }
 }

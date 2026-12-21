@@ -26,9 +26,10 @@ final class Feature34CollectionsVerificationTests: XCTestCase {
     // MARK: - Helpers
 
     private func openCollectionsSidebar() {
-        let button = app.buttons[AccessibilityID.collectionsToolbarButton]
-        XCTAssertTrue(button.waitForHittable(timeout: 5), "Collections toolbar button should be hittable")
-        button.tap()
+        if !app.staticTexts["readrLibraryTitle"].exists {
+            _ = readrTapYueduNavigationRoot("bookshelf", in: app)
+        }
+        readrTapLibraryAction(AccessibilityID.collectionsToolbarButton, in: app)
     }
 
     /// Creates a collection through the sidebar flow.
@@ -56,29 +57,7 @@ final class Feature34CollectionsVerificationTests: XCTestCase {
         )
         openCollectionsSidebar()
 
-        let newButton = app.buttons[AccessibilityID.newCollectionButton]
-        XCTAssertTrue(
-            newButton.waitForHittable(timeout: 5),
-            "New collection button should be hittable in sidebar"
-        )
-        newButton.tap()
-
-        // Text field for entering the collection name
-        let textField = app.textFields[AccessibilityID.newCollectionTextField]
-        XCTAssertTrue(
-            textField.waitForExistence(timeout: 5),
-            "Collection name text field should appear"
-        )
-        textField.tap()
-        textField.typeText(name)
-
-        // Confirm (Add button in the sheet)
-        let addButton = app.buttons[AccessibilityID.addCollectionButton]
-        XCTAssertTrue(
-            addButton.waitForHittable(timeout: 5),
-            "Add collection button should be hittable"
-        )
-        addButton.tap()
+        readrCreateCollection(name, in: app, file: file, line: line)
 
         // Close sidebar
         let doneButton = app.buttons[AccessibilityID.filterDoneButton]
@@ -104,12 +83,6 @@ final class Feature34CollectionsVerificationTests: XCTestCase {
 
         // Reopen sidebar and confirm the collection row is visible
         openCollectionsSidebar()
-
-        let allBooksRow = app.buttons[AccessibilityID.filterAllBooks]
-        XCTAssertTrue(
-            allBooksRow.waitForExistence(timeout: 5),
-            "filterAllBooks row should always be present in the sidebar"
-        )
 
         // The created collection should appear as a sidebar row — match
         // its stable identifier so the chip cannot satisfy the assertion.
@@ -154,7 +127,7 @@ final class Feature34CollectionsVerificationTests: XCTestCase {
         }
         firstCard.press(forDuration: 1.0)
 
-        // 3. Open the "Add to Collection" submenu by its stable identifier
+        // 3. Open the "Add to Collection" sheet by its stable identifier
         let addToCollectionMenu = app.buttons[AccessibilityID.addToCollectionMenu]
         guard addToCollectionMenu.waitForExistence(timeout: 5) else {
             // Context menu may not have appeared — skip gracefully
@@ -162,7 +135,7 @@ final class Feature34CollectionsVerificationTests: XCTestCase {
         }
         addToCollectionMenu.tap()
 
-        // 4. Select the collection from the submenu by its stable identifier
+        // 4. Select the collection in the sheet by its stable identifier
         let menuItem = app.buttons[
             AccessibilityID.addToCollectionMenuItem(collectionName)
         ]

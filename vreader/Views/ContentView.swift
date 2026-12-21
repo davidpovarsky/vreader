@@ -43,8 +43,9 @@ extension LibraryView {
     }
 
     func selectRootTab(_ route: RootRoute) {
-        guard navigationPath.isEmpty else { return }
+        guard !isReaderOnPath else { return }
         librarySearchFocused = false
+        if route != .catalogs && route != .manageCollections { closeFolder() }
         switch route {
         case .primary(.explore): sidebarSelection = .home
         case .primary(.bookshelf): sidebarSelection = libraryTabDestination
@@ -112,7 +113,7 @@ extension LibraryView {
         if tab == .primary(.settings) {
             SettingsView(onRootDone: { selectRootTab(.primary(.explore)) })
         } else if tab == .primary(.library) && sidebarSelection == .bookSources {
-            NavigationStack { BookSourceListView().toolbar { compactDestinations } }
+            NavigationStack { BookSourceListView() }
         } else if tab == .primary(.library) && (sidebarSelection == .sourceIndex || sidebarSelection == .articles) {
             NavigationStack {
                 LibraryTabRoot(
@@ -138,14 +139,12 @@ extension LibraryView {
                         AnyView(page.hidesRootTabBar().keepsRootTabSidebarAway())
                     }
                 }
-                .toolbar { compactDestinations }
             }
         } else if tab == .primary(.library) && homeSourceSelection != .library {
             // A catalog's folders and books are pushed on a stack of its own, so they never
             // hold the library's reader path, and with it the tab bar.
             NavigationStack {
                 SourceCatalogTabRoot(selection: homeSourceSelection) { sidebarSelection = .allBooks }
-                    .toolbar { compactDestinations }
             }
             .id(homeSourceSelection)
         } else if tab == selectedRootTab {
@@ -155,14 +154,16 @@ extension LibraryView {
                 if tab == selectedRootTab { navigationPath = path }
             })) {
                 libraryDetailRoot
-                    .toolbar {
-                        if tab == .primary(.bookshelf) || tab == .primary(.library) {
-                            compactDestinations
-                        }
-                    }
+                    .navigationDestination(for: ShelfFolderRoute.self) { shelfFolderPage($0.name) }
                     .navigationDestination(for: LibraryBookItem.self) { book in
                         // The reader keeps the ink it inherited from the former shell tint.
                         ReaderContainerView(book: book).tint(ReadrDesign.ink)
+                            .hidesRootTabBar().keepsRootTabSidebarAway()
+                    }
+                    // A book the home opens from one of its catalog sections.
+                    .navigationDestination(for: ReadrCatalogReaderRoute.self) { route in
+                        CatalogTransientReaderView(book: route.book, isTransient: route.isTransient)
+                            .tint(ReadrDesign.ink)
                             .hidesRootTabBar().keepsRootTabSidebarAway()
                     }
                     .refreshable {

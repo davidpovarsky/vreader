@@ -1,5 +1,5 @@
-// Purpose: Intentionally bounded Foliate AZW3/MOBI adapter. It exposes only
-// current-section data and never upgrades approximate relocation to exact.
+// Purpose: Foliate AZW3/MOBI adapter. It exposes the current section, the sections before it
+// and exact quotation places, and never upgrades approximate relocation to exact.
 
 import Foundation
 
@@ -26,6 +26,9 @@ final class AILegacyDocumentProvider: AIDocumentProvider {
     private var currentSection: AILegacyDocumentSection? {
         didSet { if oldValue != currentSection { deliveryRevision &+= 1 } }
     }
+    /// The live page. Without it only the current section is known.
+    weak var book: (any AIFoliateBookReading)?
+    private var earlierSections: [Int: AIFoliateSectionText] = [:]
 
     init(
         fingerprint: DocumentFingerprint,
@@ -39,10 +42,34 @@ final class AILegacyDocumentProvider: AIDocumentProvider {
         currentSection = Self.normalized(section, for: bookFingerprint)
     }
 
+    /// The sections before the current one, then the current one. Later sections are left out.
     func chunks() async throws -> [AIDocumentChunk] {
         try Task.checkCancellation()
-        return currentSection.map { [makeChunk(from: $0)] } ?? []
+        guard let current = currentSection else { return [] }
+        let missing = (0..<max(0, current.sectionIndex)).filter { earlierSections[$0] == nil }
+        if let book, !missing.isEmpty {
+            do {
+                for section in try await book.sectionTexts(missing) { earlierSections[section.index] = section }
+            } catch is CancellationError { throw CancellationError() }
+            catch {} // The page is busy or gone; the current section still stands.
+        }
+        let earlier = (0..<max(0, current.sectionIndex)).compactMap { index -> AIDocumentChunk? in
+            guard let section = earlierSections[index], !section.text.isEmpty,
+                  let locator = Locator.validated(bookFingerprint: bookFingerprint, cfi: section.cfi) else { return nil }
+            return makeChunk(from: AILegacyDocumentSection(
+                sectionIndex: index, href: nil, title: nil, text: section.text,
+                locator: locator, mappingPrecision: .approximate))
+        }
+        return earlier + [makeChunk(from: current)]
     }
+
+    /// Exact places of `query`, up to the current section unless the reader allows the whole book.
+    func matches(_ query: String, exact: Bool, wholeBook: Bool, limit: Int) async throws -> [AIFoliateMatch] {
+        guard let book, let current = currentSection else { return [] }
+        return try await book.matches(query, exact: exact, lastSection: wholeBook ? nil : current.sectionIndex, limit: limit)
+    }
+
+    func isCurrentSection(_ match: AIFoliateMatch) -> Bool { match.sectionIndex == currentSection?.sectionIndex }
 
     func snapshot() async throws -> AIDocumentSnapshot {
         try Task.checkCancellation()
@@ -174,6 +201,7 @@ final class AILegacyDocumentRegistration {
     private var updateGeneration: UInt = 0
     private var cachedSectionIndex: Int?
     private var cachedSectionText: String?
+    weak var book: (any AIFoliateBookReading)? { didSet { provider?.book = book } }
 
     init(
         fingerprint: DocumentFingerprint,
@@ -288,6 +316,7 @@ final class AILegacyDocumentRegistration {
             fingerprint: fingerprint,
             currentSection: section
         )
+        provider.book = book
         self.provider = provider
         registration = registry.attach(provider, for: session)
     }

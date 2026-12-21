@@ -1,5 +1,65 @@
 # VReader · קורא ספרים
 
+<!-- code-atlas-live-sync-20261221 -->
+## קטלוג חי לענף הנוכחי (`sync/gcp-preserve-20261221/asufot-text-20261221`)
+
+- **מאגר:** `davidpovarsky/vreader` · **ענף:** `sync/gcp-preserve-20261221/asufot-text-20261221` · **בסיס מסונכרן:** `a9ae9950871d` · **תאריך סנכרון:** `2026-12-21`
+- **סה״כ נתיבים במעקב (אחרי ניקיון):** `6,382` · **תיקיות קוד:** `361`
+- **קבצי הקטלוג החי:** [תיקיות מימוש](.github/code-atlas/current/MODULES.md) · [עץ מלא](.github/code-atlas/current/TREE.txt) · [מפתח נתיבים](.github/code-atlas/current/paths.tsv) · [הצהרות קוד](.github/code-atlas/current/symbols.tsv)
+- **כללי נקיות וראיות:** [`EVIDENCE_ARCHIVE.md`](EVIDENCE_ARCHIVE.md) · [`.github/workflows/evidence-hygiene-guard.yml`](.github/workflows/evidence-hygiene-guard.yml)
+
+### עץ ברמה העליונה (sync/gcp-preserve-20261221/asufot-text-20261221)
+
+```text
+  .cc-suite.md
+  .claude/  (988)
+  .codex/  (2)
+  .gemini/  (2)
+  .github/  (4)
+  .gitignore
+  AGENTS.md
+  BUREAU.md
+  CLAUDE.md
+  CODE_ATLAS.md
+  Configuration/  (1)
+  EVIDENCE_ARCHIVE.md
+  Feature177Core.project.yml
+  Feature177Mapping.project.yml
+  GEMINI.md
+  HanlinSDK.lock.json
+  PROJECT_BOARD.md
+  README.md
+  TestPlans/  (2)
+  Vendor/  (611)
+  android/  (683)
+  archive/  (23)
+  canon/  (55)
+  contracts/  (13)
+  dev-docs/  (1630)
+  docs/  (81)
+  project.yml
+  scripts/  (68)
+  spikes/  (19)
+  vreader/  (1194)
+  vreader.xcodeproj/  (4)
+  vreaderTests/  (872)
+  vreaderUITests/  (116)
+```
+
+### התפלגות נתיבים (sync/gcp-preserve-20261221/asufot-text-20261221)
+
+| סוג משוער | כמות | דוגמאות |
+|---|---:|---|
+| תיעוד | 1651 | `.cc-suite.md` · `.claude/README.md` |
+| בדיקות | 1256 | `.claude/hooks/__tests__/check_audit_debt.test.sh` · `.claude/hooks/__tests__/check_codex_audit_artifact.test.sh` |
+| משאבים ונכסים | 1097 | `.claude/cron-logs/.gitignore` · `.claude/settings.json` |
+| מימוש | 855 | `.claude/hooks/check_audit_debt.sh` · `.claude/hooks/check_bash_file_edit.sh` |
+| מסכים וממשק | 804 | `Vendor/NookKit/Sources/NookKit/ArticlePreviewCache.swift` · `Vendor/NookKit/Sources/NookKit/ArticlePreviewHTML.swift` |
+| שירותים וליבה | 553 | `Vendor/NookKit/Sources/NookKit/Calibration/CalibrationEngine.swift` · `Vendor/NookKit/Sources/NookKit/FaviconService.swift` |
+| מודלים וחוזים | 146 | `Vendor/NookKit/Sources/NookKit/ArticleTableModel.swift` · `Vendor/NookKit/Sources/NookKit/Calibration/CalibrationModels.swift` |
+| בנייה וכלים | 20 | `.codex/config.toml` · `.github/CODEOWNERS` |
+<!-- /code-atlas-live-sync-20261221 -->
+
 [תיקיות מימוש](.github/code-atlas/MODULES.md) · [עץ מלא](.github/code-atlas/TREE.txt) · [מפתח נתיבים](.github/code-atlas/paths.tsv) · [הצהרות נבחרות](.github/code-atlas/symbols.tsv)
 
 **בחירת גרסה** · המדריך להלן מתייחס לענף ברירת המחדל `main`. לפני עריכה השוו את ענף העבודה ואת מזהה הגרסה. המפה מתעדת את מבנה הפרויקט ואינה מעניקה הרשאות כתיבה.

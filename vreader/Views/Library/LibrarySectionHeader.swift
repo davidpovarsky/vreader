@@ -68,7 +68,7 @@ struct LibrarySectionHeader: View {
         } label: {
             HStack(spacing: 4) {
                 Text(sortOrder.label)
-                    .readrSans(LibraryCardTokens.subtitleFontSize)
+                    .font(DSFont.caption)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
             }

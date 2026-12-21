@@ -56,8 +56,7 @@ struct LibraryFilterChips: View {
             activeFilter = filter
         } label: {
             Text(label)
-                .readrSans(LibraryCardTokens.filterChipFontSize,
-                                      weight: isSelected ? .semibold : .regular)
+                .font(DSFont.subheadline.weight(.medium))
                 .lineLimit(1)
                 .foregroundStyle(
                     isSelected

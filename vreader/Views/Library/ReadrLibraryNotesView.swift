@@ -55,7 +55,7 @@ struct ReadrLibraryNotesView: View {
                                 .padding(8)
                             }
                             .frame(width: 250)
-                            ReadrDesign.line.frame(width: 1)
+                            DSColor.separator.frame(width: 1)
                             annotationDetail
                         }
                     } else {
@@ -64,16 +64,16 @@ struct ReadrLibraryNotesView: View {
                                 HStack(spacing: 12) {
                                     ForEach(annotatedBooks) { book in pickerRow(book).frame(width: 200) }
                                 }
-                                .padding(.horizontal, 16).padding(.vertical, 8)
+                                .padding(.horizontal, DSSpacing.lg).padding(.vertical, DSSpacing.sm)
                             }
-                            ReadrDesign.line.frame(height: 1)
+                            DSColor.separator.frame(height: 1)
                             annotationDetail
                         }
                     }
                 }
             }
         }
-        .background(ReadrDesign.canvas)
+        .background(DSColor.groupedBackground.ignoresSafeArea())
         .task(id: loadKey) { await loadCounts() }
         .sheet(item: $editingItem, onDismiss: {
             detailRevision += 1
@@ -99,27 +99,27 @@ struct ReadrLibraryNotesView: View {
 
     private func pickerRow(_ book: LibraryBookItem) -> some View {
         Button { selectedBookKey = book.fingerprintKey } label: {
-            HStack(spacing: 10) {
+            HStack(alignment: .top, spacing: DSSpacing.md) {
                 BookCoverArtView(
                     image: CustomCoverStore.loadCover(for: book.fingerprintKey),
                     fingerprintKey: book.fingerprintKey, title: book.title, author: book.author,
                     previewSource: book.isReadable ? .local(format: book.format) : nil
                 )
-                .frame(width: 36, height: 54)
+                .frame(width: LibraryCardTokens.rowCoverWidth, height: LibraryCardTokens.rowCoverHeight)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(book.title)
-                        .readrSerif(13, weight: .semibold)
-                        .foregroundStyle(ReadrDesign.ink).lineLimit(2)
+                        .font(DSFont.bookshelfRowTitle)
+                        .foregroundStyle(DSColor.textPrimary).lineLimit(2)
                     Text("\(counts[book.fingerprintKey] ?? 0) annotations")
-                        .readrSans(11, relativeTo: .caption)
-                        .foregroundStyle(ReadrDesign.muted)
+                        .font(DSFont.caption)
+                        .foregroundStyle(DSColor.textSecondary)
                 }
                 Spacer(minLength: 0)
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(selectedBook?.id == book.id ? ReadrDesign.paper : .clear,
-                        in: RoundedRectangle(cornerRadius: 7))
+            .background(selectedBook?.id == book.id ? DSColor.surface : .clear,
+                        in: RoundedRectangle(cornerRadius: DSRadius.md))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

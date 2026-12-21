@@ -148,19 +148,19 @@ extension LibraryView {
                 if tab == selectedRootTab { navigationPath = path }
             })) {
                 libraryDetailRoot
-                    .navigationTitle("")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbarBackground(ReadrDesign.canvas, for: .navigationBar)
                     .toolbar {
                         if tab == .primary(.bookshelf) || tab == .primary(.library) {
                             compactDestinations
                         }
                     }
                     .navigationDestination(for: LibraryBookItem.self) { book in
-                        ReaderContainerView(book: book).hidesRootTabBar().keepsRootTabSidebarAway()
+                        // The reader keeps the ink it inherited from the former shell tint.
+                        ReaderContainerView(book: book).tint(ReadrDesign.ink)
+                            .hidesRootTabBar().keepsRootTabSidebarAway()
                     }
                     .navigationDestination(for: ReadrCatalogReaderRoute.self) { route in
                         CatalogTransientReaderView(book: route.book, isTransient: route.isTransient)
+                            .tint(ReadrDesign.ink)
                             .hidesRootTabBar().keepsRootTabSidebarAway()
                     }
                     .refreshable {

@@ -52,11 +52,11 @@ struct BookRowViewVisualTests {
 
     // MARK: - Cover thumbnail sizing per design
 
-    @Test("Row cover retains the Readr 44×66 portrait size")
+    @Test("Row cover uses the Yuedu 45×65 portrait size")
     func rowCoverSizeMatchesDesign() {
         // List thumbnails use a 2:3 ratio and restrained 4pt corners.
-        #expect(LibraryCardTokens.rowCoverWidth == 44)
-        #expect(LibraryCardTokens.rowCoverHeight == 66)
+        #expect(LibraryCardTokens.rowCoverWidth == 45)
+        #expect(LibraryCardTokens.rowCoverHeight == 65)
         #expect(LibraryCardTokens.rowCoverCornerRadius == 4)
     }
 
@@ -67,9 +67,9 @@ struct BookRowViewVisualTests {
 
     // MARK: - Layout constants per design
 
-    @Test("Row content uses Readr 16pt spacing")
+    @Test("Row content uses Yuedu 12pt spacing")
     func rowContentSpacingMatchesDesign() {
-        #expect(LibraryCardTokens.rowContentSpacing == 16)
+        #expect(LibraryCardTokens.rowContentSpacing == 12)
     }
 
     @Test("List surfaces use Readr 12pt corners")
@@ -84,31 +84,26 @@ struct BookRowViewVisualTests {
         #expect(LibraryCardTokens.rowTitleFontSize == 15)
     }
 
-    @Test("Row author uses the design 12pt size")
+    @Test("Row author uses the Yuedu footnote size")
     func rowAuthorFontSizeMatchesDesign() {
-        #expect(LibraryCardTokens.rowAuthorFontSize == 12)
+        #expect(LibraryCardTokens.rowAuthorFontSize == 13)
     }
 
-    @Test("Row format chip uses the Readr 10pt base size")
+    @Test("Row format chip uses the Yuedu caption2 size")
     func rowChipFontSizeMatchesDesign() {
-        #expect(LibraryCardTokens.rowChipFontSize == 10)
+        #expect(LibraryCardTokens.rowChipFontSize == 11)
     }
 
     // MARK: - Palette per design
 
-    @Test("Format chip background is the design warm wash")
+    @Test("Format chip background is the neutral control fill")
     func chipBackgroundMatchesDesign() {
-        // rgba(60,40,20,0.08) → #3c2814 @ 0.08
-        assertColor(
-            LibraryCardTokens.chipBackground,
-            rgb: (0x26, 0x22, 0x1c),
-            alpha: 0.06
-        )
+        #expect(LibraryCardTokens.chipBackground == DSColor.neutralControlFill)
     }
 
     @Test("List card surface is white per design")
     func listCardBackgroundIsWhite() {
-        assertColor(LibraryCardTokens.listCardBackground, rgb: (0xfa, 0xf7, 0xf0))
+        assertColor(LibraryCardTokens.listCardBackground, rgb: (0xff, 0xff, 0xff))
     }
 
     // MARK: - Accessibility contract preserved
@@ -218,13 +213,9 @@ struct BookRowViewVisualTests {
         #expect(view.progressMetadataTextForTesting == "Finished")
     }
 
-    @Test("Progress-ring track is the design rgba(60,40,20,0.12)")
+    @Test("Progress-ring track is the Yuedu accent at 18%")
     func progressRingTrackMatchesDesign() {
-        assertColor(
-            LibraryCardTokens.progressRingTrack,
-            rgb: (0x26, 0x22, 0x1c),
-            alpha: 0.12
-        )
+        #expect(LibraryCardTokens.progressRingTrack == DSColor.accent.opacity(0.18))
     }
 
     // MARK: - Color assertion helper

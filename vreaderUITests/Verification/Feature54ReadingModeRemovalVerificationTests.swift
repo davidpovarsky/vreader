@@ -485,6 +485,9 @@ final class Feature54ReadingModeRemovalVerificationTests: XCTestCase {
         line: UInt = #line
     ) {
         // Open Settings from the library toolbar.
+        // Settings sits in the library's options menu; the Settings tab is the visible route.
+        let libraryActions = app.buttons["libraryActionsMenu"]
+        if libraryActions.waitForHittable(timeout: 12) { libraryActions.tap() }
         let settingsButton = app.buttons[AccessibilityID.settingsToolbarButton]
         XCTAssertTrue(
             settingsButton.waitForHittable(timeout: 10),

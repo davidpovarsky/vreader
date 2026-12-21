@@ -353,7 +353,7 @@ extension XCTestCase {
     func readrAssertToolbarControls(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
-        for identifier in ["settingsToolbarButton", "importBooksToolbarButton", "libraryActionsMenu"] {
+        for identifier in ["importBooksToolbarButton", "libraryActionsMenu"] {
             let matches = app.buttons.matching(identifier: identifier)
             let control = matches.firstMatch
             XCTAssertTrue(control.waitForHittable(timeout: 8), identifier, file: file, line: line)
@@ -361,12 +361,11 @@ extension XCTestCase {
                            "Adaptive toolbar must expose exactly one action: \(identifier)",
                            file: file, line: line)
             readrAssertNativeControl(control, app: app, file: file, line: line)
-            // These three controls remain custom in-content 44pt buttons.
-            readrAssertInsideWindow(control, app: app, file: file, line: line)
         }
         readrTap("libraryActionsMenu", in: app, file: file, line: line)
         for identifier in ["librarySearchToggleButton", "viewModeToggle", "collectionsToolbarButton",
-                           "opdsCatalogsToolbarButton", "aiChatToolbarButton", "homeSourceMenu"] {
+                           "opdsCatalogsToolbarButton", "aiChatToolbarButton", "homeSourceMenu",
+                           "sortPicker", "settingsToolbarButton"] {
             let matches = app.buttons.matching(identifier: identifier)
             XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8), identifier, file: file, line: line)
             XCTAssertEqual(matches.count, 1, "The native menu must preserve one action: " + identifier,

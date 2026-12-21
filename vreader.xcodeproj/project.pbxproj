@@ -154,6 +154,7 @@
 		10E1115017B00458750D678F /* EPUBChapterTextProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C022878EC860D3EFF8800C /* EPUBChapterTextProvider.swift */; };
 		110D2C53FA07585CF7D359DB /* ReaderPresentationSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB97F2652B4E7E1AC23FA777 /* ReaderPresentationSessionTests.swift */; };
 		112214C04EA81553D2BCE972 /* IPadAdaptiveRootTabStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A092C9EC7E81E4EA3EE7DC92 /* IPadAdaptiveRootTabStyle.swift */; };
+		A5F0712211000000000000B1 /* RootTabTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F0712211000000000000F1 /* RootTabTitle.swift */; };
 		11268CE0083F01ADC27C5C6B /* FoliateHighlightRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21CF1C76C54971B97341E5E9 /* FoliateHighlightRenderer.swift */; };
 		1159169FBD348FB0518A7F68 /* EPUBDebugBridgeHighlightJS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60F442A575A04CD706CC53FE /* EPUBDebugBridgeHighlightJS.swift */; };
 		116A16DB9D20D6B20F77016A /* TXTTocRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = E12EBCB8CD58F740D9042C32 /* TXTTocRule.swift */; };
@@ -3524,6 +3525,7 @@
 		A0753D8C40DFE06B0323EE5B /* UnifiedScrollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnifiedScrollView.swift; sourceTree = "<group>"; };
 		A0797CB73F5D8FDAF0B7298E /* TestSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSeeder.swift; sourceTree = "<group>"; };
 		A092C9EC7E81E4EA3EE7DC92 /* IPadAdaptiveRootTabStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPadAdaptiveRootTabStyle.swift; sourceTree = "<group>"; };
+		A5F0712211000000000000F1 /* RootTabTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabTitle.swift; sourceTree = "<group>"; };
 		A0A9F99E48DF19EA8AB98486 /* LibraryView+YueduSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryView+YueduSources.swift"; sourceTree = "<group>"; };
 		A0B8C6773C23D9C1F061BF61 /* ListLibraryToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListLibraryToolTests.swift; sourceTree = "<group>"; };
 		A0C0D68433FD5064F2380033 /* NavonReadAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonReadAction.swift; sourceTree = "<group>"; };
@@ -5434,6 +5436,7 @@
 				49602791D7B8CF064A26C2B4 /* HomePageEditing.swift */,
 				F88FB314C944B5DFE944E594 /* HomeSection.swift */,
 				A092C9EC7E81E4EA3EE7DC92 /* IPadAdaptiveRootTabStyle.swift */,
+				A5F0712211000000000000F1 /* RootTabTitle.swift */,
 				A0A9F99E48DF19EA8AB98486 /* LibraryView+YueduSources.swift */,
 				1074C21A7AB53DFFB133D0E0 /* NookArticleReaderHost.swift */,
 				F31A6DDB324E56D2BE1AED28 /* OriginalExploreTile.swift */,
@@ -9465,6 +9468,7 @@
 				8F81483D6EACDC5D63F4F0C6 /* HomeSourceLayer.swift in Sources */,
 				9452DAAF83AA483D4448B7DB /* HybridSearchService.swift in Sources */,
 				112214C04EA81553D2BCE972 /* IPadAdaptiveRootTabStyle.swift in Sources */,
+				A5F0712211000000000000B1 /* RootTabTitle.swift in Sources */,
 				C72258E7A1E6477E89E27D6E /* ImportError.swift in Sources */,
 				36B37715BB3494F635566157 /* ImportJobQueue.swift in Sources */,
 				98E08494B40D86923451655E /* ImportProvenance.swift in Sources */,

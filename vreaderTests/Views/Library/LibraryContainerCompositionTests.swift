@@ -136,7 +136,6 @@ struct LibraryContainerCompositionTests {
             viewMode: .grid,
             isAIChatAvailable: true,
             isSearchEnabled: true,
-            syncMonitor: nil,
             onSettings: {}, onSearchToggle: {}, onViewModeToggle: {},
             onCollections: {}, onOPDSCatalogs: {}, onAIChat: {}, onImport: {}
         )
@@ -149,7 +148,6 @@ struct LibraryContainerCompositionTests {
             viewMode: .list,
             isAIChatAvailable: false,
             isSearchEnabled: true,
-            syncMonitor: nil,
             onSettings: {}, onSearchToggle: {}, onViewModeToggle: {},
             onCollections: {}, onOPDSCatalogs: {}, onAIChat: {}, onImport: {}
         )
@@ -162,7 +160,6 @@ struct LibraryContainerCompositionTests {
             viewMode: .grid,
             isAIChatAvailable: true,
             isSearchEnabled: false,
-            syncMonitor: nil,
             onSettings: {}, onSearchToggle: {}, onViewModeToggle: {},
             onCollections: {}, onOPDSCatalogs: {}, onAIChat: {}, onImport: {}
         )

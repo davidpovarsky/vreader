@@ -32,6 +32,8 @@ struct LibraryView: View {
     @State var activeFilter: LibraryFilter = .allBooks
     @State var searchQuery = ""
     @State var isSearchVisible = false
+    /// While the home is edited its own Done and + take the bar, as upstream.
+    @State var isEditingHome = false
     @State var collectionRecords: [CollectionRecord] = []
     @State var allTags: [String] = []
     @State var allSeries: [String] = []
@@ -81,8 +83,8 @@ struct LibraryView: View {
                 }
                 .overlay(alignment: .topLeading) { RootTabSidebarGate(visibility: rootTabBar) }
                 .environment(\.rootTabBarVisibility, rootTabBar)
-                .background(ReadrDesign.canvas)
-                .tint(ReadrDesign.ink)
+                // Classic Yuedu has no tint override. The readers keep theirs (ContentView).
+                .background(DSColor.groupedBackground)
             }
         }
         .task {
@@ -189,7 +191,7 @@ struct LibraryView: View {
         }
     }
 
-    var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 36 }
+    var contentInset: CGFloat { horizontalSizeClass == .compact ? 20 : 32 }
 
     var collectionFilterBinding: Binding<LibraryFilter> {
         Binding(get: { activeFilter }, set: { filter in

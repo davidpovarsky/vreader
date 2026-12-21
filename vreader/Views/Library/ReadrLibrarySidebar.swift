@@ -76,7 +76,8 @@ extension LibraryView {
 
     @ToolbarContentBuilder var compactDestinations: some ToolbarContent {
         if usesCompactRoutes {
-            ToolbarItem(placement: .topBarLeading) {
+            // The leading end holds the page title, as on every Yuedu tab root.
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     ForEach(destinationGroups) { group in
                         Section(group.title) {
@@ -117,25 +118,24 @@ extension LibraryView {
 
     private var providerStatus: some View {
         Button(action: { isShowingSettings = true }) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("AI Assistant Settings").fontWeight(.semibold)
-                }
-                .readrSans(11, relativeTo: .caption)
-                .lineLimit(2)
+            // Yuedu's DSSettingsRow: title, then a secondary chevron.
+            HStack(spacing: DSSpacing.sm) {
+                Text("AI Assistant Settings")
+                    .font(DSFont.subheadline)
+                    .foregroundStyle(DSColor.textPrimary)
+                    .lineLimit(2)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(ReadrDesign.faint)
+                Image(systemName: "chevron.forward")
+                    .font(DSFont.caption)
+                    .foregroundStyle(DSColor.textSecondary)
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 12).padding(.bottom, 10)
+            .padding(.horizontal, DSSpacing.xl)
+            .padding(.vertical, DSSpacing.sm)
             .frame(minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .background(ReadrDesign.canvas)
-        .overlay(alignment: .top) { ReadrDesign.line.frame(height: 1) }
+        .overlay(alignment: .top) { Divider() }
         .accessibilityHint("AI Assistant Settings")
         .accessibilityIdentifier("readrSidebarSettings")
     }

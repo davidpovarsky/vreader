@@ -42,6 +42,9 @@ final class Feature29WebDAVVerificationTests: XCTestCase {
     /// reached via NavigationLink → profile list → Add. The test now
     /// traverses that path.
     func test_verify_feature_29_webdav_backup_ui_available() throws {
+        // Settings sits in the library's options menu; the Settings tab is the visible route.
+        let libraryActions = app.buttons["libraryActionsMenu"]
+        if libraryActions.waitForHittable(timeout: 12) { libraryActions.tap() }
         let settingsButton = app.buttons[AccessibilityID.settingsToolbarButton]
         guard settingsButton.waitForHittable(timeout: 8) else {
             throw XCTSkip("Settings toolbar button not present in library view")
@@ -129,6 +132,9 @@ final class Feature29WebDAVVerificationTests: XCTestCase {
             throw XCTSkip("CI_WEBDAV_URL / CI_WEBDAV_USERNAME / CI_WEBDAV_PASSWORD env vars not set")
         }
 
+        // Settings sits in the library's options menu; the Settings tab is the visible route.
+        let libraryActions = app.buttons["libraryActionsMenu"]
+        if libraryActions.waitForHittable(timeout: 12) { libraryActions.tap() }
         let settingsButton = app.buttons[AccessibilityID.settingsToolbarButton]
         XCTAssertTrue(settingsButton.waitForHittable(timeout: 5))
         settingsButton.tap()

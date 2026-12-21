@@ -210,7 +210,6 @@ enum AccessibilityID {
     static let annotationsExportButton = "annotationsExportButton"
 
     // MARK: - OPDS
-    static let opdsEmptyState = "opdsEmptyState"
     static let opdsCatalogList = "opdsCatalogList"
     static let opdsAddCatalog = "opdsAddCatalog"
     static let opdsCatalogNameField = "opdsCatalogNameField"

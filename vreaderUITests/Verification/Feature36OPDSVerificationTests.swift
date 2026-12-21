@@ -46,9 +46,7 @@ final class Feature36OPDSVerificationTests: XCTestCase {
         // never matched. Use a broad descendant query keyed on the
         // accessibility identifier, which works regardless of element type.
         let opdsList = app.descendants(matching: .any).matching(identifier: AccessibilityID.opdsCatalogList).firstMatch
-        let opdsEmptyState = app.descendants(matching: .any).matching(identifier: AccessibilityID.opdsEmptyState).firstMatch
         let surfaceExists = opdsList.waitForExistence(timeout: 5)
-            || opdsEmptyState.exists
         XCTAssertTrue(
             surfaceExists,
             "OPDS catalogs view should show either the catalog list or the empty state"

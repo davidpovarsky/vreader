@@ -13,23 +13,32 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
     }
 
     static func preparation(appID: String) throws -> HanlinApplicationToolPreparation {
-        let declarations = try NavonReadAction.allCases.map { action -> HanlinHostTool in
-            let alias = action.rawValue
-            let (en, he) = action.titles
-            let schema = action.schema
-            let id = try HanlinLogicalToolID(providerInstanceID: .init(validating: "asufa.reader"),
-                                             localToolID: .init(validating: alias))
-            let revision = try HanlinDescriptorRevision(1)
-            let descriptor = try HanlinToolDescriptor(
-                logicalID: id, descriptorRevision: revision, owner: .app(.init(validating: appID)),
-                title: .init(["en": en, "he": he]), summary: .init(["en": en, "he": he]),
-                inputSchema: HanlinJSONSchemaDocument.decodeCanonicalJSON(schema, defaultDialect: .draft2020_12),
-                risk: .sensitiveRead, presentation: .init()
-            )
-            return .init(route: .init(alias: alias, logicalToolID: id, descriptorRevision: revision),
-                         descriptor: descriptor, writeGuarantee: .readOnly, originalInputSchemaJSON: schema)
+        let reads = try NavonReadAction.allCases.map {
+            try declaration(appID: appID, alias: $0.rawValue, titles: $0.titles, schema: $0.schema,
+                            risk: .sensitiveRead, approval: nil, guarantee: .readOnly)
         }
-        return try HanlinApplicationToolPreparation(declarations: declarations)
+        let actions = try NavonAppAction.allCases.map {
+            try declaration(appID: appID, alias: $0.rawValue, titles: $0.titles, schema: $0.schema,
+                            risk: $0.risk, approval: $0.approval, guarantee: $0.writeGuarantee)
+        }
+        return try HanlinApplicationToolPreparation(declarations: reads + actions)
+    }
+
+    private static func declaration(
+        appID: String, alias: String, titles: (String, String), schema: Data, risk: HanlinRiskLevel,
+        approval: HanlinToolApprovalDescriptor?, guarantee: HanlinHostWriteGuarantee
+    ) throws -> HanlinHostTool {
+        let id = try HanlinLogicalToolID(providerInstanceID: .init(validating: "asufa.reader"),
+                                         localToolID: .init(validating: alias))
+        let revision = try HanlinDescriptorRevision(1)
+        let descriptor = try HanlinToolDescriptor(
+            logicalID: id, descriptorRevision: revision, owner: .app(.init(validating: appID)),
+            title: .init(["en": titles.0, "he": titles.1]), summary: .init(["en": titles.0, "he": titles.1]),
+            inputSchema: HanlinJSONSchemaDocument.decodeCanonicalJSON(schema, defaultDialect: .draft2020_12),
+            risk: risk, presentation: .init(), approval: approval
+        )
+        return .init(route: .init(alias: alias, logicalToolID: id, descriptorRevision: revision),
+                     descriptor: descriptor, writeGuarantee: guarantee, originalInputSchemaJSON: schema)
     }
 
     private let library: PersistenceActor?
@@ -40,9 +49,11 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
     private weak var provider: (any AIDocumentProvider)?
     private let document: AIDocumentSessionID?
     private let allowsRead: @MainActor () -> Bool
-    private var noteHistoryReader: PersistenceActor.NavonHistoryReader?
+    private var storeHistoryReader: PersistenceActor.NavonHistoryReader?
     private var citations: [UUID: Locator] = [:]
     private var citationSnapshot: AIDocumentSnapshot?
+    /// Places the model may name again in this conversation, oldest first.
+    private var places: [(id: UUID, locator: Locator)] = []
 
     /// Opaque anchors only. A successful lookup is never permission to navigate.
     func citation(_ id: UUID, for requesting: HanlinHostSession) async throws -> Locator {
@@ -85,8 +96,7 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
                 == Self.association(document.readerToken)
         else { throw HanlinHostError.staleContext }
         try lifetime.validateMountedSource()
-        guard NavonOwner.authorized, FeatureFlags.shared.agenticTools, allowsRead(),
-              reader.bookFormat == .pdf || reader.bookFormat == .epub else { throw HanlinHostError.denied }
+        guard NavonOwner.authorized, FeatureFlags.shared.agenticTools, allowsRead() else { throw HanlinHostError.denied }
         return reader
     }
 
@@ -109,16 +119,45 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         try Task.checkCancellation()
         guard context == session.context else { throw HanlinHostError.staleContext }
         guard (try? checkScope()) != nil else { return [] }
-        if document != nil, noteHistoryReader == nil, let library {
-            noteHistoryReader = await library.navonHistoryReader()
+        if storeHistoryReader == nil, let library {
+            storeHistoryReader = await library.navonHistoryReader()
         }
         let preferences = await AIAgentPreferencesStore.shared.load()
+        let findsMeaning = await AIAgentProductionRuntime.shared.isSemanticSearchAvailable()
         try Task.checkCancellation()
         guard (try? checkScope()) != nil else { return [] }
-        let noteHistory = document != nil && noteHistoryReader?.revision() != nil
+        let storeHistory = storeHistoryReader?.revision() != nil
+        let hasLibrary = library != nil, hasReader = document != nil
         return declarations.filter { declaration in
-            guard let action = NavonReadAction(rawValue: declaration.route.alias) else { return false }
-            return action.hasDeliveryAuthority(noteHistory: noteHistory) && action.allowed(preferences, library: library != nil, reader: document != nil)
+            if let action = NavonReadAction(rawValue: declaration.route.alias) {
+                return action.hasDeliveryAuthority(storeHistory: storeHistory)
+                    && action.allowed(preferences, library: hasLibrary, reader: hasReader)
+            }
+            guard let action = NavonAppAction(rawValue: declaration.route.alias) else { return false }
+            let needsMeaning = action == .searchBookMeaning || action == .searchLibraryMeaning
+            return action.allowed(preferences, library: hasLibrary, reader: hasReader)
+                && action.supports(reader?.bookFormat) && (findsMeaning || !needsMeaning)
+        }
+    }
+
+    /// What must still hold when a read is released.
+    private struct Delivery {
+        let needsHistory: Bool
+        /// Library reads and navigation have no fixed place in a book to hold on to.
+        let holdsPosition: Bool
+        let permits: @MainActor @Sendable (_ library: Bool, _ reader: Bool) -> Bool
+    }
+
+    private func delivery(for alias: String) throws -> Delivery {
+        if let action = NavonReadAction(rawValue: alias) {
+            return Delivery(needsHistory: action.needsStoreHistory, holdsPosition: !action.isLibrary) {
+                action.allowsPublication(library: $0, reader: $1)
+            }
+        }
+        guard let action = NavonAppAction(rawValue: alias) else { throw HanlinHostError.denied }
+        let isRead = action.effect == .read
+        return Delivery(needsHistory: action.isLibrary && isRead, holdsPosition: !action.isLibrary && isRead) {
+            action.allowsPublication(library: $0, reader: $1)
         }
     }
 
@@ -127,36 +166,49 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
     func readDeliveryCheck(for invocation: HanlinHostInvocation) throws
         -> @MainActor @Sendable () throws -> Void {
         guard recognizes(invocation), invocation.writeGuarantee == .readOnly,
-              let action = NavonReadAction(rawValue: invocation.request.aliasUsed),
               let deadline = invocation.request.deadline
         else { throw HanlinHostError.denied }
-        let history = action.needsNoteHistory ? noteHistoryReader : nil
+        let delivery = try delivery(for: invocation.request.aliasUsed)
+        let history = delivery.needsHistory ? storeHistoryReader : nil
         let revision = history?.revision()
-        guard action.hasDeliveryAuthority(noteHistory: revision != nil) else { throw HanlinHostError.denied }
-        let mounted = try liveReader()
-        guard let lifetime, let provider else { throw HanlinHostError.staleContext }
+        guard !delivery.needsHistory || revision != nil else { throw HanlinHostError.denied }
+        guard let lifetime else { throw HanlinHostError.staleContext }
         let heldSession = session
         let consent = AIConsentManager().consentDate
         let flags = FeatureFlags.shared.aiReadRevision
         let permission = AIAgentPreferencesStore.shared.currentBookRevision
+        let permissions = AIAgentPreferencesStore.shared.permissionRevision
         guard permission.isMultiple(of: 2) else { throw HanlinHostError.denied }
         guard deadline > Date() else { throw HanlinHostError.deadlineExceeded }
-        let check: @MainActor @Sendable () throws -> Void
-        do {
-            check = try AIDocumentProviderRegistry.readerDeliveryCheck(reader: mounted, provider: provider) {
-                [weak self, weak lifetime, weak mounted] in
-                guard let self, let lifetime, let mounted, self.lifetime === lifetime,
-                      self.session == heldSession, try self.liveReader() === mounted else {
-                    throw HanlinHostError.staleContext
-                }
-                guard AIConsentManager().consentDate == consent,
-                      FeatureFlags.shared.aiReadRevision == flags,
-                      action.allowsPublication(library: self.library != nil, reader: true),
-                      AIAgentPreferencesStore.shared.currentBookRevision == permission else {
-                    throw HanlinHostError.denied
-                }
+        let authority: @MainActor @Sendable () throws -> Void = { [weak self, weak lifetime] in
+            guard let self, let lifetime, self.lifetime === lifetime, self.session == heldSession else {
+                throw HanlinHostError.staleContext
             }
-        } catch { throw HanlinHostError.staleContext }
+            try self.checkScope()
+            guard AIConsentManager().consentDate == consent,
+                  FeatureFlags.shared.aiReadRevision == flags,
+                  delivery.permits(self.library != nil, self.document != nil),
+                  AIAgentPreferencesStore.shared.currentBookRevision == permission,
+                  AIAgentPreferencesStore.shared.permissionRevision == permissions else {
+                throw HanlinHostError.denied
+            }
+        }
+        let check: @MainActor @Sendable () throws -> Void
+        if delivery.holdsPosition {
+            let mounted = try liveReader()
+            guard let provider else { throw HanlinHostError.staleContext }
+            do {
+                check = try AIDocumentProviderRegistry.readerDeliveryCheck(reader: mounted, provider: provider) {
+                    [weak self, weak mounted] in
+                    try authority()
+                    guard let self, let mounted, try self.liveReader() === mounted else {
+                        throw HanlinHostError.staleContext
+                    }
+                }
+            } catch { throw HanlinHostError.staleContext }
+        } else {
+            check = authority
+        }
         let validate: @MainActor @Sendable () throws -> Void = {
             guard deadline > Date() else { throw HanlinHostError.deadlineExceeded }
             do { try check() }
@@ -181,12 +233,17 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
     func execute(_ invocation: HanlinHostInvocation, progress: @escaping HanlinHostProgressHandler,
                  validateCurrent: @escaping @MainActor @Sendable () async throws -> Void)
         async throws -> HanlinHostExecutionResult {
-        guard recognizes(invocation), invocation.writeGuarantee == .readOnly,
-              invocation.expectedRevision == nil, let raw = invocation.originalArgumentsJSON,
-              try HanlinJSONValue.decodeCanonicalJSON(raw) == invocation.request.arguments,
+        guard recognizes(invocation), invocation.expectedRevision == nil, let raw = invocation.originalArgumentsJSON,
+              try HanlinJSONValue.decodeCanonicalJSON(raw) == invocation.request.arguments
+        else { throw HanlinHostError.invalidArguments }
+        if let action = NavonAppAction(rawValue: invocation.request.aliasUsed) {
+            guard invocation.writeGuarantee == action.writeGuarantee else { throw HanlinHostError.invalidArguments }
+            return try await run(action, raw: raw, invocation: invocation, validateCurrent: validateCurrent)
+        }
+        guard invocation.writeGuarantee == .readOnly,
               let action = NavonReadAction(rawValue: invocation.request.aliasUsed)
         else { throw HanlinHostError.invalidArguments }
-        guard action.hasDeliveryAuthority(noteHistory: action.needsNoteHistory && noteHistoryReader?.revision() != nil) else { throw HanlinHostError.denied }
+        guard action.hasDeliveryAuthority(storeHistory: storeHistoryReader?.revision() != nil) else { throw HanlinHostError.denied }
         let query = try action.query(invocation.request.arguments)
         if action.isLibrary {
             guard let library, document == nil else { throw HanlinHostError.denied }
@@ -227,6 +284,14 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
             guard action.allowed(preferences, library: library != nil, reader: true) else { throw HanlinHostError.denied }
         }
         try await authorize()
+        if action != .passage {
+            let tool = try toolRunner.tool(for: action)
+            let input: JSONValue = .object(query.map { ["query": .string($0)] } ?? [:])
+            let result = await NavonToolRunner.run(tool, input: input, context: .fallback())
+            try await authorize()
+            guard action.allowsPublication(library: library != nil, reader: true) else { throw HanlinHostError.denied }
+            return try answer(result, invocation: invocation)
+        }
         let snapshot = try await provider.snapshot()
         try await authorize()
         guard snapshot.bookFingerprint == provider.bookFingerprint, snapshot.format == reader.bookFormat,
@@ -246,36 +311,9 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
             references[id] = locator
             return id.uuidString
         }
-        let output: String
-        if action == .notes || action == .searchNotes {
-            guard let library else { throw HanlinHostError.denied }
-            let key = snapshot.bookFingerprint.canonicalKey
-            let records = try await library.fetchAnnotations(forBookWithKey: key)
-            try await authorize()
-            let safe = Set(result.sourceChunks.map(\.locator))
-            let matches = records.filter { note in
-                safe.contains(note.locator) && note.locator.bookFingerprint == snapshot.bookFingerprint &&
-                (query.map { note.content.localizedCaseInsensitiveContains($0) } ?? true)
-            }.sorted { $0.updatedAt > $1.updatedAt }
-            let rows = matches.prefix(20).map { note in
-                ["note": ToolResultText.oneLine(note.content, maxChars: 256), "citation": reference(note.locator)]
-            }
-            output = try AIReaderToolOutput.encode(rows)
-            guard try await library.fetchAnnotations(forBookWithKey: key) == records else {
-                throw HanlinHostError.staleContext
-            }
-            try await authorize()
-        } else if action == .toc {
-            let allowed = Set(result.sourceChunks.map(\.locator))
-            let rows = toc.filter { allowed.contains($0.locator) }.prefix(100).map {
-                ["title": $0.title, "citation": reference($0.locator)]
-            }
-            output = try AIReaderToolOutput.encode(rows)
-        } else {
-            output = try AIReaderToolOutput.encode([
-                "passage": result.text, "citations": result.sourceChunks.map { reference($0.locator) }.joined(separator: ",")
-            ])
-        }
+        let output = try AIReaderToolOutput.encode([
+            "passage": result.text, "citations": result.sourceChunks.map { reference($0.locator) }.joined(separator: ",")
+        ])
         try await authorize()
         guard try await provider.snapshot() == snapshot else { throw HanlinHostError.staleContext }
         try await authorize()
@@ -288,7 +326,100 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         let response = try receipt(output, invocation: invocation)
         citationSnapshot = snapshot
         citations = references
+        remember(references)
         return response
+    }
+
+    // MARK: App actions
+
+    private var toolRunner: NavonToolRunner {
+        NavonToolRunner(reader: reader, provider: provider, library: library)
+    }
+
+    /// One path for every existing app tool: Hanlin's approval, then this app's live
+    /// scope, consent and permissions, then the tool, then a receipt for what happened.
+    private func run(_ action: NavonAppAction, raw: Data, invocation: HanlinHostInvocation,
+                     validateCurrent: @escaping @MainActor @Sendable () async throws -> Void)
+        async throws -> HanlinHostExecutionResult {
+        func authorize() async throws {
+            try checkScope()
+            try await validateCurrent()
+            let preferences = await AIAgentPreferencesStore.shared.load()
+            try checkScope()
+            guard action.allowed(preferences, library: library != nil, reader: document != nil),
+                  action.allowsPublication(library: library != nil, reader: document != nil),
+                  action.supports(reader?.bookFormat) else { throw HanlinHostError.denied }
+            guard let deadline = invocation.request.deadline, deadline > Date() else {
+                throw HanlinHostError.deadlineExceeded
+            }
+        }
+        let input: JSONValue
+        do {
+            try await authorize()
+            input = try resolvingCitation(JSONDecoder().decode(JSONValue.self, from: raw))
+        } catch {
+            guard action.writeGuarantee != .readOnly else { throw error }
+            return refusal(invocation)
+        }
+        // The same call never writes twice, even when the model or the SDK repeats it.
+        let context = AIToolExecutionContext(toolCallID: invocation.providerCallID, turnID: invocation.runID.uuidString,
+                                             readerSessionID: document)
+        let result: ToolResult
+        do {
+            result = try await toolRunner.run(action, input: input, context: context)
+        } catch NavonToolRunner.Failure.message(let message) {
+            return try answer(ToolResult(toolUseID: "", content: message, isError: true), invocation: invocation)
+        }
+        guard action.writeGuarantee != .readOnly else {
+            if action.effect == .read { try await authorize() }
+            return try answer(result, invocation: invocation)
+        }
+        return writeReceipt(result, invocation: invocation)
+    }
+
+    /// A write stopped before its tool ran. Throwing here would tell the SDK its outcome is unknown.
+    private func refusal(_ invocation: HanlinHostInvocation) -> HanlinHostExecutionResult {
+        .init(result: .init(invocationID: invocation.request.id,
+            logicalToolID: invocation.request.logicalToolID,
+            outcome: .failed(.init(code: .permissionDenied,
+                userMessage: "The book, the chat or its permissions changed. Nothing was changed.")),
+            completedAt: .now), effectState: .notDispatched, context: session.context)
+    }
+
+    /// A committed write is reported even if the chat closed meanwhile.
+    private func writeReceipt(_ result: ToolResult, invocation: HanlinHostInvocation) -> HanlinHostExecutionResult {
+        // The tools refuse with a reason before touching the store. "Failed to" follows a store error.
+        let effect: HanlinHostEffectState = !result.isError ? .confirmedCommitted
+            : result.content.hasPrefix("Failed to") ? .uncertain : .confirmedNoEffect
+        return .init(result: .init(invocationID: invocation.request.id,
+            logicalToolID: invocation.request.logicalToolID,
+            outcome: result.isError
+                ? .failed(.init(code: .operationUnavailable, userMessage: result.content))
+                : .completed([.text(result.content)]),
+            completedAt: .now), effectState: effect, context: session.context,
+            reconciliationReference: effect == .confirmedNoEffect ? nil : invocation.request.id.rawValue)
+    }
+
+    private func answer(_ result: ToolResult, invocation: HanlinHostInvocation) throws -> HanlinHostExecutionResult {
+        guard result.isError else { return try receipt(result.content, invocation: invocation) }
+        return .init(result: .init(invocationID: invocation.request.id,
+            logicalToolID: invocation.request.logicalToolID,
+            outcome: .failed(.init(code: .operationUnavailable, userMessage: result.content)),
+            completedAt: .now), effectState: .confirmedNoEffect, context: session.context)
+    }
+
+    private func remember(_ references: [UUID: Locator]) {
+        places.append(contentsOf: references.map { ($0.key, $0.value) })
+        places.removeFirst(max(0, places.count - 500))
+    }
+
+    /// The model cites opaque IDs from an earlier read. The app supplies the real place.
+    private func resolvingCitation(_ input: JSONValue) throws -> JSONValue {
+        guard case .object(var fields) = input, let raw = fields.removeValue(forKey: "citation") else { return input }
+        guard let id = raw.stringValue.flatMap(UUID.init(uuidString:)),
+              let place = places.last(where: { $0.id == id })?.locator else { throw HanlinHostError.invalidArguments }
+        fields["locator_json"] = .string(try AIReaderToolOutput.encode(place))
+        return .object(fields)
     }
 
     private func receipt(_ output: String, invocation: HanlinHostInvocation) throws -> HanlinHostExecutionResult {
@@ -296,6 +427,7 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         guard let deadline = invocation.request.deadline, deadline > Date() else {
             throw HanlinHostError.deadlineExceeded
         }
+        let output = NavonToolRunner.untrustedNotice + output
         guard output.utf8.count <= min(12000, invocation.request.limits.maximumOutputBytes) else {
             throw HanlinHostError.outputLimitExceeded
         }

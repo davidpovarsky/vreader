@@ -1,7 +1,7 @@
 // Purpose: Feature #56 WI-15 boundary protocols for
 // `ChapterReTranslateViewModel`. Two seams:
 //
-//   1. `RetranslateProviderResolving` — produces a `ResolvedAIProviderConfig`
+//   1. `RetranslateProviderResolving` — produces a `NavonTextModel`
 //      from a picker-chosen `(profileID, modelOverride)`. `AIService`
 //      conforms in production; tests inject a deterministic mock that
 //      records the resolved (profile, model) without touching the Keychain.
@@ -17,26 +17,11 @@
 // Extracted from `ChapterReTranslateViewModel.swift` so the VM file stays
 // under the ~300-LoC budget (rule 50 §9).
 //
-// @coordinates-with: ChapterReTranslateViewModel.swift, AIService.swift,
+// @coordinates-with: ChapterReTranslateViewModel.swift, NavonTextService.swift,
 //   ChapterTranslationService.swift,
 //   dev-docs/plans/20260519-feature-56-bilingual-reading.md (WI-15)
 
 import Foundation
-
-// MARK: - Provider resolution
-
-/// The provider-resolution boundary the re-translate VM depends on. `AIService`
-/// conforms in production; tests inject a deterministic mock that records what
-/// the picker resolved without reaching the Keychain.
-protocol RetranslateProviderResolving: Sendable {
-    /// Resolves a *named* profile into a full runtime config, applying an
-    /// optional model override. Mirrors `AIService.resolveProviderConfig(...)`.
-    func resolveProviderConfig(
-        profileID: UUID, modelOverride: String?
-    ) async throws -> ResolvedAIProviderConfig
-}
-
-extension AIService: RetranslateProviderResolving {}
 
 // MARK: - Translation execution
 
@@ -54,7 +39,7 @@ protocol ChapterReTranslating: Sendable {
         sourceText: String,
         targetLanguage: String,
         providerProfileID: UUID,
-        config: ResolvedAIProviderConfig,
+        config: NavonTextModel,
         style: TranslationStyle,
         granularity: TranslationGranularity,
         onChunkProgress: (@Sendable (Int, Int) -> Void)?
@@ -68,7 +53,7 @@ extension ChapterTranslationService: ChapterReTranslating {
         sourceText: String,
         targetLanguage: String,
         providerProfileID: UUID,
-        config: ResolvedAIProviderConfig,
+        config: NavonTextModel,
         style: TranslationStyle,
         granularity: TranslationGranularity,
         onChunkProgress: (@Sendable (Int, Int) -> Void)?

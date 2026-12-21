@@ -472,7 +472,7 @@ indirect enum HTMLContentBlock: Equatable, Sendable {
         /// erased in proportion to how much has streamed — so the block never
         /// blanks and the translation visibly overlays and replaces it in place.
         case streaming(original: String, text: String, complete: Bool = false)
-        /// Gemini's cumulative Markdown stream. Syntactically complete inline
+        /// The model's cumulative Markdown stream. Syntactically complete inline
         /// markup is rendered immediately while incomplete delimiters stay hidden.
         case streamingMarkdown(original: String, markdown: String, complete: Bool = false)
     }

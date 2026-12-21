@@ -24,26 +24,19 @@ public extension Color {
 }
 
 /// The "Article Rules" settings body, shared by both apps: manage categories
-/// (name, color, keyword rules, hide), turn on AI categorization (Apple
-/// Intelligence by default, Gemini opt-in with a cost warning + key), and run a
+/// (name, color, keyword rules, hide), turn on AI categorization, and run a
 /// one-off migration that classifies existing articles. Each host embeds it in
 /// its own `Section`/`Form`/`List`. Localised via `.module`.
 public struct ArticleRulesSettingsContent: View {
     private let store: ReaderStore
 
     @AppStorage(ReaderStore.aiCategorizationEnabledKey) private var aiEnabled = false
-    @AppStorage(TranslationSettings.categoryProviderKey) private var categoryProvider = TranslationProvider.appleIntelligence.rawValue
-    @AppStorage(TranslationSettings.geminiKeyConfiguredKey) private var geminiKeyConfigured = false
 
-    @State private var keyInput = ""
-    @State private var confirmingGemini = false
     @State private var confirmingMigrate = false
 
     public init(store: ReaderStore) {
         self.store = store
     }
-
-    private var usesGemini: Bool { categoryProvider == TranslationProvider.gemini.rawValue }
 
     public var body: some View {
         categoriesSection
@@ -78,105 +71,10 @@ public struct ArticleRulesSettingsContent: View {
 
     @ViewBuilder
     private var aiSection: some View {
-        Toggle(isOn: aiToggle) {
+        Toggle(isOn: $aiEnabled) {
             Text("Categorize with AI", bundle: .module)
             Text("Classifies articles into your categories by meaning, on top of keyword rules.", bundle: .module)
         }
-        .confirmationDialog(
-            Text("Use Gemini for categorization?", bundle: .module),
-            isPresented: $confirmingGemini,
-            titleVisibility: .visible
-        ) {
-            Button {
-                aiEnabled = true
-                categoryProvider = TranslationProvider.gemini.rawValue
-            } label: {
-                Text("Use Gemini", bundle: .module)
-            }
-            Button(role: .cancel) {} label: { Text("Cancel", bundle: .module) }
-        } message: {
-            Text("Gemini classifies over the network and may cost money; article text is sent to Google. Apple Intelligence stays on device and free.", bundle: .module)
-        }
-
-        if aiEnabled {
-            Picker(selection: providerBinding) {
-                Text("Apple Intelligence", bundle: .module).tag(TranslationProvider.appleIntelligence.rawValue)
-                Text("Gemini", bundle: .module).tag(TranslationProvider.gemini.rawValue)
-            } label: {
-                Text("AI provider", bundle: .module)
-            }
-
-            if usesGemini {
-                geminiKeyControls
-                Text("Gemini runs over the network and may incur cost. Article text is sent to Google. Your key is stored only on this device.", bundle: .module)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    /// Enabling AI while Gemini is already the provider asks for consent first.
-    private var aiToggle: Binding<Bool> {
-        Binding(
-            get: { aiEnabled },
-            set: { newValue in
-                if newValue, usesGemini {
-                    confirmingGemini = true   // gate on consent
-                } else {
-                    aiEnabled = newValue
-                }
-            }
-        )
-    }
-
-    /// Switching the provider TO Gemini asks for consent first (cost/privacy), so
-    /// the warning can't be bypassed by enabling AI on Apple then flipping the
-    /// picker. The dialog applies Gemini; cancelling leaves the current provider.
-    private var providerBinding: Binding<String> {
-        Binding(
-            get: { categoryProvider },
-            set: { newValue in
-                if newValue == TranslationProvider.gemini.rawValue, categoryProvider != TranslationProvider.gemini.rawValue {
-                    confirmingGemini = true
-                } else {
-                    categoryProvider = newValue
-                }
-            }
-        )
-    }
-
-    @ViewBuilder
-    private var geminiKeyControls: some View {
-        SecureField(text: $keyInput) { Text("Gemini API key", bundle: .module) }
-            .textContentType(.password)
-            #if os(iOS)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            #endif
-
-        HStack {
-            Button {
-                GeminiCredential.setAPIKey(keyInput)
-            } label: {
-                Text("Save Key", bundle: .module)
-            }
-            .disabled(keyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-
-            if geminiKeyConfigured {
-                Button(role: .destructive) {
-                    GeminiCredential.setAPIKey(nil)
-                    keyInput = ""
-                } label: {
-                    Text("Clear Key", bundle: .module)
-                }
-            }
-        }
-
-        (geminiKeyConfigured
-            ? Text("A Gemini API key is saved on this device.", bundle: .module)
-            : Text("No Gemini API key saved yet.", bundle: .module))
-            .font(.caption)
-            .foregroundStyle(.secondary)
     }
 
     // MARK: - Migration
@@ -201,24 +99,12 @@ public struct ArticleRulesSettingsContent: View {
                 isPresented: $confirmingMigrate,
                 titleVisibility: .visible
             ) {
-                // Keyword rules always apply; these choose the AI provider for the
-                // run. A Gemini user can run this pass on Apple Intelligence to
-                // avoid cost.
-                if usesGemini {
-                    Button { store.classifyAllExisting(provider: .appleIntelligence) } label: {
-                        Text("Use Apple Intelligence", bundle: .module)
-                    }
-                    Button { store.classifyAllExisting(provider: .gemini) } label: {
-                        Text("Use Gemini (may cost)", bundle: .module)
-                    }
-                } else {
-                    Button { store.classifyAllExisting(provider: .appleIntelligence) } label: {
-                        Text("Classify", bundle: .module)
-                    }
+                Button { store.classifyAllExisting(provider: .hanlin) } label: {
+                    Text("Classify", bundle: .module)
                 }
                 Button(role: .cancel) {} label: { Text("Cancel", bundle: .module) }
             } message: {
-                Text("Tags your existing articles with keyword rules and AI. With many articles it can take a while; Gemini may cost money.", bundle: .module)
+                Text("Tags your existing articles with keyword rules and AI. With many articles it can take a while and may cost money.", bundle: .module)
             }
 
             Text("Only new articles are tagged automatically. Use this to catch up your existing articles.", bundle: .module)

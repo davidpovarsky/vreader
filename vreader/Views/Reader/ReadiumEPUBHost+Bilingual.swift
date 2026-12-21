@@ -361,7 +361,7 @@ extension ReadiumEPUBHost {
             theme: settingsStore.theme,
             state: $bilingualSetupState,
             engineDescriptor: BilingualEngineDescriptor(
-                configured: bilingualViewModel?.aiConfigured ?? false, providerName: nil, subtitle: nil
+                configured: bilingualViewModel?.aiConfigured ?? false, providerName: bilingualViewModel?.aiModelName, subtitle: nil
             ),
             onConfirm: { confirmBilingualSetup() },
             onCancel: { cancelBilingualSetup() },

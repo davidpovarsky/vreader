@@ -39,7 +39,11 @@ struct NavonNamespace: Codable, Equatable {
 
 /// A selection is a local request, never evidence of authority to send.
 struct NavonSelection {
-    enum Intent { case ask, translate }
+    enum Intent {
+        case ask, translate
+        /// A draft the reader made here from their own notes, not a passage of the book.
+        case compose
+    }
     let intent: Intent
     let requestID: UUID
     let session: AIDocumentSessionID
@@ -55,14 +59,22 @@ struct NavonSelection {
     }
 
     @MainActor func matches(_ reader: ReaderAICoordinator) -> Bool {
-        guard case .ask = intent, Self.valid(selection),
-              session == reader.documentSessionID,
-              let locator, locator == reader.currentLocator,
+        guard Self.valid(selection), session == reader.documentSessionID else { return false }
+        if intent == .compose { return true }
+        guard let locator, locator == reader.currentLocator,
               locator.bookFingerprint.canonicalKey == session.fingerprintKey,
               let provider = reader.documentProviderResolver.resolve(session: session),
               provider.bookFingerprint == locator.bookFingerprint,
               ObjectIdentifier(provider) == source else { return false }
         return true
+    }
+
+    /// Goes into the empty composer for the reader to edit and send. Nothing is sent here.
+    var draft: String {
+        guard intent == .translate else { return selection.selectedText }
+        let code = Locale.current.language.languageCode?.identifier ?? "en"
+        let language = Locale.current.localizedString(forLanguageCode: code) ?? code
+        return String(localized: "Translate this passage into \(language):") + "\n\n" + selection.selectedText
     }
 
     @MainActor init?(_ intent: Intent, info: TextSelectionInfo, id: UUID?,
@@ -87,7 +99,7 @@ final class NavonOwner {
     private var sources: [UUID: (reader: ReaderAICoordinator?, library: PersistenceActor?, allowsRead: @MainActor () -> Bool)] = [:]
     private var retiring: Set<UUID> = []
 
-    static var authorized: Bool {
+    nonisolated static var authorized: Bool {
         FeatureFlags.shared.aiAssistant && AIConsentManager().hasConsent
     }
 
@@ -106,6 +118,17 @@ final class NavonOwner {
         namespace = local
         application = context
         return context
+    }
+
+    /// The model Hanlin itself would give a new chat, by its own readiness and order rules.
+    /// Throws `HanlinApplicationError.noChatModelReady` when there is none.
+    func defaultModel() async throws -> HanlinApplicationModel {
+        let context = try context()
+        let probe = try context.createTemporaryConversation()
+        let model = Result { try context.selectedModel(forTemporaryConversation: probe) }
+        try await context.closeTemporaryConversation(probe)
+        guard let model = try model.get() else { throw HanlinApplicationError.noChatModelReady }
+        return model
     }
 
     /// Only the Account composition can supply an authenticated SDK installation.
@@ -273,7 +296,7 @@ struct NavonConversationDestination: View {
                 case .paused: ProgressView().navonReaderScheme(readerTheme)
                 case .consentNeeded:
                     NavonConsentPrompt { status = .opening }.navonReaderScheme(readerTheme)
-                case .modelNeeded: NavonModelNeededView(readerTheme: readerTheme) { status = .opening }
+                case .modelNeeded: NavonModelNeededView(ownsNavigation: reader != nil) { status = .opening }
                 case .failed(let failure):
                     NavonFailureView(failure: failure) { status = .opening }.navonReaderScheme(readerTheme)
                 }
@@ -368,7 +391,7 @@ struct NavonConversationDestination: View {
             return
         }
         // A failed or busy mount consumes the request. Never replace an edited draft or send it.
-        _ = try? surface.seedDraftIfEmpty(request.selection.selectedText, for: mounted)
+        _ = try? surface.seedDraftIfEmpty(request.draft, for: mounted)
     }
 
     private func retire() {

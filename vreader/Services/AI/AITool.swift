@@ -1,25 +1,5 @@
-// Purpose: Feature #91 WI-1 (foundational) — the tool/function-calling DTOs for
-// the agentic AI chat. Pure `Sendable` value types + the `AITool` protocol; no
-// provider wiring, registry, or executors yet (those are WI-2..7).
-//
-// Why a dedicated `JSONValue`:
-// - Tool input/output and JSON-Schema definitions are arbitrary JSON. Using
-//   `[String: Any]` would open Sendable holes across the actor / @MainActor /
-//   off-VM-driver boundaries the loop crosses (AIService actor → AgenticChatDriver
-//   → AIChatViewModel). `JSONValue` is a `Sendable` + `Codable` + `Equatable`
-//   sum type, with `toFoundation()` / `init(foundation:)` bridges applied ONLY at
-//   the provider HTTP boundary (where `JSONSerialization` needs `Any`).
-//
-// The multi-turn carrier (`AIToolRequest` + `ToolTurnMessage` + `ToolContentBlock`)
-// models the Anthropic tool-use shape (a `messages` array whose blocks are
-// text / tool_use / tool_result) that WI-3 (Anthropic) and WI-4 (OpenAI) serialize
-// and WI-7's `AgenticChatDriver` assembles. `AIToolTurn` is the parsed result of
-// ONE provider turn: either final text, or a set of tool calls to execute.
-//
-// @coordinates-with: AITypes.swift, AIProvider.swift (WI-2 seam),
-//   AnthropicProvider.swift (WI-3), AIToolRegistry.swift (WI-5),
-//   AgenticChatDriver.swift (WI-7),
-//   dev-docs/plans/20260603-feature-91-agentic-tool-calling.md (WI-1)
+// Purpose: the contract of the app's own tools and the JSON they take and return.
+// `NavonToolRunner` runs them for the Hanlin conversation, which owns the model loop.
 
 import Foundation
 
@@ -156,19 +136,7 @@ struct ToolDefinition: Sendable, Equatable, Codable {
     }
 }
 
-/// A model-requested tool invocation parsed from one provider turn.
-struct ToolCall: Sendable, Equatable, Codable {
-    /// Provider-assigned id (Anthropic `tool_use.id` / OpenAI `tool_calls[].id`) —
-    /// echoed back in the matching `ToolResult.toolUseID`.
-    let id: String
-    let name: String
-    let input: JSONValue
-
-    /// Alias for input to support diverse caller idioms.
-    var arguments: JSONValue { input }
-}
-
-/// The outcome of running a `ToolCall` — fed back to the model as a tool_result.
+/// The outcome of one tool call.
 /// `isError` lets a tool report a recoverable failure (unknown book, unsupported
 /// format, bad input) as DATA the model can route around, never a thrown error.
 struct ToolResult: Sendable, Equatable, Codable {
@@ -201,115 +169,40 @@ protocol AIContextualTool: AITool {
     func run(_ input: JSONValue, context: AIToolExecutionContext) async -> ToolResult
 }
 
-// MARK: - Multi-turn carrier + parsed turn
-
-/// One message in a tool-use conversation. Content is a list of blocks because a
-/// single assistant turn can interleave text and `tool_use`, and a user turn can
-/// carry multiple `tool_result`s.
-struct ToolTurnMessage: Sendable, Equatable, Codable {
-    enum Role: String, Sendable, Equatable, Codable {
-        case user
-        case assistant
-    }
-    let role: Role
-    let content: [ToolContentBlock]
-}
-
-/// A content block within a `ToolTurnMessage`.
-enum ToolContentBlock: Sendable, Equatable, Codable {
-    case text(String)
-    case toolUse(ToolCall)
-    case toolResult(ToolResult)
-}
-
-/// A tool-use request to a provider for ONE turn of the agentic loop — the
-/// accumulated multi-turn conversation + the available tools.
-struct AIToolRequest: Sendable, Equatable {
-    let systemPrompt: String
-    let messages: [ToolTurnMessage]
-    let tools: [ToolDefinition]
-    let maxTokens: Int
-}
-
-/// Feature #91: shared validation of a tool-use message history — the
-/// provider-agnostic `ToolTurnMessage` invariants BOTH Anthropic (WI-3) and
-/// OpenAI (WI-4) require, so a malformed caller fails fast HERE instead of
-/// burning a provider 400 round-trip. Throws `AIError.providerError`.
-enum ToolHistoryValidator {
-    static func validate(_ messages: [ToolTurnMessage]) throws {
-        for (i, message) in messages.enumerated() {
-            let toolUseIDs: Set<String> = Set(message.content.compactMap {
-                if case .toolUse(let call) = $0 { return call.id } else { return nil }
-            })
-            if message.role == .assistant, !toolUseIDs.isEmpty {
-                guard i + 1 < messages.count, messages[i + 1].role == .user else {
-                    throw AIError.providerError(
-                        "malformed tool-use history: an assistant tool_use turn must be immediately followed by a user tool_result turn.")
-                }
-                let next = messages[i + 1]
-                guard case .toolResult = next.content.first else {
-                    throw AIError.providerError(
-                        "malformed tool-use history: the user turn after a tool_use must lead with tool_result blocks.")
-                }
-                // Every tool_use id MUST have a matching tool_result (providers
-                // 400 on a missing id).
-                let resultIDs: Set<String> = Set(next.content.compactMap {
-                    if case .toolResult(let r) = $0 { return r.toolUseID } else { return nil }
-                })
-                guard toolUseIDs.isSubset(of: resultIDs) else {
-                    throw AIError.providerError(
-                        "malformed tool-use history: every tool_use must have a matching tool_result (missing: \(toolUseIDs.subtracting(resultIDs).sorted().joined(separator: ", "))).")
-                }
-            }
-            // tool_result-blocks-first within any user message.
-            if message.role == .user {
-                var seenNonResult = false
-                for block in message.content {
-                    if case .toolResult = block {
-                        if seenNonResult {
-                            throw AIError.providerError(
-                                "malformed tool-use history: tool_result blocks must come before any other block in a user message.")
-                        }
-                    } else {
-                        seenNonResult = true
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// The parsed result of one provider turn: either the model produced a final
-/// answer with NO tool calls, or its turn contains at least one `tool_use`.
-///
-/// The tool-use case preserves the FULL ordered assistant content blocks
-/// (interleaved text + tool_use, ANY multiplicity / order) — Anthropic permits
-/// "I'll search for X" + a tool_use, possibly several of each — so WI-7 can
-/// re-append the assistant message to history losslessly (the API requires the
-/// re-sent assistant turn to carry exactly those blocks) and surface any text.
-/// `toolCalls` extracts the calls to run.
-enum AIToolTurn: Sendable, Equatable {
-    /// Final answer, no tool calls — the concatenated assistant text.
-    case text(String)
-    /// A turn containing ≥1 `tool_use` — the full ordered content blocks.
-    case toolUse(blocks: [ToolContentBlock])
-
-    /// The tool calls requested in a `.toolUse` turn, in order (empty for `.text`).
-    var toolCalls: [ToolCall] {
-        guard case .toolUse(let blocks) = self else { return [] }
-        return blocks.compactMap {
-            if case .toolUse(let call) = $0 { return call } else { return nil }
-        }
+extension JSONValue {
+    /// Member of an `.object` by key (nil for non-objects / absent keys).
+    subscript(key: String) -> JSONValue? {
+        if case .object(let dict) = self { return dict[key] }
+        return nil
     }
 
-    /// The assistant text in this turn (concatenated), for surfacing/logging.
-    var assistantText: String {
-        switch self {
-        case .text(let t): return t
-        case .toolUse(let blocks):
-            return blocks.compactMap {
-                if case .text(let t) = $0 { return t } else { return nil }
-            }.joined(separator: "\n")
-        }
+    /// The `.string` payload, or nil.
+    var stringValue: String? {
+        if case .string(let s) = self { return s }
+        return nil
+    }
+
+    /// The `.number` as an `Int` when it is finite, integral, AND within the
+    /// precision-safe range (`|n| < 2^53`) — beyond that a `Double` can't
+    /// represent consecutive integers, so the conversion would be lossy and is
+    /// rejected (nil) rather than silently truncated. Tool inputs (page indices,
+    /// counts) live far below this bound.
+    var intValue: Int? {
+        let maxSafe = 9_007_199_254_740_992.0  // 2^53
+        if case .number(let n) = self, n.isFinite, n.rounded() == n,
+           abs(n) < maxSafe { return Int(n) }
+        return nil
+    }
+
+    /// The `.number` as a `Double`, or nil.
+    var doubleValue: Double? {
+        if case .number(let n) = self { return n }
+        return nil
+    }
+
+    /// The `.bool` payload, or nil.
+    var boolValue: Bool? {
+        if case .bool(let b) = self { return b }
+        return nil
     }
 }

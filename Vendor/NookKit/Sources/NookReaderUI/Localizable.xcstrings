@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Translated with AI": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תורגם באמצעות AI"
+          }
+        }
+      }
+    },
     "RSS Subscriptions": {
       "localizations": {
         "he": {
@@ -4485,40 +4495,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "保留当前设置"
-          }
-        }
-      }
-    },
-    "Keep Gemini API key": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep Gemini API key"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שמירת מפתח ה-API של Gemini"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini APIキーを保持"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini API 키 유지"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留 Gemini API 密钥"
           }
         }
       }
@@ -10554,34 +10530,6 @@
         }
       }
     },
-    "Titles of the stories on screen are translated into your language with Apple Intelligence, shown beneath the original. Only titles that stay in view are translated, and results are cached. Titles already in your language are left as-is.": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כותרות המאמרים שמוצגים על המסך מתורגמות לשפה שלך באמצעות Apple Intelligence ומוצגות מתחת למקור. רק כותרות שנשארות בתצוגה מתורגמות ונשמרות במטמון. כותרות שכבר בשפה שלך נשארות כפי שהן."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "画面に表示されている記事のタイトルを Apple Intelligence でお使いの言語に翻訳し、原文の下に表示します。表示され続けているタイトルのみ翻訳し、結果はキャッシュされます。すでにお使いの言語のタイトルはそのまま表示されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "화면에 보이는 글의 제목을 Apple Intelligence로 사용자의 언어로 번역해 원문 아래에 표시합니다. 화면에 계속 보이는 제목만 번역하며, 결과는 캐시됩니다. 이미 사용자의 언어인 제목은 그대로 표시됩니다."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用 Apple Intelligence 将屏幕上文章的标题翻译成你的语言，显示在原文下方。仅翻译保持在视图中的标题，并缓存结果。已是你所用语言的标题将保持原样。"
-          }
-        }
-      }
-    },
     "Top Level": {
       "localizations": {
         "he": {
@@ -10666,68 +10614,6 @@
         }
       }
     },
-    "Translated by Apple Intelligence": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translated by Apple Intelligence"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תורגם באמצעות Apple Intelligence"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence による翻訳"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence로 번역됨"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "由 Apple Intelligence 翻译"
-          }
-        }
-      }
-    },
-    "Translated by Gemini": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תורגם באמצעות Gemini"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini による翻訳"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini로 번역됨"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "由 Gemini 翻译"
-          }
-        }
-      }
-    },
     "Translated on this device. Change anytime in Settings.": {
       "localizations": {
         "he": {
@@ -10752,68 +10638,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在本机上翻译。可随时在设置中更改。"
-          }
-        }
-      }
-    },
-    "Translating with Apple Intelligence…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translating with Apple Intelligence…"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מתרגם באמצעות Apple Intelligence…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence で翻訳中…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence로 번역 중…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在用 Apple Intelligence 翻译…"
-          }
-        }
-      }
-    },
-    "Translating with Gemini…": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מתרגם באמצעות Gemini…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini で翻訳中…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gemini로 번역 중…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在用 Gemini 翻译…"
           }
         }
       }

@@ -160,7 +160,7 @@ struct PDFBilingualOfflineBody: View {
     @ViewBuilder
     private var openAITabButton: some View {
         Button(action: onOpenAITab) {
-            Text("Open AI tab")
+            Text("Open the assistant")
                 .font(.system(size: 12, weight: .medium))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)

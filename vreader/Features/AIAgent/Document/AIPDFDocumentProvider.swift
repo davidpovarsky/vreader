@@ -12,6 +12,8 @@ protocol AIPDFDocumentFacading: AnyObject, Sendable {
     var textExtractionUnavailableReason: String? { get }
     func text(forPage index: Int) async throws -> String
     func renderPageForOCR(index: Int, maxDimension: CGFloat) async throws -> CGImage?
+    /// The highlight geometry of a range in this page's text.
+    func highlightAnchor(page index: Int, range: NSRange) -> AnnotationAnchor?
 }
 
 extension AIPDFDocumentFacading {
@@ -19,6 +21,7 @@ extension AIPDFDocumentFacading {
     func renderPageForOCR(index: Int, maxDimension: CGFloat) async throws -> CGImage? {
         nil
     }
+    func highlightAnchor(page index: Int, range: NSRange) -> AnnotationAnchor? { nil }
 }
 
 enum AIPDFTextExtractionError: Error, LocalizedError, Equatable, Sendable {

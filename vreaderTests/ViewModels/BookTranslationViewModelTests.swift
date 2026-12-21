@@ -17,11 +17,8 @@ struct BookTranslationViewModelTests {
     private static let bookKey = "epub:fp-vm-tests"
     private static let providerID = UUID(uuidString: "EEEEEEEE-0000-0000-0000-000000000001")!
 
-    private static func makeConfig() -> ResolvedAIProviderConfig {
-        ResolvedAIProviderConfig(
-            kind: .openAICompatible,
-            baseURL: URL(string: "https://api.test.example.com")!,
-            apiKey: "sk-test", model: "test-model", maxTokens: 4096)
+    private static func makeConfig() -> NavonTextModel {
+        NavonTextModel(id: UUID(), name: "test-model")
     }
 
     private static func makeStore() throws -> ChapterTranslationStore {

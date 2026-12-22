@@ -838,10 +838,10 @@
 		66D2DC1C52A9CFA24FBB7E1F /* NativeTextPagedViewSideTapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7456EC54564FFE74772E88E8 /* NativeTextPagedViewSideTapTests.swift */; };
 		66EBE9BC48EBEA51AEC3B77C /* ReaderContainerView+SearchPollAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BB186FF39C9836750BE4499 /* ReaderContainerView+SearchPollAction.swift */; };
 		670518F7C3A801758FDD673F /* BookTranslationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD7224616391A07142BD1979 /* BookTranslationCoordinatorTests.swift */; };
-		764B5D3EA25BC3B68949BA7E /* BookTranslationLanguageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CEE4F00895B0AD9825D4C20 /* BookTranslationLanguageTests.swift */; };
 		10FB39693950A4F9EC172780 /* WebDAVSyncView+Backups.swift in Sources */ = {isa = PBXBuildFile; fileRef = 978A8DB6AB20C94818F33276 /* WebDAVSyncView+Backups.swift */; };
 		11895D0C6F9C36BEC6EF48E9 /* WebDAVSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B04100763D3756B2B6B6A9 /* WebDAVSyncView.swift */; };
 		A303FCF2A36022E1D1A3F111 /* BackupSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63D41ACB300716079C52BBFF /* BackupSyncView.swift */; };
+		764B5D3EA25BC3B68949BA7E /* BookTranslationLanguageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CEE4F00895B0AD9825D4C20 /* BookTranslationLanguageTests.swift */; };
 		672412B314F93503C6EC7BF9 /* BookSourcePipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E62A3435893128F15D5FF2CF /* BookSourcePipelineTests.swift */; };
 		67307D96FA4FE6F86F92B988 /* FormatCapabilitiesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D579834E6924BB521873C38 /* FormatCapabilitiesTests.swift */; };
 		6767CA87416D9FBFF34E37A3 /* BookReadingTimeRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CFA5D9E15FE53DD9845B10 /* BookReadingTimeRow.swift */; };

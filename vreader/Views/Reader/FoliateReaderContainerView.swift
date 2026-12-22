@@ -9,7 +9,6 @@
 // - Pure logic extracted to FoliateContainerErrorLogic, FoliateSelectionMapper,
 //   FoliateNavigationHelper for testability.
 // - Chrome toggle via .readerContentTapped notification (same as EPUB/PDF/TXT).
-// - Bookmark via .readerBookmarkRequested notification.
 // - FoliateViewBridge wired with all bridge callbacks routed to ViewModel/handlers.
 // - lastLocationCFI passed from host for position restore on book-ready.
 //
@@ -72,18 +71,6 @@ struct FoliateReaderContainerView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerContentTapped)) { _ in
             isChromeVisible.toggle()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .readerBookmarkRequested)) { _ in
-            guard let locator = viewModel.currentLocator(),
-                  let container = modelContainer else { return }
-            let persistence = PersistenceActor(modelContainer: container)
-            Task {
-                try? await persistence.addBookmark(
-                    locator: locator,
-                    title: nil,
-                    toBookWithKey: viewModel.bookFingerprintKey
-                )
-            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerNavigateToLocator)) { notification in
             guard AIReaderNavigationTarget.accepts(

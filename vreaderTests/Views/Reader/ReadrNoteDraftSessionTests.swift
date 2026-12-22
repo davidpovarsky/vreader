@@ -149,13 +149,13 @@ struct ReadrNoteDraftSessionTests {
         let h = ReadrNoteHarness()
         var chapterBase = 100
         let deps = ReaderNotificationDeps(bookFingerprintKey: h.key, bookFingerprint: h.fingerprint,
-            readerToken: h.readerToken, bookmarkPersistence: NoOpBookmarkStore(),
+            readerToken: h.readerToken,
             highlightPersistence: h.highlights, annotationPersistence: h.annotations,
             locatorFactory: { fp, start, end, _ in
                 Locator.validated(bookFingerprint: fp, charRangeStartUTF16: chapterBase + start,
                                   charRangeEndUTF16: chapterBase + end)!
             }, sourceText: { "Captured source" },
-            makeCurrentLocator: { .init(bookFingerprint: h.fingerprint) }, onNavigate: { _ in })
+            onNavigate: { _ in })
         let session = try #require(ReadrNoteDraftSession.nativeText(
             info: .init(selectedText: "Hello", startUTF16: 10, endUTF16: 15), deps: deps,
             highlightCoordinator: h.coordinator))

@@ -861,7 +861,6 @@ struct TXTReaderContainerView: View {
             bookFingerprintKey: viewModel.bookFingerprintKey,
             bookFingerprint: viewModel.bookFingerprint,
             readerToken: readerToken,
-            bookmarkPersistence: container.map { PersistenceActor(modelContainer: $0) } ?? NoOpBookmarkStore(),
             highlightPersistence: container.map { PersistenceActor(modelContainer: $0) } ?? NoOpHighlightStore(),
             annotationPersistence: container.map { PersistenceActor(modelContainer: $0) } ?? NoOpAnnotationStore(),
             locatorFactory: { [viewModel] fp, start, end, _ in
@@ -890,7 +889,6 @@ struct TXTReaderContainerView: View {
                 return viewModel.locatorForNote(locator, localStart: start)
             },
             sourceText: { [viewModel] in viewModel.textContent },
-            makeCurrentLocator: { [viewModel] in viewModel.makeLocator() },
             onNavigate: { [viewModel] offset in
                 // Bug #180 WI-6: in continuous mode every navigation target is
                 // a document-global offset — TOC tap, bookmark, search hit all
@@ -906,8 +904,7 @@ struct TXTReaderContainerView: View {
                     // chapter.
                     Task { await viewModel.navigateToTOCTap(globalOffsetUTF16: offset) }
                 }
-            },
-            hapticFeedback: HapticFeedbackProvider()
+            }
         )
     }
 

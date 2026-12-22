@@ -70,6 +70,15 @@ extension ReadiumEPUBHost {
             let metadata = try await parser.open(url: fileURL)
             bilingualParser = parser
             bilingualSpineHrefs = metadata.spineItems.map(\.href)
+            // The first position usually comes before the spine and is not posted (it could not be
+            // resolved). Until the reader scrolled, nothing knew the place: no bookmark was saved.
+            if let locator = lastKnownReadiumLocator {
+                ReadiumPositionBroadcast.post(
+                    ReadiumPositionBroadcast.spineResolved(
+                        currentVReaderLocator(from: locator), spineHrefs: bilingualSpineHrefs
+                    ), readerToken: readerToken ?? aiDocumentFallbackToken
+                )
+            }
         } catch {
             // Leave bilingual unavailable for this book; logged by the parser.
         }

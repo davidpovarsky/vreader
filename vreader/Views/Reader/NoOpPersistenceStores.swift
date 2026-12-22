@@ -5,17 +5,6 @@
 
 import Foundation
 
-/// No-op bookmark store — all operations are silent no-ops.
-struct NoOpBookmarkStore: BookmarkPersisting {
-    func addBookmark(locator: Locator, title: String?, toBookWithKey key: String) async throws -> BookmarkRecord {
-        BookmarkRecord(bookmarkId: UUID(), locator: locator, profileKey: "", title: title, createdAt: Date(), updatedAt: Date())
-    }
-    func removeBookmark(bookmarkId: UUID) async throws {}
-    func fetchBookmarks(forBookWithKey key: String) async throws -> [BookmarkRecord] { [] }
-    func isBookmarked(locator: Locator, forBookWithKey key: String) async throws -> Bool { false }
-    func updateBookmarkTitle(bookmarkId: UUID, title: String?) async throws {}
-}
-
 /// No-op highlight store — all operations are silent no-ops.
 struct NoOpHighlightStore: HighlightPersisting {
     func addHighlight(locator: Locator, selectedText: String, color: String, note: String?, toBookWithKey key: String) async throws -> HighlightRecord {

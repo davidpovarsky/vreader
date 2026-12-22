@@ -24,12 +24,6 @@ struct ReaderNotificationModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onReceive(NotificationCenter.default.publisher(for: .readerBookmarkRequested)) { _ in
-                // Bookmark is fire-and-forget — no UI state mutation needed
-                Task {
-                    await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-                }
-            }
             .onReceive(NotificationCenter.default.publisher(for: .readerNavigateToLocator)) { notification in
                 guard AIReaderNavigationTarget.accepts(
                     notification, readerToken: deps.readerToken

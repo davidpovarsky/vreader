@@ -305,14 +305,12 @@ struct AIAgentSemanticLibraryIndexerTests {
             let deps = ReaderNotificationDeps(
                 bookFingerprintKey: txtKey,
                 bookFingerprint: txtFP,
-                bookmarkPersistence: noOpStore,
                 highlightPersistence: noOpStore,
                 annotationPersistence: noOpStore,
                 locatorFactory: { fp, start, end, _ in
                     Locator.validated(bookFingerprint: fp, charOffsetUTF16: start, charRangeStartUTF16: start, charRangeEndUTF16: end)
                 },
                 sourceText: { txtContent },
-                makeCurrentLocator: { Locator.validated(bookFingerprint: txtFP, charOffsetUTF16: 0)! },
                 onNavigate: { offset in navigatedOffset = offset }
             )
             ReaderNotificationHandlers.handleNavigateToLocator(

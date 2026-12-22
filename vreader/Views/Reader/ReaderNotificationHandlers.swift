@@ -48,40 +48,30 @@ struct ReaderNotificationDeps {
     let bookFingerprintKey: String
     let bookFingerprint: DocumentFingerprint
     let readerToken: UUID?
-    let bookmarkPersistence: any BookmarkPersisting
     let highlightPersistence: any HighlightPersisting
     let annotationPersistence: any AnnotationPersisting
     let locatorFactory: @MainActor (DocumentFingerprint, Int, Int, String?) -> Locator?
     let sourceText: @MainActor () -> String?
-    let makeCurrentLocator: @MainActor () -> Locator
     let onNavigate: @MainActor (Int) -> Void
-    /// Optional haptic feedback provider. When non-nil, fires on successful bookmark add.
-    let hapticFeedback: (any HapticFeedbackProviding)?
 
     init(
         bookFingerprintKey: String,
         bookFingerprint: DocumentFingerprint,
         readerToken: UUID? = nil,
-        bookmarkPersistence: any BookmarkPersisting,
         highlightPersistence: any HighlightPersisting,
         annotationPersistence: any AnnotationPersisting,
         locatorFactory: @MainActor @escaping (DocumentFingerprint, Int, Int, String?) -> Locator?,
         sourceText: @MainActor @escaping () -> String?,
-        makeCurrentLocator: @MainActor @escaping () -> Locator,
-        onNavigate: @MainActor @escaping (Int) -> Void,
-        hapticFeedback: (any HapticFeedbackProviding)? = nil
+        onNavigate: @MainActor @escaping (Int) -> Void
     ) {
         self.bookFingerprintKey = bookFingerprintKey
         self.bookFingerprint = bookFingerprint
         self.readerToken = readerToken
-        self.bookmarkPersistence = bookmarkPersistence
         self.highlightPersistence = highlightPersistence
         self.annotationPersistence = annotationPersistence
         self.locatorFactory = locatorFactory
         self.sourceText = sourceText
-        self.makeCurrentLocator = makeCurrentLocator
         self.onNavigate = onNavigate
-        self.hapticFeedback = hapticFeedback
     }
 }
 
@@ -90,23 +80,6 @@ struct ReaderNotificationDeps {
 /// Static handler functions for reader notifications.
 /// Each function mutates the state carrier and optionally calls persistence.
 enum ReaderNotificationHandlers {
-
-    /// Bookmark the current position (no state mutation — pure persistence).
-    /// Fires haptic feedback on success; suppresses haptic on failure.
-    @MainActor
-    static func handleBookmarkRequest(
-        deps: ReaderNotificationDeps
-    ) async {
-        let locator = deps.makeCurrentLocator()
-        let persistence = deps.bookmarkPersistence
-        let key = deps.bookFingerprintKey
-        do {
-            _ = try await persistence.addBookmark(locator: locator, title: nil, toBookWithKey: key)
-            deps.hapticFeedback?.triggerLightImpact()
-        } catch {
-            // Bookmark add failed — no haptic feedback
-        }
-    }
 
     /// Navigate to a locator (from search result or annotation panel).
     ///

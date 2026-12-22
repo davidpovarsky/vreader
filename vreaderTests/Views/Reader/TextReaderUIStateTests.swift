@@ -85,14 +85,12 @@ struct TextReaderUIStateTests {
         let deps = ReaderNotificationDeps(
             bookFingerprintKey: "test-key",
             bookFingerprint: testFP,
-            bookmarkPersistence: NoOpBookmarkStore(),
             highlightPersistence: NoOpHighlightStore(),
             annotationPersistence: NoOpAnnotationStore(),
             locatorFactory: { fp, start, end, _ in
                 Locator.validated(bookFingerprint: fp, charRangeStartUTF16: start, charRangeEndUTF16: end)
             },
             sourceText: { "Hello" },
-            makeCurrentLocator: { makeLocator() },
             onNavigate: { _ in }
         )
 

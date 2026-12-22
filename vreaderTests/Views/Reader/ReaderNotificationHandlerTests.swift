@@ -1,5 +1,5 @@
 // Purpose: Tests for ReaderNotificationHandler functions extracted in WI-003.
-// Validates bookmark, navigation, highlight, annotation, and AddNoteSheet flows
+// Validates navigation, highlight, annotation, and AddNoteSheet flows
 // against mock state and mock persistence.
 //
 // @coordinates-with ReaderNotificationHandlers.swift, ReaderNotificationModifier.swift
@@ -29,13 +29,6 @@ private func makeLocator(
         charRangeEndUTF16: charRangeEndUTF16,
         textQuote: nil, textContextBefore: nil, textContextAfter: nil
     )
-}
-
-/// Mock haptic provider that records triggerLightImpact calls.
-@MainActor
-private final class MockHapticFeedbackProvider: HapticFeedbackProviding {
-    private(set) var triggerCount = 0
-    func triggerLightImpact() { triggerCount += 1 }
 }
 
 /// Capturing `HighlightRenderer` mock — records `apply` calls so tests can
@@ -71,28 +64,22 @@ private final class TestHandlerState: ReaderNotificationHandlerStateProtocol {
 
 @MainActor
 private func makeDeps(
-    bookmarks: MockBookmarkStore = MockBookmarkStore(),
     highlights: MockHighlightStore = MockHighlightStore(),
     annotations: MockAnnotationStore = MockAnnotationStore(),
     locatorFactory: @Sendable @escaping (DocumentFingerprint, Int, Int, String?) -> Locator? = { fp, start, end, _ in
         Locator.validated(bookFingerprint: fp, charRangeStartUTF16: start, charRangeEndUTF16: end)
     },
     sourceText: @MainActor @escaping () -> String? = { "Hello World" },
-    makeCurrentLocator: @MainActor @escaping () -> Locator = { makeLocator() },
-    onNavigate: @MainActor @escaping (Int) -> Void = { _ in },
-    hapticFeedback: (any HapticFeedbackProviding)? = nil
+    onNavigate: @MainActor @escaping (Int) -> Void = { _ in }
 ) -> ReaderNotificationDeps {
     ReaderNotificationDeps(
         bookFingerprintKey: "test-key",
         bookFingerprint: testFP,
-        bookmarkPersistence: bookmarks,
         highlightPersistence: highlights,
         annotationPersistence: annotations,
         locatorFactory: locatorFactory,
         sourceText: sourceText,
-        makeCurrentLocator: makeCurrentLocator,
-        onNavigate: onNavigate,
-        hapticFeedback: hapticFeedback
+        onNavigate: onNavigate
     )
 }
 
@@ -100,34 +87,6 @@ private func makeDeps(
 
 @Suite("ReaderNotificationHandlers")
 struct ReaderNotificationHandlerTests {
-
-    // MARK: - Bookmark
-
-    @Test @MainActor func handleBookmarkRequestCallsPersistence() async {
-        let bookmarks = MockBookmarkStore()
-        let deps = makeDeps(bookmarks: bookmarks)
-
-        await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-
-        let count = await bookmarks.addCallCount
-        #expect(count == 1)
-    }
-
-    @Test @MainActor func handleBookmarkRequest_firesHaptic_onSuccess() async {
-        let haptic = MockHapticFeedbackProvider()
-        let deps = makeDeps(hapticFeedback: haptic)
-        await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-        #expect(haptic.triggerCount == 1, "haptic must fire once on successful bookmark add")
-    }
-
-    @Test @MainActor func handleBookmarkRequest_suppressesHaptic_onPersistenceFailure() async {
-        let haptic = MockHapticFeedbackProvider()
-        let bookmarks = MockBookmarkStore()
-        await bookmarks.setAddError(HandlerTestError.persistence)
-        let deps = makeDeps(bookmarks: bookmarks, hapticFeedback: haptic)
-        await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-        #expect(haptic.triggerCount == 0, "haptic must not fire when bookmark persistence throws")
-    }
 
     // MARK: - Navigate
 

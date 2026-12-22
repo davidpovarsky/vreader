@@ -380,16 +380,13 @@ struct MDReaderContainerView: View {
             bookFingerprintKey: viewModel.bookFingerprintKey,
             bookFingerprint: viewModel.bookFingerprint,
             readerToken: readerToken,
-            bookmarkPersistence: container.map { PersistenceActor(modelContainer: $0) } ?? NoOpBookmarkStore(),
             highlightPersistence: container.map { PersistenceActor(modelContainer: $0) } ?? NoOpHighlightStore(),
             annotationPersistence: container.map { PersistenceActor(modelContainer: $0) } ?? NoOpAnnotationStore(),
             locatorFactory: { fp, start, end, text in
                 LocatorFactory.mdRange(fingerprint: fp, charRangeStartUTF16: start, charRangeEndUTF16: end, sourceText: text)
             },
             sourceText: { [viewModel] in viewModel.renderedText },
-            makeCurrentLocator: { [viewModel] in viewModel.makeLocator() },
-            onNavigate: { [viewModel] offset in viewModel.updateScrollPosition(charOffsetUTF16: offset) },
-            hapticFeedback: HapticFeedbackProvider()
+            onNavigate: { [viewModel] offset in viewModel.updateScrollPosition(charOffsetUTF16: offset) }
         )
     }
 

@@ -275,21 +275,6 @@ struct EPUBReaderContainerView: View {
                 break
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .readerBookmarkRequested)) { _ in
-            guard let container = modelContainer,
-                  let locator = viewModel.makeCurrentLocator() else { return }
-            let persistence = PersistenceActor(modelContainer: container)
-            Task {
-                do {
-                    try await persistence.addBookmark(
-                        locator: locator,
-                        title: nil,
-                        toBookWithKey: viewModel.bookFingerprintKey
-                    )
-                    HapticFeedbackProvider().triggerLightImpact()
-                } catch {}
-            }
-        }
         .onReceive(NotificationCenter.default.publisher(for: .readerContentTapped)) { _ in
             isChromeVisible.toggle()
         }

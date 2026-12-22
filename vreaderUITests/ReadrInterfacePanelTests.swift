@@ -123,8 +123,8 @@ final class ReadrInterfacePanelTests: XCTestCase {
         XCTAssertEqual(bookmark.label, "Add bookmark")
         readrAssertNativeControl(bookmark, app: app)
         bookmark.tap()
-        // The existing toolbar does not mirror bookmark state in its label;
-        // the persisted row in the Bookmarks tab below is the actual witness.
+        // The label says the place is marked; the persisted row below is the witness.
+        XCTAssertTrue(app.buttons["Remove bookmark"].firstMatch.waitForExistence(timeout: 8))
 
         let contentsAnchor = app.buttons["readerContentsButton"].frame
         readrTap("readerContentsButton", in: app)

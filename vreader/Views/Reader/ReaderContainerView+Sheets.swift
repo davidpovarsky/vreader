@@ -215,7 +215,9 @@ extension ReaderContainerView {
         ReaderTopChrome(
             theme: settingsStore.theme,
             title: book.title,
-            bookmarked: false,
+            bookmarked: currentLocator.map { here in
+                bookmarkedPlaces.contains { ReaderBookmarks.marks($0, here) }
+            } ?? false,
             moreActive: $showMorePopover,
             morePresentationGeneration: $readrMorePresentationGeneration,
             appearanceActive: $showSettings,
@@ -263,7 +265,8 @@ extension ReaderContainerView {
             },
             onSearch: { presentReadrSearch() },
             onBookmark: {
-                NotificationCenter.default.post(name: .readerBookmarkRequested, object: nil)
+                guard let here = currentLocator, let store = persistenceActor else { return }
+                Task { await ReaderBookmarks.toggle(at: here, bookKey: book.fingerprintKey, store: store) }
             },
             onMore: {
                 let willOpen = !showMorePopover

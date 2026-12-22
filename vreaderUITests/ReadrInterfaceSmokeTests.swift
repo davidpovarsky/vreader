@@ -228,7 +228,8 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         catalogDone.tap()
         XCTAssertTrue(app.buttons["opdsAddCatalog"].waitForDisappearance(timeout: 8))
 
-        let collection = "Yuedu Sidebar Fixture"
+        // Its own name: the store outlives the test, and a name in use is refused.
+        let collection = "Yuedu Sidebar " + UUID().uuidString.prefix(4)
         readrSelectSidebarDestination("readrSidebarManageCollections", in: app)
         readrCreateCollection(collection, in: app)
         readrTap("filterDoneButton", in: app)
@@ -241,7 +242,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         let aiSettings = app.descendants(matching: .any).matching(identifier: "sidebarAISettings").firstMatch
         XCTAssertTrue(aiSettings.waitForExistence(timeout: 8))
         XCTAssertFalse(exactElement("settingsView").exists)
-        aiSettings.swipeDown(velocity: .fast)
+        let done = app.buttons["Done"].firstMatch
+        XCTAssertTrue(done.waitForHittable(timeout: 8))
+        done.tap()
         XCTAssertTrue(aiSettings.waitForDisappearance(timeout: 8))
 
         readrSetYueduSidebar(open: true, in: app)
@@ -556,6 +559,34 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         }
         XCTAssertTrue(compact, "A real iPad window resize must reach compact width")
         XCTAssertEqual(XCUIDevice.shared.orientation, .landscapeLeft)
+    }
+
+    func testBookmarkButtonFillsAndASecondTapTakesItOff() {
+        app = readrLaunch(seed: .epubFixture)
+        _ = readrTapYueduNavigationRoot("bookshelf", in: app)
+        let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")).firstMatch
+        let button = app.buttons["readerBookmarkButton"].firstMatch
+        func expect(_ label: String, _ message: String) {
+            let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: button)
+            XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 10), .completed, message)
+        }
+        func open() {
+            XCTAssertTrue(card.waitForHittable(timeout: 10))
+            card.tap()
+            XCTAssertTrue(app.buttons["readerBackButton"].waitForExistence(timeout: 15))
+            readrRevealChrome(in: app)
+            XCTAssertTrue(button.waitForHittable(timeout: 10))
+        }
+        open()
+        expect("Add bookmark", "A new book has none")
+        button.tap()
+        expect("Remove bookmark", "The place is marked")
+        readrCapture(app, "reader-bookmark-filled")
+        app.buttons["readerBackButton"].tap()
+        open()
+        expect("Remove bookmark", "The book opens where it was left, marked")
+        button.tap()
+        expect("Add bookmark", "A second tap takes it off")
     }
 
     func testEmptyLibraryRetainsImport() {

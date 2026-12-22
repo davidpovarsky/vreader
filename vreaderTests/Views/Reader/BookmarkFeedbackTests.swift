@@ -1,30 +1,18 @@
-// Purpose: Tests for haptic feedback on bookmark add.
-// Validates that haptic fires on successful add, and does NOT fire on error.
+// Purpose: The reader's bookmark button: what it adds, removes and recognizes as marked.
 //
-// Note: handleBookmarkRequest currently only adds bookmarks — it does not
-// implement toggle/remove. The remove path is handled by BookmarkListViewModel
-// but not wired through ReaderNotificationHandlers. A future WI should add
-// toggle semantics to handleBookmarkRequest if haptic on remove is desired.
-//
-// @coordinates-with HapticFeedback.swift, ReaderNotificationHandlers.swift
+// @coordinates-with ReaderBookmarks.swift, HapticFeedback.swift
 
 import Testing
 import Foundation
 @testable import vreader
 
-// MARK: - Mock Haptic Provider
-
-/// Records haptic trigger calls for test verification.
 @MainActor
 private final class MockHapticProvider: HapticFeedbackProviding {
     private(set) var lightImpactCount = 0
-
-    func triggerLightImpact() {
-        lightImpactCount += 1
-    }
+    func triggerLightImpact() { lightImpactCount += 1 }
 }
 
-// MARK: - Test Helpers
+private enum MockPersistenceError: Error, Sendable { case intentional }
 
 private let testFP = DocumentFingerprint(
     contentSHA256: "bookmark_feedback_test_sha256_000000000000000000000000000000",
@@ -32,115 +20,55 @@ private let testFP = DocumentFingerprint(
     format: .txt
 )
 
-private func makeLocator() -> Locator {
+private func place(
+    href: String? = nil, progression: Double? = nil, cfi: String? = nil, page: Int? = nil, offset: Int? = nil
+) -> Locator {
     Locator(
         bookFingerprint: testFP,
-        href: nil, progression: nil, totalProgression: nil, cfi: nil, page: nil,
-        charOffsetUTF16: nil,
-        charRangeStartUTF16: nil,
-        charRangeEndUTF16: nil,
+        href: href, progression: progression, totalProgression: nil, cfi: cfi, page: page,
+        charOffsetUTF16: offset, charRangeStartUTF16: nil, charRangeEndUTF16: nil,
         textQuote: nil, textContextBefore: nil, textContextAfter: nil
     )
 }
 
-@MainActor
-private func makeDeps(
-    bookmarks: MockBookmarkStore = MockBookmarkStore(),
-    haptic: HapticFeedbackProviding? = nil
-) -> ReaderNotificationDeps {
-    ReaderNotificationDeps(
-        bookFingerprintKey: "feedback-test-key",
-        bookFingerprint: testFP,
-        bookmarkPersistence: bookmarks,
-        highlightPersistence: MockHighlightStore(),
-        annotationPersistence: MockAnnotationStore(),
-        locatorFactory: { fp, start, end, _ in
-            Locator.validated(bookFingerprint: fp, charRangeStartUTF16: start, charRangeEndUTF16: end)
-        },
-        sourceText: { "Hello World" },
-        makeCurrentLocator: { makeLocator() },
-        onNavigate: { _ in },
-        hapticFeedback: haptic
-    )
-}
-
-// MARK: - Tests
-
 @Suite("BookmarkFeedback")
 struct BookmarkFeedbackTests {
+    private let key = "feedback-test-key"
 
-    @Test @MainActor func feedbackGeneratorFiredOnAdd() async {
-        let haptic = MockHapticProvider()
-        let deps = makeDeps(haptic: haptic)
-
-        await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-
-        #expect(haptic.lightImpactCount == 1, "Haptic should fire once on successful bookmark add")
+    @Test @MainActor func aSecondTapTakesTheBookmarkOff() async {
+        let store = MockBookmarkStore(), haptic = MockHapticProvider()
+        await ReaderBookmarks.toggle(at: place(offset: 500), bookKey: key, store: store, haptic: haptic)
+        #expect(await store.allBookmarks().count == 1)
+        await ReaderBookmarks.toggle(at: place(offset: 520), bookKey: key, store: store, haptic: haptic)
+        #expect(await store.allBookmarks().isEmpty)
+        #expect(haptic.lightImpactCount == 2)
     }
 
-    // Note: handleBookmarkRequest only adds — it does not toggle/remove.
-    // This test verifies haptic fires on add even when a bookmark already
-    // exists for the same locator (duplicate add scenario).
-    @Test @MainActor func feedbackGeneratorFiredOnAddWithPreExistingBookmark() async {
-        let haptic = MockHapticProvider()
-        let bookmarks = MockBookmarkStore()
-
-        // Pre-seed a bookmark so the store already has one for this locator.
-        let existingLocator = makeLocator()
-        let existingRecord = BookmarkRecord(
-            bookmarkId: UUID(),
-            locator: existingLocator,
-            profileKey: "\(existingLocator.bookFingerprint.canonicalKey):\(existingLocator.canonicalHash)",
-            title: nil,
-            createdAt: Date(),
-            updatedAt: Date()
-        )
-        await bookmarks.seed(existingRecord, forBookWithKey: "feedback-test-key")
-
-        let deps = makeDeps(bookmarks: bookmarks, haptic: haptic)
-
-        // handleBookmarkRequest always adds — even with a pre-existing bookmark.
-        await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-
-        #expect(haptic.lightImpactCount == 1, "Haptic should fire on successful bookmark add even with pre-existing bookmark")
-        let totalBookmarks = await bookmarks.allBookmarks()
-        #expect(totalBookmarks.count == 2, "Store should contain the seeded bookmark plus the newly added one")
+    @Test @MainActor func anotherPlaceKeepsItsBookmark() async {
+        let store = MockBookmarkStore()
+        await ReaderBookmarks.toggle(at: place(page: 3), bookKey: key, store: store, haptic: nil)
+        await ReaderBookmarks.toggle(at: place(page: 4), bookKey: key, store: store, haptic: nil)
+        #expect(await store.allBookmarks().count == 2)
+        await ReaderBookmarks.toggle(at: place(page: 3), bookKey: key, store: store, haptic: nil)
+        #expect(await store.allBookmarks().map(\.locator.page) == [4])
     }
 
-    @Test @MainActor func noFeedbackOnError() async {
-        let haptic = MockHapticProvider()
-        let bookmarks = MockBookmarkStore()
-        await bookmarks.setAddError(MockPersistenceError.intentional)
-        let deps = makeDeps(bookmarks: bookmarks, haptic: haptic)
-
-        await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-
-        #expect(haptic.lightImpactCount == 0, "Haptic should NOT fire when bookmark add fails")
+    @Test @MainActor func noHapticWhenNothingWasSaved() async {
+        let store = MockBookmarkStore(), haptic = MockHapticProvider()
+        await store.setAddError(MockPersistenceError.intentional)
+        await ReaderBookmarks.toggle(at: place(page: 1), bookKey: key, store: store, haptic: haptic)
+        #expect(haptic.lightImpactCount == 0)
     }
 
-    @Test @MainActor func noFeedbackWhenProviderIsNil() async {
-        // Default deps with nil haptic — should not crash
-        let deps = makeDeps(haptic: nil)
-
-        await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-
-        // No crash = pass. This covers the default no-haptic path.
+    @Test func eachFormatRecognizesItsPlace() {
+        #expect(ReaderBookmarks.marks(place(href: "a", progression: 0.2), place(href: "a", progression: 0.2001)))
+        #expect(!ReaderBookmarks.marks(place(href: "a", progression: 0.2), place(href: "a", progression: 0.21)))
+        #expect(!ReaderBookmarks.marks(place(href: "a", progression: 0.2), place(href: "b", progression: 0.2)))
+        #expect(ReaderBookmarks.marks(place(href: "a", cfi: "x"), place(href: "a", cfi: "x")))
+        #expect(!ReaderBookmarks.marks(place(href: "a", progression: 0.2, cfi: "x"), place(href: "a", progression: 0.2, cfi: "y")))
+        #expect(!ReaderBookmarks.marks(place(offset: 0), place(offset: 400)))
+        // Kindle bookmarks saved before the reader sent its position name no place.
+        #expect(!ReaderBookmarks.marks(place(), place(href: "a", cfi: "x")))
+        #expect(!ReaderBookmarks.marks(place(), place()))
     }
-
-    @Test @MainActor func rapidRepeatedBookmarksFeedbackFiresEachTime() async {
-        let haptic = MockHapticProvider()
-        let deps = makeDeps(haptic: haptic)
-
-        await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-        await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-        await ReaderNotificationHandlers.handleBookmarkRequest(deps: deps)
-
-        #expect(haptic.lightImpactCount == 3, "Haptic should fire once per successful bookmark add")
-    }
-}
-
-// MARK: - Mock Error
-
-private enum MockPersistenceError: Error, Sendable {
-    case intentional
 }

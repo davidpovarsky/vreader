@@ -223,21 +223,6 @@ struct PDFReaderContainerView: View {
 
     var navigationContent: some View {
         lifecycleContent
-        .onReceive(NotificationCenter.default.publisher(for: .readerBookmarkRequested)) { _ in
-            guard let container = modelContainer, viewModel.isDocumentLoaded else { return }
-            let persistence = PersistenceActor(modelContainer: container)
-            let locator = viewModel.makeCurrentLocator()
-            Task {
-                do {
-                    try await persistence.addBookmark(
-                        locator: locator,
-                        title: nil,
-                        toBookWithKey: viewModel.bookFingerprintKey
-                    )
-                    HapticFeedbackProvider().triggerLightImpact()
-                } catch {}
-            }
-        }
         .onReceive(NotificationCenter.default.publisher(for: .readerNextPage)) { _ in
             guard viewModel.isDocumentLoaded else { return }
             if usesPDFReadingView { turnPDFReadingPage(forward: true); return }
@@ -258,6 +243,11 @@ struct PDFReaderContainerView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerNavigateToLocator)) { notification in
             navigatePDF(notification)
+        }
+        // A book opened on its first page changes no page, and posted no position.
+        .onChange(of: viewModel.isDocumentLoaded) { _, loaded in
+            guard loaded else { return }
+            ReadrReaderPositionBroadcast.post(viewModel.makeCurrentLocator(), readerToken: readerToken)
         }
         .onChange(of: viewModel.currentPageIndex) { _, newPage in
             readingProgress = PDFProgressHelper.progressForPage(

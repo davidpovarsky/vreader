@@ -182,6 +182,8 @@ struct ReaderContainerView: View {
     @State var lastNarrationNavigation: Locator?
     /// Current reading position for TOC scroll-to-current.
     @State var currentLocator: Locator?
+    /// Where this book is bookmarked, for the toolbar's button.
+    @State var bookmarkedPlaces: [Locator] = []
 
     // MARK: - Coordinators
 
@@ -495,6 +497,9 @@ struct ReaderContainerView: View {
                 tocDidLoad = true
                 resolvedAICoordinator.tocEntries = entries
             }
+        ))
+        .modifier(ReaderBookmarkObserver(
+            bookKey: book.fingerprintKey, store: persistenceActor, places: $bookmarkedPlaces
         ))
         .modifier(AIPendingBookNavigationObserver(
             fingerprintKey: book.fingerprintKey,

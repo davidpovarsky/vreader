@@ -182,26 +182,6 @@ struct FoliateSpikeView: View {
                 bookFingerprintKey: key
             )
         }
-        .onReceive(NotificationCenter.default.publisher(for: .readerBookmarkRequested)) { _ in
-            guard let key = fingerprintKey,
-                  let fp = DocumentFingerprint(canonicalKey: key) else { return }
-            let locator = Locator(bookFingerprint: fp,
-                                  href: nil, progression: nil, totalProgression: nil,
-                                  cfi: nil, page: nil, charOffsetUTF16: nil,
-                                  charRangeStartUTF16: nil, charRangeEndUTF16: nil,
-                                  textQuote: nil, textContextBefore: nil, textContextAfter: nil)
-            let persistence = PersistenceActor(modelContainer: modelContext.container)
-            Task {
-                do {
-                    try await persistence.addBookmark(
-                        locator: locator,
-                        title: nil,
-                        toBookWithKey: key
-                    )
-                    HapticFeedbackProvider().triggerLightImpact()
-                } catch {}
-            }
-        }
     }
 }
 

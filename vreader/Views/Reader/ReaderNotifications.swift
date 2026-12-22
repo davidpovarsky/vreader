@@ -13,9 +13,6 @@ extension Notification.Name {
     /// Posted by reader bridges when the user taps the content area.
     /// Used by ReaderContainerView to toggle toolbar visibility.
     static let readerContentTapped = Notification.Name("vreader.readerContentTapped")
-    /// Posted by ReaderContainerView when the user taps the bookmark button.
-    /// Format-specific container views observe this and save a bookmark at the current position.
-    static let readerBookmarkRequested = Notification.Name("vreader.readerBookmarkRequested")
     /// Posted by ReaderContainerView when the user taps a search result.
     /// The notification's `object` is the `Locator` to navigate to.
     /// Format-specific container views observe this and scroll/navigate accordingly.

@@ -568,7 +568,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let secondActions = allBooksWindows.element.buttons["libraryActionsMenu"]
         XCTAssertTrue(secondActions.waitForHittable(timeout: 8))
         secondActions.tap()
-        let secondSettings = app.buttons.matching(identifier: "settingsToolbarButton")
+        let secondSettings = app.readrMenuButtons("settingsToolbarButton")
         XCTAssertTrue(secondSettings.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(secondSettings.count, 1)
         secondSettings.element.tap()

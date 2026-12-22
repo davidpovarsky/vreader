@@ -43,7 +43,7 @@ final class Feature27ReplacementRulesVerificationTests: XCTestCase {
         readrYueduTapPrimary(.library, in: app)
         let libraryActions = app.buttons["libraryActionsMenu"]
         if libraryActions.waitForHittable(timeout: 12) { libraryActions.tap() }
-        let settingsButton = app.buttons[AccessibilityID.settingsToolbarButton]
+        let settingsButton = app.readrMenuButtons(AccessibilityID.settingsToolbarButton).firstMatch
         guard settingsButton.waitForHittable(timeout: 8) else {
             throw XCTSkip("Settings toolbar button not present from library view")
         }

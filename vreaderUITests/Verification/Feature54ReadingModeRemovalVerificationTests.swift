@@ -490,7 +490,7 @@ final class Feature54ReadingModeRemovalVerificationTests: XCTestCase {
         readrYueduTapPrimary(.library, in: app)
         let libraryActions = app.buttons["libraryActionsMenu"]
         if libraryActions.waitForHittable(timeout: 12) { libraryActions.tap() }
-        let settingsButton = app.buttons[AccessibilityID.settingsToolbarButton]
+        let settingsButton = app.readrMenuButtons(AccessibilityID.settingsToolbarButton).firstMatch
         XCTAssertTrue(
             settingsButton.waitForHittable(timeout: 10),
             "Settings toolbar button should be reachable from the library",

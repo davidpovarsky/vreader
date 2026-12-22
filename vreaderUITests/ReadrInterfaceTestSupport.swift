@@ -389,7 +389,7 @@ extension XCTestCase {
         // picker; a long one may scroll, but no command may be missing from it.
         for identifier in ["librarySearchToggleButton", "aiChatToolbarButton", "settingsToolbarButton",
                            "home_select", "yueduCompactDestinations"] {
-            let matches = app.buttons.matching(identifier: identifier)
+            let matches = app.readrMenuButtons(identifier)
             XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 8), identifier, file: file, line: line)
             for _ in 0..<4 where !matches.firstMatch.isHittable {
                 app.collectionViews.containing(.button, identifier: identifier).firstMatch.swipeUp()
@@ -399,10 +399,10 @@ extension XCTestCase {
                            file: file, line: line)
         }
         // Leave the menu by its Search command, which opens the Search tab, and come back.
-        for _ in 0..<4 where !app.buttons["librarySearchToggleButton"].firstMatch.isHittable {
+        for _ in 0..<4 where !app.readrMenuButtons("librarySearchToggleButton").firstMatch.isHittable {
             app.collectionViews.containing(.button, identifier: "home_select").firstMatch.swipeDown()
         }
-        app.buttons["librarySearchToggleButton"].firstMatch.tap()
+        app.readrMenuButtons("librarySearchToggleButton").firstMatch.tap()
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 8), file: file, line: line)
         XCTAssertFalse(app.buttons["libraryActionsMenu"].firstMatch.exists,
                        "The search page has no library toolbar", file: file, line: line)

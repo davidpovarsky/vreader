@@ -754,7 +754,8 @@ struct ReadrPDFNativeSurfaceTests {
         }
         let page = try #require(document.page(at: 1))
         let destinationPage = try #require(document.page(at: 2))
-        let link = PDFAnnotation(bounds: CGRect(x: 180, y: 400, width: 160, height: 30),
+        // The scanned page is 792 points tall and the text page 640: the same distance from the top.
+        let link = PDFAnnotation(bounds: CGRect(x: 180, y: scanned ? 552 : 400, width: 160, height: 30),
                                  forType: .link, withProperties: nil)
         link.destination = PDFDestination(page: destinationPage, at: CGPoint(x: 0, y: 600))
         page.addAnnotation(link)

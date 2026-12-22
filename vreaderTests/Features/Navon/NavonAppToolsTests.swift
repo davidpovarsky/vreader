@@ -656,7 +656,9 @@ struct NavonOnlineBookTests {
         #expect(snapshot.currentLocator?.charOffsetUTF16 == 1_003)
         #expect(snapshot.readSoFarBoundary.globalOffsetUTF16 == 1_003 && snapshot.exactMappingAvailable)
         let chapter = try await book.run(.chapter)
-        #expect(chapter.content.contains("פרק שני") && !chapter.content.contains("סוף הסיפור"))
+        // Up to the reader's place, three letters in, and nothing after it.
+        #expect(chapter.content.contains("פרק") && !chapter.content.contains("שני"))
+        #expect(!chapter.content.contains("סוף הסיפור"))
     }
 
     @Test func aMoveWithdrawsAReadInProgress() async throws {

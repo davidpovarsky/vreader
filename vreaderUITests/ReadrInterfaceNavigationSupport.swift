@@ -275,7 +275,7 @@ extension XCTestCase {
     private func readrTapMenuItem(
         _ identifier: String, in app: XCUIApplication, file: StaticString, line: UInt
     ) -> XCUIElement {
-        let matches = app.buttons.matching(identifier: identifier)
+        let matches = app.readrMenuButtons(identifier)
         XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 8), identifier, file: file, line: line)
         for _ in 0..<4 where !matches.firstMatch.isHittable {
             app.collectionViews.containing(.button, identifier: identifier).firstMatch.swipeUp()
@@ -393,5 +393,17 @@ extension XCTestCase {
         XCTAssertTrue(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(element.frame),
                       "Native control must fit the actual window: \(element.frame)",
                       file: file, line: line)
+    }
+}
+
+extension XCUIApplication {
+    /// The buttons of an open menu with this identifier. iOS drops the identifiers of a menu's
+    /// row of icons (a ControlGroup) and keeps their labels, so those three match by label too.
+    func readrMenuButtons(_ identifier: String) -> XCUIElementQuery {
+        let icons = ["librarySearchToggleButton": ["Search", "חיפוש"],
+                     "aiChatToolbarButton": ["AI Chat", "צ׳אט AI"],
+                     "settingsToolbarButton": ["Settings", "הגדרות"]]
+        return buttons.matching(NSPredicate(format: "identifier == %@ OR (identifier == '' AND label IN %@)",
+                                            identifier, icons[identifier] ?? []))
     }
 }

@@ -296,7 +296,7 @@ struct NavonConversationDestination: View {
                 case .paused: ProgressView().navonReaderScheme(readerTheme)
                 case .consentNeeded:
                     NavonConsentPrompt { status = .opening }.navonReaderScheme(readerTheme)
-                case .modelNeeded: NavonModelNeededView(ownsNavigation: reader != nil) { status = .opening }
+                case .modelNeeded: NavonModelNeededView { status = .opening }
                 case .failed(let failure):
                     NavonFailureView(failure: failure) { status = .opening }.navonReaderScheme(readerTheme)
                 }

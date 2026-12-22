@@ -91,6 +91,7 @@ struct LibraryView: View {
                 }
                 .overlay(alignment: .topLeading) { RootTabSidebarGate(visibility: rootTabBar) }
                 .environment(\.rootTabBarVisibility, rootTabBar)
+                .modifier(ReaderColumn())
                 // Classic Yuedu has no tint override. The readers keep theirs (ContentView).
                 .background(DSColor.groupedBackground)
             }

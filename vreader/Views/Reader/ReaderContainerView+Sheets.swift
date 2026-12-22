@@ -486,10 +486,10 @@ extension ReaderContainerView {
 
     // MARK: - AI Sheet
 
-    @ViewBuilder
-    func aiSheet(embedded: Bool) -> some View {
+    var aiSheet: some View {
         let session = resolvedAICoordinator.documentSessionID
-        NavonConversationDestination(
+        // A stack of its own, as in the library: the assistant's pages have a bar.
+        return NavigationStack { NavonConversationDestination(
             conversation: $navonConversation, reader: resolvedAICoordinator,
             readerTheme: settingsStore.theme,
             selection: Binding(get: { pendingNavonSelection }, set: {
@@ -505,7 +505,7 @@ extension ReaderContainerView {
                   resolvedAICoordinator.documentSessionID == session else {
                 throw NavonBoundary.staleSource
             }
-        })
+        }) }
         .id(session)
         .presentationDragIndicator(.visible)
     }

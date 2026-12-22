@@ -62,6 +62,10 @@ final class ReaderAIEntryInterfaceTests: XCTestCase {
         readrCapture(app, evidence)
         assertRootTabBarHidden("with the AI panel open")
         XCTAssertTrue(page.exists, "The book's page must stay")
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(app.navigationBars.staticTexts["bloom-sample"].exists,
+                          "The book's bar must keep its own title beside the panel")
+        }
         XCTAssertEqual(page.value as? String, pageBefore, "Opening the AI panel must not reload the page")
     }
 

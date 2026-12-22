@@ -98,15 +98,11 @@ struct NavonFailureView: View {
 /// Hanlin has no chat model yet, so its own provider panel is shown where the chat will be,
 /// as the original app opens it. The chat takes over once Hanlin accepts a model.
 struct NavonModelNeededView: View {
-    /// The library chat already stands in a navigation stack; the reader's does not.
-    let ownsNavigation: Bool
     let onReady: () -> Void
     @State private var context: HanlinApplicationContext?
 
     var body: some View {
-        Group {
-            if ownsNavigation { NavigationStack { panel } } else { panel }
-        }
+        panel
         .task {
             context = try? NavonOwner.shared.context()
             for await _ in NotificationCenter.default.notifications(named: ModelContext.didSave) {

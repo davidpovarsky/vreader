@@ -35,3 +35,13 @@ enum ReadrNarrationSleepMode: Equatable, Sendable {
 
     static let minuteOptions = [5, 10, 15, 30, 45, 60]
 }
+
+/// A narration that read its text to the end: which book, and where in it the text ended.
+struct ReadrNarrationEnd: Equatable, Sendable {
+    let bookKey: String?
+    let title: String?
+    /// Nil for text without a place in its book, as a selection.
+    let documentEndUTF16: Int?
+    /// Tells two ends at the same place apart.
+    let serial: Int
+}

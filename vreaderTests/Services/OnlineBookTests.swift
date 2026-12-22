@@ -178,6 +178,41 @@ struct OnlineBookTests {
         #expect(stored.map(\.chapter.name) == ["One"])
     }
 
+    @Test func storedChaptersCanBeReadAndSharedWithoutTheNetwork() async throws {
+        let site = Site()
+        let store = makeStore(site)
+        let book = try #require(OnlineBookIdentity(source: Self.source, address: "/book"))
+        let file = try book.writeDocument()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let lookup: OnlineBookStore.SourceLookup = { _ in Self.source }
+        let ledger = try await store.contents(of: book, source: lookup)
+        #expect(try await OnlineBookText.exportFile(fileURL: file, title: "T", store: store) == nil, "Nothing stored yet")
+        _ = try await store.text(of: ledger.chapters[1], in: book, source: lookup)
+        let stored = try #require(await OnlineBookText.storedChapters(fileURL: file, store: store))
+        #expect(stored.map(\.title) == ["Two"])
+        #expect(stored.first?.startUTF16 == ledger.chapters[1].startUTF16)
+        #expect(stored.first?.url == "https://site.test/2")
+        let shared = try #require(try await OnlineBookText.exportFile(fileURL: file, title: "A/B: Book", store: store))
+        #expect(shared.lastPathComponent == "AB Book.txt")
+        #expect(try String(contentsOf: shared, encoding: .utf8) == "A/B: Book\n\nTwo\n\nText of /2\n")
+        let ordinary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".txt")
+        try Data("Just text".utf8).write(to: ordinary)
+        #expect(await OnlineBookText.storedChapters(fileURL: ordinary, store: store) == nil)
+    }
+
+    @Test @MainActor func theOpenChapterIsOfferedOnlyWhileTheReaderIsOpen() {
+        let reader = UUID()
+        #expect(OnlineBookText.currentChapter(readerToken: reader) == nil)
+        OnlineNarrationChapters.register(reader) {
+            .init(text: "Two", title: "Two", url: "https://site.test/2", startUTF16: 7 << 20, localOffsetUTF16: 1)
+        }
+        let current = OnlineBookText.currentChapter(readerToken: reader)
+        #expect(current?.chapter.url == "https://site.test/2")
+        #expect(current?.localOffsetUTF16 == 1)
+        OnlineNarrationChapters.remove(reader)
+        #expect(OnlineBookText.currentChapter(readerToken: reader) == nil)
+    }
+
     @Test func theReasonAChapterFailedReachesTheReader() async throws {
         let site = Site()
         let store = makeStore(site)

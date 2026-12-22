@@ -887,6 +887,7 @@
 		6D073A0311A72B82FEF65852 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC105D38A4A85CBCB79A772 /* KeychainService.swift */; };
 		C82074BE242C72A3E9D960FC /* OnlineBookTXTService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 409D66EDC82074BE242C72A3 /* OnlineBookTXTService.swift */; };
 		71DE4F3FA7E806707212C864 /* OnlineBookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81D6833171DE4F3FA7E80670 /* OnlineBookStore.swift */; };
+		8239A1395D96F42B5089B686 /* OnlineBookText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E0BBE8E8239A1395D96F42B /* OnlineBookText.swift */; };
 		E28A408889782F73E5B0A7AF /* OnlineBookLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AF20051E28A408889782F73 /* OnlineBookLedger.swift */; };
 		DF607988DA3C0BFE9E64314E /* OnlineBookIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FC3F694DF607988DA3C0BFE /* OnlineBookIdentity.swift */; };
 		1A1F0D19371C473C87CE1BDB /* CatalogTransientStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 068FB5991A1F0D19371C473C /* CatalogTransientStore.swift */; };
@@ -3242,6 +3243,7 @@
 		9AC105D38A4A85CBCB79A772 /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
 		409D66EDC82074BE242C72A3 /* OnlineBookTXTService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OnlineBookTXTService.swift"; path = "OnlineBook/OnlineBookTXTService.swift"; sourceTree = "<group>"; };
 		81D6833171DE4F3FA7E80670 /* OnlineBookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OnlineBookStore.swift"; path = "OnlineBook/OnlineBookStore.swift"; sourceTree = "<group>"; };
+		4E0BBE8E8239A1395D96F42B /* OnlineBookText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineBookText.swift; sourceTree = "<group>"; };
 		9AF20051E28A408889782F73 /* OnlineBookLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OnlineBookLedger.swift"; path = "OnlineBook/OnlineBookLedger.swift"; sourceTree = "<group>"; };
 		6FC3F694DF607988DA3C0BFE /* OnlineBookIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OnlineBookIdentity.swift"; path = "OnlineBook/OnlineBookIdentity.swift"; sourceTree = "<group>"; };
 		068FB5991A1F0D19371C473C /* CatalogTransientStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogTransientStore.swift; sourceTree = "<group>"; };
@@ -7027,6 +7029,7 @@
 				9AC105D38A4A85CBCB79A772 /* KeychainService.swift */,
 				409D66EDC82074BE242C72A3 /* OnlineBookTXTService.swift */,
 				81D6833171DE4F3FA7E80670 /* OnlineBookStore.swift */,
+				4E0BBE8E8239A1395D96F42B /* OnlineBookText.swift */,
 				9AF20051E28A408889782F73 /* OnlineBookLedger.swift */,
 				6FC3F694DF607988DA3C0BFE /* OnlineBookIdentity.swift */,
 				068FB5991A1F0D19371C473C /* CatalogTransientStore.swift */,
@@ -8943,6 +8946,7 @@
 				6D073A0311A72B82FEF65852 /* KeychainService.swift in Sources */,
 				C82074BE242C72A3E9D960FC /* OnlineBookTXTService.swift in Sources */,
 				71DE4F3FA7E806707212C864 /* OnlineBookStore.swift in Sources */,
+				8239A1395D96F42B5089B686 /* OnlineBookText.swift in Sources */,
 				E28A408889782F73E5B0A7AF /* OnlineBookLedger.swift in Sources */,
 				DF607988DA3C0BFE9E64314E /* OnlineBookIdentity.swift in Sources */,
 				1A1F0D19371C473C87CE1BDB /* CatalogTransientStore.swift in Sources */,

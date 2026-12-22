@@ -300,8 +300,14 @@ struct ReaderViewportSurface<Content: View>: View {
 /// Keeps scrolled text from running through the clock and battery.
 struct ReaderStatusAreaBackdrop: View {
     let color: Color
+    @Environment(\.readerFloatingBars) private var bars
 
     var body: some View {
+        // Under floating bars the text shows through up to the top of the screen.
+        if bars != .shown { backdrop }
+    }
+
+    private var backdrop: some View {
         VStack(spacing: 0) {
             Color.clear
                 .frame(maxWidth: .infinity)
@@ -427,12 +433,52 @@ final class ReaderLaunchAppearance {
 }
 #endif
 
+/// Whether the bars float over a scrolling document. Pages that end between the bars keep solid
+/// ones: a transparent bar would have nothing to show there. See decision 0003.
+enum ReaderFloatingBars {
+    case none, shown, hidden
+
+    var float: Bool { self != .none }
+
+    static func resolve(format: BookFormat, layout: EPUBLayoutPreference, textCanBePaged: Bool,
+                        pdfReadingView: Bool, chromeVisible: Bool) -> ReaderFloatingBars {
+        let scrolls: Bool
+        switch format {
+        case .pdf: scrolls = !pdfReadingView
+        // A text too large to be paged scrolls whatever the setting says.
+        case .txt: scrolls = layout == .scroll || !textCanBePaged
+        case .md, .epub: scrolls = layout == .scroll
+        default: scrolls = false
+        }
+        guard scrolls else { return .none }
+        return chromeVisible ? .shown : .hidden
+    }
+
+    /// The automatic edge style fills the bar with the page colour. The soft one blurs the text
+    /// behind it, and reaches lower, so it is used only while the bars are there.
+    @MainActor func applyEdgeEffect(to scroll: UIScrollView) {
+        let style: UIScrollEdgeEffect.Style = self == .shown ? .soft : .automatic
+        if scroll.topEdgeEffect.style != style { scroll.topEdgeEffect.style = style }
+    }
+}
+
+private struct ReaderFloatingBarsKey: EnvironmentKey {
+    static let defaultValue = ReaderFloatingBars.none
+}
+
+extension EnvironmentValues {
+    var readerFloatingBars: ReaderFloatingBars {
+        get { self[ReaderFloatingBarsKey.self] }
+        set { self[ReaderFloatingBarsKey.self] = newValue }
+    }
+}
+
 /// The native bars follow the reader theme, not the app appearance.
 struct ReaderBarAppearance: ViewModifier {
     let theme: ReaderThemeV2
     let pageColor: UIColor
-    /// Original PDF pages run beneath floating glass buttons, as in Apple Books. The bar has no
-    /// surface of its own; the PDF scroll view's edge effect keeps its title legible.
+    /// The document runs beneath floating glass buttons, as in Apple Books. The bar has no surface
+    /// of its own; the scroll view's edge effect keeps its title legible.
     let overlaysPages: Bool
 
     private var barStyle: AnyShapeStyle {

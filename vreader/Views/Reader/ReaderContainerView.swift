@@ -313,6 +313,7 @@ struct ReaderContainerView: View {
         .tint(ReadrPalette(theme: settingsStore.theme).ink)
         .environment(\.colorScheme, settingsStore.theme.preferredColorScheme)
         .environment(\.readrNativeChromeOwnsSafeArea, true)
+        .environment(\.readerFloatingBars, floatingBars)
         .modifier(narrationPresentation)
         // Outside the narration bar: it measures only the reader's own bars.
         .modifier(ReaderViewportProvider(isChromeVisible: isChromeVisible))
@@ -383,7 +384,7 @@ struct ReaderContainerView: View {
         .navigationBarBackButtonHidden(true)
         .navigationBarTitleDisplayMode(.inline)
         .modifier(ReaderBarAppearance(theme: settingsStore.theme, pageColor: readerPageColor,
-            overlaysPages: resolvedFingerprintFormat == .pdf && !readrPDFReadingViewActive))
+            overlaysPages: floatingBars.float))
         .statusBarHidden(!isChromeVisible)
         .modifier(readrInspectorPresentation)
         .assistantPanel(isPresented: $showAIPanel) { aiSheet }
@@ -907,6 +908,12 @@ struct ReaderContainerView: View {
     #endif
 
     // MARK: - Resolved Helpers
+
+    private var floatingBars: ReaderFloatingBars {
+        .resolve(format: resolvedFingerprintFormat, layout: settingsStore.epubLayout,
+                 textCanBePaged: nativeTextPagingAvailable, pdfReadingView: readrPDFReadingViewActive,
+                 chromeVisible: isChromeVisible)
+    }
 
     /// Colour of the page itself, so the bar continues it. The scrolling EPUB
     /// engine paints its text on the theme's paper surface; the others use the

@@ -44,8 +44,15 @@ enum EPUBContinuousScrollJS {
     /// The bootstrap HTML document loaded once into the WKWebView: an empty
     /// `#vreader-scroll-root` overflow column plus the chapter-divider styling
     /// (per design §2.3 `ChapterDivider`) and the caller-supplied theme CSS.
-    static func bootstrapDocumentHTML(themeCSS: String) -> String {
-        """
+    ///
+    /// With `insets` the column fills the window under the reader's bars and keeps their room as its
+    /// own padding, so text scrolls behind them. The theme's vertical body padding would hold the
+    /// column off the window's top edge and cut the text there, so it moves inside as well.
+    static func bootstrapDocumentHTML(themeCSS: String, insets: Insets? = nil) -> String {
+        // Placed before the theme: that comes with its own style tags, and text after them is shown.
+        let bodyRule = insets == nil ? "" : "html body { padding-top: 0 !important; padding-bottom: 0 !important; }"
+        let insetScript = insets.map { "<script>\(setInsetsJS($0))</script>" } ?? ""
+        return """
         <!DOCTYPE html>
         <html><head>
         <meta charset="utf-8">
@@ -84,10 +91,34 @@ enum EPUBContinuousScrollJS {
             font: 600 11px/1 "Source Serif 4", Georgia, serif;
             letter-spacing: 2.5px; text-transform: uppercase; white-space: nowrap; opacity: 0.6;
         }
+        \(bodyRule)
         \(themeCSS)
         </style>
         </head>
-        <body><div id="\(scrollRootID)"></div></body></html>
+        <body><div id="\(scrollRootID)"></div>\(insetScript)</body></html>
+        """
+    }
+
+    /// Room the shown bars need at each end of the column, in points.
+    struct Insets: Equatable, Sendable {
+        var top: CGFloat
+        var bottom: CGFloat
+        /// Space between the bars and the first and last line.
+        static let margin: CGFloat = 32
+    }
+
+    /// The root remembers its top inset: a section is "at the top" below the bars, not behind them.
+    static func setInsetsJS(_ insets: Insets) -> String {
+        func pixels(_ value: CGFloat) -> Int { value.isFinite ? Int(max(0, value + Insets.margin).rounded()) : 0 }
+        return """
+        (function() {
+            var root = document.getElementById('\(scrollRootID)');
+            if (!root) { return; }
+            root.__vreaderTopInset = \(pixels(insets.top));
+            root.__vreaderBottomInset = \(pixels(insets.bottom));
+            root.style.paddingTop = root.__vreaderTopInset + 'px';
+            root.style.paddingBottom = root.__vreaderBottomInset + 'px';
+        })();
         """
     }
 
@@ -228,7 +259,7 @@ enum EPUBContinuousScrollJS {
     // is relative to an ancestor's padding edge, which need not be this root.
     // Round the measured section boundary to the same CSS pixel on seek and
     // report, so scrollTop rounding cannot report the previous chapter at zero.
-    private static let scrollViewportTopJS = "root.getBoundingClientRect().top + root.clientTop"
+    private static let scrollViewportTopJS = "root.getBoundingClientRect().top + root.clientTop + (root.__vreaderTopInset || 0)"
     private static let sectionScrollOffsetJS = """
     function sectionScrollOffset(section, viewportTop, scrollTop) {
         return Math.round(section.getBoundingClientRect().top - viewportTop + scrollTop);
@@ -315,7 +346,7 @@ enum EPUBContinuousScrollJS {
                 }
             }
             var pxAbove = Math.max(0, Math.round(top));
-            var pxBelow = Math.max(0, Math.round(root.scrollHeight - (top + root.clientHeight)));
+            var pxBelow = Math.max(0, Math.round(root.scrollHeight - (root.__vreaderBottomInset || 0) - (top + root.clientHeight)));
             var nearTopBoundary = pxAbove <= PREFETCH_PX;
             var nearBottomBoundary = pxBelow <= PREFETCH_PX;
             try {

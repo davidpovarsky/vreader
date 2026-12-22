@@ -193,6 +193,8 @@ struct EPUBWebViewBridge: UIViewRepresentable {
     /// that hasn't been wired through. Negative values clamp to 0 inside
     /// the seam.
     var safeAreaTopInset: CGFloat = 0
+    /// The bars' room inside the continuous column. `nil` where the document ends at the bars.
+    var scrollInsets: EPUBContinuousScrollJS.Insets? = nil
     var isNavigationChromeVisible = true
     /// Scroll fraction (0.0-1.0) to scroll to after the chapter loads.
     /// Set by the container view when seeking within a chapter.
@@ -441,6 +443,8 @@ struct EPUBWebViewBridge: UIViewRepresentable {
         // because representable-context plumbing isn't covered by tests.
         Self.applySafeAreaTopInset(to: webView.scrollView, top: safeAreaTopInset)
         context.coordinator.safeAreaTopInset = safeAreaTopInset
+        context.coordinator.scrollInsets = scrollInsets
+        context.environment.readerFloatingBars.applyEdgeEffect(to: webView.scrollView)
         context.coordinator.themeCSS = themeCSS
         // Feature #54 Phase D-1: thread the replacement JS so `didFinish` applies it.
         context.coordinator.replacementJS = replacementJS
@@ -490,6 +494,11 @@ struct EPUBWebViewBridge: UIViewRepresentable {
     func updateUIView(_ viewport: EPUBWebViewportView, context: Context) {
         viewport.updateChromeVisibility(isNavigationChromeVisible)
         let webView = viewport.webView
+        context.environment.readerFloatingBars.applyEdgeEffect(to: webView.scrollView)
+        if context.coordinator.scrollInsets != scrollInsets {
+            context.coordinator.scrollInsets = scrollInsets
+            context.coordinator.applyScrollInsets(to: webView)
+        }
         // Keep coordinator in sync with current props
         context.coordinator.currentHref = currentHref
         // Feature #54 Phase D-1: keep the replacement JS current so a value that
@@ -737,7 +746,7 @@ struct EPUBWebViewBridge: UIViewRepresentable {
     /// access to the whole extracted tree (chapters + resources). The theme CSS
     /// is baked into the bootstrap at construction (`bootstrapDocumentHTML`).
     private func loadContinuousBootstrap(into webView: WKWebView) {
-        let html = EPUBContinuousScrollJS.bootstrapDocumentHTML(themeCSS: themeCSS ?? "")
+        let html = EPUBContinuousScrollJS.bootstrapDocumentHTML(themeCSS: themeCSS ?? "", insets: scrollInsets)
         let bootstrapURL = baseDirectory.appendingPathComponent("__vreader_continuous_bootstrap.html")
         guard let data = html.data(using: .utf8) else {
             AppLogger.epub.error("continuous bootstrap: failed to encode HTML")

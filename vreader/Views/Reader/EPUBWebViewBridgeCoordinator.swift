@@ -26,6 +26,15 @@ extension EPUBWebViewBridge {
         /// `updateUIView` can detect changes (e.g. rotation, multi-window
         /// resize) and re-apply the inset without reloading the page.
         var safeAreaTopInset: CGFloat = 0
+        var scrollInsets: EPUBContinuousScrollJS.Insets?
+
+        func applyScrollInsets(to webView: WKWebView) {
+            guard continuousScroll != nil, let scrollInsets else { return }
+            webView.evaluateJavaScript(EPUBContinuousScrollJS.setInsetsJS(scrollInsets)) { _, error in
+                if let error { AppLogger.epub.error("scroll insets error: \(error)") }
+            }
+        }
+
         /// Bug #163 round-2 audit fix [1]: last-known paged-mode webview
         /// bounds. Tracked so pure size changes (iPad split-screen / Stage
         /// Manager / multitasking resize) — which keep `safeAreaTopInset`
@@ -460,6 +469,8 @@ extension EPUBWebViewBridge {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            // The bars can be measured after the document was written.
+            applyScrollInsets(to: webView)
             // Bug #251 / GH #1086: directly observable entry log for the
             // EPUB chapter-load completion callback. Round-2 verification
             // could only infer `didFinish` ran from absence of side-effects;

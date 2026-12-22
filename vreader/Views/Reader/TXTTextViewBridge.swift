@@ -119,6 +119,7 @@ struct TXTTextViewBridge: UIViewRepresentable {
         // The insets above are constant. UIKit must not add the live safe
         // area again, or the text moves whenever the bars show or hide.
         textView.contentInsetAdjustmentBehavior = .never
+        context.environment.readerFloatingBars.applyEdgeEffect(to: textView)
         context.coordinator.viewportClearance = viewportClearance
         textView.textContainer.lineFragmentPadding = 0
 
@@ -210,6 +211,7 @@ struct TXTTextViewBridge: UIViewRepresentable {
     }
 
     func updateUIView(_ textView: UITextView, context: Context) {
+        context.environment.readerFloatingBars.applyEdgeEffect(to: textView)
         // Keep delegate reference in sync (SwiftUI may recreate the struct)
         context.coordinator.delegate = delegate
         context.coordinator.updateSelectionPolicy(allowsTextSelection: allowsTextSelection,

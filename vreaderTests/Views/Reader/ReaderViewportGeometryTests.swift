@@ -26,6 +26,24 @@ struct ReaderViewportGeometryTests {
         #expect(again == shown)
     }
 
+    /// A transparent bar needs a document that scrolls beneath it.
+    @Test func barsFloatOnlyOverScrollingDocuments() {
+        func bars(_ format: BookFormat, _ layout: EPUBLayoutPreference, paged: Bool = true,
+                  reading: Bool = false, shown: Bool = true) -> ReaderFloatingBars {
+            .resolve(format: format, layout: layout, textCanBePaged: paged,
+                     pdfReadingView: reading, chromeVisible: shown)
+        }
+        for format in [BookFormat.txt, .md, .epub] {
+            #expect(bars(format, .scroll) == .shown)
+            #expect(bars(format, .scroll, shown: false) == .hidden)
+            #expect(bars(format, .paged) == .none)
+        }
+        #expect(bars(.txt, .paged, paged: false) == .shown)
+        #expect(bars(.pdf, .paged) == .shown)
+        #expect(bars(.pdf, .scroll, reading: true) == .none)
+        #expect(bars(.azw3, .scroll) == .none)
+    }
+
     @Test func keyboardIsNotABar() {
         var memory = ReaderViewportMemory()
         _ = memory.clearance(for: sample(top: 116, bottom: 86, shown: true))

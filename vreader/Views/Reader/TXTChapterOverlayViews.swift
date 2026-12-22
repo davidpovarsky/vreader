@@ -19,6 +19,7 @@ import SwiftUI
 struct ChapterTitleOverlay: View {
     let title: String
     let settingsStore: ReaderSettingsStore?
+    @Environment(\.readerFloatingBars) private var floatingBars
 
     /// One caption line plus the vertical padding below.
     static var reservedHeight: CGFloat {
@@ -26,15 +27,26 @@ struct ChapterTitleOverlay: View {
     }
 
     var body: some View {
+        if floatingBars.float {
+            label
+                .glassEffect(.regular, in: Capsule())
+                .padding(.horizontal, 16)
+                .accessibilityIdentifier("txtChapterTitleOverlay")
+        } else {
+            label
+                .frame(maxWidth: .infinity, alignment: .center)
+                .background(backgroundColor.opacity(0.92))
+                .accessibilityIdentifier("txtChapterTitleOverlay")
+        }
+    }
+
+    private var label: some View {
         Text(title)
             .font(.caption)
             .foregroundStyle(ReadrPalette(theme: settingsStore?.theme ?? .default).muted)
             .lineLimit(1)
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, alignment: .center)
-            .background(backgroundColor.opacity(0.92))
-            .accessibilityIdentifier("txtChapterTitleOverlay")
     }
 
     private var backgroundColor: Color {

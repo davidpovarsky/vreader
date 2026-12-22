@@ -12,5 +12,13 @@
   page whenever the strip is laid out, so that request is ignored. The cost: a tap on the thumbnail
   of the page already in view does not scroll to its top.
 
-This deviates from the Readr and Yuedu sources of these views, whose bars have a material. Text
-formats keep the page colour behind their bars; the request was about PDF.
+## Scrolling books (2026-12-23, owner request)
+
+- Text, Markdown and EPUB in the scrolling layout get the same bars. The solid bar cut their lines
+  at its edge. The progress row and the chapter title become glass capsules.
+- Pages that end between the bars (the single page layout, Kindle books, the PDF reading view) keep
+  solid bars: nothing scrolls there, so a transparent bar would show nothing or cover a line.
+- The scrolling EPUB fills the window and keeps the bars' room as padding inside its scroller. The
+  room is constant, so showing or hiding the bars does not move the text.
+
+This deviates from the Readr and Yuedu sources of these views, whose bars have a material.

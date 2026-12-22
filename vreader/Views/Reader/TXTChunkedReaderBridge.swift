@@ -243,6 +243,7 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
         tableView.contentInset.top = max(0, safeAreaTopInset)
         tableView.contentInset.bottom = max(0, safeAreaBottomInset)
         tableView.contentInsetAdjustmentBehavior = .never
+        context.environment.readerFloatingBars.applyEdgeEffect(to: tableView)
 
         context.coordinator.chunks = chunks
         context.coordinator.readerToken = readerToken
@@ -331,6 +332,7 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
     }
 
     func updateUIView(_ tableView: UITableView, context: Context) {
+        context.environment.readerFloatingBars.applyEdgeEffect(to: tableView)
         context.coordinator.delegate = delegate
         if context.coordinator.readerToken != readerToken {
             context.coordinator.selectionCardFallback.cancel()

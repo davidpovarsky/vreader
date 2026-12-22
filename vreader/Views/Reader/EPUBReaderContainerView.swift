@@ -173,6 +173,10 @@ struct EPUBReaderContainerView: View {
             }
             .accessibilityIdentifier("epubReaderContainer")
 
+            if !isPaged, settingsStore?.useCustomBackground != true {
+                ReaderStatusAreaBackdrop(color: Color((settingsStore?.theme ?? .paper).paperColor))
+            }
+
             // Bottom navigation overlay (Issue 9: spacing: 0 to match PDF/TXT containers)
             // Hidden when TTS is active to avoid overlap (bug #97)
             if viewModel.metadata != nil, !viewModel.isLoading, isChromeVisible,
@@ -745,10 +749,12 @@ struct EPUBReaderContainerView: View {
     }
 
     private func readerContent(contentURL: URL, accessRoot: URL) -> some View {
-        // Bug #163: the web view starts below the top bar, so its own content
+        // Scrolling text runs under the floating bars and keeps their constant room itself.
+        // Bug #163: otherwise the web view starts below the top bar, so its own content
         // needs no further top inset. Adding the safe area here as well left an
         // empty band and moved the text whenever the bars changed.
-        ReaderViewportSurface(extent: .belowTopBar, endsAtRegion: (ttsService?.state ?? .idle) != .idle) { _ in
+        let idle = (ttsService?.state ?? .idle) == .idle
+        return ReaderViewportSurface(extent: isPaged ? .belowTopBar : .window, endsAtRegion: !idle) { clearance in
             EPUBWebViewBridge(
                 contentURL: contentURL,
                 baseDirectory: accessRoot,
@@ -787,7 +793,9 @@ struct EPUBReaderContainerView: View {
                 // Bug #340: accent selection handles/caret (the ::selection
                 // wash already ships inside themeCSS).
                 themeAccentColor: settingsStore?.theme.accentColor,
-                safeAreaTopInset: 0,
+                safeAreaTopInset: isPaged || continuousScrollConfig != nil ? 0 : clearance.top,
+                scrollInsets: isPaged ? nil : .init(top: clearance.top,
+                    bottom: idle ? clearance.bottom + ReaderBottomChrome.reservedHeight : 0),
                 isNavigationChromeVisible: isNavigationChromeVisible,
                 scrollFraction: seekScrollFraction,
                 currentHref: viewModel.currentPosition?.href,

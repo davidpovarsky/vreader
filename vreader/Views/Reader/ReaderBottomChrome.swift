@@ -51,6 +51,9 @@ struct ReaderBottomChrome: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.readrNativeChromeOwnsSafeArea) private var nativeChromeOwnsSafeArea
+    @Environment(\.readerFloatingBars) private var floatingBars
+    /// A glass capsule over scrolling text. PDF draws its own surface under this row.
+    private var floats: Bool { floatingBars.float && !overlaysPDF }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -70,6 +73,7 @@ struct ReaderBottomChrome: View {
             }
             .padding(.horizontal, 20)
             .frame(minHeight: 44)
+            .modifier(ReaderFooterGlass(isOn: floats))
             // The native navigation container owns the safe area even
             // when a wide window has no bottom toolbar. Do not add its
             // home-indicator inset a second time to the progress strip.
@@ -78,7 +82,7 @@ struct ReaderBottomChrome: View {
                      ? 8 : max(ReaderSafeAreaResolver.windowSafeAreaBottom, 8))
             .background(chromeBackground)
             .overlay(alignment: .top) {
-                if !overlaysPDF { palette.line.frame(height: 0.5) }
+                if !overlaysPDF && !floats { palette.line.frame(height: 0.5) }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("readrReaderProgressFooter")
@@ -90,7 +94,7 @@ struct ReaderBottomChrome: View {
     /// Chrome surface: the theme `chrome` token, or a dark scrim over a
     /// Photo-theme background image so the chrome stays legible.
     private var chromeBackground: Color {
-        if overlaysPDF { return .clear }
+        if overlaysPDF || floats { return .clear }
         return theme.usesBackgroundImage
             ? Color.black.opacity(0.55)
             : palette.canvas
@@ -178,6 +182,20 @@ struct ReaderBottomChrome: View {
     }
 
 
+}
+
+private struct ReaderFooterGlass: ViewModifier {
+    let isOn: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if isOn {
+            content
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .padding(.horizontal, 10)
+        } else {
+            content
+        }
+    }
 }
 
 private struct ReadrNativeChromeOwnsSafeAreaKey: EnvironmentKey {

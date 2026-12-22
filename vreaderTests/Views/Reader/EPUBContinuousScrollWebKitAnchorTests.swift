@@ -168,6 +168,33 @@ struct EPUBContinuousScrollWebKitAnchorTests {
         #expect(sample.top >= 0 && sample.top + sample.height <= sample.viewportHeight / 3)
     }
 
+    @Test("A chapter start lands below the floating bars, and text above it stays behind them")
+    func chapterStartClearsTheBars() async throws {
+        let fixture = try EPUBAnchorWebKitFixture.attached()
+        defer { fixture.close() }
+        try await fixture.load(direction: "rtl", bodyTopPadding: 40, insets: .init(top: 100, bottom: 80))
+        _ = try await fixture.prepareChapters(direction: "rtl", tailHeight: 1375)
+        func geometry(_ spine: Int) async throws -> [Double] {
+            try await fixture.execute(EPUBContinuousScrollJS.scrollToSpineFractionJS(spineIndex: spine, fraction: 0))
+            try await fixture.layoutFrames()
+            let value = try await fixture.asyncString("""
+            const root = document.getElementById('vreader-scroll-root');
+            const section = root.querySelector('[data-vreader-spine-index="\(spine)"]');
+            return JSON.stringify([root.getBoundingClientRect().top, section.getBoundingClientRect().top]);
+            """)
+            return try JSONDecoder().decode([Double].self, from: Data(value.utf8))
+        }
+        // The app's theme arrives in its own style tags.
+        let shown = try await fixture.asyncString("return document.body.innerText;")
+        #expect(!shown.contains("padding"), "No style rule may be shown as text")
+        let start = 100 + Double(EPUBContinuousScrollJS.Insets.margin)
+        for spine in [2, 3] {
+            let measured = try await geometry(spine)
+            #expect(abs(measured[0]) <= 1, "The column must reach the top of the window")
+            #expect(abs(measured[1] - start) <= 1, "The chapter must start below the bars")
+        }
+    }
+
     private func expectStable(_ before: EPUBAnchorWebKitFixture.Sample, _ after: EPUBAnchorWebKitFixture.Sample,
                               operation: String, direction: String, tailHeight: Int) {
         EPUBAnchorWebKitFixture.record(operation: operation, direction: direction, tailHeight: tailHeight,
@@ -235,14 +262,17 @@ private final class EPUBAnchorWebKitFixture: NSObject, WKNavigationDelegate {
         webView.removeFromSuperview()
     }
 
-    func load(direction: String, bodyTopPadding: Int = 0) async throws {
+    func load(direction: String, bodyTopPadding: Int = 0,
+              insets: EPUBContinuousScrollJS.Insets? = nil) async throws {
         try #require(direction == "ltr" || direction == "rtl")
         let html = EPUBContinuousScrollJS.bootstrapDocumentHTML(themeCSS: """
+        <style id="vreader-theme">
         html { direction: \(direction); }
         body { padding-top: \(bodyTopPadding)px !important; }
         section, .vreader-chapter-content { margin: 0; padding: 0; border: 0; }
         #visible-text { font: 20px/28px sans-serif; white-space: nowrap; }
-        """)
+        </style>
+        """, insets: insets)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             navigationContinuation = continuation
             navigationTimeout = Task { @MainActor [weak self] in

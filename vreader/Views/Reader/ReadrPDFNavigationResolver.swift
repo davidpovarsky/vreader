@@ -32,5 +32,16 @@ enum ReadrPDFNavigationResolver {
         destination.zoom = target.zoom
         return destination
     }
+
+    /// A /Fit entry names a page and no point; PDFKit reports that point as its unspecified value.
+    static func show(_ destination: PDFDestination, in view: PDFView) {
+        let point = destination.point
+        if let page = destination.page, point.x == kPDFDestinationUnspecifiedValue,
+           point.y == kPDFDestinationUnspecifiedValue {
+            view.openPage(page)
+        } else {
+            view.go(to: destination)
+        }
+    }
 }
 #endif

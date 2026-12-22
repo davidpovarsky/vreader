@@ -32,8 +32,11 @@ enum ReadrPDFOutlineSnapshot {
                 if index != NSNotFound, index >= 0, index < document.pageCount,
                    native.point.x.isFinite, native.point.y.isFinite,
                    native.zoom.isFinite, native.zoom >= 0 {
+                    // PDFKit reports a missing zoom, as in every /Fit entry, as the largest finite
+                    // number. Taken literally it opened the chapter at the maximum zoom.
+                    let zoom = native.zoom == kPDFDestinationUnspecifiedValue ? 0 : native.zoom
                     target = ReadrPDFDestinationTarget(documentIdentity: identity, pageIndex: index,
-                        point: native.point, zoom: native.zoom)
+                        point: native.point, zoom: zoom)
                 } else { target = nil }
             } else { target = nil }
             items.append(ReadrPDFOutlineItem(id: path,

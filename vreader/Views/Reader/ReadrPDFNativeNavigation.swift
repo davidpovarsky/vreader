@@ -42,14 +42,15 @@ final class ReadrPDFNativeNavigation {
         // A PDF outline's zero zoom explicitly means retain the current scale.
         if target.zoom == 0 { destination.zoom = view.scaleFactor }
         if target.zoom > 0 { view.autoScales = false }
-        view.scaleFactor = destination.zoom
-        view.go(to: destination)
+        // Setting even an equal scale turns automatic fit off.
+        if view.scaleFactor != destination.zoom { view.scaleFactor = destination.zoom }
+        ReadrPDFNavigationResolver.show(destination, in: view)
         return true
     }
 
     static func reveal(_ rect: CGRect, on page: PDFPage, in view: PDFView) {
         if view.currentPage !== page {
-            view.go(to: page)
+            view.openPage(page)
             view.layoutIfNeeded()
         }
         guard !rect.isNull, !rect.isEmpty,

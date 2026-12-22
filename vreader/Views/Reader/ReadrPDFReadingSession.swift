@@ -197,8 +197,8 @@ final class ReadrPDFReadingSession {
            let native = ReadrPDFNavigationResolver.destination(for: target, in: connection) {
             if target.zoom == 0 { native.zoom = originalViewport?.scaleFactor ?? view.scaleFactor }
             if target.zoom > 0 { view.autoScales = false }
-            view.scaleFactor = native.zoom
-            view.go(to: native)
+            if view.scaleFactor != native.zoom { view.scaleFactor = native.zoom }
+            ReadrPDFNavigationResolver.show(native, in: view)
         } else if canRestoreOriginalViewport, !hasNavigatedSinceEntry,
                   source.id == initialSourceID, offsetUTF16 == initialOffset {
             _ = originalViewport?.restore(connection: connection)
@@ -212,7 +212,7 @@ final class ReadrPDFReadingSession {
             if let glyph = source.glyphBounds(offsetUTF16: offsetUTF16, connection: connection) {
                 ReadrPDFNativeNavigation.reveal(glyph, on: originalPage, in: view)
             } else {
-                view.go(to: originalPage)
+                view.openPage(originalPage)
                 status = String(localized: "Showing the original PDF page. An exact text position is unavailable.")
             }
         }
@@ -220,7 +220,7 @@ final class ReadrPDFReadingSession {
         // A native point near a page boundary can make the next page current
         // in a continuous view. Keep the reading session's source page.
         if view.currentPage !== originalPage {
-            view.go(to: originalPage)
+            view.openPage(originalPage)
             view.layoutIfNeeded()
             status = String(localized: "Showing the original PDF page. An exact text position is unavailable.")
         }

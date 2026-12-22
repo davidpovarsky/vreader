@@ -29,6 +29,33 @@ struct ReadrPDFNativeNavigationTests {
         }
     }
 
+    @Test func outlineEntryWithoutZoomOrPointKeepsTheFittedScale() async throws {
+        try await withPDFKitTestViews { views in
+            let document = try ReadrPDFSelectionFixture.document(texts: ["Page one", "Page two", "Page three"])
+            let entry = PDFOutline()
+            entry.label = "Chapter"
+            entry.destination = PDFDestination(page: try #require(document.page(at: 1)),
+                at: CGPoint(x: kPDFDestinationUnspecifiedValue, y: kPDFDestinationUnspecifiedValue))
+            let root = PDFOutline()
+            root.insertChild(entry, at: 0)
+            document.outlineRoot = root
+            let view = views.makeView(document: document)
+            view.autoScales = true
+            let connection = ReadrPDFViewConnection()
+            defer { connection.disconnect(view) }
+            connection.connect(view)
+            let scale = view.scaleFactor
+            let target = try #require(ReadrPDFOutlineSnapshot.items(in: connection).first?.destination)
+            #expect(target.zoom == 0)
+            let navigation = ReadrPDFNativeNavigation()
+            #expect(navigation.navigate(to: target, connection: connection))
+            #expect(view.currentPage === document.page(at: 1))
+            #expect(abs(view.scaleFactor - scale) < 0.001)
+            #expect(view.autoScales)
+            navigation.clear()
+        }
+    }
+
     @Test func repeatedSamePageSearchPaintsOnlyTheRequestedOccurrence() async throws {
         try await withPDFKitTestViews { views in
             let document = try ReadrPDFSelectionFixture.document(texts: ["needle first needle second"])

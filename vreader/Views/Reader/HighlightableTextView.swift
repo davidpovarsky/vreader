@@ -207,7 +207,30 @@ final class HighlightableTextView: UITextView {
         let savedOffset = contentOffset
         selectedTextRange = nil
         textStorage.setAttributedString(attrText)
+        assignedSourceText = NSAttributedString(attributedString: attrText)
         contentOffset = savedOffset
+    }
+
+    /// The text as it was handed over. UIKit completes the attributes of the storage
+    /// (substituted fonts, for one), so `attributedText` can differ from its own source.
+    private var assignedSourceText: NSAttributedString?
+
+    /// Shows `attrText`, and leaves a storage that already shows it alone. The same
+    /// characters in a new style keep the reader's selection. Returns false when the
+    /// characters changed, which makes any selection in them meaningless.
+    @discardableResult
+    func updateSourceText(_ attrText: NSAttributedString) -> Bool {
+        let sameCharacters = textStorage.string == attrText.string
+        if sameCharacters, assignedSourceText?.isEqual(to: attrText) == true { return true }
+        let selection = selectedRange
+        setSourceText(attrText)
+        guard sameCharacters else { return false }
+        if selection.length > 0 {
+            isReplacingText = true
+            selectedRange = selection
+            isReplacingText = false
+        }
+        return true
     }
 
     /// Clears the active search highlight, preserving persisted highlights.

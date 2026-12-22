@@ -93,6 +93,22 @@ struct HighlightableTextViewTests {
         #expect(tv.textStorage.string == "Test content")
     }
 
+    /// An update that brings the same page again must not take the reader's selection.
+    @Test @MainActor func sameCharactersKeepTheSelection() {
+        let tv = HighlightableTextView()
+        let page = NSAttributedString(string: "Paragraph \u{05D0} \u{4E00}",
+                                      attributes: [.font: UIFont(name: "Georgia", size: 18)!])
+        #expect(!tv.updateSourceText(page))
+        tv.selectedRange = NSRange(location: 0, length: 9)
+        #expect(tv.updateSourceText(NSAttributedString(attributedString: page)))
+        #expect(tv.selectedRange == NSRange(location: 0, length: 9))
+        let larger = NSAttributedString(string: page.string, attributes: [.font: UIFont.systemFont(ofSize: 30)])
+        #expect(tv.updateSourceText(larger))
+        #expect(tv.selectedRange == NSRange(location: 0, length: 9))
+        #expect(!tv.updateSourceText(NSAttributedString(string: "Another page")))
+        #expect(tv.selectedRange.length == 0)
+    }
+
     @Test @MainActor func setSourceTextPreservesContentOffset() {
         let tv = HighlightableTextView()
         tv.frame = CGRect(x: 0, y: 0, width: 300, height: 200)

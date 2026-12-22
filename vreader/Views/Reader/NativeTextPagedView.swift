@@ -99,9 +99,10 @@ struct NativeTextPagedView: UIViewRepresentable {
                 pageText = NSAttributedString(string: "")
             }
             // Highlight-only updates never mutate text storage or native selection.
-            if textView.attributedText?.isEqual(to: pageText) != true {
+            // Comparing with `attributedText` found a difference in every update, so opening
+            // the selection's More menu cleared the selection and closed its own card.
+            if !textView.updateSourceText(pageText) {
                 selection.invalidate(deferPresentationDismissal: true)
-                textView.setSourceText(pageText)
             }
             textView.accessibilityElementsHidden = range == nil
             let painted = persistedHighlights.compactMap { item -> PaintedHighlight? in

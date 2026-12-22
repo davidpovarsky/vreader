@@ -97,9 +97,6 @@ extension LibraryView {
         LibraryHostCommands(
             destinations: destinationGroups,
             go: selectRootTab,
-            source: sourceSelectionBinding,
-            catalogs: savedOPDSCatalogs,
-            onManageCatalogs: { isShowingOPDSCatalogs = true },
             onAIChat: isAIChatAvailable ? { isShowingAIChat = true } : nil,
             onSettings: { isShowingSettings = true },
             // Preserve this scene's search text, but let the new window

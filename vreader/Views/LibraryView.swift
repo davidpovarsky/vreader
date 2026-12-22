@@ -204,16 +204,6 @@ struct LibraryView: View {
 
     var savedOPDSCatalogs: [OPDSSavedCatalog] { HomeCatalogStore.loadCatalogs() }
 
-    var sourceSelectionBinding: Binding<HomeSourceSelection> {
-        Binding(get: { homeSourceSelection }, set: { source in
-            switch source {
-            case .library: sidebarSelection = libraryTabDestination
-            case .hebrewBooks: sidebarSelection = .hebrewBooks
-            case .catalog(let id): sidebarSelection = .catalog(id)
-            }
-        })
-    }
-
     func applySidebarSelection(_ selection: ReadrLibraryDestination) {
         // Preserve the last library scope regardless of the entry point
         // (sidebar, Browse, Explore or the collections sheet).

@@ -8,8 +8,6 @@ import SwiftUI
 
 /// What the home's menu does outside the home.
 struct HomeToolbarActions {
-    let sourceSelection: Binding<HomeSourceSelection>
-    let catalogs: [OPDSSavedCatalog]
     let manageCatalogs: () -> Void
     let openArticles: () -> Void
     let importBooks: () -> Void
@@ -90,7 +88,6 @@ private struct HomeMoreMenu: View {
                 .accessibilityIdentifier("explore.editHome")
             }
             Section {
-                sourceMenu
                 Button(action: actions.manageCatalogs) {
                     Label("OPDS Catalogs", systemImage: "square.stack.3d.up")
                 }
@@ -131,30 +128,5 @@ private struct HomeMoreMenu: View {
         .accessibilityLabel(yueduSourceLocalized("更多"))
         // The name the library's menu has too, for the commands both hold.
         .accessibilityIdentifier("libraryActionsMenu")
-    }
-
-    private var sourceTitle: String {
-        switch actions.sourceSelection.wrappedValue {
-        case .library: String(localized: "Library")
-        case .hebrewBooks: "HebrewBooks"
-        case .catalog(let id): actions.catalogs.first { $0.id == id }?.name ?? String(localized: "Catalog")
-        }
-    }
-
-    /// The window's reading source, as the library's own menu offers it.
-    private var sourceMenu: some View {
-        Menu {
-            Picker("Reading source", selection: actions.sourceSelection) {
-                Label("Library", systemImage: "books.vertical").tag(HomeSourceSelection.library)
-                Label("HebrewBooks", systemImage: "book.closed").tag(HomeSourceSelection.hebrewBooks)
-                ForEach(actions.catalogs) { catalog in
-                    Label(catalog.name, systemImage: "globe").tag(HomeSourceSelection.catalog(catalog.id))
-                }
-            }
-        } label: {
-            // Nested system menus can omit their accessibility value.
-            Label("Reading source · \(sourceTitle)", systemImage: "books.vertical")
-        }
-        .accessibilityIdentifier("homeSourceMenu")
     }
 }

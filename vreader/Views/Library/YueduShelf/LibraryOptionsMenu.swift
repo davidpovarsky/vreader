@@ -12,9 +12,6 @@ struct LibraryHostCommands {
     /// The sidebar's destinations. An iPhone has no sidebar, and an iPad's can be closed.
     let destinations: [LibraryDestinationGroup]
     let go: (RootRoute) -> Void
-    let source: Binding<HomeSourceSelection>
-    let catalogs: [OPDSSavedCatalog]
-    let onManageCatalogs: () -> Void
     let onAIChat: (() -> Void)?
     let onSettings: () -> Void
     var beforeOpeningWindow: () -> Void = {}
@@ -51,8 +48,10 @@ struct LibraryOptionsMenu<PageOptions: View>: View {
 
             Divider()
 
+            // Browse stays: a format, tag or series page has no other way in on an iPhone.
+            // The reading source it had beside it went: HebrewBooks and every catalog are
+            // cards of the Sources tab, and the library is its own tab.
             browseMenu
-            sourceMenu
             if supportsMultipleWindows {
                 Button("New Window", systemImage: "plus.rectangle.on.rectangle") {
                     host.beforeOpeningWindow()
@@ -87,37 +86,6 @@ struct LibraryOptionsMenu<PageOptions: View>: View {
             Label("Browse", systemImage: "rectangle.grid.1x2")
         }
         .accessibilityIdentifier("yueduCompactDestinations")
-    }
-
-    private var sourceMenu: some View {
-        Menu {
-            // A native picker publishes the selected trait. A checkmark
-            // image alone leaves the active source ambiguous to VoiceOver.
-            Picker("Reading source", selection: host.source) {
-                Label("Library", systemImage: "books.vertical").tag(HomeSourceSelection.library)
-                Label("HebrewBooks", systemImage: "book.closed").tag(HomeSourceSelection.hebrewBooks)
-                ForEach(host.catalogs) { catalog in
-                    Label(catalog.name, systemImage: "globe").tag(HomeSourceSelection.catalog(catalog.id))
-                }
-            }
-            Divider()
-            Button("Manage Catalogs…", systemImage: "slider.horizontal.3", action: host.onManageCatalogs)
-        } label: {
-            // Nested system menus can omit their accessibility value.
-            Label("Reading source · \(sourceTitle)", systemImage: "books.vertical")
-        }
-        .accessibilityLabel("Reading source · \(sourceTitle)")
-        .accessibilityValue(sourceTitle)
-        .accessibilityIdentifier("homeSourceMenu")
-    }
-
-    private var sourceTitle: String {
-        switch host.source.wrappedValue {
-        case .library: String(localized: "Library")
-        case .hebrewBooks: String(localized: "HebrewBooks")
-        case .catalog(let id):
-            host.catalogs.first { $0.id == id }?.name ?? String(localized: "Catalog")
-        }
     }
 }
 

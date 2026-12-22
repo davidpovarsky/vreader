@@ -388,7 +388,7 @@ extension XCTestCase {
         // Upstream's options, then the host's commands. A short menu is a submenu for each
         // picker; a long one may scroll, but no command may be missing from it.
         for identifier in ["librarySearchToggleButton", "aiChatToolbarButton", "settingsToolbarButton",
-                           "home_select", "yueduCompactDestinations", "homeSourceMenu"] {
+                           "home_select", "yueduCompactDestinations"] {
             let matches = app.buttons.matching(identifier: identifier)
             XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 8), identifier, file: file, line: line)
             for _ in 0..<4 where !matches.firstMatch.isHittable {

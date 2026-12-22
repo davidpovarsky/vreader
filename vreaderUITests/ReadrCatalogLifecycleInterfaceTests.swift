@@ -362,8 +362,10 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
     }
 
     private func openCatalogPDF() {
-        readrTapLibraryAction("homeSourceMenu", in: app)
-        let catalog = app.buttons.matching(NSPredicate(format: "label == %@", ReadrUIFixtureServer.catalogTitle))
+        // Each saved catalog is a card of the Sources tab.
+        readrYueduTapPrimary(.sources, in: app)
+        let catalog = app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier BEGINSWITH 'yueduSource_opds-'", ReadrUIFixtureServer.catalogTitle))
         XCTAssertTrue(catalog.element.waitForHittable(timeout: 8))
         XCTAssertEqual(catalog.count, 1)
         catalog.element.tap()

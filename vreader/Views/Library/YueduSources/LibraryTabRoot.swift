@@ -91,6 +91,7 @@ struct LibraryTabRoot: View {
             ToolbarItem(placement: .topBarTrailing) { moreControl }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search sources")
+        .keepsBarWhileSearching()
         .onAppear { catalogs.reload() }
         .task { await countHebrewBooks() }
     }

@@ -278,12 +278,17 @@ extension XCTestCase {
         let matches = app.readrMenuButtons(identifier)
         XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 8), identifier, file: file, line: line)
         for _ in 0..<4 where !matches.firstMatch.isHittable {
-            app.collectionViews.containing(.button, identifier: identifier).firstMatch.swipeUp()
+            app.collectionViews.containing(NSPredicate(format: "label == %@", matches.firstMatch.label)).firstMatch.swipeUp()
         }
         XCTAssertTrue(matches.firstMatch.waitForHittable(timeout: 8), file: file, line: line)
         XCTAssertEqual(matches.count, 1, "One preserved library action: " + identifier,
                        file: file, line: line)
-        readrAssertNativeControl(matches.firstMatch, app: app, file: file, line: line)
+        // A menu's icon row has labels only (`readrMenuButtons`).
+        if matches.firstMatch.identifier.isEmpty {
+            XCTAssertTrue(matches.firstMatch.isEnabled, identifier, file: file, line: line)
+        } else {
+            readrAssertNativeControl(matches.firstMatch, app: app, file: file, line: line)
+        }
         matches.firstMatch.tap()
         return matches.firstMatch
     }
@@ -397,13 +402,20 @@ extension XCTestCase {
 }
 
 extension XCUIApplication {
-    /// The buttons of an open menu with this identifier. iOS drops the identifiers of a menu's
-    /// row of icons (a ControlGroup) and keeps their labels, so those three match by label too.
+    /// The buttons of an open menu with this identifier. iOS 27.2 drops the identifiers of most
+    /// menu items and keeps their labels, so a menu's items match by label too.
     func readrMenuButtons(_ identifier: String) -> XCUIElementQuery {
-        let icons = ["librarySearchToggleButton": ["Search", "חיפוש"],
+        let titles = ["librarySearchToggleButton": ["Search", "חיפוש"],
                      "aiChatToolbarButton": ["AI Chat", "צ׳אט AI"],
-                     "settingsToolbarButton": ["Settings", "הגדרות"]]
-        return buttons.matching(NSPredicate(format: "identifier == %@ OR (identifier == '' AND label IN %@)",
-                                            identifier, icons[identifier] ?? []))
+                     "settingsToolbarButton": ["Settings", "הגדרות"],
+                     "importBooksToolbarButton": ["Import books", "ייבוא ספרים"],
+                     "homeReadArticleButton": ["Read article", "קריאת מאמר"],
+                     "libraryNewWindowButton": ["New Window", "חלון חדש"],
+                     "opdsCatalogsToolbarButton": ["OPDS Catalogs", "קטלוגי OPDS"],
+                     "readrSidebarCatalogs": ["OPDS Catalogs", "קטלוגי OPDS"],
+                     "readrSidebarManageCollections": ["Manage Collections", "ניהול אוספים"],
+                     "yueduCompactDestinations": ["Browse", "עיון"]]
+        return collectionViews.buttons.matching(NSPredicate(format: "identifier == %@ OR (identifier == '' AND label IN %@)",
+                                            identifier, titles[identifier] ?? []))
     }
 }

@@ -59,6 +59,10 @@ struct LibraryView: View {
     @State var sourcePosition = ScrollPosition()
     @FocusState var librarySearchFocused: Bool
     @State var sidebarPresented = false
+    /// A sidebar row's empty tab that UIKit was left on (`rootTabContent(for:)`).
+    @State var strandedSidebarTab: RootRoute?
+    /// The same tab while SwiftUI still reports it: nobody chose it.
+    @State var refusedSidebarTab: RootRoute?
     @State var tabCustomization = TabViewCustomization()
     @StateObject var rootTabBar = RootTabBarVisibility()
     @State var libraryTabDestination: ReadrLibraryDestination = .allBooks
@@ -90,6 +94,7 @@ struct LibraryView: View {
                         .background { SidebarPlacementReader(presented: $sidebarPresented) }
                 }
                 .overlay(alignment: .topLeading) { RootTabSidebarGate(visibility: rootTabBar) }
+                .overlay(alignment: .topLeading) { AssistantTabBarGate(visibility: rootTabBar) }
                 .environment(\.rootTabBarVisibility, rootTabBar)
                 // Classic Yuedu has no tint override. The readers keep theirs (ContentView).
                 .background(DSColor.groupedBackground)

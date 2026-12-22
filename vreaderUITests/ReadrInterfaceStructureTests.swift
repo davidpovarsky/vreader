@@ -244,7 +244,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCTAssertTrue(outcome.waitForDisappearance(timeout: 8))
         XCTAssertTrue(legadoRow(importedURL, name: importedName).isHittable)
         readrCapture(app, "yuedu-settings-he-sources-populated")
-        readrTap("bookSourceSearch", in: app)
+        tapLegadoSearch()
         XCTAssertTrue(app.navigationBars["חיפוש"].searchFields.firstMatch.waitForHittable(timeout: 8))
         readrCapture(app, "yuedu-settings-he-source-search")
         returnFromHebrewSourceScreen("חיפוש", to: "מקורות ספרים")
@@ -371,8 +371,25 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         assertLegadoEnabled(name, expected: enabled)
     }
 
-    private func openAndCloseLegadoSearch() {
+    /// Beside the tab strip of an upright iPad the bar has room for two of its three buttons,
+    /// and iOS moves this one into its overflow menu, where it has a title and no identifier.
+    private func tapLegadoSearch() {
+        let button = app.buttons["bookSourceSearch"].firstMatch
+        let overflow = app.buttons["TopOverflowBarButtonItem"].firstMatch
+        if !button.waitForHittable(timeout: 3), overflow.exists {
+            overflow.tap()
+            let command = app.collectionViews.buttons.matching(
+                NSPredicate(format: "identifier == %@ OR label IN %@", "bookSourceSearch",
+                            ["Search books", "חיפוש ספרים"])).firstMatch
+            XCTAssertTrue(command.waitForHittable(timeout: 8), "The overflow must offer the search")
+            command.tap()
+            return
+        }
         readrTap("bookSourceSearch", in: app)
+    }
+
+    private func openAndCloseLegadoSearch() {
+        tapLegadoSearch()
         let field = app.navigationBars["Search"].searchFields.firstMatch
         XCTAssertTrue(field.waitForHittable(timeout: 8), "Open the real enabled source's Search view")
         readrCapture(app, "yuedu-legado-enabled-source-search")
@@ -382,7 +399,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         XCTAssertEqual(back.count, 1)
         back.firstMatch.tap()
         XCTAssertTrue(field.waitForDisappearance(timeout: 8))
-        XCTAssertTrue(app.buttons["bookSourceSearch"].waitForHittable(timeout: 8))
+        XCTAssertTrue(app.buttons["bookSourceAdd"].waitForHittable(timeout: 8))
     }
 
     func testReaderUsesNativeGroupsSlimFooterAndRetainedSidebar() async throws {
@@ -505,6 +522,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         initialField.tap()
         initialField.typeText("first window")
         XCTAssertEqual(initialField.value as? String, "first window")
+        // The tabs must stay in reach during a search: an iPad has no Cancel to bring them back.
 
         // The search page has no toolbar. New Window is in the library's options.
         let firstLibrary = first.descendants(matching: .any).matching(identifier: "yueduRootTab_bookshelf").firstMatch
@@ -585,7 +603,7 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         readrCapture(app, "two-windows-retain-destinations-after-switching")
     }
 
-    // SpringBoard labels both cards "vreader". Try each scene ID at most
+    // SpringBoard labels both cards with the app's name. Try each scene ID at most
     // once, then return the other card for the subsequent Settings switch.
     private func readrSelectLibraryWindow(
         title: XCUIElement, step: String, requiredCard: String? = nil
@@ -595,17 +613,17 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let switcher = system.windows["SBSwitcherWindow:Main"]
         let cards = switcher.otherElements.matching(
-            NSPredicate(format: "identifier BEGINSWITH %@", "card:com.vreader.app:sceneID:com.vreader.app-")
+            NSPredicate(format: "identifier BEGINSWITH 'card:com.vreader.' AND identifier CONTAINS ':sceneID:'")
         )
         var originalIDs: [String] = []
         for attempt in 0..<(requiredCard == nil ? 2 : 1) {
             let prefix = "two-native-windows-" + step + (attempt == 0 ? "" : "-other-card")
             readrCapture(app, prefix + "-before-switch")
             XCUIDevice.shared.press(.home)
-            let icon = system.icons.matching(NSPredicate(format: "label ==[c] %@", "vreader")).firstMatch
+            let icon = system.icons.matching(NSPredicate(format: "label IN {'Asufot', 'אסופות'}")).firstMatch
             let iconReady = icon.waitForHittable(timeout: 5)
             readrCapture(system, prefix + "-home")
-            XCTAssertTrue(iconReady, "Expected the vreader Home Screen or Dock icon")
+            XCTAssertTrue(iconReady, "Expected the app's Home Screen or Dock icon")
             icon.press(forDuration: 1)
             let showAll = system.buttons["com.apple.springboardhome.application-shortcut-item.show-all-windows"]
             let canShowAll = showAll.waitForHittable(timeout: 4)

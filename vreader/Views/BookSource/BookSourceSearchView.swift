@@ -81,6 +81,7 @@ struct BookSourceSearchView: View {
         .navigationTitle("Search")
         .toolbarTitleDisplayMode(.inline)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search books...")
+        .keepsBarWhileSearching()
         .onSubmit(of: .search, submit)
         .onChange(of: scopeURL) { clear() }
         .onChange(of: query) { if trimmedQuery.isEmpty { clear() } }

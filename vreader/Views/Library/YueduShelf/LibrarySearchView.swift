@@ -32,6 +32,7 @@ struct LibrarySearchView: View {
     let bookMenu: (LibraryBookItem) -> AnyView
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.bookImporter) private var bookImporter
     @Environment(\.persistenceActor) private var persistenceActor
@@ -86,6 +87,7 @@ struct LibrarySearchView: View {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: shelfLocalized("Title, author or text")
         )
+        .keepsBarWhileSearching()
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .onSubmit(of: .search) { submit() }
@@ -349,7 +351,9 @@ struct LibrarySearchView: View {
     }
 
     private func statusLine(_ text: String, anchors: Bool) -> some View {
-        Text(text)
+        // A line's direction follows its first word, so in Hebrew one that opens with a Latin name
+        // ("HebrewBooks: ...") had its words and full stop out of order. The mark sets it.
+        Text((layoutDirection == .rightToLeft ? "\u{200F}" : "") + text)
             .font(DSFont.subheadline)
             .foregroundStyle(DSColor.textSecondary)
             .listRowBackground(Color.clear)

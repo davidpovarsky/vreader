@@ -56,6 +56,7 @@ struct HebrewBooksBrowserView: View {
             .overlay { placeholder }
             .modifier(HebrewBooksTitle(title: title, isTabRoot: isTabRoot))
             .searchable(text: $query, prompt: sourcesText("Search HebrewBooks"))
+            .keepsBarWhileSearching()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { menu }
             }

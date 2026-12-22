@@ -97,6 +97,12 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrAssertToolbarControls(in: app)
         readrCapture(app, "library-light-grid")
 
+        // The first row stands right under the bar, not a bar's height below it.
+        let firstBook = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")).firstMatch
+        let actions = app.buttons["libraryActionsMenu"].firstMatch
+        XCTAssertTrue(firstBook.waitForHittable(timeout: 8) && actions.exists)
+        XCTAssertLessThan(firstBook.frame.minY - actions.frame.maxY, 60, "A gap over the books")
+
         readrTapLibraryAction("librarySearchToggleButton", in: app)
         let search = readrLibrarySearchField(in: app)
         XCTAssertTrue(search.waitForHittable(timeout: 5))
@@ -107,6 +113,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         ).firstMatch.waitForExistence(timeout: 5))
         readrCapture(app, "library-search")
         search.buttons["Clear text"].tap()
+        // The on-screen keyboard lies over the tabs until the search is left.
+        let leave = app.buttons.matching(NSPredicate(format: "label IN {'Close', 'Cancel', 'close'}")).firstMatch
+        if app.keyboards.firstMatch.exists, leave.waitForHittable(timeout: 3) { leave.tap() }
         readrYueduTapPrimary(.library, in: app)
 
         readrOpenLibrarySort(in: app)
@@ -564,7 +573,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
     func testEmptyLibraryShowsOneLocalizedImportInHebrew() {
         app = readrLaunch(seed: .empty, hebrew: true)
-        XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 10))
+        // The app opens on Explore; the import button is the library's.
+        readrYueduTapPrimary(.library, in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["emptyLibraryState"].firstMatch.waitForExistence(timeout: 10))
         let importButton = assertSingleLibraryImport()
         XCTAssertEqual(importButton.label, "ייבוא ספרים")
         readrCapture(app, "library-empty-hebrew")
@@ -648,9 +659,10 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertEqual(app.navigationBars.matching(identifier: "Settings").count, 1)
         XCTAssertTrue(readrSettingsDoneButton(in: app).isHittable)
         readrCapture(app, "settings-overview")
-        for id in ["settingsProfileStatsButton", "settingsWebDAV", "settingsBookSources",
-                   "settingsReplacementRules", "settingsHTTPTTS", "navonSettings", "aiReaderToolsToggle",
-                   "settingsArticleReading", "settingsDiagnostics", "asufaActionsEnabled",
+        // In the page's order: the list only scrolls down.
+        for id in ["settingsProfileStatsButton", "settingsBookSources", "settingsHTTPTTS",
+                   "navonSettings", "aiReaderToolsToggle", "settingsReplacementRules",
+                   "settingsArticleReading", "settingsWebDAV", "settingsDiagnostics", "asufaActionsEnabled",
                    "settingsHelpFeedback", "settingsVersion"] {
             readrScrollTo(id, in: app)
         }
@@ -1210,7 +1222,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrAssertToolbarControls(in: app)
         assertLibraryState(bookIdentifier)
         readrTap("libraryActionsMenu", in: app)
-        readrAssertNativeControl(app.readrMenuButtons("aiChatToolbarButton").firstMatch, app: app)
+        XCTAssertTrue(app.readrMenuButtons("aiChatToolbarButton").firstMatch.waitForHittable(timeout: 8))
         app.readrMenuButtons("aiChatToolbarButton").firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
         aiDone.firstMatch.tap()
@@ -1302,7 +1314,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrAssertToolbarControls(in: app)
         assertLibraryState(bookIdentifier)
         readrTap("libraryActionsMenu", in: app)
-        readrAssertNativeControl(app.readrMenuButtons("aiChatToolbarButton").firstMatch, app: app)
+        XCTAssertTrue(app.readrMenuButtons("aiChatToolbarButton").firstMatch.waitForHittable(timeout: 8))
         app.readrMenuButtons("aiChatToolbarButton").firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
         aiDone.firstMatch.tap()

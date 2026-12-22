@@ -139,6 +139,7 @@ struct BookSourceListView: View {
         .navigationTitle("Book Sources")
         .toolbarTitleDisplayMode(.inline)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search sources")
+        .keepsBarWhileSearching()
         .onChange(of: searchText) { selectedIDs.removeAll() }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {

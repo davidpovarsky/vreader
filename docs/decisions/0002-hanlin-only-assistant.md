@@ -10,6 +10,9 @@ Date: 2026-12-22. Decided by the owner.
    (`vreader/Features/Navon/AssistantPresentation.swift`).
    Why the root: a navigation stack inside a reader page's inspector pops the open book on iPad.
    Undoing this brings back a self-made frame around the chat, or closes the book when the chat opens.
+   Its cost: around the tabs, the SDK's inspector stops SwiftUI from hiding an iPad's tab bar over a
+   book, which covers the reader's buttons, Back among them. `AssistantTabBarGate` holds the bar
+   hidden through UIKit while a page asks. Do not remove it while the host is at the root.
 3. **No AI consent screen, no re-consent and no notice in Settings.** The owner's other apps have
    none. If Apple requires a disclosure, it goes in the introduction shown on first launch.
 4. **The assistant may use the reader's books by default** (`FeatureFlagKey.agenticTools`). Hanlin

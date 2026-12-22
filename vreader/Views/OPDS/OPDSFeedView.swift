@@ -71,6 +71,7 @@ struct OPDSFeedView: View {
             .overlay { placeholder }
             .modifier(OPDSFeedTitle(title: route.title, isTabRoot: isTabRoot))
             .searchable(text: $searchText, prompt: sourcesText("Filter this catalog"))
+            .keepsBarWhileSearching()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { menu }
             }

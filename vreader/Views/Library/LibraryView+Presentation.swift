@@ -2,6 +2,21 @@
 // in LibraryView; changing a sidebar route never replaces a live reader stack.
 import SwiftUI
 
+private struct BarKeptWhileSearching: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        content.searchPresentationToolbarBehavior(sizeClass == .regular ? .avoidHidingContent : .automatic)
+    }
+}
+
+extension View {
+    /// After a page's `.searchable`: the bar stays while its field is in use on a wide screen.
+    /// iPadOS otherwise takes the bar away, tabs and Back with it, and shows no Cancel: nothing
+    /// on the page leaves the search (iOS 27.2 iPad simulator). An iPhone has the Cancel.
+    func keepsBarWhileSearching() -> some View { modifier(BarKeptWhileSearching()) }
+}
+
 extension LibraryView {
     var libraryDetailRoot: some View {
         Group {
@@ -43,6 +58,10 @@ extension LibraryView {
             searchPage
         case .notes:
             notesPage.toolbar { hostToolbar }
+                .refreshable {
+                    await viewModel.refresh()
+                    await checkForBookSourceUpdates()
+                }
         // ContentView gives the catalogs a page and a stack of their own (SourceCatalogTabRoot).
         case .hebrewBooks, .catalog:
             EmptyView()

@@ -71,8 +71,9 @@ extension LibraryView {
 
     var visibleTabsTabView: some View {
         TabView(selection: Binding {
-            selectedRootTab
+            strandedSidebarTab ?? selectedRootTab
         } set: { tab in
+            guard tab != refusedSidebarTab else { return }
             selectRootTab(tab)
         }) {
             ForEach(RootTabItem.tabs) { tab in
@@ -119,6 +120,28 @@ extension LibraryView {
 
     @ViewBuilder
     private func rootTabContent(for tab: RootRoute) -> some View {
+        if case .primary = tab {} else {
+            // A sidebar row's own tab stays empty: its page is shown in a primary tab, which
+            // SwiftUI selects right after the tap. After the tabs are rebuilt (back from the
+            // article workspace) UIKit can come up on the tab of the row used before, and the
+            // selection SwiftUI was given last has not changed: a blank page (iOS 27.2 iPad
+            // simulator, "Legado Book Sources" after HebrewBooks). A tab still on screen a moment
+            // later is reported as the selection and taken back, a change SwiftUI applies.
+            Color.clear.task {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard !Task.isCancelled else { return }
+                refusedSidebarTab = tab
+                strandedSidebarTab = tab
+                try? await Task.sleep(for: .milliseconds(20))
+                strandedSidebarTab = nil
+                // SwiftUI answers the report through the binding, as if the row were chosen.
+                // Not in this task, which ends with the tab's page.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if refusedSidebarTab == tab { refusedSidebarTab = nil }
+                }
+            }
+        }
         if tab == .primary(.settings) {
             SettingsView(onRootDone: { selectRootTab(.primary(.explore)) })
         } else if tab == .primary(.library) && sidebarSelection == .bookSources {
@@ -175,10 +198,9 @@ extension LibraryView {
                             .tint(ReadrDesign.ink)
                             .hidesRootTabBar().keepsRootTabSidebarAway()
                     }
-                    .refreshable {
-                        await viewModel.refresh()
-                        await checkForBookSourceUpdates()
-                    }
+                    // No `.refreshable` here: each page has its own. One around the shelf also
+                    // reaches its sideways pager, and iOS 27.2 then insets the books twice: a
+                    // gap as tall as the bar over the first row.
             }
         }
     }

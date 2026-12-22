@@ -56,7 +56,7 @@ struct BookDetailsSheet: View {
     /// confirm time by `BookDetailsSheet+Translate` — no need to thread
     /// a stale snapshot.
     var translateBookTextProvider: (any ChapterTextProviding)? = nil
-    var translateBookTargetLanguage: String = "Chinese"
+    var translateBookTargetLanguage: String = BookTranslationLanguage.target(chosen: nil)
 
     /// Feature #101 WI-2b — the Reading time group's persisted inputs,
     /// fetched by the host when the sheet presents. `nil` (fetch still in
@@ -120,7 +120,7 @@ struct BookDetailsSheet: View {
             rows.append(.init(
                 kind: .translateBook, systemImage: "character.bubble",
                 label: String(localized: "Translate entire book\u{2026}"),
-                sublabel: String(localized: "Pre-translate every chapter to \(BilingualLanguage.displayName(forKey: translateBookTargetLanguage))")))
+                sublabel: String(localized: "Pre-translate every chapter to \(BookTranslationLanguage.displayName(forKey: translateBookTargetLanguage))")))
         }
         rows.append(.init(
             kind: .cover, systemImage: "pencil",

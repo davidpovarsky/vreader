@@ -27,8 +27,8 @@ struct TranslateBookConfirmAlert: View {
     let approximateInputTokens: Int?
     /// The current provider label (e.g. "Claude \u{00b7} Sonnet 4.5").
     let providerLabel: String
-    /// Localized target language (e.g. "Chinese").
-    let targetLanguageLabel: String
+    /// The language key the book is translated into, which the user may change here.
+    @Binding var targetLanguage: String
     let theme: ReaderThemeV2
 
     /// User tapped "Change…" — host pushes the provider picker.
@@ -46,6 +46,8 @@ struct TranslateBookConfirmAlert: View {
                 heading
                 Divider().overlay(ReadrPalette(theme: theme).line)
                 providerRow
+                Divider().overlay(ReadrPalette(theme: theme).line)
+                languageRow
                 Divider().overlay(ReadrPalette(theme: theme).line)
                 buttons
             }
@@ -144,6 +146,34 @@ struct TranslateBookConfirmAlert: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("translateBookConfirmAlertChangeProvider")
+    }
+
+    /// "Language · {name}" with the bilingual languages, and the app's own when it is not one.
+    private var languageRow: some View {
+        Menu {
+            Picker(selection: $targetLanguage) {
+                ForEach(BookTranslationLanguage.options(including: targetLanguage), id: \.self) { key in
+                    Text(verbatim: BookTranslationLanguage.displayName(forKey: key)).tag(key)
+                }
+            } label: { Text("Language") }
+        } label: {
+            HStack(spacing: 10) {
+                Text("Language")
+                    .readrSans(12, weight: .medium)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                Spacer(minLength: 0)
+                Text(verbatim: BookTranslationLanguage.displayName(forKey: targetLanguage))
+                    .readrSans(13.5, weight: .semibold)
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(ReadrPalette(theme: theme).iris)
+            }
+            .padding(.horizontal, 22)
+            .padding(.vertical, 11)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("translateBookConfirmAlertLanguage")
     }
 
     /// "Not now" / "Translate" twin-button row — design pairing.

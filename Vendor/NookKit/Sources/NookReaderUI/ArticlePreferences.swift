@@ -28,6 +28,13 @@ public enum ArticleInterface: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Installed by the app: what to show when article translation needs the assistant set up
+/// (agreement to AI, or a model). The package has no model or settings of its own.
+@MainActor
+public enum ArticleModelSetup {
+    public static var view: (@MainActor () -> AnyView)?
+}
+
 /// Installed by the app so the package never owns a second source database.
 @MainActor
 public enum ArticleSourceRuleRegistration {

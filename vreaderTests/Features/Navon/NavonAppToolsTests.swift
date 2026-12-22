@@ -2,6 +2,7 @@ import Foundation
 import HanlinHostContracts
 import HanlinPlatformContracts
 import NookKit
+import NookReaderUI
 import PDFKit
 import SwiftData
 import Synchronization
@@ -106,8 +107,14 @@ struct NavonKindleTests {
         let page = NavonKindlePage(["שבת אחת", "שבת שנייה", "שבת בסוף הסיפור"])
         let book = try await open(page, at: 1)
         let result = try await book.run(.searchBook, ["query": .string("שבת")])
-        #expect(result.content.contains("/6/2!") && result.content.contains("/6/4!"))
-        #expect(!result.content.contains("/6/6!"))
+        // The places are JSON inside JSON, so read them as such rather than by their escaped text.
+        let rows = try JSONDecoder().decode([[String: String]].self, from: Data(result.content.utf8))
+        let places = try rows.map { row in
+            try JSONDecoder().decode(Locator.self, from: Data(try #require(row["locator_json"]).utf8))
+        }
+        let sections = places.compactMap { $0.cfi?.prefix(while: { $0 != "!" }) }
+        #expect(sections == ["epubcfi(/6/2", "epubcfi(/6/4"], "nothing past the section being read")
+        #expect(rows.allSatisfy { !($0["text"] ?? "").contains("הסיפור") })
     }
 
     @Test func aHighlightKeepsTheReadersOwnAnchor() async throws {
@@ -602,5 +609,16 @@ struct NavonCatalogToolTests {
         await #expect(throws: NavonToolRunner.Failure.self) {
             try await tools.add(.object(["item_id": .string(id), "title": .string("שם אחר")]))
         }
+    }
+}
+
+@MainActor
+@Suite("Article translation setup")
+struct NavonArticleSetupTests {
+    @Test func articlesOpenTheAssistantsOwnSetup() {
+        defer { ArticleModel.install(nil); ArticleModelSetup.view = nil }
+        ArticleModelSetup.view = nil
+        NavonTextService.installForArticles()
+        #expect(ArticleModelSetup.view != nil)
     }
 }

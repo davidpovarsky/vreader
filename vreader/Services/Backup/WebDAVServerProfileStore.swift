@@ -167,7 +167,7 @@ actor WebDAVServerProfileStore {
 
     /// Writes the password for a given profile id to Keychain at the
     /// profile's account string. Posts `webdavProfilesDidChange` on
-    /// success so observers (e.g., `WebDAVSettingsView`'s backup section)
+    /// success so observers (e.g., `WebDAVSyncView`'s backup section)
     /// refresh — WI-5 Codex round-2 fix: previously password-only
     /// changes left the backup section stale until the next profile-
     /// list mutation re-fired the notification.

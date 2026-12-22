@@ -1,3 +1,7 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// From Yuedu-reader cba03375, Modules/SharedUI/Components/CoverTint.swift; the code unchanged.
 import CoreImage
 import SwiftUI
 import UIKit

@@ -373,8 +373,12 @@ struct SearchProgressControl: View {
         HStack(spacing: DSSpacing.sm) {
             HStack(spacing: DSSpacing.xs) {
                 Text(count)
-                if !session.failures.isEmpty {
-                    Text(shelfLocalized("\(session.failures.count) failed"))
+                if session.timedOutCount > 0 {
+                    Text(shelfLocalized("\(session.timedOutCount) timed out"))
+                        .foregroundStyle(.orange) // upstream DSColor.warning; the host has none
+                }
+                if session.failedCount > 0 {
+                    Text(shelfLocalized("\(session.failedCount) failed"))
                         .foregroundStyle(DSColor.destructive)
                 }
             }
@@ -393,6 +397,13 @@ struct SearchProgressControl: View {
                 session.isPaused ? shelfLocalized("Continue searching") : shelfLocalized("Pause searching"))
             .accessibilityValue(count)
             .accessibilityIdentifier("search.progress")
+            // Host: upstream stops a search only with a new one; here it can also be stopped.
+            .contextMenu {
+                Button(role: .destructive) { session.stop() } label: {
+                    Label(shelfLocalized("Stop searching"), systemImage: "stop.fill")
+                }
+            }
+            .accessibilityAction(named: shelfLocalized("Stop searching")) { session.stop() }
         }
     }
 }

@@ -17,6 +17,7 @@ struct LibraryView: View {
     @State var bookForDownloadSheet: LibraryBookItem?
     @State var isShowingImporter = false
     @State var isShowingSettings = false
+    @State var isShowingAISettings = false
     @State var isShowingAIChat = false
     @State var isShowingOPDSCatalogs = false
     // A second stored selection rendered the previous catalog for one
@@ -159,6 +160,11 @@ struct LibraryView: View {
             isPushingReader: $isPushingReader,
             navigationPath: navigationPathBinding
         ))
+        // The sidebar's AI Assistant Settings: Hanlin's own page, which closes itself.
+        .sheet(isPresented: $isShowingAISettings) {
+            NavigationStack { NavonSettingsDestination(requiresConsent: false) }
+                .accessibilityIdentifier("sidebarAISettings")
+        }
         .modifier(LibraryViewSheets(
             viewModel: viewModel,
             bookToDelete: $bookToDelete,
@@ -197,16 +203,6 @@ struct LibraryView: View {
     }()
 
     var savedOPDSCatalogs: [OPDSSavedCatalog] { HomeCatalogStore.loadCatalogs() }
-
-    var sourceSelectionBinding: Binding<HomeSourceSelection> {
-        Binding(get: { homeSourceSelection }, set: { source in
-            switch source {
-            case .library: sidebarSelection = libraryTabDestination
-            case .hebrewBooks: sidebarSelection = .hebrewBooks
-            case .catalog(let id): sidebarSelection = .catalog(id)
-            }
-        })
-    }
 
     func applySidebarSelection(_ selection: ReadrLibraryDestination) {
         // Preserve the last library scope regardless of the entry point

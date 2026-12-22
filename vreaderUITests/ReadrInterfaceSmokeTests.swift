@@ -114,11 +114,11 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             XCTAssertTrue(app.buttons[label].waitForExistence(timeout: 3), label)
         }
         app.buttons["Title"].tap()
-        readrTapLibraryAction("homeSourceMenu", in: app)
-        XCTAssertTrue(app.buttons["HebrewBooks"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["Manage Catalogs…"].exists)
+        // The reading sources are the Sources tab's cards; the menu no longer repeats them.
+        readrYueduTapPrimary(.sources, in: app)
+        XCTAssertTrue(app.buttons["yueduSource_hebrewbooks"].waitForExistence(timeout: 8))
         readrCapture(app, "library-reading-sources")
-        app.readingSourceLibraryButton.tap()
+        readrYueduTapPrimary(.library, in: app)
 
         readrTapLibraryAction("collectionsToolbarButton", in: app)
         XCTAssertTrue(app.buttons["newCollectionButton"].waitForExistence(timeout: 5))
@@ -227,12 +227,13 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         assertLibraryRoute("readrSidebarCollection_" + collection, title: collection,
                            expectedBooks: 0, books: books)
 
+        // The row is named for the AI assistant's settings and opens them, not the app's.
         readrSelectSidebarDestination("readrSidebarSettings", in: app)
-        XCTAssertTrue(exactElement("settingsView").waitForExistence(timeout: 8))
-        let done = readrSettingsDoneButton(in: app)
-        XCTAssertTrue(done.waitForHittable(timeout: 8))
-        done.tap()
-        XCTAssertTrue(exactElement("settingsView").waitForDisappearance(timeout: 8))
+        let aiSettings = app.descendants(matching: .any).matching(identifier: "sidebarAISettings").firstMatch
+        XCTAssertTrue(aiSettings.waitForExistence(timeout: 8))
+        XCTAssertFalse(exactElement("settingsView").exists)
+        aiSettings.swipeDown(velocity: .fast)
+        XCTAssertTrue(aiSettings.waitForDisappearance(timeout: 8))
 
         readrSetYueduSidebar(open: true, in: app)
         XCTAssertTrue(readrYueduSecondaryControl("readrSidebarLibrary", in: app)
@@ -985,13 +986,11 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         aiDone.firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
         readrSelectSidebarDestination("readrSidebarSettings", in: app)
-        XCTAssertTrue(app.otherElements["settingsView"].waitForExistence(timeout: 5))
-        assertNativeSheetControl(app.buttons["settingsProfileStatsButton"])
-        let wideSettingsDone = readrSettingsDoneButton(in: app)
-        assertNativeSheetControl(wideSettingsDone)
-        readrCapture(app, "window-wide-sidebar-settings")
-        wideSettingsDone.tap()
-        XCTAssertTrue(app.otherElements["settingsView"].waitForDisappearance(timeout: 5))
+        let wideAISettings = app.descendants(matching: .any).matching(identifier: "sidebarAISettings").firstMatch
+        XCTAssertTrue(wideAISettings.waitForExistence(timeout: 5))
+        readrCapture(app, "window-wide-sidebar-ai-settings")
+        wideAISettings.swipeDown(velocity: .fast)
+        XCTAssertTrue(wideAISettings.waitForDisappearance(timeout: 5))
         readrSetYueduSidebar(open: false, in: app)
 
         // Retain a nondefault sort and list mode across both window transitions.
@@ -1099,10 +1098,6 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrAssertToolbarControls(in: app)
         // The state check reaches Sort through its actual inline/menu route.
         assertLibraryState(bookIdentifier)
-        readrTapLibraryAction("homeSourceMenu", in: app)
-        XCTAssertTrue(app.buttons["HebrewBooks"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.readingSourceLibraryButton.waitForHittable(timeout: 5))
-        app.readingSourceLibraryButton.tap()
         assertLibraryState(bookIdentifier)
         readrCapture(app, "window-narrow-library")
 
@@ -1378,21 +1373,6 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         XCTAssertTrue(selectedSort.isSelected,
                       "The native Picker must retain Date Added before this dismissal tap")
         selectedSort.tap()
-        readrTap("libraryActionsMenu", in: app)
-        let source = app.buttons["homeSourceMenu"]
-        readrAssertNativeControl(source, app: app)
-        XCTAssertEqual(source.label, "Reading source · Library")
-        if let value = source.value as? String, !value.isEmpty {
-            XCTAssertEqual(value, "Library")
-        }
-        source.tap()
-        let library = app.readingSourceLibraryButton
-        let sourceReady = library.waitForHittable(timeout: 5)
-        readrCapture(app, "window-source-picker")
-        XCTAssertTrue(sourceReady)
-        XCTAssertTrue(library.isSelected, "The native picker must retain Library across resize")
-        XCTAssertFalse(app.buttons["HebrewBooks"].isSelected)
-        library.tap()
     }
 
     private func recordWindow(_ label: String) {
@@ -1848,13 +1828,3 @@ final class ReadrYueduLayoutTests: XCTestCase {
     }
 }
 
-@MainActor
-private extension XCUIApplication {
-    // The selected Library tab and its native child both use the same label
-    // as this picker choice. Neither may satisfy the source selection check.
-    var readingSourceLibraryButton: XCUIElement {
-        buttons.matching(NSPredicate(
-            format: "label == %@ AND identifier != %@", "Library", "yueduRootTab_bookshelf"
-        )).element
-    }
-}

@@ -1290,6 +1290,606 @@
           }
         }
       }
+    },
+    "Actions": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעולות"
+          }
+        }
+      }
+    },
+    "Add Server": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת שרת"
+          }
+        }
+      }
+    },
+    "Add a WebDAV server to back up and restore your library. You can keep several and switch between them.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר להוסיף שרת WebDAV כדי לגבות ולשחזר את הספרייה. אפשר לשמור כמה שרתים ולעבור ביניהם."
+          }
+        }
+      }
+    },
+    "Add a server to back up and restore your library.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כדי לגבות ולשחזר את הספרייה צריך להוסיף שרת."
+          }
+        }
+      }
+    },
+    "Add the server, then test its connection here.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחרי הוספת השרת אפשר לבדוק כאן את החיבור אליו."
+          }
+        }
+      }
+    },
+    "Back Up to the Server": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גיבוי לשרת"
+          }
+        }
+      }
+    },
+    "Backing up…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מגבה…"
+          }
+        }
+      }
+    },
+    "Backup Complete": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיבוי הושלם"
+          }
+        }
+      }
+    },
+    "Backup and Sync Methods": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דרכי גיבוי וסנכרון"
+          }
+        }
+      }
+    },
+    "Backups on the Server": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גיבויים בשרת"
+          }
+        }
+      }
+    },
+    "Checked books download now. The others appear in the library and download when you open them.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספרים מסומנים יורדו עכשיו. האחרים יופיעו בספרייה ויורדו כשיפתחו אותם."
+          }
+        }
+      }
+    },
+    "Choose Books to Restore": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת ספרים לשחזור"
+          }
+        }
+      }
+    },
+    "Choose Books to Restore…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת ספרים לשחזור…"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החיבור הצליח"
+          }
+        }
+      }
+    },
+    "Connecting…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתחבר…"
+          }
+        }
+      }
+    },
+    "Connection Failed": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החיבור נכשל"
+          }
+        }
+      }
+    },
+    "Delete Password": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת הסיסמה"
+          }
+        }
+      }
+    },
+    "Edit Server": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עריכת שרת"
+          }
+        }
+      }
+    },
+    "Empty uses the server's address.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שדה ריק משתמש בכתובת השרת."
+          }
+        }
+      }
+    },
+    "Invert Selection": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היפוך הבחירה"
+          }
+        }
+      }
+    },
+    "Last Backup": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גיבוי אחרון"
+          }
+        }
+      }
+    },
+    "No Servers": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין שרתים"
+          }
+        }
+      }
+    },
+    "No backups yet": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין גיבויים"
+          }
+        }
+      }
+    },
+    "No server set up yet": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדיין לא הוגדר שרת"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין"
+          }
+        }
+      }
+    },
+    "Not saved": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשמרה"
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיסמה"
+          }
+        }
+      }
+    },
+    "Refresh List": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רענון הרשימה"
+          }
+        }
+      }
+    },
+    "Restore from the Server": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחזור מהשרת"
+          }
+        }
+      }
+    },
+    "Restore uses the newest backup. Choose an older one below.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השחזור משתמש בגיבוי החדש ביותר. גיבוי ישן יותר אפשר לבחור למטה."
+          }
+        }
+      }
+    },
+    "Restoring…": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משחזר…"
+          }
+        }
+      }
+    },
+    "Save Password": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמירת הסיסמה"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשמרה"
+          }
+        }
+      }
+    },
+    "Saved. Enter a new one to replace it": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשמרה. אפשר להזין חדשה במקומה"
+          }
+        }
+      }
+    },
+    "Select All (%lld/%lld)": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחירת הכול (%lld/%lld)"
+          }
+        }
+      }
+    },
+    "Server": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שרת"
+          }
+        }
+      }
+    },
+    "Server Settings": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות השרת"
+          }
+        }
+      }
+    },
+    "Servers": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שרתים"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב"
+          }
+        }
+      }
+    },
+    "Tap a backup to restore it, choose its books, or delete it.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה על גיבוי מאפשרת לשחזר אותו, לבחור ממנו ספרים או למחוק אותו."
+          }
+        }
+      }
+    },
+    "Tap a server to back up to it. Swipe to edit or delete.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה על שרת קובעת אותו לגיבוי. החלקה לעריכה או למחיקה."
+          }
+        }
+      }
+    },
+    "Test Connection": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בדיקת החיבור"
+          }
+        }
+      }
+    },
+    "The WebDAV server responded.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שרת ה-WebDAV השיב."
+          }
+        }
+      }
+    },
+    "The password is kept in the keychain and never shown.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסיסמה נשמרת במחזיק המפתחות ולעולם אינה מוצגת."
+          }
+        }
+      }
+    },
+    "The password is saved in the keychain with the server.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסיסמה נשמרת במחזיק המפתחות יחד עם השרת."
+          }
+        }
+      }
+    },
+    "URL": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת"
+          }
+        }
+      }
+    },
+    "User Name": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם משתמש"
+          }
+        }
+      }
+    },
+    "WebDAV Sync": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סנכרון WebDAV"
+          }
+        }
+      }
+    },
+    "Your library was backed up to the server.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הספרייה גובתה לשרת."
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הורדה"
+          }
+        }
+      }
+    },
+    "Source Code and Open Source Licences": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קוד מקור ורישיונות קוד פתוח"
+          }
+        }
+      }
+    },
+    "The source and licences of the projects in this version": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המקור והרישיונות של המיזמים בגרסה הזו"
+          }
+        }
+      }
+    },
+    "Source Code": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קוד מקור"
+          }
+        }
+      }
+    },
+    "Licence Text": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נוסח הרישיון"
+          }
+        }
+      }
+    },
+    "The library, sources, home, settings and article screens are adapted from Yuedu-reader at commit cba03375. The adapted files remain under the Mozilla Public License 2.0.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מסכי הספרייה, המקורות, דף הבית, ההגדרות והמאמרים עובדו מ-Yuedu-reader בגרסה cba03375. הקבצים המעובדים נשארים תחת Mozilla Public License 2.0."
+          }
+        }
+      }
+    },
+    "The article reader (NookKit) comes from Nook at commit 29def665.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קורא המאמרים (NookKit) לקוח מ-Nook בגרסה 29def665."
+          }
+        }
+      }
+    },
+    "The reader's visual language follows Readr's Marginalia design at commit acfa21a0.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השפה החזותית של הקורא הולכת בעקבות עיצוב Marginalia של Readr בגרסה acfa21a0."
+          }
+        }
+      }
+    },
+    "This app is built on VReader, whose read-me states the MIT licence.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היישום בנוי על VReader, שקובץ ה-README שלו מציין את רישיון MIT."
+          }
+        }
+      }
+    },
+    "EPUB books are read with the Readium toolkit.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספרי EPUB נקראים בעזרת ערכת הכלים Readium."
+          }
+        }
+      }
+    },
+    "Bundled with Readium.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצורף ל-Readium."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

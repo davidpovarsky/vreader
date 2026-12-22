@@ -1,12 +1,12 @@
 // Purpose: SwiftUI Environment injection for the live
 // `WebDAVNetworkPolicy`. Lets `LibraryView` (for Wi-Fi-aware enqueue)
-// and `WebDAVSettingsView` (for the toggle UI in WI-6 part 3) reach
+// and `WebDAVSyncView` (for the toggle UI in WI-6 part 3) reach
 // the policy without threading the reference through every parent.
 //
 // Feature #47 WI-6 part 2.
 //
 // @coordinates-with: VReaderApp.swift, WebDAVNetworkPolicy.swift,
-//   WebDAVSettingsView.swift, LibraryView.swift
+//   WebDAVSyncView.swift, LibraryView.swift
 
 import SwiftUI
 

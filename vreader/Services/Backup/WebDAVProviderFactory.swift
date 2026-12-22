@@ -1,11 +1,11 @@
 // Purpose: Builds a fully-wired WebDAVProvider from the active WebDAV
-// server profile. Used by WebDAVSettingsView + LibraryView to construct
+// server profile. Used by WebDAVSyncView + LibraryView to construct
 // the provider on demand without leaking storage details into the view.
 //
 // Feature #52 WI-5: the legacy flat-keychain variants
 // (`make(keychain:)` and `makeRequestBuilder(keychain:)`) have been
 // removed. The two production call sites that used them
-// (`WebDAVSettingsView.refreshBackupVMIfNeeded` and `LibraryView`'s
+// (`WebDAVSyncView.refreshBackupVMIfNeeded` and `LibraryView`'s
 // row-tap observer) now read credentials from the active profile via
 // `WebDAVServerProfileStore`. The migrator (`WebDAVProfileMigrator`)
 // ensures existing users land in the multi-profile world with a
@@ -13,7 +13,7 @@
 //
 // @coordinates-with: WebDAVProvider.swift, BackupDataCollector.swift,
 //   BackupDataRestorer.swift, WebDAVServerProfileStore.swift,
-//   WebDAVProfileMigrator.swift, WebDAVSettingsView.swift, LibraryView.swift
+//   WebDAVProfileMigrator.swift, WebDAVSyncView.swift, LibraryView.swift
 
 import Foundation
 #if canImport(UIKit)

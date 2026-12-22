@@ -239,7 +239,7 @@ extension XCTestCase {
         // Yuedu's home has its own menu. The shelf's commands, and the settings sheet, are in the
         // library's.
         if app.descendants(matching: .any).matching(identifier: "readrHomeView").firstMatch.exists {
-            let shared = ["opdsCatalogsToolbarButton", "homeSourceMenu", "aiChatToolbarButton", "libraryNewWindowButton",
+            let shared = ["opdsCatalogsToolbarButton", "aiChatToolbarButton", "libraryNewWindowButton",
                           "importBooksToolbarButton", "homeReadArticleButton"]
             if shared.contains(identifier) {
                 readrTap("libraryActionsMenu", in: app, file: file, line: line)

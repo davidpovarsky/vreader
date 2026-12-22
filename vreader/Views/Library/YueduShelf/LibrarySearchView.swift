@@ -5,9 +5,11 @@
 // Modules/Features/Search/BookSearchView.swift and UnifiedSearchResults.swift
 // (UnifiedSearchRows, UnifiedSearchStatus).
 // Host changes: the results come from `LibrarySearchSession`, grouped by where they were found
-// instead of by medium; a result opens its book, since the host has no page for a work; the
+// instead of by medium; a result opens its book, or for the book sources the original online
+// book page of the source that ranks first (the others are in its context menu); the
 // query and the results belong to the window, because the host takes a tab's page down when
 // another tab is chosen.
+import SwiftData
 import SwiftUI
 
 /// A book opened from the search, full screen over it as upstream does: pushed onto the
@@ -36,10 +38,22 @@ struct LibrarySearchView: View {
     @AppStorage(RecentSearchQueries.storageKey) private var recentQueries = RecentSearchQueries()
     @AppStorage(LibrarySearchScope.storageKey) private var scope = LibrarySearchScope.all
     @State private var showsSourceScopeSheet = false
+    @State private var onlineBook: OnlineBookRoute?
+    @Query(filter: #Predicate<BookSource> { $0.enabled },
+           sort: [SortDescriptor(\BookSource.customOrder), SortDescriptor(\BookSource.sourceName)])
+    private var enabledSources: [BookSource]
     /// Reads and saves a found book, as the catalogs' own pages do.
     @StateObject private var actions = CatalogActionModel()
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// A source's book, opened on its page.
+    private struct OnlineBookRoute: Identifiable, Hashable {
+        let origin: SourceSearchOrigin
+        var id: String { origin.source.sourceURL + "\n" + origin.bookURL }
+        static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    }
 
     private var places: [LibrarySearchPlace] {
         [.bookText, .hebrewBooks] + catalogs.map { .catalog($0.id) }
@@ -76,8 +90,8 @@ struct LibrarySearchView: View {
         .autocorrectionDisabled()
         .onSubmit(of: .search) { submit() }
         .onChange(of: trimmedQuery) { _, newValue in
-            // Emptying the field resets the search.
-            if newValue.isEmpty { session.clear() }
+            // Emptying the field resets the search; other words stop what the old ones asked.
+            if newValue.isEmpty { session.clear() } else if newValue != session.submittedQuery { session.stop() }
         }
         .sheet(isPresented: $showsSourceScopeSheet) {
             SearchSourceScopeSheet(sources: scopeSources, initialScope: scope) { newScope in
@@ -86,6 +100,9 @@ struct LibrarySearchView: View {
                 // What was asked before does not answer the new scope.
                 if isSubmitted { submit() }
             }
+        }
+        .navigationDestination(item: $onlineBook) { route in
+            OnlineBookView(source: route.origin.source, bookURL: route.origin.bookURL, result: route.origin.result)
         }
         .fullScreenCover(item: $reader) { route in
             NavigationStack {
@@ -139,7 +156,7 @@ struct LibrarySearchView: View {
     private var scopeSummary: String {
         scope.chosen == nil
             ? shelfLocalized("All sources")
-            : shelfLocalized("\(scope.resolved(from: places).count) sources")
+            : shelfLocalized("\(scope.resolved(from: places).count + searchedSources.count) sources")
     }
 
     private var scopeSources: [SearchSourceScopeSheet.Source] {
@@ -149,6 +166,13 @@ struct LibrarySearchView: View {
             .init(id: LibrarySearchPlace.hebrewBooks.key, name: LibrarySearchKind.hebrewBooks.title,
                   detail: "hebrewbooks.org")
         ] + catalogs.map { .init(id: LibrarySearchPlace.catalog($0.id).key, name: $0.name, detail: $0.url) }
+            + enabledSources.map {
+                .init(id: LibrarySearchPlace.sourceKey($0.sourceURL), name: $0.sourceName, detail: $0.sourceURL)
+            }
+    }
+
+    private var searchedSources: [BookSourceSnapshot] {
+        scope.resolved(sources: enabledSources.map(BookSourceSnapshot.init(from:)))
     }
 
     // MARK: - Results
@@ -160,6 +184,7 @@ struct LibrarySearchView: View {
             case passage(BookTextMatch)
             case hebrewBooks(HebrewBooksCatalogBook)
             case catalog(CatalogSearchMatch, OPDSSavedCatalog)
+            case online(SourceSearchRow)
         }
 
         let id: String
@@ -186,6 +211,16 @@ struct LibrarySearchView: View {
                     Row(id: "text|" + $0.id,
                         content: .init(title: $0.book.title, author: "", detail: $0.snippet, detailLines: 3),
                         target: .passage($0))
+                }))
+            groups.append(RowGroup(
+                id: "bookSources", kind: .bookSources, title: LibrarySearchKind.bookSources.title,
+                rows: session.sources.results.rows.map { row in
+                    let first = row.origins[0].source.sourceName
+                    return Row(id: "source|" + row.id,
+                               content: .init(title: row.name, author: row.author,
+                                              detail: row.origins.count > 1
+                                                ? shelfLocalized("\(first) and \(row.origins.count - 1) more") : first),
+                               target: .online(row))
                 }))
             groups.append(RowGroup(
                 id: "hebrewBooks", kind: .hebrewBooks, title: LibrarySearchKind.hebrewBooks.title,
@@ -255,6 +290,13 @@ struct LibrarySearchView: View {
                 Button { begin(.addToLibrary, row) } label: {
                     Label("Save to Library", systemImage: "square.and.arrow.down")
                 }
+            case .online(let found):
+                // Upstream's book page switches between the sources; here each opens its own.
+                ForEach(found.origins, id: \.source.sourceURL) { origin in
+                    Button { onlineBook = OnlineBookRoute(origin: origin) } label: {
+                        Label(origin.source.sourceName, systemImage: "globe")
+                    }
+                }
             }
         }
         .accessibilityIdentifier("searchResult_" + row.id)
@@ -270,6 +312,8 @@ struct LibrarySearchView: View {
         case .catalog(let match, let catalog):
             RemoteBookCover(url: match.item.coverURL, title: match.item.title, author: match.item.author,
                             credentials: HomeCatalogStore.credentials(for: catalog))
+        case .online(let found):
+            RemoteBookCover(url: found.coverURL, title: found.name, author: found.author)
         }
     }
 
@@ -281,7 +325,7 @@ struct LibrarySearchView: View {
         if isFilteredOut { return shelfLocalized("Nothing of this kind was found") }
         if isSubmitted { return shelfLocalized("Nothing was found for “\(trimmedQuery)”") }
         // Host only: says what the keyboard's Search adds to the titles matched so far.
-        return shelfLocalized("Press Search to look inside your books, in HebrewBooks and in your catalogs")
+        return shelfLocalized("Press Search to look inside your books, in your book sources, in HebrewBooks and in your catalogs")
     }
 
     /// Under the results: what is still asked, and each place that could not answer.
@@ -291,7 +335,15 @@ struct LibrarySearchView: View {
         if session.unindexedBookCount > 0 {
             lines.append(shelfLocalized("The text of \(session.unindexedBookCount) books is not indexed yet and was not searched"))
         }
-        return lines + session.failures.map(\.line)
+        return lines + session.failures.map(\.line) + sourceProblems
+    }
+
+    /// Many sources may fail at once: named while few, counted beyond.
+    private var sourceProblems: [String] {
+        let problems = session.sources.problems
+        guard !problems.isEmpty else { return [] }
+        guard problems.count > 3 else { return problems.map { $0.name + ": " + $0.reason } }
+        return [shelfLocalized("\(problems.count) book sources did not answer")]
     }
 
     private func statusLine(_ text: String, anchors: Bool) -> some View {
@@ -319,7 +371,8 @@ struct LibrarySearchView: View {
     private func submit() {
         guard !trimmedQuery.isEmpty else { return }
         recentQueries = recentQueries.recording(trimmedQuery)
-        session.start(trimmedQuery, places: scope.resolved(from: places), books: books, catalogs: catalogs)
+        session.start(trimmedQuery, places: scope.resolved(from: places), books: books, catalogs: catalogs,
+                      sources: searchedSources)
     }
 
     /// The same search again, as if typed and submitted.
@@ -344,6 +397,8 @@ struct LibrarySearchView: View {
             }
         case .hebrewBooks, .catalog:
             begin(.read, row)
+        case .online(let found):
+            onlineBook = OnlineBookRoute(origin: found.origins[0])
         }
     }
 
@@ -352,7 +407,7 @@ struct LibrarySearchView: View {
         switch row.target {
         case .hebrewBooks(let book): book.stableCoverKey
         case .catalog(let match, _): match.id
-        case .library, .passage: nil
+        case .library, .passage, .online: nil
         }
     }
 
@@ -363,7 +418,7 @@ struct LibrarySearchView: View {
         case .catalog(let match, let catalog):
             actions.begin(action, item: match.item, itemID: match.id, catalogID: catalog.id,
                           importer: bookImporter, persistence: persistenceActor)
-        case .library, .passage: break
+        case .library, .passage, .online: break
         }
     }
 }

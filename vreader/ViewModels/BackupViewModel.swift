@@ -1,4 +1,4 @@
-// Purpose: ViewModel for the WebDAV backup section of WebDAVSettingsView.
+// Purpose: ViewModel for the WebDAV backup section of WebDAVSyncView.
 // Owns the user-facing backup/restore/list/delete flows: progress reporting,
 // error surfacing, and refreshing the on-server backup catalog.
 //
@@ -11,7 +11,7 @@
 // - Errors surface as a single `errorMessage` string for easy banner display;
 //   the underlying error is logged via OSLog.
 //
-// @coordinates-with: WebDAVSettingsView.swift, WebDAVProviderFactory.swift,
+// @coordinates-with: WebDAVSyncView.swift, WebDAVProviderFactory.swift,
 //   BackupProvider.swift, BackupDataCollector.swift, BackupDataRestorer.swift
 
 import Foundation

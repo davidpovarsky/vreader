@@ -147,6 +147,9 @@ final class TXTReaderViewModel {
 
     func forgetFailedChapter() { failedChapter = nil }
 
+    /// The address of the online chapter on screen.
+    var currentOnlineChapterURL: String? { currentOnlineURL }
+
     private var currentOnlineURL: String? {
         onDemandChapterURLs.flatMap { $0.indices.contains(currentChapterIdx) ? $0[currentChapterIdx] : nil }
     }

@@ -12,6 +12,7 @@ struct SettingsView: View {
     @Environment(\.openURL) var openURL
     @State var showFeedback = false
     @State var showTTSSettings = false
+    @State var showBackupSync = false
     /// Non-nil marks the tab root, which like upstream's has no Done button: the tab bar
     /// leaves it. The sheet passes nil and keeps Done.
     var onRootDone: (() -> Void)? = nil
@@ -139,6 +140,7 @@ struct SettingsView: View {
         .yueduSettingsSurface()
         .sheet(isPresented: $showFeedback) { feedbackSheetContent }
         .sheet(isPresented: $showTTSSettings) { TTSSettingsView() }
+        .sheet(isPresented: $showBackupSync) { BackupSyncView() }
     }
 
     // MARK: - Private

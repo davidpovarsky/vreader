@@ -1,3 +1,5 @@
+// From Nook (commit 29def665f25b265ea896926a4702b9120540e5c8), NookiOS/ReaderView.swift; adapted for the host.
+// MIT License, Copyright (c) 2026 Tim. The full notice is in Vendor/NookKit/LICENSE.
 import NaturalLanguage
 import NookKit
 import SafariServices

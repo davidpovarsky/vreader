@@ -1,4 +1,10 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Purpose: Picker view for the selective-restore flow (#47 WI-6).
+// Upstream has no selective restore. Its rows and bottom bar are those of Yuedu-reader
+// cba03375's voice-source list (Modules/Features/Settings/TTSSettingsView.swift: sourceRowContent,
+// bottomToolbar): a check box before each book, and select all with its count under the list.
 // Lists every book in the backup's manifest and lets the user tick
 // the subset to materialize immediately. Unticked entries land as
 // `.remoteOnly` rows the lazy-download coordinator (#47 WI-3) fetches
@@ -44,11 +50,12 @@ struct SelectiveRestorePicker: View {
             }
         }
         .yueduSettingsSurface()
-        .navigationTitle("Restore Selectively")
+        .navigationTitle(homeText("Choose Books to Restore"))
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button { dismiss() } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel("Cancel")
                     .disabled(submitted)
             }
             ToolbarItem(placement: .confirmationAction) {
@@ -95,61 +102,84 @@ struct SelectiveRestorePicker: View {
     }
 
     private func manifestList(manifest: [BackupLibraryEntry]) -> some View {
-        List {
-            Section {
-                HStack {
-                    Button("Select All") {
-                        selectedKeys = Set(manifest.map(\.fingerprintKey))
+        VStack(spacing: 0) {
+            List {
+                Section {
+                    ForEach(manifest, id: \.fingerprintKey) { entry in
+                        row(entry: entry)
                     }
-                    Spacer()
-                    Button("Clear") {
-                        selectedKeys = []
-                    }
+                } footer: {
+                    Text(homeText("Checked books download now. The others appear in the library and download when you open them."))
+                        .yueduSettingsFooter()
                 }
-                .buttonStyle(.borderless)
+                .listRowBackground(DSColor.surface)
             }
-            .listRowBackground(DSColor.surface)
-            Section {
-                ForEach(manifest, id: \.fingerprintKey) { entry in
-                    row(entry: entry)
-                        .listRowBackground(DSColor.surface)
-                }
-            } header: {
-                Text("\(manifest.count) books in backup · ticked = download now, unticked = lazy-load on tap")
-                    .foregroundStyle(DSColor.textSecondary)
-                    .textCase(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Divider()
+            bottomBar(manifest)
         }
     }
 
-    private func row(entry: BackupLibraryEntry) -> some View {
-        let isOn = Binding<Bool>(
-            get: { selectedKeys.contains(entry.fingerprintKey) },
-            set: { newValue in
-                if newValue {
-                    selectedKeys.insert(entry.fingerprintKey)
-                } else {
-                    selectedKeys.remove(entry.fingerprintKey)
+    private func bottomBar(_ manifest: [BackupLibraryEntry]) -> some View {
+        let all = Set(manifest.map(\.fingerprintKey))
+        let isAll = !all.isEmpty && selectedKeys == all
+        return HStack(spacing: DSSpacing.md) {
+            Button {
+                selectedKeys = isAll ? [] : all
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: isAll ? "checkmark.square.fill" : "square")
+                        .foregroundStyle(isAll ? DSColor.accent : DSColor.textSecondary)
+                        .accessibilityHidden(true)
+                    Text(homeText("Select All (\(selectedKeys.count)/\(manifest.count))"))
+                        .font(DSFont.footnote)
+                        .foregroundStyle(DSColor.textPrimary)
                 }
+                .frame(minHeight: DSLayout.minimumTapTarget)
             }
-        )
-        return Toggle(isOn: isOn) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title ?? String(localized: "Untitled"))
-                    .font(DSFont.body)
-                    .lineLimit(1)
-                if let author = entry.author {
-                    Text(author)
+            .buttonStyle(.plain)
+            .accessibilityValue("\(selectedKeys.count)/\(manifest.count)")
+            .accessibilityIdentifier("selectiveRestoreSelectAll")
+            Spacer()
+            Button(homeText("Invert Selection")) { selectedKeys = all.subtracting(selectedKeys) }
+                .font(DSFont.footnote)
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("selectiveRestoreInvert")
+        }
+        .padding(.horizontal, DSSpacing.lg)
+        .padding(.vertical, DSSpacing.sm)
+        .background(.bar)
+    }
+
+    private func row(entry: BackupLibraryEntry) -> some View {
+        let isOn = selectedKeys.contains(entry.fingerprintKey)
+        return Button {
+            if isOn { selectedKeys.remove(entry.fingerprintKey) } else { selectedKeys.insert(entry.fingerprintKey) }
+        } label: {
+            HStack(spacing: DSSpacing.sm) {
+                Image(systemName: isOn ? "checkmark.square.fill" : "square")
+                    .font(DSFont.fixed(size: 20))
+                    .foregroundStyle(isOn ? DSColor.accent : DSColor.textSecondary)
+                    .frame(minWidth: DSLayout.minimumTapTarget, minHeight: DSLayout.minimumTapTarget)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.title ?? String(localized: "Untitled"))
+                        .font(DSFont.body)
+                        .foregroundStyle(DSColor.textPrimary)
+                        .lineLimit(1)
+                    Text([entry.author, "\(entry.format.uppercased()) · \(byteCountFormatter.string(fromByteCount: entry.byteCount))"]
+                        .compactMap { $0 }.joined(separator: " · "))
                         .font(DSFont.caption)
                         .foregroundStyle(DSColor.textSecondary)
                         .lineLimit(1)
                 }
-                Text("\(entry.format.uppercased()) · \(byteCountFormatter.string(fromByteCount: entry.byteCount))")
-                    .font(DSFont.caption2)
-                    .foregroundStyle(DSColor.textSecondary)
+                Spacer(minLength: 0)
             }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("selectiveRestoreRow_\(entry.fingerprintKey)")
     }
 
     private var restoreOverlay: some View {

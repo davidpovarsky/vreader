@@ -125,6 +125,7 @@ enum ReadrNarrationSourceBuilder {
         return .init(text: chapter.text, fromOffset: max(0, chapter.localOffsetUTF16), context: .init(
             bookKey: bookKey, title: title, documentOffsetUTF16: chapter.startUTF16,
             chapters: [.init(title: chapter.title, rangeUTF16: 0..<length)]))
+        // `onlineChapter` reads one chapter; TXTReaderContainerView+Online turns to the next.
     }
 
     /// Restore the original local-text fallback without inventing offsets or

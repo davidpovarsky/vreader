@@ -114,7 +114,9 @@ extension ReaderContainerView {
                     postReaderSearchNavigation(result)
                     showSearch = false
                 },
-                onRetrySource: resolvedFingerprintFormat == .pdf ? { ensureSearchReady() } : nil
+                onRetrySource: resolvedFingerprintFormat == .pdf ? { ensureSearchReady() } : nil,
+                scopeNote: resolvedFingerprintFormat == .txt && OnlineBookIdentity(fileURL: resolvedFileURL) != nil
+                    ? sourcesText("Searches only the chapters downloaded so far.") : nil
             )
             .accessibilityIdentifier("searchSheet")
         } else {

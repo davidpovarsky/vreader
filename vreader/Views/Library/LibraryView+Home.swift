@@ -12,8 +12,6 @@ extension LibraryView {
             path: navigationPathBinding,
             position: $explorePosition,
             toolbarActions: HomeToolbarActions(
-                sourceSelection: sourceSelectionBinding,
-                catalogs: savedOPDSCatalogs,
                 manageCatalogs: { isShowingOPDSCatalogs = true },
                 openArticles: { sidebarSelection = .articles },
                 importBooks: { isShowingImporter = true },

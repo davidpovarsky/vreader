@@ -1,3 +1,5 @@
+// From Nook (commit 29def665f25b265ea896926a4702b9120540e5c8), NookiOS/RootView.swift (ReaderPushingList, CompactSearchButton); an excerpt.
+// MIT License, Copyright (c) 2026 Tim. The full notice is in Vendor/NookKit/LICENSE.
 import SwiftUI
 import NookKit
 private struct CompactSearchButton: ViewModifier {

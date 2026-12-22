@@ -9,7 +9,7 @@ import SwiftUI
 
 struct DiagnosticsLogView: View {
     @State private var viewModel: DiagnosticsLogViewModel
-    /// The redacted export file (`vreader-log-<date>.txt`), prepared off-main
+    /// The redacted export file (`<app name>-log-<date>.txt`), prepared off-main
     /// and regenerated when a filter changes so the shared file always matches
     /// what's on screen. `nil` until the first prepare completes.
     @State private var exportURL: URL?

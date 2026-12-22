@@ -1,7 +1,8 @@
 // The host's side of the search page: what upstream's SearchAggregator, LibrarySearchModel and
 // UnifiedSearchModel are to its book sources, this is to the text of the reader's own books,
-// HebrewBooks and the saved OPDS catalogs. It calls the services the app already has; it holds
-// no index and stores nothing. Titles and authors in the library are matched as you type, by
+// HebrewBooks and the saved OPDS catalogs; the enabled book sources are asked together by
+// `BookSourceSearchRun`, as upstream's SearchAggregator asks them. It calls the services the app
+// already has; it holds no index and stores nothing. Titles and authors in the library are matched as you type, by
 // `LibraryContainerModel`; everything here is asked on submit only.
 import Foundation
 
@@ -18,6 +19,9 @@ enum LibrarySearchPlace: Hashable, Sendable {
         case .catalog(let id): "catalog:" + id.uuidString
         }
     }
+
+    /// A book source's key in the scope; the sources are asked by `BookSourceSearchRun`.
+    static func sourceKey(_ sourceURL: String) -> String { "source:" + sourceURL }
 }
 
 /// Which places a submit asks: all of them, or a choice. Kept in user defaults.
@@ -47,6 +51,12 @@ struct LibrarySearchScope: Equatable, RawRepresentable {
     func resolved(from places: [LibrarySearchPlace]) -> [LibrarySearchPlace] {
         guard let chosen else { return places }
         return places.filter { chosen.contains($0.key) }
+    }
+
+    /// A source added later is among all of them.
+    func resolved(sources: [BookSourceSnapshot]) -> [BookSourceSnapshot] {
+        guard let chosen else { return sources }
+        return sources.filter { chosen.contains(LibrarySearchPlace.sourceKey($0.sourceURL)) }
     }
 }
 
@@ -84,8 +94,10 @@ final class LibrarySearchSession {
     private(set) var catalogMatches: [UUID: [CatalogSearchMatch]] = [:]
     private(set) var failures: [LibrarySearchFailure] = []
     private(set) var isPaused = false
-    private(set) var total = 0
+    private var placeTotal = 0
     private var remaining: [LibrarySearchPlace] = []
+    /// The book sources, asked together.
+    let sources: BookSourceSearchRun
     /// The kind chip's choice; nil lists every kind. Kept while the window lives.
     var kindFilter: LibrarySearchKind?
 
@@ -95,20 +107,31 @@ final class LibrarySearchSession {
 
     nonisolated static let resultLimit = 60
 
-    var isInProgress: Bool { !remaining.isEmpty }
-    var isSearching: Bool { isInProgress && !isPaused }
-    var completed: Int { total - remaining.count }
+    init(sources: BookSourceSearchRun = BookSourceSearchRun()) {
+        self.sources = sources
+    }
 
+    var isInProgress: Bool { !remaining.isEmpty || sources.isInProgress }
+    var isSearching: Bool { isInProgress && !isPaused }
+    var total: Int { placeTotal + sources.total }
+    var completed: Int { placeTotal - remaining.count + sources.completed }
+    /// Places and sources that could not answer, timed out included.
+    var failedCount: Int { failures.count + sources.failed }
+    var timedOutCount: Int { sources.timedOut }
+
+    /// Nothing is sent anywhere before this: the keyboard's Search.
     func start(
-        _ query: String, places: [LibrarySearchPlace], books: [LibraryBookItem], catalogs: [OPDSSavedCatalog]
+        _ query: String, places: [LibrarySearchPlace], books: [LibraryBookItem], catalogs: [OPDSSavedCatalog],
+        sources bookSources: [BookSourceSnapshot] = []
     ) {
         clear()
         submittedQuery = query
         self.books = books
         self.catalogs = catalogs
         remaining = places
-        total = places.count
+        placeTotal = places.count
         run()
+        sources.start(query, sources: bookSources)
     }
 
     /// Stops the places still being asked; `resume()` asks them again.
@@ -116,15 +139,26 @@ final class LibrarySearchSession {
         guard isInProgress else { return }
         isPaused = true
         cancelTasks()
+        sources.pause()
     }
 
     func resume() {
         guard isPaused else { return }
         isPaused = false
         run()
+        sources.resume()
+    }
+
+    /// Asks nothing more, as when the words change; what was found stays until the next search.
+    func stop() {
+        cancelTasks()
+        remaining = []
+        isPaused = false
+        sources.stop()
     }
 
     func clear() {
+        sources.clear()
         cancelTasks()
         submittedQuery = ""
         textMatches = []
@@ -134,7 +168,7 @@ final class LibrarySearchSession {
         failures = []
         isPaused = false
         remaining = []
-        total = 0
+        placeTotal = 0
     }
 
     private func cancelTasks() {
@@ -246,12 +280,13 @@ final class LibrarySearchSession {
 
 /// The result groups, and the kind chip's choices, in the order they are listed.
 enum LibrarySearchKind: CaseIterable, Hashable {
-    case library, bookText, hebrewBooks, catalogs
+    case library, bookText, bookSources, hebrewBooks, catalogs
 
     var title: String {
         switch self {
         case .library: String(localized: "Library")
         case .bookText: shelfLocalized("Inside your books")
+        case .bookSources: String(localized: "Book Sources")
         case .hebrewBooks: String(localized: "HebrewBooks")
         case .catalogs: String(localized: "OPDS Catalogs")
         }

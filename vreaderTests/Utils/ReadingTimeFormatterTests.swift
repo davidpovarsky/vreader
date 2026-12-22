@@ -290,7 +290,10 @@ struct ReadingTimeFormatterDurationTests {
     @Test func extremeValuesStayStable() {
         // Int.max seconds: only clamp + integer division — no overflow.
         // Int.max / 60 / 60 = 2562047788015215 hours, remainder 30 minutes.
-        #expect(ReadingTimeFormatter.formatDuration(totalSeconds: .max) == "2562047788015215h 30m")
+        // The localized format groups the digits, so compare the digits alone.
+        let longest = ReadingTimeFormatter.formatDuration(totalSeconds: .max)
+        #expect(longest.filter(\.isNumber) == "256204778801521530")
+        #expect(longest.hasSuffix("h 30m"))
         // Int.min clamps to 0 before any arithmetic.
         #expect(ReadingTimeFormatter.formatDuration(totalSeconds: .min) == "0m")
     }

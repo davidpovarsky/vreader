@@ -165,8 +165,9 @@ struct LibrarySortOrderTests {
 
     @Test func allCasesContainsAllOrders() {
         let cases = LibrarySortOrder.allCases
-        #expect(cases.count == 4)
+        #expect(cases.count == 5)
         #expect(cases.contains(.title))
+        #expect(cases.contains(.author))
         #expect(cases.contains(.addedAt))
         #expect(cases.contains(.lastReadAt))
         #expect(cases.contains(.totalReadingTime))

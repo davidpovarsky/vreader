@@ -107,14 +107,14 @@ final class DiagnosticsLogViewModel {
         store.exportText(entries: filteredEntries)
     }
 
-    /// The export filename — `vreader-log-YYYY-MM-DD.txt` (design payload
-    /// header). `now` injected for deterministic tests.
+    /// The export filename — `<app name>-log-YYYY-MM-DD.txt`, the name from the central brand
+    /// source (`AppBrand`), so a renamed app renames its logs. `now` injected for deterministic tests.
     func exportFileName(now: Date, calendar: Calendar = .current) -> String {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        return "vreader-log-\(formatter.string(from: now)).txt"
+        return AppBrand.fileName(pathExtension: "") + "-log-\(formatter.string(from: now)).txt"
     }
 
     /// The footer's scope line. Default mirrors the design "N entries · …";

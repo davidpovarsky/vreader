@@ -109,7 +109,9 @@ struct DiagnosticsLogViewModelTests {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
         let date = cal.date(from: DateComponents(year: 2026, month: 6, day: 10))!
-        #expect(vm.exportFileName(now: date, calendar: cal) == "vreader-log-2026-06-10.txt")
+        #expect(vm.exportFileName(now: date, calendar: cal) == AppBrand.fileName(pathExtension: "") + "-log-2026-06-10.txt")
+        // The name comes from the brand, not the codebase's old name.
+        #expect(!vm.exportFileName(now: date, calendar: cal).lowercased().hasPrefix("vreader"))
     }
 
     @Test func exportTextReflectsActiveFilterAndIsRedacted() async {

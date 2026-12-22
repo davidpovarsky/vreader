@@ -141,7 +141,7 @@ struct EPUBReaderContainerView: View {
     }
 
     var body: some View {
-        ZStack {
+        let lifecycleView = ZStack {
             // Bug #214 / GH #834: scope `epubReaderContainer` to the
             // content subtree so the container identifier does not
             // propagate onto and clobber `ReaderBottomChrome`'s toolbar
@@ -294,6 +294,8 @@ struct EPUBReaderContainerView: View {
         .onReceive(NotificationCenter.default.publisher(for: .readerNavigateToLocator)) { notification in
             handleNavigationRequest(notification)
         }
+
+        let eventView = lifecycleView
         #if DEBUG
         // Bug #273: CU-free harness for WI-8 continuous-mode navigation. The
         // `navigate` DebugBridge command can't build a Locator itself (it has
@@ -303,16 +305,7 @@ struct EPUBReaderContainerView: View {
         // `.readerNavigateToLocator` a real TOC/bookmark/search tap uses — so
         // the WI-8 handler above performs the jump (no parallel path).
         .onReceive(NotificationCenter.default.publisher(for: .debugBridgeNavigateCommand)) { notification in
-            guard let spineIndex = notification.userInfo?["spineIndex"] as? Int,
-                  let meta = viewModel.metadata,
-                  spineIndex >= 0, spineIndex < meta.spineItems.count,
-                  let fingerprint = DocumentFingerprint(canonicalKey: viewModel.bookFingerprintKey) else { return }
-            let fraction = notification.userInfo?["fraction"] as? Double
-            let href = meta.spineItems[spineIndex].href
-            guard let locator = Locator.validated(
-                bookFingerprint: fingerprint, href: href, progression: fraction
-            ) else { return }
-            NotificationCenter.default.post(name: .readerNavigateToLocator, object: locator)
+            handleDebugNavigateCommand(notification)
         }
         // Feature #75: the CU-free EPUB layout-switch observer moved UP to the
         // dispatcher (`ReaderContainerView+DebugBridgeSetLayout`) so it reaches
@@ -329,15 +322,10 @@ struct EPUBReaderContainerView: View {
         // Remove highlight visual when deleted from annotations panel (bug #78)
         // Phase R4b: delegate to coordinator (renderer generates remove JS)
         .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRemoved)) { notification in
-            guard let idString = notification.object as? String,
-                  let highlightId = UUID(uuidString: idString) else { return }
-            if let coordinator = highlightCoordinator {
-                Task { await coordinator.handleRemoval(highlightId: highlightId) }
-            } else {
-                // Fallback: direct JS injection if coordinator not ready
-                pendingHighlightJS = EPUBHighlightBridge.removeHighlightJS(id: idString)
-            }
+            handleHighlightRemoval(notification)
         }
+
+        let popoverView = eventView
         // Feature #60 WI-7c5b: long-press selection now surfaces
         // `SelectionPopoverView` (WI-7a) via the WI-7c1 presenter,
         // replacing the legacy Highlight / Add Note / Copy / Cancel
@@ -360,21 +348,10 @@ struct EPUBReaderContainerView: View {
             onDismiss: { selectionTokenCache.clear() }
         )
         .onReceive(NotificationCenter.default.publisher(for: .readerHighlightRequested)) { note in
-            let token = note.userInfo?["selectionRequestToken"] as? UUID
-            guard let event = selectionTokenCache.resolve(token: token),
-                  let container = modelContainer else { return }
-            handleHighlightAction(
-                event: event,
-                container: container,
-                color: resolveHighlightColor(from: note)
-            )
+            handleHighlightRequest(note)
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerAnnotationRequested)) { note in
-            let token = note.userInfo?["selectionRequestToken"] as? UUID
-            guard let event = selectionTokenCache.resolve(token: token) else { return }
-            pendingSelectionEvent = event
-            noteText = ""
-            showNoteSheet = true
+            handleAnnotationRequest(note)
         }
         .sheet(isPresented: $showNoteSheet) {
             noteInputSheet
@@ -394,6 +371,8 @@ struct EPUBReaderContainerView: View {
             mutating: highlightCoordinator,
             theme: settingsStore?.theme ?? .paper
         )
+
+        popoverView
         // Feature #60 WI-12 (#795): keep the Photo background-image data
         // URL fresh. Driven by theme + custom-background changes — never
         // by scroll — so the file read + base64 encode stays off the
@@ -514,6 +493,51 @@ struct EPUBReaderContainerView: View {
                 }
             }
         }
+    }
+
+    #if DEBUG
+    private func handleDebugNavigateCommand(_ notification: Notification) {
+        guard let spineIndex = notification.userInfo?["spineIndex"] as? Int,
+              let meta = viewModel.metadata,
+              spineIndex >= 0, spineIndex < meta.spineItems.count,
+              let fingerprint = DocumentFingerprint(canonicalKey: viewModel.bookFingerprintKey) else { return }
+        let fraction = notification.userInfo?["fraction"] as? Double
+        let href = meta.spineItems[spineIndex].href
+        guard let locator = Locator.validated(
+            bookFingerprint: fingerprint, href: href, progression: fraction
+        ) else { return }
+        NotificationCenter.default.post(name: .readerNavigateToLocator, object: locator)
+    }
+    #endif
+
+    private func handleHighlightRemoval(_ notification: Notification) {
+        guard let idString = notification.object as? String,
+              let highlightId = UUID(uuidString: idString) else { return }
+        if let coordinator = highlightCoordinator {
+            Task { await coordinator.handleRemoval(highlightId: highlightId) }
+        } else {
+            // Fallback: direct JS injection if coordinator not ready
+            pendingHighlightJS = EPUBHighlightBridge.removeHighlightJS(id: idString)
+        }
+    }
+
+    private func handleHighlightRequest(_ note: Notification) {
+        let token = note.userInfo?["selectionRequestToken"] as? UUID
+        guard let event = selectionTokenCache.resolve(token: token),
+              let container = modelContainer else { return }
+        handleHighlightAction(
+            event: event,
+            container: container,
+            color: resolveHighlightColor(from: note)
+        )
+    }
+
+    private func handleAnnotationRequest(_ note: Notification) {
+        let token = note.userInfo?["selectionRequestToken"] as? UUID
+        guard let event = selectionTokenCache.resolve(token: token) else { return }
+        pendingSelectionEvent = event
+        noteText = ""
+        showNoteSheet = true
     }
 
     // MARK: - Subviews

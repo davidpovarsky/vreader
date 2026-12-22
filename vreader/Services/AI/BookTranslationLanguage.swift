@@ -8,7 +8,7 @@ enum BookTranslationLanguage {
     /// `chosen` is the book's saved bilingual language, nil when never chosen.
     static func target(chosen: String?, preferredLanguages: [String] = Locale.preferredLanguages) -> String {
         if let chosen, !chosen.isEmpty { return chosen }
-        return appLanguage(preferredLanguages) ?? BilingualReadingViewModel.defaultTargetLanguage
+        return appLanguage(preferredLanguages) ?? "English"
     }
 
     /// The bilingual languages, with `current` added when it is not one of them.

@@ -161,6 +161,7 @@ final class BookTranslationViewModel {
         resolveProviderLabel: (@Sendable () async -> String?)? = nil
     ) async {
         estimateError = nil
+        self.targetLanguage = targetLanguage
         do {
             let value = try await coordinator.estimate(
                 bookFingerprintKey: bookFingerprintKey,
@@ -195,6 +196,10 @@ final class BookTranslationViewModel {
     func dismissConfirm() {
         isShowingConfirmAlert = false
     }
+
+    /// The language of the confirm alert in view, which the user may change there, and then of
+    /// the job it started. Nil until a flow begins.
+    var targetLanguage: String?
 
     /// User confirmed the translate-entire-book action. Hides the
     /// confirm alert, opens the status sheet so the user sees progress,

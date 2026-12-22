@@ -303,7 +303,8 @@ struct ReaderContainerView: View {
                     Spacer().frame(height: 88)
                     ReaderTranslateBanner(
                         progress: vm.progress,
-                        targetLanguageLabel: "Chinese",
+                        targetLanguageLabel: BookTranslationLanguage.displayName(
+                            forKey: vm.targetLanguage ?? bookTranslationLanguage),
                         theme: settingsStore.theme,
                         onOpen: { vm.openStatusSheet() },
                         onCancel: { vm.requestCancel() })

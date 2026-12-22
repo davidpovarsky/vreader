@@ -76,7 +76,9 @@ private struct TranslateBookBoundOverlay: ViewModifier {
                         unitCount: estimate.unitCount,
                         approximateInputTokens: estimate.approximateInputTokens,
                         providerLabel: viewModel.providerLabel,
-                        targetLanguageLabel: sheet.translateBookTargetLanguage,
+                        targetLanguage: Binding(
+                            get: { viewModel.targetLanguage ?? sheet.translateBookTargetLanguage },
+                            set: { viewModel.targetLanguage = $0 }),
                         theme: theme,
                         onChangeProvider: {
                             viewModel.dismissConfirm()
@@ -97,7 +99,7 @@ private struct TranslateBookBoundOverlay: ViewModifier {
                                 }
                                 await viewModel.confirmTranslate(
                                     textProvider: provider,
-                                    targetLanguage: sheet.translateBookTargetLanguage,
+                                    targetLanguage: viewModel.targetLanguage ?? sheet.translateBookTargetLanguage,
                                     providerProfileID: model.id,
                                     config: model,
                                     style: .natural)
@@ -120,7 +122,8 @@ private struct TranslateBookBoundOverlay: ViewModifier {
             .sheet(isPresented: $viewModel.isShowingStatusSheet) {
                 TranslateStatusSheet(
                     progress: viewModel.progress,
-                    targetLanguageLabel: sheet.translateBookTargetLanguage,
+                    targetLanguageLabel: BookTranslationLanguage.displayName(
+                        forKey: viewModel.targetLanguage ?? sheet.translateBookTargetLanguage),
                     providerLabel: viewModel.providerLabel,
                     theme: theme,
                     onCancelAll: viewModel.requestCancel)

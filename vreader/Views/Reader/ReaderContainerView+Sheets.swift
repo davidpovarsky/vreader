@@ -143,6 +143,12 @@ extension ReaderContainerView {
     /// `searchSheet` / `aiSheet`. The sheet dismisses via swipe-down
     /// (its title bar carries a Share button, not a close button —
     /// design `vreader-book-details.jsx`).
+    /// The book's bilingual-reading language when the user chose one, else the app's language.
+    var bookTranslationLanguage: String {
+        BookTranslationLanguage.target(chosen: PerBookSettingsStore.settings(
+            for: book.fingerprintKey, baseURL: Self.perBookSettingsBaseURL)?.bilingualTargetLanguage)
+    }
+
     var bookDetailsSheet: some View {
         BookDetailsSheet(
             book: book,
@@ -168,7 +174,7 @@ extension ReaderContainerView {
             // rather than presenting a broken affordance.
             translateBookViewModel: translateBookVM,
             translateBookTextProvider: translateBookTextProvider,
-            translateBookTargetLanguage: "Chinese",
+            translateBookTargetLanguage: bookTranslationLanguage,
             // Feature #101 WI-2b — the Reading time group's inputs: the
             // persisted stats fetched at present-time + the live session
             // display mirrored off the lifecycle helper's bus post.

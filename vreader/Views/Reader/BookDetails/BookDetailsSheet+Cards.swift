@@ -55,7 +55,7 @@ extension BookDetailsSheet {
             if row.kind == .translateBook, let vm = translateBookViewModel {
                 TranslateBookActionRow(
                     progress: vm.progress,
-                    targetLanguageLabel: translateBookTargetLanguage,
+                    targetLanguageLabel: BookTranslationLanguage.displayName(forKey: translateBookTargetLanguage),
                     theme: theme,
                     onTap: { handleAction(.translateBook) })
             } else {

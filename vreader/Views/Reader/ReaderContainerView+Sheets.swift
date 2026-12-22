@@ -212,7 +212,10 @@ extension ReaderContainerView {
     /// The original callbacks below are retained; only their view composition
     /// and native popover anchor changed. ReaderBottomChrome keeps progress.
     var readerChromeOverlay: ReaderTopChrome {
-        ReaderTopChrome(
+        // Read here and not inside `appearancePanel`: a value read only in that closure does not
+        // refresh this view, so a panel opened right after a text book offered no single page.
+        let nativePagingAvailable = resolvedFingerprintFormat == .txt ? nativeTextPagingAvailable : nil
+        return ReaderTopChrome(
             theme: settingsStore.theme,
             title: book.title,
             bookmarked: currentLocator.map { here in
@@ -284,7 +287,7 @@ extension ReaderContainerView {
                 perBookBaseURL: Self.perBookSettingsBaseURL,
                 formatCapabilities: readrFormatCapabilities,
                 bookFormat: resolvedFingerprintFormat,
-                nativePagingAvailable: resolvedFingerprintFormat == .txt ? nativeTextPagingAvailable : nil,
+                nativePagingAvailable: nativePagingAvailable,
                 narrationService: ttsService,
                 pdfReadingViewActive: readrPDFReadingViewActive,
                 pdfCapabilities: readrPDFCapabilities

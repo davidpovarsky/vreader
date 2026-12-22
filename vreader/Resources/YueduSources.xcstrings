@@ -1986,6 +1986,16 @@
           }
         }
       }
+    },
+    "The source took too long to answer.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המקור לא ענה בזמן."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

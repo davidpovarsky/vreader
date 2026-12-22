@@ -670,6 +670,11 @@ struct TXTReaderContainerView: View {
         aiDocumentRegistration = registration
         let locator = viewModel.makeLocator()
         let bounds = currentAIChapterBounds
+        if viewModel.opensOnline {
+            // An online book has no whole text; its chapters reach the assistant one by one.
+            registration.attachOnline(fileURL: fileURL, readerToken: readerToken, locator: locator)
+            return
+        }
         let task: Task<Void, Never>
         if let loader = viewModel.chapterContentLoader {
             task = registration.beginTXTAttach(

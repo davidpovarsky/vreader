@@ -59,8 +59,21 @@ final class AITextDocumentRegistration {
         ))
     }
 
+    /// An online book: the chapter on screen and those stored, never the whole text.
+    func attachOnline(fileURL: URL, readerToken: UUID, locator: Locator) {
+        generation &+= 1
+        let provider = AIOnlineBookDocumentProvider(
+            fingerprint: fingerprint,
+            current: { OnlineBookText.currentChapter(readerToken: readerToken) },
+            stored: { await OnlineBookText.storedChapters(fileURL: fileURL) ?? [] })
+        provider.updateCurrentLocator(locator)
+        install(provider)
+    }
+
     func update(locator: Locator, chapterBounds: ChapterBounds?) {
-        if let provider = provider as? AITXTDocumentProvider {
+        if let provider = provider as? AIOnlineBookDocumentProvider {
+            provider.updateCurrentLocator(locator)
+        } else if let provider = provider as? AITXTDocumentProvider {
             provider.updateCurrentLocator(locator, chapterBounds: chapterBounds)
         } else if let provider = provider as? AIMarkdownDocumentProvider {
             provider.updateCurrentLocator(locator, chapterBounds: chapterBounds)

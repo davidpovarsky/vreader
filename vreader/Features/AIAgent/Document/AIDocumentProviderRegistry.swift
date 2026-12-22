@@ -162,6 +162,10 @@ extension AIDocumentProviderRegistry {
             let revision = markdown.deliveryRevision
             return { [weak markdown] in markdown?.deliveryRevision == revision }
         }
+        if let online = provider as? AIOnlineBookDocumentProvider, let location = online.deliveryLocator {
+            let revision = online.deliveryRevision
+            return { [weak online] in online?.deliveryRevision == revision && online?.deliveryLocator == location }
+        }
         if let legacy = provider as? AILegacyDocumentProvider, let location = legacy.deliveryLocator {
             let revision = legacy.deliveryRevision
             return { [weak legacy] in legacy?.deliveryRevision == revision && legacy?.deliveryLocator == location }

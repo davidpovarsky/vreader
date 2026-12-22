@@ -622,3 +622,49 @@ struct NavonArticleSetupTests {
         #expect(ArticleModelSetup.view != nil)
     }
 }
+
+@MainActor
+@Suite("Navon online books")
+struct NavonOnlineBookTests {
+    private static func chapter(_ start: Int, _ text: String) -> OnlineBookChapterText {
+        .init(title: "פרק \(start)", url: "https://example.org/\(start)", startUTF16: start, text: text)
+    }
+
+    private let stored = [chapter(0, "פרק ראשון"), chapter(1_000, "פרק שני"), chapter(2_000, "סוף הסיפור")]
+
+    private func open(at index: Int, readsAhead: Bool = false) async throws -> NavonBookFixture {
+        let stored = stored
+        return try await NavonBookFixture(.txt) { fingerprint in
+            let provider = AIOnlineBookDocumentProvider(
+                fingerprint: fingerprint, current: { (stored[index], 3) }, stored: { stored },
+                readsAhead: { readsAhead })
+            provider.updateCurrentLocator(try #require(Locator.validated(
+                bookFingerprint: fingerprint, charOffsetUTF16: stored[index].startUTF16 + 3)))
+            return provider
+        }
+    }
+
+    @Test func laterChaptersStayOutUnlessReadingAheadIsAllowed() async throws {
+        #expect(try await open(at: 1).provider.chunks().map(\.text) == ["פרק ראשון", "פרק שני"])
+        #expect(try await open(at: 1, readsAhead: true).provider.chunks().count == 3)
+    }
+
+    @Test func theChapterOnScreenIsTheSectionAndItsPlaceIsExact() async throws {
+        let book = try await open(at: 1)
+        let snapshot = try await book.provider.snapshot()
+        #expect(snapshot.currentSectionChunks.map(\.text) == ["פרק שני"])
+        #expect(snapshot.currentLocator?.charOffsetUTF16 == 1_003)
+        #expect(snapshot.readSoFarBoundary.globalOffsetUTF16 == 1_003 && snapshot.exactMappingAvailable)
+        let chapter = try await book.run(.chapter)
+        #expect(chapter.content.contains("פרק שני") && !chapter.content.contains("סוף הסיפור"))
+    }
+
+    @Test func aMoveWithdrawsAReadInProgress() async throws {
+        let book = try await open(at: 1)
+        let provider = try #require(book.provider as? AIOnlineBookDocumentProvider)
+        let check = try AIDocumentProviderRegistry.readerDeliveryCheck(reader: book.reader, provider: provider) {}
+        try check()
+        provider.updateCurrentLocator(try #require(Locator.validated(bookFingerprint: book.fingerprint, charOffsetUTF16: 1_010)))
+        #expect(throws: AIDocumentProviderError.self) { try check() }
+    }
+}

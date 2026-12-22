@@ -1986,6 +1986,46 @@
           }
         }
       }
+    },
+    "The source took too long to answer.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המקור לא ענה בזמן."
+          }
+        }
+      }
+    },
+    "Searches only the chapters downloaded so far.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החיפוש כולל רק את הפרקים שכבר הורדו."
+          }
+        }
+      }
+    },
+    "No chapters downloaded": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הורדו פרקים"
+          }
+        }
+      }
+    },
+    "This book is read from its site. Chapters you read are kept on this device, and those can be shared as text.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הספר הזה נקרא מהאתר שלו. פרקים שקראת נשמרים במכשיר הזה, ואותם אפשר לשתף כטקסט."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

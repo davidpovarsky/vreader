@@ -46,6 +46,8 @@ struct SearchView: View {
     var bookTitle: String = String(localized: "this book")
     var onNavigateResult: ((SearchResult) -> Void)? = nil
     var onRetrySource: (() -> Void)? = nil
+    /// What the search covers, when that is not the whole book: an online book's downloaded chapters.
+    var scopeNote: String? = nil
 
     /// Bundles the host callbacks for testable wiring (WI-1).
     private var actions: SearchViewActions {
@@ -69,6 +71,15 @@ struct SearchView: View {
                     }
                 }
             )
+            if let scopeNote {
+                Text(scopeNote)
+                    .readrSans(12.5, relativeTo: .footnote)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                    .accessibilityIdentifier("searchScopeNote")
+            }
             searchContent
         }
         .background(ReadrPalette(theme: theme).elevated.ignoresSafeArea())

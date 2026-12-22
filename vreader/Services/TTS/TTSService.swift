@@ -28,6 +28,8 @@ final class TTSService: NSObject {
     }
 
     private(set) var state: State = .idle
+    /// The last narration that reached the end of its text by itself, not stopped.
+    private(set) var lastNaturalEnd: ReadrNarrationEnd?
     private(set) var currentOffsetUTF16: Int = 0
     private(set) var hasStartedSpeech = false
     private(set) var audioSessionError: String?
@@ -272,6 +274,12 @@ final class TTSService: NSObject {
             state = .paused
         } else {
             state = .idle
+            if let cursor = narration.cursor {
+                lastNaturalEnd = ReadrNarrationEnd(
+                    bookKey: cursor.context.bookKey, title: cursor.context.title,
+                    documentEndUTF16: cursor.documentOffset(local: cursor.lengthUTF16),
+                    serial: (lastNaturalEnd?.serial ?? 0) &+ 1)
+            }
             narration.stop()
         }
         deactivateAudioSession()

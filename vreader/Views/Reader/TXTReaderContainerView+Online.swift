@@ -5,29 +5,12 @@
 // - Paged reading crosses chapters by itself (TXTReaderContainerView+Paged). Scrolling shows one
 //   chapter, so its end offers the next one.
 // - Nothing here is shown for an ordinary text.
-// - Listening reads the chapter on screen: there is no text of the whole book to read on from.
+// - Listening reads the chapter on screen; at its end the next chapter is turned to and read on.
 //
 // @coordinates-with: TXTReaderContainerView.swift, TXTReaderViewModel.swift, OnlineBookTXTService.swift
 
 #if canImport(UIKit)
 import SwiftUI
-
-/// The chapter an online book's reader shows, for listening, by reader.
-@MainActor
-enum OnlineNarrationChapters {
-    struct Chapter: Equatable {
-        let text: String
-        let title: String
-        let startUTF16: Int
-        let localOffsetUTF16: Int
-    }
-
-    private static var readers: [UUID: @MainActor () -> Chapter?] = [:]
-
-    static func register(_ reader: UUID, chapter: @escaping @MainActor () -> Chapter?) { readers[reader] = chapter }
-    static func remove(_ reader: UUID) { readers[reader] = nil }
-    static func chapter(for reader: UUID) -> Chapter? { readers[reader]?() }
-}
 
 extension TXTReaderContainerView {
     func registerOnlineNarration() {
@@ -37,8 +20,32 @@ extension TXTReaderContainerView {
                   chapters.indices.contains(viewModel.currentChapterIdx),
                   let text = viewModel.currentChapterText else { return nil }
             let chapter = chapters[viewModel.currentChapterIdx]
-            return .init(text: text, title: chapter.title, startUTF16: chapter.globalStartUTF16,
-                         localOffsetUTF16: viewModel.currentChapterLocalUTF16)
+            return .init(text: text, title: chapter.title, url: viewModel.currentOnlineChapterURL ?? "",
+                         startUTF16: chapter.globalStartUTF16, localOffsetUTF16: viewModel.currentChapterLocalUTF16)
+        }
+    }
+
+    /// Reading aloud reached the end of the chapter on screen: the next one is turned to and read
+    /// from its start, as a book is read on. Stopping, or the end of the book, ends it.
+    func continueOnlineNarration(after end: ReadrNarrationEnd?) {
+        guard viewModel.opensOnline, let end, let service = ttsService, service.state == .idle,
+              end.bookKey == viewModel.bookFingerprintKey, viewModel.hasNextChapter,
+              let chapters = viewModel.chapterIndex?.chapters,
+              chapters.indices.contains(viewModel.currentChapterIdx),
+              let text = viewModel.currentChapterText,
+              end.documentEndUTF16 == chapters[viewModel.currentChapterIdx].globalStartUTF16 + text.utf16.count
+        else { return }
+        let next = viewModel.currentChapterIdx + 1
+        Task { @MainActor in
+            await viewModel.navigateToChapter(next)
+            // The reader may have been closed, or listening started elsewhere, meanwhile.
+            guard viewModel.currentChapterIdx == next, service.state == .idle,
+                  let readerToken, var chapter = OnlineNarrationChapters.chapter(for: readerToken) else { return }
+            chapter = .init(text: chapter.text, title: chapter.title, url: chapter.url,
+                            startUTF16: chapter.startUTF16, localOffsetUTF16: 0)
+            guard let plan = try? ReadrNarrationSourceBuilder.onlineChapter(
+                chapter, bookKey: viewModel.bookFingerprintKey, title: end.title ?? "") else { return }
+            service.startSpeaking(text: plan.text, fromOffset: plan.fromOffset, context: plan.context)
         }
     }
 
@@ -66,6 +73,7 @@ extension TXTReaderContainerView {
                 uiState.scrollSnapToTop = true
                 uiState.scrollToOffset = chapters[index].globalStartUTF16 + viewModel.currentChapterLocalUTF16
             }
+            .onChange(of: ttsService?.lastNaturalEnd) { _, end in continueOnlineNarration(after: end) }
             .alert(sourcesText("The chapter could not be loaded"), isPresented: Binding(
                 get: { viewModel.failedChapter != nil },
                 set: { if !$0 { viewModel.forgetFailedChapter() } }

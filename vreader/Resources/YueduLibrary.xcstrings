@@ -767,23 +767,6 @@
         }
       }
     },
-    "Press Search to look inside your books, in HebrewBooks and in your catalogs": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press Search to look inside your books, in HebrewBooks and in your catalogs"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקשה על „חיפוש” במקלדת תחפש גם בתוך הספרים, ב־HebrewBooks ובקטלוגים שלך"
-          }
-        }
-      }
-    },
     "Quick selection": {
       "extractionState": "manual",
       "localizations": {
@@ -1099,6 +1082,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "כותרת, מחבר או טקסט"
+          }
+        }
+      }
+    },
+    "%lld timed out": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld חרגו מהזמן"
+          }
+        }
+      }
+    },
+    "Stop searching": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עצירת החיפוש"
+          }
+        }
+      }
+    },
+    "%@ and %lld more": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ועוד %2$lld"
+          }
+        }
+      }
+    },
+    "%lld book sources did not answer": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld מקורות ספרים לא ענו"
+          }
+        }
+      }
+    },
+    "Press Search to look inside your books, in your book sources, in HebrewBooks and in your catalogs": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה על „חיפוש” במקלדת תחפש גם בתוך הספרים, במקורות הספרים, ב־HebrewBooks ובקטלוגים שלך"
           }
         }
       }

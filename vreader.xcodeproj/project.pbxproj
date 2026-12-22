@@ -669,6 +669,7 @@
 		50214665FE48786605E6CF7E /* EPUBHighlightBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 435C00E099B7F5D7A7821FDC /* EPUBHighlightBridge.swift */; };
 		50310E393FE9AB501D553068 /* HebrewBooksCatalogStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DE3987456AF2DA6CB602A28 /* HebrewBooksCatalogStorageTests.swift */; };
 		199530F95911A9D0FF81FA47 /* OnlineBookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5DEF39E199530F95911A9D0 /* OnlineBookTests.swift */; };
+		D4D14323DCEA3B85AA6FE91A /* BookSourceSearchRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE6495ACD4D14323DCEA3B85 /* BookSourceSearchRunTests.swift */; };
 		9CDAEFA466A0E3FEDF3E3586 /* OnlineBookNarrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CE15A689CDAEFA466A0E3FE /* OnlineBookNarrationTests.swift */; };
 		4AF6CDABF96086E439701D90 /* OnlineBookReadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63C00DE14AF6CDABF96086E4 /* OnlineBookReadingTests.swift */; };
 		E0F9BBB3577A33D575118002 /* CatalogTransientStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FFC540BE0F9BBB3577A33D5 /* CatalogTransientStoreTests.swift */; };
@@ -888,6 +889,7 @@
 		6D073A0311A72B82FEF65852 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC105D38A4A85CBCB79A772 /* KeychainService.swift */; };
 		C82074BE242C72A3E9D960FC /* OnlineBookTXTService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 409D66EDC82074BE242C72A3 /* OnlineBookTXTService.swift */; };
 		71DE4F3FA7E806707212C864 /* OnlineBookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81D6833171DE4F3FA7E80670 /* OnlineBookStore.swift */; };
+		8239A1395D96F42B5089B686 /* OnlineBookText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E0BBE8E8239A1395D96F42B /* OnlineBookText.swift */; };
 		E28A408889782F73E5B0A7AF /* OnlineBookLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AF20051E28A408889782F73 /* OnlineBookLedger.swift */; };
 		DF607988DA3C0BFE9E64314E /* OnlineBookIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FC3F694DF607988DA3C0BFE /* OnlineBookIdentity.swift */; };
 		1A1F0D19371C473C87CE1BDB /* CatalogTransientStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 068FB5991A1F0D19371C473C /* CatalogTransientStore.swift */; };
@@ -1482,6 +1484,7 @@
 		BBD66D4BA45254B25A30640F /* BilingualLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35ACE50FE5717CCC34553EA7 /* BilingualLanguage.swift */; };
 		BBF57D9DB0812B5253D353A5 /* AnnotationListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A980DB0017049401DAB3E93 /* AnnotationListViewModel.swift */; };
 		BC21F67D7A4B46F5E0DCDD0B /* BookSourcePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 823A94AB15D85579FB0C8D5C /* BookSourcePipeline.swift */; };
+		59EB4C05AE48F308DEB92CC9 /* BookSourceSearchRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EF7C80059EB4C05AE48F308 /* BookSourceSearchRun.swift */; };
 		BC39B043DA2046ABDFBAB9E1 /* FoliateBilingualContainerView+Position.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F232DDDAE68F512E029750E /* FoliateBilingualContainerView+Position.swift */; };
 		BC77FDE10F4F855ED0F9F3FE /* StatsPerBookTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C35A8868E86C89FF0DB2F08 /* StatsPerBookTable.swift */; };
 		BC8176068C3971A15B250D51 /* BookSourceRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50BDCA7532338D53368A59B /* BookSourceRules.swift */; };
@@ -3053,6 +3056,7 @@
 		820C166494A63E2245B18252 /* ReadiumEPUBHost+Highlights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReadiumEPUBHost+Highlights.swift"; sourceTree = "<group>"; };
 		82199531AD7036AB0F37C56C /* ReaderTopChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderTopChrome.swift; sourceTree = "<group>"; };
 		823A94AB15D85579FB0C8D5C /* BookSourcePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookSourcePipeline.swift; sourceTree = "<group>"; };
+		9EF7C80059EB4C05AE48F308 /* BookSourceSearchRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookSourceSearchRun.swift; sourceTree = "<group>"; };
 		8271FD51C6DF16B39F398C99 /* HighlightCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightCoordinator.swift; sourceTree = "<group>"; };
 		8293E5CECE7616545BEEE15F /* FoliatePaginatorScrollBoundaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoliatePaginatorScrollBoundaryTests.swift; sourceTree = "<group>"; };
 		82BC782199D1750DA66D1BCC /* ReaderNotificationHandlers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderNotificationHandlers.swift; sourceTree = "<group>"; };
@@ -3247,6 +3251,7 @@
 		9AC105D38A4A85CBCB79A772 /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
 		409D66EDC82074BE242C72A3 /* OnlineBookTXTService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OnlineBookTXTService.swift"; path = "OnlineBook/OnlineBookTXTService.swift"; sourceTree = "<group>"; };
 		81D6833171DE4F3FA7E80670 /* OnlineBookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OnlineBookStore.swift"; path = "OnlineBook/OnlineBookStore.swift"; sourceTree = "<group>"; };
+		4E0BBE8E8239A1395D96F42B /* OnlineBookText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineBookText.swift; sourceTree = "<group>"; };
 		9AF20051E28A408889782F73 /* OnlineBookLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OnlineBookLedger.swift"; path = "OnlineBook/OnlineBookLedger.swift"; sourceTree = "<group>"; };
 		6FC3F694DF607988DA3C0BFE /* OnlineBookIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "OnlineBookIdentity.swift"; path = "OnlineBook/OnlineBookIdentity.swift"; sourceTree = "<group>"; };
 		068FB5991A1F0D19371C473C /* CatalogTransientStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogTransientStore.swift; sourceTree = "<group>"; };
@@ -3277,6 +3282,7 @@
 		9DBD86DDBB52369C831FF078 /* ReadingStatsAggregator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingStatsAggregator.swift; sourceTree = "<group>"; };
 		9DE3987456AF2DA6CB602A28 /* HebrewBooksCatalogStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HebrewBooksCatalogStorageTests.swift; sourceTree = "<group>"; };
 		A5DEF39E199530F95911A9D0 /* OnlineBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineBookTests.swift; sourceTree = "<group>"; };
+		BE6495ACD4D14323DCEA3B85 /* BookSourceSearchRunTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookSourceSearchRunTests.swift; sourceTree = "<group>"; };
 		1CE15A689CDAEFA466A0E3FE /* OnlineBookNarrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineBookNarrationTests.swift; sourceTree = "<group>"; };
 		63C00DE14AF6CDABF96086E4 /* OnlineBookReadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineBookReadingTests.swift; sourceTree = "<group>"; };
 		1FFC540BE0F9BBB3577A33D5 /* CatalogTransientStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogTransientStoreTests.swift; sourceTree = "<group>"; };
@@ -5592,6 +5598,7 @@
 			children = (
 				6EDE356D5C7D77EC05E82520 /* BookSourceHTTPClient.swift */,
 				823A94AB15D85579FB0C8D5C /* BookSourcePipeline.swift */,
+				9EF7C80059EB4C05AE48F308 /* BookSourceSearchRun.swift */,
 				0C47FBD94DA9FC2BB9C5D2B6 /* ChapterCache.swift */,
 				10909449DAD59CD16EE53A7F /* CSSRuleEvaluator.swift */,
 				4349ACADC38E53A4D87D5D5A /* HTMLHelper.swift */,
@@ -6635,6 +6642,7 @@
 				DA1946F92E99B7DCC600147C /* FontSizeCalibratorTests.swift */,
 				9DE3987456AF2DA6CB602A28 /* HebrewBooksCatalogStorageTests.swift */,
 				A5DEF39E199530F95911A9D0 /* OnlineBookTests.swift */,
+				BE6495ACD4D14323DCEA3B85 /* BookSourceSearchRunTests.swift */,
 				1CE15A689CDAEFA466A0E3FE /* OnlineBookNarrationTests.swift */,
 				63C00DE14AF6CDABF96086E4 /* OnlineBookReadingTests.swift */,
 				1FFC540BE0F9BBB3577A33D5 /* CatalogTransientStoreTests.swift */,
@@ -7032,6 +7040,7 @@
 				9AC105D38A4A85CBCB79A772 /* KeychainService.swift */,
 				409D66EDC82074BE242C72A3 /* OnlineBookTXTService.swift */,
 				81D6833171DE4F3FA7E80670 /* OnlineBookStore.swift */,
+				4E0BBE8E8239A1395D96F42B /* OnlineBookText.swift */,
 				9AF20051E28A408889782F73 /* OnlineBookLedger.swift */,
 				6FC3F694DF607988DA3C0BFE /* OnlineBookIdentity.swift */,
 				068FB5991A1F0D19371C473C /* CatalogTransientStore.swift */,
@@ -8024,6 +8033,7 @@
 				FB4B2B41D865A14865DF4DE1 /* HTTPTTSProviderTests.swift in Sources */,
 				50310E393FE9AB501D553068 /* HebrewBooksCatalogStorageTests.swift in Sources */,
 				199530F95911A9D0FF81FA47 /* OnlineBookTests.swift in Sources */,
+				D4D14323DCEA3B85AA6FE91A /* BookSourceSearchRunTests.swift in Sources */,
 				9CDAEFA466A0E3FEDF3E3586 /* OnlineBookNarrationTests.swift in Sources */,
 				4AF6CDABF96086E439701D90 /* OnlineBookReadingTests.swift in Sources */,
 				E0F9BBB3577A33D575118002 /* CatalogTransientStoreTests.swift in Sources */,
@@ -8685,6 +8695,7 @@
 				6E30F1736948C26C1D5633A4 /* BookSourceRowViews.swift in Sources */,
 				A21D9400E4FE81DF042C3986 /* BookSourceManagement.swift in Sources */,
 				BC21F67D7A4B46F5E0DCDD0B /* BookSourcePipeline.swift in Sources */,
+				59EB4C05AE48F308DEB92CC9 /* BookSourceSearchRun.swift in Sources */,
 				BC8176068C3971A15B250D51 /* BookSourceRules.swift in Sources */,
 				C229986578226ECF2297D01A /* BookSourceSearchView.swift in Sources */,
 				FD2EA9AA7B4790DCD32DB498 /* BookTranslationCoordinator.swift in Sources */,
@@ -8948,6 +8959,7 @@
 				6D073A0311A72B82FEF65852 /* KeychainService.swift in Sources */,
 				C82074BE242C72A3E9D960FC /* OnlineBookTXTService.swift in Sources */,
 				71DE4F3FA7E806707212C864 /* OnlineBookStore.swift in Sources */,
+				8239A1395D96F42B5089B686 /* OnlineBookText.swift in Sources */,
 				E28A408889782F73E5B0A7AF /* OnlineBookLedger.swift in Sources */,
 				DF607988DA3C0BFE9E64314E /* OnlineBookIdentity.swift in Sources */,
 				1A1F0D19371C473C87CE1BDB /* CatalogTransientStore.swift in Sources */,

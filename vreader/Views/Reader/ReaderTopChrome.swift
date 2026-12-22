@@ -76,17 +76,23 @@ struct ReaderTopChrome: ToolbarContent {
                 .accessibilityIdentifier("catalogSaveToLibrary")
             }
         }
+        if isWide && !isPDFOriginal {
+            ToolbarItem(placement: .primaryAction) { searchButton }
+        }
+        // The Appearance panel itself switches a PDF between its two views. In a group
+        // rebuilt by that switch its popover was torn off while open, and on iPad no
+        // other popover, such as the selection's More menu, was presented afterwards.
+        ToolbarItem(id: "reader.appearance", placement: .primaryAction) {
+            appearanceButton
+        }
         if isWide {
             ToolbarItemGroup(placement: .primaryAction) {
-                if !isPDFOriginal { searchButton }
-                appearanceButton
                 if canListen { listenButton }
                 routeButton(.ai, symbol: "sparkles", title: "AI")
                 routeButton(.notes, symbol: "highlighter", title: "Notes")
             }
         } else {
             ToolbarItemGroup(placement: .primaryAction) {
-                appearanceButton
                 routeButton(.notes, symbol: "highlighter", title: "Notes")
             }
             ToolbarItemGroup(placement: .bottomBar) {

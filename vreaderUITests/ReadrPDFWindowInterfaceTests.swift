@@ -127,7 +127,10 @@ extension ReadrPDFReadingInterfaceTests {
 
         // Choose real blank space in the remaining column on either side
         // of the system sidebar. A title/cover tap cannot pass this test.
-        let children = row.children(matching: .any).allElementsBoundByIndex
+        // The open button fills the row, so only what is drawn in it counts as occupied.
+        let children = row.descendants(matching: .any).allElementsBoundByIndex.filter {
+            $0.frame.width < visibleRow.width * 0.8
+        }
         XCTAssertFalse(children.isEmpty)
         let occupiedFrames = children.map(\.frame).filter { !$0.isEmpty }.map { $0.insetBy(dx: -2, dy: -2) }
         let candidates = [0.5, 0.42, 0.58, 0.34, 0.66, 0.25, 0.75, 0.18, 0.82].map {
@@ -178,7 +181,8 @@ extension ReadrPDFReadingInterfaceTests {
         let readingPage = app.descendants(matching: .any).matching(identifier: "pdfReadingPageLabel").element
         let opened = await readrWaitUntil(timeout: 30) {
             back.count == 1 && back.element.isHittable
-                && ((nativePage.exists && nativePage.label.hasPrefix("עמוד ") && nativePage.label.hasSuffix(" מתוך 40"))
+                && ((nativePage.exists && self.pdfSpokenLabel(nativePage).hasPrefix("עמוד ")
+                     && self.pdfSpokenLabel(nativePage).hasSuffix(" מתוך 40"))
                     || (readingPage.exists && readingPage.label.hasSuffix(" of 40")))
         }
         XCTAssertTrue(opened, "A real blank-row tap must open the canonical 40-page PDF")
@@ -188,7 +192,7 @@ extension ReadrPDFReadingInterfaceTests {
         readrCapture(app, "pdf-library-hebrew-blank-row-opened-reader")
         back.element.tap()
         let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
-        XCTAssertTrue(header.staticTexts["Library"].waitForHittable(timeout: 20))
+        XCTAssertTrue(readrLibraryTitle(in: header).waitForHittable(timeout: 20))
         XCTAssertTrue(readrSidebarRow("readrSidebarLibrary", in: app).waitForHittable(timeout: 8),
                       "The same native sidebar must reopen after the PDF is closed")
         XCTAssertTrue(rows.element.waitForHittable(timeout: 20))
@@ -277,11 +281,9 @@ extension ReadrPDFReadingInterfaceTests {
         let counterFrame = indicator.frame
         XCTAssertFalse(counterFrame.isEmpty)
         XCTAssertFalse(counterFrame.intersects(stripFrame))
-        if counterFrame.maxY > stripFrame.minY + 1 {
-            XCTAssertGreaterThanOrEqual(counterFrame.minY, stripFrame.minY)
-            XCTAssertLessThanOrEqual(counterFrame.maxY, stripFrame.maxY)
-            XCTAssertEqual(counterFrame.midY, stripFrame.midY, accuracy: 1)
-        }
+        // Below the top bar at the left, away from the strip, as in Apple Books.
+        XCTAssertLessThan(counterFrame.maxY, app.windows.element(boundBy: 0).frame.midY)
+        XCTAssertLessThan(counterFrame.midX, app.windows.element(boundBy: 0).frame.midX)
         let touch = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
         let point = touch.screenPoint
         XCTAssertTrue(point.x.isFinite && point.y.isFinite)
@@ -345,7 +347,7 @@ extension ReadrPDFReadingInterfaceTests {
         await assertOriginalPage(afterTouch.pageIndex + 1, total: 40)
         pdfButton("readerBackButton").tap()
         let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
-        XCTAssertTrue(header.staticTexts["Library"].waitForHittable(timeout: 20))
+        XCTAssertTrue(readrLibraryTitle(in: header).waitForHittable(timeout: 20))
         XCTAssertEqual(pdfBookMatches.count, 1)
         XCTAssertEqual(pdfBookMatches.element.identifier, bookID)
         readrCapture(app, "thumbnail-post-resize-returned-to-canonical-library")

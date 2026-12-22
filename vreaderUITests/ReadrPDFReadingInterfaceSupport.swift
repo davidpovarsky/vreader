@@ -23,7 +23,8 @@ extension ReadrPDFReadingInterfaceTests {
 
     private func showPDFReadingLibrary(file: StaticString = #filePath, line: UInt = #line) {
         let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
-        let allBooks = header.staticTexts["Library"]
+        let hebrew = app.launchArguments.contains("(he)")
+        let allBooks = header.staticTexts[hebrew ? "ספרייה" : "Library"]
         if !allBooks.exists || !allBooks.isHittable {
             readrSelectSidebarDestination("readrSidebarLibrary", in: app, file: file, line: line)
         }
@@ -87,13 +88,26 @@ extension ReadrPDFReadingInterfaceTests {
         }
         XCTAssertTrue(modes.element.waitForHittable(timeout: 8))
         XCTAssertEqual(modes.count, 1)
-        let choice = modes.element.buttons.matching(NSPredicate(format: "label == %@", title))
+        // Callers name the mode in English; several of them run the app in Hebrew.
+        let hebrew = ["Original pages": "עמודי המקור", "Reading view": "תצוגת קריאה"]
+        let choice = modes.element.buttons.matching(
+            NSPredicate(format: "label IN %@", [title, hebrew[title] ?? title]))
         XCTAssertTrue(choice.element.waitForHittable(timeout: 5))
         XCTAssertEqual(choice.count, 1)
         if !choice.element.isSelected { choice.element.tap() }
-        let selected = await readrWaitUntil { choice.element.isSelected }
+        // On iPad the bar is rebuilt for the other view and takes its popover along;
+        // the view itself then shows which one was selected.
+        let surface = app.descendants(matching: .any).matching(
+            identifier: title == "Reading view" ? "pdfReadingView" : "pdfPageIndicator").firstMatch
+        let selected = await readrWaitUntil {
+            panel.exists ? choice.element.exists && choice.element.isSelected : surface.exists
+        }
         XCTAssertTrue(selected, "The visible PDF display control must select \(title)")
         readrCapture(app, title == "Reading view" ? "pdf-display-reading-choice" : "pdf-display-original-choice")
+        guard panel.exists else { return }
+        // Done scrolls with the short iPad popover.
+        let done = app.buttons["sheetCloseButton"]
+        for _ in 0..<4 where !(done.exists && done.isHittable) { panel.swipeDown() }
         pdfButton("sheetCloseButton").tap()
         XCTAssertTrue(panel.waitForDisappearance(timeout: 8))
     }
@@ -130,8 +144,13 @@ extension ReadrPDFReadingInterfaceTests {
         let indicator = pdfUnique("pdfPageIndicator", timeout: 20)
         let hebrew = app.launchArguments.contains("(he)")
         let expected = hebrew ? "עמוד \(page) מתוך \(total)" : "Page \(page) of \(total)"
-        let matches = await readrWaitUntil(timeout: 15) { indicator.label == expected }
+        let matches = await readrWaitUntil(timeout: 15) { self.pdfSpokenLabel(indicator) == expected }
         XCTAssertTrue(matches, "Expected \(expected); observed \(indicator.label)")
+    }
+
+    /// The label without the invisible marks that keep its numbers in order in Hebrew.
+    func pdfSpokenLabel(_ element: XCUIElement) -> String {
+        element.label.filter { !["\u{2066}", "\u{2067}", "\u{2068}", "\u{2069}"].contains($0) }
     }
 
     func assertReadingPage(_ page: Int, total: Int) async {

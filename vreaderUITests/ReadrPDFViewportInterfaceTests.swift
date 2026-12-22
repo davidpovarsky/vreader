@@ -127,7 +127,7 @@ extension ReadrPDFReadingInterfaceTests {
         readrCapture(app, "viewport-landscape-restored")
         pdfButton("readerBackButton").tap()
         let header = app.descendants(matching: .any).matching(identifier: "readrLibraryHeader").firstMatch
-        XCTAssertTrue(header.staticTexts["Library"].waitForHittable(timeout: 20))
+        XCTAssertTrue(readrLibraryTitle(in: header).waitForHittable(timeout: 20))
         XCTAssertEqual(pdfBookMatches.count, 1)
     }
 }

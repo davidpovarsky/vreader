@@ -162,8 +162,10 @@ extension ReadrPDFReadingInterfaceTests {
         guard uniqueAndHittable, handles.count == 1 else { return false }
         let handle = handles.element
         let label = handle.label
-        XCTAssertTrue(label.contains("vreader"))
-        guard label.contains("vreader") else { return false }
+        // The system names the handle after the app, in the system language.
+        let isOurs = ["Asufot", "אסופות"].contains { label.contains($0) }
+        XCTAssertTrue(isOurs, label)
+        guard isOurs else { return false }
         let rawHandle = handle.frame
         let rawScreen = system.frame
         // SpringBoard can keep reporting portrait coordinates after the

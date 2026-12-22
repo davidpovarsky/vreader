@@ -288,7 +288,9 @@ extension XCTestCase {
             NSPredicate(format: "identifier BEGINSWITH 'bookCard_' OR identifier BEGINSWITH 'bookRow_'")
         ).firstMatch
         XCTAssertTrue(book.waitForHittable(timeout: 15), file: file, line: line)
-        book.tap()
+        // The cover, as upstream: with accessibility text sizes the card's middle is its title,
+        // which opens nothing.
+        book.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.2)).tap()
         XCTAssertTrue(app.buttons["readerBackButton"].waitForHittable(timeout: 25),
                       "A real seeded book must open", file: file, line: line)
     }
@@ -485,17 +487,21 @@ func readrCloseHighlights(in app: XCUIApplication,
 // accessibilityValue (confirmed on iPadOS 27.2). Require a recognizable
 // state, then independently verify the mounted strip after each action.
 @MainActor
+func readrLibraryTitle(in header: XCUIElement) -> XCUIElement {
+    header.staticTexts.matching(NSPredicate(format: "label IN %@", ["Library", "ספרייה"])).firstMatch
+}
+
 func readrThumbnailControlState(_ button: XCUIElement) -> Bool? {
     let labelState: Bool?
     switch button.label {
-    case "Hide page thumbnails": labelState = true
-    case "Show page thumbnails": labelState = false
+    case "Hide page thumbnails", "הסתרת תמונות ממוזערות של עמודים": labelState = true
+    case "Show page thumbnails", "הצגת תמונות ממוזערות של עמודים": labelState = false
     default: labelState = nil
     }
     let valueState: Bool?
     switch button.value as? String {
-    case "Shown", "1": valueState = true
-    case "Hidden", "0": valueState = false
+    case "Shown", "מוצגות", "1": valueState = true
+    case "Hidden", "מוסתרות", "0": valueState = false
     default: valueState = nil
     }
     if let labelState, let valueState, labelState != valueState { return nil }

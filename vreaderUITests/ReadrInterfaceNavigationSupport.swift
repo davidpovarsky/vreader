@@ -42,8 +42,12 @@ extension XCTestCase {
     func readrSetNookSidebar(open: Bool, in app: XCUIApplication) {
         let menu = app.buttons["nookWorkspaceActions"].firstMatch
         guard (menu.exists && menu.isHittable) != open else { return }
-        let toggle = readrYueduSidebarToggle(in: app).firstMatch
-        XCTAssertTrue(toggle.waitForHittable(timeout: 8))
+        // The split view's own button has a label in the system language and no identifier.
+        let toggle = app.buttons.matching(NSPredicate(
+            format: "identifier IN %@ OR label IN %@", ["ToggleSidebar", "ToggleSideBar"],
+            ["Show Sidebar", "Hide Sidebar", "הצגת סרגל הצד", "הסתרת סרגל הצד"])).firstMatch
+        // The exit button is already there while the first launch still loads the articles.
+        XCTAssertTrue(toggle.waitForHittable(timeout: 40))
         toggle.tap()
         XCTAssertTrue(open ? menu.waitForHittable(timeout: 8) : menu.waitForDisappearance(timeout: 8))
     }

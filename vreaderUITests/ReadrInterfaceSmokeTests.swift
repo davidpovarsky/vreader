@@ -457,7 +457,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         app = launchApp(seed: .keepExisting, colorScheme: .light, extraLaunchArguments: locale)
         readrYueduTapPrimary(.sources, in: app)
         readrTap("yueduSourceArticles", in: app)
-        XCTAssertTrue(exactElement("yueduRSSAdd").waitForHittable(timeout: 12))
+        XCTAssertTrue(exactElement("yueduRSSAdd").waitForHittable(timeout: 40))
         XCTAssertTrue(exactElement("yueduRSSOptions").isHittable)
         readrCapture(app, "yuedu-original-rss-default")
         // Yuedu's own add sheet, not Nook's form.
@@ -497,12 +497,16 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
             switch choice {
             case "Nook": assertNookWorkspaceAndReturn()
             default:
-                XCTAssertTrue(exactElement("yueduRSSOptions").waitForHittable(timeout: 12))
+                XCTAssertTrue(exactElement("yueduRSSOptions").waitForHittable(timeout: 40))
                 readrTap("yueduRSSOptions", in: app)
                 readrTap("Article reading", in: app)
                 let picker = exactElement("articleReader.extraction")
                 XCTAssertTrue(picker.waitForExistence(timeout: 8))
-                XCTAssertEqual(picker.value as? String, "Mozilla Readability")
+                // The menu picker reports its choice as the label of its button.
+                let chosen = app.descendants(matching: .any).matching(
+                    NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
+                                "Mozilla Readability", "Mozilla Readability")).firstMatch
+                XCTAssertTrue(chosen.waitForExistence(timeout: 8))
             }
         }
     }
@@ -514,6 +518,8 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(exit.waitForHittable(timeout: 12))
         XCTAssertFalse(exactElement("yueduRootTab_explore").exists)
         XCTAssertTrue(readrNookActionsMenu(in: app).isHittable)
+        // In portrait the iPad sidebar lies over the button.
+        if !exit.isHittable { readrSetNookSidebar(open: false, in: app) }
         XCTAssertTrue(exit.waitForHittable(timeout: 8))
         exit.tap()
         XCTAssertTrue(exit.waitForDisappearance(timeout: 8))

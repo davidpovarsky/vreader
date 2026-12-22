@@ -169,7 +169,7 @@ extension PDFReaderContainerView {
         if !exact {
             pdfNativeNavigation.clear()
             if usesPDFReadingView { _ = pdfReadingSession.moveToPage(page, offsetUTF16: 0) }
-            else if let nativePage = document.page(at: page) { view.go(to: nativePage) }
+            else if let nativePage = document.page(at: page) { view.openPage(nativePage) }
             pdfReadingSession.setStatus(nil)
         } else if !usesPDFReadingView { pdfReadingSession.setStatus(nil) }
         // Keep navigation feedback separate from persistent permission or

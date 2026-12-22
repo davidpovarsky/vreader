@@ -85,9 +85,6 @@ struct PDFViewBridge: UIViewRepresentable {
     var controlsInsets = UIEdgeInsets.zero
     /// Constant room for the shown bars; nil keeps PDFKit's own safe area.
     var viewportClearance: ReaderViewportClearance? = nil
-    /// Keeps the bottom controls legible on any page.
-    var showsBottomBackdrop = false
-    var thumbnailInsets = UIEdgeInsets.zero
     var hiddenChromePageLabel: String?
 
     func makeUIView(context: Context) -> ReadrPDFNativeSurfaceView {
@@ -176,13 +173,11 @@ struct PDFViewBridge: UIViewRepresentable {
     private func updateSurfacePresentation(_ surface: ReadrPDFNativeSurfaceView) {
         surface.pdfView.accessibilityValue = hiddenChromePageLabel
         surface.pdfView.viewportClearance = viewportClearance
-        surface.updateBottomBackdrop(isVisible: showsBottomBackdrop, isDark: theme?.isDark ?? false)
+        surface.pdfView.areBarsShown = hiddenChromePageLabel == nil
+        surface.updateGlass(isDark: theme?.isDark ?? false)
         surface.updatePresentation(showsThumbnails: showsThumbnails,
-            thumbnailInsets: thumbnailInsets, controlsInsets: controlsInsets,
-            footerHeight: bilingualFooterHeight,
-            hidesNativePDF: hidesNativeAccessibility,
-            thumbnailBackgroundColor: .clear,
-            separatorColor: .clear)
+            controlsInsets: controlsInsets, footerHeight: bilingualFooterHeight,
+            hidesNativePDF: hidesNativeAccessibility)
     }
 
     func updateUIView(_ pdfView: PDFView, context: Context) {
@@ -239,7 +234,7 @@ struct PDFViewBridge: UIViewRepresentable {
                     viewModel.passwordAccepted(totalPages: document.pageCount)
                     coordinator.viewConnection?.connect(pdfView, unlockOriginalWith: password)
                     if let page = restorePage, page >= 0, page < document.pageCount,
-                       let pdfPage = document.page(at: page) { pdfView.go(to: pdfPage) }
+                       let pdfPage = document.page(at: page) { pdfView.openPage(pdfPage) }
                 } else { viewModel.passwordRejected() }
             }
         }
@@ -252,7 +247,7 @@ struct PDFViewBridge: UIViewRepresentable {
             context.coordinator.lastRestoredPage = page
             if page >= 0, page < document.pageCount, let pdfPage = document.page(at: page) {
                 context.coordinator.cancelPendingNativePresentation(permitsSaving: true)
-                pdfView.go(to: pdfPage)
+                pdfView.openPage(pdfPage)
             }
         }
         context.coordinator.resolveInitialNativePresentation(
@@ -464,7 +459,7 @@ struct PDFViewBridge: UIViewRepresentable {
                     if let page = restorePage, page >= 0, page < totalPages,
                        let pdfPage = document.page(at: page) {
                         coordinator.lastRestoredPage = page
-                        pdfView.go(to: pdfPage)
+                        pdfView.openPage(pdfPage)
                     }
                 }
             }
@@ -858,7 +853,7 @@ struct PDFViewBridge: UIViewRepresentable {
                         view.go(to: target)
                         view.layoutIfNeeded()
                         if view.currentPage !== page {
-                            view.go(to: page)
+                            view.openPage(page)
                             view.layoutIfNeeded()
                         }
                     }
@@ -931,7 +926,7 @@ struct PDFViewBridge: UIViewRepresentable {
                 if gesture.state == .ended {
                     view.layoutIfNeeded()
                     if let page = pinchStartPage, view.currentPage !== page {
-                        view.go(to: page)
+                        view.openPage(page)
                     }
                     pinchStartScale = nil
                     pinchStartPage = nil

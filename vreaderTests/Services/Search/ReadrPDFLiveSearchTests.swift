@@ -767,7 +767,7 @@ extension ReadrPDFLiveSearchTests {
         let surface = ReadrPDFNativeSurfaceView(pdfView: view)
         surface.frame = CGRect(x: 0, y: 0, width: 600, height: 800)
         surface.updatePresentation(showsThumbnails: false, footerHeight: 0,
-            hidesNativePDF: false, thumbnailBackgroundColor: .white, separatorColor: .gray)
+            hidesNativePDF: false)
         // The window/owner/teardown pattern is the existing native viewport
         // fixture's real UIKit setup. This is not a keyboard-event substitute.
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 600, height: 800))
@@ -819,9 +819,9 @@ extension ReadrPDFLiveSearchTests {
         view.go(to: destination)
         #expect(view.currentPage === destination)
         surface.updatePresentation(showsThumbnails: false, footerHeight: 24,
-            hidesNativePDF: true, thumbnailBackgroundColor: .white, separatorColor: .gray)
+            hidesNativePDF: true)
         surface.updatePresentation(showsThumbnails: false, footerHeight: 0,
-            hidesNativePDF: false, thumbnailBackgroundColor: .white, separatorColor: .gray)
+            hidesNativePDF: false)
         window.layoutIfNeeded()
         surface.layoutIfNeeded()
         #expect(view.document === document && connection.documentIdentity == identity)

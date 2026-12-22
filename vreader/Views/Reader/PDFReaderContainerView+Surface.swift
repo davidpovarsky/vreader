@@ -17,7 +17,6 @@ extension PDFReaderContainerView {
                 bounds: CGRect(origin: .zero, size: geometry.size),
                 footerHeight: pdfBilingualFooterHeight,
                 showsThumbnails: showsNativePDFThumbnails)
-            let slot = showsNativePageCount && showsNativePDFThumbnails ? layout.pageCountSlotWidth : 0
             let region = geometry.frame(in: .global)
             let bottomInset = geometry.safeAreaInsets.bottom
             let clearance = viewport?.clearance(region: region, bottomInset: bottomInset)
@@ -31,7 +30,7 @@ extension PDFReaderContainerView {
                 // The document spans the window's height beneath the bars, and
                 // only the width an open inspector leaves visible. Neither
                 // depends on whether the bars are shown.
-                nativePDFSurface(slot: slot,
+                nativePDFSurface(
                     controls: UIEdgeInsets(top: 0, left: 0, bottom: bottomInset, right: 0),
                     clearance: clearance)
                     .opacity(usesPDFReadingView ? 0 : 1)
@@ -52,17 +51,12 @@ extension PDFReaderContainerView {
             }
             .frame(width: geometry.size.width, height: geometry.size.height,
                    alignment: .topLeading)
-            .overlay(alignment: .top) { pdfLocationFeedback }
-            // One counter: at the trailing end of the bottom strip's row. The
-            // progress row carries it when it occupies that place instead.
-            .overlay(alignment: .bottomTrailing) {
-                if showsNativePageCount && (slot > 0 || !showsPDFProgress) {
-                    pageCountCapsule(compact: slot > 0 && slot < 132)
-                        .padding(.horizontal, slot > 0 ? 4 : 8)
-                        .frame(width: slot > 0 ? slot : nil,
-                               height: ReadrPDFNativeSurfaceView.Layout.stripHeight)
-                        .allowsHitTesting(false)
-                        .padding(.bottom, slot > 0 ? 0 : layout.footerHeight)
+            // Below the page number, which has the first row.
+            .overlay(alignment: .top) { pdfLocationFeedback.padding(.top, 44) }
+            // Just below the bar at the physical left in either language, as in Apple Books.
+            .overlay(alignment: pdfLayoutDirection == .rightToLeft ? .topTrailing : .topLeading) {
+                if showsNativePageCount {
+                    pageCountCapsule.padding(.horizontal, 12).padding(.top, 8)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -115,7 +109,7 @@ extension PDFReaderContainerView {
                 ? .bottom : [])
     }
 
-    private func nativePDFSurface(slot: CGFloat, controls: UIEdgeInsets,
+    private func nativePDFSurface(controls: UIEdgeInsets,
                                   clearance: ReaderViewportClearance) -> some View {
         // The bridge is always mounted. Its owned PDF-area wrappers carry
         // pdfReaderContainer/pdfReaderContent; those IDs cannot propagate
@@ -147,12 +141,6 @@ extension PDFReaderContainerView {
             bilingualFooterHeight: pdfBilingualFooterHeight,
             controlsInsets: controls,
             viewportClearance: clearance,
-            showsBottomBackdrop: isChromeVisible && !usesPDFReadingView
-                && (showsNativePDFThumbnails
-                    || controls.bottom > ReaderSafeAreaResolver.windowSafeAreaBottom + 1),
-            thumbnailInsets: pdfLayoutDirection == .rightToLeft
-                ? UIEdgeInsets(top: 0, left: slot, bottom: 0, right: 0)
-                : UIEdgeInsets(top: 0, left: 0, bottom: 0, right: slot),
             hiddenChromePageLabel: isChromeVisible || viewModel.totalPages == 0 ? nil : ReadrPDFPageIndicator.pageLabel(
                 index: viewModel.currentPageIndex, total: viewModel.totalPages)
         )

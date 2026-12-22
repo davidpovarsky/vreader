@@ -133,8 +133,9 @@ an implemented row is not an accepted visual comparison.
   view and document weakly. A generation and document identity invalidate
   stale panels without opening another `PDFDocument`. `ReadrPDFCapabilities`
   distinguishes unlocking, copying, accessibility reading and commenting.
-  Native thumbnails are a horizontal 116 pt `PDFThumbnailView`; their stored
-  toggle, the floating page capsule and the original optional metrics share
+  Native thumbnails are a horizontal 44 pt `PDFThumbnailView` on a floating
+  glass capsule (decision 0003); their stored toggle, the page number
+  capsule below the top bar and the original optional metrics share
   the same canonical page and native zoom.
 - **PDF text and navigation.** `ReadrPDFPageSource` captures one original page's
   unmodified text and SHA-256. `ReadrPDFTextTarget` carries the real page and
@@ -1278,8 +1279,7 @@ within-page annotation rectangle, as equal page and zoom alone can conceal
 a content displacement. Memory evidence must include the concrete subclass
 as well as PDFKit's base classes.
 
-The page capsule reserves additional clearance for the raised selected
-native thumbnail; the original 96×128 thumbnails and 116-point strip remain.
+The page number is a separate glass capsule below the top bar (decision 0003).
 Returning to Original Pages clears only the two Reading View position notices.
 Annotation-permission, bilingual-provider and unresolved-quote messages keep
 their existing owners, and native fallback branches can publish a fresh notice.

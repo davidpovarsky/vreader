@@ -37,12 +37,19 @@ struct ReadrPDFNativeViewport {
             let destination = PDFDestination(page: page, at: point)
             destination.zoom = scaleFactor
             view.go(to: destination)
-        } else { view.go(to: page) }
+        } else { view.openPage(page) }
         view.autoScales = autoScales
         return true
     }
 }
 
+
+extension PDFView {
+    /// The reader's own request for a page. See `ReadrPDFViewportView.go(to:)`.
+    func openPage(_ page: PDFPage) {
+        if let view = self as? ReadrPDFViewportView { view.open(page) } else { go(to: page) }
+    }
+}
 
 /// Keep the existing PDFKit surface and a measured page-to-view anchor while
 /// SwiftUI changes its geometry. PDFDestination navigation has no view-space
@@ -177,6 +184,9 @@ final class ReadrPDFViewportView: PDFView {
     var viewportClearance: ReaderViewportClearance? {
         didSet { if viewportClearance != oldValue { setNeedsLayout() } }
     }
+    var areBarsShown = true {
+        didSet { if areBarsShown != oldValue { setNeedsLayout() } }
+    }
     private var appliedClearance: ReaderViewportClearance?
     private var documentStart = ReaderDocumentStart()
     private weak var startDocument: PDFDocument?
@@ -217,6 +227,11 @@ final class ReadrPDFViewportView: PDFView {
         if scroll.contentInsetAdjustmentBehavior != .never {
             scroll.contentInsetAdjustmentBehavior = .never
         }
+        // The automatic style tints the whole bar with the reader's page colour and ends in a line,
+        // which looks like an opaque bar over a white page. The soft one reaches further down, so
+        // it is used only under shown bars: without them it would blur the first line of text.
+        let edgeStyle: UIScrollEdgeEffect.Style = areBarsShown ? .soft : .automatic
+        if scroll.topEdgeEffect.style != edgeStyle { scroll.topEdgeEffect.style = edgeStyle }
         let fillsViewport = scroll.contentSize.height + viewportClearance.top
             + viewportClearance.bottom >= scroll.bounds.height
         let top = ReaderViewportGeometry.reservedInset(current: scroll.contentInset.top,
@@ -299,10 +314,23 @@ final class ReadrPDFViewportView: PDFView {
     }
 
     override func go(to page: PDFPage) {
+        // Laying out the attached strip again makes PDFKit "go" to the page already in view, which
+        // moved a reader standing between two pages to its top, as when closing the strip. The
+        // reader's own navigation comes through `open(_:)`; another page is always honoured.
+        if !isOpeningPage, attachedThumbnailView != nil, page === currentPage { return }
         publicNavigationDepth += 1
         defer { finishPublicNavigation() }
         willPerformPublicNavigation()
         super.go(to: page)
+    }
+
+    private var isOpeningPage = false
+
+    /// Shows the top of a page, also of the one already in view.
+    func open(_ page: PDFPage) {
+        isOpeningPage = true
+        defer { isOpeningPage = false }
+        go(to: page)
     }
 
     private func finishPublicNavigation() {

@@ -67,11 +67,9 @@ final class ReadrPDFInterfaceTests: XCTestCase {
         let counterFrame = indicator.frame
         XCTAssertFalse(counterFrame.isEmpty)
         XCTAssertFalse(counterFrame.intersects(strip.frame))
-        if counterFrame.maxY > strip.frame.minY + 1 {
-            XCTAssertGreaterThanOrEqual(counterFrame.minY, strip.frame.minY)
-            XCTAssertLessThanOrEqual(counterFrame.maxY, strip.frame.maxY)
-            XCTAssertEqual(counterFrame.midY, strip.frame.midY, accuracy: 1)
-        }
+        // Below the top bar at the left, away from the strip, as in Apple Books.
+        XCTAssertLessThan(counterFrame.maxY, app.windows.element(boundBy: 0).frame.midY)
+        XCTAssertLessThan(counterFrame.midX, app.windows.element(boundBy: 0).frame.midX)
         readrCapture(app, "pdf-native-thumbnails-first-page")
 
         // PDFKit owns the thumbnail children and their accessibility labels.

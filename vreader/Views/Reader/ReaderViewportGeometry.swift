@@ -431,18 +431,18 @@ final class ReaderLaunchAppearance {
 struct ReaderBarAppearance: ViewModifier {
     let theme: ReaderThemeV2
     let pageColor: UIColor
-    /// Original PDF pages show through a translucent bar.
+    /// Original PDF pages run beneath floating glass buttons, as in Apple Books. The bar has no
+    /// surface of its own; the PDF scroll view's edge effect keeps its title legible.
     let overlaysPages: Bool
 
     private var barStyle: AnyShapeStyle {
-        overlaysPages ? AnyShapeStyle(.regularMaterial)
-            : AnyShapeStyle(Color(pageColor))
+        overlaysPages ? AnyShapeStyle(.clear) : AnyShapeStyle(Color(pageColor))
     }
 
     func body(content: Content) -> some View {
         content
             .toolbarBackground(barStyle, for: .navigationBar)
-            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            .toolbarBackgroundVisibility(overlaysPages ? .hidden : .visible, for: .navigationBar)
             .toolbarColorScheme(theme.preferredColorScheme, for: .navigationBar, .bottomBar)
     }
 }

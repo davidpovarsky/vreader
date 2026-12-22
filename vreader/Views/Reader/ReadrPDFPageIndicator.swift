@@ -8,28 +8,22 @@ struct ReadrPDFPageIndicator: View {
     let currentPageIndex: Int
     let totalPages: Int
 
-    var compact = false
-
     static func pageLabel(index: Int, total: Int) -> String {
         String(localized: "Page \(String(index + 1)) of \(String(total))")
     }
 
     var body: some View {
         if totalPages > 0 {
-            let palette = ReadrPalette(theme: theme)
-            let label = Self.pageLabel(index: currentPageIndex, total: totalPages)
-            Text(compact ? "\(currentPageIndex + 1)/\(totalPages)" : label)
+            Text("\(currentPageIndex + 1) of \(totalPages)")
                 .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .font(.caption.weight(.medium))
+                .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(palette.muted)
+                .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(.regularMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(palette.line, lineWidth: 0.5))
+                .glassEffect(.regular, in: Capsule())
                 .allowsHitTesting(false)
-                .accessibilityLabel(label)
+                .accessibilityLabel(Self.pageLabel(index: currentPageIndex, total: totalPages))
                 .accessibilityIdentifier("pdfPageIndicator")
         }
     }
@@ -41,10 +35,9 @@ extension PDFReaderContainerView {
             && (ttsService?.state ?? .idle) == .idle && viewModel.totalPages > 0
     }
 
-    func pageCountCapsule(compact: Bool) -> some View {
+    var pageCountCapsule: some View {
         ReadrPDFPageIndicator(theme: settingsStore?.theme ?? .paper,
-            currentPageIndex: viewModel.currentPageIndex, totalPages: viewModel.totalPages,
-            compact: compact)
+            currentPageIndex: viewModel.currentPageIndex, totalPages: viewModel.totalPages)
     }
 }
 #endif

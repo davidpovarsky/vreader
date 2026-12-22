@@ -512,8 +512,7 @@ struct ReadrPDFViewportOwnershipTests {
 /// or an actual native thumbnail touch in the UI acceptance.
 @Suite("Readr PDF owned native surface", .serialized) @MainActor
 struct ReadrPDFNativeSurfaceTests {
-    @Test(arguments: [false, true])
-    func controlsOverlayScanWithoutResizingOrInterceptingThumbnailTouches(rtl: Bool) async throws {
+    @Test func controlsOverlayScanWithoutResizingOrInterceptingThumbnailTouches() async throws {
         let fixture = try makeFixture(scanned: true)
         defer { fixture.close() }
         let surface = fixture.surface
@@ -524,14 +523,9 @@ struct ReadrPDFNativeSurfaceTests {
         let safe = UIEdgeInsets(top: 0, left: 19, bottom: 34, right: 27)
         let region = surface.bounds.inset(by: safe)
         let layout = ReadrPDFNativeSurfaceView.Layout(bounds: region, footerHeight: 0, showsThumbnails: true)
-        let width = layout.pageCountSlotWidth
-        let slot = CGRect(x: rtl ? region.minX : region.maxX - width, y: layout.thumbnailFrame.minY,
-                          width: width, height: layout.thumbnailHeight)
-        let insets = UIEdgeInsets(top: 0, left: rtl ? width : 0, bottom: 0, right: rtl ? 0 : width)
         for shown in [true, false, true] {
-            surface.updatePresentation(showsThumbnails: shown, thumbnailInsets: insets,
-                controlsInsets: safe, footerHeight: 0, hidesNativePDF: false,
-                thumbnailBackgroundColor: .clear, separatorColor: .clear)
+            surface.updatePresentation(showsThumbnails: shown,
+                controlsInsets: safe, footerHeight: 0, hidesNativePDF: false)
             surface.layoutIfNeeded()
             await Task.yield()
             fixture.window.layoutIfNeeded()
@@ -540,15 +534,20 @@ struct ReadrPDFNativeSurfaceTests {
             #expect(fixture.view.bounds == original)
             #expect(abs(fixture.view.scaleFactor - scale) < 0.001)
             expectSameRect(fixture.linkFrame, anchor)
-            let slotPoint = CGPoint(x: slot.midX, y: slot.midY)
-            let slotHit = try #require(surface.hitTest(slotPoint, with: nil))
-            #expect(slotHit.isDescendant(of: fixture.view))
+            // The page is on both sides of the floating strip and below it, and takes its touches.
+            for point in [CGPoint(x: region.minX + 4, y: layout.thumbnailFrame.midY),
+                          CGPoint(x: region.maxX - 4, y: layout.thumbnailFrame.midY),
+                          CGPoint(x: region.midX, y: region.maxY + 10)] {
+                #expect(!surface.thumbnailGlass.frame.contains(point) || !shown)
+                #expect(try #require(surface.hitTest(point, with: nil)).isDescendant(of: fixture.view))
+            }
+            #expect(surface.thumbnailGlass.isHidden == !shown)
             if shown {
                 let strip = try #require(surface.thumbnailView)
-                #expect(!slot.isEmpty)
-                #expect(layout.thumbnailFrame.contains(slot))
-                #expect(slot.intersection(strip.frame).isEmpty)
-                #expect(strip.frame.union(slot) == layout.thumbnailFrame)
+                #expect(surface.thumbnailGlass.effect is UIGlassEffect)
+                #expect(layout.thumbnailFrame.contains(surface.thumbnailGlass.frame))
+                #expect(surface.thumbnailGlass.frame.contains(strip.frame))
+                #expect(strip.frame.height == layout.thumbnailHeight)
                 let tap = CGPoint(x: strip.frame.midX, y: strip.frame.midY)
                 let target = try #require(surface.hitTest(tap, with: nil))
                 #expect(target.isDescendant(of: strip))
@@ -556,6 +555,41 @@ struct ReadrPDFNativeSurfaceTests {
                 #expect(surface.thumbnailView == nil)
             }
         }
+    }
+
+    /// Two pages in view: closing the strip must not move to the top of the current one.
+    @Test func closingTheStripKeepsAFittedPageBetweenTwoPages() async throws {
+        let fixture = try makeFixture()
+        defer { fixture.close() }
+        let view = fixture.view
+        view.viewportClearance = ReaderViewportClearance(top: 80, bottom: 20)
+        view.autoScales = true
+        fixture.surface.layoutIfNeeded()
+        func scroll(in root: UIView) -> UIScrollView? {
+            if let found = root as? UIScrollView, found.contentSize.height > root.bounds.height { return found }
+            for child in root.subviews { if let found = scroll(in: child) { return found } }
+            return nil
+        }
+        let document = try #require(scroll(in: view))
+        let second = view.convert(fixture.page.bounds(for: .mediaBox), from: fixture.page)
+        document.contentOffset.y += second.minY - view.bounds.height * 0.4
+        view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(view.currentPage === fixture.page)
+        let offset = document.contentOffset.y
+        for shown in [false, true, false] {
+            fixture.surface.updatePresentation(showsThumbnails: shown, footerHeight: 0, hidesNativePDF: false)
+            fixture.surface.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(abs(document.contentOffset.y - offset) < 1, "strip shown: \(shown)")
+        }
+        // PDFKit's strip asks for the page already in view while it lays itself out.
+        fixture.surface.updatePresentation(showsThumbnails: true, footerHeight: 0, hidesNativePDF: false)
+        fixture.surface.layoutIfNeeded()
+        view.go(to: fixture.page)
+        #expect(abs(document.contentOffset.y - offset) < 1)
+        view.openPage(fixture.page)
+        #expect(document.contentOffset.y > offset + 40)
     }
 
     @Test func ownedSurfaceKeepsPointThroughFooterStripAndSizeChanges() async throws {
@@ -583,7 +617,7 @@ struct ReadrPDFNativeSurfaceTests {
         for (size, footer, shown) in presentations {
             let previousStrip = fixture.surface.thumbnailView
             fixture.surface.updatePresentation(showsThumbnails: shown, footerHeight: footer,
-                hidesNativePDF: false, thumbnailBackgroundColor: .white, separatorColor: .gray)
+                hidesNativePDF: false)
             fixture.surface.frame.size = size
             for settledPass in 0..<4 {
                 if settledPass > 0 { await Task.yield() }
@@ -606,7 +640,10 @@ struct ReadrPDFNativeSurfaceTests {
                     #expect(strip.isUserInteractionEnabled)
                     #expect(!strip.accessibilityElementsHidden)
                     #expect(strip.thumbnailSize == CGSize(width: 18, height: 26))
-                    #expect(strip.bounds.size == CGSize(width: size.width, height: 44))
+                    // The strip floats in a capsule, clear of the screen edges.
+                    let inset = ReadrPDFNativeSurfaceView.Layout.capsuleMargin
+                        + ReadrPDFNativeSurfaceView.Layout.capsulePadding
+                    #expect(strip.bounds.size == CGSize(width: size.width - 2 * inset, height: 44))
                     let pdfRect = fixture.view.convert(fixture.view.bounds, to: fixture.window)
                     let stripRect = strip.convert(strip.bounds, to: fixture.window)
                     #expect(abs(stripRect.maxY - pdfRect.maxY) < 0.5)
@@ -776,7 +813,7 @@ struct ReadrPDFNativeSurfaceTests {
         let surface = ReadrPDFNativeSurfaceView(pdfView: view)
         surface.frame = CGRect(x: 0, y: 0, width: 860, height: 714)
         surface.updatePresentation(showsThumbnails: true, footerHeight: 0,
-            hidesNativePDF: false, thumbnailBackgroundColor: .white, separatorColor: .gray)
+            hidesNativePDF: false)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1200, height: 1200))
         let controller = UIViewController()
         window.rootViewController = controller
@@ -1439,7 +1476,7 @@ struct ReadrPDFPresentationResumeTests {
         let surface = ReadrPDFNativeSurfaceView(pdfView: view)
         surface.frame = CGRect(x: 0, y: 0, width: width, height: 714)
         surface.updatePresentation(showsThumbnails: true, footerHeight: 0,
-            hidesNativePDF: false, thumbnailBackgroundColor: .white, separatorColor: .gray)
+            hidesNativePDF: false)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1200, height: 1200))
         window.rootViewController = UIViewController()
         let fingerprint = DocumentFingerprint(contentSHA256: String(repeating: "a", count: 64),

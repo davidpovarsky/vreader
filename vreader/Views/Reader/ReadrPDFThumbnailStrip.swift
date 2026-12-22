@@ -100,9 +100,6 @@ final class ReadrPDFNativeSurfaceView: UIView {
         }
 
         var thumbnailHeight: CGFloat { showsThumbnails ? Self.stripHeight : 0 }
-        var pageCountSlotWidth: CGFloat {
-            showsThumbnails ? min(136, max(0, bounds.width - 204)) : 0
-        }
         var controlsHeight: CGFloat {
             max(0, bounds.height - footerHeight - thumbnailHeight)
         }
@@ -111,6 +108,11 @@ final class ReadrPDFNativeSurfaceView: UIView {
             CGRect(x: bounds.minX, y: bounds.maxY - thumbnailHeight,
                    width: bounds.width, height: thumbnailHeight)
         }
+
+        /// The strip floats: the page shows around the capsule as well as through it.
+        static let capsuleMargin: CGFloat = 10
+        /// Keeps the first and last page clear of the capsule's round ends.
+        static let capsulePadding: CGFloat = 14
 
         func structurallyDiffers(from previous: Layout) -> Bool {
             bounds.size != previous.bounds.size || footerHeight != previous.footerHeight
@@ -122,12 +124,9 @@ final class ReadrPDFNativeSurfaceView: UIView {
     private(set) var thumbnailView: PDFThumbnailView?
     private let pdfArea = UIView()
     private let pdfContent = UIView()
-    private let thumbnailBackground = UIView()
-    private let thumbnailSeparator = UIView()
-    /// System material behind the strip and the native bottom bar.
-    private let bottomBackdrop = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
+    /// Glass of the strip only. A material across the whole bottom hid the page behind the bars.
+    let thumbnailGlass = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
     private var showsThumbnails = false
-    private var thumbnailInsets = UIEdgeInsets.zero
     private var controlsInsets = UIEdgeInsets.zero
     private var appliedThumbnailFrame: CGRect?
     private var footerHeight: CGFloat = 0
@@ -151,16 +150,13 @@ final class ReadrPDFNativeSurfaceView: UIView {
         pdfContent.isAccessibilityElement = false
         pdfArea.accessibilityIdentifier = "pdfReaderContainer"
         pdfContent.accessibilityIdentifier = "pdfReaderContent"
-        bottomBackdrop.isUserInteractionEnabled = false
-        bottomBackdrop.isHidden = true
-        thumbnailBackground.isUserInteractionEnabled = false
-        thumbnailSeparator.isUserInteractionEnabled = false
+        thumbnailGlass.isUserInteractionEnabled = false
+        thumbnailGlass.isHidden = true
+        thumbnailGlass.cornerConfiguration = .capsule()
         addSubview(pdfArea)
         pdfArea.addSubview(pdfContent)
         pdfContent.addSubview(pdfView)
-        addSubview(bottomBackdrop)
-        addSubview(thumbnailBackground)
-        addSubview(thumbnailSeparator)
+        addSubview(thumbnailGlass)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -172,23 +168,19 @@ final class ReadrPDFNativeSurfaceView: UIView {
         super.willMove(toWindow: newWindow)
     }
 
-    func updateBottomBackdrop(isVisible: Bool, isDark: Bool) {
+    func updateGlass(isDark: Bool) {
         guard !isInvalidated else { return }
-        bottomBackdrop.isHidden = !isVisible
         // The reader theme decides, not the app appearance.
-        bottomBackdrop.overrideUserInterfaceStyle = isDark ? .dark : .light
+        thumbnailGlass.overrideUserInterfaceStyle = isDark ? .dark : .light
     }
 
-    func updatePresentation(showsThumbnails: Bool, thumbnailInsets: UIEdgeInsets = .zero,
-                            controlsInsets: UIEdgeInsets = .zero, footerHeight: CGFloat,
-                            hidesNativePDF: Bool,
-                            thumbnailBackgroundColor: UIColor, separatorColor: UIColor) {
+    func updatePresentation(showsThumbnails: Bool, controlsInsets: UIEdgeInsets = .zero,
+                            footerHeight: CGFloat, hidesNativePDF: Bool) {
         guard !isInvalidated else { return }
         let reserve = footerHeight.isFinite ? max(0, footerHeight) : 0
         if self.showsThumbnails != showsThumbnails || self.footerHeight != reserve
-            || self.thumbnailInsets != thumbnailInsets || self.controlsInsets != controlsInsets {
+            || self.controlsInsets != controlsInsets {
             self.controlsInsets = controlsInsets
-            self.thumbnailInsets = thumbnailInsets
             self.showsThumbnails = showsThumbnails
             self.footerHeight = reserve
             setNeedsLayout()
@@ -200,8 +192,6 @@ final class ReadrPDFNativeSurfaceView: UIView {
         pdfArea.accessibilityElementsHidden = hidesNativePDF
         pdfArea.accessibilityIdentifier = hidesNativePDF ? nil : "pdfReaderContainer"
         pdfContent.accessibilityIdentifier = hidesNativePDF ? nil : "pdfReaderContent"
-        thumbnailBackground.backgroundColor = thumbnailBackgroundColor
-        thumbnailSeparator.backgroundColor = separatorColor
     }
 
     override func layoutSubviews() {
@@ -226,13 +216,14 @@ final class ReadrPDFNativeSurfaceView: UIView {
         let safe = bounds.inset(by: controlsInsets)
         let stripFrame = CGRect(x: safe.minX, y: safe.maxY - layout.thumbnailHeight,
                                 width: safe.width, height: layout.thumbnailHeight)
-        let canvas = stripFrame.inset(by: thumbnailInsets)
+        let capsule = stripFrame.insetBy(dx: Layout.capsuleMargin, dy: 0)
+        let canvas = capsule.insetBy(dx: Layout.capsulePadding, dy: 0)
         if structuralChange || (layout.showsThumbnails && appliedThumbnailFrame != canvas) {
-            pdfView.preservingManualViewport { self.completeNativeLayout(layout, stripFrame: stripFrame, canvas: canvas) }
+            pdfView.preservingManualViewport { self.completeNativeLayout(layout, capsule: capsule, canvas: canvas) }
         } else {
             // Ordinary native thumbnail navigation/layout owns its result.
             // No anchor is saved for same-size work or replayed on a later turn.
-            completeNativeLayout(layout, stripFrame: stripFrame, canvas: canvas)
+            completeNativeLayout(layout, capsule: capsule, canvas: canvas)
         }
 #if DEBUG
         pdfView.recordViewportDiagnostic("resume.owner.children-complete")
@@ -243,7 +234,7 @@ final class ReadrPDFNativeSurfaceView: UIView {
 #endif
     }
 
-    private func completeNativeLayout(_ layout: Layout, stripFrame: CGRect, canvas: CGRect) {
+    private func completeNativeLayout(_ layout: Layout, capsule: CGRect, canvas: CGRect) {
         super.layoutSubviews()
         // Preserve the old conditional representable lifetime. A hidden strip
         // must not remain registered for PDFKit's later child layout work.
@@ -259,18 +250,9 @@ final class ReadrPDFNativeSurfaceView: UIView {
             let strip = ReadrPDFThumbnailStrip.makeNativeView(pdfView: pdfView)
             thumbnailView = strip
             addSubview(strip)
-            bringSubviewToFront(thumbnailSeparator)
         }
-        bottomBackdrop.frame = CGRect(x: bounds.minX, y: stripFrame.minY,
-            width: bounds.width, height: max(0, bounds.maxY - stripFrame.minY))
-        thumbnailBackground.isHidden = !layout.showsThumbnails
-        thumbnailSeparator.isHidden = !layout.showsThumbnails
-        if layout.showsThumbnails {
-            thumbnailBackground.frame = stripFrame
-            thumbnailSeparator.frame = CGRect(x: stripFrame.minX,
-                y: stripFrame.minY,
-                width: stripFrame.width, height: 0.5)
-        }
+        thumbnailGlass.isHidden = !layout.showsThumbnails
+        if layout.showsThumbnails { thumbnailGlass.frame = capsule }
         if let strip = thumbnailView {
             if strip.frame != canvas { strip.frame = canvas }
         }

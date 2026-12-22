@@ -74,7 +74,7 @@ struct ReaderBottomChrome: View {
             // when a wide window has no bottom toolbar. Do not add its
             // home-indicator inset a second time to the progress strip.
             // Standalone hosts retain the old window-inset fallback.
-            .padding(.bottom, nativeChromeOwnsSafeArea
+            .padding(.bottom, overlaysPDF ? 0 : nativeChromeOwnsSafeArea
                      ? 8 : max(ReaderSafeAreaResolver.windowSafeAreaBottom, 8))
             .background(chromeBackground)
             .overlay(alignment: .top) {

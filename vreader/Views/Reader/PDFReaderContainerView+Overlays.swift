@@ -63,15 +63,10 @@ extension PDFReaderContainerView {
     @ViewBuilder
     var bottomOverlay: some View {
         if showsPDFProgress {
-            HStack(spacing: 0) {
-                if !showsPDFThumbnails {
-                    pageCountCapsule(compact: true)
-                        .padding(.leading, 8)
-                }
-                progressOverlay.fixedSize(horizontal: false, vertical: true)
-            }
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22))
-            .padding(.horizontal, 8)
+            progressOverlay.fixedSize(horizontal: false, vertical: true)
+                .glassEffect(.regular, in: Capsule())
+                .padding(.horizontal, ReadrPDFNativeSurfaceView.Layout.capsuleMargin)
+                .padding(.bottom, showsPDFThumbnails ? 6 : 0)
         }
     }
 

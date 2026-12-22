@@ -19,7 +19,7 @@ extension LibraryView {
 
     // MARK: - AI Chat
 
-    /// Always offered: the destination itself asks for consent and never opens without it.
+    /// Always offered.
     var isAIChatAvailable: Bool { true }
 
     // MARK: - Update Checker (D07a)

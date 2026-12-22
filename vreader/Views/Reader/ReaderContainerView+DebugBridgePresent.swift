@@ -50,7 +50,7 @@ extension ReaderContainerView {
     ///   gated on `resolvedAICoordinator.isAIAvailable` (the chrome's AI
     ///   gate). `ensureAIReady()` runs via the `.onChange(of: showAIPanel)`
     ///   already wired on the body (the same path the chrome AI tap takes).
-    ///   `detent` (Bug #256) sets `aiPanelDetent` — the `.medium`/`.large`
+    ///   `detent` (Bug #256) sets the presenter's detent — the `.medium`/`.large`
     ///   bound to the AI sheet's `presentationDetents(_:selection:)`. A nil
     ///   detent resets the binding to `.medium`, so a prior `detent=large`
     ///   never leaks into a later default open (the binding is `@State`, which
@@ -92,7 +92,7 @@ extension ReaderContainerView {
             // Bug #256: set the active detent BEFORE presenting so the sheet
             // mounts at the requested detent. A nil request resets to `.medium`
             // (the default) so a prior `detent=large` open doesn't carry over.
-            aiPanelDetent = aiDetent.presentationDetent
+            assistantPresenter?.controller.detent = aiDetent.presentationDetent
             showAIPanel = true
         case .settings:
             showSettings = true

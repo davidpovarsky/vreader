@@ -176,7 +176,6 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         guard !delivery.needsHistory || revision != nil else { throw HanlinHostError.denied }
         guard let lifetime else { throw HanlinHostError.staleContext }
         let heldSession = session
-        let consent = AIConsentManager().consentDate
         let flags = FeatureFlags.shared.aiReadRevision
         let permission = AIAgentPreferencesStore.shared.currentBookRevision
         let permissions = AIAgentPreferencesStore.shared.permissionRevision
@@ -187,8 +186,7 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
                 throw HanlinHostError.staleContext
             }
             try self.checkScope()
-            guard AIConsentManager().consentDate == consent,
-                  FeatureFlags.shared.aiReadRevision == flags,
+            guard FeatureFlags.shared.aiReadRevision == flags,
                   delivery.permits(self.library != nil, self.document != nil),
                   AIAgentPreferencesStore.shared.currentBookRevision == permission,
                   AIAgentPreferencesStore.shared.permissionRevision == permissions else {

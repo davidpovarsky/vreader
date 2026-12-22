@@ -1,17 +1,13 @@
-// Readr's single Highlights / Ask inspector, attached to the existing reader.
+// Readr's Highlights inspector. Its Ask tab opens the assistant in Hanlin's own presentation.
 // Only presentation routes are adapted: annotations and AI keep their original
 // view models, source context, actions, privacy gates and persisted stores.
 import SwiftUI
-import UIKit
 
 extension ReaderContainerView {
     var readrInspectorPresentation: some ViewModifier {
         ReadrInspectorPresentation(
-            routeIsPresented: showAIPanel || readrHighlightsRoute != nil,
-            onDismiss: {
-                showAIPanel = false
-                if readrHighlightsRoute != nil { annotationsRoute = nil }
-            }
+            routeIsPresented: readrHighlightsRoute != nil,
+            onDismiss: { if readrHighlightsRoute != nil { annotationsRoute = nil } }
         ) {
             readrInspectorContent
         }
@@ -52,23 +48,17 @@ extension ReaderContainerView {
 
     var readrInspectorContent: some View {
         VStack(spacing: 0) {
-            if UIDevice.current.userInterfaceIdiom != .phone || showAIPanel {
+            if UIDevice.current.userInterfaceIdiom != .phone {
                 inspectorTabs
             }
-            if showAIPanel {
-                aiSheet
-                    .onDisappear {
-                        guard !showAIPanel else { return }
-                        resetAIInitialPresentation()
-                    }
-            } else if let route = readrHighlightsRoute {
+            if let route = readrHighlightsRoute {
                 annotationsSheet(for: route)
                     .id(route.id)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ReadrPalette(theme: settingsStore.theme).paper)
-        .modifier(aiPanelDetentsModifier)
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("readrReaderInspector")
@@ -77,12 +67,12 @@ extension ReaderContainerView {
     // Readr ReaderView.inspectorTabs / inspectorTabButton at acfa21a0.
     private var inspectorTabs: some View {
         HStack(alignment: .bottom, spacing: 18) {
-            inspectorTab(String(localized: "Highlights"), selected: !showAIPanel, isAsk: false,
+            inspectorTab(String(localized: "Highlights"), selected: true, isAsk: false,
                          identifier: "readrInspectorTabNotes") {
                 showAIPanel = false
                 annotationsRoute = .highlights(initialFilter: .all)
             }
-            inspectorTab(String(localized: "\(ReadrDesign.aiGlyph) Ask"), selected: showAIPanel, isAsk: true,
+            inspectorTab(String(localized: "\(ReadrDesign.aiGlyph) Ask"), selected: false, isAsk: true,
                          identifier: "readrInspectorTabAI") {
                 openReadrAsk()
             }
@@ -142,157 +132,42 @@ extension ReaderContainerView {
             showAIReadiness = true
         }
     }
-
-    func resetAIInitialPresentation() {
-        #if DEBUG
-        aiPanelDetent = .medium
-        #endif
-    }
 }
 
-/// The window's side column for a reader's highlights and assistant.
-///
-/// It stands beside the tabs, not in the reader's page. That page is on a navigation stack,
-/// and any stack inside it, even in a hosting controller, made SwiftUI pop the book and push
-/// it again, which closed the panel; without one, the panel's title and buttons went to the
-/// book's bar (iOS 27.2 simulator). Out here the assistant keeps its own bar.
-@MainActor @Observable
-final class ReaderColumnHost {
-    fileprivate(set) var isPresented = false
-    fileprivate(set) var content: AnyView?
-    /// The window's width class. The page's own may change as the column narrows it.
-    fileprivate(set) var isRegular = false
-    @ObservationIgnored private var owner: UUID?
-    @ObservationIgnored private var onClose: (() -> Void)?
-
-    func show(_ content: AnyView, owner: UUID, onClose: @escaping () -> Void) {
-        self.content = content
-        self.owner = owner
-        self.onClose = onClose
-        if !isPresented { isPresented = true }
-    }
-
-    /// Only the reader that opened the column closes it.
-    func hide(owner: UUID) {
-        guard self.owner == owner else { return }
-        self.owner = nil
-        onClose = nil
-        isPresented = false
-        releaseContent()
-    }
-
-    fileprivate func closedByUser() {
-        guard isPresented else { return }
-        let close = onClose
-        owner = nil
-        onClose = nil
-        isPresented = false
-        releaseContent()
-        close?()
-    }
-
-    /// The panel stays drawn while the column slides away, then lets go of the reader.
-    private func releaseContent() {
-        Task {
-            try? await Task.sleep(for: .milliseconds(500))
-            if !isPresented { content = nil }
-        }
-    }
-}
-
-extension EnvironmentValues {
-    /// Nil outside the app's root: the reader then shows its panel in a sheet.
-    @Entry var readerColumnHost: ReaderColumnHost?
-}
-
-/// On the root tabs: shows what the reader in view puts in the column.
-struct ReaderColumn: ViewModifier {
-    @State private var host = ReaderColumnHost()
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
-    func body(content: Content) -> some View {
-        let isShown = host.isPresented && sizeClass == .regular
-        content
-            .environment(\.readerColumnHost, host)
-            .inspector(isPresented: Binding(get: { isShown }, set: { shown in
-                // A window that turns narrow hands the panel to the reader's sheet.
-                if !shown && sizeClass == .regular { host.closedByUser() }
-            })) {
-                Group {
-                    if let panel = host.content { panel } else { Color.clear }
-                }
-                .inspectorColumnWidth(min: 280, ideal: 340, max: 480)
-            }
-            .onChange(of: sizeClass, initial: true) { _, new in host.isRegular = new == .regular }
-    }
-}
-
-/// Hands the reader's panel to the column each time the reader's view is evaluated.
-private struct ReaderColumnContent: UIViewRepresentable {
-    let host: ReaderColumnHost
-    let isPresented: Bool
-    let panel: AnyView
-    let onClose: () -> Void
-
-    @MainActor final class Coordinator {
-        let owner = UUID()
-        var host: ReaderColumnHost?
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.isUserInteractionEnabled = false
-        return view
-    }
-
-    func updateUIView(_ view: UIView, context: Context) {
-        let (host, owner) = (host, context.coordinator.owner)
-        context.coordinator.host = host
-        let (isPresented, panel, onClose) = (isPresented, panel, onClose)
-        // Not during this update: the column is another view's state.
-        Task { @MainActor in
-            if isPresented { host.show(panel, owner: owner, onClose: onClose) } else { host.hide(owner: owner) }
-        }
-    }
-
-    static func dismantleUIView(_ view: UIView, coordinator: Coordinator) {
-        let (host, owner) = (coordinator.host, coordinator.owner)
-        Task { @MainActor in host?.hide(owner: owner) }
-    }
-}
-
-/// The window's column at regular width, a sheet otherwise.
+/// The two native presenters need stable state bindings. During resizing,
+/// only the presenter for the current size class may dismiss the reader route.
 @MainActor
 private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
     let routeIsPresented: Bool
     let onDismiss: () -> Void
     @ViewBuilder var panel: () -> Panel
-    @Environment(\.readerColumnHost) private var column
-    @Environment(\.readrAnnotationTheme) private var annotationTheme
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var columnVisible = false
     @State private var sheetVisible = false
 
-    private var wantsColumn: Bool { routeIsPresented && column?.isRegular == true }
-    private var wantsSheet: Bool { routeIsPresented && column?.isRegular != true }
+    private var wantsColumn: Bool { routeIsPresented && sizeClass == .regular }
+    private var wantsSheet: Bool { routeIsPresented && sizeClass == .compact }
 
     func body(content: Content) -> some View {
         content
-            .background {
-                if let column {
-                    // The column is outside the reader, so what the reader sets goes along.
-                    ReaderColumnContent(host: column, isPresented: wantsColumn, panel: wantsColumn
-                        ? AnyView(panel().tint(ReadrDesign.ink).environment(\.readrAnnotationTheme, annotationTheme))
-                        : AnyView(EmptyView()), onClose: onDismiss)
-                        .frame(width: 0, height: 0)
-                        .accessibilityHidden(true)
-                }
-            }
+            // A disappearing column may receive compact traits while still
+            // mounted. Keep its header and navigation hierarchy stable.
+            .inspector(isPresented: $columnVisible) { panel() }
             .sheet(isPresented: $sheetVisible) { panel() }
+            .onChange(of: wantsColumn, initial: true) { _, visible in
+                if columnVisible != visible { columnVisible = visible }
+            }
             .onChange(of: wantsSheet, initial: true) { _, visible in
                 if sheetVisible != visible { sheetVisible = visible }
             }
-            // UIKit can dismiss the sheet before SwiftUI publishes the new size class.
-            // Cancel that dismissal as soon as the presenter changes or the route closes.
+            // UIKit can dismiss the outgoing presenter before SwiftUI
+            // publishes the new size class. Cancel that dismissal as soon
+            // as the desired presenter changes or the route closes.
+            .task(id: wantsColumn && !columnVisible) {
+                guard wantsColumn && !columnVisible else { return }
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                if !Task.isCancelled && !columnVisible { onDismiss() }
+            }
             .task(id: wantsSheet && !sheetVisible) {
                 guard wantsSheet && !sheetVisible else { return }
                 do { try await Task.sleep(for: .milliseconds(350)) } catch { return }

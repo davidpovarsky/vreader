@@ -2,6 +2,7 @@
   "revision": "71a49a32125483c14fdbdda03f0266fade9f5a3b",
   "products": [
     "HanlinApplication",
+    "HanlinChatPresentation",
     "HanlinHostContracts",
     "HanlinPlatformContracts"
   ]

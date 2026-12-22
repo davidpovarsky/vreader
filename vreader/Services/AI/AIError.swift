@@ -2,7 +2,7 @@
 // Maps every failure mode to a user-friendly message and a programmatic case.
 //
 // Key decisions:
-// - Each gate (feature flag, consent, API key) has its own error case.
+// - Each gate (feature flag, API key) has its own error case.
 // - Provider and network errors carry underlying messages for debugging.
 // - rateLimited includes optional retry-after for backoff.
 // - cacheMiss is internal-only — never surfaced to the user.
@@ -16,9 +16,6 @@ import Foundation
 enum AIError: Error, LocalizedError, Sendable, Equatable {
     /// The AI assistant feature flag is disabled.
     case featureDisabled
-
-    /// The user has not granted consent for AI features.
-    case consentRequired
 
     /// No API key is stored in the Keychain.
     case apiKeyMissing
@@ -51,8 +48,6 @@ enum AIError: Error, LocalizedError, Sendable, Equatable {
         switch self {
         case .featureDisabled:
             return String(localized: "AI features are currently disabled.")
-        case .consentRequired:
-            return String(localized: "Please grant consent to use AI features.")
         case .apiKeyMissing:
             return String(localized: "No API key configured. Add one in Settings.")
         case .providerError(let message):

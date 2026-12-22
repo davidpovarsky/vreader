@@ -23,8 +23,8 @@
 //     (`readingDashboardView`). This also exercises the cross-feature
 //     hand-off (the `.openReadingStatsRequested` notification → presenter →
 //     dashboard sheet) end-to-end.
-//   - Criterion 3: Hanlin's settings (`navonSettings`) and the consent page
-//     (`settingsAIConsent`) replaced the former AI group and its toggles.
+//   - Criterion 3: Hanlin's settings (`navonSettings`) and the books switch
+//     (`aiReaderToolsToggle`) replaced the former AI group and its toggles.
 //
 // Out of scope (recorded in the evidence file):
 //   - PURE VISUAL fidelity of the card / rows (exact colored-tile fills, the
@@ -119,12 +119,12 @@ final class Feature67SettingsProfileCardVerificationTests: XCTestCase {
         )
     }
 
-    // MARK: - Criterion 3 — Hanlin settings and consent replace the AI group
+    // MARK: - Criterion 3 — Hanlin settings replace the AI group
 
-    func test_verify_feature_67_ai_rows_are_hanlin_settings_and_consent() {
+    func test_verify_feature_67_ai_rows_are_hanlin_settings() {
         let app = launchApp(seed: .empty, resetPreferences: true)
         openSettings(in: app)
-        for id in ["navonSettings", "settingsAIConsent"] {
+        for id in ["navonSettings", "aiReaderToolsToggle"] {
             scrollToHittable(app.descendants(matching: .any)[id].firstMatch, in: app)
             XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.isHittable, id)
         }
@@ -142,7 +142,7 @@ final class Feature67SettingsProfileCardVerificationTests: XCTestCase {
         readrYueduTapPrimary(.library, in: app)
         let libraryActions = app.buttons["libraryActionsMenu"]
         if libraryActions.waitForHittable(timeout: 12) { libraryActions.tap() }
-        let settingsButton = app.buttons[AccessibilityID.settingsToolbarButton]
+        let settingsButton = app.readrMenuButtons(AccessibilityID.settingsToolbarButton).firstMatch
         XCTAssertTrue(
             settingsButton.waitForExistence(timeout: 12),
             "The Library toolbar should expose the Settings button"

@@ -12,7 +12,7 @@ struct BilingualAIReadinessTests {
         #expect(await BilingualAIReadiness.model(models) == model)
     }
 
-    @Test(arguments: [AIError.consentRequired, .featureDisabled]) func missingAccessIsNotReady(_ error: AIError) async {
+    @Test(arguments: [AIError.featureDisabled, .invalidResponse]) func missingAccessIsNotReady(_ error: AIError) async {
         let models = StubProviderConfigResolver(result: .failure(error))
         #expect(await BilingualAIReadiness.model(models) == nil)
     }

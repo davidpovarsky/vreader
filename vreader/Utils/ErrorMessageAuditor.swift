@@ -68,8 +68,6 @@ enum ErrorMessageAuditor {
         switch error {
         case .featureDisabled:
             return String(localized: "AI features are currently disabled.")
-        case .consentRequired:
-            return String(localized: "Please grant consent to use AI features.")
         case .apiKeyMissing:
             return String(localized: "No API key configured. Add one in Settings.")
         case .providerError:

@@ -17,7 +17,7 @@ extension NavonTextModel {
 
 protocol NavonTextModelResolving: Sendable {
     /// The given model, or for nil the one Hanlin would give a new chat.
-    /// Throws while there is no consent or no ready model.
+    /// Throws while AI is off or there is no ready model.
     func textModel(_ id: UUID?) async throws -> NavonTextModel
 }
 
@@ -39,7 +39,7 @@ struct NavonTextService: TranslationRequestSending, NavonTextModelResolving {
 
     @MainActor
     func textModel(_ id: UUID?) async throws -> NavonTextModel {
-        guard NavonOwner.authorized else { throw AIError.consentRequired }
+        guard NavonOwner.authorized else { throw AIError.featureDisabled }
         #if DEBUG
         if let mock = AITestOverride.mockTranslator { return try await mock.textModel(id) }
         #endif
@@ -52,7 +52,7 @@ struct NavonTextService: TranslationRequestSending, NavonTextModelResolving {
 
     @MainActor
     func sendTranslationRequest(_ request: AIRequest, using model: NavonTextModel) async throws -> AIResponse {
-        guard NavonOwner.authorized else { throw AIError.consentRequired }
+        guard NavonOwner.authorized else { throw AIError.featureDisabled }
         #if DEBUG
         if let mock = AITestOverride.mockTranslator {
             return try await mock.sendTranslationRequest(request, using: model)
@@ -67,11 +67,9 @@ struct NavonTextService: TranslationRequestSending, NavonTextModelResolving {
     @MainActor
     func answer(_ prompt: String, system: String?, using model: NavonTextModel,
                 onPartial: @Sendable (String) -> Void = { _ in }) async throws -> String {
-        guard NavonOwner.authorized else { throw AIError.consentRequired }
-        // Consent holds for this request only: the SDK repeats the check before every network attempt.
-        let consent = AIConsentManager().consentDate
+        guard NavonOwner.authorized else { throw AIError.featureDisabled }
         let host = try await NavonOwner.shared.context().prepareModelForHost(model.id) {
-            guard NavonOwner.authorized, AIConsentManager().consentDate == consent else {
+            guard NavonOwner.authorized else {
                 throw NavonBoundary.unavailable
             }
         }
@@ -114,9 +112,9 @@ extension ChapterTranslationService {
 }
 
 extension NavonTextService {
-    /// Article translation, summaries and categories use the same consent and Hanlin model as books.
+    /// Article translation, summaries and categories use the same Hanlin model as books.
     @MainActor static func installForArticles() {
-        // Without consent or a model, an article's Translate opens the same settings as a book's.
+        // Without a model, an article's Translate opens the same settings as a book's.
         ArticleModelSetup.view = { AnyView(NavigationStack { NavonSettingsDestination() }) }
         ArticleModel.install(.init(
             isAllowed: { NavonOwner.authorized },

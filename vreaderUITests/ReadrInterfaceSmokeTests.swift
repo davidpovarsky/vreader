@@ -649,7 +649,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(readrSettingsDoneButton(in: app).isHittable)
         readrCapture(app, "settings-overview")
         for id in ["settingsProfileStatsButton", "settingsWebDAV", "settingsBookSources",
-                   "settingsReplacementRules", "settingsHTTPTTS", "navonSettings", "settingsAIConsent",
+                   "settingsReplacementRules", "settingsHTTPTTS", "navonSettings", "aiReaderToolsToggle",
                    "settingsArticleReading", "settingsDiagnostics", "asufaActionsEnabled",
                    "settingsHelpFeedback", "settingsVersion"] {
             readrScrollTo(id, in: app)
@@ -657,17 +657,11 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrCapture(app, "settings-support")
         readrSettingsDoneButton(in: app).tap()
         readrTapLibraryAction("settingsToolbarButton", in: app)
-        // The launch helper granted consent, so its page offers to take it back.
-        readrScrollTo("settingsAIConsent", in: app).tap()
-        XCTAssertTrue(app.buttons["aiConsentRevokeButton"].waitForHittable(timeout: 5))
-        readrCapture(app, "settings-ai-consent")
-        app.navigationBars["AI Data Sharing"].buttons.firstMatch.tap()
         // Models, providers and tools are Hanlin's own settings.
         readrScrollTo("navonSettings", in: app).tap()
-        XCTAssertTrue(app.descendants(matching: .any)["settingsAIConsent"].firstMatch
+        XCTAssertTrue(app.descendants(matching: .any)["aiReaderToolsToggle"].firstMatch
             .waitForDisappearance(timeout: 8))
         XCTAssertFalse(app.buttons["navonRetryButton"].exists)
-        XCTAssertFalse(app.descendants(matching: .any)[AccessibilityID.aiConsentView].firstMatch.exists)
         readrCapture(app, "settings-hanlin")
     }
 
@@ -835,7 +829,8 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrRevealChrome(in: app)
         XCTAssertTrue(app.webViews["epubReaderContainer"].staticTexts["Chapter One"].waitForExistence(timeout: 25))
         readrTap("readerAIButton", in: app)
-        let inspector = app.descendants(matching: .any).matching(identifier: "readrReaderInspector").firstMatch
+        let inspector = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@",
+            ["hanlin-native-sheet", "hanlin-native-inspector"])).firstMatch
         XCTAssertTrue(inspector.waitForExistence(timeout: 12))
         XCTAssertTrue(inspector.navigationBars.firstMatch.waitForExistence(timeout: 12))
         for legacy in ["aiReaderTabPicker", "aiReaderPanel", "chatInputField", "aiProvidersEmptyState",
@@ -969,7 +964,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrAssertToolbarControls(in: app)
 
         readrTapLibraryAction("aiChatToolbarButton", in: app)
-        let aiDone = app.buttons.matching(identifier: "aiChatDoneButton")
+        let aiDone = app.buttons.matching(identifier: "hanlin-presentation-close")
         XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
         XCTAssertEqual(aiDone.count, 1)
         readrCapture(app, "window-wide-library-ai")
@@ -1215,8 +1210,8 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrAssertToolbarControls(in: app)
         assertLibraryState(bookIdentifier)
         readrTap("libraryActionsMenu", in: app)
-        readrAssertNativeControl(app.buttons["aiChatToolbarButton"], app: app)
-        app.buttons["aiChatToolbarButton"].tap()
+        readrAssertNativeControl(app.readrMenuButtons("aiChatToolbarButton").firstMatch, app: app)
+        app.readrMenuButtons("aiChatToolbarButton").firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
         aiDone.firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))
@@ -1307,8 +1302,8 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrAssertToolbarControls(in: app)
         assertLibraryState(bookIdentifier)
         readrTap("libraryActionsMenu", in: app)
-        readrAssertNativeControl(app.buttons["aiChatToolbarButton"], app: app)
-        app.buttons["aiChatToolbarButton"].tap()
+        readrAssertNativeControl(app.readrMenuButtons("aiChatToolbarButton").firstMatch, app: app)
+        app.readrMenuButtons("aiChatToolbarButton").firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForHittable(timeout: 8))
         aiDone.firstMatch.tap()
         XCTAssertTrue(aiDone.firstMatch.waitForDisappearance(timeout: 5))

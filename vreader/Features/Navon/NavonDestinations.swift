@@ -100,7 +100,7 @@ final class NavonOwner {
     private var retiring: Set<UUID> = []
 
     nonisolated static var authorized: Bool {
-        FeatureFlags.shared.aiAssistant && AIConsentManager().hasConsent
+        FeatureFlags.shared.aiAssistant
     }
 
     func context() throws -> HanlinApplicationContext {
@@ -225,28 +225,15 @@ final class NavonOwner {
     }
 }
 
-/// Hanlin's own settings. Reader setup asks for consent first; the settings row does not,
-/// because "AI Data Sharing" is the row beside it.
+/// Hanlin's own settings.
 struct NavonSettingsDestination: View {
-    var requiresConsent = true
     @Environment(\.dismiss) private var dismiss
     @State private var context: HanlinApplicationContext?
     @State private var failed = false
-    @State private var authorized = NavonOwner.authorized
 
     var body: some View {
         Group {
-            if requiresConsent && !authorized {
-                NavonConsentPrompt { authorized = NavonOwner.authorized }
-                    .navigationTitle("AI Assistant")
-                    .toolbarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { dismiss() }
-                                .accessibilityIdentifier("aiConsentCancelButton")
-                        }
-                    }
-            } else if let context {
+            if let context {
                 HanlinSettingsView(context: context, onDone: { dismiss() })
             } else if failed {
                 NavonFailureView(failure: .unavailable) { failed = false }
@@ -294,8 +281,6 @@ struct NavonConversationDestination: View {
                 case .opening: ProgressView().navonReaderScheme(readerTheme).task { await open() }
                 case .open: ProgressView().navonReaderScheme(readerTheme).task { checkSource() }
                 case .paused: ProgressView().navonReaderScheme(readerTheme)
-                case .consentNeeded:
-                    NavonConsentPrompt { status = .opening }.navonReaderScheme(readerTheme)
                 case .modelNeeded: NavonModelNeededView { status = .opening }
                 case .failed(let failure):
                     NavonFailureView(failure: failure) { status = .opening }.navonReaderScheme(readerTheme)
@@ -321,11 +306,7 @@ struct NavonConversationDestination: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
-            if lifetime != nil {
-                checkSource()
-            } else if status == .consentNeeded, NavonOwner.authorized {
-                status = .opening
-            }
+            if lifetime != nil { checkSource() }
         }
     }
 
@@ -345,7 +326,6 @@ struct NavonConversationDestination: View {
 
     private func attemptOpen() -> NavonOpenStatus {
         guard lifetime == nil else { return .open }
-        guard NavonOwner.authorized else { return .consentNeeded }
         if sceneID.isEmpty { sceneID = UUID().uuidString }
         guard let scene = UUID(uuidString: sceneID) else { return .failed(.unavailable) }
         do {
@@ -364,7 +344,7 @@ struct NavonConversationDestination: View {
             lifetime = opened
             return .open
         } catch {
-            let result = NavonOpenStatus.afterFailure(error, authorized: NavonOwner.authorized)
+            let result = NavonOpenStatus.afterFailure(error)
             if result == .failed(.conversationMissing) { conversation = nil }
             return result
         }
@@ -375,7 +355,7 @@ struct NavonConversationDestination: View {
         do { try lifetime.validateSource() }
         catch {
             retire()
-            status = .afterFailure(error, authorized: NavonOwner.authorized)
+            status = .afterFailure(error)
         }
     }
 

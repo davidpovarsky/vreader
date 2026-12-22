@@ -3,20 +3,6 @@ import OSLog
 import SwiftData
 import SwiftUI
 
-/// The user's own decision about AI data sharing. Nothing else in the app grants it.
-enum NavonConsent {
-    /// Call only from the user's tap on the consent action, which also says "Enable AI".
-    static func grant(flags: FeatureFlags = .shared, manager: AIConsentManager = AIConsentManager()) {
-        flags.setOverride(true, for: .aiAssistant)
-        manager.grantConsent()
-    }
-
-    /// A mounted conversation observes the preference and retires itself.
-    static func revoke(manager: AIConsentManager = AIConsentManager()) {
-        manager.revokeConsent()
-    }
-}
-
 /// Why the conversation is, or is not, on screen.
 enum NavonOpenStatus: Equatable {
     enum Failure: Equatable { case busy, sourceChanged, conversationMissing, unavailable }
@@ -24,13 +10,11 @@ enum NavonOpenStatus: Equatable {
     case opening, open
     /// Closed for the background; it opens again with the scene.
     case paused
-    case consentNeeded
     /// Hanlin refuses to create a conversation before a chat model is ready.
     case modelNeeded
     case failed(Failure)
 
-    static func afterFailure(_ error: any Error, authorized: Bool) -> Self {
-        guard authorized else { return .consentNeeded }
+    static func afterFailure(_ error: any Error) -> Self {
         switch error {
         case HanlinApplicationError.noChatModelReady: return .modelNeeded
         case HanlinApplicationError.conversationNotFound: return .failed(.conversationMissing)
@@ -59,22 +43,6 @@ extension View {
     /// Inside a reader these views stand on the reader theme's paper, not the app's.
     @ViewBuilder func navonReaderScheme(_ theme: ReaderThemeV2?) -> some View {
         if let theme { readrReaderScheme(theme) } else { self }
-    }
-}
-
-/// The app's existing consent statement, scrollable for short sheets and large type.
-struct NavonConsentPrompt: View {
-    let onConsent: () -> Void
-
-    var body: some View {
-        ScrollView {
-            AIConsentView {
-                NavonConsent.grant()
-                onConsent()
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .background(ReadrDesign.canvas)
     }
 }
 
@@ -117,62 +85,5 @@ struct NavonModelNeededView: View {
         } else {
             ProgressView()
         }
-    }
-}
-
-/// Settings: read the statement again, agree to it, or take the agreement back.
-struct NavonConsentSettingsView: View {
-    @State private var consentDate = AIConsentManager().consentDate
-    @State private var agreed = NavonOwner.authorized
-    @State private var usesTools = FeatureFlags.shared.agenticTools
-
-    var body: some View {
-        Group {
-            if agreed {
-                Form {
-                    Section {
-                        Text("To use AI features, text from your current reading position will be sent to an external AI provider. No data is sent without your explicit consent.")
-                        if let consentDate {
-                            Text("You agreed to this on \(consentDate.formatted(date: .long, time: .omitted)).")
-                                .foregroundStyle(DSColor.textSecondary)
-                        }
-                    }
-                    .listRowBackground(DSColor.surface)
-                    Section {
-                        Toggle("Let the assistant use your books", isOn: $usesTools)
-                            .accessibilityIdentifier("aiReaderToolsToggle")
-                    } footer: {
-                        Text("The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights, bookmarks and replacement rules, to change collections and the reading appearance, to read aloud, to share books or export notes where you choose, and to add books, web pages and sites from your files, your catalogs or the web. It asks before it first uses each tool and each catalog, and before every deletion and every download.")
-                            .yueduSettingsFooter()
-                    }
-                    .listRowBackground(DSColor.surface)
-                    .onChange(of: usesTools) { _, isOn in
-                        FeatureFlags.shared.setOverride(isOn, for: .agenticTools)
-                    }
-                    Section {
-                        Button("Revoke Consent", role: .destructive) {
-                            NavonConsent.revoke()
-                            refresh()
-                        }
-                        .accessibilityIdentifier("aiConsentRevokeButton")
-                    } footer: {
-                        Text("Revoking closes AI chat in this app until you agree again. It does not recall anything already sent.")
-                            .yueduSettingsFooter()
-                    }
-                    .listRowBackground(DSColor.surface)
-                }
-                .yueduSettingsSurface()
-            } else {
-                NavonConsentPrompt(onConsent: refresh)
-            }
-        }
-        .navigationTitle("AI Data Sharing")
-        .toolbarTitleDisplayMode(.inline)
-        .onAppear(perform: refresh)
-    }
-
-    private func refresh() {
-        agreed = NavonOwner.authorized
-        consentDate = AIConsentManager().consentDate
     }
 }

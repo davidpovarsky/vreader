@@ -63,7 +63,7 @@ struct NavonHostTests {
     }
 
     @MainActor
-    @Test func offlineNamespaceIsStableAndDoesNotGrantConsent() throws {
+    @Test func offlineNamespaceIsStable() throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -71,7 +71,6 @@ struct NavonHostTests {
         let second = try NavonNamespace.resolve(defaults)
         #expect(first == second)
         #expect(first.account != first.library)
-        #expect(!AIConsentManager(defaults: defaults).hasConsent)
         defaults.set("corrupt", forKey: NavonNamespace.key)
         #expect(throws: NavonBoundary.self) { try NavonNamespace.resolve(defaults) }
         #expect(defaults.string(forKey: NavonNamespace.key) == "corrupt")

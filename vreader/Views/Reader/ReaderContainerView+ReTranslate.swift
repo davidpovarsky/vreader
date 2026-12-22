@@ -86,7 +86,7 @@ extension ReaderContainerView {
         Task { @MainActor in
             guard let unit = await provider.unit(containing: locator) else { return }
 
-            // Without consent or a model there is nothing to pick: Hanlin's settings come first.
+            // Without a model there is nothing to pick: Hanlin's settings come first.
             guard let model = await BilingualAIReadiness.model() else {
                 showAIReadiness = true
                 return

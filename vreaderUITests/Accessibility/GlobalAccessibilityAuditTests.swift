@@ -207,20 +207,6 @@ final class GlobalAccessibilityAuditTests: XCTestCase {
         auditCurrentScreen(app: app, ignoringKeyboardElements: true)
     }
 
-    // MARK: - AI Consent Audit
-
-    /// Accessibility audit on AI consent view.
-    func testAIConsentAudit() throws {
-        // `--enable-ai` would grant consent, so launch as a new user.
-        app = launchApp(seed: .books, resetPreferences: true)
-        readrTapLibraryAction("aiChatToolbarButton", in: app)
-        let consentView = app.descendants(matching: .any)
-            .matching(identifier: AccessibilityID.aiConsentView).firstMatch
-        XCTAssertTrue(consentView.waitForExistence(timeout: 8))
-
-        auditCurrentScreen(app: app)
-    }
-
     // MARK: - PDF Password Prompt Audit
 
     /// Accessibility audit on PDF password prompt.

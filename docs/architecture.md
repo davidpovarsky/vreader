@@ -360,9 +360,10 @@ Bridge-internal coordinators (`EPUBWebViewBridgeCoordinator`, `FoliateViewCoordi
 | ------------------------------------ | -------------------------- | ------------------------------------------------------------------------- |
 | `PersistenceActor`                   | SwiftData (actor-isolated) | All DB writes serialized                                                  |
 | `SearchService` + `SearchIndexStore` | SQLite FTS5                | Full-text search with persistent index                                    |
-| `NavonTextService` (`Features/Navon/`) | `HanlinApplicationContext.prepareModelForHost` | One text request on a model configured in Hanlin, with no conversation, tools or key in the app. Resolves the model by ID, or the one Hanlin would give a new chat. Rechecks consent before every network attempt. Used by bilingual reading, re-translation and whole-book translation; `MockTranslator` replaces it under the DEBUG flag `--mock-ai`. |
-| `NavonReaderTools` + `NavonAppAction` + `NavonToolRunner` (`Features/Navon/`) | Hanlin host tools API + the tool executors | The app's own tools offered to the Hanlin conversation. Hanlin owns the model loop, the approval prompt, the remembered permissions and MCP. Each call is bound to the mounted conversation, the exact book, consent, the `agenticTools` choice and the permission revision. Changes return a committed, refused or uncertain receipt; a deletion's approval scope names the record, so every deletion asks. Executors stay in `Features/AIAgent/Tools` and `Services/AI/Tools`. |
-| `ArticleModel` (`Vendor/NookKit`) | `NavonTextService`, installed at launch | The articles module's only language model: translation, summaries and categories, behind the same consent as books. The module holds no provider, endpoint or key. Without a model the reader opens the system translation sheet. |
+| `NavonTextService` (`Features/Navon/`) | `HanlinApplicationContext.prepareModelForHost` | One text request on a model configured in Hanlin, with no conversation, tools or key in the app. Resolves the model by ID, or the one Hanlin would give a new chat. Used by bilingual reading, re-translation and whole-book translation; `MockTranslator` replaces it under the DEBUG flag `--mock-ai`. |
+| `NavonReaderTools` + `NavonAppAction` + `NavonToolRunner` (`Features/Navon/`) | Hanlin host tools API + the tool executors | The app's own tools offered to the Hanlin conversation. Hanlin owns the model loop, the approval prompt, the remembered permissions and MCP. Each call is bound to the mounted conversation, the exact book, the `agenticTools` choice (on by default) and the permission revision. Changes return a committed, refused or uncertain receipt; a deletion's approval scope names the record, so every deletion asks. Executors stay in `Features/AIAgent/Tools` and `Services/AI/Tools`. |
+| `AssistantPresenter` + `AssistantPresentation` (`Features/Navon/`) | `HanlinChatPresentation` | Hosts the Hanlin chat of the library and of the open book at the app root, in the SDK's own sheet or side panel. See `docs/decisions/0002-hanlin-only-assistant.md`. |
+| `ArticleModel` (`Vendor/NookKit`) | `NavonTextService`, installed at launch | The articles module's only language model: translation, summaries and categories. The module holds no provider, endpoint or key. Without a model the reader opens the system translation sheet. |
 | `PersistentSearchIndex` (`Services/Search/`) | `SearchIndexCore` + `SearchIndexStore` | The single Services-layer source of truth for the on-disk FTS index location (`Application Support/SearchIndex/search.sqlite3`) + persistent-store construction (`makeStore()`, in-memory fallback). `ReaderSearchCoordinator` delegates to it; Feature #91's agentic search tools open the SAME persisted index through it |
 | `TTSService`                         | `SpeechSynthesizing` seam | `@MainActor @Observable` read-aloud state machine (idle/speaking/paused + UTF-16 progress offset). Speaks through an injected `SpeechSynthesizing` and wires its `AVSpeechSynthesizerDelegate` callbacks generically via the protocol's `delegateTarget` (feature #72 WI-0), so any backend — on-device, XCUITest mock, or the cloud adapter — drives progress without type-casing. `defaultSynthesizer(configStore:)` picks the backend: XCUITest mock (DEBUG override) > `HTTPSpeechSynthesizer` when a valid `HTTPTTSConfig` is persisted (feature #72 WI-3) > `SystemSpeechSynthesizer` (on-device) |
 | `HTTPSpeechSynthesizer`              | `HTTPTTSProvider` + `HTTPTTSChunkPlayer` | Feature #72 WI-3 cloud-TTS adapter: the `SpeechSynthesizing` impl that finally wires the orphaned `HTTPTTSProvider` (bug #270) into live read-aloud. Per `speak`, chunks the utterance (`HTTPTTSProvider.chunkText`), synthesizes each chunk over HTTP, streams the audio blobs into `HTTPTTSChunkPlayer`, and emulates the `AVSpeechSynthesizerDelegate` callbacks `TTSService` consumes (chunk-range `willSpeakRange`, `didFinish`, `didCancel`). Conforms to the non-isolated protocol via `@unchecked Sendable` + `MainActor.assumeIsolated` wrappers over `@MainActor` impls; `TTSService` (its only caller) is `@MainActor`. Audio session stays owned by `TTSService` |
@@ -1592,8 +1593,8 @@ The Readr selection menu continues to route Translate through
 `readerTranslateRequested` with the existing reader token and native
 `TextSelectionInfo`. `ReaderContainerView` rejects other reader identities and
 empty selections before changing presentation. A valid selection is retained
-verbatim while the existing AI readiness sheet supplies the AI, consent and
-provider setup controls. The unavailable branch does not call `ensureAIReady`
+verbatim while the existing AI readiness sheet supplies the AI and
+provider setup controls. AI is always on (ADR 0002), so this branch is a fallback. The unavailable branch does not call `ensureAIReady`
 or submit a translation request.
 
 Readiness completion opens the existing AI panel only after sheet dismissal
@@ -1601,7 +1602,7 @@ and a fresh availability/mounted-reader check. The original Translate apply
 path then consumes the parked text; the already-open panel path remains
 supported. Ask AI and Translate supersede each other's pending text.
 Abandoning readiness or leaving the reader clears both pending values and the
-handoff flag. No selected text, consent, provider, fingerprint, locator or
+handoff flag. No selected text, provider, fingerprint, locator or
 annotation data is persisted by this presentation routing.
 
 ## Nook article presentation foundation (2026-12-14, WI1)

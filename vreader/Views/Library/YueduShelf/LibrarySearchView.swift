@@ -109,6 +109,8 @@ struct LibrarySearchView: View {
                 CatalogTransientReaderView(book: route.book, isTransient: route.isTransient)
                     .tint(ReadrDesign.ink)
             }
+            // The cover hides the window's own presentation.
+            .modifier(AssistantPresentation())
         }
         .onChange(of: actions.reading) { _, reading in
             guard let reading else { return }

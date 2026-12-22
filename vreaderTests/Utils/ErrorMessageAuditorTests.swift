@@ -93,11 +93,6 @@ struct ErrorMessageAuditorTests {
         #expect(msg == "AI features are currently disabled.")
     }
 
-    @Test func aiConsentRequired() {
-        let msg = ErrorMessageAuditor.sanitize(AIError.consentRequired)
-        #expect(msg == "Please grant consent to use AI features.")
-    }
-
     @Test func aiApiKeyMissing() {
         let msg = ErrorMessageAuditor.sanitize(AIError.apiKeyMissing)
         #expect(msg.contains("API key") || msg.contains("Settings"))

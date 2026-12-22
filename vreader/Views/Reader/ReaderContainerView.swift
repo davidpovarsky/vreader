@@ -114,6 +114,7 @@ struct ReaderContainerView: View {
     /// file is presented — driven by the More-menu's "Share book" row.
     @State var showShareSheet = false
     @State var showAIPanel = false
+    @Environment(\.assistantPresenter) var assistantPresenter
     /// Bug #308 (Feature #82): the in-reader AI readiness sheet, presented from
     /// the bottom-bar AI button when AI is unconfigured (instead of a no-op).
     @State var showAIReadiness = false
@@ -125,17 +126,6 @@ struct ReaderContainerView: View {
     @State var navonConversation: UUID?
     @State var pendingNavonSelection: NavonSelection?
     @State var navonSourceRequestPending = false
-    #if DEBUG
-    /// Bug #256 — the AI sheet's active detent, bound to its
-    /// `presentationDetents(_:selection:)`. DEBUG-only: only the DebugBridge
-    /// `present?sheet=ai&detent=large` command drives it (to reveal the
-    /// below-`.medium`-fold Translate result card CU-free). Defaults to
-    /// `.medium`, so absent the command the sheet presents exactly as the
-    /// Release build does. The binding is created lazily in `aiSheet`; the
-    /// observer resets it to `.medium` on each fresh open so a prior
-    /// `detent=large` doesn't leak into a later default open.
-    @State var aiPanelDetent: PresentationDetent = .medium
-    #endif
     /// Feature #56 WI-14 — the host-owned translate-entire-book view
     /// model + the resolved per-format text provider published by the
     /// active reader container. Set lazily on the first Book Details
@@ -394,6 +384,7 @@ struct ReaderContainerView: View {
             overlaysPages: resolvedFingerprintFormat == .pdf && !readrPDFReadingViewActive))
         .statusBarHidden(!isChromeVisible)
         .modifier(readrInspectorPresentation)
+        .assistantPanel(isPresented: $showAIPanel) { aiSheet }
         .sheet(isPresented: readrReaderSearchBinding) {
             searchSheet
                 .presentationDetents([.large])

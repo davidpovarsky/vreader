@@ -214,8 +214,7 @@ struct VReaderApp: App {
                 mockAI: config.mockAI,
                 mockAITranslateDelayMS: config.mockAITranslateDelayMS,
                 mockAIFailTranslate: config.mockAIFailTranslate,
-                featureFlags: .shared,
-                consentManager: AIConsentManager()
+                featureFlags: .shared
             )
 
             // Feature #42 Phase 2 (DEBUG): force convert-on-import ON for a
@@ -276,9 +275,8 @@ struct VReaderApp: App {
                 // verification surfaces. Forwarding it to AITestOverride alone
                 // only short-circuits AIReaderAvailability (the UI gate) — but
                 // AIService.sendRequest gates DIRECTLY on featureFlags.aiAssistant
-                // + consentManager.hasConsent, so live AI requests (bilingual
-                // translate, summarize, chat) still threw featureDisabled/
-                // consentRequired. AITestSetup sets all three so CU-free AI
+                // so live AI requests (bilingual translate, summarize, chat)
+                // still threw featureDisabled. AITestSetup sets it so CU-free AI
                 // verification exercises the full request path.
                 // (Applied above, OUTSIDE the isUITesting gate, so --enable-ai
                 //  also works for CU-free DebugBridge verification.)

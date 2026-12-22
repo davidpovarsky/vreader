@@ -1,6 +1,40 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Open in Sheet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Sheet"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פתיחה בחלונית צפה"
+          }
+        }
+      }
+    },
+    "Open in Side Panel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Side Panel"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פתיחה בעמודת צד"
+          }
+        }
+      }
+    },
     "Physical Position": {
       "localizations": {
         "he": {
@@ -10696,23 +10730,6 @@
         }
       }
     },
-    "Please grant consent to use AI features.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Please grant consent to use AI features."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "יש לתת הסכמה כדי להשתמש בתכונות ה־AI."
-          }
-        }
-      }
-    },
     "No API key configured. Add one in Settings.": {
       "extractionState": "manual",
       "localizations": {
@@ -14411,74 +14428,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "עוזר AI"
-          }
-        }
-      }
-    },
-    "To use AI features, text from your current reading position will be sent to an external AI provider. No data is sent without your explicit consent.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To use AI features, text from your current reading position will be sent to an external AI provider. No data is sent without your explicit consent."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כדי להשתמש בתכונות ה־AI, טקסט ממיקום הקריאה הנוכחי יישלח לספק AI חיצוני. שום מידע לא יישלח בלי הסכמה מפורשת."
-          }
-        }
-      }
-    },
-    "I Agree — Enable AI": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I Agree — Enable AI"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסכמה והפעלת AI"
-          }
-        }
-      }
-    },
-    "You can revoke consent at any time in Settings.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can revoke consent at any time in Settings."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אפשר לבטל את ההסכמה בכל עת בהגדרות."
-          }
-        }
-      }
-    },
-    "AI consent required. Text from your reading position will be sent to an external AI provider. Double tap the agree button to enable AI features.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI consent required. Text from your reading position will be sent to an external AI provider. Double tap the agree button to enable AI features."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "נדרשת הסכמה לשימוש ב־AI. טקסט ממיקום הקריאה יישלח לספק AI חיצוני. הקשה כפולה על כפתור ההסכמה תפעיל את תכונות ה־AI."
           }
         }
       }
@@ -21924,74 +21873,6 @@
         }
       }
     },
-    "AI Data Sharing": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI Data Sharing"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שיתוף נתונים עם AI"
-          }
-        }
-      }
-    },
-    "Revoke Consent": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revoke Consent"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ביטול ההסכמה"
-          }
-        }
-      }
-    },
-    "You agreed to this on %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You agreed to this on %@."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ההסכמה ניתנה בתאריך %@."
-          }
-        }
-      }
-    },
-    "Revoking closes AI chat in this app until you agree again. It does not recall anything already sent.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revoking closes AI chat in this app until you agree again. It does not recall anything already sent."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ביטול ההסכמה סוגר את צ׳אט ה־AI ביישום עד להסכמה מחודשת. הוא לא מחזיר מידע שכבר נשלח."
-          }
-        }
-      }
-    },
     "Could not open the chat": {
       "extractionState": "manual",
       "localizations": {
@@ -22906,23 +22787,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "מחיקת כלל להחלפת טקסט"
-          }
-        }
-      }
-    },
-    "The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights, bookmarks and replacement rules, to change collections and the reading appearance, to read aloud, to share books or export notes where you choose, and to add books, web pages and sites from your files, your catalogs or the web. It asks before it first uses each tool and each catalog, and before every deletion and every download.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The assistant can then ask to read, search and open your books and articles, to add, change or delete notes, highlights, bookmarks and replacement rules, to change collections and the reading appearance, to read aloud, to share books or export notes where you choose, and to add books, web pages and sites from your files, your catalogs or the web. It asks before it first uses each tool and each catalog, and before every deletion and every download."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "העוזר יוכל לבקש לקרוא את הספרים והכתבות שלך, לחפש בהם ולפתוח אותם, להוסיף, לשנות או למחוק הערות, הדגשות, סימניות וכללי החלפה, לשנות אוספים ואת מראה הקריאה, להקריא בקול, לשתף ספרים או לייצא הערות ליעד לבחירתך, ולהוסיף ספרים, דפי אינטרנט ואתרים מהקבצים שלך, מהקטלוגים שלך או מהרשת. הוא יבקש אישור לפני השימוש הראשון בכל כלי ובכל קטלוג, ולפני כל מחיקה וכל הורדה."
           }
         }
       }

@@ -61,18 +61,19 @@ extension SettingsView {
                 .accessibilityIdentifier("settingsHTTPTTS")
 
             NavigationLink {
-                NavonSettingsDestination(requiresConsent: false)
+                NavonSettingsDestination()
             } label: {
                 rowLabel(String(localized: "AI Assistant Settings"), systemImage: "sparkles")
             }
             .accessibilityIdentifier("navonSettings")
 
-            NavigationLink {
-                NavonConsentSettingsView()
-            } label: {
-                rowLabel(String(localized: "AI Data Sharing"), systemImage: "hand.raised")
+            Toggle(isOn: Binding(get: { usesAITools }, set: { isOn in
+                usesAITools = isOn
+                FeatureFlags.shared.setOverride(isOn, for: .agenticTools)
+            })) {
+                rowLabel(String(localized: "Let the assistant use your books"), systemImage: "books.vertical")
             }
-            .accessibilityIdentifier("settingsAIConsent")
+            .accessibilityIdentifier("aiReaderToolsToggle")
 
             NavigationLink {
                 ReplacementRulesView()

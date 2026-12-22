@@ -69,9 +69,7 @@ struct LibraryViewSheets: ViewModifier {
             .sheet(isPresented: $isShowingSettings) {
                 SettingsView()
             }
-            .sheet(isPresented: $isShowingAIChat) {
-                aiChatSheet
-            }
+            .assistantPanel(isPresented: $isShowingAIChat) { aiChat }
             .sheet(isPresented: $isShowingOPDSCatalogs) {
                 opdsCatalogsSheet
             }
@@ -107,19 +105,11 @@ struct LibraryViewSheets: ViewModifier {
 
     // MARK: - Sheets
 
-    private var aiChatSheet: some View {
+    private var aiChat: some View {
         NavigationStack {
             NavonConversationDestination(conversation: $navonConversation, allowsRead: { isShowingAIChat }, validate: {
                 guard isShowingAIChat else { throw NavonBoundary.staleSource }
             })
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Done") {
-                            isShowingAIChat = false
-                        }
-                        .accessibilityIdentifier("aiChatDoneButton")
-                    }
-                }
         }
     }
 

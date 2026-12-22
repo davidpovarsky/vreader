@@ -178,6 +178,8 @@ targets:
       - package: HanlinSDK
         product: HanlinHostContracts
       - package: HanlinSDK
+        product: HanlinChatPresentation
+      - package: HanlinSDK
         product: HanlinPlatformContracts
     postBuildScripts:
       - name: "Embed Hanlin Python runtime"

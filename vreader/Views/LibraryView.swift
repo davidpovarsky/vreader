@@ -91,7 +91,6 @@ struct LibraryView: View {
                 }
                 .overlay(alignment: .topLeading) { RootTabSidebarGate(visibility: rootTabBar) }
                 .environment(\.rootTabBarVisibility, rootTabBar)
-                .modifier(ReaderColumn())
                 // Classic Yuedu has no tint override. The readers keep theirs (ContentView).
                 .background(DSColor.groupedBackground)
             }
@@ -163,7 +162,7 @@ struct LibraryView: View {
         ))
         // The sidebar's AI Assistant Settings: Hanlin's own page, which closes itself.
         .sheet(isPresented: $isShowingAISettings) {
-            NavigationStack { NavonSettingsDestination(requiresConsent: false) }
+            NavigationStack { NavonSettingsDestination() }
                 .accessibilityIdentifier("sidebarAISettings")
         }
         .modifier(LibraryViewSheets(
@@ -187,6 +186,7 @@ struct LibraryView: View {
             saveBookInfo: saveBookInfo,
             coverPickCoordinator: coverPickCoordinator
         ))
+        .modifier(AssistantPresentation())
     }
 
     static let importableTypes: [UTType] = {

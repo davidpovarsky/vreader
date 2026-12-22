@@ -11,3 +11,4 @@ rather than rewriting history).
 | ADR | Decision |
 |---|---|
 | [0001](0001-android-port-strategy.md) | Android port — native app, monorepo (`android/` sibling), shared-identity conformance lane |
+| [0002](0002-hanlin-only-assistant.md) | Hanlin is the only assistant, in its own host, without a consent screen |

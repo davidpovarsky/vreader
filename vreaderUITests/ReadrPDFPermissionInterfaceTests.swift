@@ -125,10 +125,9 @@ extension ReadrPDFReadingInterfaceTests {
         XCTAssertEqual(ai.count, 1)
         XCTAssertTrue(ai.element.waitForHittable(timeout: 8))
         ai.element.tap()
-        // Without consent the reader shows the consent statement before anything of Hanlin's.
-        let cancel = app.buttons["aiConsentCancelButton"]
+        let cancel = app.buttons["hanlin-presentation-close"]
         XCTAssertTrue(cancel.waitForHittable(timeout: 12))
-        readrCapture(app, "pdf-permission-ai-consent-gate")
+        readrCapture(app, "pdf-permission-ai-panel")
         cancel.tap()
         XCTAssertTrue(cancel.waitForDisappearance(timeout: 8))
         _ = pdfButton("readerBackButton")

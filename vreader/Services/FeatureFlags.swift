@@ -45,12 +45,8 @@ enum FeatureFlagKey: String, Sendable, CaseIterable {
     /// override OFF to keep native AZW3 import + Foliate rendering. Affects only NEW
     /// imports — already-imported native `.azw3` books are unchanged.
     case kindleConvertOnImport
-    /// Feature #91: agentic tool-calling in AI chat. When ON (AND the active
-    /// provider `supportsToolUse`), the chat routes through `AgenticChatDriver` —
-    /// the model can call read-only tools (search current/other books, get book
-    /// content) and the loop runs silently, surfacing only the final answer.
-    /// **Ships dark (default OFF)** until verified; a persisted override turns it
-    /// on. When off or unsupported, the chat behaves exactly as today.
+    /// Whether the Hanlin chat may use the app's own tools on the user's books, notes and
+    /// articles. On by default; the switch in Settings persists.
     case agenticTools
 }
 
@@ -77,7 +73,7 @@ nonisolated final class FeatureFlags: Sendable {
     private static let persistenceKeyPrefix = "com.vreader.featureFlags."
 
     /// Flags that are persisted to UserDefaults when overridden.
-    private static let persistedFlags: Set<FeatureFlagKey> = [.aiAssistant, .epubContinuousScroll, .readiumEPUBEngine, .kindleConvertOnImport, .agenticTools]
+    private static let persistedFlags: Set<FeatureFlagKey> = [.epubContinuousScroll, .readiumEPUBEngine, .kindleConvertOnImport, .agenticTools]
 
     // MARK: - Shared Singleton
 
@@ -239,7 +235,8 @@ nonisolated final class FeatureFlags: Sendable {
     private static func defaultValue(for key: FeatureFlagKey, environment: AppEnvironment) -> Bool {
         switch key {
         case .aiAssistant:
-            return false
+            // On for everyone. Not persisted: an off left by an older version has no switch to undo it.
+            return true
         case .sync:
             return false
         case .searchIndexingVerboseLogs:
@@ -285,9 +282,9 @@ nonisolated final class FeatureFlags: Sendable {
             // override OFF (see `persistedFlags`).
             return true
         case .agenticTools:
-            // Feature #91: ships dark — enabled via the persisted override after
-            // device verification (the aiAssistant pattern).
-            return false
+            // On by the owner's decision (2026-12-22). Hanlin still asks before each tool's
+            // first use and every deletion. Settings keeps the switch, and its off is stored.
+            return true
         }
     }
 }

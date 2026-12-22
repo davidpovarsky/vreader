@@ -45,7 +45,7 @@ final class ReaderAIEntryInterfaceTests: XCTestCase {
         app.open(try XCTUnwrap(URL(string: "vreader-debug://seed?fixture=bloom-sample")))
         readrOpenBook(in: app)
         XCTAssertTrue(page.waitForExistence(timeout: 25), "The TXT page must be on screen")
-        assertRootTabBarHidden("after opening the book")
+        await assertRootTabBarHidden("after opening the book")
     }
 
     private func openAIAndAssertPanel(evidence: String) async throws {
@@ -54,30 +54,52 @@ final class ReaderAIEntryInterfaceTests: XCTestCase {
         XCTAssertTrue(ai.waitForHittable(timeout: 8))
         let pageBefore = page.value as? String
         ai.tap()
-        let panel = app.descendants(matching: .any).matching(identifier: "readrReaderInspector").firstMatch
+        let panel = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@",
+            ["hanlin-native-sheet", "hanlin-native-inspector"])).firstMatch
         XCTAssertTrue(panel.waitForExistence(timeout: 10), "The AI panel must open: a sheet on iPhone, a column on iPad")
         // Longer than every presentation animation and the presenter's own 350 ms recovery.
         let stays = await readrWaitUntil(timeout: 2) { !panel.exists }
         XCTAssertFalse(stays, "The AI panel must stay open")
         readrCapture(app, evidence)
-        assertRootTabBarHidden("with the AI panel open")
+        await assertRootTabBarHidden("with the AI panel open")
         XCTAssertTrue(page.exists, "The book's page must stay")
         if UIDevice.current.userInterfaceIdiom == .pad {
             XCTAssertTrue(app.navigationBars.staticTexts["bloom-sample"].exists,
                           "The book's bar must keep its own title beside the panel")
         }
         XCTAssertEqual(page.value as? String, pageBefore, "Opening the AI panel must not reload the page")
+        // On iPad Hanlin's own button moves the same chat between the column and a sheet.
+        let move = app.buttons["hanlin-presentation-switch"]
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(move.waitForHittable(timeout: 5))
+            move.tap()
+            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "hanlin-native-sheet").firstMatch
+                .waitForExistence(timeout: 8))
+            readrCapture(app, evidence + "-moved")
+        }
+        let close = app.buttons["hanlin-presentation-close"].firstMatch
+        XCTAssertTrue(close.waitForHittable(timeout: 5))
+        close.tap()
+        XCTAssertTrue(panel.waitForDisappearance(timeout: 8))
+        XCTAssertTrue(page.exists, "Closing the AI panel must leave the book open")
+        readrRevealChrome(in: app)
+        XCTAssertTrue(ai.waitForHittable(timeout: 8))
+        ai.tap()
+        XCTAssertTrue(panel.waitForExistence(timeout: 10), "The AI panel must open again")
     }
 
     private var page: XCUIElement {
         app.descendants(matching: .any).matching(identifier: "txtReaderContainer").firstMatch
     }
 
-    private func assertRootTabBarHidden(_ moment: String, file: StaticString = #filePath, line: UInt = #line) {
-        for tab in ["explore", "bookshelf", "library", "settings", "search"] {
-            let button = app.buttons["yueduRootTab_" + tab]
-            XCTAssertFalse(button.exists && button.isHittable,
-                           "The library's tab bar must stay hidden \(moment)", file: file, line: line)
+    private func assertRootTabBarHidden(_ moment: String, file: StaticString = #filePath, line: UInt = #line) async {
+        // The bar leaves with the opening animation, which the page can precede on a busy machine.
+        let hidden = await readrWaitUntil(timeout: 4) {
+            ["explore", "bookshelf", "library", "settings", "search"].allSatisfy { tab in
+                let button = self.app.buttons["yueduRootTab_" + tab]
+                return !(button.exists && button.isHittable)
+            }
         }
+        XCTAssertTrue(hidden, "The library's tab bar must stay hidden \(moment)", file: file, line: line)
     }
 }

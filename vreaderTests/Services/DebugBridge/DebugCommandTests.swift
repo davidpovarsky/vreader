@@ -849,18 +849,17 @@ final class DebugCommandTests: XCTestCase {
         XCTAssertEqual(cmd, .present(sheet: .ai, tab: nil, detent: nil))
     }
 
-    func test_parse_presentAIWithSummarizeTab_returnsSummarize() throws {
-        let url = URL(string: "vreader-debug://present?sheet=ai&tab=summarize")!
-        let cmd = try DebugCommand.parse(url)
-        XCTAssertEqual(cmd, .present(sheet: .ai, tab: "summarize", detent: nil))
-    }
-
-    func test_parse_presentAIWithAllTabs_returnsTab() throws {
+    /// The AI sheet is the Hanlin conversation, which has no tabs: the former tab names are
+    /// rejected like any other, so an old script fails loudly instead of opening something else.
+    func test_parse_presentAIWithFormerTabs_throwsInvalidParam() {
         for tab in ["summarize", "translate", "chat"] {
             let url = URL(string: "vreader-debug://present?sheet=ai&tab=\(tab)")!
-            let cmd = try DebugCommand.parse(url)
-            XCTAssertEqual(cmd, .present(sheet: .ai, tab: tab, detent: nil),
-                           "AI tab \(tab) must parse")
+            XCTAssertThrowsError(try DebugCommand.parse(url), "AI tab \(tab) must be rejected") { error in
+                guard case DebugCommandError.invalidParam(let name, _) = error else {
+                    return XCTFail("expected invalidParam, got \(error)")
+                }
+                XCTAssertEqual(name, "tab")
+            }
         }
     }
 
@@ -938,7 +937,7 @@ final class DebugCommandTests: XCTestCase {
     }
 
     func test_parse_presentAIInvalidTab_throwsInvalidParam() {
-        // `contents` is a TOC tab, not an AI tab — must be rejected for ai.
+        // `contents` is a TOC tab; the AI sheet takes no tab at all.
         let url = URL(string: "vreader-debug://present?sheet=ai&tab=contents")!
         XCTAssertThrowsError(try DebugCommand.parse(url)) { error in
             guard case DebugCommandError.invalidParam(let name, _) = error else {
@@ -1020,10 +1019,14 @@ final class DebugCommandTests: XCTestCase {
         XCTAssertEqual(cmd, .present(sheet: .ai, tab: nil, detent: .medium))
     }
 
-    func test_parse_presentAITabAndDetent_returnsBoth() throws {
+    func test_parse_presentAITabAndDetent_rejectsTheTab() {
         let url = URL(string: "vreader-debug://present?sheet=ai&tab=translate&detent=large")!
-        let cmd = try DebugCommand.parse(url)
-        XCTAssertEqual(cmd, .present(sheet: .ai, tab: "translate", detent: .large))
+        XCTAssertThrowsError(try DebugCommand.parse(url)) { error in
+            guard case DebugCommandError.invalidParam(let name, _) = error else {
+                return XCTFail("expected invalidParam, got \(error)")
+            }
+            XCTAssertEqual(name, "tab")
+        }
     }
 
     func test_parse_presentAINoDetent_returnsNilDetent() throws {

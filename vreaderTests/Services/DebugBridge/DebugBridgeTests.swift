@@ -193,9 +193,19 @@ final class DebugBridgeTests: XCTestCase {
         let context = RecordingDebugBridgeContext()
         let bridge = DebugBridge(context: context)
 
+        await bridge.handle(URL(string: "vreader-debug://present?sheet=highlights&tab=notes")!)
+
+        XCTAssertEqual(context.calls, [.present(sheet: .highlights, tab: "notes", detent: nil)])
+    }
+
+    @MainActor
+    func test_handle_presentAIWithAFormerTab_callsNothing() async {
+        let context = RecordingDebugBridgeContext()
+        let bridge = DebugBridge(context: context)
+
         await bridge.handle(URL(string: "vreader-debug://present?sheet=ai&tab=summarize")!)
 
-        XCTAssertEqual(context.calls, [.present(sheet: .ai, tab: "summarize", detent: nil)])
+        XCTAssertEqual(context.calls, [], "the AI sheet has no tabs; an old tab name is a parse error")
     }
 
     @MainActor
@@ -205,9 +215,9 @@ final class DebugBridgeTests: XCTestCase {
         let context = RecordingDebugBridgeContext()
         let bridge = DebugBridge(context: context)
 
-        await bridge.handle(URL(string: "vreader-debug://present?sheet=ai&tab=translate&detent=large")!)
+        await bridge.handle(URL(string: "vreader-debug://present?sheet=ai&detent=large")!)
 
-        XCTAssertEqual(context.calls, [.present(sheet: .ai, tab: "translate", detent: .large)])
+        XCTAssertEqual(context.calls, [.present(sheet: .ai, tab: nil, detent: .large)])
     }
 
     @MainActor

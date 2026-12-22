@@ -248,14 +248,14 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertTrue(aiSettings.waitForDisappearance(timeout: 8))
 
         readrSetYueduSidebar(open: true, in: app)
-        XCTAssertTrue(readrYueduSecondaryControl("readrSidebarLibrary", in: app)
-            .waitForHittable(timeout: 8))
+        // Any row: the list is still scrolled down to the assistant's row, so with a few
+        // collections its first rows are out of sight.
+        XCTAssertNotNil(readrVisibleYueduSidebarRow(in: app))
         readrSetYueduSidebar(open: false, in: app)
         assertLibraryTitle(collection)
         XCTAssertFalse(app.buttons["readrSidebarCollection_" + collection].firstMatch.isHittable,
                        "The active collection must not replace any of the five primary tabs")
-        let closedRow = readrYueduSecondaryControl("readrSidebarLibrary", in: app)
-        XCTAssertFalse(closedRow.exists && closedRow.isHittable)
+        XCTAssertNil(readrVisibleYueduSidebarRow(in: app))
         readrYueduAssertPrimaryTabs(in: app, regular: true)
         readrYueduTapPrimary(.sources, in: app)
         XCTAssertTrue(app.buttons["yueduSourceArticles"].waitForHittable(timeout: 8))
@@ -563,6 +563,20 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
     func testBookmarkButtonFillsAndASecondTapTakesItOff() {
         app = readrLaunch(seed: .epubFixture)
+        checkBookmarkButton()
+    }
+
+    /// Pages are drawn by another engine (Readium) than the scrolling EPUB above.
+    func testBookmarkButtonInAPagedEPUB() {
+        app = launchApp(seed: .epubFixture, colorScheme: .light, extraLaunchArguments: [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", LaunchArgs.readerLayoutPaged
+        ])
+        checkBookmarkButton()
+        XCTAssertFalse(app.webViews["epubReaderContainer"].exists, "The scrolling engine must not be on screen")
+    }
+
+    /// The book is only opened, never scrolled: its first position must be known too.
+    private func checkBookmarkButton() {
         _ = readrTapYueduNavigationRoot("bookshelf", in: app)
         let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")).firstMatch
         let button = app.buttons["readerBookmarkButton"].firstMatch

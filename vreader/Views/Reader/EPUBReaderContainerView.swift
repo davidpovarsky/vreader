@@ -234,6 +234,11 @@ struct EPUBReaderContainerView: View {
                     // + initial position are resolved. No-op in paged mode.
                     buildContinuousScrollConfig(resourceBase: base)
                     attachNarrationDocumentProvider()
+                    // Every other post follows a scroll or a page turn. Without this one a book
+                    // that was only opened has no known place, and cannot be bookmarked.
+                    if let locator = viewModel.makeCurrentLocator() {
+                        ReadrReaderPositionBroadcast.post(locator, readerToken: readerToken)
+                    }
                 } catch {
                     if !Task.isCancelled {
                         webViewError = String(localized: "Failed to resolve book resources.")

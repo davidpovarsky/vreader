@@ -48,7 +48,7 @@ extension XCTestCase {
         XCTAssertTrue(open ? menu.waitForHittable(timeout: 8) : menu.waitForDisappearance(timeout: 8))
     }
 
-    private func readrVisibleYueduSidebarRow(in app: XCUIApplication) -> XCUIElement? {
+    func readrVisibleYueduSidebarRow(in app: XCUIApplication) -> XCUIElement? {
         app.descendants(matching: .any).matching(NSPredicate(format:
             "identifier IN %@ OR identifier BEGINSWITH %@ OR identifier BEGINSWITH %@",
             yueduSidebarWitnesses, "readrSidebarCatalog_", "readrSidebarCollection_"))

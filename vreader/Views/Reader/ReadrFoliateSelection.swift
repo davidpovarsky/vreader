@@ -57,6 +57,13 @@ final class ReadrFoliateSelectionSession {
         return selection
     }
 
+    /// The menu closed after `action`. A colour or a note keeps its passage, because their
+    /// observers can run after the menu closes; any other action releases it.
+    func didDispatch(_ action: SelectionPopoverAction, token: UUID?) {
+        cache.didDispatch(action, token: token)
+        if cache.isEmpty { self.token = nil }
+    }
+
     func clear() {
         cache.clear()
         token = nil

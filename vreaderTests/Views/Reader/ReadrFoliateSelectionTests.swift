@@ -56,6 +56,23 @@ struct ReadrFoliateSelectionTests {
         #expect(record.anchor == selection.anchor)
     }
 
+    /// The menu closes before its observers run. Dropping the passage there lost the highlight.
+    @Test func colourAndNoteKeepTheirPassageAfterTheMenuCloses() throws {
+        let session = ReadrFoliateSelectionSession()
+        let selection = try #require(ReadrFoliateSelection(userInfo: [
+            "fingerprintKey": fingerprint.canonicalKey, "cfi": "epubcfi(/6/2)", "text": "Passage"
+        ], bookKey: fingerprint.canonicalKey))
+        for action in [SelectionPopoverAction.highlight(.blue), .note] {
+            let token = session.store(selection)
+            session.didDispatch(action, token: token)
+            #expect(session.consume(token: token) == selection)
+        }
+        let token = session.store(selection)
+        session.didDispatch(.copy, token: token)
+        #expect(session.token == nil)
+        #expect(session.consume(token: token) == nil)
+    }
+
     @Test func staleAndReplayedTokensCannotCreateOrEditAnotherSelection() throws {
         let session = ReadrFoliateSelectionSession()
         let first = try #require(ReadrFoliateSelection(userInfo: [

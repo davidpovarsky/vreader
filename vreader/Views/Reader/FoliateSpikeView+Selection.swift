@@ -17,7 +17,12 @@ private struct FoliateSelectionHandlerModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .selectionPopoverPresenter(theme: theme, readerToken: readerToken, onDismiss: {
+            .selectionPopoverPresenter(theme: theme, readerToken: readerToken, onActionDismiss: { action, token in
+                // Not `session.clear()`: it dropped the passage before the colour was saved,
+                // so the highlight was lost without a message.
+                session.didDispatch(action, token: token)
+                clearNativeSelection()
+            }, onDismiss: {
                 session.clear()
                 clearNativeSelection()
             })

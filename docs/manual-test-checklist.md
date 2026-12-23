@@ -138,7 +138,7 @@ Last regenerated: 2026-04-12. Last tested: 2026-04-04 (simulator interactive pas
 
 ## Sync — WebDAV materializing restore (feature #46) — Gate 5 verification
 
-- [ ] Backup with 2-3 books → server has `VReader/books/<format>/<sha>_<bytes>.<ext>` blobs
+- [ ] Backup with 2-3 books → server has `Asufot/books/<format>/<sha>_<bytes>.<ext>` blobs
 - [ ] Verify `library-manifest.json` present in the new ZIP (download + inspect via `xcrun simctl get_app_container`)
 - [ ] Wipe library via `vreader-debug://reset` → library empty
 - [ ] Restore → all books reappear with original metadata + reading position + originalExtension preserved (MOBI test case)

@@ -285,10 +285,10 @@ struct WebDAV46RoundTripSuite {
             sandboxResolver: resolver,
             bookImporter: importer
         )
-        // Caller is responsible for sweeping VReader/books/<format>/<sha>...
+        // Caller is responsible for sweeping Asufot/books/<format>/<sha>...
         // we leave it untouched between runs to validate dedupe; opting
         // not to delete keeps the test re-runnable without server reset.
-        return (provider, persistence, importer, sandbox, "VReader/books")
+        return (provider, persistence, importer, sandbox, BlobPath.booksRoot)
     }
 
     /// Imports a small EPUB-ish file via BookImporter so it lives in both

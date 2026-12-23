@@ -53,7 +53,7 @@ data class ManifestBook(
 
 enum class BookState { local, remote, downloading, failed }
 
-/** Test-connection outcome — `Ok` carries the "found /vreader with N backups" detail; `Fail`
+/** Test-connection outcome — `Ok` carries the "found N existing backups" detail; `Fail`
  *  carries the TYPED cause (so the designed server-test states render exactly, not by parsing
  *  text — Gate-4) plus the user-facing message. */
 sealed interface TestResult {

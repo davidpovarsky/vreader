@@ -64,7 +64,7 @@ class BackupArchiveTest {
         val reader = BackupArchiveReader.read(zip)
         assertTrue("every entry is a .json", reader.entryNames.all { it.endsWith(".json") })
         // The blob path is recorded in the manifest, never materialized into the ZIP.
-        assertTrue(reader.manifest.books[0].blobPath.startsWith("VReader/books/epub/"))
+        assertTrue(reader.manifest.books[0].blobPath.startsWith("Asufot/books/epub/"))
         assertNull(reader.sectionJson(reader.manifest.books[0].blobPath))
     }
 
@@ -134,16 +134,16 @@ class BackupArchiveTest {
     @Test fun blobPath_matchesIosLayout_andRoundTrips() {
         val sha = "b".repeat(64)
         val p = BlobPath.make(vreader.contracts.BookFormat.azw3, sha, 2048)
-        assertEquals("VReader/books/azw3/${sha}_2048.azw3", p)
+        assertEquals("Asufot/books/azw3/${sha}_2048.azw3", p)
         val parsed = BlobPath.parse(p)
         assertEquals(vreader.contracts.BookFormat.azw3, parsed!!.first)
         assertEquals(sha, parsed.second)
         assertEquals(2048L, parsed.third)
-        assertNull("rejects a bad sha", BlobPath.parse("VReader/books/epub/short_10.epub"))
-        assertNull("rejects an unknown format", BlobPath.parse("VReader/books/rtf/${sha}_10.rtf"))
+        assertNull("rejects a bad sha", BlobPath.parse("Asufot/books/epub/short_10.epub"))
+        assertNull("rejects an unknown format", BlobPath.parse("Asufot/books/rtf/${sha}_10.rtf"))
         // Extension must be the format's canonical ext — a mismatched ext is not our layout.
-        assertNull("rejects ext≠format", BlobPath.parse("VReader/books/epub/${sha}_10.pdf"))
-        assertNull("rejects azw3 dir with .mobi ext", BlobPath.parse("VReader/books/azw3/${sha}_10.mobi"))
+        assertNull("rejects ext≠format", BlobPath.parse("Asufot/books/epub/${sha}_10.pdf"))
+        assertNull("rejects azw3 dir with .mobi ext", BlobPath.parse("Asufot/books/azw3/${sha}_10.mobi"))
     }
 
     private fun rawZip(vararg entries: Pair<String, String>): ByteArray {

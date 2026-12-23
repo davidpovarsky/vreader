@@ -1,6 +1,6 @@
 // Purpose: feature #116 WI-2 (#110 Phase 3) — the `*.vreader.zip` reader/writer. The ZIP holds
 // `metadata.json` + the #113 section JSONs + `library-manifest.json` and carries NO book bytes
-// (blobs live in the separate VReader/books/<...> store). Mirrors the iOS WebDAVProvider archive
+// (blobs live in the separate Asufot/books/<...> store). Mirrors the iOS WebDAVProvider archive
 // step (entry names metadata.json / annotations.json / positions.json / … / library-manifest.json).
 // Section content is built by the WI-3 collector; this file only owns the container mechanics +
 // metadata/manifest (de)serialization via the #113 `BackupJson` canonical surface.

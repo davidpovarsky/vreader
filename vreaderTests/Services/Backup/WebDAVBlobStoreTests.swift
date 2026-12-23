@@ -21,7 +21,7 @@ struct WebDAVBlobStoreTests {
         return (WebDAVBlobStore(transport: mock), mock)
     }
 
-    private let blobPath = "VReader/books/epub/\(String(repeating: "a", count: 64))_1024.epub"
+    private let blobPath = "Asufot/books/epub/\(String(repeating: "a", count: 64))_1024.epub"
     private let payload = Data(repeating: 0x42, count: 1024)
 
     // MARK: - Read side
@@ -62,7 +62,7 @@ struct WebDAVBlobStoreTests {
         // Final blob is at the canonical path.
         #expect(mock.files[blobPath] == payload)
         // No leftover .part files in the tmp dir — MOVE consumed the temp.
-        let tmpResidue = mock.files.keys.filter { $0.hasPrefix("VReader/uploads/tmp/") }
+        let tmpResidue = mock.files.keys.filter { $0.hasPrefix("Asufot/uploads/tmp/") }
         #expect(tmpResidue.isEmpty)
         // Trace: PROPFIND-exists (final) → PUT (tmp) → PROPFIND-exists (tmp size verify) → MOVE
         let methods = mock.methodCalls.map(\.method)
@@ -144,9 +144,9 @@ struct WebDAVBlobStoreTests {
 
         let temp = mock.methodCalls.filter { $0.method == "PUT" }.map(\.path)
         #expect(temp.count == 1)
-        #expect(temp.first?.hasPrefix("VReader/uploads/tmp/") == true)
+        #expect(temp.first?.hasPrefix("Asufot/uploads/tmp/") == true)
         #expect(mock.methodCalls.filter { $0.method == "DELETE" }.map(\.path) == temp)
-        #expect(!mock.files.keys.contains { $0.hasPrefix("VReader/uploads/tmp/") })
+        #expect(!mock.files.keys.contains { $0.hasPrefix("Asufot/uploads/tmp/") })
     }
 
     // MARK: - Write side — partial upload detection
@@ -163,7 +163,7 @@ struct WebDAVBlobStoreTests {
             _ = try await store.putBlobAtomically(payload, to: blobPath, expectedByteCount: 1024)
         }
         // Tmp file was removed after the size mismatch.
-        let tmpResidue = mock.files.keys.filter { $0.hasPrefix("VReader/uploads/tmp/") }
+        let tmpResidue = mock.files.keys.filter { $0.hasPrefix("Asufot/uploads/tmp/") }
         #expect(tmpResidue.isEmpty)
         // Final blob never landed.
         #expect(mock.files[blobPath] == nil)
@@ -181,17 +181,17 @@ struct WebDAVBlobStoreTests {
         mock.simulateRcloneStrictParentRequirement = true
         // Pre-MKCOL the books destination so the MOVE target's parent
         // exists — this test focuses on the temp parent.
-        try await mock.createDirectory(path: "VReader/books/epub")
+        try await mock.createDirectory(path: "Asufot/books/epub")
 
         let result = try await store.putBlobAtomically(payload, to: blobPath, expectedByteCount: 1024)
         #expect(result == .uploaded)
         #expect(mock.files[blobPath] == payload)
 
-        // Verify the order: MKCOL VReader/uploads/tmp comes BEFORE PUT.
+        // Verify the order: MKCOL Asufot/uploads/tmp comes BEFORE PUT.
         let methods = mock.methodCalls
-        let mkcolTempIdx = methods.firstIndex { $0.method == "MKCOL" && $0.path == "VReader/uploads/tmp" }
+        let mkcolTempIdx = methods.firstIndex { $0.method == "MKCOL" && $0.path == "Asufot/uploads/tmp" }
         let putIdx = methods.firstIndex { $0.method == "PUT" }
-        #expect(mkcolTempIdx != nil, "expected MKCOL on VReader/uploads/tmp before PUT")
+        #expect(mkcolTempIdx != nil, "expected MKCOL on Asufot/uploads/tmp before PUT")
         #expect(putIdx != nil, "expected at least one PUT")
         if let mi = mkcolTempIdx, let pi = putIdx {
             #expect(mi < pi, "MKCOL must precede PUT")
@@ -201,11 +201,11 @@ struct WebDAVBlobStoreTests {
     @Test func putBlobAtomically_freshServer_alsoMkcolsAncestors() async throws {
         // Bug #112 edge case: rclone may also reject MKCOL on a deep path
         // whose intermediate ancestors don't exist. The fix walks
-        // ancestors deepest-last so VReader → VReader/uploads →
-        // VReader/uploads/tmp all get created.
+        // ancestors deepest-last so Asufot → Asufot/uploads →
+        // Asufot/uploads/tmp all get created.
         let (store, mock) = makeStore()
         mock.simulateRcloneStrictParentRequirement = true
-        try await mock.createDirectory(path: "VReader/books/epub")
+        try await mock.createDirectory(path: "Asufot/books/epub")
 
         _ = try await store.putBlobAtomically(payload, to: blobPath, expectedByteCount: 1024)
 
@@ -214,7 +214,7 @@ struct WebDAVBlobStoreTests {
         // is idempotent enough that a single MKCOL on the deepest path
         // succeeds (rclone accepts that, but stricter servers don't).
         // We assert the leaf is present at minimum.
-        #expect(mkcolPaths.contains("VReader/uploads/tmp"))
+        #expect(mkcolPaths.contains("Asufot/uploads/tmp"))
     }
 
     // MARK: - Bug #117: failed MKCOL must not poison memoization
@@ -228,12 +228,12 @@ struct WebDAVBlobStoreTests {
         // step and keep failing 409.
         let (store, mock) = makeStore()
         mock.simulateRcloneStrictParentRequirement = true
-        try await mock.createDirectory(path: "VReader/books/epub")
+        try await mock.createDirectory(path: "Asufot/books/epub")
 
         // First call: MKCOL on the LEAF temp path throws auth.
         var firstAttempt = true
         mock.mkcolInterceptor = { path in
-            if firstAttempt && path == "VReader/uploads/tmp" {
+            if firstAttempt && path == "Asufot/uploads/tmp" {
                 return .authenticationFailed
             }
             return nil
@@ -255,7 +255,7 @@ struct WebDAVBlobStoreTests {
         #expect(result == .uploaded)
 
         // Two MKCOLs on the leaf path = ensure ran twice.
-        let leafMkcols = mock.methodCalls.filter { $0.method == "MKCOL" && $0.path == "VReader/uploads/tmp" }
+        let leafMkcols = mock.methodCalls.filter { $0.method == "MKCOL" && $0.path == "Asufot/uploads/tmp" }
         #expect(leafMkcols.count == 2, "expected MKCOL on leaf path on both first (failed) and second (success) attempts; got \(leafMkcols.count)")
     }
 
@@ -266,14 +266,14 @@ struct WebDAVBlobStoreTests {
         // creating `VReader` would still 409 on stricter servers.
         let (store, mock) = makeStore()
         mock.simulateRcloneStrictParentRequirement = true
-        try await mock.createDirectory(path: "VReader/books/epub")
+        try await mock.createDirectory(path: "Asufot/books/epub")
 
         _ = try await store.putBlobAtomically(payload, to: blobPath, expectedByteCount: 1024)
 
         let mkcolsInOrder = mock.methodCalls.filter { $0.method == "MKCOL" }.map(\.path)
-        // Drop the test-setup MKCOL that pre-created VReader/books/epub.
-        let storeMkcols = mkcolsInOrder.filter { $0.hasPrefix("VReader/uploads") || $0 == "VReader" }
-        #expect(storeMkcols == ["VReader", "VReader/uploads", "VReader/uploads/tmp"])
+        // Drop the test-setup MKCOL that pre-created Asufot/books/epub.
+        let storeMkcols = mkcolsInOrder.filter { $0.hasPrefix("Asufot/uploads") || $0 == "Asufot" }
+        #expect(storeMkcols == ["Asufot", "Asufot/uploads", "Asufot/uploads/tmp"])
     }
 
     @Test func putBlobAtomically_moveNotImplemented_throwsServerCapability() async throws {
@@ -290,7 +290,7 @@ struct WebDAVBlobStoreTests {
         // No final blob (no atomic publication possible).
         #expect(mock.files[blobPath] == nil)
         // Tmp cleaned.
-        let tmpResidue = mock.files.keys.filter { $0.hasPrefix("VReader/uploads/tmp/") }
+        let tmpResidue = mock.files.keys.filter { $0.hasPrefix("Asufot/uploads/tmp/") }
         #expect(tmpResidue.isEmpty)
     }
 }

@@ -273,9 +273,10 @@ struct BackupLibraryEntry: Codable, Sendable, Equatable {
     let lastOpenedAt: Date?
 
     /// Content-addressed WebDAV path to the blob, e.g.
-    /// `"VReader/books/azw3/<sha256>_<byteCount>.azw3"`. Always agrees with
-    /// `BlobPath.make(format:sha256:byteCount:)`.
-    let blobPath: String
+    /// `"Asufot/books/azw3/<sha256>_<byteCount>.azw3"`. Restore downloads exactly
+    /// this path. The collector fills in `BlobPath.make(format:sha256:byteCount:)`;
+    /// `WebDAVProvider` points it at the old folder when the blob is already there.
+    var blobPath: String
 
     /// Feature #108: converted-Kindle cross-platform canonical identity
     /// (`azw3:{sha256_of_source}:{bytes}`). Nil for native / non-Kindle / pre-#108

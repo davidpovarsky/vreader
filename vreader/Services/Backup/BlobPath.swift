@@ -1,7 +1,7 @@
 // Purpose: Maps (format, sha256, byteCount) ↔ WebDAV-safe blob path for
 // feature #46's content-addressed library blob store.
 //
-// Path layout: VReader/books/<format>/<sha256>_<byteCount>.<canonical-ext>
+// Path layout: Asufot/books/<format>/<sha256>_<byteCount>.<canonical-ext>
 //
 // Why not the raw fingerprintKey ("epub:abc:1024"): colons are not safe
 // across all WebDAV servers — Apache/mod_dav passes them through but some
@@ -25,31 +25,51 @@
 
 import Foundation
 
+/// The app's folders on the user's WebDAV server.
+///
+/// Fixed text on purpose, not `AppBrand.name`: the folder must be the same in
+/// every interface language and must survive another rename.
+enum BackupFolder {
+    /// Everything new is written here.
+    static let root = "Asufot"
+    /// Backups and blobs written before the rename. Read only: nothing is added,
+    /// moved or cleaned up there, because old manifests name these paths.
+    static let legacyRoot = "VReader"
+}
+
 enum BlobPath {
 
     /// Top-level directory for content-addressed book blobs on the WebDAV
-    /// server. Pinned by `BlobPathTests.booksRootIsStable` — changing it
-    /// invalidates every previously-uploaded backup.
-    static let booksRoot = "VReader/books"
+    /// server. Pinned by `BlobPathTests.booksRootIsStable`: existing manifests
+    /// carry full paths, so a new root must keep the previous one readable.
+    static let booksRoot = BackupFolder.root + "/books"
+
+    /// Where blobs were published before the folder was renamed.
+    static let legacyBooksRoot = BackupFolder.legacyRoot + "/books"
+
+    /// The same blob's path in the old folder, or nil if `path` is not under `booksRoot`.
+    static func legacyPath(for path: String) -> String? {
+        guard path.hasPrefix(booksRoot + "/") else { return nil }
+        return legacyBooksRoot + path.dropFirst(booksRoot.count)
+    }
 
     /// Builds the blob path for a (format, sha256, byteCount) triple.
     ///
-    /// Returns: `"VReader/books/<format>/<sha256>_<byteCount>.<canonical-ext>"`
+    /// Returns: `"Asufot/books/<format>/<sha256>_<byteCount>.<canonical-ext>"`
     static func make(format: BookFormat, sha256: String, byteCount: Int64) -> String {
         let formatStr = format.rawValue
         let canonicalExt = format.fileExtensions.first ?? formatStr
         return "\(booksRoot)/\(formatStr)/\(sha256)_\(byteCount).\(canonicalExt)"
     }
 
-    /// Parses a blob path back into its components.
+    /// Parses a blob path, in the current or the old folder, back into its components.
     ///
     /// Returns nil if the path doesn't match the expected layout, the format
     /// segment is unknown, the SHA-256 isn't 64 hex chars, or the byte count
     /// isn't a non-negative integer.
     static func parse(_ path: String) -> (format: BookFormat, sha256: String, byteCount: Int64)? {
-        // Expected: "VReader/books/<format>/<sha256>_<byteCount>.<ext>"
-        let prefix = booksRoot + "/"
-        guard path.hasPrefix(prefix) else { return nil }
+        // Expected: "Asufot/books/<format>/<sha256>_<byteCount>.<ext>"
+        guard let prefix = [booksRoot + "/", legacyBooksRoot + "/"].first(where: { path.hasPrefix($0) }) else { return nil }
         let trail = String(path.dropFirst(prefix.count))
 
         let segments = trail.split(separator: "/", omittingEmptySubsequences: false)

@@ -18,7 +18,7 @@ final class WebDAVBlobStore: BackupBlobReading, BackupBlobWriting, @unchecked Se
     /// Once we've successfully MKCOL'd the temp ancestors, skip subsequent
     /// MKCOLs in this process to keep happy-path PUTs cheap. Bug #112: a
     /// fresh rclone target rejects the first PUT with 409 because
-    /// `VReader/uploads/tmp/` doesn't exist; after the first ensure we
+    /// `Asufot/uploads/tmp/` doesn't exist; after the first ensure we
     /// memoize so repeated uploads pay the cost once.
     ///
     /// Race semantics: two concurrent uploaders may both observe
@@ -28,7 +28,7 @@ final class WebDAVBlobStore: BackupBlobReading, BackupBlobWriting, @unchecked Se
     /// only cost is an extra round-trip on first concurrent use.
     private nonisolated(unsafe) var ensuredTempDir: Bool = false
 
-    init(transport: any WebDAVTransport, tempPath: String = "VReader/uploads/tmp") {
+    init(transport: any WebDAVTransport, tempPath: String = BackupFolder.root + "/uploads/tmp") {
         self.transport = transport
         self.tempPath = tempPath
     }
@@ -68,8 +68,8 @@ final class WebDAVBlobStore: BackupBlobReading, BackupBlobWriting, @unchecked Se
         // Step 2: ensure the temp directory tree exists before PUT.
         // Bug #112: rclone (and other strict WebDAV servers) reject PUT
         // with 409 if the parent path doesn't exist. WebDAVProvider's
-        // backup path MKCOLs `VReader/backups/...` ancestors but never
-        // `VReader/uploads/tmp/`, which is owned by this adapter. We
+        // backup path MKCOLs `Asufot/backups/...` ancestors but never
+        // `Asufot/uploads/tmp/`, which is owned by this adapter. We
         // create them here once per process. Bug #117: real MKCOL
         // failures (auth/network) propagate as BackupBlobStoreError so
         // the caller sees a typed error and the next attempt re-runs
@@ -165,7 +165,7 @@ final class WebDAVBlobStore: BackupBlobReading, BackupBlobWriting, @unchecked Se
     }
 
     /// Returns each ancestor directory deepest-last.
-    /// `"VReader/uploads/tmp"` → `["VReader", "VReader/uploads", "VReader/uploads/tmp"]`.
+    /// `"Asufot/uploads/tmp"` → `["Asufot", "Asufot/uploads", "Asufot/uploads/tmp"]`.
     static func nestedAncestors(of path: String) -> [String] {
         var components: [String] = []
         var accumulator: [String] = []

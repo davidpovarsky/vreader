@@ -2,13 +2,15 @@
 // Implements the #114 UI seam (no ZIP/blob/PROPFIND concepts leak to the UI) over WebDavServerStore
 // (credentials), BackupCollector (#116 WI-3), BackupArchive (WI-2), RestoreImporter (WI-4), and a
 // WebDavTransport (WI-1). Remote layout is byte-for-byte the iOS materializing-restore:
-// VReader/backups/<ts>_<id>.vreader.zip (sections+manifest, NO blobs) + VReader/books/<format>/...
+// Asufot/backups/<ts>_<id>.vreader.zip (sections+manifest, NO blobs) + Asufot/books/<format>/...
 // (content-addressed blob store, atomic PUT→MOVE, PROPFIND-deduped). backupId is opaque serverId/zip.
 package com.vreader.app.backup
 
 import com.vreader.app.backup.archive.BackupArchiveReader
 import com.vreader.app.backup.archive.BackupArchiveWriter
+import com.vreader.app.backup.archive.BackupFolder
 import com.vreader.app.backup.archive.BlobPath
+import com.vreader.app.backup.net.WebDavEntry
 import com.vreader.app.backup.net.WebDavErrorKind
 import com.vreader.app.backup.net.WebDavException
 import com.vreader.app.backup.net.WebDavServerStore
@@ -57,17 +59,13 @@ class WebDavBackupService(
     override suspend fun testConnection(draft: ServerDraft): TestResult {
         val client = transportFactory(draft.baseUrl, draft.username, draft.password)
         return try {
-            val entries = try {
-                client.propfind(BACKUPS_DIR)
-            } catch (e: WebDavException) {
-                if (e.kind == WebDavErrorKind.notFound404) {
-                    client.propfind("")  // root reachable but no backups dir yet — confirm the root
-                    return TestResult.Ok("Connected — no backups yet.")
-                }
-                throw e
+            val zipPaths = backupZipPaths(client)
+            if (zipPaths == null) {
+                client.propfind("")  // root reachable but no backups dir yet — confirm the root
+                return TestResult.Ok("Connected — no backups yet.")
             }
-            val n = entries.count { isBackupZip(it.isCollection, it.href) }
-            TestResult.Ok("Connected — found an existing /vreader folder with $n backup${plural(n)}.")
+            val n = zipPaths.size
+            TestResult.Ok("Connected — found $n existing backup${plural(n)}.")
         } catch (e: WebDavException) {
             TestResult.Fail(toUiError(e.kind), userMessage(e.kind))
         }
@@ -76,18 +74,14 @@ class WebDavBackupService(
     override suspend fun listBackups(serverId: String): BackupListResult {
         val client = clientFor(serverId)
         return try {
-            val entries = try {
-                client.propfind(BACKUPS_DIR)
-            } catch (e: WebDavException) {
-                if (e.kind == WebDavErrorKind.notFound404) return BackupListResult.Ok(emptyList())
-                throw e
-            }
-            val metas = entries.filter { isBackupZip(it.isCollection, it.href) }.mapNotNull { entry ->
-                val zipPath = "$BACKUPS_DIR/${fileName(entry.href)}"
+            val metas = backupZipPaths(client).orEmpty().mapNotNull { zipPath ->
                 val bytes = client.get(zipPath)  // a WebDavException here escapes → outer catch → Error
                 // Tolerate ONLY a parse failure (a corrupt ZIP is skipped, not the whole list).
                 runCatching { BackupArchiveReader.read(bytes).metadata }.getOrNull()?.let { zipPath to it }
-            }.sortedByDescending { it.second.createdAt }
+            }
+                // A user may have copied the old folder into the new one; the new copy comes first.
+                .distinctBy { it.second.id }
+                .sortedByDescending { it.second.createdAt }
             BackupListResult.Ok(metas.mapIndexed { i, (zipPath, meta) ->
                 BackupSummary(
                     id = encodeBackupId(serverId, zipPath),
@@ -105,15 +99,18 @@ class WebDavBackupService(
 
     override fun startBackup(serverId: String): Flow<BackupProgress> = flow {
         val client = clientFor(serverId)
-        val collected = collector.collect(deviceName, appVersion, newBackupId(), now())
+        val collected = reusingLegacyBlobs(client, collector.collect(deviceName, appVersion, newBackupId(), now()))
         val total = collected.blobs.size
         emit(BackupProgress(0, total))
         ensureCollection(client, BlobPath.BOOKS_ROOT)
         ensureCollection(client, BACKUPS_DIR)
         collected.blobs.forEachIndexed { i, blob ->
-            ensureCollection(client, blob.blobPath.substringBeforeLast('/'))
-            if (!client.exists(blob.blobPath)) {  // PROPFIND-dedupe: only NEW blobs transfer
-                publishAtomically(client, blob.blobPath) { tmp -> client.putFile(tmp, File(blob.localFilePath)) }
+            // A blob in the old folder was just found there, and nothing is written to that folder.
+            if (!blob.blobPath.startsWith("${BlobPath.LEGACY_BOOKS_ROOT}/")) {
+                ensureCollection(client, blob.blobPath.substringBeforeLast('/'))
+                if (!client.exists(blob.blobPath)) {  // PROPFIND-dedupe: only NEW blobs transfer
+                    publishAtomically(client, blob.blobPath) { tmp -> client.putFile(tmp, File(blob.localFilePath)) }
+                }
             }
             emit(BackupProgress(i + 1, total))
         }
@@ -182,6 +179,43 @@ class WebDavBackupService(
         return if (bookId in result.restored) BookRestoreResult.restored else BookRestoreResult.failed
     }
 
+    /** The backup ZIPs in the current and the old folder; null when neither folder exists. Any other
+     *  failure escapes, because a partial list would look like lost backups. */
+    private suspend fun backupZipPaths(client: WebDavTransport): List<String>? {
+        var paths: List<String>? = null
+        for (dir in listOf(BACKUPS_DIR, LEGACY_BACKUPS_DIR)) {
+            val entries = propfindOrNull(client, dir) ?: continue
+            paths = paths.orEmpty() +
+                entries.filter { isBackupZip(it.isCollection, it.href) }.map { "$dir/${fileName(it.href)}" }
+        }
+        return paths
+    }
+
+    private suspend fun propfindOrNull(client: WebDavTransport, path: String): List<WebDavEntry>? = try {
+        client.propfind(path)
+    } catch (e: WebDavException) {
+        if (e.kind != WebDavErrorKind.notFound404) throw e
+        null
+    }
+
+    /** Points each book whose blob is already in the old folder at that blob, in the manifest too, so
+     *  the rename does not upload a library twice. Restore downloads the exact path in the manifest. */
+    private suspend fun reusingLegacyBlobs(client: WebDavTransport, backup: CollectedBackup): CollectedBackup {
+        // One listing spares servers without an old folder a request per book.
+        if (backup.blobs.isEmpty() || propfindOrNull(client, BlobPath.LEGACY_BOOKS_ROOT) == null) return backup
+        val moved = HashMap<String, String>()
+        for (path in backup.blobs.map { it.blobPath }.distinct()) {
+            val legacy = BlobPath.legacyPath(path) ?: continue
+            if (client.exists(legacy)) moved[path] = legacy
+        }
+        return backup.copy(
+            manifest = backup.manifest.copy(
+                books = backup.manifest.books.map { it.copy(blobPath = moved[it.blobPath] ?: it.blobPath) },
+            ),
+            blobs = backup.blobs.map { it.copy(blobPath = moved[it.blobPath] ?: it.blobPath) },
+        )
+    }
+
     // ── helpers ────────────────────────────────────────────────
 
     private suspend fun clientFor(serverId: String): WebDavTransport {
@@ -234,7 +268,8 @@ class WebDavBackupService(
     private fun plural(n: Int) = if (n == 1) "" else "s"
 
     companion object {
-        const val BACKUPS_DIR = "VReader/backups"
+        const val BACKUPS_DIR = "${BackupFolder.ROOT}/backups"
+        const val LEGACY_BACKUPS_DIR = "${BackupFolder.LEGACY_ROOT}/backups"
         private const val BACKUP_EXT = ".vreader.zip"
         private val WHEN_FORMAT = DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.US)
     }

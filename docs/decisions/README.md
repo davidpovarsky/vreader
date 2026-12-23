@@ -13,3 +13,4 @@ rather than rewriting history).
 | [0001](0001-android-port-strategy.md) | Android port — native app, monorepo (`android/` sibling), shared-identity conformance lane |
 | [0002](0002-hanlin-only-assistant.md) | Hanlin is the only assistant, in its own host, without a consent screen |
 | [0003](0003-pdf-bars-float-over-the-page.md) | Reader bars float as glass over PDF pages and scrolling books |
+| [0004](0004-backup-folder-asufot.md) | The WebDAV backup folder is `Asufot/`; `VReader/` stays readable and untouched |

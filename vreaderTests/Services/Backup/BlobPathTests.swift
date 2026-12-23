@@ -20,7 +20,7 @@ struct BlobPathTests {
             sha256: String(repeating: "a", count: 64),
             byteCount: 1024
         )
-        #expect(path == "VReader/books/epub/\(String(repeating: "a", count: 64))_1024.epub")
+        #expect(path == "Asufot/books/epub/\(String(repeating: "a", count: 64))_1024.epub")
     }
 
     @Test func makeAzw3Path() {
@@ -31,7 +31,7 @@ struct BlobPathTests {
             sha256: String(repeating: "b", count: 64),
             byteCount: 9_999_999
         )
-        #expect(path == "VReader/books/azw3/\(String(repeating: "b", count: 64))_9999999.azw3")
+        #expect(path == "Asufot/books/azw3/\(String(repeating: "b", count: 64))_9999999.azw3")
     }
 
     @Test func makeTxtPath() {
@@ -40,7 +40,7 @@ struct BlobPathTests {
             sha256: String(repeating: "c", count: 64),
             byteCount: 14_059_220
         )
-        #expect(path == "VReader/books/txt/\(String(repeating: "c", count: 64))_14059220.txt")
+        #expect(path == "Asufot/books/txt/\(String(repeating: "c", count: 64))_14059220.txt")
     }
 
     @Test func makeMdPath() {
@@ -49,7 +49,7 @@ struct BlobPathTests {
             sha256: String(repeating: "d", count: 64),
             byteCount: 512
         )
-        #expect(path == "VReader/books/md/\(String(repeating: "d", count: 64))_512.md")
+        #expect(path == "Asufot/books/md/\(String(repeating: "d", count: 64))_512.md")
     }
 
     @Test func makePdfPath() {
@@ -58,7 +58,7 @@ struct BlobPathTests {
             sha256: String(repeating: "e", count: 64),
             byteCount: 1_048_576
         )
-        #expect(path == "VReader/books/pdf/\(String(repeating: "e", count: 64))_1048576.pdf")
+        #expect(path == "Asufot/books/pdf/\(String(repeating: "e", count: 64))_1048576.pdf")
     }
 
     // MARK: - parse() — round trip
@@ -76,29 +76,29 @@ struct BlobPathTests {
     // MARK: - parse() — rejection
 
     @Test func parseInvalidFormat_returnsNil() {
-        let bogus = "VReader/books/zzz/\(String(repeating: "a", count: 64))_1024.zzz"
+        let bogus = "Asufot/books/zzz/\(String(repeating: "a", count: 64))_1024.zzz"
         #expect(BlobPath.parse(bogus) == nil)
     }
 
     @Test func parseShortSHA_returnsNil() {
         // SHA-256 must be 64 hex chars. Anything shorter is invalid identity.
-        let short = "VReader/books/epub/abcd_1024.epub"
+        let short = "Asufot/books/epub/abcd_1024.epub"
         #expect(BlobPath.parse(short) == nil)
     }
 
     @Test func parseNonHexSHA_returnsNil() {
         // 64 chars but not all hex — corrupt fingerprint, reject.
-        let nonHex = "VReader/books/epub/\(String(repeating: "z", count: 64))_1024.epub"
+        let nonHex = "Asufot/books/epub/\(String(repeating: "z", count: 64))_1024.epub"
         #expect(BlobPath.parse(nonHex) == nil)
     }
 
     @Test func parseMissingByteCount_returnsNil() {
-        let missing = "VReader/books/epub/\(String(repeating: "a", count: 64)).epub"
+        let missing = "Asufot/books/epub/\(String(repeating: "a", count: 64)).epub"
         #expect(BlobPath.parse(missing) == nil)
     }
 
     @Test func parseNonNumericByteCount_returnsNil() {
-        let bad = "VReader/books/epub/\(String(repeating: "a", count: 64))_xyz.epub"
+        let bad = "Asufot/books/epub/\(String(repeating: "a", count: 64))_xyz.epub"
         #expect(BlobPath.parse(bad) == nil)
     }
 
@@ -116,7 +116,18 @@ struct BlobPathTests {
     @Test func booksRootIsStable() {
         // Servers cache and tools script against this prefix; changing it would
         // break every previously-uploaded backup. Pin via test.
-        #expect(BlobPath.booksRoot == "VReader/books")
+        #expect(BlobPath.booksRoot == "Asufot/books")
+        #expect(BlobPath.legacyBooksRoot == "VReader/books")
+    }
+
+    @Test func legacyPathNamesTheSameBlobInTheOldFolder() throws {
+        let sha = String(repeating: "a", count: 64)
+        let path = BlobPath.make(format: .epub, sha256: sha, byteCount: 1024)
+        let legacy = try #require(BlobPath.legacyPath(for: path))
+        #expect(legacy == "VReader/books/epub/\(sha)_1024.epub")
+        #expect(BlobPath.parse(legacy)?.sha256 == sha)
+        #expect(BlobPath.legacyPath(for: legacy) == nil)
+        #expect(BlobPath.legacyPath(for: "Asufot/booksother/x") == nil)
     }
 
     @Test func makeNeverContainsColons() {

@@ -56,6 +56,7 @@ final class MockWebDAVTransport: WebDAVTransport, @unchecked Sendable {
 
     func listDirectory(path: String) async throws -> [WebDAVEntry] {
         methodCalls.append(("PROPFIND", path))
+        if let error = listInterceptor?(path) { throw error }
         if simulateAuthFailure { throw WebDAVError.authenticationFailed }
         if simulateConnectionFailure { throw WebDAVError.connectionFailed("mock") }
         return files.keys
@@ -84,6 +85,9 @@ final class MockWebDAVTransport: WebDAVTransport, @unchecked Sendable {
         let normalized = path.hasSuffix("/") ? String(path.dropLast()) : path
         mkcolPaths.insert(normalized)
     }
+
+    /// Returning an error makes listing that path fail.
+    var listInterceptor: ((String) -> WebDAVError?)?
 
     /// Optional per-call MKCOL interceptor. Returning a non-nil error from
     /// the closure makes that specific MKCOL call throw — used by bug #117
@@ -270,6 +274,137 @@ struct WebDAVProviderBackupWithManifestTests {
         #expect(secondTempPuts == 0)
     }
 
+    // MARK: - The folder was renamed from VReader to Asufot
+
+    private static let bookA = Data([0x50, 0x4B, 0x03, 0x04]) + Data(repeating: 0xA7, count: 256)
+    private static let bookB = Data([0x50, 0x4B, 0x03, 0x04]) + Data(repeating: 0xB7, count: 384)
+
+    private static func legacyPath(_ entry: BackupLibraryEntry) throws -> String {
+        try #require(BlobPath.legacyPath(for: entry.blobPath))
+    }
+
+    /// Leaves on `mock` what a version before the rename wrote: the blob and a ZIP,
+    /// both under VReader/, with VReader/ paths in the manifest.
+    private static func makeOldBackup(of data: Data, on mock: MockWebDAVTransport) async throws -> BackupMetadata {
+        var old = entry(data)
+        old.blobPath = try legacyPath(old)
+        let (writer, scratch, _) = try await makeRig(entries: [(data, old)])
+        scratch.files[old.blobPath] = data
+        let metadata = try await writer.backup { _ in }
+        let zip = try #require(scratch.files.keys.first { $0.hasSuffix(".vreader.zip") })
+        mock.files[zip.replacing("Asufot/", with: "VReader/")] = scratch.files[zip]
+        mock.files[old.blobPath] = data
+        return metadata
+    }
+
+    /// Restores on an empty device and returns the keys of the books that arrived.
+    private static func restore(_ id: UUID, from mock: MockWebDAVTransport, expecting keys: [String]) async throws -> [String] {
+        let sandbox = FileManager.default.temporaryDirectory.appendingPathComponent("renamed-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: sandbox, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: sandbox) }
+        let persistence = MockPersistenceActor()
+        let provider = WebDAVProvider(
+            transport: mock,
+            dataCollector: StubCollector(manifestEntries: []),
+            dataRestorer: NoopRestorer(),
+            deviceName: "NewDevice",
+            appVersion: "test",
+            sandboxResolver: { key, ext in
+                sandbox.appendingPathComponent(key.replacingOccurrences(of: ":", with: "_")).appendingPathExtension(ext)
+            },
+            bookImporter: BookImporter(persistence: persistence, sandboxBooksDirectory: sandbox),
+            materializeTempDirectory: sandbox.appendingPathComponent("tmp")
+        )
+        try await provider.restore(backupId: id) { _ in }
+        var found: [String] = []
+        for key in keys where await persistence.book(forKey: key) != nil { found.append(key) }
+        return found
+    }
+
+    @Test func oldBackup_isListedAndRestores() async throws {
+        let mock = MockWebDAVTransport()
+        let old = try await Self.makeOldBackup(of: Self.bookA, on: mock)
+        let before = mock.files
+        let key = Self.entry(Self.bookA).fingerprintKey
+        #expect(try await Self.restore(old.id, from: mock, expecting: [key]) == [key])
+        #expect(mock.files == before)
+    }
+
+    @Test func mixedServer_reusesOldBlobAndUploadsNewBookToNewFolder() async throws {
+        let entryA = Self.entry(Self.bookA), entryB = Self.entry(Self.bookB)
+        let (provider, mock, _) = try await Self.makeRig(entries: [(Self.bookA, entryA), (Self.bookB, entryB)])
+        let old = try await Self.makeOldBackup(of: Self.bookA, on: mock)
+        let before = mock.files
+
+        let new = try await provider.backup { _ in }
+
+        // One copy of each book: A stays where it was, B is new.
+        #expect(mock.files[entryA.blobPath] == nil)
+        #expect(mock.files[entryB.blobPath] == Self.bookB)
+        #expect(mock.files[try Self.legacyPath(entryB)] == nil)
+        // Nothing in the old folder was added, changed or removed.
+        #expect(mock.files.filter { $0.key.hasPrefix("VReader") } == before)
+        #expect(!mock.methodCalls.contains { ["PUT", "MKCOL", "DELETE"].contains($0.method) && $0.path.hasPrefix("VReader") })
+        // The manifest names each blob where it really is.
+        let books = try #require(try await provider.loadManifest(backupId: new.id))
+        #expect(books.map(\.blobPath) == [try Self.legacyPath(entryA), entryB.blobPath])
+
+        #expect(Set(try await provider.listBackups().map(\.id)) == [old.id, new.id])
+        let keys = [entryA.fingerprintKey, entryB.fingerprintKey]
+        #expect(try await Self.restore(new.id, from: mock, expecting: keys) == keys)
+
+        // A repeat backup still transfers no book.
+        mock.methodCalls.removeAll()
+        _ = try await provider.backup { _ in }
+        #expect(!mock.methodCalls.contains { $0.method == "PUT" && $0.path.contains("uploads/tmp/") })
+    }
+
+    /// A book that was never downloaded cannot be uploaded, so only the old path can restore it.
+    @Test func bookNotOnThisDevice_keepsItsOldPath() async throws {
+        let entry = Self.entry(Self.bookA)
+        let (provider, mock, sandbox) = try await Self.makeRig(entries: [(Self.bookA, entry)])
+        try FileManager.default.removeItem(at: sandbox)
+        mock.files[try Self.legacyPath(entry)] = Self.bookA
+        let new = try await provider.backup { _ in }
+        #expect(try await provider.loadManifest(backupId: new.id)?.first?.blobPath == Self.legacyPath(entry))
+    }
+
+    @Test func damagedOldBlob_isNotReused() async throws {
+        let entry = Self.entry(Self.bookA)
+        let (provider, mock, _) = try await Self.makeRig(entries: [(Self.bookA, entry)])
+        mock.files[try Self.legacyPath(entry)] = Self.bookA.dropLast()
+        let new = try await provider.backup { _ in }
+        #expect(mock.files[entry.blobPath] == Self.bookA)
+        #expect(try await provider.loadManifest(backupId: new.id)?.first?.blobPath == entry.blobPath)
+    }
+
+    @Test func unreadableOldFolder_failsInsteadOfHidingBackups() async throws {
+        let (provider, mock, _) = try await Self.makeRig(entries: [(Self.bookA, Self.entry(Self.bookA))])
+        mock.listInterceptor = { $0.hasPrefix("VReader") ? .httpError(500) : nil }
+        await #expect(throws: BackupError.self) { _ = try await provider.listBackups() }
+        await #expect(throws: BackupError.self) { _ = try await provider.backup { _ in } }
+        #expect(!mock.files.keys.contains { $0.hasSuffix(".vreader.zip") })
+    }
+
+    @Test func missingOldFolder_isNotAnError() async throws {
+        let entry = Self.entry(Self.bookA)
+        let (provider, mock, _) = try await Self.makeRig(entries: [(Self.bookA, entry)])
+        mock.listInterceptor = { $0.hasPrefix("VReader") ? .notFound($0) : nil }
+        let new = try await provider.backup { _ in }
+        #expect(mock.files[entry.blobPath] == Self.bookA)
+        #expect(try await provider.listBackups().map(\.id) == [new.id])
+    }
+
+    @Test func folderCopiedByHand_listsEachBackupOnce() async throws {
+        let mock = MockWebDAVTransport()
+        let old = try await Self.makeOldBackup(of: Self.bookA, on: mock)
+        for (path, data) in mock.files { mock.files[path.replacing("VReader/", with: "Asufot/")] = data }
+        let provider = WebDAVProvider(
+            transport: mock, dataCollector: StubCollector(manifestEntries: []), dataRestorer: NoopRestorer(),
+            deviceName: "TestDevice", appVersion: "test")
+        #expect(try await provider.listBackups().map(\.id) == [old.id])
+    }
+
     // MARK: - Feature #46 (WI-8) — restore materializes blobs when manifest present
 
     @Test func restore_withManifestAndImporter_materializesMissingBooks() async throws {
@@ -357,7 +492,7 @@ struct WebDAVProviderBackupWithManifestTests {
         try await provider.restore(backupId: metadata.id) { _ in }
         // Restore completed without error and didn't try to materialize.
         let materializeCalls = mock.methodCalls.filter {
-            $0.path.hasPrefix("VReader/books/")
+            $0.path.hasPrefix(BlobPath.booksRoot) || $0.path.hasPrefix(BlobPath.legacyBooksRoot)
         }
         #expect(materializeCalls.isEmpty)
     }
@@ -533,7 +668,7 @@ struct WebDAVProviderTests {
         let uploadedPaths = transport.files.keys.filter { $0.hasSuffix(".vreader.zip") }
         #expect(uploadedPaths.count == 1)
         let path = uploadedPaths.first!
-        #expect(path.hasPrefix("VReader/backups/"))
+        #expect(path.hasPrefix("Asufot/backups/"))
     }
 
     @Test func backup_includesMetadata() async throws {

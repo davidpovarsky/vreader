@@ -80,6 +80,7 @@ class WebDavBackupServiceTest {
     private lateinit var dav: FakeDav
     private lateinit var service: WebDavBackupService
     private val now = Instant.parse("2026-06-20T12:00:00Z")
+    private var backupId = "bkp-1"
 
     @Before fun setUp() = runTest {
         db = Room.inMemoryDatabaseBuilder(
@@ -95,7 +96,7 @@ class WebDavBackupServiceTest {
         service = WebDavBackupService(
             store, repo, importer, BackupCollector(repo), "Pixel 7", "0.7.6",
             transportFactory = { _, _, _ -> dav }, ioDispatcher = Dispatchers.Unconfined,
-            now = { now }, newBackupId = { "bkp-1" },
+            now = { now }, newBackupId = { backupId },
         )
     }
 
@@ -136,8 +137,8 @@ class WebDavBackupServiceTest {
 
         // Back up → the fake server now holds the ZIP + the content-addressed blob.
         service.startBackup("s1").toList()
-        assertTrue("a *.vreader.zip was written", dav.files.keys.any { it.startsWith("VReader/backups/") && it.endsWith(".vreader.zip") })
-        assertTrue("a blob was published", dav.files.keys.any { it.startsWith("VReader/books/epub/") && !it.endsWith(".tmp") })
+        assertTrue("a *.vreader.zip was written", dav.files.keys.any { it.startsWith("Asufot/backups/") && it.endsWith(".vreader.zip") })
+        assertTrue("a blob was published", dav.files.keys.any { it.startsWith("Asufot/books/epub/") && !it.endsWith(".tmp") })
         assertTrue("no leftover .tmp", dav.files.keys.none { it.endsWith(".tmp") })
 
         // Wipe the local library.
@@ -170,8 +171,44 @@ class WebDavBackupServiceTest {
         // The blob is published via a single PUT(.tmp)→MOVE on the FIRST backup; the second
         // backup's exists()-dedupe skips it entirely.
         assertEquals("blob uploaded exactly once across two backups", 1,
-            dav.puts.count { it.startsWith("VReader/books/") && it.endsWith(".tmp") })
-        assertTrue("the published blob is present", dav.files.keys.any { it.startsWith("VReader/books/epub/") && !it.endsWith(".tmp") })
+            dav.puts.count { it.startsWith("Asufot/books/") && it.endsWith(".tmp") })
+        assertTrue("the published blob is present", dav.files.keys.any { it.startsWith("Asufot/books/epub/") && !it.endsWith(".tmp") })
+    }
+
+    /** Leaves on the server what a version before the rename wrote: everything under VReader/. */
+    private suspend fun makeOldBackup() {
+        service.startBackup("s1").toList()
+        for (path in dav.files.keys.toList()) {
+            val bytes = dav.files.remove(path)!!
+            val old = path.replace("Asufot/", "VReader/")
+            dav.files[old] = if (old.endsWith(".zip")) {
+                val r = com.vreader.app.backup.archive.BackupArchiveReader.read(bytes)
+                val books = r.manifest.books.map { it.copy(blobPath = it.blobPath.replace("Asufot/", "VReader/")) }
+                com.vreader.app.backup.archive.BackupArchiveWriter.write(r.metadata, r.manifest.copy(books = books), emptyMap())
+            } else bytes
+        }
+        dav.puts.clear()
+    }
+
+    @Test fun oldFolder_isListedRestoredAndNotUploadedAgain() = runTest {
+        val key = importBookWithPosition()
+        makeOldBackup()
+        val before = dav.files.toMap()
+
+        val old = (service.listBackups("s1") as BackupListResult.Ok).backups.single()
+        repo.deleteBook(key)
+        assertEquals(BookRestoreResult.restored, service.retryBook(old.id, key))
+
+        // A new backup goes to the new folder and reuses the old blob in place.
+        backupId = "bkp-2"
+        service.startBackup("s1").toList()
+        assertTrue(dav.puts.isNotEmpty() && dav.puts.all { it.startsWith("Asufot/backups/") })
+        assertEquals(before.keys, dav.files.keys.filter { it.startsWith("VReader/") }.toSet())
+        val list = (service.listBackups("s1") as BackupListResult.Ok).backups
+        assertEquals(2, list.size)
+        repo.deleteBook(key)
+        val new = list.first { it.id.contains("/Asufot/backups/") }
+        assertEquals(BookRestoreResult.restored, service.retryBook(new.id, key))
     }
 
     @Test fun retryBook_restoresSingle() = runTest {

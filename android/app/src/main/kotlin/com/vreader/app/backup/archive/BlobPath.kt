@@ -2,7 +2,7 @@
 // content-addressed blob path, byte-for-byte the iOS `BlobPath` (vreader/Services/Backup/
 // BlobPath.swift) so an Android backup's blobs land where iOS restore looks and vice-versa.
 //
-// Layout: VReader/books/<format>/<sha256>_<byteCount>.<canonicalExt>
+// Layout: Asufot/books/<format>/<sha256>_<byteCount>.<canonicalExt>
 // The path uses only [0-9a-f_./] (no colons — some WebDAV proxies/shares mangle them); the
 // canonical fingerprintKey stays inside the manifest as pure data. originalExtension is NOT in
 // the path — .mobi/.prc/.azw for one SHA collapse to the canonical .azw3 blob; the original
@@ -12,20 +12,36 @@ package com.vreader.app.backup.archive
 
 import vreader.contracts.BookFormat
 
-object BlobPath {
-    /** Top-level dir for content-addressed book blobs — pinned (changing it invalidates every
-     *  previously-uploaded backup). Matches iOS `BlobPath.booksRoot`. */
-    const val BOOKS_ROOT = "VReader/books"
+/** The app's folders on the user's WebDAV server. Matches iOS `BackupFolder`. Fixed text, not
+ *  `AppBrand.NAME`: the folder must survive another rename. */
+object BackupFolder {
+    /** Everything new is written here. */
+    const val ROOT = "Asufot"
 
-    /** `VReader/books/<format>/<sha256>_<byteCount>.<canonicalExt>`. */
+    /** Backups and blobs from before the rename. Read only: old manifests name these paths. */
+    const val LEGACY_ROOT = "VReader"
+}
+
+object BlobPath {
+    /** Top-level dir for content-addressed book blobs. Matches iOS `BlobPath.booksRoot`. Existing
+     *  manifests carry full paths, so a new root must keep the previous one readable. */
+    const val BOOKS_ROOT = "${BackupFolder.ROOT}/books"
+
+    /** Where blobs were published before the folder was renamed. */
+    const val LEGACY_BOOKS_ROOT = "${BackupFolder.LEGACY_ROOT}/books"
+
+    /** The same blob's path in the old folder, or null if [path] is not under [BOOKS_ROOT]. */
+    fun legacyPath(path: String): String? =
+        if (path.startsWith("$BOOKS_ROOT/")) LEGACY_BOOKS_ROOT + path.removePrefix(BOOKS_ROOT) else null
+
+    /** `Asufot/books/<format>/<sha256>_<byteCount>.<canonicalExt>`. */
     fun make(format: BookFormat, sha256: String, byteCount: Long): String =
         "$BOOKS_ROOT/${format.name}/${sha256}_$byteCount.${format.name}"
 
     /** Inverse of [make]; null if the path doesn't match the layout, the format is unknown, the
      *  SHA isn't 64 hex chars, or the byte count isn't a non-negative integer. */
     fun parse(path: String): Triple<BookFormat, String, Long>? {
-        val prefix = "$BOOKS_ROOT/"
-        if (!path.startsWith(prefix)) return null
+        val prefix = listOf("$BOOKS_ROOT/", "$LEGACY_BOOKS_ROOT/").firstOrNull { path.startsWith(it) } ?: return null
         val trail = path.removePrefix(prefix)
         val segments = trail.split("/")
         if (segments.size != 2) return null

@@ -9,7 +9,7 @@ private let log = Logger(subsystem: "com.vreader.app", category: "WebDAVProvider
 //
 // Key decisions:
 // - Uses WebDAVTransport protocol for testability.
-// - Backup format: ZIP with JSON files. Path: VReader/backups/<ts>_<id>.vreader.zip
+// - Backup format: ZIP with JSON files. Path: Asufot/backups/<ts>_<id>.vreader.zip
 // - Progress: collect (40%), archive (10%), upload (50%).
 // - Restore extracts ZIP entries and delegates to BackupDataRestoring for import.
 // - Missing entries during restore are silently skipped (forward compatibility).
@@ -124,7 +124,10 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
     private let dataRestorer: BackupDataRestoring
     private let deviceName: String
     private let appVersion: String
-    private let basePath = "VReader/backups"
+    private let basePath = BackupFolder.root + "/backups"
+    /// Backups made before the folder was renamed. Listed, restored and deleted
+    /// on request like any other, but never written to.
+    private let legacyBasePath = BackupFolder.legacyRoot + "/backups"
 
     /// Resolves the local sandbox URL for a (fingerprintKey, originalExtension)
     /// — used by feature #46 (WI-7) to locate book bytes for blob upload.
@@ -178,8 +181,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
 
         // Phase 1: Collect metadata sections + library manifest (0.0 → 0.30)
         let collected: [(String, Data)]
-        let manifestData: Data
-        let manifest: BackupLibraryManifestEnvelope
+        let collectedManifest: Data
         let bookCount: Int
         do {
             let a = try await dataCollector.collectAnnotations(); progress(0.04)
@@ -191,7 +193,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
             let rr = try await dataCollector.collectReplacementRules(); progress(0.25)
             let rh = try await dataCollector.collectReadingHistory(); progress(0.27)
             let ai = try await dataCollector.collectAIConversations(); progress(0.28)
-            manifestData = try await dataCollector.collectLibraryManifest(); progress(0.29)
+            collectedManifest = try await dataCollector.collectLibraryManifest(); progress(0.29)
             bookCount = await dataCollector.getBookCount(); progress(0.30)
             collected = [
                 ("annotations.json", a), ("positions.json", p), ("settings.json", s),
@@ -199,21 +201,17 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
                 ("replacement-rules.json", rr),
                 ("reading-history.json", rh),
                 ("ai-conversations.json", ai),
-                ("library-manifest.json", manifestData),
             ]
-
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            manifest = (try? decoder.decode(BackupLibraryManifestEnvelope.self, from: manifestData))
-                ?? BackupLibraryManifestEnvelope(schemaVersion: 1, books: [])
         } catch {
             throw BackupError.archiveCreationFailed("Failed to collect data: \(error.localizedDescription)")
         }
+        let (manifest, manifestData) = try await reusingLegacyBlobs(in: collectedManifest)
+        let sections = collected + [("library-manifest.json", manifestData)]
 
         // Phase 2: Create metadata + ZIP (0.30 → 0.40)
         let backupId = UUID()
         let now = Date()
-        let totalSize = Int64(collected.reduce(0) { $0 + $1.1.count })
+        let totalSize = Int64(sections.reduce(0) { $0 + $1.1.count })
         let metadata = BackupMetadata(
             id: backupId, createdAt: now, deviceName: deviceName,
             appVersion: appVersion, bookCount: bookCount, totalSizeBytes: totalSize
@@ -227,7 +225,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
         }
 
         var zipEntries = [ZIPWriter.Entry(name: "metadata.json", data: metadataJSON)]
-        zipEntries += collected.map { ZIPWriter.Entry(name: $0.0, data: $0.1) }
+        zipEntries += sections.map { ZIPWriter.Entry(name: $0.0, data: $0.1) }
 
         guard let zipData = try? ZIPWriter.createArchive(entries: zipEntries) else {
             throw BackupError.archiveCreationFailed("Failed to create ZIP archive")
@@ -246,10 +244,12 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
 
         // Phase 4: Publish missing book blobs (0.45 → 0.85)
         // Per feature #46: each book is uploaded as a content-addressed blob
-        // at VReader/books/<format>/<sha256>_<byteCount>.<ext>. PROPFIND-dedupe
+        // at Asufot/books/<format>/<sha256>_<byteCount>.<ext>. PROPFIND-dedupe
         // makes repeat backups cheap (only NEW books transfer bytes).
-        if !manifest.books.isEmpty {
-            try await uploadBlobs(manifest.books, progressBase: 0.45, progressSpan: 0.40, progress: progress)
+        // Entries in the old folder were just found there, so there is nothing to upload.
+        let pending = manifest.books.filter { !$0.blobPath.hasPrefix(BlobPath.legacyBooksRoot + "/") }
+        if !pending.isEmpty {
+            try await uploadBlobs(pending, progressBase: 0.45, progressSpan: 0.40, progress: progress)
         }
         progress(0.85)
 
@@ -268,6 +268,49 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
         return metadata
     }
 
+    /// Decodes the collected manifest and points each book whose blob is already in
+    /// the old folder at that blob, so the rename neither uploads a library twice
+    /// nor fills the user's server with second copies. Must run before the ZIP is
+    /// built, because restore downloads the exact path the manifest carries.
+    ///
+    /// A failed check fails the backup. Books not downloaded to this device are in
+    /// the manifest too and cannot be uploaded, so guessing the new folder for them
+    /// would name a blob that does not exist.
+    private func reusingLegacyBlobs(in data: Data) async throws -> (BackupLibraryManifestEnvelope, Data) {
+        guard let manifest = decodeManifest(data) else {
+            return (BackupLibraryManifestEnvelope(schemaVersion: 1, books: []), data)
+        }
+        guard !manifest.books.isEmpty else { return (manifest, data) }
+
+        var books = manifest.books
+        do {
+            // One listing spares servers without an old folder a request per book.
+            _ = try await transport.listDirectory(path: BlobPath.legacyBooksRoot + "/")
+            for index in books.indices {
+                guard let legacyPath = BlobPath.legacyPath(for: books[index].blobPath) else { continue }
+                // A different size is a damaged copy; the book is then uploaded to the new folder.
+                if try await transport.existsWithSize(at: legacyPath) == books[index].byteCount {
+                    books[index].blobPath = legacyPath
+                }
+            }
+        } catch WebDAVError.notFound {
+            return (manifest, data)
+        } catch {
+            throw BackupError.storageUnavailable(
+                String(localized: "Failed to list backups: \(String(describing: error))")
+            )
+        }
+        guard books != manifest.books else { return (manifest, data) }
+        let updated = BackupLibraryManifestEnvelope(schemaVersion: manifest.schemaVersion, books: books)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let updatedData = try? encoder.encode(updated) else {
+            throw BackupError.archiveCreationFailed("Failed to encode library manifest")
+        }
+        return (updated, updatedData)
+    }
+
     /// Uploads (or skips, if dedupe says they're already on the server) every
     /// blob referenced by the manifest. Surfaces server-capability gaps as a
     /// hard error so the user knows their server can't host atomic uploads.
@@ -278,8 +321,8 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
         progress: @Sendable (Double) -> Void
     ) async throws {
         // Books may share a parent directory; create them all idempotently.
-        // The blob path is "VReader/books/<format>/<sha256>_<byteCount>.<ext>"
-        // so we need at least "VReader/books" + per-format subdirs created.
+        // The blob path is "Asufot/books/<format>/<sha256>_<byteCount>.<ext>"
+        // so we need at least "Asufot/books" + per-format subdirs created.
         var seenDirs: Set<String> = []
         let count = max(entries.count, 1)
         for (index, entry) in entries.enumerated() {
@@ -576,27 +619,27 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
     }
 
     func listBackups() async throws -> [BackupMetadata] {
-        let entries: [WebDAVEntry]
-        do {
-            entries = try await transport.listDirectory(path: basePath + "/")
-        } catch let error as WebDAVError {
-            if case .notFound = error {
-                return [] // Directory doesn't exist yet — no backups
+        var paths: [String] = []
+        for folder in [basePath, legacyBasePath] {
+            do {
+                // Only .vreader.zip files. The suffix marks the format and did not change
+                // with the app's name.
+                paths += try await transport.listDirectory(path: folder + "/")
+                    .filter { !$0.isDirectory && $0.href.hasSuffix(".vreader.zip") }
+                    .map { extractRelativePath(from: $0.href, in: folder) }
+            } catch let error as WebDAVError {
+                if case .notFound = error { continue } // Directory doesn't exist, so no backups in it
+                // Either folder failing is an error: a partial list would look like lost backups.
+                throw BackupError.storageUnavailable(
+                    String(localized: "Failed to list backups: \(String(describing: error))")
+                )
             }
-            throw BackupError.storageUnavailable(
-                String(localized: "Failed to list backups: \(String(describing: error))")
-            )
-        }
-
-        // Filter to .vreader.zip files
-        let zipEntries = entries.filter {
-            !$0.isDirectory && $0.href.hasSuffix(".vreader.zip")
         }
 
         // Download and parse metadata from each backup
         var results: [BackupMetadata] = []
-        for entry in zipEntries {
-            let path = extractRelativePath(from: entry.href)
+        var seen: Set<UUID> = []
+        for path in paths {
             do {
                 let zipData = try await transport.download(fromPath: path)
                 let metadataData = try ZIPWriter.extractEntry(
@@ -605,6 +648,8 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
                 let metadata = try decoder.decode(BackupMetadata.self, from: metadataData)
+                // A user may have copied the old folder into the new one; the new copy comes first.
+                guard seen.insert(metadata.id).inserted else { continue }
                 results.append(metadata)
                 metadataCache[metadata.id] = (metadata, path)
             } catch {
@@ -656,7 +701,7 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
     // MARK: - Private Helpers
 
     /// Returns each ancestor directory that should be MKCOL'd, deepest last.
-    /// e.g. `"VReader/backups"` → `["VReader", "VReader/backups"]`.
+    /// e.g. `"Asufot/backups"` → `["Asufot", "Asufot/backups"]`.
     private func nestedAncestors(of path: String) -> [String] {
         var components: [String] = []
         var accumulator: [String] = []
@@ -677,21 +722,21 @@ final class WebDAVProvider: BackupProvider, @unchecked Sendable {
         return "\(basePath)/\(timestamp)_\(shortId).vreader.zip"
     }
 
-    /// Extracts a relative path from a full href.
+    /// Extracts a relative path from a full href listed in `folder`.
     /// Handles various server path formats.
-    private func extractRelativePath(from href: String) -> String {
-        // If href is already a relative path starting with basePath, use it directly
-        if href.hasPrefix(basePath) {
+    private func extractRelativePath(from href: String, in folder: String) -> String {
+        // If href is already a relative path starting with the folder, use it directly
+        if href.hasPrefix(folder) {
             return href
         }
-        // Otherwise, find the basePath portion within the href
-        if let range = href.range(of: basePath) {
+        // Otherwise, find the folder portion within the href
+        if let range = href.range(of: folder) {
             return String(href[range.lowerBound...])
         }
         // Fallback: try to extract just the filename
         let components = href.components(separatedBy: "/")
         if let filename = components.last, filename.hasSuffix(".vreader.zip") {
-            return "\(basePath)/\(filename)"
+            return "\(folder)/\(filename)"
         }
         return href
     }

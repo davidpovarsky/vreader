@@ -7,12 +7,31 @@ import SwiftUI
 import NookKit
 import UIKit
 
+/// Host: the page behind a comparison that ignores `hideTabs`. SwiftUI cannot compare closures,
+/// so each update of the enclosing stack drew the page again; that updated its toolbar, and with
+/// it the stack, over 100 times a second without end.
 public struct RSSListView: View {
-    private let store = ReaderStore.shared
     let hideTabs: @MainActor (AnyView) -> AnyView
     public init(hideTabs: @escaping @MainActor (AnyView) -> AnyView) {
         self.hideTabs = hideTabs
     }
+
+    public var body: some View {
+        RSSListPage(hideTabs: hideTabs).equatable()
+    }
+}
+
+/// Upstream's RSSListView.
+struct RSSListPage: View, Equatable {
+    private let store = ReaderStore.shared
+    /// The same for the page's whole life, so it takes no part in the comparison.
+    let hideTabs: @MainActor (AnyView) -> AnyView
+    init(hideTabs: @escaping @MainActor (AnyView) -> AnyView) {
+        self.hideTabs = hideTabs
+    }
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { true }
+
     @AppStorage("rss_main_feed_hide_read_feeds") private var hideReadFeeds = false
     @AppStorage("rss_main_feed_smart_feeds_expanded") private var smartFeedsExpanded = true
     @AppStorage("rss_main_feed_local_expanded") private var localFeedsExpanded = true
@@ -53,7 +72,7 @@ public struct RSSListView: View {
 
     /// RSS 訂閱, pushed on the stack of 資源庫 or 探索 (Phase 5 plan, decision 30: no longer a
     /// tab, so no stack of its own).
-    public var body: some View {
+    var body: some View {
         pageWithSheets
         .sheet(isPresented: $showSettings) {
             RSSSettingsContentView(isPresented: $showSettings)

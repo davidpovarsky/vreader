@@ -4,12 +4,12 @@ import HanlinPlatformContracts
 
 /// The same read-only action and policy apply regardless of the model.
 enum NavonReadAction: String, CaseIterable {
-    case passage = "asufa_read_so_far"
-    case toc = "asufa_read_toc"
-    case library = "asufa_list_library"
-    case search = "asufa_search_library"
-    case notes = "asufa_read_notes"
-    case searchNotes = "asufa_search_notes"
+    case passage = "asufot_read_so_far"
+    case toc = "asufot_read_toc"
+    case library = "asufot_list_library"
+    case search = "asufot_search_library"
+    case notes = "asufot_read_notes"
+    case searchNotes = "asufot_search_notes"
 
     /// English and Hebrew titles for the tool descriptor, both read from the catalog.
     var titles: (String, String) { Self.catalogTitles(titleKey) }

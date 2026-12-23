@@ -20,5 +20,7 @@
   solid bars: nothing scrolls there, so a transparent bar would show nothing or cover a line.
 - The scrolling EPUB fills the window and keeps the bars' room as padding inside its scroller. The
   room is constant, so showing or hiding the bars does not move the text.
+- Articles in the Yuedu reader also run behind the top bar, for the same reason. The Nook reader
+  already did.
 
 This deviates from the Readr and Yuedu sources of these views, whose bars have a material.

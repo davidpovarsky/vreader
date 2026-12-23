@@ -91,7 +91,7 @@ enum RSSArticleHTMLRenderer {
           <meta name="referrer" content="no-referrer">
           <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https:; form-action 'none'; frame-src 'none'">
           <title>\(escape(title))</title>
-          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
           \(baseTag)
           <style>\(articleStyleSheet)</style>
         </head>

@@ -69,7 +69,11 @@ struct RSSArticleReaderView: View {
                         selectedURL = route
                     }
                 )
-                .ignoresSafeArea(.container, edges: .bottom)
+                // Host: the text also runs behind the top bar, whose buttons are glass; upstream cuts
+                // it at the bar's edge. The web view keeps the article's start below the bar, which it does
+                // only without upstream's `viewport-fit=cover`. Padding by `env(safe-area-inset-top)`
+                // was tried instead: some loads still started behind the bar.
+                .ignoresSafeArea(.container, edges: .vertical)
                 .navigationTitle(navigationTitle(for: article))
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar {
@@ -216,6 +220,9 @@ struct RSSArticleWebReaderView: UIViewRepresentable {
         webView.backgroundColor = .clear
         webView.isOpaque = false
         webView.scrollView.backgroundColor = .clear
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) { webView.scrollView.topEdgeEffect.style = .soft }
+        #endif
         webView.allowsBackForwardNavigationGestures = false
         // Native Safari-style find-in-page (find bar, match count, prev/next,
         // highlighting). Also enables ⌘F with a hardware keyboard.

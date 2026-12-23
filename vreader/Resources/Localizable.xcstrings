@@ -445,6 +445,26 @@
         }
       }
     },
+    "Count Library Books": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספירת הספרים בספרייה"
+          }
+        }
+      }
+    },
+    "The library is unavailable.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הספרייה אינה זמינה."
+          }
+        }
+      }
+    },
     "Get App Window Location": {
       "localizations": {
         "he": {

@@ -6,7 +6,11 @@
 import Foundation
 
 /// Protocol for book import operations.
-protocol BookImporting: Sendable {
+///
+/// Bound to classes so that SwiftUI can compare it. Without `AnyObject` every change of the
+/// environment counted as a new importer: opening a book from an active search on iPad redrew the
+/// search page thousands of times and held the main thread for minutes.
+protocol BookImporting: AnyObject, Sendable {
     /// Imports a file into the library.
     ///
     /// - Parameters:

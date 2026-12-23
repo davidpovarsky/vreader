@@ -1,6 +1,8 @@
 // The adapter between the library's records and Yuedu's shelf, search and covers.
 import Foundation
+import SwiftUI
 import Testing
+import UIKit
 @testable import vreader
 
 @Suite("Yuedu shelf adapter")
@@ -108,5 +110,50 @@ struct YueduShelfTests {
         #expect(!GeneratedCoverTextLayout.isRightToLeft("The Talmud תלמוד"))
         #expect(!GeneratedCoverTextLayout.isRightToLeft("123"))
         #expect(!GeneratedCoverTextLayout.prefersVerticalLayout("שולחן ערוך"))
+    }
+}
+
+/// Pages read the importer from the environment. One that SwiftUI cannot compare redraws them all
+/// with every other change of the environment.
+@Suite("Book importer in the environment")
+@MainActor
+struct BookImporterEnvironmentTests {
+    @Observable final class Clock { var tick = 0 }
+    /// Not a closure stored in the page: SwiftUI cannot compare one, and it redrew the page itself.
+    private static var draws = 0
+
+    private struct Page: View {
+        @Environment(\.bookImporter) private var importer
+        var body: some View {
+            BookImporterEnvironmentTests.draws += 1
+            return Text(verbatim: importer == nil ? "none" : "ready")
+        }
+    }
+
+    private struct Host: View {
+        let clock: Clock
+        let importer: any BookImporting
+        var body: some View {
+            Page().environment(\.bookImporter, importer).environment(\.homeCoverVersion, clock.tick)
+        }
+    }
+
+    @Test func anotherValueDoesNotRedrawItsReaders() async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        Self.draws = 0
+        let clock = Clock()
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: Host(clock: clock, importer: MockBookImporter()))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(Self.draws > 0, "The page must have been drawn")
+        // Opening the window can draw a few times by itself; only the changes below count.
+        let opened = Self.draws
+        for tick in 1...10 {
+            clock.tick = tick
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(Self.draws - opened < 5, "Redrawn \(Self.draws - opened) times in 10 changes of another value")
     }
 }

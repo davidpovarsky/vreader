@@ -38,6 +38,12 @@ enum ReadrNarrationSourceBuilder {
                 bounds: markdown.exactChapterBounds, title: title, toc: toc)
         }
         if let pdf = provider as? AIPDFDocumentProvider { return try await pdfSource(pdf, title: title, toc: toc) }
+        // An online book is a TXT to every reader, but only its chapters are known, so the check
+        // below would refuse it and listening would never start.
+        if let online = provider as? AIOnlineBookDocumentProvider {
+            guard let chapter = online.chapterOnScreen else { throw ReadrNarrationSourceError.documentUnavailable }
+            return try onlineChapter(chapter, bookKey: online.bookFingerprint.canonicalKey, title: title)
+        }
         guard provider.format == .epub || provider.format == .azw3 else {
             throw ReadrNarrationSourceError.documentUnavailable
         }

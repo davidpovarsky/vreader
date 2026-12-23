@@ -18,6 +18,22 @@ struct OnlineBookNarrationTests {
         #expect(plan.context.chapters.first?.rangeUTF16 == 0..<chapter.text.utf16.count)
     }
 
+    /// The assistant's source of an open online book is what the listen button finds first.
+    @Test func listeningStartsFromTheSourceTheAssistantUses() async throws {
+        let fingerprint = DocumentFingerprint(contentSHA256: String(repeating: "a", count: 64), fileByteCount: 1, format: .txt)
+        let shown = OnlineBookChapterText(title: chapter.title, url: "u", startUTF16: chapter.startUTF16, text: chapter.text)
+        let open = AIOnlineBookDocumentProvider(fingerprint: fingerprint, current: { (shown, 11) }, stored: { [shown] })
+        let plan = try await ReadrNarrationSourceBuilder.build(provider: open, title: "Book", toc: [])
+        #expect(plan.text == chapter.text && plan.fromOffset == 11)
+        #expect(plan.context.bookKey == fingerprint.canonicalKey)
+        #expect(plan.context.documentOffsetUTF16 == chapter.startUTF16)
+
+        let closed = AIOnlineBookDocumentProvider(fingerprint: fingerprint, current: { nil }, stored: { [shown] })
+        await #expect(throws: ReadrNarrationSourceError.documentUnavailable) {
+            _ = try await ReadrNarrationSourceBuilder.build(provider: closed, title: "Book", toc: [])
+        }
+    }
+
     @Test func aReaderIsAskedOnlyWhileItIsOpen() {
         let reader = UUID()
         #expect(OnlineNarrationChapters.chapter(for: reader) == nil)

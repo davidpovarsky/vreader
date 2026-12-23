@@ -32,6 +32,14 @@ final class AIOnlineBookDocumentProvider: AIDocumentProvider {
         self.readsAhead = readsAhead
     }
 
+    /// The chapter on screen from the reading place, for listening.
+    var chapterOnScreen: OnlineNarrationChapters.Chapter? {
+        current().map {
+            .init(text: $0.chapter.text, title: $0.chapter.title, url: $0.chapter.url,
+                  startUTF16: $0.chapter.startUTF16, localOffsetUTF16: $0.localOffsetUTF16)
+        }
+    }
+
     func updateCurrentLocator(_ locator: Locator) {
         guard locator != deliveryLocator else { return }
         deliveryLocator = locator

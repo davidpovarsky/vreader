@@ -376,7 +376,7 @@ struct BookSourceHTTPClientTests {
         #expect(MockURLProtocol.capturedRequests.count == 1)
         let ua = MockURLProtocol.capturedRequests[0].value(forHTTPHeaderField: "User-Agent")
         #expect(ua != nil, "Default User-Agent should be set")
-        #expect(ua?.contains("VReader") == true)
+        #expect(ua?.contains(AppBrand.userAgent) == true)
     }
 
     // MARK: - Concurrent Safety

@@ -32,6 +32,13 @@ struct AppBrandTests {
         #expect(fallback == name)
     }
 
+    /// Websites get the English name in every language: a header token must be ASCII.
+    @Test func userAgentIsTheEnglishNameInASCII() throws {
+        let name = try #require(try strings("Brand", "en")["brand.name"])
+        #expect(AppBrand.userAgent == name.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") } + "/1.0")
+        #expect(AppBrand.userAgent.allSatisfy(\.isASCII))
+    }
+
     @Test func accessorsResolve() {
         #expect(!AppBrand.name.hasPrefix("brand."))
         #expect(AppBrand.sharedItem.contains(AppBrand.name))

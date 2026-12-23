@@ -113,7 +113,7 @@ public struct RSSFeedService: Sendable {
         }
 
         var request = URLRequest(url: url)
-        request.setValue("Nook RSS Reader", forHTTPHeaderField: "User-Agent")
+        request.setValue(NookHostApp.userAgent + " (RSS reader)", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 15
 
         let (data, response) = try await session.data(for: request)

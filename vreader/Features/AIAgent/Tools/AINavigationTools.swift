@@ -172,7 +172,7 @@ private func locatorSchema(titleRequired: Bool) -> JSONValue {
     var properties: [String: JSONValue] = [
         "locator_json": .object([
             "type": .string("string"),
-            "description": .string("A JSON-encoded VReader Locator returned by another tool."),
+            "description": .string("A JSON-encoded locator returned by another tool."),
         ]),
     ]
     if titleRequired {

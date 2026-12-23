@@ -1,4 +1,5 @@
 import Foundation
+import NookKit
 
 /// The app's user-visible name and the descriptions built from it.
 ///
@@ -12,6 +13,10 @@ import Foundation
 nonisolated enum AppBrand {
     /// The app name in the user's language.
     static var name: String { String(localized: "brand.name", table: "Brand") }
+
+    /// The app's product token for User-Agent headers, such as "Asufot/1.0".
+    /// Defined in NookKit because its feed requests send the same one.
+    static var userAgent: String { NookHostApp.userAgent }
 
     /// The type name of an item shared from the app, such as "Asufot item".
     static var sharedItem: String { String(localized: "brand.sharedItem", table: "Brand") }

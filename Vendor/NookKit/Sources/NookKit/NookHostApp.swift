@@ -11,6 +11,17 @@ public enum NookHostApp {
         localized: Bundle.main.localizedInfoDictionary,
         base: Bundle.main.infoDictionary)
 
+    /// The product token the host sends to websites, such as "Asufot/1.0".
+    /// Built from Info.plist's own display name, never the localized one: a
+    /// Hebrew name is not a legal header token.
+    public static let userAgent = userAgentProduct(base: Bundle.main.infoDictionary)
+
+    static func userAgentProduct(base: [String: Any]?) -> String {
+        let name = resolveDisplayName(localized: nil, base: base)
+            .filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+        return (name.isEmpty ? "App" : name) + "/1.0"
+    }
+
     static func resolveDisplayName(localized: [String: Any]?, base: [String: Any]?) -> String {
         let candidates = [
             localized?["CFBundleDisplayName"], base?["CFBundleDisplayName"],

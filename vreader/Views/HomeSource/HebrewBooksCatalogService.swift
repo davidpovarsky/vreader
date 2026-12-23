@@ -265,7 +265,7 @@ actor HebrewBooksCatalogService {
         var request = URLRequest(url: url)
         request.timeoutInterval = 180
         request.setValue(
-            "VReader/1.0 (+HebrewBooks)",
+            "\(AppBrand.userAgent) (+HebrewBooks)",
             forHTTPHeaderField: "User-Agent"
         )
 
@@ -359,7 +359,7 @@ actor HebrewBooksCatalogService {
         var request = URLRequest(url: url)
         request.timeoutInterval = 180
         request.setValue(
-            "VReader/1.0 (+HebrewBooks catalog)",
+            "\(AppBrand.userAgent) (+HebrewBooks catalog)",
             forHTTPHeaderField: "User-Agent"
         )
         for (name, value) in headers {

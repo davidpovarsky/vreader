@@ -42,7 +42,7 @@ actor BookSourceHTTPClient {
     /// Default User-Agent string to reduce bot detection.
     private static let defaultUserAgent =
         "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) " +
-        "AppleWebKit/605.1.15 (KHTML, like Gecko) VReader/1.0 Mobile/15E148 Safari/604.1"
+        "AppleWebKit/605.1.15 (KHTML, like Gecko) \(AppBrand.userAgent) Mobile/15E148 Safari/604.1"
 
     // MARK: - Init
 

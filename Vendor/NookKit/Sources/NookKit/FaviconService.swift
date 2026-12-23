@@ -10,7 +10,7 @@ import UIKit
 /// discover an icon declared in the page `<head>` (preferring the higher-res
 /// `apple-touch-icon`), then falls back to `/favicon.ico` at the host root.
 public struct FaviconService: Sendable {
-    private let userAgent = "Nook RSS Reader"
+    private let userAgent = NookHostApp.userAgent + " (RSS reader)"
     private let maxIconBytes = 2_000_000
 
     public init() {}

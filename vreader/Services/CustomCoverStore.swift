@@ -242,7 +242,7 @@ enum HebrewBooksThumbnailTransport {
     static func fetch(bookID: Int) async -> Response {
         guard let url = url(bookID: bookID) else { return .unavailable }
         var request = URLRequest(url: url)
-        request.setValue("VReader/1.0 (+HebrewBooks)", forHTTPHeaderField: "User-Agent")
+        request.setValue("\(AppBrand.userAgent) (+HebrewBooks)", forHTTPHeaderField: "User-Agent")
         request.setValue("image/png", forHTTPHeaderField: "Accept")
         do {
             let (stream, response) = try await session.bytes(for: request)

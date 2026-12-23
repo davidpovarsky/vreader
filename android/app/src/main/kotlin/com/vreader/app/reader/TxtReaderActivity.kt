@@ -84,6 +84,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vreader.app.AppBrand
 import com.vreader.app.VReaderApp
 import com.vreader.app.data.Book
 import com.vreader.app.ui.theme.VReaderColors
@@ -1231,7 +1232,7 @@ class TxtReaderActivity : ComponentActivity() {
     private fun copyTxtTextForAction(controller: TxtSelectionController?) {
         val text = txtTextForAction(controller) ?: return
         val clip = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        clip.setPrimaryClip(android.content.ClipData.newPlainText("vreader", text))
+        clip.setPrimaryClip(android.content.ClipData.newPlainText(AppBrand.NAME, text))
     }
 
     private fun shareTxtTextForAction(controller: TxtSelectionController?) {

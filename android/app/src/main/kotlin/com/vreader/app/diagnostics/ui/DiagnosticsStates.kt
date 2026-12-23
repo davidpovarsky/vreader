@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vreader.app.AppBrand
 import com.vreader.app.diagnostics.DiagnosticsLogStore
 
 /**
@@ -75,7 +76,7 @@ object DiagnosticsStateStrings {
     const val EMPTY_TITLE = "No log entries yet"
 
     const val EMPTY_BODY =
-        "VReader records errors and key events as you read. " +
+        "${AppBrand.NAME} records errors and key events as you read. " +
             "Entries appear here automatically — nothing to turn on."
 
     const val FILTERED_TITLE = "No matching entries"

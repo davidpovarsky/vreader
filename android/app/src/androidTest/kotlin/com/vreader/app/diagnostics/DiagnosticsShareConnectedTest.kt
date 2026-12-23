@@ -20,6 +20,7 @@ import android.system.Os
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vreader.app.AppBrand
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assume
@@ -190,8 +191,8 @@ class DiagnosticsShareConnectedTest {
      * them — the DIRECTORY guard is the assertion under test.
      */
     @Test fun shareDiagnosticsIntent_returnsNullForAFileOutsideTheDiagnosticsDirectory() {
-        val book = stray(booksDir, "vreader-log-2026-08-05.txt", "book bytes wearing an export's name")
-        val loose = stray(context.filesDir, "vreader-log-2026-08-04.txt", "loose bytes wearing an export's name")
+        val book = stray(booksDir, "${AppBrand.FILE_NAME}-log-2026-08-05.txt", "book bytes wearing an export's name")
+        val loose = stray(context.filesDir, "${AppBrand.FILE_NAME}-log-2026-08-04.txt", "loose bytes wearing an export's name")
 
         assertNull("a file under books/ is not a diagnostics export", shareDiagnosticsIntent(context, book))
         assertNull("a loose filesDir file is not a diagnostics export", shareDiagnosticsIntent(context, loose))
@@ -213,7 +214,7 @@ class DiagnosticsShareConnectedTest {
     /** The path-traversal shape specifically: a name that ESCAPES the directory it starts in. */
     @Test fun shareDiagnosticsIntent_returnsNullForATraversalPath() {
         // Named like an export, so only the canonical-directory guard can reject it.
-        val loose = stray(context.filesDir, "vreader-log-2026-08-03.txt", "loose bytes")
+        val loose = stray(context.filesDir, "${AppBrand.FILE_NAME}-log-2026-08-03.txt", "loose bytes")
         diagnosticsDir.mkdirs()   // the intermediate segment must exist for the path to resolve
         val traversal = File(diagnosticsDir, "../${loose.name}")
 
@@ -241,7 +242,7 @@ class DiagnosticsShareConnectedTest {
     @Test fun shareDiagnosticsIntent_returnsNullForAHardLinkIntoAnotherDirectory() {
         val book = stray(booksDir, "hardlink-target-${UUID.randomUUID()}.epub", "book bytes")
         diagnosticsDir.mkdirs()
-        val link = File(diagnosticsDir, "vreader-log-2026-08-05.txt")
+        val link = File(diagnosticsDir, "${AppBrand.FILE_NAME}-log-2026-08-05.txt")
         link.delete()
         try {
             Os.link(book.absolutePath, link.absolutePath)
@@ -268,7 +269,7 @@ class DiagnosticsShareConnectedTest {
      */
     @Test fun shareDiagnosticsIntent_returnsNullForASymlinkAlias() {
         val export = writeExport()
-        val alias = File(diagnosticsDir, "vreader-log-2026-08-02.txt")
+        val alias = File(diagnosticsDir, "${AppBrand.FILE_NAME}-log-2026-08-02.txt")
         alias.delete()
         Os.symlink(export.absolutePath, alias.absolutePath)
         strays += alias
@@ -278,7 +279,7 @@ class DiagnosticsShareConnectedTest {
     }
 
     @Test fun shareDiagnosticsIntent_returnsNullForAMissingFile() {
-        val missing = File(diagnosticsDir, "vreader-log-1970-01-01.txt")
+        val missing = File(diagnosticsDir, "${AppBrand.FILE_NAME}-log-1970-01-01.txt")
         missing.delete()
 
         assertNull(shareDiagnosticsIntent(context, missing))

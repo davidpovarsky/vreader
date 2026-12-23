@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions as FoundationKeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vreader.app.AppBrand
 import com.vreader.app.backup.AppSheet
 import com.vreader.app.backup.BackupFonts
 import com.vreader.app.backup.GroupFooter
@@ -78,7 +79,7 @@ fun OpdsAddSheet(
                     Divider()
                     Field("URL", state.url, "https://…/opds", onUrl, mono = true, url = true)
                 }
-                GroupFooter("Paste the catalog's OPDS feed URL. VReader follows navigation links from there.")
+                GroupFooter("Paste the catalog's OPDS feed URL. ${AppBrand.NAME} follows navigation links from there.")
 
                 VSpace(18)
                 GroupHeader("Authentication")

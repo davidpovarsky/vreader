@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vreader.app.AppBrand
 import com.vreader.app.backup.AppSheet
 import com.vreader.app.backup.BackupFonts
 import com.vreader.app.backup.GroupFooter
@@ -83,7 +84,7 @@ fun TtsVoiceSheet(
                     if (i < state.voices.lastIndex) Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(0.5.dp).background(t.sep))
                 }
             }
-            GroupFooter("VReader follows the book's language when a matching voice is installed.")
+            GroupFooter("${AppBrand.NAME} follows the book's language when a matching voice is installed.")
         }
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vreader.app.AppBrand
 import com.vreader.app.diagnostics.DiagnosticsCategoryBounding
 import com.vreader.app.diagnostics.DiagnosticsLogEntry
 import com.vreader.app.diagnostics.DiagnosticsRedactor
@@ -98,7 +99,7 @@ private val TIME_FORMAT: DateTimeFormatter =
     DateTimeFormatter.ofPattern("HH:mm:ss.SSS", Locale.ROOT)
 
 /** The clipboard entry's label — what a clipboard manager UI shows as the source of the paste. */
-private const val CLIP_LABEL = "vreader diagnostics"
+private const val CLIP_LABEL = "${AppBrand.NAME} diagnostics"
 
 /**
  * The design's day divider — `"TODAY · 10 JUNE"`. [header] is

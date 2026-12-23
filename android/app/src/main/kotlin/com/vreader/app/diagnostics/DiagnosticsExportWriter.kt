@@ -1,5 +1,6 @@
 package com.vreader.app.diagnostics
 
+import com.vreader.app.AppBrand
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -100,7 +101,7 @@ class DiagnosticsExportWriter(
 
     /**
      * Renders [entries] through [renderPayload], REDACTS the result, writes it as UTF-8 into
-     * `<dir>/vreader-log-YYYY-MM-DD.txt` replacing any previous export, and returns the promoted
+     * `<dir>/Asufot-log-YYYY-MM-DD.txt` replacing any previous export, and returns the promoted
      * file.
      *
      * Last-write-wins, stated rather than implied (Gate-4 round 2, Medium): the directory holds one
@@ -219,7 +220,7 @@ class DiagnosticsExportWriter(
          */
         const val DIRECTORY_NAME: String = "diagnostics"
 
-        private const val FILE_PREFIX = "vreader-log-"
+        private const val FILE_PREFIX = "${AppBrand.FILE_NAME}-log-"
         private const val FILE_SUFFIX = ".txt"
 
         /**
@@ -228,7 +229,7 @@ class DiagnosticsExportWriter(
          * file that some other code dropped into the export directory under its own name is not an
          * export and is not shareable.
          */
-        private val EXPORT_NAME = Regex("^vreader-log-\\d{4}-\\d{2}-\\d{2}\\.txt$")
+        private val EXPORT_NAME = Regex("^$FILE_PREFIX\\d{4}-\\d{2}-\\d{2}\\.txt$")
 
         /** True when [name] is the name of an export this writer produces. */
         fun isExportFileName(name: String): Boolean = EXPORT_NAME.matches(name)

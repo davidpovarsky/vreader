@@ -15,7 +15,7 @@ class PreviewBackupService : BackupService {
     )
 
     override suspend fun testConnection(draft: ServerDraft): TestResult =
-        TestResult.Ok("Connected — found an existing /vreader folder with 3 backups.")
+        TestResult.Ok("Connected — found 3 existing backups.")
 
     override suspend fun listBackups(serverId: String): BackupListResult = BackupListResult.Ok(
         listOf(

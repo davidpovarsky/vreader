@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vreader.app.AppBrand
 import com.vreader.app.backup.BackupFonts
 import com.vreader.app.backup.LocalBackupTokens
 import com.vreader.app.backup.VSpace
@@ -43,7 +44,7 @@ fun OpdsErrorView(
 ) {
     val t = LocalBackupTokens.current
     val e = when (kind) {
-        OpdsBrowseError.offline -> ErrorCopy(Icons.Filled.WifiOff, "You’re offline", "VReader can’t reach this catalog. Check your connection and try again.", "Retry")
+        OpdsBrowseError.offline -> ErrorCopy(Icons.Filled.WifiOff, "You’re offline", "${AppBrand.NAME} can’t reach this catalog. Check your connection and try again.", "Retry")
         // Cause-level titles (no hardcoded code): the VM's mapping is many-to-one (401+403 → auth,
         // 404 + parse/invalid-url/empty → notfound), so a literal "401"/"404" would misreport a 403
         // or a parse error. The cause + CTA stay accurate.

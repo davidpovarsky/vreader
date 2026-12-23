@@ -15,6 +15,7 @@
 //   instead of proving the writer cannot be handed raw text at all.
 package com.vreader.app.diagnostics
 
+import com.vreader.app.AppBrand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -92,10 +93,10 @@ class DiagnosticsExportWriterTest {
 
     @Test fun write_derivesTheFileNameFromTheInjectedClock() = runBlocking {
         val first = writerAt("2026-08-05T10:15:30Z").write(payload("a"))
-        assertEquals("vreader-log-2026-08-05.txt", first.name)
+        assertEquals("${AppBrand.FILE_NAME}-log-2026-08-05.txt", first.name)
 
         val second = writerAt("2027-01-31T23:59:59Z").write(payload("b"))
-        assertEquals("vreader-log-2027-01-31.txt", second.name)
+        assertEquals("${AppBrand.FILE_NAME}-log-2027-01-31.txt", second.name)
     }
 
     @Test fun write_resolvesToACanonicalChildOfTheDiagnosticsDirectory() = runBlocking {
@@ -143,7 +144,7 @@ class DiagnosticsExportWriterTest {
     // ------------------------------------------------------------------ content fidelity
 
     @Test fun write_contentIsByteIdenticalUtf8() = runBlocking {
-        val text = "vreader diagnostics — 2 entries\nline two"
+        val text = "${AppBrand.NAME} diagnostics — 2 entries\nline two"
         val file = writerAt("2026-08-05T10:15:30Z").write(payload(text))
 
         assertArrayEquals(
@@ -188,6 +189,7 @@ class DiagnosticsExportWriterTest {
         val dir = exportDir()
         dir.mkdirs()
         // A prior day's export, a crashed run's temp artifact, and an unrelated stray.
+        // The name used before the app was renamed: such a leftover must be pruned too.
         File(dir, "vreader-log-2020-01-01.txt").writeText("older export")
         File(dir, "export-123.part").writeText("crashed mid-write")
         File(dir, "stray.txt").writeText("stray")
@@ -208,7 +210,7 @@ class DiagnosticsExportWriterTest {
     @Test fun write_prunesASymlinkAliasOfTheExport() = runBlocking {
         val dir = exportDir()
         dir.mkdirs()
-        val real = File(dir, "vreader-log-2026-08-05.txt")
+        val real = File(dir, "${AppBrand.FILE_NAME}-log-2026-08-05.txt")
         real.writeText("previous export")
         Files.createSymbolicLink(File(dir, "alias.txt").toPath(), real.toPath())
         assertEquals(2, dir.list()!!.size)
@@ -270,7 +272,7 @@ class DiagnosticsExportWriterTest {
     @Test fun write_isIdempotentAgainstAPreexistingFileOfTheSameName() = runBlocking {
         val dir = exportDir()
         dir.mkdirs()
-        val collide = File(dir, "vreader-log-2026-08-05.txt")
+        val collide = File(dir, "${AppBrand.FILE_NAME}-log-2026-08-05.txt")
         collide.writeText("stale content that must be replaced")
 
         val file = writerAt("2026-08-05T10:15:30Z", dir).write(payload("fresh"))
@@ -291,7 +293,7 @@ class DiagnosticsExportWriterTest {
     @Test fun write_replacesAPreviousExportWhoseFileModeIsNotWritable() = runBlocking {
         val dir = exportDir()
         dir.mkdirs()
-        val previous = File(dir, "vreader-log-2026-08-05.txt")
+        val previous = File(dir, "${AppBrand.FILE_NAME}-log-2026-08-05.txt")
         previous.writeText("yesterday's export, left read-only")
         assertTrue("precondition: the mode change must take", previous.setWritable(false, false))
         assertFalse("precondition: the previous export is not writable", previous.canWrite())
@@ -347,7 +349,7 @@ class DiagnosticsExportWriterTest {
         val names = dir.list()!!.toList()
         assertEquals("the directory holds exactly one export afterwards: $names", 1, names.size)
         assertTrue("no temp artifact survives: $names", names.none { it.endsWith(".part") })
-        assertEquals("vreader-log-2026-08-05.txt", names.single())
+        assertEquals("${AppBrand.FILE_NAME}-log-2026-08-05.txt", names.single())
     }
 
     // ------------------------------------------------------------------ timezone + stamp
@@ -355,7 +357,7 @@ class DiagnosticsExportWriterTest {
     @Test fun write_fileNameUsesTheInjectedZone() = runBlocking {
         // 22:30 UTC on the 5th is already the 6th in Tokyo (+09:00) — the zone must decide.
         val tokyo = writerAt("2026-08-05T22:30:00Z", exportDir(), ZoneId.of("Asia/Tokyo")).write(payload("x"))
-        assertEquals("vreader-log-2026-08-06.txt", tokyo.name)
+        assertEquals("${AppBrand.FILE_NAME}-log-2026-08-06.txt", tokyo.name)
     }
 
     /**
@@ -377,7 +379,7 @@ class DiagnosticsExportWriterTest {
 
         assertEquals("the clock is read exactly once per export", 1, readings.size)
         assertEquals("generated:$fixed", file.readText(StandardCharsets.UTF_8))
-        assertEquals("vreader-log-2026-08-05.txt", file.name)
+        assertEquals("${AppBrand.FILE_NAME}-log-2026-08-05.txt", file.name)
     }
 
     /**
@@ -535,7 +537,7 @@ class DiagnosticsExportWriterTest {
             val name = writerAt(iso).write(payload("x")).name
             assertTrue("$name must be recognised as an export", DiagnosticsExportWriter.isExportFileName(name))
         }
-        for (bogus in listOf("raw.txt", "vreader-log.txt", "vreader-log-2026-8-5.txt", "vreader-log-2026-08-05.txt.part", "")) {
+        for (bogus in listOf("raw.txt", "${AppBrand.FILE_NAME}-log.txt", "${AppBrand.FILE_NAME}-log-2026-8-5.txt", "${AppBrand.FILE_NAME}-log-2026-08-05.txt.part", "")) {
             assertFalse("$bogus must NOT be recognised as an export", DiagnosticsExportWriter.isExportFileName(bogus))
         }
     }

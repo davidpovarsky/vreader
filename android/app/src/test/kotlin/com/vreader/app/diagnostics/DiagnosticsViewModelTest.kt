@@ -1,5 +1,6 @@
 package com.vreader.app.diagnostics
 
+import com.vreader.app.AppBrand
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -408,7 +409,7 @@ class DiagnosticsViewModelTest {
 
     @Test
     fun theExportFileNameCarriesTheInjectedClocksLocalDate() = runTest {
-        assertEquals("vreader-log-$today.txt", loaded().exportFileName())
+        assertEquals("${AppBrand.FILE_NAME}-log-$today.txt", loaded().exportFileName())
     }
 
     @Test
@@ -416,14 +417,14 @@ class DiagnosticsViewModelTest {
         // A locale-sensitive formatter would emit Buddhist-era years or non-ASCII digits into a
         // FILENAME. The date stamp is machine-facing and must not follow the display locale.
         val vm = loaded(locale = Locale.forLanguageTag("th-TH-u-ca-buddhist-nu-thai"))
-        assertEquals("vreader-log-$today.txt", vm.exportFileName())
+        assertEquals("${AppBrand.FILE_NAME}-log-$today.txt", vm.exportFileName())
     }
 
     @Test
     fun theExportFileNameFollowsTheInjectedZone() = runTest {
         // 2026-06-10T23:30 New York is already 11 June in UTC; the stamp is the user's local day.
         val vm = viewModel(nowMillis = at("2026-06-10T23:30:00")).also { it.load() }
-        assertEquals("vreader-log-2026-06-10.txt", vm.exportFileName())
+        assertEquals("${AppBrand.FILE_NAME}-log-2026-06-10.txt", vm.exportFileName())
     }
 
     @Test
@@ -435,7 +436,7 @@ class DiagnosticsViewModelTest {
         assertTrue(text.contains("error persistence line"))
         assertTrue(text.contains("assert ai line"))     // the Errors chip is a SET
         assertFalse(text.contains("info sync line"))
-        assertTrue(text.startsWith("vreader diagnostics — 2 entries (${DiagnosticsLogStore.CAPTURE_SCOPE_LABEL})"))
+        assertTrue(text.startsWith("${AppBrand.NAME} diagnostics — 2 entries (${DiagnosticsLogStore.CAPTURE_SCOPE_LABEL})"))
     }
 
     // ── loading ─────────────────────────────────────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 package com.vreader.app.diagnostics
 
+import com.vreader.app.AppBrand
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -882,7 +883,7 @@ class DiagnosticsLogStoreTest {
         assertTrue("header-only must not be empty", export.isNotEmpty())
         assertEquals(
             listOf(
-                "vreader diagnostics — 0 entries (recent activity)",
+                "${AppBrand.NAME} diagnostics — 0 entries (recent activity)",
                 "generated: 2025-07-31T22:13:20Z",
                 "capture source: logcat + breadcrumbs",
             ),

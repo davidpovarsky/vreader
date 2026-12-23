@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
+import com.vreader.app.AppBrand
 import com.vreader.app.VReaderApp
 import com.vreader.app.annotations.AnnotationColor
 import com.vreader.app.annotations.AnnotationsRepository
@@ -698,7 +699,7 @@ class ReaderActivity : AppCompatActivity() {
     private fun copySelection() {
         val text = selectedTextForAction() ?: return
         val clip = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clip.setPrimaryClip(ClipData.newPlainText("vreader", text))
+        clip.setPrimaryClip(ClipData.newPlainText(AppBrand.NAME, text))
         clearSelectionAndDismiss()
     }
 

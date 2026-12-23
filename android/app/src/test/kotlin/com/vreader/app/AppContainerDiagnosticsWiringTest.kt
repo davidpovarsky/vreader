@@ -122,7 +122,7 @@ class AppContainerDiagnosticsWiringTest {
         assertTrue(onDisk.contains(DiagnosticsRedactor.PLACEHOLDER))
         assertTrue(
             "the payload is the store's export format, not a raw dump",
-            onDisk.startsWith("vreader diagnostics"),
+            onDisk.startsWith("${AppBrand.NAME} diagnostics"),
         )
     }
 

@@ -1,6 +1,7 @@
 package com.vreader.app.diagnostics
 
 import androidx.lifecycle.ViewModel
+import com.vreader.app.AppBrand
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -159,9 +160,9 @@ class DiagnosticsViewModel(
     /** The redacted share payload, narrowed to EXACTLY what the active filters show. */
     fun exportText(): String = store.exportText(visibleEntries(), clock())
 
-    /** `vreader-log-YYYY-MM-DD.txt` — the injected clock's date in the injected zone. */
+    /** `Asufot-log-YYYY-MM-DD.txt` — the injected clock's date in the injected zone. */
     fun exportFileName(nowMillis: Long = clock()): String =
-        "vreader-log-${FILE_DATE.format(Instant.ofEpochMilli(nowMillis).atZone(zone()))}.txt"
+        "${AppBrand.FILE_NAME}-log-${FILE_DATE.format(Instant.ofEpochMilli(nowMillis).atZone(zone()))}.txt"
 
     private fun visibleEntries(): List<DiagnosticsLogEntry> =
         loadedEntries.filter { levelFilter.matches(it.level) && matchesCategory(it.category) }

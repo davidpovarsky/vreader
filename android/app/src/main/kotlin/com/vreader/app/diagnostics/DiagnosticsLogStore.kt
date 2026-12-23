@@ -1,5 +1,6 @@
 package com.vreader.app.diagnostics
 
+import com.vreader.app.AppBrand
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
 
@@ -134,7 +135,7 @@ class DiagnosticsLogStore(
     fun exportText(entries: List<DiagnosticsLogEntry>, generatedAt: Long): String {
         val noun = if (entries.size == 1) "entry" else "entries"
         val out = StringBuilder()
-        out.append("vreader diagnostics — ${entries.size} $noun ($CAPTURE_SCOPE_LABEL)")
+        out.append("${AppBrand.NAME} diagnostics — ${entries.size} $noun ($CAPTURE_SCOPE_LABEL)")
         out.append('\n').append("generated: ").append(isoUtc(generatedAt))
         out.append('\n').append("capture source: ")
             .append(if (lastLoadDegraded) CAPTURE_SOURCE_DEGRADED else CAPTURE_SOURCE_FULL)

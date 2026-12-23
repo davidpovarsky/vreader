@@ -51,9 +51,9 @@ class ServerEditSheetTest {
 
     @Test fun testOk_showsSuccessResult() {
         compose.setContent {
-            BackupSurface { ServerEditSheet(edit.copy(test = ConnTest.ok, testMessage = "Connected — found an existing /vreader folder with 3 backups.")) }
+            BackupSurface { ServerEditSheet(edit.copy(test = ConnTest.ok, testMessage = "Connected — found 3 existing backups.")) }
         }
-        compose.onNodeWithText("Connected — found an existing /vreader folder with 3 backups.").assertIsDisplayed()
+        compose.onNodeWithText("Connected — found 3 existing backups.").assertIsDisplayed()
     }
 
     @Test fun testFail_showsFailureResult() {

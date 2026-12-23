@@ -27,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vreader.app.AppBrand
+import com.vreader.app.backup.archive.BackupFolder
 
 @Composable
 fun BackupRestoreScreen(
@@ -165,7 +167,7 @@ private fun EmptyBlock() {
     ) {
         Text("No backups yet", color = t.ink, fontFamily = BackupFonts.Serif, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "This server has no VReader backups. Tap Back Up Now to create your first one.",
+            "This server has no ${AppBrand.NAME} backups. Tap Back Up Now to create your first one.",
             color = t.sec, fontFamily = BackupFonts.Sans, fontSize = 13.sp, lineHeight = 19.sp,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
         )
@@ -185,7 +187,7 @@ private fun errorMeta(cause: WebDavError, server: ServerSummary?): ErrorMeta {
         )
         WebDavError.notFound404 -> ErrorMeta(
             "No backup folder found",
-            "The /vreader folder doesn’t exist on this server yet (404). Run your first backup to create it.",
+            "The /${BackupFolder.ROOT} folder doesn’t exist on this server yet (404). Run your first backup to create it.",
             "Back Up Now",
         )
         WebDavError.offline -> ErrorMeta(

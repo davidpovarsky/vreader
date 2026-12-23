@@ -36,6 +36,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vreader.app.AppBrand
+import com.vreader.app.backup.archive.BackupFolder
 
 @Composable
 fun ServerEditSheet(
@@ -77,7 +79,7 @@ fun ServerEditSheet(
                     FieldDivider()
                     EditField("Username", state.username, "Required", onUsername)
                 }
-                GroupFooter("The full WebDAV collection URL — the app stores backups in a /vreader folder there.")
+                GroupFooter("The full WebDAV collection URL — the app stores backups in an /${BackupFolder.ROOT} folder there.")
 
                 VSpace(20)
                 GroupHeader("Authentication")
@@ -128,7 +130,7 @@ fun ServerEditSheet(
             AppAlert(
                 title = "Remove this server?",
                 message = buildAnnotatedString {
-                    append("VReader will stop backing up to ")
+                    append("${AppBrand.NAME} will stop backing up to ")
                     withStyle(SpanStyle(color = t.ink, fontWeight = FontWeight.SemiBold)) { append(state.name.ifBlank { "this server" }) }
                     append(". Existing backups on the server are left untouched.")
                 },

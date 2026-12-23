@@ -53,6 +53,10 @@ extension EPUBHighlightBridge {
                 return getXPath(parent) + '/text()[' + (textIndex + 1) + ']';
             }
             if (node.nodeType === 1) {
+                // In continuous scrolling the place counts from its own chapter. Counted from
+                // the stitched page it depended on which chapters were loaded: a new highlight
+                // did not show, and a reopened one could land in another chapter.
+                if (node.classList && node.classList.contains('vreader-chapter-content')) return '/html/body';
                 var parent = node.parentNode;
                 if (!parent) return '/' + node.tagName.toLowerCase();
                 var sameTagSiblings = [];
@@ -105,7 +109,8 @@ extension EPUBHighlightBridge {
                 // (no popover). In legacy mode startSection/endSection are null so
                 // this never runs.
                 if (startSection && endSection && startSection !== endSection) {
-                    range.setEnd(startSection, startSection.childNodes.length);
+                    var chapter = startSection.querySelector('.vreader-chapter-content') || startSection;
+                    range.setEnd(chapter, chapter.childNodes.length);
                     text = range.toString();
                     if (!text || !text.trim()) return;
                     rect = range.getBoundingClientRect();
@@ -193,20 +198,29 @@ extension EPUBHighlightBridge {
                 // node (Codex Gate-4 Low). Reduce it to a section-relative `.` base.
                 var rel = xpath.replace(/^\\/html(?:\\[1\\])?\\/body(?:\\[1\\])?(?=\\/|$)/, '.');
                 if (rel === xpath || rel.charAt(0) !== '.') return null;
-                var result = document.evaluate(
-                    rewriteXPathNS(rel), contentRoot, null,
-                    XPathResult.FIRST_ORDERED_NODE_TYPE, null
-                );
-                return result.singleNodeValue;
+                var find = function(path) {
+                    return document.evaluate(
+                        rewriteXPathNS(path), contentRoot, null,
+                        XPathResult.FIRST_ORDERED_NODE_TYPE, null
+                    ).singleNodeValue;
+                };
+                // Older highlights name the wrappers of the stitched page. Their chapter is
+                // known from the href, so only the part inside it matters.
+                var old = /^\\.\\/div\\/section(?:\\[\\d+\\])?\\/div(?:\\[\\d+\\])?(?=\\/|$)/;
+                return find(rel) || (old.test(rel) ? find(rel.replace(old, '.')) : null);
             } catch (e) { return null; }
         }
 
         function makeRange(startNode, startOffset, endNode, endOffset) {
             if (!startNode || !endNode) return null;
+            // An element counts its children: a selection cut at its chapter's end ends in one.
+            var limit = function(node) {
+                return node.nodeType === 1 ? node.childNodes.length : (node.length || 0);
+            };
             try {
                 var range = document.createRange();
-                range.setStart(startNode, Math.min(startOffset, startNode.length || 0));
-                range.setEnd(endNode, Math.min(endOffset, endNode.length || 0));
+                range.setStart(startNode, Math.min(startOffset, limit(startNode)));
+                range.setEnd(endNode, Math.min(endOffset, limit(endNode)));
                 return range;
             } catch (e) { return null; }
         }
@@ -260,12 +274,14 @@ extension EPUBHighlightBridge {
                     var highlight = new Highlight(range);
                     CSS.highlights.set('vreader-' + id, highlight);
                     var styleId = 'vreader-hl-style-' + id;
-                    if (!document.getElementById(styleId)) {
-                        var style = document.createElement('style');
+                    var style = document.getElementById(styleId);
+                    if (!style) {
+                        style = document.createElement('style');
                         style.id = styleId;
-                        style.textContent = '::highlight(vreader-' + id + ') { background-color: ' + cssColor + '; }';
                         document.head.appendChild(style);
                     }
+                    // Also for an existing highlight, or a new colour shows only after reopening.
+                    style.textContent = '::highlight(vreader-' + id + ') { background-color: ' + cssColor + '; }';
                     // WI-4: remember the live Range so the click handler can hit-test.
                     window.__vreader_highlightRanges[id] = range;
                     return;

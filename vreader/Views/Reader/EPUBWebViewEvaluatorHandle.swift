@@ -45,7 +45,14 @@ final class EPUBWebViewEvaluatorHandle {
 
     /// Dispatch immediately to the currently bound reader, never a later chapter.
     func clearTextSelection() {
-        webView?.evaluateJavaScript("window.getSelection()?.removeAllRanges();", completionHandler: nil)
+        send("window.getSelection()?.removeAllRanges();")
+    }
+
+    /// Runs `js` now, in call order, without waiting for a result.
+    func send(_ js: String) {
+        webView?.evaluateJavaScript(js) { _, error in
+            if let error { AppLogger.epub.error("page script error: \(error)") }
+        }
     }
 
     /// Evaluate `js` on the bound webview. Throws `noWebView` when none is

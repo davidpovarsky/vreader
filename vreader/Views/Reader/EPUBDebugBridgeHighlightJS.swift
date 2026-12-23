@@ -141,6 +141,7 @@ enum EPUBDebugBridgeHighlightJS {
                     return getXPath(parent) + '/text()[' + (textIndex + 1) + ']';
                 }
                 if (node.nodeType === 1) {
+                    if (node.classList && node.classList.contains('vreader-chapter-content')) return '/html/body';
                     var parent = node.parentNode;
                     if (!parent) return '/' + node.tagName.toLowerCase();
                     var sameTagSiblings = [];

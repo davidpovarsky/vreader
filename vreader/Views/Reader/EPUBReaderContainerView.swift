@@ -413,6 +413,7 @@ struct EPUBReaderContainerView: View {
             if newLayout != .scroll, continuousScrollConfig != nil {
                 continuousScrollConfig?.coordinator.invalidate()
                 continuousScrollConfig = nil
+                highlightRenderer.stitchedPage = nil
             }
         }
         // Feature #56 WI-10: bilingual reading wiring lives in a
@@ -470,6 +471,9 @@ struct EPUBReaderContainerView: View {
               let container = modelContainer else { return }
         let color = resolveHighlightColor(from: note)
         handleHighlightAction(event: event, container: container, color: color)
+        // The handles and their wash would cover the new colour, and the next tap would only
+        // dismiss them instead of opening the highlight.
+        selectionHandle.clearTextSelection()
     }
 
     private func handleHighlightRemoval(_ notification: Notification) {
@@ -478,7 +482,7 @@ struct EPUBReaderContainerView: View {
         if let coordinator = highlightCoordinator {
             Task { await coordinator.handleRemoval(highlightId: highlightID) }
         } else {
-            pendingHighlightJS = EPUBHighlightBridge.removeHighlightJS(id: idString)
+            highlightRenderer.remove(id: highlightID)
         }
     }
 
@@ -595,6 +599,7 @@ struct EPUBReaderContainerView: View {
     /// for paged mode, an empty spine, or before metadata loads.
     @MainActor
     private func buildContinuousScrollConfig(resourceBase base: URL) {
+        highlightRenderer.stitchedPage = nil
         // Feature #71 continuous cross-chapter scroll. `FeatureFlags.epubContinuousScroll`
         // now defaults ON (terminal WI, 2026-05-28); the guard still honours an
         // explicit persisted `false` override (a user/QA who turned it off) and
@@ -685,6 +690,8 @@ struct EPUBReaderContainerView: View {
                 )
             }
         )
+        highlightRenderer.stitchedPage = .init(
+            chapterHrefs: spineItems.map(\.href), evaluate: { [selectionHandle] js in selectionHandle.send(js) })
         continuousScrollConfig = EPUBContinuousScrollConfig(
             coordinator: coordinator,
             totalSpineCount: spineCount,

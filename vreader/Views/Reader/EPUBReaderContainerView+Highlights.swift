@@ -51,8 +51,8 @@ extension EPUBReaderContainerView {
                     locator: locator, anchor: event.anchor,
                     selectedText: event.selectedText, color: color,
                     note: nil, toBookWithKey: viewModel.bookFingerprintKey
-                ), let js = EPUBHighlightActions.createHighlightJS(for: record) {
-                    pendingHighlightJS = js
+                ) {
+                    highlightRenderer.apply(record: record)
                 }
             }
         }
@@ -114,8 +114,8 @@ extension EPUBReaderContainerView {
                     locator: locator, anchor: event.anchor,
                     selectedText: event.selectedText, color: "yellow",
                     note: note, toBookWithKey: viewModel.bookFingerprintKey
-                ), let js = EPUBHighlightActions.createHighlightJS(for: record) {
-                    pendingHighlightJS = js
+                ) {
+                    highlightRenderer.apply(record: record)
                 }
             }
         }

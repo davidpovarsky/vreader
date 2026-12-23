@@ -25,6 +25,16 @@ final class EPUBHighlightRenderer: HighlightRenderer {
     /// Current chapter href for filtering highlights during restore.
     var currentHref: String?
 
+    /// The page of continuous scrolling, where chapters are sections of one document. Its bridge
+    /// never reads `pendingHighlightJS`, and a stored range counts from its own chapter, so
+    /// changes go straight to the page and name their section. Without this a new highlight,
+    /// a new colour and a deletion showed only after the book was reopened.
+    struct StitchedPage {
+        let chapterHrefs: [String]
+        let evaluate: (String) -> Void
+    }
+    var stitchedPage: StitchedPage?
+
     /// Buffered JS strings awaiting delivery (bug #77: race between .task and highlight creation).
     private var pendingJSBuffer: [String] = []
 
@@ -42,12 +52,20 @@ final class EPUBHighlightRenderer: HighlightRenderer {
     }
 
     func apply(record: HighlightRecord) {
+        if let stitchedPage {
+            paint([record], on: stitchedPage)
+            return
+        }
         guard let js = EPUBHighlightActions.createHighlightJS(for: record) else { return }
         deliverOrBuffer(js)
     }
 
     func remove(id: UUID) {
         let js = EPUBHighlightBridge.removeHighlightJS(id: id.uuidString)
+        if let stitchedPage {
+            stitchedPage.evaluate(js)
+            return
+        }
         deliverOrBuffer(js)
     }
 
@@ -56,6 +74,12 @@ final class EPUBHighlightRenderer: HighlightRenderer {
         forHref href: String?,
         using evaluator: ((String) -> Void)?
     ) {
+        // Several chapters can be on screen, so one href is not enough here. Also when the page
+        // has just loaded: a place counts from its chapter, not from the stitched page.
+        if let stitchedPage {
+            paint(records, on: stitchedPage)
+            return
+        }
         // Bug #103 follow-up (Codex round 1 High): prefer the call's
         // explicit `forHref` over the renderer's mutable `currentHref`.
         // On fast chapter navigation, two concurrent
@@ -82,6 +106,15 @@ final class EPUBHighlightRenderer: HighlightRenderer {
             evaluator(js)
         } else {
             deliverOrBuffer(js)
+        }
+    }
+
+    /// Sections that are not loaded now ignore the call and are painted when they are added.
+    private func paint(_ records: [HighlightRecord], on page: StitchedPage) {
+        for (index, href) in page.chapterHrefs.enumerated() {
+            let js = EPUBHighlightActions.restoreHighlightsInSectionJS(
+                highlights: records, href: href, spineIndex: index)
+            if !js.isEmpty { page.evaluate(js) }
         }
     }
 

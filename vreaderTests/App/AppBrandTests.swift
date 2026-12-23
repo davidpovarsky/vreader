@@ -36,7 +36,7 @@ struct AppBrandTests {
     @Test func userAgentIsTheEnglishNameInASCII() throws {
         let name = try #require(try strings("Brand", "en")["brand.name"])
         #expect(AppBrand.userAgent == name.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") } + "/1.0")
-        #expect(AppBrand.userAgent.allSatisfy(\.isASCII))
+        #expect(AppBrand.userAgent.allSatisfy { $0.isASCII })
     }
 
     @Test func accessorsResolve() {

@@ -175,8 +175,8 @@ enum FoliateStyleMapper {
             + "font-size: \(ChapterStartTypography.dropCapCSSFontSizeEm) !important; "
             + "font-weight: 600 !important; "
             + "line-height: 0.85 !important; "
-            + "float: left !important; "
-            + "margin-right: 0.06em !important; "
+            + "float: inline-start !important; "
+            + "margin-inline-end: 0.06em !important; "
             + "margin-top: 0.05em !important; "
             + "color: \(accent) !important; }"
     }

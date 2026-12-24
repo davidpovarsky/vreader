@@ -296,7 +296,8 @@ extension ReaderThemeV2 {
     ///   missed (no wrong drop-cap).
     /// Declarations mirror the design (`vreader-reader.jsx:383-390`) and
     /// the `ChapterStartTypography` constants; `accent` is the theme's
-    /// oxblood token.
+    /// oxblood token. The side follows the text: fixed to the left, the letter
+    /// stood at a Hebrew line's far end, cut off from its word.
     private static func dropCapCSSRule(accent: String) -> String {
         let serifStack = ReaderTypography.cssFontStack(for: .sourceSerif4)
         return """
@@ -305,8 +306,8 @@ extension ReaderThemeV2 {
           font-size: \(ChapterStartTypography.dropCapCSSFontSizeEm) !important; \
           font-weight: 600 !important; \
           line-height: 0.85 !important; \
-          float: left !important; \
-          margin-right: 0.06em !important; \
+          float: inline-start !important; \
+          margin-inline-end: 0.06em !important; \
           margin-top: 0.05em !important; \
           color: \(accent) !important; \
         }

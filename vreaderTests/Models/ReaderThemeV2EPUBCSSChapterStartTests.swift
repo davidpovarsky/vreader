@@ -88,10 +88,11 @@ struct ReaderThemeV2EPUBCSSChapterStartTests {
         let block = try #require(dropCapBlock(.paper),
                                  "Drop-cap rule block must be present")
         #expect(block.contains("font-size: 2.6em !important"))
-        #expect(block.contains("float: left !important"))
+        // By the text's direction: a fixed left put a Hebrew letter at the line's far end.
+        #expect(block.contains("float: inline-start !important"))
         #expect(block.contains("font-weight: 600 !important"))
         #expect(block.contains("line-height: 0.85 !important"))
-        #expect(block.contains("margin-right: 0.06em !important"))
+        #expect(block.contains("margin-inline-end: 0.06em !important"))
         #expect(block.contains("margin-top: 0.05em !important"))
     }
 

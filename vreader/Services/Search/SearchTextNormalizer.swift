@@ -19,7 +19,8 @@ import Foundation
 /// Normalizes text for search indexing and query matching.
 enum SearchTextNormalizer {
     /// Independent of TXT decoding: all persisted formats must refresh tokens.
-    static let indexVersion = "compatibility-spans-2"
+    /// 3: EPUB text lost its hidden titles and undecoded entities, so stored books are read again.
+    static let indexVersion = "compatibility-spans-3"
 
     /// Applies all normalization steps to the input text.
     ///

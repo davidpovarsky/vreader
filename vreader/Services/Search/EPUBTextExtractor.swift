@@ -75,6 +75,11 @@ struct EPUBTextExtractor: SearchTextExtractor {
 
     // MARK: - HTML Stripping
 
+    /// A chapter file's `<head>` is never shown, but its `<title>` was read aloud and found in searches.
+    private static func removingHead(_ html: String) -> String {
+        html.replacingOccurrences(of: "<head(?:\\s[^>]*)?>[\\s\\S]*?</head>", with: "", options: [.regularExpression, .caseInsensitive])
+    }
+
     /// Strips HTML tags while preserving block boundaries as blank lines.
     /// Used by feature #56 bilingual reading — the DOM enumerate JS keys
     /// translation units to block elements (`<p>` / `<li>` /
@@ -90,7 +95,7 @@ struct EPUBTextExtractor: SearchTextExtractor {
     static func stripHTMLPreservingBlocks(_ html: String) -> String {
         guard !html.isEmpty else { return "" }
 
-        var text = html
+        var text = removingHead(html)
 
         // Remove <script>...</script> and <style>...</style> with content.
         text = text.replacingOccurrences(
@@ -186,7 +191,7 @@ struct EPUBTextExtractor: SearchTextExtractor {
     static func stripHTML(_ html: String) -> String {
         guard !html.isEmpty else { return "" }
 
-        var text = html
+        var text = removingHead(html)
 
         // Remove <script>...</script> and <style>...</style> with content
         text = text.replacingOccurrences(

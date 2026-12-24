@@ -10,6 +10,13 @@ struct EPUBTextExtractorTests {
 
     // MARK: - HTML Stripping
 
+    /// The file's title is not on the page: it must not be read aloud or found.
+    @Test func hiddenTitleIsNotPartOfTheText() {
+        let html = "<html><head lang='he'><title>x</title></head><body><header>ראש</header><h1>פרק 1</h1><p>שלום</p></body></html>"
+        #expect(EPUBTextExtractor.stripHTML(html) == "ראש פרק 1 שלום")
+        #expect(!EPUBTextExtractor.stripHTMLPreservingBlocks(html).contains("x"))
+    }
+
     @Test func stripsSimpleHTMLTags() {
         let html = "<p>Hello <b>world</b></p>"
         let result = EPUBTextExtractor.stripHTML(html)

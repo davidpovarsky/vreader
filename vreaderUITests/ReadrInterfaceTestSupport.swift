@@ -152,9 +152,11 @@ extension XCTestCase {
         dynamicType: TestDynamicType = .default,
         enableSync: Bool = false,
         mockAI: Bool = false,
-        seedAnnotations: Bool = false
+        seedAnnotations: Bool = false,
+        realText: Bool = false
     ) -> XCUIApplication {
-        let localeArguments = [
+        // `realText`: the reader reports the text a user hears, not its state for tests.
+        let localeArguments = (realText ? ["--reader-real-text-value"] : []) + [
             "-AppleLanguages", hebrew ? "(he)" : "(en)",
             "-AppleLocale", hebrew ? "he_IL" : "en_US"
         ]

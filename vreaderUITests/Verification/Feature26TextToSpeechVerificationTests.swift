@@ -109,19 +109,6 @@ final class Feature26TextToSpeechVerificationTests: XCTestCase {
 
     // MARK: - Element queries (by label — see file header)
 
-    /// The More popover's "Read aloud" row. The popover's root
-    /// `.accessibilityIdentifier("readerMorePopover")` clobbers the
-    /// row's own `readerMoreReadAloud` identifier, so the row is queried
-    /// by its accessibility label. The label is composed of the row's
-    /// title ("Read aloud") plus a state-dependent sub-line, so a
-    /// `BEGINSWITH` match on "Read aloud" is stable whether the row's
-    /// sub-line reads "Start text-to-speech" or "Playing · System voice".
-    private func readAloudRow(in app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH[c] 'Read aloud'")
-        ).firstMatch
-    }
-
     /// The `TTSControlBar` play/pause control. The control bar's root
     /// `.accessibilityIdentifier("ttsControlBar")` clobbers the button's
     /// `ttsPlayPauseButton` identifier, so it is queried by label:
@@ -159,48 +146,14 @@ final class Feature26TextToSpeechVerificationTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// Opens the first (and only) seeded book and waits for the reader
-    /// chrome. The card tap is retried because a first tap can land
-    /// before the library `LazyVGrid` finishes its initial layout pass —
-    /// the same legitimate timing race handled in
-    /// `Feature54ReadingModeRemovalVerificationTests.openSeededBook`. The
-    /// `readerBackButton` wait window is generous (30 s) because an EPUB
-    /// book's WKWebView first render can be slow under a loaded host.
+    /// The app opens on Explore, so the seeded book is reached through the library.
     @discardableResult
     private func openSeededBook(in app: XCUIApplication) -> Bool {
-        let card = app.buttons.matching(
-            NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")
-        ).firstMatch
-        let row = app.buttons.matching(
-            NSPredicate(format: "identifier BEGINSWITH 'bookRow_'")
-        ).firstMatch
-        let backButton = app.buttons[AccessibilityID.readerBackButton]
-
-        for _ in 0..<3 {
-            if card.waitForExistence(timeout: 20) {
-                if card.waitForHittable(timeout: 10) || card.exists { card.tap() }
-            } else if row.waitForExistence(timeout: 3) {
-                if row.waitForHittable(timeout: 10) || row.exists { row.tap() }
-            }
-            if backButton.waitForExistence(timeout: 30) { return true }
-        }
-        return false
+        readrOpenBook(in: app)
+        return app.buttons[AccessibilityID.readerBackButton].exists
     }
 
-    /// Ensures the reader top chrome is visible so the ⋯ More button is
-    /// hittable. The chrome auto-hides; a content tap toggles it back on.
-    /// Mirrors `ensureChromeVisible` in the feature-#54 / #63 pilots.
-    private func ensureChromeVisible(in app: XCUIApplication) {
-        let moreButton = app.buttons["readerMoreButton"]
-        if moreButton.waitForExistence(timeout: 5) { return }
-        app.tap()
-        _ = moreButton.waitForExistence(timeout: 8)
-    }
-
-    /// Opens the reader More (⋯) popover and taps the "Read aloud" row,
-    /// which calls `startTTS()`. Feature #60's chrome re-skin moved TTS
-    /// start out of a dedicated speaker button into this More-popover
-    /// row — there is no longer a `readerTTSButton` in production.
+    /// Taps Listen in the reader toolbar, which calls `startTTS()`.
     ///
     /// - Returns: `true` once the `TTSControlBar`'s play/pause control
     ///   has mounted — i.e. TTS started and the control bar is on screen.
@@ -210,26 +163,11 @@ final class Feature26TextToSpeechVerificationTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> Bool {
-        ensureChromeVisible(in: app)
-
-        let moreButton = app.buttons["readerMoreButton"]
-        XCTAssertTrue(
-            moreButton.waitForHittable(timeout: 15),
-            "Reader More (⋯) button should be hittable once the top " +
-            "chrome is visible",
-            file: file, line: line
-        )
-        moreButton.tap()
-
-        let row = readAloudRow(in: app)
-        XCTAssertTrue(
-            row.waitForHittable(timeout: 12),
-            "The More popover should show a hittable \"Read aloud\" row " +
-            "— feature #26's TTS start surface after the feature-#60 " +
-            "chrome re-skin (queried by label, see file header)",
-            file: file, line: line
-        )
-        row.tap()
+        // The original Readr toolbar starts listening from its own button, not from More.
+        readrRevealChrome(in: app)
+        let listen = app.buttons[AccessibilityID.readerTTSButton]
+        XCTAssertTrue(listen.waitForHittable(timeout: 15), "The reader offers Listen", file: file, line: line)
+        listen.tap()
 
         // `startTTS()` loads the book text on a Task, then
         // `TTSService.startSpeaking` mounts the control bar. With

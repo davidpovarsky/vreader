@@ -41,6 +41,7 @@ final class GlobalAccessibilityAuditTests: XCTestCase {
     /// Accessibility audit on empty library state.
     func testLibraryEmptyAudit() {
         app = launchApp(seed: .empty)
+        showLibrary(in: app)
 
         let emptyState = app.otherElements[AccessibilityID.emptyLibraryState]
         XCTAssertTrue(emptyState.waitForExistence(timeout: 5),
@@ -52,6 +53,7 @@ final class GlobalAccessibilityAuditTests: XCTestCase {
     /// Accessibility audit on populated library state.
     func testLibraryPopulatedAudit() {
         app = launchApp(seed: .books)
+        showLibrary(in: app)
 
         let cardPredicate = NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")
         let firstBook = app.buttons.matching(cardPredicate).firstMatch
@@ -107,6 +109,7 @@ final class GlobalAccessibilityAuditTests: XCTestCase {
     /// cannot reach the chrome.
     func testAnnotationsPanelAudit() {
         app = launchApp(seed: .epubFixture)
+        showLibrary(in: app)
 
         guard openSeededReaderBook() else {
             XCTFail("Could not navigate to reader")
@@ -204,7 +207,11 @@ final class GlobalAccessibilityAuditTests: XCTestCase {
         // keyboard; `ignoringKeyboardElements` skips Apple keyboard-
         // internal audit gaps (e.g. `TUIPredictionViewCell`) so the
         // audit stays honest for the app's own SearchBar elements.
-        auditCurrentScreen(app: app, ignoringKeyboardElements: true)
+        // On iPad the search is a popover: the page behind it stays in sight, and iOS hides it from
+        // VoiceOver while the popover is open. The audit reads that page's text as unreachable.
+        auditCurrentScreen(app: app,
+                           excluding: UIDevice.current.userInterfaceIdiom == .pad ? .elementDetection : [],
+                           ignoringKeyboardElements: true)
     }
 
     // MARK: - PDF Password Prompt Audit
@@ -242,6 +249,7 @@ final class GlobalAccessibilityAuditTests: XCTestCase {
     /// Accessibility audit across library and reader in dark mode.
     func testDarkModeAuditAllScreens() {
         app = launchApp(seed: .books, colorScheme: .dark)
+        showLibrary(in: app)
 
         // Audit library in dark mode
         let cardPredicate = NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")
@@ -268,6 +276,7 @@ final class GlobalAccessibilityAuditTests: XCTestCase {
     /// Accessibility audit at the largest accessibility Dynamic Type size (AX5).
     func testAX5AuditLibraryAndReaderChrome() {
         app = launchApp(seed: .books, dynamicType: .ax5)
+        showLibrary(in: app)
 
         // Audit library at AX5
         let cardPredicate = NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")

@@ -191,7 +191,7 @@ enum AccessibilityID {
     static let epubReaderContent = "epubReaderContent"
 
     // MARK: - TTS
-    static let readerTTSButton = "readerTTSButton"
+    static let readerTTSButton = "readerListenButton"
     static let ttsControlBar = "ttsControlBar"
     static let ttsPlayPauseButton = "ttsPlayPauseButton"
 

@@ -53,7 +53,7 @@ final class Feature40TTSSentenceHighlightVerificationTests: XCTestCase {
     // MARK: - Helpers
 
     private func openReaderAndStartTTS() throws {
-        tapFirstBook(in: app)
+        readrOpenBook(in: app)
 
         XCTAssertTrue(
             app.buttons[AccessibilityID.readerBackButton].waitForExistence(timeout: 15),

@@ -104,6 +104,7 @@ final class Feature63SearchPanelVerificationTests: XCTestCase {
     /// `Feature54ReadingModeRemovalVerificationTests.openSeededBook`.
     @discardableResult
     private func openSeededBook(in app: XCUIApplication) -> Bool {
+        showLibrary(in: app)
         let card = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")
         ).firstMatch
@@ -192,23 +193,14 @@ final class Feature63SearchPanelVerificationTests: XCTestCase {
         field.typeText(query)
     }
 
-    /// The idle-prompt element. `SearchPromptView` is a `VStack` of two
-    /// `Text`s under `.accessibilityIdentifier("searchEmptyPromptView")`;
-    /// `SearchView`'s `.accessibilityElement(children: .contain)` (the Bug
-    /// #223 fix) makes SwiftUI propagate that identifier onto each leaf
-    /// `Text`, so the prompt surfaces as `StaticText`s — query by that
-    /// type. `firstMatch` is the section label ("SEARCH THIS BOOK").
+    /// The idle prompt: a scroll view since it holds large type, so its kind is not asked for.
     private func idlePromptElement(in app: XCUIApplication) -> XCUIElement {
-        app.staticTexts[AccessibilityID.searchEmptyPromptView].firstMatch
+        app.descendants(matching: .any)[AccessibilityID.searchEmptyPromptView].firstMatch
     }
 
-    /// The no-results element. `SearchNoResultsView` is an `Image` + two
-    /// `Text`s under `.accessibilityIdentifier("searchNoResultsView")`;
-    /// the identifier propagates onto the leaves, so the headline / sub
-    /// copy surface as `StaticText`s — query by that type. `firstMatch`
-    /// is the "No matches for …" headline.
+    /// The no-results state, a scroll view as well.
     private func noResultsElement(in app: XCUIApplication) -> XCUIElement {
-        app.staticTexts[AccessibilityID.searchNoResultsView].firstMatch
+        app.descendants(matching: .any)[AccessibilityID.searchNoResultsView].firstMatch
     }
 
     /// The grouped results list. `SearchResultsGroupedList` sets its

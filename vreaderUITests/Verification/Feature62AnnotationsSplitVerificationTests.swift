@@ -61,6 +61,7 @@ final class Feature62AnnotationsSplitVerificationTests: XCTestCase {
     /// timing race handled in `Feature63SearchPanelVerificationTests`.
     @discardableResult
     private func openSeededBook(in app: XCUIApplication) -> Bool {
+        showLibrary(in: app)
         let card = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")
         ).firstMatch

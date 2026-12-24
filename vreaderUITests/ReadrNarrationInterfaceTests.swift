@@ -7,6 +7,9 @@ import Vision
 @MainActor
 final class ReadrNarrationInterfaceTests: XCTestCase {
     private var app: XCUIApplication!
+    /// The words the card shows, in the language the case launches with.
+    private var words = (pause: "Pause", resume: "Resume", reading: "Now reading: ",
+                         five: "5 min", remaining: "remaining", off: "Off")
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -42,6 +45,10 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
     private func exerciseListenCard(seed: TestSeedState, dynamicType: TestDynamicType,
                                     hebrew: Bool, nativeAudio: Bool = false) async throws {
         let speechArguments = nativeAudio ? [] : ["--tts-test-mode"]
+        if hebrew {
+            words = (pause: "השהיה", resume: "המשך", reading: "נקרא כעת: ",
+                     five: "5 דק׳", remaining: "נותרו", off: "כבוי")
+        }
         app = launchApp(seed: seed, colorScheme: .light, dynamicType: dynamicType,
             resetPreferences: true, extraLaunchArguments: speechArguments + [
                 "-AppleLanguages", hebrew ? "(he)" : "(en)", "-AppleLocale", hebrew ? "he_IL" : "en_US"])
@@ -53,25 +60,27 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
         uniqueButton("readerListenButton").tap()
         let bar = unique("ttsControlBar", timeout: 20)
         let pause = uniqueButton("ttsPlayPauseButton")
-        let speaking = await readrWaitUntil { pause.label == "Pause" }
+        let speaking = await readrWaitUntil { pause.label == self.words.pause }
         XCTAssertTrue(speaking, "The live source must reach the existing speech service")
         if nativeAudio {
             await assertAutomaticSpeechProgress("start")
         }
         pause.tap()
-        let paused = await readrWaitUntil { pause.label == "Resume" }
+        let paused = await readrWaitUntil { pause.label == self.words.resume }
         XCTAssertTrue(paused)
         if nativeAudio {
             pause.tap()
-            let resumed = await readrWaitUntil { pause.label == "Pause" }
+            let resumed = await readrWaitUntil { pause.label == self.words.pause }
             XCTAssertTrue(resumed, "Resume must reactivate native speech")
             await assertAutomaticSpeechProgress("resume")
             pause.tap()
-            let pausedAfterResume = await readrWaitUntil { pause.label == "Resume" }
+            let pausedAfterResume = await readrWaitUntil { pause.label == self.words.resume }
             XCTAssertTrue(pausedAfterResume)
         }
-        let sentence = unique("ttsCurrentSentence").label
-            .replacingOccurrences(of: "Now reading: ", with: "")
+        // A right-to-left interface can put invisible direction marks around the quoted words.
+        let sentence = String(String.UnicodeScalarView(unique("ttsCurrentSentence").label.unicodeScalars
+            .filter { !$0.properties.isBidiControl }))
+            .replacingOccurrences(of: words.reading, with: "")
         XCTAssertFalse(sentence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         let sourceText: String
         let sourceSentence: String
@@ -86,7 +95,8 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
                 .map { $0.value as? String ?? $0.label }.joined(separator: "\n")
             sourceSentence = sentence
         }
-        XCTAssertTrue(sourceText.contains(sourceSentence), "The card must quote the actual mounted reader text")
+        XCTAssertTrue(sourceText.contains(sourceSentence),
+                      "The card must quote the actual mounted reader text: \(sourceSentence.debugDescription), \(sourceText.count) characters mounted")
 
         let bounds = app.windows.element(boundBy: 0).frame
         XCTAssertTrue(bounds.insetBy(dx: -1, dy: -1).contains(bar.frame),
@@ -106,24 +116,24 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
         next.tap()
         let advanced = await readrWaitUntil {
             let current = self.uniqueExisting("ttsCurrentSentence")
-            return current.exists && current.label != "Now reading: \(sentence)"
+            return current.exists && !current.label.contains(sentence)
         }
         XCTAssertTrue(advanced, "Next sentence must move the real speech cursor")
-        if pause.label == "Pause" { pause.tap() }
-        let pausedAfterNext = await readrWaitUntil { pause.label == "Resume" }
+        if pause.label == words.pause { pause.tap() }
+        let pausedAfterNext = await readrWaitUntil { pause.label == self.words.resume }
         XCTAssertTrue(pausedAfterNext)
         uniqueButton("ttsPreviousSentenceButton").tap()
-        if pause.label == "Pause" { pause.tap() }
-        let pausedAfterPrevious = await readrWaitUntil { pause.label == "Resume" }
+        if pause.label == words.pause { pause.tap() }
+        let pausedAfterPrevious = await readrWaitUntil { pause.label == self.words.resume }
         XCTAssertTrue(pausedAfterPrevious)
 
         uniqueButton("ttsSleepTimerButton").tap()
-        let fiveMinutes = app.buttons.matching(NSPredicate(format: "label == %@", "5 min"))
+        let fiveMinutes = app.buttons.matching(NSPredicate(format: "label == %@", words.five))
         XCTAssertTrue(fiveMinutes.element.waitForHittable(timeout: 8))
         XCTAssertEqual(fiveMinutes.count, 1)
         fiveMinutes.element.tap()
         let sleep = uniqueButton("ttsSleepTimerButton")
-        let timerStarted = await readrWaitUntil { (sleep.value as? String ?? "").contains("remaining") }
+        let timerStarted = await readrWaitUntil { (sleep.value as? String ?? "").contains(self.words.remaining) }
         XCTAssertTrue(timerStarted)
         readrCapture(app, "listen-sleep-timer-on")
 
@@ -146,7 +156,7 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
         readrRevealChrome(in: app)
         uniqueButton("readerListenButton").tap()
         _ = unique("ttsControlBar", timeout: 20)
-        XCTAssertEqual(uniqueButton("ttsSleepTimerButton").value as? String, "Off",
+        XCTAssertEqual(uniqueButton("ttsSleepTimerButton").value as? String, words.off,
                        "A new session cannot inherit the previous session's sleep request")
         if nativeAudio {
             await assertAutomaticSpeechProgress("restart-before-reader-close")
@@ -160,17 +170,17 @@ final class ReadrNarrationInterfaceTests: XCTestCase {
 
     private func assertAutomaticSpeechProgress(_ phase: String) async {
         let firstSentence = unique("ttsCurrentSentence", timeout: 30).label
-        let firstText = firstSentence.replacingOccurrences(of: "Now reading: ", with: "")
+        let firstText = firstSentence.replacingOccurrences(of: words.reading, with: "")
         XCTAssertFalse(firstText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         // The 100-paragraph TXT fixture has distinct consecutive sentences. No
         // transport tap occurs during this wait: state == speaking is insufficient.
         let progressed = await readrWaitUntil(timeout: 30) {
             let current = self.uniqueExisting("ttsCurrentSentence")
             guard current.exists else { return false }
-            let text = current.label.replacingOccurrences(of: "Now reading: ", with: "")
+            let text = current.label.replacingOccurrences(of: self.words.reading, with: "")
             return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 && current.label != firstSentence
-                && self.uniqueExisting("ttsPlayPauseButton").label == "Pause"
+                && self.uniqueExisting("ttsPlayPauseButton").label == self.words.pause
         }
         XCTAssertTrue(progressed,
                       "Native Apple speech must advance automatically during \(phase), without Next")

@@ -264,11 +264,11 @@ final class ReadrYueduAccessibilityInputTests: XCTestCase {
 
         readrSetYueduSidebar(open: true, in: app)
         readrSelectSidebarDestination("readrSidebarBooks", in: app)
-        assertLibraryHeading("Books", in: app)
+        assertBooksFilter(in: app)
         let books = readrYueduSecondaryControl("readrSidebarBooks", in: app)
         XCTAssertTrue(books.isHittable, "The native sidebar must remain open for Command-I")
         openFilesWithKeyboard(in: app, evidence: "yuedu-keyboard-open-books")
-        assertLibraryHeading("Books", in: app)
+        assertBooksFilter(in: app)
         XCTAssertTrue(books.isHittable, "Dismissing Files must preserve the expanded sidebar")
     }
 
@@ -300,12 +300,13 @@ final class ReadrYueduAccessibilityInputTests: XCTestCase {
 
     func testYueduHebrewRTLTopRowWithLargestDynamicType() async {
         let small = await launchRegular(hebrew: true, dynamicType: .xSmall)
-        let smallHeadingHeight = inspectHebrewTopRow(in: small, evidence: "yuedu-hebrew-rtl-xs")
+        let smallTabsWidth = inspectHebrewTopRow(in: small, evidence: "yuedu-hebrew-rtl-xs")
         small.terminate()
         let enlarged = await launchRegular(hebrew: true, dynamicType: .ax5)
-        let enlargedHeadingHeight = inspectHebrewTopRow(in: enlarged, evidence: "yuedu-hebrew-rtl-ax5")
-        XCTAssertGreaterThan(enlargedHeadingHeight, smallHeadingHeight + 1,
-                             "The Library heading must grow at accessibility Dynamic Type size")
+        let enlargedTabsWidth = inspectHebrewTopRow(in: enlarged, evidence: "yuedu-hebrew-rtl-ax5")
+        // The system keeps the size of a bar title; the tabs beside it grow.
+        XCTAssertGreaterThan(enlargedTabsWidth, smallTabsWidth + 1,
+                             "The tabs must grow at accessibility Dynamic Type size")
     }
 
     private func launchRegular(
@@ -330,6 +331,13 @@ final class ReadrYueduAccessibilityInputTests: XCTestCase {
         let header = app.staticTexts["readrLibraryTitle"]
         XCTAssertTrue(header.waitForExistence(timeout: 8))
         XCTAssertTrue(header.wait(for: \.label, toEqual: title, timeout: 8))
+    }
+
+    /// Yuedu keeps the Library title and marks the filter under it.
+    private func assertBooksFilter(in app: XCUIApplication) {
+        assertLibraryHeading("Library", in: app)
+        let chip = app.buttons.matching(NSPredicate(format: "label == 'Books' AND selected == true")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 8), "The Books filter must be the selected one")
     }
 
     private func openFilesWithKeyboard(in app: XCUIApplication, evidence: String) {
@@ -367,7 +375,7 @@ final class ReadrYueduAccessibilityInputTests: XCTestCase {
         XCTAssertTrue(hebrewPrimaryTab(.library, in: app).isSelected)
         XCTAssertTrue(window.insetBy(dx: -1, dy: -1).contains(heading.frame))
         readrCapture(app, evidence)
-        return heading.frame.height
+        return frames.map(\.width).reduce(0, +)
     }
 
     private func hebrewPrimaryTab(_ tab: ReadrYueduPrimaryTab, in app: XCUIApplication) -> XCUIElement {

@@ -254,10 +254,22 @@ func launchApp(
 
 // MARK: - Book Navigation Helpers
 
+/// The app opens on Explore. Goes to the library, where every seeded book is a card or a row.
+@MainActor
+func showLibrary(in app: XCUIApplication) {
+    guard app.descendants(matching: .any)["readrHomeView"].firstMatch.waitForExistence(timeout: 8) else { return }
+    let id = ReadrYueduPrimaryTab.library.accessibilityID
+    let cell = app.cells.matching(identifier: id).firstMatch
+    let tab = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", id,
+        ReadrYueduPrimaryTab.library.title(in: app))).firstMatch
+    if cell.exists && cell.isHittable { cell.tap() } else { tab.tap() }
+}
+
 /// Taps a book in the library by title, independent of grid/list mode.
 /// Scrolls down if the book is not initially visible (LazyVGrid only loads visible elements).
 @MainActor
 func tapBook(titled title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    showLibrary(in: app)
     let predicate = NSPredicate(format: "label CONTAINS[cd] %@", title)
     let scrollTarget = app.scrollViews.firstMatch
 
@@ -282,11 +294,13 @@ func tapBook(titled title: String, in app: XCUIApplication, file: StaticString =
 /// Taps the first available book in the library, independent of grid/list mode.
 @MainActor
 func tapFirstBook(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    showLibrary(in: app)
     // Grid mode: buttons with bookCard_ prefix
     let cardPredicate = NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")
     let card = app.buttons.matching(cardPredicate).firstMatch
     if card.waitForExistence(timeout: 5) {
-        card.tap()
+        // The cover: at the largest type the middle of the card is its title, which opens nothing.
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.2)).tap()
         return
     }
     // List mode: buttons with bookRow_ prefix
@@ -317,7 +331,9 @@ extension XCUIElement {
     func waitForHittable(timeout: TimeInterval = 5) -> Bool {
         let predicate = NSPredicate(format: "isHittable == true")
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: self)
-        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+        if XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed { return true }
+        // On a loaded machine one look can outlast the whole wait, so its answer came too late.
+        return exists && isHittable
     }
 
     /// Waits for the element to no longer exist.

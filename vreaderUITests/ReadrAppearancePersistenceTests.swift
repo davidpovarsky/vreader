@@ -11,16 +11,20 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    override func tearDown() async throws {
-        if (testRun?.failureCount ?? 0) == 0, let app {
-            readrCapture(app, "appearance-persistence-end")
-            app.terminate()
+    override func tearDownWithError() throws {
+        // On the XCTest thread: an async main-actor teardown stalls after a failed check.
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if let app = testCase.app, app.state == .runningForeground {
+                testCase.readrCapture(app, "appearance-persistence-end")
+                app.terminate()
+            }
+            testCase.app = nil
         }
-        app = nil
     }
 
     func testAllFiveThemesFontFamiliesAndFontLimitsPreserveTheLoadedBook() async throws {
-        app = readrLaunch(seed: .positionTest)
+        app = readrLaunch(seed: .positionTest, realText: true)
         readrOpenBook(in: app)
         let loaded = await readrWaitUntil(timeout: 20) { self.readerText().count > 100 }
         XCTAssertTrue(loaded, "The real TXT surface must finish loading")
@@ -41,17 +45,17 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
         openAppearance()
         let slider = app.sliders["Font size"]
         XCTAssertTrue(slider.waitForHittable(timeout: 5))
-        slider.adjust(toNormalizedSliderPosition: 0)
+        drag(slider, toEnd: 0)
         await assertFontSize(12)
         XCTAssertFalse(app.buttons["readrFontSmaller"].isEnabled)
         XCTAssertTrue(app.buttons["readrFontLarger"].isEnabled)
         readrCapture(app, "appearance-minimum-font")
-        slider.adjust(toNormalizedSliderPosition: 1)
+        drag(slider, toEnd: 1)
         await assertFontSize(64)
         XCTAssertFalse(app.buttons["readrFontLarger"].isEnabled)
         XCTAssertTrue(app.buttons["readrFontSmaller"].isEnabled)
         readrCapture(app, "appearance-maximum-font")
-        slider.adjust(toNormalizedSliderPosition: 0)
+        drag(slider, toEnd: 0)
         await assertFontSize(12)
         for _ in 0..<4 { app.buttons["readrFontLarger"].tap() }
         await assertFontSize(16)
@@ -71,6 +75,16 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
         XCTAssertEqual(app.buttons["readrFontFamilyMenu"].value as? String, "System")
         readrCapture(app, "appearance-global-settings-after-process-reopen")
         closeAppearance()
+    }
+
+    /// Drags the thumb past one end. XCTest's own adjustment needs a percentage, and this slider
+    /// tells VoiceOver the size in points (12 to 64).
+    private func drag(_ slider: XCUIElement, toEnd end: CGFloat) {
+        let size = Double(slider.value as? String ?? "") ?? 12
+        let inset = 14 / max(slider.frame.width, 1)
+        let thumb = inset + CGFloat((size - 12) / 52) * (1 - 2 * inset)
+        slider.coordinate(withNormalizedOffset: CGVector(dx: thumb, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: end, dy: 0.5)))
     }
 
     func testPerBookThemeFontAndCJKPersistWithoutChangingAnotherBook() async throws {
@@ -260,7 +274,7 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
     private func reopenExistingProcess() {
         app.terminate()
         app = launchApp(seed: .keepExisting, extraLaunchArguments: [
-            "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
+            "--reader-real-text-value", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
         ])
     }
 }

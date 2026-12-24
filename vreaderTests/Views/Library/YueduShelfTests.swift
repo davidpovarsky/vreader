@@ -148,12 +148,19 @@ struct BookImporterEnvironmentTests {
         defer { window.isHidden = true }
         try await Task.sleep(for: .milliseconds(300))
         #expect(Self.draws > 0, "The page must have been drawn")
-        // Opening the window can draw a few times by itself; only the changes below count.
-        let opened = Self.draws
-        for tick in 1...10 {
-            clock.tick = tick
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        #expect(Self.draws - opened < 5, "Redrawn \(Self.draws - opened) times in 10 changes of another value")
+        // Run with all the other tests, SwiftUI redraws with every change at first and then stops, whatever
+        // form the importer is kept in; alone it does not. A value it cannot compare never stops.
+        var redrawn: [Int] = [], tick = 0
+        repeat {
+            let before = Self.draws
+            for _ in 1...10 {
+                tick += 1
+                clock.tick = tick
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            redrawn.append(Self.draws - before)
+        } while redrawn.last! >= 5 && redrawn.count < 12
+        print("Importer readers redrawn, in tens of changes: \(redrawn)")
+        #expect(redrawn.last! < 5, "Still redrawn with changes of another value: \(redrawn)")
     }
 }

@@ -264,10 +264,15 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
     }
 
     private func scrollToTop() {
+        // The further settings are a page of their own. Dragging down there, at its top, closes an iPad popover.
+        let back = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'"))
+            .matching(NSPredicate(format: "identifier != 'readerBackButton'")).firstMatch
+        if back.waitForExistence(timeout: 2) { back.tap() }
         for _ in 0..<8 {
             if app.buttons["readrFontLarger"].isHittable { break }
             // A short slow drag: a swipe goes on past the top and closes the panel.
-            let start = panel().coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            // In the margin, since the middle can fall on the line spacing slider and move that.
+            let start = panel().coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.4))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 200)),
                         withVelocity: .slow, thenHoldForDuration: 0.2)
         }

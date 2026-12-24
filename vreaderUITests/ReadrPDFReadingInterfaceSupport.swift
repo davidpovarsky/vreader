@@ -100,7 +100,8 @@ extension ReadrPDFReadingInterfaceTests {
         let surface = app.descendants(matching: .any).matching(
             identifier: title == "Reading view" ? "pdfReadingView" : "pdfPageIndicator").firstMatch
         let selected = await readrWaitUntil {
-            panel.exists ? choice.element.exists && choice.element.isSelected : surface.exists
+            // Reading view adds text settings above this control, which can push it out of the panel.
+            surface.exists || (choice.element.exists && choice.element.isSelected)
         }
         XCTAssertTrue(selected, "The visible PDF display control must select \(title)")
         readrCapture(app, title == "Reading view" ? "pdf-display-reading-choice" : "pdf-display-original-choice")

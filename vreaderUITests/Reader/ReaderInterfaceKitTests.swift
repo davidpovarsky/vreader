@@ -98,11 +98,13 @@ final class ReaderInterfaceKitTests: XCTestCase {
     }
 
     func testDraggingAsufotSliderMovesThePage() {
-        assertDragLeavesTheFirstChapter("readingProgressScrubber", kit: nil)
+        // Named, since a test before this one leaves its own choice stored.
+        assertDragLeavesTheFirstChapter("readingProgressScrubber", kit: "asufot")
     }
 
     func testDraggingTheSliderMovesThroughTheBook() {
-        openBook(kit: "yuedu")
+        // The two-chapter book is so short that at its very end chapter one still heads the screen.
+        openBook(kit: "yuedu", seed: .multiChapterEPUB)
         let slider = element("yueduReaderProgressSlider"), caption = element("yueduReaderProgressCaption")
         XCTAssertTrue(slider.waitForHittable(timeout: 10))
         let before = caption.label

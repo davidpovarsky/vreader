@@ -128,7 +128,16 @@ final class ReaderSettingsPanelTests: XCTestCase {
         openReaderSettingsPanel()
 
         // At full height: the audit also reads the page showing above a half-open panel.
-        app.otherElements[AccessibilityID.readerSettingsPanel].swipeUp()
+        // Drawn up by its top, since a swipe on the list may only scroll it.
+        let panel = app.otherElements[AccessibilityID.readerSettingsPanel]
+        let halfHeight = panel.frame.height
+        panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04))
+            .press(forDuration: 0.1, thenDragTo: app.windows.firstMatch.coordinate(
+                withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)))
+        let grown = expectation(for: NSPredicate { _, _ in
+            MainActor.assumeIsolated { panel.frame.height > halfHeight + 100 }
+        }, evaluatedWith: nil)
+        wait(for: [grown], timeout: 5)
         auditCurrentScreen(app: app)
     }
 }

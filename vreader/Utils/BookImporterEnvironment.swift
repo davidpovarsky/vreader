@@ -7,8 +7,11 @@
 
 import SwiftUI
 
+/// Kept as a plain reference. SwiftUI has to decide whether the value changed; with the protocol value,
+/// and with an Equatable holder around it, it found the same importer different in a full test run and
+/// redrew every page that reads it with any change of the environment.
 private struct BookImporterKey: EnvironmentKey {
-    static let defaultValue: (any BookImporting)? = nil
+    static var defaultValue: AnyObject? { nil }
 }
 
 extension EnvironmentValues {
@@ -17,7 +20,7 @@ extension EnvironmentValues {
     /// nil, feature #46's materializing restore falls back to v1-format
     /// behavior (metadata-only, books skipped).
     var bookImporter: (any BookImporting)? {
-        get { self[BookImporterKey.self] }
-        set { self[BookImporterKey.self] = newValue }
+        get { self[BookImporterKey.self] as? any BookImporting }
+        set { self[BookImporterKey.self] = newValue.map { $0 as AnyObject } }
     }
 }

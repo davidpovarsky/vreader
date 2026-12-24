@@ -166,7 +166,7 @@ struct SettingsSliderRow: View {
         } maximumValueLabel: {
             glyphView(trailing)
         }
-        .accessibilityLabel(accessibilityLabel)
+        // Its label is read already; another one here made VoiceOver say it twice.
         .accessibilityValue(Double(value).formatted(.number.precision(.fractionLength(0...2))))
     }
 

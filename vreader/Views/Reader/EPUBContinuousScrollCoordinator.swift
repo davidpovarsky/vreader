@@ -165,6 +165,10 @@ final class EPUBContinuousScrollCoordinator {
     private var ignoreNextNearTop = false
     private var ignoreNextNearBottom = false
 
+    /// The place a slider asked for last, until the page starts moving to it.
+    private var requestedSeek: (target: Int, fraction: Double)?
+    private var isSeeking = false
+
     /// Saved intra-chapter progression. Nil leaves the natural initial position.
     /// Zero restores the chapter boundary when a preceding chapter is loaded.
     private let restoreFraction: Double?
@@ -387,6 +391,30 @@ final class EPUBContinuousScrollCoordinator {
         // (Gate-4 round-3) — it would update the position from a stale task.
         guard gen == generation else { return false }
         return true
+    }
+
+    /// Moves to the place a slider asks for. A drag asks many times a second and `navigate` drops what
+    /// arrives while it is busy, so without this the page could stop short of where the finger let go.
+    /// Returns the place reached; nil if the page did not move or an earlier call is doing the work.
+    func seek(toSpineIndex target: Int, fraction: Double) async -> (target: Int, fraction: Double)? {
+        requestedSeek = (target, fraction)
+        guard !isSeeking else { return nil }
+        isSeeking = true
+        defer { isSeeking = false }
+        var reached: (target: Int, fraction: Double)?
+        while let next = requestedSeek {
+            // A chapter being joined to the page finishes first; five seconds at most.
+            var waits = 0
+            while isExtending, waits < 100 {
+                waits += 1
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            // Still the last one asked for? Otherwise skip straight to the newer place.
+            guard let latest = requestedSeek, latest == next else { continue }
+            requestedSeek = nil
+            if await navigate(toSpineIndex: next.target, fraction: next.fraction) { reached = next }
+        }
+        return reached
     }
 
     /// Materialize the anchor's neighbours before applying its locator. The caller holds the mutation lane.

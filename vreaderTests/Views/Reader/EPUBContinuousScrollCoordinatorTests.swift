@@ -628,6 +628,29 @@ struct EPUBContinuousScrollCoordinatorTests {
         await a
     }
 
+    /// A slider's drag: every place but the last may be skipped, and the last never is.
+    @Test func seek_whileBusy_endsAtTheLastPlaceAsked() async {
+        let eval = RecordingEvaluator()
+        let gate = CheckedContinuationGate()
+        let c = makeCoordinator(anchor: 0, spineCount: 12, eval: eval, provider: { idx in
+            await gate.wait()
+            return self.body(idx)
+        })
+        async let extending: Void = c.handleBoundarySignal(signal(visible: 0, bottom: true))
+        while !c.isExtending { await Task.yield() }
+        async let first = c.seek(toSpineIndex: 4, fraction: 0)
+        await Task.yield()
+        async let second = c.seek(toSpineIndex: 9, fraction: 0.5)
+        await Task.yield()
+        gate.open()
+        await extending
+        let reached = await [first, second].compactMap { $0 }
+        #expect(reached.count == 1)
+        #expect(reached.first?.target == 9)
+        #expect(reached.first?.fraction == 0.5)
+        #expect(c.window.anchor == 9)
+    }
+
     @Test func navigate_duringInitialMaterialize_isDropped() async {
         let eval = RecordingEvaluator()
         let gate = CheckedContinuationGate()

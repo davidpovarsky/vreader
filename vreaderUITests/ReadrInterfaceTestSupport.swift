@@ -529,6 +529,9 @@ func readrThumbnailControlState(_ button: XCUIElement) -> Bool? {
 /// The search panel's close button. While an iPhone's field is active it is the system's own.
 @MainActor
 func readrSearchCloseButton(in app: XCUIApplication) -> XCUIElement {
-    app.buttons.matching(NSPredicate(
+    // A focused system search field has a Close of its own, without an identifier.
+    let own = app.buttons["searchCancelButton"].firstMatch
+    if own.waitForExistence(timeout: 3) { return own }
+    return app.buttons.matching(NSPredicate(
         format: "identifier == 'searchCancelButton' OR label IN %@", ["Cancel", "Close", "ביטול", "סגירה"])).firstMatch
 }

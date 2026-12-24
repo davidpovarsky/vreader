@@ -96,8 +96,9 @@ extension ReadrPDFReadingInterfaceTests {
         let settings = pdfUnique("readerSettingsPanel")
         let close = app.buttons["sheetCloseButton"]
         XCTAssertTrue(close.waitForHittable(timeout: 5))
-        XCTAssertLessThanOrEqual(settings.frame.height, 362)
-        XCTAssertLessThanOrEqual(settings.frame.width, 322)
+        // The one size of every reader panel in a wide window, 380 by 420.
+        XCTAssertLessThanOrEqual(settings.frame.height, 422)
+        XCTAssertLessThanOrEqual(settings.frame.width, 382)
         XCTAssertGreaterThan(settings.frame.width, 180)
         XCTAssertLessThan(abs(settings.frame.minY - attachment.maxY), 55)
         XCTAssertTrue(settings.frame.insetBy(dx: -24, dy: 0).minX <= attachment.midX)

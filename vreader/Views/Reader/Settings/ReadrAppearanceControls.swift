@@ -16,7 +16,10 @@ struct ReadrAppearanceControls: View {
     }
 
     private var fontStepper: some View {
-        LabeledContent("Text size") {
+        // Not a LabeledContent: that one adds its title and the letter A to each button's label.
+        HStack {
+            Text("Text size")
+            Spacer()
             HStack(spacing: 10) {
                 stepButton(delta: -1, font: .footnote, label: "Smaller text")
                 Text(fontSize, format: .number.precision(.fractionLength(0)))

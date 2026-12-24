@@ -13,8 +13,8 @@ final class ReaderInterfaceKitTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
-    private func openBook(kit: String?) {
-        app = LaunchHelper.launchApp(seed: .epubFixture,
+    private func openBook(kit: String?, seed: TestSeedState = .epubFixture) {
+        app = LaunchHelper.launchApp(seed: seed,
             extraLaunchArguments: kit.map { ["-readerInterfaceKit", $0] } ?? [])
         showLibrary(in: app)
         let book = app.buttons.matching(NSPredicate(format:
@@ -69,6 +69,36 @@ final class ReaderInterfaceKitTests: XCTestCase {
         tap("yueduMarksEdit")
         tap("yueduMarksDone")
         XCTAssertTrue(element("yueduReaderToolMore").waitForHittable(timeout: 10))
+    }
+
+    /// The caption alone is not enough: it changed while the page stayed in the first chapter.
+    private func assertDragLeavesTheFirstChapter(_ sliderID: String, kit: String?) {
+        openBook(kit: kit, seed: .multiChapterEPUB)
+        let heading = app.webViews.staticTexts["Chapter One — ALPHA"].firstMatch
+        XCTAssertTrue(heading.waitForHittable(timeout: 20))
+        let slider = element(sliderID)
+        XCTAssertTrue(slider.waitForHittable(timeout: 10))
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)))
+        let window = app.windows.firstMatch.frame
+        let later = expectation(for: NSPredicate { _, _ in
+            MainActor.assumeIsolated {
+                ["Chapter Three", "Chapter Four"].contains { name in
+                    let found = self.app.webViews.staticTexts.matching(
+                        NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+                    return found.exists && window.intersects(found.frame)
+                }
+            }
+        }, evaluatedWith: nil)
+        wait(for: [later], timeout: 30)
+    }
+
+    func testDraggingYueduSliderMovesThePage() {
+        assertDragLeavesTheFirstChapter("yueduReaderProgressSlider", kit: "yuedu")
+    }
+
+    func testDraggingAsufotSliderMovesThePage() {
+        assertDragLeavesTheFirstChapter("readingProgressScrubber", kit: nil)
     }
 
     func testDraggingTheSliderMovesThroughTheBook() {

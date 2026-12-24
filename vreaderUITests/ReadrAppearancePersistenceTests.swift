@@ -91,11 +91,11 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
         expandAdvanced()
         let perBook = appearanceSwitch("Custom settings for this book")
         XCTAssertEqual(perBook.value as? String, "0")
-        perBook.tap()
+        flip(perBook)
         await assertSwitch(perBook, enabled: true)
         let spacing = appearanceSwitch("CJK character spacing")
         XCTAssertEqual(spacing.value as? String, "0")
-        spacing.tap()
+        flip(spacing)
         await assertSwitch(spacing, enabled: true)
         scrollToTop()
         themeButton("Sepia").tap()
@@ -125,7 +125,7 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
         let restoredOverride = appearanceSwitch("Custom settings for this book")
         await assertSwitch(restoredOverride, enabled: true)
         readrCapture(app, "appearance-first-book-restored-after-relaunch")
-        restoredOverride.tap()
+        flip(restoredOverride)
         await assertSwitch(restoredOverride, enabled: false)
         await assertSwitch(appearanceSwitch("CJK character spacing"), enabled: false)
         scrollToTop()
@@ -243,6 +243,20 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
         return matches.element
     }
 
+    /// The labelled row holds the control. A tap on the row lands on its label, which does nothing.
+    private func flip(_ row: XCUIElement) {
+        // A tap while the list still glides only stops it.
+        var last = CGRect.null
+        for _ in 0..<20 where row.frame != last {
+            last = row.frame
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        let control = row.switches.firstMatch
+        if control.exists { control.tap() } else {
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        }
+    }
+
     private func assertSwitch(_ toggle: XCUIElement, enabled: Bool) async {
         let expected = enabled ? "1" : "0"
         let changed = await readrWaitUntil { toggle.value as? String == expected }
@@ -252,7 +266,10 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
     private func scrollToTop() {
         for _ in 0..<8 {
             if app.buttons["readrFontLarger"].isHittable { break }
-            panel().swipeDown()
+            // A short slow drag: a swipe goes on past the top and closes the panel.
+            let start = panel().coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 200)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         XCTAssertTrue(app.buttons["readrFontLarger"].waitForHittable(timeout: 5))
     }

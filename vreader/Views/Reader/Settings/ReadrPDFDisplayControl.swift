@@ -28,7 +28,7 @@ struct ReadrPDFDisplayControl: View {
             .frame(minHeight: 44)
             .accessibilityIdentifier("readrPDFDisplayMode")
         } header: {
-            Text("PDF")
+            Text("PDF").foregroundStyle(Color(ReaderSettingsPanel.ChromeLabelPalette(theme: theme).secondary))
         } footer: {
             if !capabilities.canReadText { Text(unavailableMessage) }
         }

@@ -76,6 +76,24 @@ extension EPUBReaderContainerView {
         let targetIndex = target.spineIndex
         guard targetIndex >= 0, targetIndex < meta.spineItems.count else { return }
 
+        // Continuous scrolling has all its chapters in one page, which a new address does not move:
+        // the caption named another chapter while the text stayed where it was.
+        if let config = continuousScrollConfig {
+            readingProgress = seekValue
+            Task {
+                if let reached = await config.coordinator.seek(
+                    toSpineIndex: targetIndex, fraction: target.scrollFraction) {
+                    viewModel.updatePosition(EPUBPosition(
+                        href: meta.spineItems[reached.target].href, progression: reached.fraction,
+                        totalProgression: EPUBProgressCalculator.progress(
+                            spineIndex: reached.target, scrollFraction: reached.fraction,
+                            totalSpineItems: meta.spineCount),
+                        cfi: nil))
+                }
+            }
+            return
+        }
+
         viewModel.navigateToSpine(index: targetIndex)
         webViewError = nil
         // Bug #165 / GH #489 (audit round-1 finding [1] High): a pending

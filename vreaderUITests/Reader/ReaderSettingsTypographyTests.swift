@@ -126,6 +126,8 @@ final class ReaderSettingsTypographyTests: XCTestCase {
 
     func testSettingsPanelAccessibilityAudit() {
         navigateToFirstBookAndOpenSettings()
+        // At full height: the audit also reads the page showing above a half-open panel.
+        app.otherElements[AccessibilityID.readerSettingsPanel].swipeUp()
         auditCurrentScreen(app: app)
     }
 }

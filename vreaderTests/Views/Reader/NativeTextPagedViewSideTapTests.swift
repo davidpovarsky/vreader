@@ -45,7 +45,7 @@ private final class FakeTapRecognizer: UITapGestureRecognizer {
 
 @MainActor
 final class NativeTextPagedViewSideTapTests: XCTestCase {
-    func testNativeSingleTapCanCoexistOnlyOnThePersistedText() throws {
+    func testNativeSingleTapCoexistsUnlessItEndsASelectionOrOpensALink() throws {
         let container = NativePagedContainer(frame: CGRect(x: 0, y: 0, width: 600, height: 500))
         container.layoutIfNeeded()
         let view = container.textView
@@ -63,14 +63,22 @@ final class NativeTextPagedViewSideTapTests: XCTestCase {
         func allowed() -> Bool {
             container.gestureRecognizer(tap, shouldRecognizeSimultaneouslyWith: native)
         }
+        XCTAssertTrue(allowed(), "The text takes the first tap on a page; the page must turn all the same")
+        view.selectedRange = NSRange(location: 0, length: 6)
         XCTAssertFalse(allowed())
         container.highlightLookups[0] = [.init(id: UUID(), range: NSRange(location: 0, length: 6))]
+        XCTAssertTrue(allowed())
+        container.highlightLookups[0] = []
+        view.selectedRange = NSRange(location: 0, length: 0)
+        view.textStorage.addAttribute(.link, value: "https://example.com", range: NSRange(location: 0, length: 6))
+        XCTAssertFalse(allowed())
+        view.textStorage.removeAttribute(.link, range: NSRange(location: 0, length: 6))
         XCTAssertTrue(allowed())
         native.numberOfTapsRequired = 2
         XCTAssertFalse(allowed())
         native.numberOfTapsRequired = 1
         tap.stubLocation.y += 150
-        XCTAssertFalse(allowed())
+        XCTAssertTrue(allowed())
     }
 
 

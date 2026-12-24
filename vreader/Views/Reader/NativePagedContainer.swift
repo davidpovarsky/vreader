@@ -82,16 +82,33 @@ final class NativePagedContainer: UIView, UIGestureRecognizerDelegate {
         setNeedsLayout()
     }
 
-    // Let the native text interaction finish without cancelling the
-    // container's single tap on a persisted highlight. A competing drag,
-    // double tap or an ordinary page-turn zone keeps UIKit's normal rules.
+    // Let the native text interaction finish without cancelling the container's single tap,
+    // as the scrolling text view does. The text takes the first tap on every new page (it puts
+    // its caret there), so with UIKit's normal rules every other edge tap turned nothing.
+    // Drags and double taps keep those rules, and so do a tap that ends a selection and one on a link.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         guard let tap = gestureRecognizer as? UITapGestureRecognizer, tap.view === self,
               let native = other as? UITapGestureRecognizer, native.numberOfTapsRequired == 1,
               let target = native.view, target.isDescendant(of: textView) || target.isDescendant(of: secondTextView),
               !ReaderTapZoneRouter.isSuppressed() else { return false }
-        return highlightHit(tap) != nil
+        if highlightHit(tap) != nil { return true }
+        return textView.selectedRange.length == 0 && secondTextView.selectedRange.length == 0 && !isOnLink(tap)
+    }
+
+    private func isOnLink(_ gesture: UITapGestureRecognizer) -> Bool {
+        [textView, secondTextView].contains { view in
+            guard !view.isHidden, view.textStorage.length > 0 else { return false }
+            var point = gesture.location(in: view)
+            guard view.bounds.contains(point) else { return false }
+            point.x -= view.textContainerInset.left
+            point.y -= view.textContainerInset.top
+            let glyph = view.layoutManager.glyphIndex(for: point, in: view.textContainer)
+            let rect = view.layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: view.textContainer)
+            guard rect.contains(point) else { return false }
+            let character = view.layoutManager.characterIndexForGlyph(at: glyph)
+            return view.textStorage.attribute(.link, at: character, effectiveRange: nil) != nil
+        }
     }
 
     private func highlightHit(_ gesture: UITapGestureRecognizer) -> ReaderHighlightTapEvent? {

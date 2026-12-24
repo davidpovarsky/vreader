@@ -134,3 +134,31 @@ struct ArticleStartPositionTests {
         }
     }
 }
+
+/// The page's header names the feed at the side reading starts from, with its letter at the far side.
+@Suite(.serialized) @MainActor
+struct ArticleHeaderDirectionTests {
+    @Test(arguments: [("שיעור חדש", "פסקה ראשונה בעברית.", true), ("A new lesson", "A first paragraph.", false)])
+    func feedNameLeadsInReadingDirection(title: String, text: String, startsAtRight: Bool) async throws {
+        let article = Article(id: "a", feedID: "f", title: title, summary: "", bodyParagraphs: [],
+                              publishedAt: .distantPast, url: URL(string: "https://example.com/a")!,
+                              estimatedReadMinutes: 1, isRead: true, isStarred: false)
+        let document = RSSArticleHTMLRenderer.render(article: article, source: nil, mode: .reader, bodyHTML: "<p>\(text)</p>",
+                                                     fallbackText: "", isLoading: false, errorMessage: nil)
+        let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        web.loadHTMLString(document.html.replacing("dir=\"auto\"", with: startsAtRight ? "dir=\"rtl\"" : "dir=\"ltr\""), baseURL: nil)
+        let script = """
+        (() => { const n = document.querySelector('.feedlink'), t = document.querySelector('.headerTable');
+        if (!n || document.readyState !== 'complete') return null;
+        const a = n.getBoundingClientRect(), b = t.getBoundingClientRect(); return [a.left - b.left, b.right - a.right]; })()
+        """
+        var gaps: [Double]?
+        for _ in 0..<100 where gaps == nil {
+            gaps = try? await web.evaluateJavaScript(script) as? [Double]
+            if gaps == nil { try await Task.sleep(for: .milliseconds(100)) }
+        }
+        let found = try #require(gaps)
+        #expect(found[startsAtRight ? 1 : 0] < 8, "\(found)")
+        #expect(found[startsAtRight ? 0 : 1] > 58, "\(found)")
+    }
+}

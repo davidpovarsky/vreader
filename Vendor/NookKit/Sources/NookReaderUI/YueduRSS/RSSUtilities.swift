@@ -201,11 +201,12 @@ enum RSSArticleHTMLRenderer {
           line-height: 1.35em;
           vertical-align: middle;
         }
+        /* By reading direction: fixed sides pushed a Hebrew feed's name and letter to the middle. */
         .leftAlign {
-          text-align: left;
+          text-align: start;
         }
         .rightAlign {
-          text-align: right;
+          text-align: end;
         }
         .avatar {
           width: 58px;

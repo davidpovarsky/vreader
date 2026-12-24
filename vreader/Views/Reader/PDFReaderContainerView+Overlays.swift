@@ -13,7 +13,9 @@ extension PDFReaderContainerView {
 
     @ViewBuilder
     var passwordOverlay: some View {
-        Color.black.opacity(0.4)
+        // Opaque: PDFKit draws a password form of its own for a locked document, and its words
+        // showed through this one's.
+        Color(.systemBackground)
             .ignoresSafeArea()
         PDFPasswordPromptView(
             password: $password,

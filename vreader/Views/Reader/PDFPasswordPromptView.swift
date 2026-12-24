@@ -56,11 +56,15 @@ struct PDFPasswordPromptView: View {
                     .disabled(password.isEmpty)
                     .accessibilityIdentifier("pdfPasswordSubmit")
             }
+            // At least 44 points tall to the touch.
+            .controlSize(.large)
         }
         .padding(32)
         .onAppear {
             isPasswordFocused = true
         }
+        // Without a container of its own, this identifier replaces the field's and the buttons'.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pdfPasswordPrompt")
     }
 }

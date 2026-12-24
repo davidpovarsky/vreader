@@ -134,7 +134,7 @@ extension PDFReaderContainerView {
             viewConnection: pdfViewConnection,
             onSelectionSettled: handlePDFSelectionSettled,
             reportsPageChanges: reportsNativePDFPageChanges,
-            hidesNativeAccessibility: usesPDFReadingView,
+            hidesNativeAccessibility: usesPDFReadingView || viewModel.needsPassword,
             modeReturnRequest: nativeModeReturnRequest,
             onModeReturnSettled: finishNativeModeReturn,
             showsThumbnails: showsNativePDFThumbnails,

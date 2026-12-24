@@ -103,7 +103,8 @@ final class SearchViewModel {
         self.indexedUnavailableReason = sourceUnavailableReason
         self.liveUnavailableReason = sourceUnavailableReason
         self.livePDFSearch = livePDFSearch
-        self.pdfSearchMode = livePDFSearch == nil ? .indexed : .literal
+        // A literal find misses pointed Hebrew (הַיּוֹצֵא for היוצא). This one finds it too.
+        self.pdfSearchMode = livePDFSearch == nil ? .indexed : .normalized
     }
 
     // MARK: - Actions

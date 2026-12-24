@@ -110,6 +110,21 @@ struct SearchViewModelTests {
         #expect(vm.results.isEmpty)
     }
 
+    @Test @MainActor func pdfSearchFindsPointedHebrewUnlessAnotherModeIsChosen() async {
+        var asked: [ReadrPDFSearchMode] = []
+        let vm = SearchViewModel(
+            searchService: StubSearchService(), bookFingerprint: Self.testFP,
+            debounceInterval: .seconds(10),
+            livePDFSearch: { _, mode, page, _ in
+                asked.append(mode)
+                return SearchResultPage(results: [], page: page, hasMore: false, totalEstimate: 0)
+            }
+        )
+        vm.query = "היוצא"
+        _ = await vm.submitFirstResult()
+        #expect(asked == [.normalized])
+    }
+
     @Test @MainActor func unknownTotalDistinguishesLoadedResults() async {
         let stub = StubSearchService()
         await stub.setStubPage(SearchResultPage(results: Self.makeResults(count: 2),

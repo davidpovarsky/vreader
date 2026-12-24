@@ -47,11 +47,9 @@ enum OnlineBookText {
     /// stored yet.
     static func exportFile(fileURL: URL, title: String, store: OnlineBookStore = .shared) async throws -> URL? {
         guard let chapters = await storedChapters(fileURL: fileURL, store: store), !chapters.isEmpty else { return nil }
-        let name = title.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters))
-            .joined().trimmingCharacters(in: .whitespacesAndNewlines)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("vreader-share-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let file = folder.appendingPathComponent(String((name.isEmpty ? "Book" : name).prefix(120))).appendingPathExtension("txt")
+        let file = folder.appendingPathComponent(ShareSheet.fileName(title: title, pathExtension: "txt"))
         let text = ([title] + chapters.map(\.text)).joined(separator: "\n\n")
         try Data(text.utf8).write(to: file, options: .atomic)
         return file

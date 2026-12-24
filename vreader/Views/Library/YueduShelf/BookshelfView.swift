@@ -273,7 +273,7 @@ struct BookshelfView: View {
 
     /// Files of the selected books that are on this device.
     private var selectedShareableURLs: [URL] {
-        selectedBooks.filter(\.canShare).map(\.resolvedFileURL)
+        selectedBooks.filter(\.canShare).map(ShareSheet.namedFile(for:))
     }
 
     private func beginRenaming(group: String) {

@@ -267,6 +267,31 @@ struct ShareSheetItemsTests {
         #expect(urls.first == book.resolvedFileURL)
     }
 
+    /// The recipient got a file named by its fingerprint.
+    @Test func sharedFileIsNamedAfterTheBook() throws {
+        let key = "epub:share\(UUID().uuidString.prefix(8).lowercased()):4"
+        let book = LibraryBookItem.stub(fingerprintKey: key, title: "ספר: ראשון", format: "epub")
+        let original = book.resolvedFileURL
+        try FileManager.default.createDirectory(
+            at: original.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("book".utf8).write(to: original)
+        defer { try? FileManager.default.removeItem(at: original) }
+        let shared = try #require(ShareSheet.activityItems(for: book).first as? URL)
+        defer { try? FileManager.default.removeItem(at: shared.deletingLastPathComponent()) }
+        #expect(shared.lastPathComponent == "ספר ראשון.epub")
+        #expect(try Data(contentsOf: shared) == Data("book".utf8))
+        #expect(ShareSheet.namedFile(for: book) == shared)
+        #expect(FileManager.default.fileExists(atPath: original.path))
+    }
+
+    @Test func sharedFileNameIsValid() {
+        #expect(ShareSheet.fileName(title: "Notes.txt", pathExtension: "txt") == "Notes.txt")
+        #expect(ShareSheet.fileName(title: "רמב\"ם", pathExtension: "pdf") == "רמב\u{05F4}ם.pdf")
+        #expect(ShareSheet.fileName(title: " ../ ", pathExtension: "pdf") == "Book.pdf")
+        let long = ShareSheet.fileName(title: String(repeating: "書", count: 300), pathExtension: "epub")
+        #expect(long.utf8.count <= 255 && long.hasSuffix("書.epub"))
+    }
+
     @Test func shareItemsContainsExactlyOneItem() {
         let book = LibraryBookItem.stub()
         let items = ShareSheet.activityItems(for: book)

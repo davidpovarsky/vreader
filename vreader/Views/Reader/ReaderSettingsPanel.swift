@@ -59,6 +59,7 @@ struct ReaderSettingsPanel: View {
     @State private var backgroundErrorMessage: String?
     @State private var showsAdvancedSettings = false
     @State private var measuredContentHeight: CGFloat = 0
+    @State private var measuredHeaderHeight: CGFloat = 0
 
     /// The design theme for the sheet chrome — the reader's current
     /// `ReaderThemeV2` so the Display sheet's surface tint follows the
@@ -204,8 +205,9 @@ struct ReaderSettingsPanel: View {
                 appearanceScroll
             } else {
                 appearanceScroll
-                    .presentationDetents(measuredContentHeight > 0
-                                         ? [.height(measuredContentHeight), .large] : [.medium, .large])
+                    .presentationDetents(phoneDetents)
+                    // A swipe on the settings scrolls them; the grabber resizes the sheet.
+                    .presentationContentInteraction(.scrolls)
                     .presentationDragIndicator(.visible)
             }
         }
@@ -216,42 +218,66 @@ struct ReaderSettingsPanel: View {
         .toggleStyle(ControlTrackToggleStyle(theme: sheetTheme))
     }
 
+    /// Opened out, the settings are taller than the screen. With a detent of that height swipes did
+    /// not scroll them, and the settings below the edge of the screen could not be reached.
+    private var phoneDetents: Set<PresentationDetent> {
+        if showsAdvancedSettings { return [.large] }
+        guard measuredContentHeight > 0 else { return [.medium, .large] }
+        return [.height(measuredHeaderHeight + measuredContentHeight), .large]
+    }
+
     private var appearanceScroll: some View {
-        ScrollView {
-            appearanceContent
+        VStack(spacing: 0) {
+            // Outside the scroll view: on iPad it used to scroll away, and Done with it.
+            appearanceHeader
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                    if abs(measuredContentHeight - $0) > 0.5 {
-                        measuredContentHeight = $0
-                    }
+                    if abs(measuredHeaderHeight - $0) > 0.5 { measuredHeaderHeight = $0 }
                 }
+            ScrollView {
+                appearanceContent
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
+                        if abs(measuredContentHeight - $0) > 0.5 {
+                            measuredContentHeight = $0
+                        }
+                    }
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .background(ReadrPalette(theme: sheetTheme).elevated)
         .frame(height: UIDevice.current.userInterfaceIdiom == .pad
-               ? min(max(measuredContentHeight, 1), isPDFPopover ? 360 : 600) : nil)
+               ? min(max(measuredHeaderHeight + measuredContentHeight, 1), isPDFPopover ? 360 : 600) : nil)
+    }
+
+    private var appearanceHeader: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Appearance")
+                .font(.system(size: 17, weight: .semibold, design: .serif))
+                .foregroundStyle(ReadrPalette(theme: sheetTheme).ink)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            // Keep the existing VReader explicit close contract in addition
+            // to the native outside-tap dismissal.
+            Button { dismiss() } label: {
+                Text("Done")
+                    .font(.system(size: 14, weight: .medium))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
+                .accessibilityIdentifier("sheetCloseButton")
+        }
+        .padding([.horizontal, .top], 20)
+        .padding(.bottom, 9)
     }
 
     private var appearanceContent: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Appearance")
-                    .font(.system(size: 17, weight: .semibold, design: .serif))
-                    .foregroundStyle(ReadrPalette(theme: sheetTheme).ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                // Keep the existing VReader explicit close contract in addition
-                // to the native outside-tap dismissal.
-                Button("Done") { dismiss() }
-                    .font(.system(size: 14, weight: .medium))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close")
-                    .accessibilityIdentifier("sheetCloseButton")
-            }
             displaySectionList
         }
-        .padding(20)
+        .padding([.horizontal, .bottom], 20)
+        .padding(.top, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ReadrPalette(theme: sheetTheme).elevated)
     }
 
     // MARK: - Theme

@@ -20,6 +20,14 @@ import Foundation
 @Suite("SettingsSliderRow (Feature #66 WI-1)")
 struct SettingsSliderRowTests {
 
+    @Test("a finger that scrolls the settings does not move the slider")
+    func onlySidewaysFingersMoveTheSlider() {
+        #expect(SidewaysDrag.isSideways(CGPoint(x: -300, y: 40)))
+        #expect(!SidewaysDrag.isSideways(CGPoint(x: 20, y: 400)))
+        #expect(!SidewaysDrag.isSideways(CGPoint(x: 90, y: -400)))
+        #expect(!SidewaysDrag.isSideways(.zero))
+    }
+
     // MARK: - progress(for:)
 
     /// `progress` maps a value in range onto a 0...1 track fraction.

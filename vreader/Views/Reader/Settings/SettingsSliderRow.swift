@@ -176,19 +176,8 @@ struct SettingsSliderRow: View {
             // the padded container (and the glyph columns) hittable, so
             // the advertised 44 pt target is real, not just the track.
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { drag in
-                        guard rowWidth > 0 else { return }
-                        let fraction = SettingsSliderRow.trackFraction(
-                            forRowX: drag.location.x, rowWidth: rowWidth
-                        )
-                        let newValue = SettingsSliderRow.value(
-                            atFraction: fraction, in: range, step: step
-                        )
-                        if newValue != value { value = newValue }
-                    }
-            )
+            .onTapGesture { tap in setValue(atRowX: tap.x, rowWidth: rowWidth) }
+            .gesture(SidewaysDrag { setValue(atRowX: $0, rowWidth: rowWidth) })
         }
         .frame(height: Self.rowHeight)
         .accessibilityRepresentation {
@@ -203,6 +192,13 @@ struct SettingsSliderRow: View {
             .accessibilityLabel(accessibilityLabel)
             .accessibilityValue(Double(value).formatted(.number.precision(.fractionLength(0...2))))
         }
+    }
+
+    private func setValue(atRowX rowX: CGFloat, rowWidth: CGFloat) {
+        guard rowWidth > 0 else { return }
+        let fraction = Self.trackFraction(forRowX: rowX, rowWidth: rowWidth)
+        let newValue = Self.value(atFraction: fraction, in: range, step: step)
+        if newValue != value { value = newValue }
     }
 
     /// The 4 pt accent-filled track with the 22 pt white thumb. The
@@ -257,5 +253,34 @@ struct SettingsSliderRow: View {
     /// theme's `ink` at the design-specified weight (light family @22% → ~1.6:1).
     private var trackColor: Color {
         ReadrPalette(theme: theme).line
+    }
+}
+
+/// Takes the finger only when it moves sideways. A SwiftUI drag took every touch, so scrolling the
+/// settings from a slider changed the font size and left the page where it was.
+struct SidewaysDrag: UIGestureRecognizerRepresentable {
+    let onMove: (CGFloat) -> Void
+
+    static func isSideways(_ velocity: CGPoint) -> Bool { abs(velocity.x) > abs(velocity.y) }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+            return SidewaysDrag.isSideways(pan.velocity(in: pan.view))
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        guard recognizer.state == .began || recognizer.state == .changed else { return }
+        onMove(context.converter.localLocation.x)
     }
 }

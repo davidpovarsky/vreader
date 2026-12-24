@@ -33,6 +33,14 @@ struct TXTReaderContainerViewPagedLayoutTests {
         #expect(TXTReaderContainerView.pagedBottomPadding == 136)
     }
 
+    @Test func pagedTitleRoom_keepsTheFirstLineBelowTheChapterTitle() {
+        for columns in [1, 2] {
+            let firstLine = ReadrPageSpread.topInset(columns: columns)
+                + TXTReaderContainerView.pagedTitleRoom(columns: columns)
+            #expect(firstLine >= ChapterTitleOverlay.reservedHeight)
+        }
+    }
+
     // MARK: - paginatorViewportSize
 
     @Test func paginatorViewportSize_always_subtractsChromePaddingAndInset() {

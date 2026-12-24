@@ -116,9 +116,17 @@ final class ReadrHebrewFacingInterfaceTests: XCTestCase {
         let narrow = await readrWaitUntil(timeout: 15) {
             self.column(0).exists && self.column(0).isHittable
                 && (!self.column(1).exists || !self.column(1).isHittable)
-                && self.renderedText(self.column(0)).contains(anchor)
+                // The passage may run on to the next page, so its start is what must be here.
+                && NSLocationInRange(next.firstRange.location, (self.source as NSString)
+                    .range(of: self.renderedText(self.column(0)), options: .literal))
         }
         XCTAssertTrue(narrow, "The real narrow window must retain the unique current Hebrew passage")
+        let title = app.staticTexts["txtChapterTitleOverlay"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let firstLine = column(0).textViews.firstMatch
+        XCTAssertTrue(firstLine.exists)
+        XCTAssertGreaterThanOrEqual(firstLine.frame.minY, title.frame.maxY - 1,
+                                    "The chapter's title must not cover the page's first line")
         XCTAssertEqual(app.textViews.matching(identifier: "nativeTextPagedColumn0").count, 1)
         _ = try uniqueSourceRange(renderedText(column(0)))
         readrCapture(app, "hebrew-narrow-single-column-retains-passage")

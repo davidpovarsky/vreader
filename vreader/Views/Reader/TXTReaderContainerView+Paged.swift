@@ -156,6 +156,8 @@ extension TXTReaderContainerView {
                 syncPagedSourcePosition()
             }
         }
+        .modifier(PagedChapterTitleRoom(facingRequested: settingsStore?.prefersFacingPages ?? false,
+                                        layout: settingsStore?.epubLayout))
         }
         .accessibilityIdentifier("txtReaderPagedChapterContent")
     }
@@ -309,6 +311,13 @@ extension TXTReaderContainerView {
     /// must not repaginate, which would change the text on the page.
     static let pagedBottomPadding: CGFloat = 128 + 8
 
+    /// Room above a page for the chapter's title, which shows with the bars. The margin of facing
+    /// pages is already deeper than the title; a single page's is not, and its first line was
+    /// under the title. Constant, for the same reason as the bars' room.
+    static func pagedTitleRoom(columns: Int) -> CGFloat {
+        max(ChapterTitleOverlay.reservedHeight - ReadrPageSpread.topInset(columns: columns), 0)
+    }
+
     /// Effective per-page viewport: proxy minus the constant bottom reservation
     /// and the paged textView's `textContainerInset` on both axes.
     static func paginatorViewportSize(proxy: CGSize,
@@ -318,6 +327,19 @@ extension TXTReaderContainerView {
                          - ReadrPageSpread.topInset(columns: columns)
                          - ReadrPageSpread.bottomInset(columns: columns), 1)
         return CGSize(width: width, height: height)
+    }
+}
+
+/// Applied around the reader that measures the page, so the paginator gets the height that is left.
+private struct PagedChapterTitleRoom: ViewModifier {
+    let facingRequested: Bool
+    let layout: EPUBLayoutPreference?
+
+    func body(content: Content) -> some View {
+        GeometryReader { proxy in
+            content.padding(.top, TXTReaderContainerView.pagedTitleRoom(columns: ReadrPageSpread.columns(
+                requested: facingRequested, layout: layout, width: proxy.size.width)))
+        }
     }
 }
 #endif

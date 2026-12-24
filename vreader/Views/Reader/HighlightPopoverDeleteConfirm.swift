@@ -21,63 +21,33 @@ struct HighlightPopoverDeleteConfirm: View {
     let theme: ReaderThemeV2
     let onAction: (HighlightPopoverAction) -> Void
 
-    private var dangerColor: Color {
-        Color(theme.isDark
-            ? UIColor(red: 0.91, green: 0.56, blue: 0.56, alpha: 1)
-            : UIColor(red: 0.66, green: 0.23, blue: 0.23, alpha: 1))
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Delete this highlight?")
-                .readrSans(13, weight: .medium, relativeTo: .callout)
-                .foregroundColor(palette.ink)
-                .padding(.bottom, 4)
-            Text("The color, the note, and the underline come off the page. Can't be undone.")
-                .readrSans(11.5, relativeTo: .caption)
-                .foregroundColor(palette.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 10)
-            HStack(spacing: 8) {
-                Button {
-                    onAction(.cancelEdit)
-                } label: {
-                    Text("Cancel")
-                        .readrSans(13, weight: .medium, relativeTo: .callout)
-                        .foregroundColor(palette.ink)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: 44)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(palette.line, lineWidth: 1)
-                        )
-                        .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Delete this highlight?")
+                    .font(.headline)
+                    .foregroundStyle(palette.ink)
+                Text("The color, the note, and the underline come off the page. Can't be undone.")
+                    .font(.footnote)
+                    .foregroundStyle(palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 12) {
+                Button { onAction(.cancelEdit) } label: {
+                    Text("Cancel").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bordered)
                 .accessibilityIdentifier("highlightPopoverCancelDelete")
-                Button {
-                    onAction(.confirmDelete)
-                } label: {
-                    Text("Delete")
-                        .readrSans(13, weight: .semibold, relativeTo: .callout)
-                        .foregroundColor(theme.isDark ? palette.paper : .white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(dangerColor))
-                        .contentShape(Rectangle())
+                Button(role: .destructive) { onAction(.confirmDelete) } label: {
+                    Text("Delete").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderedProminent)
+                .tint(palette.danger)
                 .accessibilityIdentifier("highlightPopoverConfirmDelete")
             }
+            .controlSize(.large)
         }
-        .padding(EdgeInsets(top: 12, leading: 14, bottom: 14, trailing: 14))
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(palette.line)
-                .frame(height: 1)
-        }
+        .padding(.horizontal, 16)
     }
 }
 #endif

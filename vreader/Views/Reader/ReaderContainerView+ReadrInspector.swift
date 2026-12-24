@@ -48,62 +48,17 @@ extension ReaderContainerView {
 
     var readrInspectorContent: some View {
         VStack(spacing: 0) {
-            if UIDevice.current.userInterfaceIdiom != .phone {
-                inspectorTabs
-            }
             if let route = readrHighlightsRoute {
                 annotationsSheet(for: route)
                     .id(route.id)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(ReadrPalette(theme: settingsStore.theme).paper)
+        .background(ReadrPalette(theme: settingsStore.theme).canvas)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("readrReaderInspector")
-    }
-
-    // Readr ReaderView.inspectorTabs / inspectorTabButton at acfa21a0.
-    private var inspectorTabs: some View {
-        HStack(alignment: .bottom, spacing: 18) {
-            inspectorTab(String(localized: "Highlights"), selected: true, isAsk: false,
-                         identifier: "readrInspectorTabNotes") {
-                showAIPanel = false
-                annotationsRoute = .highlights(initialFilter: .all)
-            }
-            inspectorTab(String(localized: "\(ReadrDesign.aiGlyph) Ask"), selected: false, isAsk: true,
-                         identifier: "readrInspectorTabAI") {
-                openReadrAsk()
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 14)
-        .padding(.top, 10)
-        .overlay(alignment: .bottom) {
-            ReadrPalette(theme: settingsStore.theme).line.frame(height: 1)
-        }
-    }
-
-    private func inspectorTab(
-        _ title: String, selected: Bool, isAsk: Bool,
-        identifier: String, action: @escaping () -> Void
-    ) -> some View {
-        let palette = ReadrPalette(theme: settingsStore.theme)
-        let tint = isAsk ? palette.iris : palette.ink
-        return Button(action: action) {
-            Text(title)
-                .font(.system(size: 13, weight: selected ? .semibold : .regular))
-                .foregroundStyle(selected ? tint : palette.muted)
-                .padding(.bottom, 8)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(selected ? tint : .clear).frame(height: 2)
-                }
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(identifier)
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 
     // Use the existing readiness/consent and one-shot draft path. A toolbar
@@ -152,7 +107,10 @@ private struct ReadrInspectorPresentation<Panel: View>: ViewModifier {
         content
             // A disappearing column may receive compact traits while still
             // mounted. Keep its header and navigation hierarchy stable.
-            .inspector(isPresented: $columnVisible) { panel() }
+            .inspector(isPresented: $columnVisible) {
+                panel().environment(\.isReaderColumn, true)
+                    .inspectorColumnWidth(min: 280, ideal: 340, max: 420)
+            }
             .sheet(isPresented: $sheetVisible) { panel() }
             .onChange(of: wantsColumn, initial: true) { _, visible in
                 if columnVisible != visible { columnVisible = visible }

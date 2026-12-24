@@ -22,59 +22,120 @@
 import SwiftUI
 import UIKit
 
-extension HighlightsSheet {
+/// One highlight or note in a list, with its menu, its swipe actions and its delete question.
+struct AnnotationListRow: View {
+    let item: AnnotationStreamItem
+    let theme: ReaderThemeV2
+    let metaLabel: String
+    let menuLabel: String
+    let onOpen: () -> Void
+    let onEdit: () -> Void
+    let onCopy: () -> Void
+    let onDelete: () async -> Bool
 
-    // MARK: - Per-row handlers (the design's `handlers(id)` closures)
+    @State private var asksToDelete = false
+    @State private var isDeleting = false
+    @State private var deleteFailed = false
 
-    /// Open the ⋯ action menu over `rowId`.
-    func openMenu(for rowId: UUID) {
-        rowState = rowState.openingMenu(for: rowId)
+    private var isNote: Bool { if case .standalone = item { true } else { false } }
+
+    /// The list's sections name the chapter or the book, so a row says only the page.
+    static func pageLabel(for locator: Locator) -> String {
+        locator.page.map { String(localized: "p. \($0 + 1)") } ?? ""
     }
 
-    /// Begin delete confirmation on `rowId` (from the menu's Delete item or
-    /// the swipe drawer's Delete cell). Shows the inline confirm strip.
-    func beginDeleteConfirmation(for rowId: UUID) {
-        rowState = rowState.confirmingDelete(for: rowId)
+    var body: some View {
+        card
+            .swipeActions(edge: .trailing) {
+                // Not the destructive role: it takes the row away before the question is answered.
+                Button { asksToDelete = true } label: { Label("Delete", systemImage: "trash") }
+                    .tint(.red)
+                Button(action: onEdit) { Label("Edit", systemImage: "pencil") }
+                    .tint(.gray)
+            }
+            .alert(isNote ? "Delete this note?" : "Delete this highlight?", isPresented: $asksToDelete) {
+                Button("Delete", role: .destructive) { delete() }
+                    .accessibilityIdentifier("notesDeleteConfirm")
+                Button("Cancel", role: .cancel) {}
+                    .accessibilityIdentifier("notesDeleteCancel")
+            } message: {
+                Text(isNote ? "The note comes off the chapter. Can't be undone."
+                     : "The color, the note, and the underline come off the page. Can't be undone.")
+            }
     }
 
-    /// Reveal the left-swipe drawer on `rowId`.
-    func revealSwipe(for rowId: UUID) {
-        rowState = rowState.revealingSwipe(for: rowId)
-    }
-
-    /// Cancel / Undo / scrim tap — return every row to rest. No delete.
-    func dismissRowState() {
-        rowState = rowState.dismissed()
-    }
-
-    /// Confirm the delete for `item`: flip to the spinner phase, run the
-    /// `PersistenceActor`-backed remove through the loaded VM, then either
-    /// dismiss (success — the stream reflows the row out) or show the error
-    /// chip (failure).
-    func confirmDelete(_ item: AnnotationStreamItem) async {
-        let id = item.id
-        rowState = rowState.deleting(id)
-        let ok = await performDelete(item)
-        // Async-race guard: if the user moved on to another row (or dismissed)
-        // while this delete was in flight, `rowState` is no longer THIS row in
-        // `.deleting`. The persistence remove still committed (the record is
-        // gone from the stream regardless), but we must NOT clobber whatever
-        // interaction the user has since started on another row.
-        guard rowState.activeRowId == id, rowState.phase == .deleting else { return }
-        if ok {
-            // The VM already removed the record from its in-memory array, so
-            // `currentStream` no longer contains the row. Returning to rest
-            // lets the LazyVStack drop it.
-            rowState = rowState.dismissed()
-        } else {
-            rowState = rowState.failed(id)
+    @ViewBuilder private var card: some View {
+        switch item {
+        case .highlight(let record):
+            HighlightCardV3(theme: theme, highlight: record, metaLabel: metaLabel, onJump: { _ in onOpen() },
+                usesBodyOverride: deleteFailed, jumpEnabled: !isDeleting,
+                metaTrailing: { accessory }, bodyOverride: { failure })
+                .accessibilityIdentifier("highlightCard-\(record.highlightId)")
+        case .standalone(let record):
+            StandaloneNoteCard(theme: theme, note: record, metaLabel: metaLabel, onJump: { _ in onOpen() },
+                usesBodyOverride: deleteFailed, jumpEnabled: !isDeleting,
+                metaTrailing: { accessory }, bodyOverride: { failure })
+                .accessibilityIdentifier("standaloneNoteCard-\(record.annotationId)")
         }
     }
 
-    /// Retry a failed delete — re-invoke the same remove.
-    func retryDelete(_ item: AnnotationStreamItem) async {
-        await confirmDelete(item)
+    @ViewBuilder private var accessory: some View {
+        if isDeleting {
+            ProgressView().accessibilityLabel("Deleting…")
+        } else if !deleteFailed {
+            Menu {
+                Button(action: onEdit) {
+                    Label(isNote ? "Edit note" : "Edit note…", systemImage: "pencil")
+                }
+                .accessibilityIdentifier("notesActionEdit")
+                Button(action: onCopy) {
+                    Label(isNote ? "Copy note" : "Copy quote", systemImage: "doc.on.doc")
+                }
+                .accessibilityIdentifier("notesActionCopy")
+                Button(role: .destructive) { asksToDelete = true } label: {
+                    Label(isNote ? "Delete note" : "Delete highlight", systemImage: "trash")
+                }
+                .accessibilityIdentifier("notesActionDelete")
+            } label: {
+                Image(systemName: "ellipsis")
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    .frame(width: 44, height: 44, alignment: .topTrailing)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(menuLabel)
+            .accessibilityIdentifier("notesRowMoreButton")
+        }
     }
+
+    private var failure: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(isNote ? "Couldn't delete the note. Tap retry." : "Couldn't delete. Tap retry.")
+                .font(.subheadline)
+                .foregroundStyle(ReadrPalette(theme: theme).danger)
+            HStack(spacing: 12) {
+                Button("Retry") { delete() }
+                    .accessibilityIdentifier("notesRowErrorRetry")
+                Button("Cancel") { deleteFailed = false }
+                    .accessibilityIdentifier("notesRowErrorUndo")
+            }
+            .buttonStyle(.bordered)
+        }
+    }
+
+    private func delete() {
+        isDeleting = true
+        deleteFailed = false
+        Task {
+            deleteFailed = !(await onDelete())
+            isDeleting = false
+        }
+    }
+}
+
+extension HighlightsSheet {
+
+    // MARK: - Per-row handlers (the design's `handlers(id)` closures)
 
     /// Copy the row's text to the pasteboard (the menu's Copy item). A
     /// highlight copies its quoted passage; a standalone note copies its
@@ -86,7 +147,6 @@ extension HighlightsSheet {
         case .standalone(let record):
             UIPasteboard.general.string = record.content
         }
-        rowState = rowState.dismissed()
     }
 
     /// Edit handoff — navigate to the passage and dismiss the sheet so the
@@ -98,7 +158,6 @@ extension HighlightsSheet {
     /// `.readerHighlightTapped`, which has no programmatic post-navigation
     /// entry point yet).
     func edit(_ item: AnnotationStreamItem) {
-        rowState = rowState.dismissed()
         if let onEdit {
             onEdit(item)
             return
@@ -135,7 +194,7 @@ extension HighlightsSheet {
     /// the record from both `PersistenceActor` storage and their in-memory
     /// array, and post the reader-sync notifications (`.readerHighlightRemoved`
     /// + the Foliate JS-strip for `.epub`-anchored highlights).
-    private func performDelete(_ item: AnnotationStreamItem) async -> Bool {
+    func performDelete(_ item: AnnotationStreamItem) async -> Bool {
         switch item {
         case .highlight(let record):
             guard let vm = highlightVM else { return false }
@@ -145,117 +204,6 @@ extension HighlightsSheet {
             guard let vm = annotationVM else { return false }
             await vm.removeAnnotation(annotationId: record.annotationId)
             return vm.errorMessage == nil
-        }
-    }
-
-    /// Maps a stream item to its action kind for the menu / confirm copy.
-    func actionKind(for item: AnnotationStreamItem) -> NotesActionKind {
-        switch item {
-        case .highlight:  return .highlight
-        case .standalone: return .standalone
-        }
-    }
-
-    // MARK: - Card composition (the design's `HighlightCardV4` shell)
-
-    /// The card itself, with the trailing ⋯ accessory and the
-    /// phase-appropriate body override (confirm strip / error chip / spinner
-    /// mute) wired in.
-    @ViewBuilder
-    func cardContent(for item: AnnotationStreamItem, phase: NotesRowPhase) -> some View {
-        let overrides = phaseUsesBodyOverride(phase)
-        // Tap-to-jump is suppressed while any non-default interaction (menu /
-        // confirm / swipe / deleting / error) owns the row — so an outside tap
-        // dismisses the interaction rather than navigating (the design
-        // disables jump in `menu-open`; same logic for the other phases).
-        let canJump = (phase == .default)
-        switch item {
-        case .highlight(let record):
-            HighlightCardV3(
-                theme: theme,
-                highlight: record,
-                metaLabel: metaLabel(for: record.locator),
-                onJump: { _ in navigateHighlight(record); onDismiss() },
-                usesBodyOverride: overrides,
-                jumpEnabled: canJump,
-                metaTrailing: { moreAccessory(for: item, phase: phase) },
-                bodyOverride: { deleteBodyOverride(for: item, phase: phase) }
-            )
-            .accessibilityIdentifier("highlightCard-\(record.highlightId)")
-        case .standalone(let record):
-            StandaloneNoteCard(
-                theme: theme,
-                note: record,
-                metaLabel: metaLabel(for: record.locator),
-                onJump: { onNavigate($0); onDismiss() },
-                usesBodyOverride: overrides,
-                jumpEnabled: canJump,
-                metaTrailing: { moreAccessory(for: item, phase: phase) },
-                bodyOverride: { deleteBodyOverride(for: item, phase: phase) }
-            )
-            .accessibilityIdentifier("standaloneNoteCard-\(record.annotationId)")
-        }
-    }
-
-    /// The confirm strip / error chip replaces the body for these phases.
-    func phaseUsesBodyOverride(_ phase: NotesRowPhase) -> Bool {
-        switch phase {
-        case .confirming, .deleting, .error: return true
-        default: return false
-        }
-    }
-
-    /// The trailing meta-row accessory: the ⋯ button at rest / menu-open; a
-    /// spinner + "Deleting…" while the delete is in flight (the design hides
-    /// the ⋯ during `deleting`); nothing during swipe / confirm / error (the
-    /// drawer or the body strip owns the row then).
-    @ViewBuilder
-    func moreAccessory(for item: AnnotationStreamItem, phase: NotesRowPhase) -> some View {
-        switch phase {
-        case .deleting:
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.mini)
-                Text("Deleting…")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color(theme.subColor))
-            }
-        case .swipeRevealed, .confirming, .error:
-            EmptyView()
-        default:
-            NotesMoreButton(
-                theme: theme,
-                isActive: phase == .menuOpen,
-                accessibilityLabel: moreButtonLabel(for: item),
-                onTap: { openMenu(for: item.id) }
-            )
-        }
-    }
-
-    /// The body region replacement for the confirm / error phases. Returns an
-    /// `EmptyView` for every other phase (the card then renders its normal
-    /// body — gated by `usesBodyOverride`).
-    @ViewBuilder
-    func deleteBodyOverride(for item: AnnotationStreamItem, phase: NotesRowPhase) -> some View {
-        switch phase {
-        case .confirming, .deleting:
-            NotesDeleteConfirm(
-                theme: theme,
-                kind: actionKind(for: item),
-                isBusy: phase == .deleting,
-                onCancel: { dismissRowState() },
-                onConfirm: { Task { await confirmDelete(item) } }
-            )
-        case .error:
-            NotesRowError(
-                theme: theme,
-                message: actionKind(for: item) == .standalone
-                    ? String(localized: "Couldn't delete the note. Tap retry.")
-                    : String(localized: "Couldn't delete. Tap retry."),
-                onRetry: { Task { await retryDelete(item) } },
-                onUndo: { dismissRowState() }
-            )
-        default:
-            EmptyView()
         }
     }
 

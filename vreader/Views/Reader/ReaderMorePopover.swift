@@ -96,7 +96,7 @@ struct ReaderMorePopover: View {
     let onSelectNotification: ((Notification) -> Void)?
 
     /// Design popover width (`vreader-more.jsx`: `width: 268`).
-    private let popoverWidth: CGFloat = 300
+    private let popoverWidth: CGFloat = 320
     /// Edge length of the design's rotated-square notch
     /// (`vreader-more.jsx`: `width: 12, height: 12`).
     private let notchSize: CGFloat = 12
@@ -243,12 +243,11 @@ struct ReaderMorePopover: View {
             if isPDF {
                 Toggle(isOn: $showsPDFProgress) {
                     Label("Reading progress", systemImage: "slider.horizontal.3")
-                        .readrSans(14)
+                        .font(.body)
                         .foregroundStyle(ReadrPalette(theme: theme).ink)
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 18)
                 .frame(minHeight: ReadrDesign.minimumTarget)
-                .tint(ReadrPalette(theme: theme).iris)
                 .accessibilityIdentifier("readerPDFProgressButton")
                 divider
             }
@@ -299,9 +298,8 @@ struct ReaderMorePopover: View {
     }
 
     private var divider: some View {
-        ReadrPalette(theme: theme).line
-            .frame(height: 1)
-            .padding(.horizontal, 14)
+        Divider()
+            .padding(.horizontal, 18)
             .padding(.vertical, 4)
     }
 

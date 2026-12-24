@@ -446,6 +446,21 @@ extension XCTestCase {
 }
 
 
+/// The system search field of a reader panel, once a touch can reach it.
+@MainActor
+func readrReaderSearchField(in app: XCUIApplication, timeout: TimeInterval = 30,
+                            file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+    let field = app.searchFields.firstMatch
+    XCTAssertTrue(field.waitForHittable(timeout: timeout), "The search field", file: file, line: line)
+    return field
+}
+
+/// The clear button inside the system search field.
+@MainActor
+func readrSearchClearButton(in app: XCUIApplication) -> XCUIElement {
+    app.searchFields.firstMatch.buttons.firstMatch
+}
+
 @MainActor
 func readrChooseHighlightFilter(_ identifier: String, in app: XCUIApplication,
                                 file: StaticString = #filePath, line: UInt = #line) {

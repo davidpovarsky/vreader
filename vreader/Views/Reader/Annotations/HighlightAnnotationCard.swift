@@ -120,100 +120,79 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
 
     /// Navigate only when jump is enabled (suppressed while a row interaction
     /// is active, so an outside-tap dismisses rather than navigates).
-    private func tryJump() { if jumpEnabled { onJump(highlight.locator) } }
+    var body: some View {
+        AnnotationCardLayout(
+            theme: theme, bar: swatch, jumpEnabled: jumpEnabled,
+            jumpIdentifier: "highlightShowInBook-\(highlight.highlightId)",
+            metaLabel: metaLabel, createdAt: highlight.createdAt,
+            usesBodyOverride: usesBodyOverride, onJump: { onJump(highlight.locator) },
+            content: {
+                Text(highlight.selectedText)
+                    .font(.body)
+                    .lineLimit(6) // A long passage fills the list; a tap opens it on the page.
+                    .foregroundStyle(ReadrPalette(theme: theme).ink)
+                if showsNoteBlock, let note = highlight.note {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "note.text").accessibilityHidden(true)
+                        Text(note)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                }
+            },
+            accessory: metaTrailing, bodyOverride: bodyOverride)
+    }
+}
+
+/// A row of the highlights list: the colour, the text, where and when, and the row's own menu.
+struct AnnotationCardLayout<Content: View, Accessory: View, BodyOverride: View>: View {
+    let theme: ReaderThemeV2
+    let bar: Color
+    let jumpEnabled: Bool
+    let jumpIdentifier: String
+    let metaLabel: String
+    let createdAt: Date
+    let usesBodyOverride: Bool
+    let onJump: () -> Void
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let accessory: () -> Accessory
+    @ViewBuilder let bodyOverride: () -> BodyOverride
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            RoundedRectangle(cornerRadius: 1.5)
-                .fill(swatch)
-                .frame(width: 3)
-            VStack(alignment: .leading, spacing: 0) {
-                if usesBodyOverride {
-                    bodyOverride()
-                } else {
-                    passage
-                        .contentShape(Rectangle())
-                        .onTapGesture { tryJump() }
-                    if showsNoteBlock, let note = highlight.note {
-                        noteBlock(note)
-                            .padding(.top, 8)
-                            .contentShape(Rectangle())
-                            .onTapGesture { tryJump() }
+        HStack(alignment: .top, spacing: 12) {
+            Capsule().fill(bar).frame(width: 4).accessibilityHidden(true)
+            if usesBodyOverride {
+                bodyOverride().frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                // One button for the whole row, so the text itself opens the place in the book.
+                Button(action: onJump) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        content()
+                        Text(meta)
+                            .font(.footnote)
+                            .foregroundStyle(ReadrPalette(theme: theme).muted)
                     }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                ReadrAnnotationCardFooter(
-                    theme: theme, jumpEnabled: jumpEnabled,
-                    showsJump: !usesBodyOverride,
-                    jumpIdentifier: "highlightShowInBook-\(highlight.highlightId)",
-                    onJump: tryJump,
-                    metadata: { metaRow }, accessory: metaTrailing
-                )
+                .buttonStyle(.plain)
+                .disabled(!jumpEnabled)
+                .accessibilityHint("Show in book")
+                .accessibilityIdentifier(jumpIdentifier)
             }
+            accessory()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 18))
-        .background(ReadrPalette(theme: theme).elevated, in: RoundedRectangle(cornerRadius: 12))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(ReadrPalette(theme: theme).line, lineWidth: 1)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
+        .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
     }
 
-    @ViewBuilder
-    private var metaRow: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(swatch)
-                    .frame(width: 10, height: 10)
-                    .accessibilityHidden(true)
-                Text(metaLabel)
-                    .readrSans(11, relativeTo: .caption)
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Text(AnnotationCardDateFormatter.medium.string(from: highlight.createdAt))
-                .readrSans(11, relativeTo: .caption)
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { tryJump() }
+    private var meta: String {
+        let date = AnnotationCardDateFormatter.medium.string(from: createdAt)
+        return metaLabel.isEmpty ? date : metaLabel + " \u{00B7} " + date
     }
-
-    @ViewBuilder
-    private var passage: some View {
-        Text("\u{201C}\(highlight.selectedText)\u{201D}")
-            .readrSerif(14.5)
-            .foregroundStyle(ReadrPalette(theme: theme).ink)
-            .lineSpacing(6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder
-    private func noteBlock(_ note: String) -> some View {
-        HStack(alignment: .top, spacing: 6) {
-            Text(ReadrDesign.noteGlyph)
-                .readrSans(11, relativeTo: .caption)
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-                .padding(.top, 2)
-            Text(note)
-                .readrSans(12.5, relativeTo: .callout)
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-                .lineSpacing(4)
-        }
-    }
-
 }
 
-/// The shared medium-date formatter both annotation cards use for the
-/// meta-row date. Non-generic (lives at file scope, not on the now-generic
-/// `HighlightCardV3`) so a single instance is reused across both card kinds
-/// and any specialization (Bug #249 made the cards generic over the trailing
-/// accessory).
 enum AnnotationCardDateFormatter {
     static let medium: DateFormatter = {
         let f = DateFormatter()

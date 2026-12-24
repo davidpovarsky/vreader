@@ -29,15 +29,8 @@ struct ReadrPDFDisplayControl: View {
             .accessibilityIdentifier("readrPDFDisplayMode")
         } header: {
             Text("PDF")
-                .readrSans(11, weight: .medium, relativeTo: .caption)
-                .tracking(1.5)
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
         } footer: {
-            if !capabilities.canReadText {
-                Text(unavailableMessage)
-                    .readrSans(11.5, relativeTo: .caption)
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-            }
+            if !capabilities.canReadText { Text(unavailableMessage) }
         }
     }
 

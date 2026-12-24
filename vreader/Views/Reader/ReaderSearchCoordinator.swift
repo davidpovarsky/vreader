@@ -126,6 +126,23 @@ final class ReaderSearchCoordinator {
     /// Persistent store reference for deferred indexing. (bug #79)
     private var persistentStore: SearchIndexStore?
 
+    /// The words at a place in the book, from the text kept for search. Nil until the book is indexed.
+    func excerpt(at locator: Locator) async -> String? {
+        let store = persistentStore
+        return await Task.detached {
+            (store ?? (try? PersistentSearchIndex.makeStoreStrict()))?.excerpt(at: locator)
+        }.value
+    }
+
+    /// `setup` returns once indexing is queued, not done. Bounded, for a book that cannot be indexed.
+    func waitUntilIndexed(_ fingerprint: DocumentFingerprint) async {
+        for _ in 0..<40 {
+            guard !Task.isCancelled, let service = searchService else { return }
+            if await service.isIndexed(fingerprint: fingerprint) { return }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+    }
+
     /// The reader's PDF path never opens another document from a URL. The live
     /// connection carries its actual unlock state and current permissions.
     func setupPDF(fingerprint: DocumentFingerprint, connection: ReadrPDFViewConnection?) async {

@@ -390,7 +390,8 @@ extension TXTTextViewBridge {
             )
             return ReaderHighlightTapEvent(
                 highlightID: hit.id,
-                sourceRect: viewRect
+                sourceRect: viewRect,
+                windowRect: textView.convert(viewRect, to: nil)
             )
         }
 

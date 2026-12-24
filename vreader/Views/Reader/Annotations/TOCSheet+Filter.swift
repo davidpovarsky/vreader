@@ -96,70 +96,43 @@ extension TOCSheet {
         }
     }
 
-    // MARK: - No-match empty state (filter-specific)
-
-    /// The no-match empty state — the same presentation adapter
-    /// as the no-TOC state, but with a filter-specific message
-    /// and the "Open Search" CTA wired to the full-text search escape
-    /// hatch (#2/#63). NOT the "No table of contents" copy.
-    @ViewBuilder
-    var filterNoMatchBody: some View {
-        ScrollView {
-            TOCPanelEmptyState(
-                theme: theme,
-                style: presentationStyle,
-                accessibilityIdentifier: "tocFilterNoMatchState",
-                art: AnyView(EmptyTOCArt(theme: theme)),
-                title: String(localized: "No chapters match"),
-                message: String(localized: "Nothing in this book's contents matches “\(trimmedFilterQuery)”. Looking for a phrase inside the text instead?"),
-                ctaLabel: String(localized: "Search full text"),
-                ctaSystemImage: "magnifyingglass",
-                onCTA: { onDismiss(); onOpenSearch() }
-            )
-        }
-        .defaultScrollAnchor(.center, for: .alignment)
-    }
-
-    // MARK: - The filtered chapter list (moved here for file size — Gate-4)
-
-    /// The Contents chapter list: an inner `ScrollView` (the shared outer one
-    /// was removed so the filter field can pin — Gate-2 H2) driven off
-    /// `visibleEntries` (filtered survivors carrying their ORIGINAL index so
-    /// the ordinal + current-row marker stay correct — Gate-2 H1). Per-row
-    /// `.id` + the `.task(id: scrollLadderKey)` ladder restore + re-fire the
-    /// auto-scroll-to-current-chapter (Bug #248 / Gate-2 M2).
-    @ViewBuilder
+    /// The chapters, or what to do when the filter hides them all.
     var tocEntryList: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(spacing: 0) {
+            List {
+                if let pinned = pinnedCurrentEntry {
+                    PinnedCurrentRow(
+                        theme: theme, title: pinned.title, page: Self.displayPage(pinned.locator.page),
+                        onTap: { onDismiss(); onNavigate(pinned.locator) })
+                }
+                if isFilterNoMatch {
+                    ReaderContentsEmptyState(
+                        identifier: "tocFilterNoMatchState", title: String(localized: "No chapters match"),
+                        symbol: "magnifyingglass",
+                        message: String(localized: "Nothing in this book's contents matches “\(trimmedFilterQuery)”. Looking for a phrase inside the text instead?"),
+                        searchLabel: "Search full text", onSearch: { onDismiss(); onOpenSearch() })
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                } else {
+                    TOCFilterCountRow(theme: theme, visibleCount: visibleEntries.count,
+                                      totalCount: tocEntries.count, query: trimmedFilterQuery)
                     ForEach(visibleEntries, id: \.entry.id) { pair in
                         let entry = pair.entry
                         TOCContentsRow(
-                            theme: theme,
-                            chapterOrdinal: pair.index + 1,
-                            title: entry.title,
-                            level: entry.level,
+                            theme: theme, title: entry.title, level: entry.level,
                             matchRanges: TOCTitleFilter.matchRanges(in: entry.title, query: filterQuery),
                             page: Self.displayPage(entry.locator.page),
                             isCurrent: pair.index == activeEntryIndex,
-                            // Bug #288: dismiss BEFORE navigating so the sheet is
-                            // already animating out when `currentLocator` changes.
-                            onTap: { onDismiss(); onNavigate(entry.locator) }
-                        )
+                            onTap: { onDismiss(); onNavigate(entry.locator) })
                         .id(entry.id)
                         .accessibilityIdentifier("tocRow-\(entry.id)")
                     }
                 }
-                .padding(.horizontal, presentationStyle == .readrPanel ? 0 : 8)
-                .padding(.vertical, presentationStyle == .readrPanel ? 4 : 14)
             }
             .task(id: scrollLadderKey) { await scrollToCurrentChapter(proxy: proxy) }
         }
     }
 }
-
-// MARK: - Testing hooks
 
 #if DEBUG
 extension TOCSheet {

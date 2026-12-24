@@ -46,6 +46,8 @@ struct ReadrAnnotationMenu: View {
     let onRemove: (() -> Void)?
     let additionalItems: [ReadrAnnotationMenuItem]
     var showsAnnotationActions = true
+    /// Off where the panel around the menu is already its surface.
+    var drawsSurface = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
@@ -62,12 +64,14 @@ struct ReadrAnnotationMenu: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(palette.elevated)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(drawsSurface ? palette.elevated : .clear)
+        .clipShape(RoundedRectangle(cornerRadius: drawsSurface ? 28 : 0, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(palette.line, lineWidth: 0.5)
-                .allowsHitTesting(false)
+            if drawsSurface {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .strokeBorder(palette.line, lineWidth: 0.5)
+                    .allowsHitTesting(false)
+            }
         }
     }
 
@@ -126,7 +130,7 @@ struct ReadrAnnotationMenu: View {
         if showsAnnotationActions {
             Button(action: onNote) {
                 Text(mode.hasNote ? "Edit Note" : "Note")
-                    .readrSans(12, weight: .medium, relativeTo: .callout)
+                    .font(.callout.weight(.medium))
                     .multilineTextAlignment(.center)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
@@ -138,7 +142,7 @@ struct ReadrAnnotationMenu: View {
         if let onAsk {
             Button(action: onAsk) {
                 Text("\(ReadrDesign.aiGlyph) Ask")
-                    .readrSans(12, weight: .semibold, relativeTo: .callout)
+                    .font(.callout.weight(.semibold))
                     .multilineTextAlignment(.center)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
@@ -160,20 +164,22 @@ struct ReadrAnnotationMenu: View {
     }
 
     private func removeButton(_ action: @escaping () -> Void) -> some View {
-        iconButton("Remove highlight", systemImage: "xmark",
-            identifier: removeIdentifier, action: action)
+        // A cross means "close" everywhere else in the app, and here it deleted the highlight.
+        iconButton("Remove highlight", systemImage: "trash",
+            identifier: removeIdentifier, tint: palette.danger, action: action)
     }
 
     private func iconButton(_ title: LocalizedStringKey, systemImage: String,
-                            identifier: String, action: @escaping () -> Void) -> some View {
+                            identifier: String, tint: Color? = nil,
+                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .readrSans(12, relativeTo: .callout)
+                .font(.body)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(palette.muted)
+        .foregroundStyle(tint ?? palette.ink)
         .accessibilityLabel(Text(title))
         .accessibilityIdentifier(identifier)
     }
@@ -194,12 +200,12 @@ private struct ReadrAnnotationOverflow: View {
             presented = true
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.body)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(palette.muted)
+        .foregroundStyle(palette.ink)
         .accessibilityLabel("More selection actions")
         .accessibilityIdentifier(identifier)
         .popover(isPresented: $presented) {
@@ -263,11 +269,11 @@ struct ReadrAnnotationColorButton: View {
                 Circle()
                     .fill(Color(readerHexString: color.hex) ?? .yellow)
                     .overlay(Circle().strokeBorder(.black.opacity(0.12), lineWidth: 1))
-                    .frame(width: 19, height: 19)
+                    .frame(width: 26, height: 26)
                 if selected {
                     Circle()
-                        .strokeBorder(ReadrPalette(theme: theme).ink.opacity(0.65), lineWidth: 1.5)
-                        .frame(width: 25, height: 25)
+                        .strokeBorder(ReadrPalette(theme: theme).ink, lineWidth: 2)
+                        .frame(width: 34, height: 34)
                 }
             }
             .scaleEffect(pressed ? 0.94 : 1)

@@ -132,10 +132,6 @@ extension ReadrPDFReadingInterfaceTests {
         readrRevealChrome(in: app)
         pdfButton("readerDisplayButton").tap()
         let panel = pdfUnique("readerSettingsPanel")
-        let size = app.sliders["Font size"]
-        pdfGapReach(size, in: panel)
-        XCTAssertEqual(app.sliders.matching(NSPredicate(format: "label == 'Font size'")).count, 1)
-        size.adjust(toNormalizedSliderPosition: 0.15)
         let larger = app.buttons["readrFontLarger"]
         pdfGapReach(larger, in: panel)
         let before = try XCTUnwrap(Double(try XCTUnwrap(larger.value as? String)))

@@ -409,4 +409,13 @@ struct SearchIndexStoreTests {
         let hits = try store.search(query: "引言", bookFingerprintKey: "txt:cjk:4")
         #expect(!hits.isEmpty, "CJK search should find '引言' despite full-width digits in surrounding text")
     }
+
+    // MARK: - Bookmark excerpt
+
+    @Test func excerptStartsAtAWholeWordOnOneLine() {
+        #expect(SearchIndexStore.excerpt(of: "alpha bravo\ncharlie", at: 0) == "alpha bravo charlie")
+        #expect(SearchIndexStore.excerpt(of: "alpha bravo\ncharlie", at: 2) == "bravo charlie")
+        #expect(SearchIndexStore.excerpt(of: "alpha", at: 99) == nil)
+        #expect(SearchIndexStore.excerpt(of: "abcdef", at: 0, limit: 3) == "abc…")
+    }
 }

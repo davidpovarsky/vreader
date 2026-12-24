@@ -398,4 +398,11 @@ struct SearchHitToLocatorResolverTests {
         #expect(cleaned?.contains("1 < 2 > 1") == true,
                 "math notation must not be eaten by the fallback strip")
     }
+
+    @Test func quoteContext_keepsTheTextOnEachSideOfTheMatch() {
+        let context = SearchHitToLocatorResolver.quoteContext("...one <b>word</b> two...")
+        #expect(context.before == "one ")
+        #expect(context.after == " two")
+        #expect(SearchHitToLocatorResolver.quoteContext("no mark").before == nil)
+    }
 }

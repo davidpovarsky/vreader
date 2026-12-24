@@ -45,7 +45,7 @@ struct ReadrPDFContentsTests {
         var searches = 0
         var dismissals = 0
         let panel = ReadrPDFContentsPanel(connection: ReadrPDFViewConnection(), fingerprint: fingerprint,
-            modelContainer: container, currentLocator: nil, theme: .paper, initialTab: .bookmarks,
+            modelContainer: container, currentLocator: nil, theme: .paper, initialTab: .bookmarks, bookTitle: "Book",
             onNavigate: { _, _ in }, onDismiss: { dismissals += 1 }, onOpenSearch: { searches += 1 })
         #expect(panel.initialTab == .bookmarks)
         panel.openSearch()

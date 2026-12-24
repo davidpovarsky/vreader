@@ -32,8 +32,6 @@ import SwiftData
 
 /// The navigation annotations sheet — Contents + Bookmarks.
 struct TOCSheet: View {
-    enum PresentationStyle: Equatable { case sheet, readrPanel }
-
     let bookTitle: String
     let bookFingerprintKey: String
     let modelContainer: ModelContainer
@@ -49,11 +47,11 @@ struct TOCSheet: View {
     /// nearest PRECEDING entry when the current spine item has no TOC entry.
     let spineHrefs: [String]
     let theme: ReaderThemeV2
-    let presentationStyle: PresentationStyle
     /// Contents-empty CTA — opens the reader search sheet.
     let onOpenSearch: () -> Void
     let onNavigate: (Locator) -> Void
     let onDismiss: () -> Void
+    let excerpt: ((Locator) async -> String?)?
 
     // `@State` kept `internal` (not `private`) so `TOCSheet+Support.swift`
     // — the helpers / badge counts / DEBUG hooks extension — can read it.
@@ -86,7 +84,7 @@ struct TOCSheet: View {
         onNavigate: @escaping (Locator) -> Void,
         onOpenSearch: @escaping () -> Void,
         onDismiss: @escaping () -> Void,
-        presentationStyle: PresentationStyle = .sheet
+        excerpt: ((Locator) async -> String?)? = nil
     ) {
         self.bookTitle = bookTitle
         self.bookFingerprintKey = bookFingerprintKey
@@ -96,7 +94,7 @@ struct TOCSheet: View {
         self.currentLocator = currentLocator
         self.spineHrefs = spineHrefs
         self.theme = theme
-        self.presentationStyle = presentationStyle
+        self.excerpt = excerpt
         self.onNavigate = onNavigate
         self.onOpenSearch = onOpenSearch
         self.onDismiss = onDismiss
@@ -106,24 +104,11 @@ struct TOCSheet: View {
     // MARK: - Body
 
     var body: some View {
-        TOCPanelChrome(theme: theme, bookTitle: bookTitle,
-                       style: presentationStyle, onDismiss: onDismiss) {
-            VStack(spacing: 0) {
-                TOCTabStrip(
-                    theme: theme, style: presentationStyle,
-                    selectedTab: $selectedTab,
-                    contentsCount: contentsBadgeCount, bookmarksCount: bookmarksBadgeCount
-                )
-
-                // Feature #94 Gate-2 H2 — the scroll is split BY TAB so the
-                // Contents filter field can be PINNED (placed outside the
-                // contents list's own scroll) while the Bookmarks tab keeps
-                // its own scroll. The previous single outer `ScrollView`
-                // wrapping both tabs would have scrolled the field away.
-                switch selectedTab {
-                case .contents:  contentsBody
-                case .bookmarks: ScrollView { bookmarksBody }
-                }
+        ReaderContentsShell(theme: theme, bookTitle: bookTitle, selectedTab: $selectedTab,
+                            query: $filterQuery, onDismiss: onDismiss) {
+            switch selectedTab {
+            case .contents: contentsBody
+            case .bookmarks: bookmarksBody
             }
         }
         .task {
@@ -136,115 +121,41 @@ struct TOCSheet: View {
             bookmarkVM = vm
             bookmarksDidLoad = true
         }
-        // Root sheet identity — the migrated XCUITests query
-        // `app.otherElements["tocSheet"]` to detect, audit, and dismiss
-        // the sheet. Mirrors `HighlightsSheet`'s root identifier.
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("tocSheet")
     }
+
     // MARK: - Contents body
 
     @ViewBuilder
     private var contentsBody: some View {
-        if !tocEntries.isEmpty {
-            // Feature #94 — the filter field is PINNED above the list
-            // (outside `tocEntryList`'s inner `ScrollView`) so it stays put
-            // while the chapter list scrolls (Gate-2 H2). It is shown only
-            // when the book ships a TOC (per the design's no-TOC suppress).
-            VStack(spacing: 0) {
-                TOCFilterField(
-                    theme: theme,
-                    query: $filterQuery,
-                    visibleCount: visibleEntries.count,
-                    totalCount: tocEntries.count,
-                    isReadrPanel: presentationStyle == .readrPanel
-                )
-                // Feature #94 Gate-4: keep the current chapter reachable when
-                // the query filters it out — the design's pinned "Reading" row.
-                if let pinned = pinnedCurrentEntry {
-                    PinnedCurrentRow(
-                        theme: theme,
-                        title: pinned.title,
-                        page: Self.displayPage(pinned.locator.page),
-                        onTap: { onDismiss(); onNavigate(pinned.locator) }
-                    )
-                }
-                if isFilterNoMatch {
-                    filterNoMatchBody
-                } else {
-                    tocEntryList
-                }
-            }
-        } else if tocDidLoad {
-            // Empty state shown only once the host's TOC build has
-            // completed — a Contents tap during the build must not
-            // flash a false "No table of contents" (mirrors the
-            // bookmark `bookmarksDidLoad` gate).
-            ScrollView {
-                TOCPanelEmptyState(
-                    theme: theme,
-                    style: presentationStyle,
-                    accessibilityIdentifier: "tocEmptyState",
-                    art: AnyView(EmptyTOCArt(theme: theme)),
-                    title: String(localized: "No table of contents"),
-                    message: String(localized: "This book doesn't ship a TOC. Use the scrubber to flip pages, or Search to jump to a passage."),
-                    ctaLabel: String(localized: "Open Search"),
-                    ctaSystemImage: "magnifyingglass",
-                    onCTA: { onDismiss(); onOpenSearch() }
-                )
-            }
-            .defaultScrollAnchor(.center, for: .alignment)
+        if tocEntries.isEmpty && !tocDidLoad {
+            // The outline is still being read: not yet an empty book.
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if tocEntries.isEmpty {
+            ReaderContentsEmptyState(
+                identifier: "tocEmptyState", title: String(localized: "No table of contents"), symbol: "list.bullet",
+                message: String(localized: "This book doesn't ship a TOC. Use the scrubber to flip pages, or Search to jump to a passage."),
+                searchLabel: "Open Search", onSearch: { onDismiss(); onOpenSearch() })
         } else {
-            // Pre-load neutral body — the TOC build is in flight; the
-            // design shows no loading affordance.
-            Color.clear.frame(height: 1)
+            tocEntryList
         }
     }
 
-    // Feature #94: `tocEntryList` (the filtered chapter list + its inner
-    // ScrollView + the auto-scroll ladder) lives in `TOCSheet+Filter.swift`
-    // to keep this file under the ~300-line guideline (Gate-4 file-size fix).
-
-    // MARK: - Bookmarks body
-
-    @ViewBuilder
     private var bookmarksBody: some View {
-        let bookmarks = bookmarkVM?.bookmarks ?? []
-        if !bookmarks.isEmpty {
-            LazyVStack(spacing: 0) {
-                ForEach(Array(bookmarks.enumerated()), id: \.element.id) { index, bookmark in
-                    TOCBookmarkRow(
-                        theme: theme,
-                        preview: bookmarkPreview(bookmark),
-                        subtitle: bookmarkSubtitle(bookmark),
-                        showsSeparator: index < bookmarks.count - 1,
-                        onTap: { onNavigate(bookmark.locator); onDismiss() }
-                    )
-                    .accessibilityIdentifier("tocBookmarkRow-\(bookmark.bookmarkId)")
-                }
-            }
-            .padding(.horizontal, presentationStyle == .readrPanel ? 12 : 18)
-        } else if bookmarksDidLoad {
-            // Empty state shown only once the sheet-owned load has
-            // completed — avoids flashing a false "No bookmarks yet" on
-            // first paint while the load is still in flight (Gate-4
-            // finding).
-            TOCPanelEmptyState(
-                theme: theme,
-                style: presentationStyle,
-                accessibilityIdentifier: "bookmarkEmptyState",
-                art: AnyView(EmptyBookmarkArt(theme: theme)),
-                title: String(localized: "No bookmarks yet"),
-                message: String(localized: "Tap the bookmark icon in the top bar to save your place. Bookmarks let you jump back instantly.")
-            )
-        } else {
-            // Pre-load neutral body — no empty state, no spinner (the
-            // bookmark fetch is a fast indexed query; the design shows
-            // no loading affordance).
-            Color.clear.frame(height: 1)
-        }
+        ReaderBookmarkList(
+            theme: theme, bookmarks: orderedBookmarks, query: filterQuery, didLoad: bookmarksDidLoad,
+            errorMessage: bookmarkVM?.errorMessage,
+            onRetry: { Task { await bookmarkVM?.loadBookmarks() } },
+            chapterTitle: { chapterTitle(for: $0) }, excerpt: excerpt,
+            onOpen: { onNavigate($0.locator); onDismiss() },
+            onRemove: { id in Task { await bookmarkVM?.removeBookmark(bookmarkId: id) } },
+            onRename: { id, title in Task { await bookmarkVM?.updateTitle(bookmarkId: id, title: title) } })
     }
 
-    // Bookmark display helpers, current-chapter matching, badge counts,
-    // and the DEBUG testing hooks live in `TOCSheet+Support.swift`.
+    private var orderedBookmarks: [BookmarkRecord] {
+        (bookmarkVM?.bookmarks ?? []).sorted { lhs, rhs in
+            let a = matchedEntryIndex(for: lhs.locator) ?? -1, b = matchedEntryIndex(for: rhs.locator) ?? -1
+            if a != b { return a < b }
+            return lhs.locator.isBefore(rhs.locator) ?? (lhs.createdAt < rhs.createdAt)
+        }
+    }
 }

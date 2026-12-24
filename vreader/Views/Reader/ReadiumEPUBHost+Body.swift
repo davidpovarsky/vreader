@@ -256,6 +256,13 @@ extension ReadiumEPUBHost {
                     spineHrefs: publication.readingOrder.map(\.href)
                   ) else { return }
             navCommander.navigate(to: readiumLocator)
+            // A saved highlight shows itself; only a search result needs a mark of its own.
+            if notification.userInfo?[ReadrPDFNavigationRequest.searchHitKey] as? Bool == true {
+                highlightAdapter.showSearchHit(at: readiumLocator)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .searchHighlightClear)) { _ in
+            highlightAdapter.clearSearchHit()
         }
     }
 

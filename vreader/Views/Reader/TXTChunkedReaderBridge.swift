@@ -1018,7 +1018,8 @@ struct TXTChunkedReaderBridge: UIViewRepresentable {
             // the interaction-view's (tableView's) space.
             let tableViewRect = textView.convert(event.sourceRect, to: tableView)
             return ReaderHighlightTapEvent(
-                highlightID: event.highlightID, sourceRect: tableViewRect
+                highlightID: event.highlightID, sourceRect: tableViewRect,
+                windowRect: tableView.convert(tableViewRect, to: nil)
             )
         }
 

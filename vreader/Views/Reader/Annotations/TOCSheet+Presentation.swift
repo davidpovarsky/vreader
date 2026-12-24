@@ -1,210 +1,211 @@
-// Readr's compact Contents surface. The host owns native presentation/dismissal;
-// TOCSheet still owns its original selected tab, filter and bookmark loading.
 import SwiftUI
 
-struct TOCPanelChrome<Content: View>: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+/// The frame of the contents panel, one for every format: contents or bookmarks, a filter, and a close button.
+struct ReaderContentsShell<Content: View>: View {
     let theme: ReaderThemeV2
     let bookTitle: String
-    let style: TOCSheet.PresentationStyle
+    @Binding var selectedTab: TOCSheetTab
+    @Binding var query: String
     let onDismiss: () -> Void
     @ViewBuilder let content: () -> Content
 
-    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
-
     var body: some View {
-        if style == .readrPanel {
-            VStack(spacing: 0) {
-                Group {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        VStack(alignment: .leading, spacing: 4) {
-                            heading
-                            HStack { Spacer(minLength: 0); closeButton }
+        NavigationStack {
+            content()
+                .listStyle(.plain)
+                .readerNativePanel(theme)
+                .navigationTitle(bookTitle)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { ReaderPanelCloseButton(action: onDismiss) }
+                    ToolbarItem(placement: .principal) {
+                        Picker("Contents", selection: $selectedTab) {
+                            ForEach(TOCSheetTab.allCases) { tab in
+                                Text(LocalizedStringKey(tab.rawValue)).tag(tab)
+                                    .accessibilityIdentifier(tab == .contents
+                                        ? "tocSheetContentsTab" : "tocSheetBookmarksTab")
+                            }
                         }
-                    } else {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            heading
-                            Spacer(minLength: 0)
-                            closeButton
-                        }
+                        .pickerStyle(.segmented)
+                        .fixedSize()
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.top, 6)
-                content()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .background(palette.elevated.ignoresSafeArea())
-            .tint(palette.ink)
-            .readrReaderScheme(theme)
-        } else {
-            ReaderSheetChrome(theme: theme, title: bookTitle, onClose: onDismiss,
-                              content: content)
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                            prompt: selectedTab == .contents ? Text("Filter chapters") : Text("Filter bookmarks"))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
         }
-    }
-
-    private var heading: some View {
-        Text("CONTENTS")
-            .readrSans(10.5, weight: .semibold, relativeTo: .caption)
-            .tracking(1.5)
-            .foregroundStyle(palette.faint)
-            .accessibilityLabel("Contents for \(bookTitle)")
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private var closeButton: some View {
-        Button(action: onDismiss) {
-            Text("Done")
-                .readrSans(12.5, weight: .medium, relativeTo: .callout)
-                .foregroundStyle(palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Close")
-        .accessibilityIdentifier("sheetCloseButton")
+        .onChange(of: selectedTab) { _, _ in query = "" }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tocSheet")
     }
 }
 
-/// VReader keeps both initial tabs and live counts. Their Readr presentation
-/// follows the inspector's flat underline tabs instead of the old capsule.
-struct TOCTabStrip: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let theme: ReaderThemeV2
-    let style: TOCSheet.PresentationStyle
-    @Binding var selectedTab: TOCSheetTab
-    let contentsCount: Int
-    let bookmarksCount: Int
-
-    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
+/// An empty contents or bookmarks page, or a filter that found nothing.
+struct ReaderContentsEmptyState: View {
+    let identifier: String
+    let title: String
+    let symbol: String
+    let message: String
+    var searchLabel: LocalizedStringKey?
+    var onSearch: () -> Void = {}
 
     var body: some View {
-        if style == .readrPanel {
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(spacing: 0) { tabs }
-                } else {
-                    HStack(spacing: 16) { tabs }
-                }
+        ContentUnavailableView {
+            Label(title, systemImage: symbol)
+        } description: {
+            Text(message)
+        } actions: {
+            if let searchLabel {
+                Button(action: onSearch) { Label(searchLabel, systemImage: "magnifyingglass") }
+                    .buttonStyle(.bordered)
             }
-            .padding(.horizontal, 12)
-            .overlay(alignment: .bottom) { palette.line.frame(height: 0.5) }
-        } else {
-            HStack(spacing: 0) { tabs }
-                .padding(3)
-                .background(palette.canvas, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.line, lineWidth: 1))
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+/// The bookmarks of a book, in the order of its pages, with the words found at each place.
+struct ReaderBookmarkList: View {
+    let theme: ReaderThemeV2
+    let bookmarks: [BookmarkRecord]
+    let query: String
+    let didLoad: Bool
+    var errorMessage: String?
+    var onRetry: () -> Void = {}
+    let chapterTitle: (Locator) -> String?
+    /// The text at a place, for bookmarks, which keep only the place.
+    var excerpt: ((Locator) async -> String?)?
+    let onOpen: (BookmarkRecord) -> Void
+    let onRemove: (UUID) -> Void
+    let onRename: (UUID, String) -> Void
+
+    @State private var excerpts: [UUID: String] = [:]
+    @State private var renaming: BookmarkRecord?
+    @State private var newTitle = ""
+
+    private var shown: [BookmarkRecord] {
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return bookmarks }
+        return bookmarks.filter { TOCTitleFilter.matches(title($0) + " " + (text($0) ?? ""), query: query) }
+    }
+
+    var body: some View {
+        Group {
+            if let errorMessage {
+                ContentUnavailableView {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle")
+                } actions: {
+                    Button("Retry", action: onRetry).accessibilityIdentifier("pdfBookmarksRetryButton")
+                }
+            } else if !didLoad {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if bookmarks.isEmpty {
+                ReaderContentsEmptyState(
+                    identifier: "bookmarkEmptyState", title: String(localized: "No bookmarks yet"), symbol: "bookmark",
+                    message: String(localized: "Tap the bookmark icon in the top bar to save your place. Bookmarks let you jump back instantly."))
+            } else if shown.isEmpty {
+                ContentUnavailableView.search(text: query)
+            } else {
+                List(shown) { bookmark in row(bookmark).listRowBackground(Color.clear) }
+            }
+        }
+        .task(id: bookmarks.map(\.bookmarkId)) {
+            guard let excerpt else { return }
+            for bookmark in bookmarks where excerpts[bookmark.bookmarkId] == nil {
+                if let text = await excerpt(bookmark.locator) { excerpts[bookmark.bookmarkId] = text }
+            }
+        }
+        .alert("Rename bookmark", isPresented: Binding(
+            get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Title", text: $newTitle)
+            Button("Save") {
+                if let renaming { onRename(renaming.bookmarkId, newTitle) }
+                renaming = nil
+            }
+            Button("Cancel", role: .cancel) { renaming = nil }
         }
     }
 
-    private var tabs: some View {
-        ForEach(TOCSheetTab.allCases) { tab in
-            let selected = tab == selectedTab
-            Button {
-                selectedTab = tab
-            } label: {
-                HStack(spacing: 6) {
-                    Text(LocalizedStringKey(tab.rawValue))
-                        .readrSans(13, weight: selected ? .semibold : .medium, relativeTo: .callout)
-                        .foregroundStyle(selected ? palette.ink : palette.muted)
-                    countLabel(tab == .contents ? contentsCount : bookmarksCount)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background {
-                    if style == .sheet {
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(selected ? palette.elevated : Color.clear)
+    private func row(_ bookmark: BookmarkRecord) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Button { onOpen(bookmark) } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title(bookmark))
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    if let text = text(bookmark) {
+                        Text(text)
+                            .font(.subheadline)
+                            .foregroundStyle(ReadrPalette(theme: theme).muted)
+                            .lineLimit(2)
                     }
+                    Text(details(bookmark))
+                        .font(.footnote)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
-                .overlay(alignment: .bottom) {
-                    if style == .readrPanel && selected {
-                        palette.ink.frame(height: 2)
-                    }
-                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(selected ? [.isSelected] : [])
-            .accessibilityIdentifier(tab == .contents ? "tocSheetContentsTab" : "tocSheetBookmarksTab")
+            .accessibilityIdentifier("tocBookmarkRow-\(bookmark.bookmarkId)")
+            Menu {
+                Button { rename(bookmark) } label: { Label("Rename", systemImage: "pencil") }
+                    .accessibilityIdentifier("pdfRenameBookmark-\(bookmark.bookmarkId)")
+                Button(role: .destructive) { onRemove(bookmark.bookmarkId) } label: {
+                    Label("Remove bookmark", systemImage: "trash")
+                }
+                .accessibilityIdentifier("pdfRemoveBookmark-\(bookmark.bookmarkId)")
+            } label: {
+                Image(systemName: "ellipsis")
+                    .foregroundStyle(ReadrPalette(theme: theme).muted)
+                    .frame(width: 44, height: 44, alignment: .topTrailing)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("More")
+            .accessibilityIdentifier("bookmarkMore-\(bookmark.bookmarkId)")
+        }
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive) { onRemove(bookmark.bookmarkId) } label: {
+                Label("Remove bookmark", systemImage: "trash")
+            }
+            Button { rename(bookmark) } label: { Label("Rename", systemImage: "pencil") }.tint(.gray)
         }
     }
 
-    @ViewBuilder
-    private func countLabel(_ count: Int) -> some View {
-        if style == .readrPanel {
-            Text("\(count)")
-                .readrSans(10.5, relativeTo: .caption)
-                .foregroundStyle(palette.faint)
-        } else {
-            Text("\(count)")
-                .readrSans(10.5, weight: .medium, relativeTo: .caption)
-                .foregroundStyle(palette.muted)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background(Capsule().fill(Color.primary.opacity(theme.isDark ? 0.06 : 0.05)))
-        }
+    private func rename(_ bookmark: BookmarkRecord) {
+        newTitle = bookmark.title ?? ""
+        renaming = bookmark
+    }
+
+    private func ownTitle(_ bookmark: BookmarkRecord) -> String? {
+        bookmark.title.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    private func page(_ bookmark: BookmarkRecord) -> String? {
+        bookmark.locator.page.map { String(localized: "Page \(String($0 + 1))") }
+    }
+
+    /// The reader's own name for it, else the chapter, else the page.
+    private func title(_ bookmark: BookmarkRecord) -> String {
+        ownTitle(bookmark) ?? chapterTitle(bookmark.locator) ?? page(bookmark) ?? String(localized: "Bookmark")
+    }
+
+    private func text(_ bookmark: BookmarkRecord) -> String? {
+        if let quote = bookmark.locator.textQuote, !quote.isEmpty { return quote }
+        return excerpts[bookmark.bookmarkId]
+    }
+
+    private func details(_ bookmark: BookmarkRecord) -> String {
+        let shownTitle = title(bookmark)
+        return [chapterTitle(bookmark.locator), page(bookmark)].compactMap { $0 }.filter { $0 != shownTitle }
+            .joined(separator: " \u{00B7} ")
+            .appendingWithDot(TOCSheet.bookmarkDateFormatter.string(from: bookmark.createdAt))
     }
 }
 
-/// The source's compact guidance rather than a full-sheet illustration.
-/// Copy, identifiers and CTA callbacks are supplied by the existing TOC state.
-struct TOCPanelEmptyState: View {
-    let theme: ReaderThemeV2
-    let style: TOCSheet.PresentationStyle
-    let accessibilityIdentifier: String
-    let art: AnyView
-    let title: String
-    let message: String
-    var ctaLabel: String? = nil
-    var ctaSystemImage: String? = nil
-    var onCTA: (() -> Void)? = nil
-
-    var body: some View {
-        if style == .readrPanel {
-            VStack(spacing: 10) {
-                Text(title)
-                    .readrSans(11, weight: .semibold, relativeTo: .caption)
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                Text(message)
-                    .readrSans(11, relativeTo: .caption)
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-                if let ctaLabel, let onCTA {
-                    Button(action: onCTA) {
-                        HStack(spacing: 6) {
-                            if let ctaSystemImage {
-                                Image(systemName: ctaSystemImage)
-                                    .font(.system(size: 12))
-                                    .accessibilityHidden(true)
-                            }
-                            Text(ctaLabel)
-                                .readrSans(12.5, weight: .semibold, relativeTo: .callout)
-                        }
-                        .foregroundStyle(ReadrPalette(theme: theme).paper)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: 44)
-                        .background(ReadrPalette(theme: theme).ink, in: Capsule())
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 20)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(accessibilityIdentifier)
-        } else {
-            AnnotationsEmptyStateView(
-                theme: theme, accessibilityIdentifier: accessibilityIdentifier,
-                art: art, title: title, body: message,
-                ctaLabel: ctaLabel, ctaSystemImage: ctaSystemImage, onCTA: onCTA
-            )
-        }
-    }
+private extension String {
+    func appendingWithDot(_ other: String) -> String { isEmpty ? other : self + " \u{00B7} " + other }
 }

@@ -1,32 +1,12 @@
-// Purpose: SwiftUI search interface with a debounced text field, a
-// grouped result list, and a navigation callback.
-//
-// Re-skinned for feature #63 visual-identity v2:
-// - WI-1: the system `.searchable` bar + `NavigationStack` `Done`
-//   toolbar replaced by the custom in-sheet `SearchBar`.
-// - WI-2: the plain `List` replaced by `SearchResultsGroupedList`
-//   (results grouped by `sourceContext`); the loading / no-results /
-//   empty-prompt states restyled to the design bundle's
-//   `vreader-search.jsx`.
-// Behavior is preserved — `SearchViewModel`, `SearchResult`, the FTS5
-// query / debounce / pagination, and the result-tap → `Locator`
-// navigation are all unchanged.
+// Purpose: Search inside the open book, in Apple's own search field and list.
 //
 // Key decisions:
-// - Uses SearchViewModel for state management.
-// - Tap on result triggers onNavigate callback with Locator.
-// - Restyled empty / no-results states (`SearchStateViews`).
-// - Loading indicator during search.
-// - Load more affordance at the bottom for pagination (passed into
-//   `SearchResultsGroupedList` as its footer slot).
-// - Error alert for search failures.
-// - `theme` is a presentation input (the feature #60 re-skin pattern,
-//   matching the reader sheets); defaulted to `.paper` so it is
-//   strictly additive — the three behavioral inputs are unchanged.
+// - The view model, the query rules and the result navigation are unchanged; only the panel is native.
+// - Results are named by the chapter they are in. A plain text file is indexed in blocks whose
+//   number ("Section 2") says nothing to a reader, so without a chapter there is no name at all.
 //
 // @coordinates-with SearchViewModel.swift, SearchResultsGroupedList.swift,
-//   SearchResultRow.swift, SearchBar.swift, SearchViewActions.swift,
-//   SearchStateViews.swift, ReaderThemeV2.swift, Locator.swift
+//   SearchResultRow.swift, SearchViewActions.swift, SearchStateViews.swift
 
 import SwiftUI
 
@@ -55,36 +35,43 @@ struct SearchView: View {
             onNavigateResult: onNavigateResult)
     }
 
+    /// The chapter a result is in, when the host knows the book's contents.
+    var sectionTitle: ((Locator) -> String?)? = nil
+
+    @State private var searchIsPresented = false
+
     var body: some View {
-        VStack(spacing: 0) {
-            SearchBar(
-                viewModel: viewModel,
-                theme: theme,
-                placeholder: String(localized: "Search \(bookTitle)"),
-                onCancel: {
-                    viewModel.cancelPendingSearch()
-                    actions.cancel()
-                },
-                onSubmit: {
+        NavigationStack {
+            searchContent
+                .readerNativePanel(theme)
+                .navigationTitle("Search")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        ReaderPanelCloseButton(identifier: "searchCancelButton") {
+                            viewModel.cancelPendingSearch()
+                            actions.cancel()
+                        }
+                    }
+                    if viewModel.supportsPDFSearchModes {
+                        ToolbarItem(placement: .primaryAction) { modeMenu }
+                    }
+                }
+                .searchable(text: $viewModel.query, isPresented: $searchIsPresented,
+                            placement: .navigationBarDrawer(displayMode: .always),
+                            prompt: Text("Search \(bookTitle)"))
+                // The close button stays while typing: an iPad popover has no other way out on screen.
+                // On an iPhone the field's own cancel button takes its place.
+                .searchPresentationToolbarBehavior(
+                    UIDevice.current.userInterfaceIdiom == .phone ? .automatic : .avoidHidingContent)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .onSubmit(of: .search) {
                     Task {
                         if let result = await viewModel.submitFirstResult() { actions.navigate(to: result) }
                     }
                 }
-            )
-            if let scopeNote {
-                Text(scopeNote)
-                    .readrSans(12.5, relativeTo: .footnote)
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
-                    .accessibilityIdentifier("searchScopeNote")
-            }
-            searchContent
         }
-        .background(ReadrPalette(theme: theme).elevated.ignoresSafeArea())
-        .tint(ReadrPalette(theme: theme).ink)
-        .readrReaderScheme(theme)
         .alert("Search Error", isPresented: .init(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.clearError() } }
@@ -93,20 +80,31 @@ struct SearchView: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
-        // Bug #223 / GH #891: the feature-#63 v2 re-skin replaced this
-        // view's `NavigationStack` root with a plain `VStack`. Without an
-        // explicit container, SwiftUI propagates the identifier onto every
-        // leaf descendant (`Image`/`TextField`/`Button`/`StaticText`), so
-        // neither this `searchView` id nor the host's outer `searchSheet`
-        // id resolves as a queryable `app.otherElements` container.
-        // `.accessibilityElement(children: .contain)` collapses the
-        // subtree into one container element the identifier names — the
-        // same Bug #209 root-cause-(C) fix used on `ReaderSettingsPanel`
-        // and the reader annotations sheets.
+        // Bug #223: without a container of its own, the identifier lands on every leaf.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("searchView")
-        .onAppear { if viewModel.results.isEmpty { viewModel.retriggerIfNeeded() } }
+        .onAppear {
+            searchIsPresented = viewModel.sourceUnavailableReason == nil
+            if viewModel.results.isEmpty { viewModel.retriggerIfNeeded() }
+        }
+        .onChange(of: viewModel.sourceUnavailableReason) { _, reason in
+            searchIsPresented = reason == nil
+        }
         .onDisappear { viewModel.cancelPendingSearch() }
+    }
+
+    private var modeMenu: some View {
+        Menu {
+            Picker("PDF search mode", selection: $viewModel.pdfSearchMode) {
+                ForEach(ReadrPDFSearchMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+        } label: {
+            Label("PDF search mode", systemImage: "line.3.horizontal.decrease")
+        }
+        .accessibilityValue(viewModel.pdfSearchMode.title)
+        .accessibilityIdentifier("pdfSearchModeMenu")
     }
 
     // MARK: - Testable wiring
@@ -145,30 +143,21 @@ struct SearchView: View {
         case .noResults:
             SearchNoResultsView(query: viewModel.query, theme: theme)
         case .prompt:
-            SearchPromptView(theme: theme)
+            SearchPromptView(theme: theme, scopeNote: scopeNote)
         case .results:
             resultsList
         }
     }
 
     private func unavailableSource(_ reason: String) -> some View {
-        VStack(spacing: 12) {
-            Spacer()
-            Image(systemName: "doc.text.magnifyingglass")
-                .font(.title2)
-                .accessibilityHidden(true)
-            Text(reason)
-                .readrSans(12.5, relativeTo: .body)
-                .multilineTextAlignment(.center)
+        ContentUnavailableView {
+            Label(reason, systemImage: "doc.text.magnifyingglass")
+        } actions: {
             if let onRetrySource {
                 Button("Retry", action: onRetrySource)
-                    .frame(minHeight: 44)
                     .accessibilityIdentifier("pdfSearchRetryButton")
             }
-            Spacer()
         }
-        .foregroundStyle(ReadrPalette(theme: theme).muted)
-        .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pdfSearchUnavailable")
@@ -211,8 +200,7 @@ struct SearchView: View {
         return .results
     }
 
-    /// The grouped results list — groups by `sourceContext`, with the
-    /// pagination affordance supplied as the trailing footer slot.
+    /// Results by chapter, with the pagination affordance as the last row.
     private var resultsList: some View {
         SearchResultsGroupedList(
             results: viewModel.results,
@@ -222,56 +210,26 @@ struct SearchView: View {
             compactPDF: viewModel.supportsPDFSearchModes,
             compactCountSummary: viewModel.resultCountSummary,
             plainPDFSnippet: viewModel.supportsPDFSearchModes && viewModel.pdfSearchMode != .indexed,
+            sectionTitle: sectionTitle,
+            scopeNote: scopeNote,
             footer: { paginationFooter }
         )
     }
 
-    /// Load-more button + the in-flight appending spinner.
     @ViewBuilder
     private var paginationFooter: some View {
-        if viewModel.hasMore {
-            loadMoreButton
-        }
         if viewModel.isSearching && !viewModel.results.isEmpty {
-            HStack {
-                Spacer()
-                ProgressView()
-                Spacer()
-            }
+            ProgressView().frame(maxWidth: .infinity)
+        } else if viewModel.hasMore {
+            Button("Load more results") { Task { await viewModel.loadMore() } }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("loadMoreButton")
         }
-    }
-
-    private var loadMoreButton: some View {
-        Button {
-            Task {
-                await viewModel.loadMore()
-            }
-        } label: {
-            HStack {
-                Spacer()
-                Text("Load more results")
-                    .readrSans(12.5, weight: .medium, relativeTo: .callout)
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                Spacer()
-            }
-            .padding(.vertical, 8)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("loadMoreButton")
     }
 
     private var loadingView: some View {
-        VStack(spacing: 12) {
-            Spacer()
-            ProgressView()
-            Text("Searching...")
-                .readrSans(11, relativeTo: .caption)
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityIdentifier("searchLoadingView")
+        ProgressView("Searching...")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("searchLoadingView")
     }
 }

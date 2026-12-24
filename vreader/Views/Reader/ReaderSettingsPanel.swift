@@ -57,9 +57,6 @@ struct ReaderSettingsPanel: View {
     @State private var backgroundPickerItem: PhotosPickerItem?
     /// Bug #134: surface theme-background load/save/remove failures.
     @State private var backgroundErrorMessage: String?
-    @State private var showsAdvancedSettings = false
-    @State private var measuredContentHeight: CGFloat = 0
-    @State private var measuredHeaderHeight: CGFloat = 0
 
     /// The design theme for the sheet chrome — the reader's current
     /// `ReaderThemeV2` so the Display sheet's surface tint follows the
@@ -188,99 +185,29 @@ struct ReaderSettingsPanel: View {
         .accessibilityIdentifier("readerSettingsPanel")
     }
 
-    /// The reference uses a compact captioned stack, with no List row chrome.
-    /// The original slider stays beside the font controls; VReader's additional
-    /// options stay in the same native surface under an explicit disclosure.
-    /// The pinned close action remains reachable while long settings scroll.
-    // Source: Readr acfa21a0 App/Views/Reader/AppearancePopover.swift.
-    // The original heading, section spacing, padding and measured native
-    // presentation are reused; VReader's extra controls remain reachable.
-    private var isPDFPopover: Bool {
-        bookFormat == .pdf && UIDevice.current.userInterfaceIdiom == .pad
-    }
-
     private var appearanceSurface: some View {
-        Group {
-            if isPDFPopover {
-                appearanceScroll
-            } else {
-                appearanceScroll
-                    .presentationDetents(phoneDetents)
-                    // A swipe on the settings scrolls them; the grabber resizes the sheet.
-                    .presentationContentInteraction(.scrolls)
-                    .presentationDragIndicator(.visible)
-            }
-        }
-        .presentationBackground(ReadrPalette(theme: sheetTheme).elevated)
-        .readrSans(14, relativeTo: .body)
-        .foregroundStyle(primaryLabelColor)
-        .tint(ReadrPalette(theme: sheetTheme).ink)
-        .toggleStyle(ControlTrackToggleStyle(theme: sheetTheme))
-    }
-
-    /// Opened out, the settings are taller than the screen. With a detent of that height swipes did
-    /// not scroll them, and the settings below the edge of the screen could not be reached.
-    private var phoneDetents: Set<PresentationDetent> {
-        if showsAdvancedSettings { return [.large] }
-        guard measuredContentHeight > 0 else { return [.medium, .large] }
-        return [.height(measuredHeaderHeight + measuredContentHeight), .large]
-    }
-
-    private var appearanceScroll: some View {
-        VStack(spacing: 0) {
-            // Outside the scroll view: on iPad it used to scroll away, and Done with it.
-            appearanceHeader
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                    if abs(measuredHeaderHeight - $0) > 0.5 { measuredHeaderHeight = $0 }
+        NavigationStack {
+            Form { rows { displaySectionList } }
+                .readerNativePanel(sheetTheme)
+                .navigationTitle("Appearance")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { ReaderPanelCloseButton { dismiss() } }
                 }
-            ScrollView {
-                appearanceContent
-                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                        if abs(measuredContentHeight - $0) > 0.5 {
-                            measuredContentHeight = $0
-                        }
-                    }
-            }
-            .scrollBounceBehavior(.basedOnSize)
         }
-        .background(ReadrPalette(theme: sheetTheme).elevated)
-        .frame(height: UIDevice.current.userInterfaceIdiom == .pad
-               ? min(max(measuredHeaderHeight + measuredContentHeight, 1), isPDFPopover ? 360 : 600) : nil)
+        .toggleStyle(.switch)
+        .presentationDetents([.medium, .large])
+        .presentationContentInteraction(.scrolls)
+        .presentationDragIndicator(.visible)
+        .presentationBackground(ReadrPalette(theme: sheetTheme).canvas)
     }
 
-    private var appearanceHeader: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("Appearance")
-                .font(.system(size: 17, weight: .semibold, design: .serif))
-                .foregroundStyle(ReadrPalette(theme: sheetTheme).ink)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            // Keep the existing VReader explicit close contract in addition
-            // to the native outside-tap dismissal.
-            Button { dismiss() } label: {
-                Text("Done")
-                    .font(.system(size: 14, weight: .medium))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close")
-                .accessibilityIdentifier("sheetCloseButton")
-        }
-        .padding([.horizontal, .top], 20)
-        .padding(.bottom, 9)
+    /// Rows in the reader's own colours, in place of the system's grey.
+    private func rows(@ViewBuilder _ content: () -> some View) -> some View {
+        Group(content: content)
+            .listRowBackground(ReadrPalette(theme: sheetTheme).elevated)
+            .foregroundStyle(primaryLabelColor)
     }
-
-    private var appearanceContent: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            displaySectionList
-        }
-        .padding([.horizontal, .bottom], 20)
-        .padding(.top, 9)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    // MARK: - Theme
 
     /// The themes the picker offers — Feature #60 WI-11: all 5
     /// `ReaderThemeV2` cases (Paper / Sepia / Dark / OLED / Photo), in
@@ -321,18 +248,18 @@ struct ReaderSettingsPanel: View {
         if bookFormat == .pdf {
             ReadrPDFDisplayControl(capabilities: pdfCapabilities, theme: sheetTheme)
         }
-        if typographyControlsEnabled { fontSizeSection }
-        DisclosureGroup(isExpanded: $showsAdvancedSettings) {
-            VStack(alignment: .leading, spacing: 18) {
-                advancedSectionList
+        Section {
+            NavigationLink {
+                Form { rows { advancedSectionList } }
+                    .readerNativePanel(sheetTheme)
+                    .toggleStyle(.switch)
+                    .navigationTitle("More appearance settings")
+                    .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                Text("More appearance settings")
             }
-            .padding(.top, 12)
-        } label: {
-            Text("More appearance settings")
-                .frame(minHeight: 44)
+            .accessibilityIdentifier("readerAdvancedAppearance")
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("readerAdvancedAppearance")
     }
 
     @ViewBuilder
@@ -364,20 +291,14 @@ struct ReaderSettingsPanel: View {
     /// colour is applied explicitly here.
     @ViewBuilder
     private func sectionHeader(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .readrSans(11, weight: .medium, relativeTo: .caption)
-            .textCase(.uppercase)
-            .tracking(1.5)
-            .foregroundStyle(secondaryLabelColor)
+        Text(title).foregroundStyle(secondaryLabelColor)
     }
 
     /// A Section footer caption tinted with the theme's `sub` token
     /// (Bug #285). Footers are secondary text per the design.
     @ViewBuilder
     private func sectionFooter(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .readrSans(11.5, relativeTo: .caption)
-            .foregroundStyle(secondaryLabelColor)
+        Text(text).foregroundStyle(secondaryLabelColor)
     }
 
     @ViewBuilder
@@ -542,33 +463,6 @@ struct ReaderSettingsPanel: View {
     /// Feature #66 WI-1: the design's custom accent-track `SettingsSliderRow`
     /// (`vreader-panels.jsx` `SliderRow`) replaces the native `Slider`.
     @ViewBuilder
-    private var fontSizeSection: some View {
-        ReadrAppearanceSection {
-            SettingsSliderRow(
-                value: Binding(
-                    get: { store.typography.fontSize },
-                    set: { store.typography.fontSize = $0 }
-                ),
-                range: TypographySettings.fontSizeRange,
-                step: 1,
-                leading: .text("Aa", size: 12),
-                trailing: .text("Aa", size: 22),
-                accessibilityLabel: String(localized: "Font size"),
-                theme: sheetTheme
-            )
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-        } header: {
-            sectionHeader("Font Size")
-        }
-    }
-
-    // MARK: - Line Spacing
-
-    /// Feature #66 WI-1: `SettingsSliderRow` replaces the native `Slider`.
-    /// The design's `lines-tight` / `lines-loose` SVG pictograms map to
-    /// the closest stable SF Symbols (dense block vs three spaced lines).
-    @ViewBuilder
     private var lineSpacingSection: some View {
         ReadrAppearanceSection {
             SettingsSliderRow(
@@ -583,8 +477,6 @@ struct ReaderSettingsPanel: View {
                 accessibilityLabel: String(localized: "Line spacing"),
                 theme: sheetTheme
             )
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
         } header: {
             sectionHeader("Line Spacing")
         }
@@ -605,8 +497,6 @@ struct ReaderSettingsPanel: View {
                 accessibilityLabel: String(localized: "Font family"),
                 theme: sheetTheme
             )
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
         } header: {
             sectionHeader("Font")
         }

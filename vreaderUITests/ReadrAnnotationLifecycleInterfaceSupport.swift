@@ -47,8 +47,8 @@ extension ReadrAnnotationLifecycleInterfaceTests {
     func annAssertActualPasteEquals(_ selected: String) async throws {
         readrRevealChrome(in: app)
         annButton("readerSearchButton").tap()
-        let field = annUnique("searchTextField")
-        let clear = app.buttons["searchClearButton"]
+        let field = readrReaderSearchField(in: app)
+        let clear = readrSearchClearButton(in: app)
         if clear.exists && clear.isHittable { clear.tap() }
         field.tap()
         field.press(forDuration: 1.0)

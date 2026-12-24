@@ -54,7 +54,8 @@ extension ReaderContainerView {
         if let pdfConnection, let fingerprint = DocumentFingerprint(canonicalKey: book.fingerprintKey) {
             ReadrPDFContentsPanel(connection: pdfConnection, fingerprint: fingerprint,
                 modelContainer: modelContext.container, currentLocator: currentLocator,
-                theme: settingsStore.theme, initialTab: initialTab,
+                theme: settingsStore.theme, initialTab: initialTab, bookTitle: book.title,
+                excerpt: { await bookmarkExcerpt(at: $0) },
                 onNavigate: { locator, destination in
                     if let destination {
                         NotificationCenter.default.post(name: .readerNavigateToLocator, object: locator,
@@ -96,7 +97,8 @@ extension ReaderContainerView {
               result.locator.bookFingerprint.canonicalKey == book.fingerprintKey else { return }
         NotificationCenter.default.post(name: .readerNavigateToLocator, object: result.locator,
             userInfo: ReadrPDFNavigationRequest.userInfo(target: result.pdfTextTarget,
-                readerToken: resolvedAICoordinator.documentSessionID.readerToken))
+                readerToken: resolvedAICoordinator.documentSessionID.readerToken)
+                .merging([ReadrPDFNavigationRequest.searchHitKey: true]) { _, new in new })
     }
 }
 

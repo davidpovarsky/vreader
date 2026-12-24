@@ -387,6 +387,8 @@ struct ReaderContainerView: View {
             overlaysPages: floatingBars.float))
         .statusBarHidden(!isChromeVisible)
         .modifier(readrInspectorPresentation)
+        // The bar is clear, and over the highlights column nothing else is drawn behind it.
+        .background(ReadrPalette(theme: settingsStore.theme).canvas.ignoresSafeArea())
         .assistantPanel(isPresented: $showAIPanel) { aiSheet }
         .sheet(isPresented: readrReaderSearchBinding) {
             searchSheet

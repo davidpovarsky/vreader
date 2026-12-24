@@ -77,19 +77,19 @@ final class ReadrInterfaceNotesTests: XCTestCase {
         XCTAssertTrue(highlight.waitForExistence(timeout: 8))
         XCTAssertTrue(highlight.staticTexts[originalHighlightNote].waitForDisappearance(timeout: 5))
 
-        readrTap("highlightsSheetFilterNotes", in: app)
+        readrChooseHighlightFilter("highlightsSheetFilterNotes", in: app)
         XCTAssertTrue(standalone.waitForExistence(timeout: 5))
         XCTAssertTrue(highlight.waitForDisappearance(timeout: 5),
                       "Whitespace normalizes to nil and removes only the note from the Notes filter")
         XCTAssertEqual(cardMatches("standaloneNoteCard-").count, 1)
-        readrTap("highlightsSheetFilterHighlights", in: app)
+        readrChooseHighlightFilter("highlightsSheetFilterHighlights", in: app)
         XCTAssertTrue(highlight.waitForExistence(timeout: 5),
                       "Clearing a note must retain its original highlight UUID and passage")
         XCTAssertEqual(cardMatches("highlightCard-").count, 1)
         XCTAssertTrue(highlight.staticTexts.matching(NSPredicate(
             format: "label CONTAINS %@", "This is the first paragraph of the first chapter"
         )).firstMatch.exists)
-        readrTap("highlightsSheetFilterAll", in: app)
+        readrChooseHighlightFilter("highlightsSheetFilterAll", in: app)
         XCTAssertTrue(standalone.waitForExistence(timeout: 5))
         readrCapture(app, "library-notes-saved-and-cleared")
 
@@ -117,6 +117,7 @@ final class ReadrInterfaceNotesTests: XCTestCase {
         XCTAssertTrue(highlight.waitForExistence(timeout: 8))
 
         readrTap("annotationsExportButton", in: app)
+        readrTap("annotationsExportJSON", in: app)
         // The system share service may combine the file name and type in
         // a single accessible element. Require both the file and a native action.
         let elements = app.descendants(matching: .any)
@@ -168,10 +169,9 @@ final class ReadrInterfaceNotesTests: XCTestCase {
         app = readrLaunch(seed: .epubFixture, seedAnnotations: true)
         readrSelectSidebarDestination("readrSidebarNotes", in: app)
         _ = readrPresentationPanel("readrLibraryNotesView", in: app)
-        let annotatedBooks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'readrNotesBook_'"))
+        let annotatedBooks = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'readrNotesBook_'"))
         XCTAssertTrue(annotatedBooks.firstMatch.waitForHittable(timeout: 10))
         XCTAssertEqual(annotatedBooks.count, 1)
-        annotatedBooks.firstMatch.tap()
         let highlights = cardMatches("highlightCard-")
         let notes = cardMatches("standaloneNoteCard-")
         XCTAssertTrue(highlights.firstMatch.waitForExistence(timeout: 8))

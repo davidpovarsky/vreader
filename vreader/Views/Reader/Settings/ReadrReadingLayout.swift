@@ -29,36 +29,15 @@ struct ReadrReadingLayoutControl: View {
     let choices: [ReadrReadingLayout]
     let theme: ReaderThemeV2
     var onSelection: () -> Void = {}
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: 2) { buttons }
-            } else {
-                HStack(spacing: 2) { buttons }
+        Picker("Layout", selection: Binding(get: { selection }, set: { selection = $0; onSelection() })) {
+            ForEach(choices, id: \.self) { choice in
+                Text(choice.title).tag(choice)
+                    .accessibilityIdentifier("readrLayout_\(choice.rawValue)")
             }
         }
-        .padding(2)
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1))
-    }
-
-    @ViewBuilder private var buttons: some View {
-        ForEach(choices, id: \.self) { choice in
-            let selected = choice == selection
-            Button { selection = choice; onSelection() } label: {
-                Text(choice.title)
-                    .readrSans(11.5, weight: selected ? .semibold : .medium, relativeTo: .caption)
-                    .foregroundStyle(selected ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(selected ? ReadrPalette(theme: theme).paper : .clear,
-                                in: RoundedRectangle(cornerRadius: 6))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(choice.title)
-            .accessibilityIdentifier("readrLayout_\(choice.rawValue)")
-            .accessibilityAddTraits(selected ? .isSelected : [])
-        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
     }
 }

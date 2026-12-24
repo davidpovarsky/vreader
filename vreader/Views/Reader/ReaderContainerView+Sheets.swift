@@ -22,18 +22,30 @@ extension ReaderContainerView {
     /// Triggers full search setup (indexing) when search sheet opens.
     /// prepareService() may have already created the service; setup() handles that.
     func ensureSearchReady() {
+        Task { await setUpSearch() }
+    }
+
+    private func setUpSearch() async {
         guard let fingerprint = DocumentFingerprint(canonicalKey: book.fingerprintKey) else { return }
-        Task {
-            if fingerprint.format == .pdf {
-                await searchCoordinator.setupPDF(fingerprint: fingerprint, connection: pdfConnection)
-                return
-            }
-            await searchCoordinator.setup(
-                fingerprint: fingerprint,
-                fileURL: resolvedFileURL,
-                format: book.format.lowercased()
-            )
+        if fingerprint.format == .pdf {
+            await searchCoordinator.setupPDF(fingerprint: fingerprint, connection: pdfConnection)
+            return
         }
+        await searchCoordinator.setup(
+            fingerprint: fingerprint,
+            fileURL: resolvedFileURL,
+            format: book.format.lowercased()
+        )
+    }
+
+    /// The words come from the search index, which a book does not have until its first search.
+    func bookmarkExcerpt(at locator: Locator) async -> String? {
+        if let text = await searchCoordinator.excerpt(at: locator) { return text }
+        await setUpSearch()
+        if let fingerprint = DocumentFingerprint(canonicalKey: book.fingerprintKey), fingerprint.format != .pdf {
+            await searchCoordinator.waitUntilIndexed(fingerprint)
+        }
+        return await searchCoordinator.excerpt(at: locator)
     }
 
     /// Lazily builds TOC entries. Idempotent — early-returns when
@@ -116,7 +128,8 @@ extension ReaderContainerView {
                 },
                 onRetrySource: resolvedFingerprintFormat == .pdf ? { ensureSearchReady() } : nil,
                 scopeNote: resolvedFingerprintFormat == .txt && OnlineBookIdentity(fileURL: resolvedFileURL) != nil
-                    ? sourcesText("Searches only the chapters downloaded so far.") : nil
+                    ? sourcesText("Searches only the chapters downloaded so far.") : nil,
+                sectionTitle: { ReaderChapterLookup.title(of: $0, in: tocEntries, spineHrefs: tocSpineHrefs) }
             )
             .accessibilityIdentifier("searchSheet")
         } else {
@@ -226,7 +239,8 @@ extension ReaderContainerView {
             appearanceActive: $showSettings,
             searchActive: readrToolbarSearchBinding,
             contentsRoute: readrContentsSheetRoute,
-            isWide: readerChromeIsWide && chromeSizeClassIsRegular,
+            // The highlights column narrows the page, and the bar must not move to the bottom then.
+            isWide: chromeSizeClassIsRegular && (readerChromeIsWide || readrHighlightsRoute != nil || showAIPanel),
             isPDF: DocumentFingerprint(canonicalKey: book.fingerprintKey)?.format == .pdf,
             pdfShowsOriginalPages: !readrPDFReadingViewActive,
             showsPDFThumbnails: $readerChromeShowsPDFThumbnails,
@@ -464,7 +478,7 @@ extension ReaderContainerView {
                     openSearchAfterAnnotationsDismiss = true
                 },
                 onDismiss: { annotationsRoute = nil },
-                presentationStyle: .readrPanel
+                excerpt: { await bookmarkExcerpt(at: $0) }
             )
             }
         case .highlights(let initialFilter):
@@ -485,7 +499,8 @@ extension ReaderContainerView {
                 },
                 isReaderInspector: true,
                 onCreateArticle: { draft in openReadrAsk(draft: draft) },
-                readerBookTitle: book.title
+                readerBookTitle: book.title,
+                onAsk: UIDevice.current.userInterfaceIdiom == .phone ? nil : { openReadrAsk() }
             )
         }
     }

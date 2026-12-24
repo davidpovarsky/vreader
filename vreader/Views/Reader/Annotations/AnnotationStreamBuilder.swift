@@ -76,6 +76,20 @@ enum AnnotationStreamBuilder {
 
     /// Computes the four filter-chip counts per the #860 design
     /// semantics. The `.bookmarks` count is a hard `0`.
+    /// The order of the book: chapter, then the place inside it. Places that no chapter holds come first.
+    static func bookOrder(
+        _ items: [AnnotationStreamItem], chapterIndex: (Locator) -> Int?
+    ) -> [AnnotationStreamItem] {
+        items.map { (item: $0, chapter: chapterIndex($0.locator) ?? -1) }
+            .sorted { lhs, rhs in
+                if lhs.chapter != rhs.chapter { return lhs.chapter < rhs.chapter }
+                if let order = lhs.item.locator.isBefore(rhs.item.locator) { return order }
+                if lhs.item.createdAt != rhs.item.createdAt { return lhs.item.createdAt < rhs.item.createdAt }
+                return lhs.item.id.uuidString < rhs.item.id.uuidString
+            }
+            .map(\.item)
+    }
+
     static func counts(
         highlights: [HighlightRecord],
         annotations: [AnnotationRecord]
@@ -89,5 +103,19 @@ enum AnnotationStreamBuilder {
             .notes:      annotations.count + annotatedHighlightCount,
             .bookmarks:  0,
         ]
+    }
+}
+
+extension Locator {
+    private var position: Int? { charOffsetUTF16 ?? charRangeStartUTF16 }
+
+    /// Which of two places in one book comes first, or nil when the places do not tell.
+    func isBefore(_ other: Locator) -> Bool? {
+        if let x = page, let y = other.page, x != y { return x < y }
+        if let x = position, let y = other.position, x != y { return x < y }
+        if let x = totalProgression, let y = other.totalProgression, x != y { return x < y }
+        if let x = href, let y = other.href, x != y { return x.localizedStandardCompare(y) == .orderedAscending }
+        if let x = progression, let y = other.progression, x != y { return x < y }
+        return nil
     }
 }

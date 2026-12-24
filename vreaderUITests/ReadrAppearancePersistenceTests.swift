@@ -43,24 +43,17 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
         }
 
         openAppearance()
-        let slider = app.sliders["Font size"]
-        XCTAssertTrue(slider.waitForHittable(timeout: 5))
-        // The iPad's popover cuts the slider in half: its middle is outside, where a touch closes it.
-        for _ in 0..<4 where slider.frame.maxY > panel().frame.maxY { panel().swipeUp() }
-        drag(slider, toEnd: 0)
+        step("readrFontSmaller", times: 4)
         await assertFontSize(12)
         XCTAssertFalse(app.buttons["readrFontSmaller"].isEnabled)
         XCTAssertTrue(app.buttons["readrFontLarger"].isEnabled)
         readrCapture(app, "appearance-minimum-font")
-        drag(slider, toEnd: 1)
+        step("readrFontLarger", times: 52)
         await assertFontSize(64)
         XCTAssertFalse(app.buttons["readrFontLarger"].isEnabled)
         XCTAssertTrue(app.buttons["readrFontSmaller"].isEnabled)
         readrCapture(app, "appearance-maximum-font")
-        drag(slider, toEnd: 0)
-        await assertFontSize(12)
-        for _ in 0..<4 where !app.buttons["readrFontLarger"].isHittable { panel().swipeDown() }
-        for _ in 0..<4 { app.buttons["readrFontLarger"].tap() }
+        step("readrFontSmaller", times: 48)
         await assertFontSize(16)
         for family in ["Serif", "Monospace", "System"] {
             await chooseFamily(family)
@@ -82,13 +75,6 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
 
     /// Drags the thumb past one end. XCTest's own adjustment needs a percentage, and this slider
     /// tells VoiceOver the size in points (12 to 64).
-    private func drag(_ slider: XCUIElement, toEnd end: CGFloat) {
-        let size = Double(slider.value as? String ?? "") ?? 12
-        let inset = 14 / max(slider.frame.width, 1)
-        let thumb = inset + CGFloat((size - 12) / 52) * (1 - 2 * inset)
-        slider.coordinate(withNormalizedOffset: CGVector(dx: thumb, dy: 0.5))
-            .press(forDuration: 0.1, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: end, dy: 0.5)))
-    }
 
     func testPerBookThemeFontAndCJKPersistWithoutChangingAnotherBook() async throws {
         app = readrLaunch(seed: .twoBooks)
@@ -200,11 +186,14 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
 
     private func assertFontSize(_ size: Double) async {
         let ready = await readrWaitUntil {
-            Double((self.app.sliders["Font size"].value as? String) ?? "") == size
-                && Double((self.app.buttons["readrFontLarger"].value as? String) ?? "") == size
+            Double((self.app.buttons["readrFontLarger"].value as? String) ?? "") == size
                 && Double((self.app.buttons["readrFontSmaller"].value as? String) ?? "") == size
         }
-        XCTAssertTrue(ready, "Slider and both step controls must expose \(size) points")
+        XCTAssertTrue(ready, "Both step controls must expose \(size) points")
+    }
+
+    private func step(_ identifier: String, times: Int) {
+        for _ in 0..<times { app.buttons[identifier].tap() }
     }
 
     private func assertAppearance(theme: String, size: Double, family: String) async {

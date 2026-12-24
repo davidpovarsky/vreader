@@ -211,4 +211,11 @@ struct HighlightedSnippetTests {
         let text = String(result.characters)
         #expect(text == "price is $100 (total)")
     }
+
+    @Test func bareWordMarksThePointedWord() {
+        let result = HighlightedSnippet.highlight(snippet: "אחר הַיּוֹצֵא בו", query: "היוצא")
+        #expect(result.runs.contains { run in
+            String(result[run.range].characters) == "הַיּוֹצֵא" && run.font != nil
+        })
+    }
 }

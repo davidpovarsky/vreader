@@ -54,12 +54,15 @@ enum SearchResultGrouping {
     /// Groups `results` by their `sourceContext`, preserving the
     /// first-encountered order of contexts and the arrival order of
     /// results within each context.
-    static func group(_ results: [SearchResult]) -> [SearchResultGroup] {
+    ///
+    /// `title` names a result's place; without it the index's own label is used.
+    static func group(_ results: [SearchResult],
+                      title: ((SearchResult) -> String)? = nil) -> [SearchResultGroup] {
         var order: [String] = []
         var buckets: [String: [SearchResult]] = [:]
 
         for result in results {
-            let key = result.sourceContext
+            let key = title?(result) ?? result.sourceContext
             if buckets[key] == nil {
                 order.append(key)
                 buckets[key] = []

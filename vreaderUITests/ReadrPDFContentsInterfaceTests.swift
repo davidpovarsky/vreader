@@ -28,8 +28,9 @@ extension ReadrPDFReadingInterfaceTests {
         let bookmarkRowID = rows.element.identifier
         XCTAssertTrue(rows.element.label.contains("Page 17"))
         let editID = "pdfRenameBookmark-" + String(bookmarkRowID.dropFirst("tocBookmarkRow-".count))
+        let bookmarkID = String(bookmarkRowID.dropFirst("tocBookmarkRow-".count))
+        pdfButton("bookmarkMore-\(bookmarkID)").tap()
         let rename = pdfButton(editID)
-        XCTAssertTrue(panel.frame.contains(rename.frame))
         rename.tap()
         let alert = app.alerts["Rename bookmark"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
@@ -46,7 +47,7 @@ extension ReadrPDFReadingInterfaceTests {
         // The real outline contains a nested destination and four part headings.
         // Filtering must retain its PDFKit destination and native page identity.
         pdfButton("tocSheetContentsTab").tap()
-        let filter = app.textFields["tocFilterField"]
+        let filter = app.searchFields.firstMatch
         XCTAssertTrue(filter.waitForHittable(timeout: 5))
         filter.tap()
         filter.typeText("Part 2")
@@ -87,7 +88,7 @@ extension ReadrPDFReadingInterfaceTests {
         XCTAssertEqual(rows.count, 1)
         XCTAssertEqual(rows.element.identifier, bookmarkRowID)
         XCTAssertTrue(rows.element.label.contains(title))
-        let bookmarkID = String(bookmarkRowID.dropFirst("tocBookmarkRow-".count))
+        pdfButton("bookmarkMore-\(bookmarkID)").tap()
         pdfButton("pdfRemoveBookmark-\(bookmarkID)").tap()
         XCTAssertTrue(rows.element.waitForDisappearance(timeout: 10))
         _ = pdfUnique("bookmarkEmptyState")

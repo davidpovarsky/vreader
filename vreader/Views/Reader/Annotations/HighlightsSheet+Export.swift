@@ -20,6 +20,7 @@
 //   AnnotationImporter.swift, ShareActivityView.swift
 
 import SwiftUI
+import SwiftData
 import UniformTypeIdentifiers
 
 extension HighlightsSheet {
@@ -32,6 +33,23 @@ extension HighlightsSheet {
     /// alert (bug #130 — the same error-status channel, renamed from the
     /// panel's shared import/export `importMessage`).
     func exportAnnotations(format: ExportFormat = .json) async {
+        let result = await AnnotationExportFile.make(
+            bookFingerprintKey: bookFingerprintKey, bookTitle: readerBookTitle,
+            modelContainer: modelContainer, format: format)
+        exportMessage = result.message
+        exportFile = result.file
+    }
+}
+
+/// The file the system share sheet gets, for one book.
+struct AnnotationExportFile: Identifiable {
+    let url: URL
+    var id: URL { url }
+
+    @MainActor
+    static func make(
+        bookFingerprintKey: String, bookTitle: String?, modelContainer: ModelContainer, format: ExportFormat
+    ) async -> (file: AnnotationExportFile?, message: String?) {
         let persistence = PersistenceActor(modelContainer: modelContainer)
 
         var fetchErrors: [String] = []
@@ -61,7 +79,7 @@ extension HighlightsSheet {
             highlights: highlights,
             bookmarks: bookmarks,
             notes: notes,
-            bookTitle: readerBookTitle ?? bookFingerprintKey,
+            bookTitle: bookTitle ?? bookFingerprintKey,
             bookAuthor: nil
         )
 
@@ -69,8 +87,7 @@ extension HighlightsSheet {
         do {
             data = try AnnotationExporter.export(payload: payload, format: format)
         } catch {
-            exportMessage = String(localized: "Export failed: \(error.localizedDescription)")
-            return
+            return (nil, String(localized: "Export failed: \(error.localizedDescription)"))
         }
 
         let tempURL = FileManager.default.temporaryDirectory
@@ -78,15 +95,16 @@ extension HighlightsSheet {
         do {
             try data.write(to: tempURL, options: .atomic)
         } catch {
-            exportMessage = String(localized: "Export failed: could not write temp file (\(error.localizedDescription)).")
-            return
+            return (nil, String(localized: "Export failed: could not write temp file (\(error.localizedDescription))."))
         }
 
-        if !fetchErrors.isEmpty {
-            exportMessage = String(localized: "Exported with warnings: skipped \(fetchErrors.joined(separator: ", ")) (fetch failed).")
-        }
-        exportFile = ExportFile(url: tempURL)
+        let warning = fetchErrors.isEmpty ? nil
+            : String(localized: "Exported with warnings: skipped \(fetchErrors.joined(separator: ", ")) (fetch failed).")
+        return (AnnotationExportFile(url: tempURL), warning)
     }
+}
+
+extension HighlightsSheet {
 
     // MARK: - Import (UI deferred to needs-design #963)
 

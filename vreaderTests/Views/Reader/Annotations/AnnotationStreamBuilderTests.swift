@@ -315,4 +315,14 @@ struct AnnotationStreamBuilderTests {
         #expect(h.createdAt == date)
         #expect(a.createdAt == date)
     }
+
+    @Test("Book order follows the chapters, not the creation dates")
+    func bookOrderFollowsChapters() {
+        let late = makeHighlight(selectedText: "chapter 1", createdAt: Date(timeIntervalSince1970: 200))
+        let early = makeHighlight(selectedText: "chapter 2", createdAt: Date(timeIntervalSince1970: 100))
+        let items: [AnnotationStreamItem] = [.highlight(early), .highlight(late)]
+        var chapters = [2, 1]
+        let ordered = AnnotationStreamBuilder.bookOrder(items) { _ in chapters.removeFirst() }
+        #expect(ordered.map(\.id) == [late.highlightId, early.highlightId])
+    }
 }

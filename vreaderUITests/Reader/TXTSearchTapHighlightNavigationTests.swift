@@ -112,7 +112,7 @@ final class TXTSearchTapHighlightNavigationTests: XCTestCase {
         //    Feature #63 WI-1: the v2 re-skin replaced the `.searchable`
         //    UISearchBar with a custom `TextField` (`searchTextField`).
         //    Allow up to 45s for SQLite open + initial indexing of the TXT file.
-        let searchField = app.textFields[AccessibilityID.searchTextField]
+        let searchField = app.searchFields.firstMatch
         XCTAssertTrue(
             searchField.waitForExistence(timeout: 45),
             "Custom search field (searchTextField) should appear once " +

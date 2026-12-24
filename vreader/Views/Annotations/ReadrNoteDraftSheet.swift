@@ -67,7 +67,7 @@ struct ReadrNoteDraftSheet: ViewModifier {
                     onSave: { Task { await presenter.save(id: session.id) } },
                     onCancel: { presenter.cancel(id: session.id) },
                     isSaving: session.isSaving, errorMessage: session.errorMessage, dismissAfterActions: false)
-                    .presentationDetents([.medium])
+                    .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
             }
             .onChange(of: bookFingerprintKey) { _, _ in presenter.invalidateAll() }

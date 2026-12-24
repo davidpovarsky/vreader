@@ -1056,7 +1056,8 @@ struct PDFViewBridge: UIViewRepresentable {
                     sourceRect = pdfView.convert(anchor.bounds, from: page)
                 }
             }
-            return ReaderHighlightTapEvent(highlightID: highlightID, sourceRect: sourceRect)
+            return ReaderHighlightTapEvent(highlightID: highlightID, sourceRect: sourceRect,
+                windowRect: sourceRect == .zero ? nil : pdfView.convert(sourceRect, to: nil))
         }
 
         // Bug #32: allow the chrome-toggle tap to fire alongside PDFView's

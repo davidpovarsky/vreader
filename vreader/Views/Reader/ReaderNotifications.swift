@@ -497,6 +497,9 @@ struct ReaderHighlightTapEvent: Sendable, Equatable {
     /// Defaults false so every existing tap-driven producer + behavior is
     /// unchanged. A real user tap always leaves this false.
     var openInEditMode: Bool = false
+    /// The same rect in the window, from readers that know it. `sourceRect` is in the space of a
+    /// view only the reader holds, so it alone cannot place a popover.
+    var windowRect: CGRect? = nil
 }
 
 /// Feature #1121: a programmatic request to navigate to a highlight and then

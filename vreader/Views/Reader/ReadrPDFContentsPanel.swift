@@ -10,26 +10,37 @@ struct ReadrPDFContentsPanel: View {
     let modelContainer: ModelContainer
     let currentLocator: Locator?
     let theme: ReaderThemeV2
-    var initialTab: TOCSheetTab = .contents
     let onNavigate: (Locator, ReadrPDFDestinationTarget?) -> Void
     let onDismiss: () -> Void
     let onOpenSearch: () -> Void
+    let initialTab: TOCSheetTab
+    let bookTitle: String
+    let excerpt: ((Locator) async -> String?)?
+    @State private var selectedTab: TOCSheetTab
 
     @State private var bookmarkVM: BookmarkListViewModel?
     @State private var bookmarksDidLoad = false
     @State private var filterQuery = ""
-    @State private var renameBookmark: BookmarkRecord?
-    @State private var renameTitle = ""
     @State private var retryAction: BookmarkAction = .load
-    @State private var measuredRowsHeight: CGFloat = 0
-    @State private var measuredHeaderHeight: CGFloat = 0
-    @State private var didPositionInitialScroll = false
-    private var maxPanelHeight: CGFloat { typeSize.isAccessibilitySize ? 560 : 420 }
-    private var panelHeight: CGFloat {
-        guard measuredRowsHeight > 0, measuredHeaderHeight > 0 else { return maxPanelHeight }
-        return min(maxPanelHeight, max(76, measuredRowsHeight + measuredHeaderHeight))
+
+    init(connection: ReadrPDFViewConnection, fingerprint: DocumentFingerprint, modelContainer: ModelContainer,
+         currentLocator: Locator?, theme: ReaderThemeV2, initialTab: TOCSheetTab = .contents,
+         bookTitle: String, excerpt: ((Locator) async -> String?)? = nil,
+         onNavigate: @escaping (Locator, ReadrPDFDestinationTarget?) -> Void,
+         onDismiss: @escaping () -> Void, onOpenSearch: @escaping () -> Void) {
+        self.connection = connection
+        self.fingerprint = fingerprint
+        self.modelContainer = modelContainer
+        self.currentLocator = currentLocator
+        self.theme = theme
+        self.bookTitle = bookTitle
+        self.excerpt = excerpt
+        self.onNavigate = onNavigate
+        self.onDismiss = onDismiss
+        self.onOpenSearch = onOpenSearch
+        self.initialTab = initialTab
+        _selectedTab = State(initialValue: initialTab)
     }
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private enum BookmarkAction { case load, remove(UUID), rename(UUID, String) }
     private var items: [ReadrPDFOutlineItem] { ReadrPDFOutlineSnapshot.items(in: connection) }
@@ -42,177 +53,70 @@ struct ReadrPDFContentsPanel: View {
     private var bookmarkedPages: Set<Int> { Set(bookmarks.compactMap { $0.locator.page }) }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            VStack(alignment: .leading, spacing: 0) {
-                // Retain the existing Readr-style controls and the VReader
-                // filter, but never include them in an outline scrollTo.
-                // The earlier live AX witness put Bookmarks at y=572
-                // while the actual popover began at y=770.
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text("Contents")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(ReadrPalette(theme: theme).ink)
-                        Spacer()
-                        Button("Done", action: onDismiss)
-                            .font(.system(size: 14, weight: .medium))
-                            .buttonStyle(.plain)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                            .accessibilityLabel("Close")
-                            .accessibilityIdentifier("sheetCloseButton")
-                    }
-                    .padding(.horizontal, 12)
-                    sectionAnchors(proxy)
-                    if !items.isEmpty {
-                        TOCFilterField(theme: theme, query: $filterQuery,
-                            visibleCount: projection.visible.count, totalCount: items.count, isReadrPanel: true)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                    if abs(measuredHeaderHeight - $0) > 0.5 { measuredHeaderHeight = $0 }
-                }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if let pinned = projection.pinnedCurrent {
-                            PinnedCurrentRow(theme: theme, title: pinned.title,
-                                page: pinned.pageIndex.map { $0 + 1 }, onTap: { navigate(pinned) })
-                        }
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            bookmarkSection
-                            contentsSection
-                        }
-                        .padding(.top, 6)
-                        .padding(.bottom, 10)
-                    }
-                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                        if abs(measuredRowsHeight - $0) > 0.5 { measuredRowsHeight = $0 }
-                    }
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .onChange(of: filterQuery) { _, _ in
-                    proxy.scrollTo("pdfContentsSection", anchor: .top)
-                }
-                .task(id: "\(connection.generation):\(bookmarksDidLoad)") {
-                    guard bookmarksDidLoad, !didPositionInitialScroll else { return }
-                    didPositionInitialScroll = true
-                    // Readr's default order starts at Bookmarks. Do not
-                    // jump to the current outline row on every update.
-                    if initialTab == .bookmarks {
-                        proxy.scrollTo("pdfBookmarksSection", anchor: .top)
-                    }
-                }
+        ReaderContentsShell(theme: theme, bookTitle: bookTitle, selectedTab: $selectedTab,
+                            query: $filterQuery, onDismiss: onDismiss) {
+            switch selectedTab {
+            case .contents: contentsList
+            case .bookmarks: bookmarkList
             }
         }
-        // Source ContentsPopoverFrame: measured rows, capped height; the
-        // fixed controls are included in that same total measurement.
-        .frame(height: UIDevice.current.userInterfaceIdiom == .pad ? panelHeight : nil)
-        .background(ReadrPalette(theme: theme).elevated)
-        .presentationBackground(ReadrPalette(theme: theme).elevated)
         .task { await perform(.load) }
-        .alert("Rename bookmark", isPresented: Binding(
-            get: { renameBookmark != nil }, set: { if !$0 { renameBookmark = nil } })) {
-            TextField("Title", text: $renameTitle)
-            Button("Save") {
-                if let bookmark = renameBookmark { Task { await perform(.rename(bookmark.bookmarkId, renameTitle)) } }
-                renameBookmark = nil
-            }
-            Button("Cancel", role: .cancel) { renameBookmark = nil }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("tocSheet")
     }
 
-    private func sectionAnchors(_ proxy: ScrollViewProxy) -> some View {
-        HStack(spacing: 16) {
-            anchor("Bookmarks", count: bookmarks.count, id: "tocSheetBookmarksTab") {
-                proxy.scrollTo("pdfBookmarksSection", anchor: .top)
-            }
-            anchor("Contents", count: items.count, id: "tocSheetContentsTab") {
-                proxy.scrollTo("pdfContentsSection", anchor: .top)
-            }
-        }
-        .padding(.horizontal, 12)
-        .overlay(alignment: .bottom) { ReadrPalette(theme: theme).line.frame(height: 0.5) }
+    private var bookmarkList: some View {
+        ReaderBookmarkList(
+            theme: theme, bookmarks: bookmarks, query: filterQuery, didLoad: bookmarksDidLoad,
+            errorMessage: bookmarkVM?.errorMessage, onRetry: { Task { await perform(retryAction) } },
+            chapterTitle: { locator in
+                ReadrPDFContentsProjection(items: items, currentPage: locator.page, query: "").current?.title
+            },
+            excerpt: excerpt,
+            onOpen: { onNavigate($0.locator, nil); onDismiss() },
+            onRemove: { id in Task { await perform(.remove(id)) } },
+            onRename: { id, title in Task { await perform(.rename(id, title)) } })
     }
 
-    private func anchor(_ title: LocalizedStringKey, count: Int, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Text(title).readrSans(13, weight: .medium, relativeTo: .callout)
-                Text("\(count)").readrSans(10.5, relativeTo: .caption)
-                    .foregroundStyle(ReadrPalette(theme: theme).faint)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
-    }
-
-    @ViewBuilder private var bookmarkSection: some View {
-        sectionHeader("BOOKMARKS").id("pdfBookmarksSection")
-        if let error = bookmarkVM?.errorMessage {
-            VStack(spacing: 8) {
-                Text(error).readrSans(12.5, relativeTo: .body)
-                Button("Retry") { Task { await perform(retryAction) } }.frame(minHeight: 44)
-                    .accessibilityIdentifier("pdfBookmarksRetryButton")
-            }.padding(12)
-        }
-        ForEach(bookmarks) { bookmark in
-            ReadrPDFContentsBookmarkRow(bookmark: bookmark, theme: theme,
-                onNavigate: { onNavigate(bookmark.locator, nil); onDismiss() },
-                onRemove: { Task { await perform(.remove(bookmark.bookmarkId)) } },
-                onRename: { renameTitle = bookmark.title ?? ""; renameBookmark = bookmark })
-        }
-        if bookmarksDidLoad && bookmarks.isEmpty && bookmarkVM?.errorMessage == nil {
-            guidance("No bookmarks yet")
-                .accessibilityIdentifier("bookmarkEmptyState")
-        }
-    }
-
-    @ViewBuilder private var contentsSection: some View {
-        sectionHeader("CONTENTS").id("pdfContentsSection")
+    @ViewBuilder private var contentsList: some View {
         if !connection.capabilities.isAvailable {
-            guidance("PDF unavailable")
+            ContentUnavailableView("PDF unavailable", systemImage: "doc")
         } else if connection.capabilities.isLocked {
-            guidance("PDF locked")
+            ContentUnavailableView("PDF locked", systemImage: "lock")
         } else if items.isEmpty {
-            VStack(spacing: 4) {
-                guidance("No table of contents")
-                Button("Open Search", action: openSearch).frame(minHeight: 44)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("tocEmptyState")
-        } else if projection.visible.isEmpty {
-            VStack(spacing: 4) {
-                guidance("No chapters match")
-                Button("Search full text", action: openSearch).frame(minHeight: 44)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("tocFilterNoMatchState")
+            ReaderContentsEmptyState(
+                identifier: "tocEmptyState", title: String(localized: "No table of contents"), symbol: "list.bullet",
+                message: String(localized: "This book doesn't ship a TOC. Use the scrubber to flip pages, or Search to jump to a passage."),
+                searchLabel: "Open Search", onSearch: openSearch)
         } else {
-            ReadrPDFOutlineList(items: projection.visible, currentID: projection.current?.id,
-                bookmarkedPages: bookmarkedPages, theme: theme, onSelect: navigate)
+            ScrollViewReader { proxy in
+                List {
+                    if let pinned = projection.pinnedCurrent {
+                        PinnedCurrentRow(theme: theme, title: pinned.title,
+                            page: pinned.pageIndex.map { $0 + 1 }, onTap: { navigate(pinned) })
+                    }
+                    if projection.visible.isEmpty {
+                        ReaderContentsEmptyState(
+                            identifier: "tocFilterNoMatchState", title: String(localized: "No chapters match"),
+                            symbol: "magnifyingglass",
+                            message: String(localized: "Nothing in this book's contents matches “\(trimmedQuery)”. Looking for a phrase inside the text instead?"),
+                            searchLabel: "Search full text", onSearch: openSearch)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    } else {
+                        TOCFilterCountRow(theme: theme, visibleCount: projection.visible.count,
+                                          totalCount: items.count, query: trimmedQuery)
+                        ReadrPDFOutlineList(items: projection.visible, currentID: projection.current?.id,
+                            bookmarkedPages: bookmarkedPages, theme: theme, onSelect: navigate)
+                    }
+                }
+                .task(id: connection.generation) {
+                    guard trimmedQuery.isEmpty, let current = projection.current?.id else { return }
+                    proxy.scrollTo(current, anchor: .center)
+                }
+            }
         }
     }
 
-    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
-        Text(title).readrSans(10.5, weight: .semibold, relativeTo: .caption).tracking(1.5)
-            .foregroundStyle(ReadrPalette(theme: theme).faint)
-            .padding(.horizontal, 12).padding(.vertical, 8).accessibilityAddTraits(.isHeader)
-    }
-
-    private func guidance(_ title: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).readrSans(12.5, weight: .medium, relativeTo: .body)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // The enclosing empty-state identifier must identify a single
-        // accessible group, not be propagated to both text children.
-        .accessibilityElement(children: .contain)
-    }
+    private var trimmedQuery: String { filterQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func navigate(_ item: ReadrPDFOutlineItem) {
         guard let target = item.destination,

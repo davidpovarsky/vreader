@@ -5,9 +5,9 @@ extension ReadrWebSelectionInterfaceTests {
     func assertNativePaste(_ selected: String) async throws {
         readrRevealChrome(in: app)
         webButton("readerSearchButton").tap()
-        let field = webElement("searchTextField")
+        let field = readrReaderSearchField(in: app)
         XCTAssertTrue(field.waitForHittable(timeout: 8))
-        let clear = app.buttons["searchClearButton"]
+        let clear = readrSearchClearButton(in: app)
         if clear.exists && clear.isHittable { clear.tap() }
         field.tap()
         field.press(forDuration: 1)
@@ -62,7 +62,7 @@ extension ReadrWebSelectionInterfaceTests {
             XCTAssertEqual(labels.count, 1, message)
             XCTAssertEqual(labels.firstMatch.label, text, message)
         }
-        assertLabel("“\(quote)”", "The saved record must retain the exact selected source excerpt")
+        assertLabel(quote, "The saved record must retain the exact selected source excerpt")
         if let note {
             assertLabel(note, "The saved note must retain its Unicode draft after persistence")
         }

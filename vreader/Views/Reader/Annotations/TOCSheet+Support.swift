@@ -72,48 +72,7 @@ extension TOCSheet {
     /// the row rendering is new — Gate-2 round-2 finding 1). Shared by
     /// the current-chapter highlight and bookmark-chapter derivation.
     func matchedEntryIndex(for locator: Locator) -> Int? {
-        if let offset = locator.charOffsetUTF16 {
-            var best: Int?
-            for (i, entry) in tocEntries.enumerated() {
-                if let o = entry.locator.charOffsetUTF16, o <= offset { best = i }
-            }
-            return best
-        }
-        if let page = locator.page {
-            var best: Int?
-            for (i, entry) in tocEntries.enumerated() {
-                if let p = entry.locator.page, p <= page { best = i }
-            }
-            return best
-        }
-        if let href = locator.href {
-            var best: Int?
-            for (i, entry) in tocEntries.enumerated() {
-                if entry.locator.href == href { best = i }
-            }
-            if best != nil { return best }
-            // Bug #313 r2: the current spine item has NO TOC entry — common
-            // in real books (the book's own toc page; chapter PROSE bodies
-            // when the nav titles the chapter COVER pages, as in "The Half
-            // Second"). Fall back to the nearest PRECEDING entry in SPINE
-            // order — the same `<=` convention the charOffset (TXT) and page
-            // (PDF) branches already use. Gated on the host supplying the
-            // spine order; a position before the first entry stays nil
-            // ("open at the top, don't guess").
-            if let spineIdx = spineHrefs.firstIndex(of: href) {
-                var fallback: Int?
-                for (i, entry) in tocEntries.enumerated() {
-                    if let entryHref = entry.locator.href,
-                       let entryIdx = spineHrefs.firstIndex(of: entryHref),
-                       entryIdx <= spineIdx {
-                        fallback = i
-                    }
-                }
-                return fallback
-            }
-            return nil
-        }
-        return nil
+        ReaderChapterLookup.index(of: locator, in: tocEntries, spineHrefs: spineHrefs)
     }
 
     // MARK: - Scroll retry schedule (Bug #282)
@@ -225,3 +184,58 @@ extension TOCSheet {
     }
 }
 #endif
+
+/// Which chapter a place in the book belongs to. One rule for the contents, the bookmarks,
+/// the notes and the search results, so the same place never carries two names.
+enum ReaderChapterLookup {
+    nonisolated static func index(of locator: Locator, in tocEntries: [TOCEntry],
+                                  spineHrefs: [String] = []) -> Int? {
+        if let offset = locator.charOffsetUTF16 {
+            var best: Int?
+            for (i, entry) in tocEntries.enumerated() {
+                if let o = entry.locator.charOffsetUTF16, o <= offset { best = i }
+            }
+            return best
+        }
+        if let page = locator.page {
+            var best: Int?
+            for (i, entry) in tocEntries.enumerated() {
+                if let p = entry.locator.page, p <= page { best = i }
+            }
+            return best
+        }
+        if let href = locator.href {
+            var best: Int?
+            for (i, entry) in tocEntries.enumerated() {
+                if entry.locator.href == href { best = i }
+            }
+            if best != nil { return best }
+            // Bug #313 r2: the current spine item has NO TOC entry — common
+            // in real books (the book's own toc page; chapter PROSE bodies
+            // when the nav titles the chapter COVER pages, as in "The Half
+            // Second"). Fall back to the nearest PRECEDING entry in SPINE
+            // order — the same `<=` convention the charOffset (TXT) and page
+            // (PDF) branches already use. Gated on the host supplying the
+            // spine order; a position before the first entry stays nil
+            // ("open at the top, don't guess").
+            if let spineIdx = spineHrefs.firstIndex(of: href) {
+                var fallback: Int?
+                for (i, entry) in tocEntries.enumerated() {
+                    if let entryHref = entry.locator.href,
+                       let entryIdx = spineHrefs.firstIndex(of: entryHref),
+                       entryIdx <= spineIdx {
+                        fallback = i
+                    }
+                }
+                return fallback
+            }
+            return nil
+        }
+        return nil
+    }
+
+    nonisolated static func title(of locator: Locator, in entries: [TOCEntry],
+                                  spineHrefs: [String] = []) -> String? {
+        index(of: locator, in: entries, spineHrefs: spineHrefs).map { entries[$0].title }
+    }
+}

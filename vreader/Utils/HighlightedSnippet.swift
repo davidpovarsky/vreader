@@ -67,7 +67,7 @@ enum HighlightedSnippet {
         }
 
         // Build alternation pattern: word1|word2|...
-        let escapedWords = words.map { NSRegularExpression.escapedPattern(for: $0) }
+        let escapedWords = words.map(pattern(for:))
         let pattern = escapedWords.joined(separator: "|")
 
         guard let regex = try? NSRegularExpression(
@@ -109,5 +109,17 @@ enum HighlightedSnippet {
         }
 
         return result
+    }
+
+    /// The search finds a pointed word from its bare letters (הַיּוֹצֵא for היוצא), so the marking has to
+    /// as well: vowel points and accents may follow any letter.
+    private static func pattern(for word: String) -> String {
+        let bare = word.unicodeScalars.filter { !$0.properties.isDiacritic || $0.isASCII }
+        let exact = NSRegularExpression.escapedPattern(for: word)
+        guard !bare.isEmpty else { return exact }
+        let loose = bare
+            .map { NSRegularExpression.escapedPattern(for: String($0)) + "\\p{M}*" }
+            .joined()
+        return "\(loose)|\(exact)"
     }
 }

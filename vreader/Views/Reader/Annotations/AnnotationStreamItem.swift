@@ -39,6 +39,13 @@ enum AnnotationStreamItem: Equatable, Identifiable, Sendable {
     }
 
     /// The record's creation timestamp — drives the chronological merge.
+    var locator: Locator {
+        switch self {
+        case .highlight(let record):  return record.locator
+        case .standalone(let record): return record.locator
+        }
+    }
+
     var createdAt: Date {
         switch self {
         case .highlight(let record):  return record.createdAt

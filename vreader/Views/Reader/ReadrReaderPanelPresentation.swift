@@ -5,6 +5,29 @@
 
 import SwiftUI
 
+extension View {
+    /// Apple's own lists and forms on the reader's page colours: the system draws the rows and bars,
+    /// the theme supplies only what is behind them.
+    func readerNativePanel(_ theme: ReaderThemeV2) -> some View {
+        scrollContentBackground(.hidden)
+            .background(ReadrPalette(theme: theme).canvas.ignoresSafeArea())
+            .tint(ReadrPalette(theme: theme).ink)
+            .readrReaderScheme(theme)
+    }
+}
+
+/// The system's close button, under the identifier every reader panel shares.
+struct ReaderPanelCloseButton: View {
+    var identifier = "sheetCloseButton"
+    let action: () -> Void
+
+    var body: some View {
+        Button(role: .close, action: action)
+            .accessibilityLabel("Close")
+            .accessibilityIdentifier(identifier)
+    }
+}
+
 /// At a compact width the settings are a sheet of their own. A popover that the system adapts to a sheet
 /// closed at the first upward swipe on iOS 27.2, instead of growing.
 struct ReadrAppearancePanelPresentation: ViewModifier {
@@ -17,13 +40,13 @@ struct ReadrAppearancePanelPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         if sizeClass == .regular || (isPDF && isPad) {
-            content.popover(isPresented: $isPresented) {
+            content.popover(isPresented: $isPresented, arrowEdge: .bottom) {
                 if isPDF && isPad {
                     panel()
-                        .frame(idealWidth: 320, maxWidth: 320)
+                        .frame(width: 380, height: 420)
                         .presentationCompactAdaptation(.popover)
                 } else {
-                    panel().frame(width: isPad ? 320 : nil)
+                    panel().frame(width: isPad ? 380 : nil, height: isPad ? 620 : nil)
                 }
             }
         } else {
@@ -44,23 +67,16 @@ struct ReadrSearchPanelPresentation: ViewModifier {
     func body(content: Content) -> some View {
         if sizeClass == .regular {
             content.popover(isPresented: $isPresented, arrowEdge: .bottom) {
-                if isPDF {
-                    panel()
-                        .frame(width: 360, height: typeSize.isAccessibilitySize ? 560 : 420)
-                        .presentationBackground(ReadrPalette(theme: theme).elevated)
-                } else {
-                    panel()
-                        .frame(minWidth: 320, idealWidth: 360,
-                               minHeight: 320, idealHeight: typeSize.isAccessibilitySize ? 560 : 400)
-                        .presentationBackground(ReadrPalette(theme: theme).elevated)
-                }
+                panel()
+                    .frame(width: 380, height: typeSize.isAccessibilitySize ? 640 : 520)
+                    .presentationBackground(ReadrPalette(theme: theme).canvas)
             }
         } else {
             content.sheet(isPresented: $isPresented) {
                 panel()
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
-                    .presentationBackground(ReadrPalette(theme: theme).elevated)
+                    .presentationBackground(ReadrPalette(theme: theme).canvas)
             }
         }
     }
@@ -84,10 +100,7 @@ struct ReadrContentsPanelPresentation: ViewModifier {
         if sizeClass == .regular {
             content.popover(item: $route, arrowEdge: .bottom) { presentedRoute in
                 panel(presentedRoute)
-                    // VReader retains tabs, counts and a pinned chapter filter
-                    // in the source's 300pt panel. The remaining rows scroll.
-                    .frame(width: typeSize.isAccessibilitySize ? 360 : 300,
-                           height: usesMeasuredPDFHeight ? nil : (typeSize.isAccessibilitySize ? 560 : 420))
+                    .frame(width: 380, height: typeSize.isAccessibilitySize ? 640 : 560)
                     .background {
                         ReadrPopoverDismissalObserver(
                             isPresented: isPresented, onDismiss: onDismiss)
@@ -95,14 +108,14 @@ struct ReadrContentsPanelPresentation: ViewModifier {
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
-                    .presentationBackground(ReadrPalette(theme: theme).elevated)
+                    .presentationBackground(ReadrPalette(theme: theme).canvas)
             }
         } else {
             content.sheet(item: $route, onDismiss: onDismiss) { presentedRoute in
                 panel(presentedRoute)
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
-                    .presentationBackground(ReadrPalette(theme: theme).elevated)
+                    .presentationBackground(ReadrPalette(theme: theme).canvas)
             }
         }
     }

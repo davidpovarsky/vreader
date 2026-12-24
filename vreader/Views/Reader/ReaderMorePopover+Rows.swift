@@ -21,19 +21,8 @@ extension ReaderMorePopover {
     var bilingualClusterGroup: some View {
         VStack(spacing: 0) {
             rowButton(.bilingual)
-            ReadrPalette(theme: theme).line
-                .frame(height: 0.5)
-                .padding(.leading, 54)
-                .padding(.trailing, 14)
             rowButton(.translationSettings)
         }
-        .background(
-            RoundedRectangle(cornerRadius: 12).fill(
-                ReadrPalette(theme: theme).iris.opacity(theme.isDark ? 0.08 : 0.05)
-            )
-        )
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("readerMoreBilingualCluster")
     }
@@ -73,13 +62,13 @@ extension ReaderMorePopover {
                 iconChip(for: row, active: active, muted: muted)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LocalizedStringKey(row.label))
-                        .readrSans(14, weight: .medium, relativeTo: .callout)
+                        .font(.body)
                         .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(muted ? 0.65 : 1.0))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     if let sub {
                         localizedMoreSubtitle(sub, for: row)
-                            .readrSans(11, relativeTo: .caption)
+                            .font(.footnote)
                             .foregroundStyle(ReadrPalette(theme: theme).muted)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
@@ -88,8 +77,9 @@ extension ReaderMorePopover {
                 Spacer(minLength: 0)
                 if isEnabled { trailingAccessory(for: row) }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 8)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -142,33 +132,14 @@ extension ReaderMorePopover {
         active: Bool,
         muted: Bool
     ) -> some View {
-        let palette = ReadrPalette(theme: theme)
-        let accent = row == .bilingual || row == .translationSettings
-            ? palette.iris : palette.ink
-        let chipFill: Color = active
-            ? accent.opacity(theme.isDark ? 0.20 : 0.10)
-            : (theme.isDark
-                ? Color.white.opacity(0.05)
-                : Color.black.opacity(0.04))
-        return RoundedRectangle(cornerRadius: 8)
-            .fill(chipFill)
-            .frame(width: 28, height: 28)
-            .overlay(
-                Image(systemName: row.systemImage)
-                    .font(.system(size: 15, weight: .regular))
-                    .foregroundStyle(active ? accent : palette.ink)
-            )
+        Image(systemName: row.systemImage)
+            .font(.body)
+            .symbolVariant(active ? .fill : .none)
+            .foregroundStyle(ReadrPalette(theme: theme).ink)
+            .frame(width: 28)
             .opacity(muted ? 0.65 : 1.0)
     }
 
-    /// Trailing accessory — driven by `ReaderMoreMenuRow.trailingControl`:
-    /// an inline toggle switch for the toggle rows (Auto-turn,
-    /// Bilingual off/on), a chevron for tap rows (including the
-    /// bilingual `.unavailable` state per design §2.3 — `trailingControl`
-    /// returns `.chevron` for that state, not `.none`). `.none`
-    /// renders no trailing accessory; no row currently uses it, but
-    /// the variant is preserved so the design's "no trailing control"
-    /// possibility remains expressible.
     @ViewBuilder
     func trailingAccessory(for row: ReaderMoreMenuRow) -> some View {
         switch row.trailingControl(
@@ -176,11 +147,13 @@ extension ReaderMorePopover {
             autoTurnOn: autoTurnOn
         ) {
         case .toggle(let on):
-            ReaderMoreToggle(isOn: on, theme: theme)
+            // The row is the button. The switch only shows the state.
+            Toggle("", isOn: .constant(on))
+                .labelsHidden()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         case .chevron:
-            Image(systemName: "chevron.forward")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
+            EmptyView()
         case .none:
             EmptyView()
         }

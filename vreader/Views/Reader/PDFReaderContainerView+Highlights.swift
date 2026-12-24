@@ -58,7 +58,7 @@ extension PDFReaderContainerView {
             errorMessage: draft.errorMessage, errorID: "pdfNoteSaveError",
             onSave: { savePDFNoteDraft(draft) }, onCancel: { dismissPDFNoteDraft(draft) })
             .interactiveDismissDisabled(draft.isSaving)
-            .presentationDetents([.medium])
+            .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
     }
 

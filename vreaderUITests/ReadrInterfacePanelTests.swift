@@ -58,13 +58,13 @@ final class ReadrInterfacePanelTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No table of contents"].waitForExistence(timeout: 15),
                       "The real heading-free TXT fixture must reach the loaded empty state")
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tocRow-'" )).count, 0)
-        XCTAssertFalse(app.textFields["tocFilterField"].exists)
+        XCTAssertFalse(app.searchFields.firstMatch.exists)
         await assertPanelGeometry(contents, anchor: contentsAnchor, label: "txt-empty-contents")
         readrCapture(app, "txt-contents-empty-native-panel")
         tapUniqueButton(label: "Open Search")
 
         let search = await assertSearchHandoff(from: contents, hasToolbarAnchor: false)
-        let field = app.textFields["searchTextField"]
+        let field = app.searchFields.firstMatch
         let results = searchResults()
         field.tap()
         field.typeText("Paragraph")
@@ -77,10 +77,10 @@ final class ReadrInterfacePanelTests: XCTestCase {
                       "The existing FTS pipeline must search the real TXT backing file")
         XCTAssertTrue(results.firstMatch.label.localizedCaseInsensitiveContains("Paragraph"))
         readrCapture(app, "txt-contents-to-search-real-results")
-        readrTap("searchClearButton", in: app)
+        readrSearchClearButton(in: app).tap()
         XCTAssertTrue(results.firstMatch.waitForDisappearance(timeout: 8))
         XCTAssertTrue(app.descendants(matching: .any)["searchEmptyPromptView"].waitForExistence(timeout: 8))
-        XCTAssertFalse(app.buttons["searchClearButton"].exists)
+        XCTAssertFalse(readrSearchClearButton(in: app).exists)
         XCTAssertFalse(((field.value as? String) ?? "").contains("Paragraph"))
         readrTap("searchCancelButton", in: app)
         XCTAssertTrue(search.waitForDisappearance(timeout: 8))
@@ -175,7 +175,7 @@ final class ReadrInterfacePanelTests: XCTestCase {
 
         readrTap("readerContentsButton", in: app)
         XCTAssertTrue(contents.waitForExistence(timeout: 8))
-        let filter = app.textFields["tocFilterField"]
+        let filter = app.searchFields.firstMatch
         XCTAssertTrue(filter.waitForHittable(timeout: 8))
         filter.tap()
         filter.typeText("qzxy-unmatched-chapter")
@@ -200,7 +200,7 @@ final class ReadrInterfacePanelTests: XCTestCase {
         XCTAssertTrue(pinReady, "The real current-chapter pin must become Reading: Chapter Two")
         XCTAssertEqual(pinnedRows.count, 1)
         XCTAssertEqual(app.buttons["tocPinnedCurrentRow"].label, "Reading: Chapter Two")
-        readrTap("tocFilterClear", in: app)
+        readrSearchClearButton(in: app).tap()
         XCTAssertTrue(noMatch.waitForDisappearance(timeout: 8))
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tocRow-'"))
         XCTAssertEqual(rows.count, 4, "Clearing the chapter filter must restore all four original entries")
@@ -211,7 +211,7 @@ final class ReadrInterfacePanelTests: XCTestCase {
         tapUniqueButton(label: "Search full text")
 
         let search = await assertSearchHandoff(from: contents, hasToolbarAnchor: false)
-        let field = app.textFields["searchTextField"]
+        let field = app.searchFields.firstMatch
         field.tap()
         field.typeText("Chapter One")
         readrCapture(app, "epub-contents-handoff-after-typing")
@@ -257,7 +257,7 @@ final class ReadrInterfacePanelTests: XCTestCase {
     private func assertSearchHandoff(from contents: XCUIElement, hasToolbarAnchor: Bool = true) async -> XCUIElement {
         XCTAssertTrue(contents.waitForDisappearance(timeout: 8),
                       "TOC dismissal must complete before exposing the queued Search panel")
-        let fields = app.textFields.matching(identifier: "searchTextField")
+        let fields = app.searchFields
         XCTAssertTrue(fields.firstMatch.waitForHittable(timeout: 25))
         XCTAssertEqual(fields.count, 1, "The completed handoff must present exactly one search field")
         let search = readrPresentationPanel("searchSheet", in: app)

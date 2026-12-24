@@ -59,6 +59,9 @@ struct HighlightPopoverModifier: ViewModifier {
     /// The token of the latest accepted edit request — a delayed task only fires
     /// if it still matches (single-flight supersession, audit High).
     @State private var latestEditToken: UUID?
+    @State private var menuHeight: CGFloat = 84
+    @State private var tapSurface = HighlightTapSurface()
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     let theme: ReaderThemeV2
     /// Optional chapter/location string for the meta row.
@@ -88,6 +91,8 @@ struct HighlightPopoverModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .background(HighlightTapSurfaceView(surface: tapSurface).allowsHitTesting(false)
+                .accessibilityHidden(true))
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerHighlightTapped)
             ) { note in
@@ -95,7 +100,7 @@ struct HighlightPopoverModifier: ViewModifier {
                       let event = HighlightPopoverRequest.event(from: note) else { return }
                 // A real tap supersedes any pending Edit-handoff auto-open (audit High).
                 pendingEditTask?.cancel(); pendingEditTask = nil; latestEditToken = nil
-                Task { await viewModel.handleTap(event, chapter: chapter) }
+                Task { await viewModel.handleTap(placed(event), chapter: chapter) }
             }
             .onReceive(
                 NotificationCenter.default.publisher(for: .readerHighlightEditRequested)
@@ -173,11 +178,13 @@ struct HighlightPopoverModifier: ViewModifier {
                     onDismiss: { dismissEverything(generation: presentation.id,
                         lookupRevision: presentation.lookupRevision) },
                     isMutating: router.isMutating,
-                    mutationErrorMessage: router.mutationErrorMessage
+                    mutationErrorMessage: router.mutationErrorMessage,
+                    onMenuHeight: { menuHeight = $0 }
                 )
-                .presentationDetents(router.mode == .reading
-                    ? [.height(220), .medium, .large] : [.medium, .large])
+                .presentationDetents(router.mode == .editing
+                    ? [.medium, .large] : [.height(menuHeight), .large])
                 .presentationDragIndicator(.visible)
+                .presentationBackground(ReadrPalette(theme: theme).elevated)
             }
             .sheet(item: $shareItem) { item in
                 HighlightActivityView(activityItems: [item.text])
@@ -199,7 +206,7 @@ struct HighlightPopoverModifier: ViewModifier {
             }
             return
         }
-        let host = hostViewProvider()
+        let host = hostViewProvider() ?? (sizeClass == .regular ? tapSurface.view : nil)
         let lineCount = content.note?
             .components(separatedBy: .newlines).count ?? 0
         let form = HighlightPopoverPresenter.resolvedForm(
@@ -244,6 +251,17 @@ struct HighlightPopoverModifier: ViewModifier {
 
     /// Applies presentation changes to the anchored card. Both forms get live
     /// draft updates through their binding, without replacing the editor.
+    /// On a wide screen the menu opens beside the highlight, in the space of the view behind the page.
+    private func placed(_ event: ReaderHighlightTapEvent) -> ReaderHighlightTapEvent {
+        guard hostViewProvider() == nil, sizeClass == .regular else { return event }
+        guard let rect = event.windowRect, let view = tapSurface.view, view.window != nil else {
+            return ReaderHighlightTapEvent(highlightID: event.highlightID, sourceRect: .zero,
+                                           openInEditMode: event.openInEditMode)
+        }
+        return ReaderHighlightTapEvent(highlightID: event.highlightID,
+            sourceRect: view.convert(rect, from: nil), openInEditMode: event.openInEditMode)
+    }
+
     private func syncLiveCard() {
         guard let content = router.content, sheets.active == nil else { return }
         cardPresenter.updateCard(
@@ -334,6 +352,24 @@ struct HighlightPopoverModifier: ViewModifier {
 }
 
 // MARK: - Attach helpers
+
+/// The page's area, as a view a popover can be anchored in.
+@MainActor
+final class HighlightTapSurface {
+    weak var view: UIView?
+}
+
+private struct HighlightTapSurfaceView: UIViewRepresentable {
+    let surface: HighlightTapSurface
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        surface.view = view
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) { surface.view = uiView }
+}
 
 extension View {
     /// Feature #64 WI-4 — attach the unified highlight-action popover to a

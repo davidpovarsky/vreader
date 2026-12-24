@@ -39,69 +39,78 @@ struct HighlightActionCardView: View {
 
     @State private var showsDetails = false
 
+    /// The height the menu needs, so the sheet that holds it can be exactly that tall.
+    var onMenuHeight: (CGFloat) -> Void = { _ in }
+
     var body: some View {
         Group {
-            switch form {
-            case .card:
-                cardContent
-                    .frame(width: 320)
-                    .fixedSize(horizontal: false, vertical: true)
-            case .sheet:
-                ScrollView {
-                    cardContent
-                        .frame(maxWidth: 640)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
+            if mode == .editing {
+                editor
+            } else {
+                switch form {
+                case .card:
+                    menuContent.frame(width: 340)
+                case .sheet:
+                    ScrollView {
+                        menuContent
+                            .frame(maxWidth: 640)
+                            .frame(maxWidth: .infinity)
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: onMenuHeight)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                .scrollDismissesKeyboard(.interactively)
             }
         }
-        .background(palette.elevated, in: RoundedRectangle(cornerRadius: 28))
+        .background(palette.elevated.ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(form == .card ? "highlightPopoverCard" : "highlightPopoverSheet")
         .onChange(of: content.id) { _, _ in showsDetails = false }
     }
 
-    // Create and edit share Readr's annotation strip. Details remain reachable
-    // without turning every highlight tap into the old metadata/excerpt card.
-    @ViewBuilder
-    private var cardContent: some View {
+    private var editor: some View {
+        ReadrNoteEditorSurface(
+            title: content.isEmpty ? String(localized: "Add Note") : String(localized: "Edit Note"),
+            quotedText: content.highlightedText, text: $noteDraft, theme: theme,
+            editorID: "highlightPopoverNoteEditor", cancelID: "highlightPopoverEditCancel",
+            saveID: "highlightPopoverEditSave", isSaving: isMutating, allowsEmptyText: true,
+            errorMessage: mutationErrorMessage, errorID: "highlightPopoverMutationError",
+            onSave: { onAction(.saveNote(noteDraft)) }, onCancel: { onAction(.cancelEdit) })
+            .frame(width: form == .card ? 360 : nil, height: form == .card ? 340 : nil)
+    }
+
+    private var menuContent: some View {
         VStack(spacing: 8) {
             interactionContent.disabled(isMutating)
             if isMutating {
                 ProgressView()
                     .accessibilityLabel("Updating highlight")
                     .accessibilityIdentifier("highlightPopoverMutationProgress")
-                    .padding(.bottom, 8)
             }
             if let mutationErrorMessage {
                 Text(mutationErrorMessage)
-                    .readrSans(12, relativeTo: .caption)
-                    .foregroundStyle(palette.ink)
+                    .font(.footnote)
+                    .foregroundStyle(palette.danger)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 12)
+                    .padding(.horizontal, 16)
                     .accessibilityIdentifier("highlightPopoverMutationError")
             }
         }
+        .padding(.vertical, 12)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
     private var interactionContent: some View {
-        VStack(spacing: 8) {
-            switch mode {
-            case .reading:
-                annotationMenu
-                if showsDetails { details }
-            case .editing:
-                HighlightPopoverMetaRow(content: content, theme: theme, onDismiss: onDismiss)
-                HighlightPopoverExcerpt(content: content, theme: theme)
-                editingNote
-            case .confirmingDelete:
-                HighlightPopoverMetaRow(content: content, theme: theme, onDismiss: onDismiss)
+        if mode == .confirmingDelete {
+            VStack(spacing: 8) {
                 HighlightPopoverExcerpt(content: content, theme: theme)
                 HighlightPopoverDeleteConfirm(theme: theme, onAction: onAction)
+            }
+        } else {
+            VStack(spacing: 8) {
+                annotationMenu
+                if showsDetails { details }
             }
         }
     }
@@ -119,7 +128,7 @@ struct HighlightActionCardView: View {
             onAsk: hasText ? { onAction(.askAI) } : nil,
             onListen: hasText ? { onAction(content.primaryListenAction) } : nil,
             onCopy: { onAction(.copy) }, onRemove: { onAction(.requestDelete) },
-            additionalItems: overflowItems
+            additionalItems: overflowItems, drawsSurface: false
         )
     }
 
@@ -155,82 +164,14 @@ struct HighlightActionCardView: View {
             HighlightPopoverExcerpt(content: content, theme: theme)
             if !content.isEmpty {
                 Text(content.note ?? "")
-                    .readrSans(13, relativeTo: .callout)
+                    .font(.callout)
                     .foregroundStyle(palette.ink)
-                    .lineSpacing(4)
-                    .padding(12)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("highlightPopoverNotePreview")
             }
         }
-    }
-
-    private var editingNote: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HighlightNoteDraftEditor(draft: $noteDraft, theme: theme)
-            HStack(spacing: 4) {
-                Spacer(minLength: 0)
-                Button {
-                    onAction(.cancelEdit)
-                } label: {
-                    Text("Cancel")
-                        .readrSans(13, weight: .medium, relativeTo: .callout)
-                        .foregroundColor(palette.muted)
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("highlightPopoverEditCancel")
-                Button {
-                    onAction(.saveNote(noteDraft))
-                } label: {
-                    Text("Save")
-                        .readrSans(13, weight: .semibold, relativeTo: .callout)
-                        .foregroundColor(palette.paper)
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(palette.ink))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("highlightPopoverEditSave")
-            }
-            .padding(.top, 6)
-        }
-        .padding(EdgeInsets(top: 0, leading: 12, bottom: 10, trailing: 12))
-    }
-
-
-}
-
-/// The inline note editor reads and writes the router's current draft.
-struct HighlightNoteDraftEditor: View {
-    private var palette: ReadrPalette { ReadrPalette(theme: theme) }
-    @Binding var draft: String
-    let theme: ReaderThemeV2
-    @FocusState private var isFocused: Bool
-
-    var body: some View {
-        TextEditor(text: $draft)
-        .readrSans(14, relativeTo: .body)
-        .foregroundColor(palette.ink)
-        .scrollContentBackground(.hidden)
-        .frame(minHeight: 84, maxHeight: 132)
-        .padding(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10))
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(palette.paper)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(palette.line, lineWidth: 1)
-        )
-        .accessibilityIdentifier("highlightPopoverNoteEditor")
-        .focused($isFocused)
-        .task { isFocused = true }
     }
 }
 #endif

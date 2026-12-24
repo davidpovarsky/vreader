@@ -135,18 +135,15 @@ struct ReadrNarrationVoicePicker: View {
                 Text("Change this voice in the speech provider settings.")
             }
         } label: {
-            HStack(spacing: 8) {
-                Text(service.voiceName)
-                    .readrSans(13, relativeTo: .caption)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .medium))
+            LabeledContent("Voice") {
+                HStack(spacing: 6) {
+                    Text(service.voiceName).lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote)
+                }
+                .foregroundStyle(palette.muted)
             }
             .foregroundStyle(palette.ink)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background(palette.paper, in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(palette.line, lineWidth: 1))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Reading voice")

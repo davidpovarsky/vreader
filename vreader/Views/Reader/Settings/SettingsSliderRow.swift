@@ -156,103 +156,28 @@ struct SettingsSliderRow: View {
     static let rowHeight: CGFloat = 48
 
     var body: some View {
-        GeometryReader { geo in
-            let rowWidth = geo.size.width
-            HStack(spacing: Self.columnSpacing) {
-                glyphView(leading)
-                    .frame(width: Self.leadingGlyphWidth)
-                track(rowWidth: rowWidth)
-                glyphView(trailing)
-                    .frame(width: Self.trailingGlyphWidth)
-            }
-            .padding(.horizontal, Self.horizontalPadding)
-            .padding(.vertical, 12)
-            .frame(width: rowWidth, height: geo.size.height)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(containerFill)
-            )
-            // The drag gesture spans the WHOLE row — `contentShape` makes
-            // the padded container (and the glyph columns) hittable, so
-            // the advertised 44 pt target is real, not just the track.
-            .contentShape(Rectangle())
-            .onTapGesture { tap in setValue(atRowX: tap.x, rowWidth: rowWidth) }
-            .gesture(SidewaysDrag { setValue(atRowX: $0, rowWidth: rowWidth) })
+        Slider(
+            value: Binding(get: { value }, set: { value = Self.quantize($0, in: range, step: step) }),
+            in: range, step: step
+        ) {
+            Text(accessibilityLabel)
+        } minimumValueLabel: {
+            glyphView(leading)
+        } maximumValueLabel: {
+            glyphView(trailing)
         }
-        .frame(height: Self.rowHeight)
-        .accessibilityRepresentation {
-            Slider(
-                value: Binding(
-                    get: { value },
-                    set: { value = SettingsSliderRow.quantize($0, in: range, step: step) }
-                ),
-                in: range,
-                step: step
-            )
-            .accessibilityLabel(accessibilityLabel)
-            .accessibilityValue(Double(value).formatted(.number.precision(.fractionLength(0...2))))
-        }
-    }
-
-    private func setValue(atRowX rowX: CGFloat, rowWidth: CGFloat) {
-        guard rowWidth > 0 else { return }
-        let fraction = Self.trackFraction(forRowX: rowX, rowWidth: rowWidth)
-        let newValue = Self.value(atFraction: fraction, in: range, step: step)
-        if newValue != value { value = newValue }
-    }
-
-    /// The 4 pt accent-filled track with the 22 pt white thumb. The
-    /// track is purely visual — the drag gesture lives on the outer
-    /// row so the full 44 pt height is interactive.
-    private func track(rowWidth: CGFloat) -> some View {
-        let trackWidth = Self.trackWidth(forRowWidth: rowWidth)
-        let fraction = SettingsSliderRow.progress(for: value, in: range)
-        return ZStack(alignment: .leading) {
-            Capsule()
-                .fill(trackColor)
-                .frame(height: 2)
-            Capsule()
-                .fill(ReadrPalette(theme: theme).ink)
-                .frame(width: max(0, trackWidth * fraction), height: 2)
-            Circle()
-                .fill(Color.white)
-                .frame(width: 22, height: 22)
-                .shadow(color: .black.opacity(0.18), radius: 2, x: 0, y: 1)
-                .overlay(
-                    Circle().strokeBorder(Color.black.opacity(0.06), lineWidth: 0.5)
-                )
-                .offset(x: max(0, min(trackWidth, trackWidth * fraction)) - 11)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 24)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(Double(value).formatted(.number.precision(.fractionLength(0...2))))
     }
 
     @ViewBuilder
     private func glyphView(_ glyph: Glyph) -> some View {
         switch glyph {
         case let .text(string, size):
-            Text(string)
-                .font(.system(size: size, design: .serif))
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
+            Text(string).font(.system(size: size)).foregroundStyle(ReadrPalette(theme: theme).muted)
         case let .symbol(name):
-            Image(systemName: name)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
+            Image(systemName: name).foregroundStyle(ReadrPalette(theme: theme).muted)
         }
-    }
-
-    /// The container's subtle fill — the design's
-    /// `t.isDark ? rgba(255,255,255,0.05) : rgba(0,0,0,0.04)`.
-    private var containerFill: Color {
-        ReadrPalette(theme: theme).elevated
-    }
-
-    /// The unfilled track color — the per-theme `sliderTrack` token (Bug #285 /
-    /// #1273). The old inline `isDark ? white@0.1 : black@0.1` was a cold
-    /// pure-black smudge over the cream panel (~1.25:1); `sliderTrack` is each
-    /// theme's `ink` at the design-specified weight (light family @22% → ~1.6:1).
-    private var trackColor: Color {
-        ReadrPalette(theme: theme).line
     }
 }
 

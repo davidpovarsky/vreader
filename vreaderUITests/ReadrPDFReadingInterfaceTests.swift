@@ -280,7 +280,6 @@ final class ReadrPDFReadingInterfaceTests: XCTestCase {
         let inspector = pdfUnique("readrReaderInspector")
         XCTAssertTrue(inspector.staticTexts["Highlights"].waitForExistence(timeout: 8))
         if min(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height) >= 700 {
-            XCTAssertTrue(inspector.buttons["readrInspectorTabNotes"].exists)
             XCTAssertTrue(inspector.buttons["readrInspectorTabAI"].exists)
         }
         XCTAssertTrue(inspector.buttons["notes.createArticle"].exists)

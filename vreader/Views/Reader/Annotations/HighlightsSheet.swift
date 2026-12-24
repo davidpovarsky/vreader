@@ -59,25 +59,18 @@ struct HighlightsSheet: View {
     let isReaderInspector: Bool
     let onCreateArticle: ((String) -> Void)?
     let readerBookTitle: String?
+    let onAsk: (() -> Void)?
     @State var showArticleGuidance = false
+    @Environment(\.isReaderColumn) var isReaderColumn
 
     // `@State` kept `internal` so the `+Export` / `+Support` extensions
     // can read it (the `+Sheets.swift` cross-file pattern).
     @State var activeFilter: HighlightsSheetFilter
-    @State var presentingFilter = false
     @State var highlightVM: HighlightListViewModel?
     @State var annotationVM: AnnotationListViewModel?
     @State var didLoad = false
-    /// Bug #249 — the single per-row interaction state for the delete
-    /// affordance. SHEET-owned so at most one row is non-default at a time
-    /// (the `vreader-notes-delete.jsx` `HighlightsSheetV4` invariant).
-    @State var rowState: NotesRowState = .resting
     // Export flow state — driven by `HighlightsSheet+Export.swift`.
-    struct ExportFile: Identifiable {
-        let url: URL
-        var id: URL { url }
-    }
-    @State var exportFile: ExportFile?
+    @State var exportFile: AnnotationExportFile?
     @State var exportMessage: String?
 
     init(
@@ -94,7 +87,8 @@ struct HighlightsSheet: View {
         onNavigateHighlight: ((HighlightRecord) -> Void)? = nil,
         isReaderInspector: Bool = false,
         onCreateArticle: ((String) -> Void)? = nil,
-        readerBookTitle: String? = nil
+        readerBookTitle: String? = nil,
+        onAsk: (() -> Void)? = nil
     ) {
         self.bookFingerprintKey = bookFingerprintKey
         self.modelContainer = modelContainer
@@ -109,6 +103,7 @@ struct HighlightsSheet: View {
         self.isReaderInspector = isReaderInspector
         self.onCreateArticle = onCreateArticle
         self.readerBookTitle = readerBookTitle
+        self.onAsk = onAsk
         self._activeFilter = State(initialValue: initialFilter)
     }
 
@@ -120,25 +115,7 @@ struct HighlightsSheet: View {
     // MARK: - Body
 
     var body: some View {
-        Group {
-            if isReaderInspector {
-                readrNotesPanel
-            } else {
-                ReaderSheetChrome(
-                    theme: theme,
-                    title: String(localized: "Annotations"),
-                    onClose: showsCloseButton ? onDismiss : nil,
-                    trailing: { exportButton }
-                ) {
-                    VStack(spacing: 0) {
-                        filterChipRow
-                        scrollableStream
-                    }
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("highlightsSheet")
-            }
-        }
+        notesPanel
         .alert("Create Article", isPresented: $showArticleGuidance) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -176,158 +153,6 @@ struct HighlightsSheet: View {
             Button("OK", role: .cancel) { exportMessage = nil }
         } message: {
             Text(exportMessage ?? "")
-        }
-    }
-
-    // MARK: - Export button (the sole trailing affordance)
-
-    /// The designed Share/export button — `HighlightsSheetV3`'s trailing
-    /// slot is exactly one Share button (round-2 finding 2). The import
-    /// affordance is deferred to needs-design #963.
-    ///
-    /// The label is sized to a 44×44pt tap target via `.frame` +
-    /// `.contentShape` — the designed 16pt icon stays visually
-    /// unchanged, only the hit area meets the HIG / accessibility-audit
-    /// minimum (the bare 16pt glyph is otherwise an undersized target).
-    @ViewBuilder
-    private var exportButton: some View {
-        Button {
-            Task { await exportAnnotations() }
-        } label: {
-            Image(systemName: "square.and.arrow.up")
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(ReadrPalette(theme: theme).ink)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel("Share annotations")
-        .accessibilityIdentifier("annotationsExportButton")
-    }
-
-    // MARK: - Filter chips
-
-    @ViewBuilder
-    private var filterChipRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(HighlightsSheetFilter.allCases) { filter in
-                    filterChip(filter)
-                }
-            }
-            .padding(.horizontal, 18)
-            .padding(.top, 10)
-            .padding(.bottom, 6)
-        }
-    }
-
-    @ViewBuilder
-    private func filterChip(_ filter: HighlightsSheetFilter) -> some View {
-        let isActive = filter == activeFilter
-        Button {
-            activeFilter = filter
-        } label: {
-            HStack(spacing: 6) {
-                Text(LocalizedStringKey(filter.rawValue))
-                    .readrSans(12, weight: .medium, relativeTo: .caption)
-                Text("\(filterCounts[filter] ?? 0)")
-                    .font(.system(size: 10.5))
-                    .opacity(0.7)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(
-                        Capsule().fill(
-                            isActive
-                                ? Color.black.opacity(theme.isDark ? 0.18 : 0.0)
-                                : Color.clear
-                        )
-                    )
-            }
-            .foregroundStyle(chipForeground(isActive: isActive))
-            .padding(.horizontal, 10)
-            .frame(minHeight: 44)
-            .background(
-                RoundedRectangle(cornerRadius: 8).fill(chipBackground(isActive: isActive))
-            )
-            .overlay(alignment: .bottom) {
-                if isActive { ReadrPalette(theme: theme).ink.frame(height: 2) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("highlightsSheetFilter\(filter.rawValue)")
-    }
-
-    private func chipForeground(isActive: Bool) -> Color {
-        isActive ? ReadrPalette(theme: theme).ink : ReadrPalette(theme: theme).muted
-    }
-
-    private func chipBackground(isActive: Bool) -> Color {
-        isActive ? ReadrPalette(theme: theme).elevated : .clear
-    }
-
-    // MARK: - Card stream body
-
-    var scrollableStream: some View {
-        ScrollView { streamBody }
-            .overlayPreferenceValue(NotesActionMenuAnchorKey.self) { anchor in
-                if let anchor, rowState.phase == .menuOpen, let id = rowState.activeRowId,
-                   let item = currentStream.first(where: { $0.id == id }) {
-                    GeometryReader { proxy in
-                        let source = proxy[anchor]
-                        let visibleSource = source.intersection(CGRect(origin: .zero, size: proxy.size))
-                        if !visibleSource.isEmpty {
-                            NotesActionMenuPlacement(source: visibleSource) {
-                                NotesActionMenu(theme: theme, kind: actionKind(for: item),
-                                    onEdit: { edit(item) }, onCopy: { copy(item) },
-                                    onDelete: { beginDeleteConfirmation(for: item.id) })
-                            }
-                        }
-                    }
-                }
-            }
-    }
-
-    @ViewBuilder
-    var streamBody: some View {
-        let stream = currentStream
-        if !stream.isEmpty {
-            LazyVStack(spacing: 12) {
-                ForEach(stream) { item in
-                    card(for: item)
-                }
-            }
-            // The inspector panel already supplies its own side margins.
-            .padding(.horizontal, isReaderInspector ? 0 : 18)
-            .padding(.top, 12)
-            .padding(.bottom, 24)
-        } else if didLoad {
-            AnnotationsEmptyStateView(
-                theme: theme,
-                accessibilityIdentifier: emptyStateIdentifier,
-                art: AnyView(EmptyHighlightsArt(theme: theme)),
-                title: emptyTitle(activeFilter),
-                body: emptyBody(activeFilter)
-            )
-        } else {
-            Color.clear.frame(height: 1)
-        }
-    }
-
-    /// One stream row, wrapped in its delete-affordance chrome
-    /// (`NotesDeleteRow`). The card-building helpers live in
-    /// `HighlightsSheet+Delete.swift`.
-    @ViewBuilder
-    func card(for item: AnnotationStreamItem) -> some View {
-        let phase = rowState.phase(for: item.id)
-        NotesDeleteRow(
-            theme: theme,
-            phase: phase,
-            onEdit: { edit(item) },
-            onDelete: { beginDeleteConfirmation(for: item.id) },
-            onRevealSwipe: { revealSwipe(for: item.id) },
-            onDismiss: { dismissRowState() }
-        ) {
-            cardContent(for: item, phase: phase)
         }
     }
 }

@@ -11,43 +11,31 @@ struct ReadrAppearanceControls: View {
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                if allowsFontAdjustment {
-                    fontStepper
-                    Spacer(minLength: 0)
-                }
-                themeDots
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                if allowsFontAdjustment { fontStepper }
-                themeDots
-            }
-        }
+        themes
+        if allowsFontAdjustment { fontStepper }
     }
 
     private var fontStepper: some View {
-        HStack(spacing: 0) {
-            stepButton(delta: -1, size: 11, label: "Smaller text")
-            palette.line.frame(width: 1, height: 30)
-            stepButton(delta: 1, size: 15, label: "Larger text")
+        LabeledContent("Text size") {
+            HStack(spacing: 10) {
+                stepButton(delta: -1, font: .footnote, label: "Smaller text")
+                Text(fontSize, format: .number.precision(.fractionLength(0)))
+                    .monospacedDigit()
+                    .foregroundStyle(palette.ink)
+                    .frame(minWidth: 26)
+                stepButton(delta: 1, font: .title3, label: "Larger text")
+            }
         }
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.line, lineWidth: 1))
-        .fixedSize(horizontal: true, vertical: false)
     }
 
-    private func stepButton(delta: CGFloat, size: CGFloat, label: LocalizedStringKey) -> some View {
+    private func stepButton(delta: CGFloat, font: Font, label: LocalizedStringKey) -> some View {
         Button {
             fontSize = min(TypographySettings.fontSizeRange.upperBound,
                            max(TypographySettings.fontSizeRange.lowerBound, fontSize + delta))
         } label: {
-            Text("A")
-                .readrSerif(size, relativeTo: .body)
-                .foregroundStyle(palette.ink)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            Text("A").font(font).frame(width: 28, height: 28)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bordered)
         .disabled(delta < 0 ? fontSize <= TypographySettings.fontSizeRange.lowerBound
                           : fontSize >= TypographySettings.fontSizeRange.upperBound)
         .accessibilityLabel(Text(label))
@@ -55,26 +43,34 @@ struct ReadrAppearanceControls: View {
         .accessibilityIdentifier(delta < 0 ? "readrFontSmaller" : "readrFontLarger")
     }
 
-    private var themeDots: some View {
+    private var themes: some View {
         HStack(spacing: 0) {
             ForEach(ReaderSettingsPanel.themePickerThemes, id: \.self) { option in
                 Button { theme = option } label: {
-                    ZStack {
-                        Circle()
-                            .fill(Color(option.backgroundColor))
-                            .overlay(Circle().strokeBorder(palette.line, lineWidth: 1))
-                            .frame(width: 18, height: 18)
-                        if option.usesBackgroundImage {
-                            Image(systemName: "photo")
-                                .font(.system(size: 9))
-                                .foregroundStyle(Color(option.inkColor))
+                    VStack(spacing: 6) {
+                        ZStack {
+                            Circle()
+                                .fill(Color(option.backgroundColor))
+                                .overlay(Circle().strokeBorder(palette.line, lineWidth: 1))
+                            if option.usesBackgroundImage {
+                                Image(systemName: "photo").font(.footnote)
+                            } else {
+                                Text("Aa").font(.footnote)
+                            }
+                            if option == theme {
+                                Circle().strokeBorder(palette.ink, lineWidth: 2).padding(-4)
+                            }
                         }
-                        if option == theme {
-                            Circle().strokeBorder(palette.ink, lineWidth: 1.5)
-                                .frame(width: 24, height: 24)
-                        }
+                        .foregroundStyle(Color(option.inkColor))
+                        .frame(width: 40, height: 40)
+                        Text(ReaderSettingsPanel.themeDisplayName(option))
+                            .font(.caption)
+                            .foregroundStyle(option == theme ? palette.ink : palette.muted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
-                    .frame(width: 44, height: 44)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -82,6 +78,5 @@ struct ReadrAppearanceControls: View {
                 .accessibilityAddTraits(option == theme ? [.isSelected] : [])
             }
         }
-        .fixedSize(horizontal: true, vertical: false)
     }
 }

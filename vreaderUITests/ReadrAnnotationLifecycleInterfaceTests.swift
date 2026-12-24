@@ -100,7 +100,7 @@ final class ReadrAnnotationLifecycleInterfaceTests: XCTestCase {
         annButton("highlightPopoverMore").tap()
         annButton("highlightPopoverDetails").tap()
         XCTAssertEqual(annUnique("highlightPopoverNotePreview").label, savedNote)
-        XCTAssertEqual(annUnique("highlightPopoverExcerpt").label, "“\(original)”")
+        XCTAssertEqual(annUnique("highlightPopoverExcerpt").label, original)
         readrCapture(app, "annotation-saved-note-original-excerpt")
         annButton("highlightPopoverClose").tap()
         XCTAssertTrue(annPopoverMatches().element.waitForDisappearance(timeout: 8))

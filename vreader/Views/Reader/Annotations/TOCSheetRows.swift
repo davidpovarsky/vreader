@@ -10,8 +10,6 @@ import SwiftUI
 /// Current-location bold/tint and filter-match emphasis remain independent.
 struct TOCContentsRow: View {
     let theme: ReaderThemeV2
-    /// 1-based chapter ordinal shown right-aligned.
-    let chapterOrdinal: Int
     let title: String
     /// Presentation indentation from the existing parsed TOC hierarchy.
     let level: Int
@@ -24,25 +22,26 @@ struct TOCContentsRow: View {
     let page: Int?
     /// True when this row is the reader's current chapter.
     let isCurrent: Bool
+    let bookmarked: Bool
     let onTap: () -> Void
 
     init(
         theme: ReaderThemeV2,
-        chapterOrdinal: Int,
         title: String,
         level: Int = 0,
         matchRanges: [Range<String.Index>] = [],
         page: Int?,
         isCurrent: Bool,
+        bookmarked: Bool = false,
         onTap: @escaping () -> Void
     ) {
         self.theme = theme
-        self.chapterOrdinal = chapterOrdinal
         self.title = title
         self.level = max(0, level)
         self.matchRanges = matchRanges
         self.page = page
         self.isCurrent = isCurrent
+        self.bookmarked = bookmarked
         self.onTap = onTap
     }
 
@@ -76,40 +75,32 @@ struct TOCContentsRow: View {
         let style = Style.make(theme: theme, isCurrent: isCurrent)
         Button(action: onTap) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(chapterOrdinal)")
-                    .readrSans(10.5, relativeTo: .caption)
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .frame(minWidth: 18, alignment: .trailing)
-
                 titleText(style: style)
-                    .readrSerif(14.5)
+                    .font(.body)
                     .fontWeight(style.titleWeight)
                     .foregroundStyle(Color(style.titleColor))
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-
+                if bookmarked {
+                    Image(systemName: "bookmark.fill")
+                        .font(.caption)
+                        .foregroundStyle(ReadrPalette(theme: theme).muted)
+                        .accessibilityHidden(true)
+                }
                 if let page {
-                    Text("p. \(page)")
-                        .readrSans(11, relativeTo: .caption)
+                    Text(page, format: .number)
+                        .font(.subheadline.monospacedDigit())
                         .foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
             }
-            .padding(.leading, 12 + CGFloat(level) * 14)
-            .padding(.trailing, 12)
-            .padding(.vertical, 7)
-            .frame(minHeight: 44)
+            .padding(.leading, CGFloat(level) * 16)
             .contentShape(Rectangle())
-            .background(style.background)
         }
         .buttonStyle(.plain)
+        .listRowBackground(style.background)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 
-    /// The chapter title. Plain `Text` when not filtering (no
-    /// `AttributedString` overhead); a match-tinted `AttributedString`
-    /// when the filter query matched runs in the title. The accent ink +
-    /// bold of the current-chapter row come from the `.foregroundStyle` /
-    /// `.fontWeight` modifiers on the returned `Text`, so the match tint
-    /// (background + underline) composes UNDER them (Feature #94 design).
     @ViewBuilder
     private func titleText(style: Style) -> some View {
         if matchRanges.isEmpty {
@@ -172,92 +163,45 @@ extension TOCContentsRow {
 }
 #endif
 
-// MARK: - TOCBookmarkRow
-
-/// Compact context above a serif bookmark preview, with a hairline separator.
-struct TOCBookmarkRow: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+/// How many chapters the filter leaves.
+struct TOCFilterCountRow: View {
     let theme: ReaderThemeV2
-    /// The existing bookmark preview, including its format-specific fallback.
-    let preview: String
-    /// `chapter · p. N · date` sub-line, pre-composed by `TOCSheet`.
-    let subtitle: String
-    /// Whether to draw the 0.5pt bottom hairline (omitted on the last row).
-    let showsSeparator: Bool
-    let onTap: () -> Void
+    let visibleCount: Int
+    let totalCount: Int
+    let query: String
 
     var body: some View {
-        Button(action: onTap) {
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(subtitle)
-                        .readrSans(10, weight: .semibold, relativeTo: .caption)
-                        .foregroundStyle(ReadrPalette(theme: theme).muted)
-                    Text(preview)
-                        .readrSerif(13)
-                        .foregroundStyle(ReadrPalette(theme: theme).ink)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 8)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-
-                if showsSeparator {
-                    Rectangle()
-                        .fill(ReadrPalette(theme: theme).line)
-                        .frame(height: 0.5)
-                }
-            }
+        if let text = TOCFilterCountLabel.text(
+            visibleCount: visibleCount, totalCount: totalCount, trimmedQuery: query) {
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(ReadrPalette(theme: theme).muted)
+                .listRowBackground(Color.clear)
+                .accessibilityIdentifier("tocFilterCount")
+                .accessibilityValue(text)
         }
-        .buttonStyle(.plain)
     }
 }
 
-/// Feature #94 — the pinned "Reading" row shown above the filtered Contents
-/// list when the active chapter has been filtered OUT, so the current location
-/// stays reachable (the design's `PinnedCurrentRow`). Tapping navigates to it.
+/// The chapter being read, kept in sight when the filter hides it.
 struct PinnedCurrentRow: View {
     let theme: ReaderThemeV2
     let title: String
-    /// 1-based page, nil for formats without a page concept.
     let page: Int?
     let onTap: () -> Void
 
     var body: some View {
         Button(action: onTap) {
-            VStack(spacing: 0) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text("READING")
-                        .font(.system(size: 9.5, weight: .bold))
-                        .tracking(0.6)
-                        .foregroundStyle(ReadrPalette(theme: theme).ink)
-                    Text(title)
-                        .readrSerif(14.5, weight: .semibold)
-                        .foregroundStyle(ReadrPalette(theme: theme).ink)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if let page {
-                        Text("p.\(page)")
-                            .readrSans(11, relativeTo: .caption)
-                            .foregroundStyle(ReadrPalette(theme: theme).ink.opacity(0.8))
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-                .background(ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.12 : 0.06))
-                .padding(.horizontal, 8)
-                .padding(.top, 8)
-                Rectangle()
-                    .fill(ReadrPalette(theme: theme).line)
-                    .frame(height: 0.5)
-                    .padding(.top, 8)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "book").accessibilityHidden(true)
+                Text(title).fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
+                if let page { Text(page, format: .number).font(.subheadline.monospacedDigit()) }
             }
+            .foregroundStyle(ReadrPalette(theme: theme).ink)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .listRowBackground(ReadrPalette(theme: theme).ink.opacity(theme.isDark ? 0.12 : 0.06))
         .accessibilityIdentifier("tocPinnedCurrentRow")
         .accessibilityLabel("Reading: \(title)")
     }

@@ -18,12 +18,6 @@ struct ReadrAppearanceSection<Content: View, Header: View, Footer: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header
-                .accessibilityAddTraits(.isHeader)
-            content
-            footer
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        Section { content } header: { header } footer: { footer }
     }
 }

@@ -67,12 +67,28 @@ enum SearchHitToLocatorResolver {
         let href = String(unitId.dropFirst("epub:".count))
         guard !href.isEmpty else { return nil }
 
+        let context = quoteContext(hit.snippet)
         return LocatorFactory.epub(
             fingerprint: fingerprint,
             href: href,
             progression: 0, // Search doesn't know within-chapter position
-            textQuote: cleanSnippetForTextQuote(hit.snippet)
+            textQuote: cleanSnippetForTextQuote(hit.snippet),
+            textContextBefore: context.before,
+            textContextAfter: context.after
         )
+    }
+
+    /// The text on each side of the match. The word alone led every result of a chapter to the
+    /// first place the word appears in it.
+    static func quoteContext(_ snippet: String?) -> (before: String?, after: String?) {
+        guard let snippet, let open = snippet.range(of: "<b>"),
+              let close = snippet.range(of: "</b>", range: open.upperBound..<snippet.endIndex)
+        else { return (nil, nil) }
+        var before = String(snippet[..<open.lowerBound])
+        var after = String(snippet[close.upperBound...])
+        if before.hasPrefix("...") { before.removeFirst(3) }
+        if after.hasSuffix("...") { after.removeLast(3) }
+        return (before.isEmpty ? nil : before, after.isEmpty ? nil : after)
     }
 
     private static func resolvePDF(

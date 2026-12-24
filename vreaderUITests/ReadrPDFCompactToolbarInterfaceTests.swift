@@ -85,7 +85,7 @@ extension ReadrPDFReadingInterfaceTests {
         let initial = try await pdfGapState("pdf-toolbar-contents-handoff-initial")
         for page in [17, 11] {
             let contents = pdfGapOpenContents()
-            let filter = app.textFields["tocFilterField"]
+            let filter = app.searchFields.firstMatch
             XCTAssertTrue(filter.waitForHittable(timeout: 8))
             filter.tap()
             filter.typeText("No outline entry for this phrase")
@@ -95,10 +95,10 @@ extension ReadrPDFReadingInterfaceTests {
             handoff.tap()
             XCTAssertTrue(contents.waitForDisappearance(timeout: 8))
 
-            let field = pdfUnique("searchTextField", timeout: 30)
+            let field = readrReaderSearchField(in: app)
             let unavailable = app.descendants(matching: .any).matching(identifier: "pdfSearchUnavailable").element
             XCTAssertTrue(unavailable.waitForDisappearance(timeout: 30))
-            let clear = app.buttons["searchClearButton"]
+            let clear = readrSearchClearButton(in: app)
             if clear.exists && clear.isHittable { clear.tap() }
             field.tap()
             field.typeText(String(format: "readr-page-%04d-alpha", page))

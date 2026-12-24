@@ -84,6 +84,8 @@ enum ReadrPDFNavigationRequest {
     private static let textKey = "readrPDFTextTarget"
     private static let destinationKey = "readrPDFDestinationTarget"
     private static let annotationKey = "readrPDFAnnotationTarget"
+    /// Present when the jump came from the search panel, in any format.
+    static let searchHitKey = "readrSearchHit"
 
     static func userInfo(target: ReadrPDFTextTarget?, readerToken: UUID?) -> [AnyHashable: Any] {
         var result: [AnyHashable: Any] = [:]

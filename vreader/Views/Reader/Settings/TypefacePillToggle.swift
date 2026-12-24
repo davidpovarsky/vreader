@@ -68,31 +68,12 @@ struct TypefacePillToggle: View {
     // MARK: - Body
 
     var body: some View {
-        Menu {
-            Picker(accessibilityLabel, selection: $selection) {
-                ForEach(Self.options, id: \.family) { option in
-                    Text(LocalizedStringKey(option.label)).tag(option.family)
-                }
+        Picker("Font", selection: $selection) {
+            ForEach(Self.options, id: \.family) { option in
+                Text(LocalizedStringKey(option.label)).tag(option.family)
             }
-            .pickerStyle(.inline)
-        } label: {
-            HStack {
-                Text(LocalizedStringKey(selectedLabel))
-                    .font(Self.options.first { $0.family == selection }?.previewFont
-                          ?? .system(size: 15))
-                Spacer()
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-            }
-            .foregroundStyle(ReadrPalette(theme: theme).ink)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .overlay(RoundedRectangle(cornerRadius: 8)
-            .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1))
+        .pickerStyle(.menu)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(Text(LocalizedStringKey(selectedLabel)))
         .accessibilityIdentifier("readrFontFamilyMenu")

@@ -28,87 +28,77 @@ struct ReadrNoteEditorSurface: View {
     var errorID = "readrNoteSaveError"
     let onSave: () -> Void
     let onCancel: () -> Void
-    @ScaledMetric(relativeTo: .body) private var minimumEditorHeight: CGFloat = 88
-    @ScaledMetric(relativeTo: .body) private var maximumEditorHeight: CGFloat = 160
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @FocusState private var isFocused: Bool
 
     private var palette: ReadrPalette { ReadrPalette(theme: theme) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("NOTE")
-                    .readrSans(10, weight: .semibold, relativeTo: .caption)
-                    .tracking(1.4)
-                    .foregroundStyle(palette.faint)
-                    .accessibilityLabel(title)
-                    .accessibilityAddTraits(.isHeader)
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
                 if !quotedText.isEmpty {
-                    Text("“\(quotedText)”")
-                        .readrSerif(12, relativeTo: .subheadline)
-                        .italic()
+                    Text(quotedText)
+                        .font(.subheadline)
                         .foregroundStyle(palette.muted)
-                        .lineSpacing(3)
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
-                        .padding(.leading, 10)
-                        .overlay(alignment: .leading) { palette.muted.frame(width: 2) }
+                        .lineLimit(3)
+                        .padding(.leading, 12)
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(palette.line).frame(width: 3)
+                        }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(verbatim: "“\(quotedText)”"))
-                        .accessibilityAddTraits(.isStaticText)
+                        .padding(.horizontal, 20)
                         .accessibilityIdentifier("\(editorID)-quote")
                 }
-                TextEditor(text: $text)
-                    .readrSans(12.5, relativeTo: .body)
-                    .foregroundStyle(palette.ink)
-                    .scrollContentBackground(.hidden)
-                    .padding(6)
-                    .frame(minHeight: minimumEditorHeight, maxHeight: maximumEditorHeight)
-                    .background(palette.paper, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.line, lineWidth: 1))
-                    .disabled(isSaving)
-                    .accessibilityIdentifier(editorID)
                 if let errorMessage {
                     Text(errorMessage)
-                        .readrSans(12, relativeTo: .callout)
+                        .font(.footnote)
                         .foregroundStyle(palette.danger)
+                        .padding(.horizontal, 20)
                         .accessibilityIdentifier(errorID)
                 }
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    Button(action: onCancel) {
-                        Text("Cancel")
-                            .readrSans(12, relativeTo: .callout)
-                            .foregroundStyle(palette.muted)
-                            .padding(.horizontal, 8)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
+                TextEditor(text: $text)
+                    .font(.body)
+                    .foregroundStyle(palette.ink)
+                    .scrollContentBackground(.hidden)
+                    .focused($isFocused)
                     .disabled(isSaving)
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier(cancelID)
-                    Button(action: onSave) {
-                        Text("Save")
-                            .readrSans(12, weight: .semibold, relativeTo: .callout)
-                            .foregroundStyle(palette.paper)
-                            .padding(.horizontal, 14)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .background(palette.ink, in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityLabel(title)
+                    .accessibilityIdentifier(editorID)
+                    .overlay(alignment: .topLeading) {
+                        if text.isEmpty {
+                            Text("Write a note")
+                                .foregroundStyle(palette.faint)
+                                .padding(.horizontal, 5).padding(.vertical, 8)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
                     }
-                    .disabled(isSaving || !isSaveEnabled
-                              || (!allowsEmptyText && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
-                    .keyboardShortcut(.defaultAction)
-                    .accessibilityIdentifier(saveID)
-                }
-                .buttonStyle(.plain)
+                    .padding(.horizontal, 15)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(palette.elevated.ignoresSafeArea())
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                        .disabled(isSaving)
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier(cancelID)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    // Return belongs to the text here, so saving takes Command as well.
+                    Button("Save", action: onSave)
+                        .disabled(isSaving || !isSaveEnabled
+                                  || (!allowsEmptyText && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .accessibilityIdentifier(saveID)
+                }
+            }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
-        .background(palette.elevated)
+        .tint(palette.ink)
         .readrReaderScheme(theme)
         .presentationBackground(palette.elevated)
+        .task { isFocused = true }
     }
 }

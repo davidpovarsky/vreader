@@ -212,7 +212,7 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
         // ideal heights. Public hosting sizing tracks that change without
         // rebuilding the controller or its serialized presentation pipeline.
         host.sizingOptions = [.preferredContentSize]
-        host.view.backgroundColor = .clear
+        host.view.backgroundColor = UIColor(ReadrPalette(theme: request.theme).elevated)
 
         guard let popover = host.popoverPresentationController else {
             phase = .idle
@@ -222,7 +222,7 @@ final class UIKitHighlightPopoverPresenter: NSObject, HighlightPopoverPresenting
         popover.sourceView = request.view
         popover.sourceRect = request.content.sourceRect
         popover.permittedArrowDirections = [.up, .down]
-        popover.backgroundColor = .clear
+        popover.backgroundColor = UIColor(ReadrPalette(theme: request.theme).elevated)
 
         let delegate = HighlightPopoverDelegate(onDismiss: { [weak self] in
             guard let self else { return }

@@ -115,11 +115,11 @@ extension ReadrPDFReadingInterfaceTests {
     func searchForUniquePDFAnchor(_ query: String, submitWithReturn: Bool = false) async throws {
         readrRevealChrome(in: app)
         pdfButton("readerSearchButton").tap()
-        let field = pdfUnique("searchTextField", timeout: 30)
+        let field = readrReaderSearchField(in: app)
         let unavailable = app.descendants(matching: .any).matching(identifier: "pdfSearchUnavailable").element
         XCTAssertTrue(unavailable.waitForDisappearance(timeout: 30),
                       "Search must use the prepared live PDF text source")
-        let clear = app.buttons["searchClearButton"]
+        let clear = readrSearchClearButton(in: app)
         if clear.exists && clear.isHittable { clear.tap() }
         field.tap()
         field.typeText(query)

@@ -70,6 +70,31 @@ final class ReadiumDecorationHighlightAdapter: HighlightRenderer {
     /// (the migration href-mismatch — Risk 1 / the highlight-parity gate).
     private var spineHrefs: [String] = []
 
+    /// The word a search result led to, marked for a moment. A group of its own, so taking it off
+    /// never touches the reader's saved highlights.
+    static let searchGroup: DecorationGroup = "search-hit"
+    private var searchClear: Task<Void, Never>?
+
+    func showSearchHit(at locator: ReadiumShared.Locator) {
+        guard locator.text.highlight?.isEmpty == false else { return }
+        navigator?.apply(decorations: [Decoration(
+            id: "search-hit", locator: locator,
+            style: .highlight(tint: .systemYellow, isActive: false)
+        )], in: Self.searchGroup)
+        searchClear?.cancel()
+        searchClear = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled else { return }
+            self?.clearSearchHit()
+        }
+    }
+
+    func clearSearchHit() {
+        searchClear?.cancel()
+        searchClear = nil
+        navigator?.apply(decorations: [], in: Self.searchGroup)
+    }
+
     init() {}
 
     /// Binds the adapter to the live navigator + the publication's spine hrefs

@@ -55,22 +55,7 @@ extension HighlightsSheet {
     /// `charOffsetUTF16` (TXT/MD), `page` (PDF), or `href` (EPUB).
     /// `nil` when the book ships no TOC or no entry precedes the locator.
     func chapterTitle(for locator: Locator) -> String? {
-        var best: Int?
-        if let offset = locator.charOffsetUTF16 {
-            for (i, e) in tocEntries.enumerated() {
-                if let o = e.locator.charOffsetUTF16, o <= offset { best = i }
-            }
-        } else if let page = locator.page {
-            for (i, e) in tocEntries.enumerated() {
-                if let p = e.locator.page, p <= page { best = i }
-            }
-        } else if let href = locator.href {
-            for (i, e) in tocEntries.enumerated() {
-                if e.locator.href == href { best = i }
-            }
-        }
-        guard let index = best else { return nil }
-        return tocEntries[index].title
+        ReaderChapterLookup.title(of: locator, in: tocEntries)
     }
 
     // MARK: - Empty-state copy (per filter, per #860 design)
@@ -169,186 +154,213 @@ extension HighlightsSheet {
 // MARK: - Original Readr reader inspector presentation (MIT attribution in docs/readr-ui/READR_NOTICE.md)
 
 extension HighlightsSheet {
-    // Source: Readr NotesPanel / NotesHeaderActions and AnnotationListView.
-    var readrNotesPanel: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            readrNotesHeader
-            VStack(alignment: .leading, spacing: 12) {
-                readrNotesHeaderActions
-                if didLoad && highlights.isEmpty && annotations.isEmpty && activeFilter == .all {
-                    ContentUnavailableView {
-                        Label("No highlights yet", systemImage: "highlighter")
-                            .foregroundStyle(ReadrPalette(theme: theme).ink)
-                    } description: {
-                        Text("Select any passage while reading and pick a color — it appears here instantly.")
-                            .foregroundStyle(ReadrPalette(theme: theme).muted)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("highlightsEmptyState")
-                } else {
-                    scrollableStream
-                }
-            }
-            // The compact inspector has no tabs, so this panel is its only
-            // child. SwiftUI merges a container into an only-child container
-            // and keeps the outer identifier. Naming the content, next to the
-            // header, keeps this one and `readrReaderInspector` apart.
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("highlightsSheet")
-        }
-        // A sheet needs room for its grabber and rounded corners, as in the
-        // Appearance sheet. The column lines up with the inspector tabs.
-        .padding(.horizontal, showsCloseButton ? 20 : 14)
-        .padding(.top, showsCloseButton ? 20 : 6)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(ReadrPalette(theme: theme).paper)
-        .readrReaderScheme(theme)
+    /// One chapter's rows, in the order of the book.
+    struct ChapterGroup: Identifiable {
+        let id: Int
+        let title: String?
+        let items: [AnnotationStreamItem]
     }
 
-    /// Title, filter and Done on one baseline, with 44pt targets.
-    private var readrNotesHeader: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Highlights")
-                    .font(.system(size: 20, weight: .semibold, design: .serif))
-                    .foregroundStyle(ReadrPalette(theme: theme).ink)
-                    .accessibilityAddTraits(.isHeader)
-                if let count = filterCounts[.all], count > 0 {
-                    Text("\(count) highlights")
-                        .font(.system(size: 12).monospacedDigit())
-                        .foregroundStyle(ReadrPalette(theme: theme).muted)
+    func chapterGroups(_ stream: [AnnotationStreamItem]) -> [ChapterGroup] {
+        let index = { ReaderChapterLookup.index(of: $0, in: tocEntries) }
+        return Dictionary(grouping: AnnotationStreamBuilder.bookOrder(stream, chapterIndex: index)) {
+            index($0.locator) ?? -1
+        }
+        .sorted { $0.key < $1.key }
+        .map { ChapterGroup(id: $0.key, title: $0.key < 0 ? nil : tocEntries[$0.key].title, items: $0.value) }
+    }
+
+    var notesPanel: some View {
+        let stream = currentStream
+        return Group {
+            if isReaderColumn {
+                VStack(spacing: 0) {
+                    columnHeader(stream)
+                    notesList(stream)
+                }
+                .background(ReadrPalette(theme: theme).canvas.ignoresSafeArea())
+            } else {
+                NavigationStack {
+                    notesList(stream)
+                        .navigationTitle("Highlights")
+                        // Counts what the list shows. It used to give the book's total above an empty filter.
+                        .navigationSubtitle(stream.isEmpty ? Text(verbatim: "") : countLabel(stream.count))
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            if showsCloseButton {
+                                ToolbarItem(placement: .cancellationAction) { ReaderPanelCloseButton(action: onDismiss) }
+                            }
+                            ToolbarItemGroup(placement: .primaryAction) { panelActions }
+                        }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("highlightsSheet")
+    }
+
+    private func columnHeader(_ stream: [AnnotationStreamItem]) -> some View {
+        HStack(spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Highlights").font(.headline).accessibilityAddTraits(.isHeader)
+                if !stream.isEmpty {
+                    countLabel(stream.count).font(.footnote).foregroundStyle(ReadrPalette(theme: theme).muted)
                 }
             }
             Spacer(minLength: 0)
-            readrFilterMenu
-            if showsCloseButton {
-                Button(action: onDismiss) {
-                    Text("Done")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(ReadrPalette(theme: theme).ink)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close")
-                .accessibilityIdentifier("sheetCloseButton")
-            }
-        }
-    }
-
-    // Existing VReader filters remain available, without a separate row.
-    private var readrFilterMenu: some View {
-        Button {
-            presentingFilter = true
-        } label: {
-            Image(systemName: "line.3.horizontal.decrease")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(ReadrPalette(theme: theme).muted)
+            panelActions
+                .labelStyle(.iconOnly)
+                .font(.body)
                 .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
         }
-        .accessibilityLabel("Filter annotations")
-        .accessibilityValue(LocalizedStringKey(activeFilter.rawValue))
-        .accessibilityIdentifier("readrHighlightsFilterMenu")
-        .popover(isPresented: $presentingFilter) {
-            ViewThatFits(in: .vertical) {
-                filterChoices.fixedSize(horizontal: false, vertical: true)
-                ScrollView { filterChoices }
-            }
-            .frame(width: 248)
-            .presentationCompactAdaptation(.popover)
-            .presentationBackground(ReadrPalette(theme: theme).elevated)
-        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .foregroundStyle(ReadrPalette(theme: theme).ink)
+        .tint(ReadrPalette(theme: theme).ink)
     }
 
-    private var filterChoices: some View {
-        VStack(spacing: 0) {
-            ForEach(HighlightsSheetFilter.allCases) { filter in
-                Button {
-                    activeFilter = filter
-                    presentingFilter = false
-                } label: {
-                    HStack {
-                        Text(LocalizedStringKey(filter.rawValue))
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer()
-                        if activeFilter == filter {
-                            Image(systemName: "checkmark").accessibilityHidden(true)
+    @ViewBuilder
+    private var panelActions: some View {
+        if let onAsk {
+            Button(action: onAsk) { Label("Ask", systemImage: "sparkles") }
+                .accessibilityIdentifier("readrInspectorTabAI")
+        }
+        AnnotationExportMenu { format in Task { await exportAnnotations(format: format) } }
+        AnnotationFilterMenu(filter: $activeFilter)
+    }
+
+    private func notesList(_ stream: [AnnotationStreamItem]) -> some View {
+        let palette = ReadrPalette(theme: theme)
+        return Group {
+            if !didLoad {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if stream.isEmpty {
+                emptyState
+            } else {
+                List {
+                    if onCreateArticle != nil {
+                        createArticleButton.listRowBackground(palette.elevated)
+                    }
+                    ForEach(chapterGroups(stream)) { group in
+                        Section {
+                            ForEach(group.items) { item in
+                                row(for: item).listRowBackground(palette.elevated)
+                            }
+                        } header: {
+                            if let title = group.title { Text(title) }
                         }
                     }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(activeFilter == filter ? .isSelected : [])
-                .accessibilityIdentifier("highlightsSheetFilter\(filter.rawValue)")
+                .listStyle(.insetGrouped)
             }
         }
-        .readrReaderScheme(theme)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .readerNativePanel(theme)
     }
 
-    private var readrNotesHeaderActions: some View {
-        HStack(spacing: 8) {
-            if let onCreateArticle {
-                Button {
-                    guard !highlights.isEmpty || !annotations.isEmpty else {
-                        showArticleGuidance = true
-                        return
-                    }
-                    // Reuse the existing Markdown exporter and Ask draft;
-                    // no new AI request or provider is introduced.
-                    let payload = AnnotationExporter.buildPayload(
-                        highlights: highlights, bookmarks: [], notes: annotations,
-                        bookTitle: readerBookTitle ?? String(localized: "Highlights"), bookAuthor: nil)
-                    guard let data = try? AnnotationExporter.export(payload: payload, format: .markdown),
-                          let markdown = String(data: data, encoding: .utf8) else {
-                        exportMessage = String(localized: "Could not prepare highlights.")
-                        return
-                    }
-                    onCreateArticle(String(localized: "Create an article from these highlights and notes:") + "\n\n" + markdown)
-                } label: {
-                    HStack(spacing: 7) {
-                        Text("✦")
-                        Text("Create Article")
-                    }
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(ReadrPalette(theme: theme).onIris)
-                    .padding(.vertical, 9)
-                    .padding(.horizontal, 15)
-                    .frame(maxWidth: .infinity)
-                    .background(ReadrPalette(theme: theme).iris, in: RoundedRectangle(cornerRadius: 9))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("notes.createArticle")
-            }
-            Menu {
-                Button {
-                    Task { await exportAnnotations(format: .markdown) }
-                } label: {
-                    Label("Share Markdown", systemImage: "doc.on.doc")
-                }
-                Button {
-                    Task { await exportAnnotations() }
-                } label: {
-                    Label("Share JSON", systemImage: "square.and.arrow.up")
-                }
-            } label: {
-                Label("Export", systemImage: "square.and.arrow.up")
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(ReadrPalette(theme: theme).muted)
-                    .padding(.vertical, 9)
-                    .padding(.horizontal, 12)
-                    .overlay(RoundedRectangle(cornerRadius: 9)
-                        .strokeBorder(ReadrPalette(theme: theme).line, lineWidth: 1))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Share annotations")
-            .accessibilityIdentifier("annotationsExportButton")
+    private func countLabel(_ count: Int) -> Text {
+        switch activeFilter {
+        case .highlights: Text("\(count) highlights")
+        case .notes: Text("\(count) notes")
+        case .all, .bookmarks: Text("\(count) items")
         }
     }
 
+    private func row(for item: AnnotationStreamItem) -> some View {
+        AnnotationListRow(
+            item: item, theme: theme, metaLabel: AnnotationListRow.pageLabel(for: item.locator),
+            menuLabel: moreButtonLabel(for: item),
+            onOpen: {
+                switch item {
+                case .highlight(let record): navigateHighlight(record)
+                case .standalone(let record): onNavigate(record.locator)
+                }
+                onDismiss()
+            },
+            onEdit: { edit(item) }, onCopy: { copy(item) }, onDelete: { await performDelete(item) })
+    }
+
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label(activeFilter == .all ? String(localized: "No highlights yet") : emptyTitle(activeFilter),
+                  systemImage: activeFilter == .bookmarks ? "bookmark" : "highlighter")
+        } description: {
+            Text(activeFilter == .all
+                 ? String(localized: "Select any passage while reading and pick a color — it appears here instantly.")
+                 : emptyBody(activeFilter))
+        } actions: {
+            if onCreateArticle != nil, activeFilter == .all { createArticleButton }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(emptyStateIdentifier)
+    }
+
+    private var createArticleButton: some View {
+        Button { createArticle() } label: { Label("Create Article", systemImage: "sparkles") }
+            .tint(ReadrPalette(theme: theme).iris)
+            .accessibilityIdentifier("notes.createArticle")
+    }
+
+    private func createArticle() {
+        guard let onCreateArticle else { return }
+        guard !highlights.isEmpty || !annotations.isEmpty else {
+            showArticleGuidance = true
+            return
+        }
+        let payload = AnnotationExporter.buildPayload(
+            highlights: highlights, bookmarks: [], notes: annotations,
+            bookTitle: readerBookTitle ?? String(localized: "Highlights"), bookAuthor: nil)
+        guard let data = try? AnnotationExporter.export(payload: payload, format: .markdown),
+              let markdown = String(data: data, encoding: .utf8) else {
+            exportMessage = String(localized: "Could not prepare highlights.")
+            return
+        }
+        onCreateArticle(String(localized: "Create an article from these highlights and notes:") + "\n\n" + markdown)
+    }
+}
+
+struct AnnotationFilterMenu: View {
+    @Binding var filter: HighlightsSheetFilter
+
+    var body: some View {
+        Menu {
+            ForEach(HighlightsSheetFilter.allCases) { choice in
+                Button { filter = choice } label: {
+                    if choice == filter {
+                        Label(LocalizedStringKey(choice.rawValue), systemImage: "checkmark")
+                    } else {
+                        Text(LocalizedStringKey(choice.rawValue))
+                    }
+                }
+                .accessibilityIdentifier("highlightsSheetFilter\(choice.rawValue)")
+            }
+        } label: {
+            Label("Filter annotations", systemImage: filter == .all
+                  ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+        }
+        .accessibilityValue(LocalizedStringKey(filter.rawValue))
+        .accessibilityIdentifier("readrHighlightsFilterMenu")
+    }
+}
+
+struct AnnotationExportMenu: View {
+    let export: (ExportFormat) -> Void
+
+    var body: some View {
+        Menu {
+            Button { export(.markdown) } label: { Label("Share Markdown", systemImage: "doc.on.doc") }
+                .accessibilityIdentifier("annotationsExportMarkdown")
+            Button { export(.json) } label: { Label("Share JSON", systemImage: "curlybraces") }
+                .accessibilityIdentifier("annotationsExportJSON")
+        } label: {
+            Label("Share annotations", systemImage: "square.and.arrow.up")
+        }
+        .accessibilityIdentifier("annotationsExportButton")
+    }
+}
+
+extension EnvironmentValues {
+    /// The highlights inside `.inspector`, whose content is part of the reader's own navigation stack.
+    /// A second stack in there closed the highlights as they opened and brought back the app's tab
+    /// bar (iOS 27.2). On an iPhone too: the inspector's content is built there beside the sheet.
+    @Entry var isReaderColumn = false
 }

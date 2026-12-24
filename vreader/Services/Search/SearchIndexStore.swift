@@ -356,3 +356,61 @@ final class SearchIndexStore: @unchecked Sendable {
         }
     }
 }
+
+extension SearchIndexStore {
+    /// The words that stand at a place in a book, for a bookmark, which keeps only the place.
+    func excerpt(at locator: Locator) -> String? {
+        let key = locator.bookFingerprint.canonicalKey
+        if let page = locator.page {
+            return sourceText(fingerprintKey: key, unitID: "pdf:page:\(page)").flatMap { Self.excerpt(of: $0, at: 0) }
+        }
+        if let offset = locator.charOffsetUTF16 {
+            // A book without stored offsets is one segment that starts at zero.
+            let segment = (getSegmentBaseOffsets(fingerprintKey: key) ?? [0: 0])
+                .filter { $0.value <= offset }.max { $0.value < $1.value }
+            guard let segment else { return nil }
+            for format in ["txt", "md"] {
+                guard let text = sourceText(fingerprintKey: key, unitID: "\(format):segment:\(segment.key)") else { continue }
+                // A segment is one paragraph. A heading, or a place at the end of a line, needs the next ones too.
+                var words = Self.excerpt(of: text, at: offset - segment.value) ?? ""
+                for next in 1...4 where words.count < 60 {
+                    guard let more = sourceText(fingerprintKey: key,
+                                                unitID: "\(format):segment:\(segment.key + next)") else { break }
+                    words += (words.isEmpty ? "" : " ") + more
+                }
+                return Self.excerpt(of: words, at: 0)
+            }
+            return nil
+        }
+        if let href = locator.href, let text = sourceText(fingerprintKey: key, unitID: "epub:\(href)") {
+            // The index has no layout, so a place inside a chapter is found by its share of the text.
+            return Self.excerpt(of: text, at: Int(Double(text.utf16.count) * min(1, max(0, locator.progression ?? 0))))
+        }
+        return nil
+    }
+
+    /// Up to `limit` characters from an offset, starting at a whole word, on one line.
+    static func excerpt(of text: String, at offset: Int, limit: Int = 140) -> String? {
+        let units = text.utf16
+        guard let raw = units.index(units.startIndex, offsetBy: max(0, offset), limitedBy: units.endIndex) else {
+            return nil
+        }
+        var start = raw
+        while start > text.startIndex, start.samePosition(in: text) == nil { start = units.index(before: start) }
+        if start > text.startIndex, !text[text.index(before: start)].isWhitespace {
+            start = text[start...].firstIndex(where: \.isWhitespace) ?? text.endIndex
+        }
+        let words = text[start...].prefix(limit * 2).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard !words.isEmpty else { return nil }
+        return words.count <= limit ? words : String(words.prefix(limit)) + "…"
+    }
+
+    private func sourceText(fingerprintKey: String, unitID: String) -> String? {
+        core.withLock {
+            (try? core.query(
+                "SELECT original_text FROM source_texts WHERE fingerprint_key = ? AND source_unit_id = ?",
+                params: [fingerprintKey, unitID]
+            ) { row in row.text(0) })?.first
+        }
+    }
+}

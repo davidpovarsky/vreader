@@ -83,7 +83,7 @@ final class ReadrWebSelectionInterfaceTests: XCTestCase {
         let preview = previews.firstMatch
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertEqual(previews.count, 1)
-        XCTAssertEqual(preview.label, "“\(noteQuote)”")
+        XCTAssertEqual(preview.label, noteQuote)
         XCTAssertTrue(preview.frame.intersects(app.frame))
         XCTAssertLessThanOrEqual(preview.frame.maxY, editor.frame.minY)
         editor.tap()

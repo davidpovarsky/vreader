@@ -67,19 +67,29 @@ enum HTMLHelper {
         return decodeHTMLEntities(stripped)
     }
 
-    /// Decodes common HTML entities to their character equivalents.
+    /// Decodes HTML entities to their characters. Each one is decoded once, in one pass: decoding
+    /// `&amp;` first turned a written `&amp;lt;` into `<`. One that is not known stays as written.
     static func decodeHTMLEntities(_ text: String) -> String {
-        var result = text
-        let entities: [(String, String)] = [
-            ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
-            ("&quot;", "\""), ("&apos;", "'"), ("&#39;", "'"),
-            ("&nbsp;", " "),
-        ]
-        for (entity, replacement) in entities {
-            result = result.replacingOccurrences(of: entity, with: replacement)
+        guard text.contains("&") else { return text }
+        return text.replacing(#/&(?:#(?<decimal>[0-9]{1,7})|#[xX](?<hex>[0-9A-Fa-f]{1,6})|(?<name>[A-Za-z][A-Za-z0-9]{1,30}));/#) { match in
+            let code = match.output.decimal.flatMap { UInt32($0) } ?? match.output.hex.flatMap { UInt32($0, radix: 16) }
+            if let code { return Unicode.Scalar(code).map(String.init) ?? String(match.output.0) }
+            return match.output.name.flatMap { namedEntities[String($0)] } ?? String(match.output.0)
         }
-        return result
     }
+
+    /// The named entities of ordinary prose, and the marks that set the direction of Hebrew text.
+    private static let namedEntities: [String: String] = [
+        "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": " ",
+        "ndash": "\u{2013}", "mdash": "\u{2014}", "hellip": "\u{2026}", "bull": "\u{2022}", "middot": "\u{B7}",
+        "lsquo": "\u{2018}", "rsquo": "\u{2019}", "sbquo": "\u{201A}",
+        "ldquo": "\u{201C}", "rdquo": "\u{201D}", "bdquo": "\u{201E}",
+        "laquo": "\u{AB}", "raquo": "\u{BB}", "prime": "\u{2032}", "Prime": "\u{2033}",
+        "copy": "\u{A9}", "reg": "\u{AE}", "trade": "\u{2122}", "deg": "\u{B0}", "sect": "\u{A7}", "para": "\u{B6}",
+        "times": "\u{D7}", "frac12": "\u{BD}", "frac14": "\u{BC}", "frac34": "\u{BE}", "shy": "\u{AD}",
+        "ensp": "\u{2002}", "emsp": "\u{2003}", "thinsp": "\u{2009}",
+        "zwnj": "\u{200C}", "zwj": "\u{200D}", "lrm": "\u{200E}", "rlm": "\u{200F}"
+    ]
 
     // MARK: - URL Resolution
 

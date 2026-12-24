@@ -34,6 +34,14 @@ struct EPUBTextExtractorTests {
         #expect(!result.contains("alert"))
     }
 
+    /// They were shown and read aloud as written: "א&ndash;ב".
+    @Test(arguments: [("א&ndash;ב", "א\u{2013}ב"), ("א&#8211;ב", "א\u{2013}ב"), ("א&#x2013;ב", "א\u{2013}ב"),
+                      ("&rlm;שלום&hellip;", "\u{200F}שלום\u{2026}"), ("&amp;lt;", "&lt;"),
+                      ("&unknown; & co", "&unknown; & co"), ("&#1114112;", "&#1114112;")])
+    func eachEntityIsDecodedOnce(_ written: String, _ read: String) {
+        #expect(HTMLHelper.decodeHTMLEntities(written) == read)
+    }
+
     @Test func decodesHTMLEntities() {
         let html = "<p>Tom &amp; Jerry &lt;3&gt; &quot;friends&quot;</p>"
         let result = EPUBTextExtractor.stripHTML(html)

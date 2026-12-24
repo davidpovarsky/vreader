@@ -5,7 +5,7 @@
 // - Uses EPUBParserProtocol for testability (mock parser in tests).
 // - HTML stripping via regex is sufficient for search indexing (not rendering).
 // - Removes <script>/<style> content before stripping tags.
-// - Decodes common HTML entities (&amp; &lt; &gt; &quot; &apos; &#NNN;).
+// - Decodes common HTML entities (`HTMLHelper.decodeHTMLEntities`).
 // - Empty spine items are skipped to avoid indexing noise.
 // - sourceUnitId uses "epub:<href>" convention matching SearchHitToLocatorResolver.
 //
@@ -159,7 +159,7 @@ struct EPUBTextExtractor: SearchTextExtractor {
         )
 
         // Decode HTML entities.
-        text = decodeHTMLEntities(text)
+        text = HTMLHelper.decodeHTMLEntities(text)
 
         // Collapse runs of three or more blank lines into exactly two
         // (one blank-line separator) so the segmenter does not produce
@@ -222,7 +222,7 @@ struct EPUBTextExtractor: SearchTextExtractor {
         )
 
         // Decode HTML entities
-        text = decodeHTMLEntities(text)
+        text = HTMLHelper.decodeHTMLEntities(text)
 
         // Collapse whitespace
         text = text.replacingOccurrences(
@@ -232,44 +232,5 @@ struct EPUBTextExtractor: SearchTextExtractor {
         )
 
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    // MARK: - HTML Entity Decoding
-
-    private static func decodeHTMLEntities(_ text: String) -> String {
-        var result = text
-        // Named entities
-        result = result.replacingOccurrences(of: "&amp;", with: "&")
-        result = result.replacingOccurrences(of: "&lt;", with: "<")
-        result = result.replacingOccurrences(of: "&gt;", with: ">")
-        result = result.replacingOccurrences(of: "&quot;", with: "\"")
-        result = result.replacingOccurrences(of: "&apos;", with: "'")
-        result = result.replacingOccurrences(of: "&nbsp;", with: " ")
-
-        // Numeric entities &#NNN; and &#xHHH;
-        if let regex = try? NSRegularExpression(pattern: "&#(x?[0-9a-fA-F]+);") {
-            let nsRange = NSRange(result.startIndex..., in: result)
-            let matches = regex.matches(in: result, range: nsRange)
-
-            // Process in reverse to preserve offsets
-            for match in matches.reversed() {
-                guard let range = Range(match.range, in: result),
-                      let codeRange = Range(match.range(at: 1), in: result) else { continue }
-
-                let codeStr = String(result[codeRange])
-                let codePoint: UInt32?
-                if codeStr.hasPrefix("x") || codeStr.hasPrefix("X") {
-                    codePoint = UInt32(codeStr.dropFirst(), radix: 16)
-                } else {
-                    codePoint = UInt32(codeStr)
-                }
-
-                if let cp = codePoint, let scalar = Unicode.Scalar(cp) {
-                    result.replaceSubrange(range, with: String(scalar))
-                }
-            }
-        }
-
-        return result
     }
 }

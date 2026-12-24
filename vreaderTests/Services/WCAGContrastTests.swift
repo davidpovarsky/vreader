@@ -89,5 +89,16 @@ struct WCAGContrastTests {
             #expect(secondaryRatio >= 3.0, "\(theme) secondary text contrast \(secondaryRatio) must be >= 3.0")
         }
     }
+
+    /// Page numbers and captions lie on the page itself, so they are measured there.
+    @Test(arguments: [ReaderThemeV2.paper, .sepia]) func smallTextReadsOnThePage(theme: ReaderThemeV2) {
+        var ink: (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0), page = ink
+        #expect(theme.subColor.getRed(&ink.0, green: &ink.1, blue: &ink.2, alpha: &ink.3))
+        #expect(theme.backgroundColor.getRed(&page.0, green: &page.1, blue: &page.2, alpha: &page.3))
+        func seen(_ front: CGFloat, _ back: CGFloat) -> CGFloat { front * ink.3 + back * (1 - ink.3) }
+        let color = UIColor(red: seen(ink.0, page.0), green: seen(ink.1, page.1), blue: seen(ink.2, page.2), alpha: 1)
+        let ratio = contrastRatio(color, theme.backgroundColor)
+        #expect(ratio >= 4.5, "\(theme) small text contrast \(ratio) must be >= 4.5")
+    }
     #endif
 }

@@ -66,8 +66,8 @@ struct EPUBThemeOverrideCSSV2Tests {
         #expect(css.contains("color: rgb(58,41,19)"), "Sepia ink")
         #expect(css.contains("a:link { color: rgb(122,58,31)"),
                 "Sepia accent on a:link")
-        #expect(css.contains("a:visited { color: rgba(58,41,19,0.68)"),
-                "Sepia sub on a:visited (Feature #84: ink@0.68)")
+        #expect(css.contains("a:visited { color: rgba(58,41,19,0.72)"),
+                "Sepia sub on a:visited (ink@0.72)")
         #expect(css.contains("border: 1px solid rgba(58,41,19,0.15)"),
                 "Sepia rule on td/th border")
     }

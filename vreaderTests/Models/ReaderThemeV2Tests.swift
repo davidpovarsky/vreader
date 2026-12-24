@@ -204,7 +204,7 @@ struct ReaderThemeV2Tests {
     /// This matrix walks every theme × every color token and pins each
     /// to the committed design bundle values from
     /// `dev-docs/designs/vreader-fidelity-v1/project/vreader-themes.jsx` —
-    /// EXCEPT the light-family `sub` alpha (Paper/Sepia ink@0.68), governed by
+    /// EXCEPT the light-family `sub` alpha (Paper ink@0.68, Sepia ink@0.72), governed by
     /// the later `design-notes/secondary-text-sub-token.md` (Feature #84 / #1292,
     /// WCAG-AA bump from the bundle's 0.55).
     /// Each row's (r, g, b, a) is byte-exact except where the design
@@ -225,7 +225,7 @@ struct ReaderThemeV2Tests {
             Row(theme: .sepia, token: .bg,     r: 0xe6, g: 0xd6, b: 0xb6, alpha: 1.00),
             Row(theme: .sepia, token: .paper,  r: 0xed, g: 0xdf, b: 0xc2, alpha: 1.00),
             Row(theme: .sepia, token: .ink,    r: 0x3a, g: 0x29, b: 0x13, alpha: 1.00),
-            Row(theme: .sepia, token: .sub,    r: 0x3a, g: 0x29, b: 0x13, alpha: 0.68),
+            Row(theme: .sepia, token: .sub,    r: 0x3a, g: 0x29, b: 0x13, alpha: 0.72),
             Row(theme: .sepia, token: .rule,   r: 0x3a, g: 0x29, b: 0x13, alpha: 0.15),
             Row(theme: .sepia, token: .accent, r: 0x7a, g: 0x3a, b: 0x1f, alpha: 1.00),
             Row(theme: .sepia, token: .chrome, r: 0xe8, g: 0xd9, b: 0xbd, alpha: 1.00),

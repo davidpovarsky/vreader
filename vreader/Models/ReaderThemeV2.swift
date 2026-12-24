@@ -102,7 +102,8 @@ enum ReaderThemeV2: String, CaseIterable, Sendable {
     var subColor: UIColor {
         switch self {
         case .paper: return Self.hex(0x1d, 0x1a, 0x14, alpha: 0.68)
-        case .sepia: return Self.hex(0x3a, 0x29, 0x13, alpha: 0.68)
+        // 0.68 was measured on the panel's sheet; on Sepia's own page it gave 4.2:1.
+        case .sepia: return Self.hex(0x3a, 0x29, 0x13, alpha: 0.72)
         case .dark:  return Self.hex(0xd8, 0xd2, 0xc5, alpha: 0.5)
         case .oled:  return Self.hex(0xb9, 0xb6, 0xb0, alpha: 0.5)
         case .photo: return Self.hex(0xe8, 0xe0, 0xd0, alpha: 0.55)

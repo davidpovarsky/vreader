@@ -45,6 +45,8 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
         openAppearance()
         let slider = app.sliders["Font size"]
         XCTAssertTrue(slider.waitForHittable(timeout: 5))
+        // The iPad's popover cuts the slider in half: its middle is outside, where a touch closes it.
+        for _ in 0..<4 where slider.frame.maxY > panel().frame.maxY { panel().swipeUp() }
         drag(slider, toEnd: 0)
         await assertFontSize(12)
         XCTAssertFalse(app.buttons["readrFontSmaller"].isEnabled)
@@ -57,6 +59,7 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
         readrCapture(app, "appearance-maximum-font")
         drag(slider, toEnd: 0)
         await assertFontSize(12)
+        for _ in 0..<4 where !app.buttons["readrFontLarger"].isHittable { panel().swipeDown() }
         for _ in 0..<4 { app.buttons["readrFontLarger"].tap() }
         await assertFontSize(16)
         for family in ["Serif", "Monospace", "System"] {

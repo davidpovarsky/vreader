@@ -611,7 +611,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
     func testEmptyLibraryRetainsImport() {
         app = readrLaunch(seed: .empty)
-        XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 10))
+        // The app opens on Explore; the import button is the library's.
+        readrYueduTapPrimary(.library, in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["emptyLibraryState"].firstMatch.waitForExistence(timeout: 10))
         let importButton = assertSingleLibraryImport()
         XCTAssertEqual(importButton.label, "Import books")
         readrCapture(app, "library-empty")
@@ -634,7 +636,9 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
 
     func testLibraryImportButtonHasAFullTouchTarget() {
         app = readrLaunch(seed: .empty)
-        XCTAssertTrue(app.otherElements["emptyLibraryState"].waitForExistence(timeout: 10))
+        // The app opens on Explore; the import button is the library's.
+        readrYueduTapPrimary(.library, in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["emptyLibraryState"].firstMatch.waitForExistence(timeout: 10))
         let importButton = assertSingleLibraryImport()
         readrAssertBarButtonTouchTarget(importButton, app: app) { side in
             readrRequireFilesPicker(app, evidence: "import-target-" + side)
@@ -1129,7 +1133,7 @@ final class ReadrInterfaceWindowTests: XCTestCase {
         readrCapture(app, "window-wide-before-resize")
 
         let resize = nativeResizeGrabber()
-        XCTAssertEqual(resize.label, "Resize vreader")
+        XCTAssertTrue(resize.label.hasPrefix("Resize "), resize.label)
         let window = app.windows.firstMatch
         let origin = window.coordinate(withNormalizedOffset: .zero)
         let start = origin.withOffset(CGVector(dx: wideFrame.width - 10, dy: wideFrame.height - 10))
@@ -1501,6 +1505,60 @@ final class ReadrYueduLayoutTests: XCTestCase {
         }
     }
 
+    /// Pushed with `navigationDestination(isPresented:)`, the layouts froze the app for seconds to
+    /// minutes in most openings on iOS 27, so one good opening proves little.
+    func testTheLayoutsOpenEveryTimeFromASectionAndFromANewOne() {
+        launchFixture()
+        showExplore()
+        openSectionForm("Recently Added")
+        let layout = app.buttons["homeSection.layout"]
+        for _ in 0..<5 {
+            for _ in 0..<8 where !layout.isHittable { app.collectionViews.firstMatch.swipeUp() }
+            layout.tap()
+            XCTAssertTrue(gallery.waitForExistence(timeout: 8), "The layout row must open the gallery")
+            goBack()
+            XCTAssertTrue(layout.waitForHittable(timeout: 8))
+        }
+        // Back on the home, which is still being edited.
+        leaveSectionForm()
+
+        readrTap("homeEditor.addSection", in: app)
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'homeNewSection.layout.'")).firstMatch
+        XCTAssertTrue(first.waitForHittable(timeout: 8))
+        first.tap()
+        XCTAssertTrue(layout.waitForHittable(timeout: 8), "A layout must open the new section's form")
+        layout.tap()
+        XCTAssertTrue(gallery.waitForExistence(timeout: 8))
+        let row = app.buttons["homeSection.layoutChoice.row"]
+        for _ in 0..<8 where !row.isHittable { gallery.swipeUp() }
+        row.tap()
+        XCTAssertTrue(gallery.waitForDisappearance(timeout: 8), "Choosing a layout must return to the form")
+        XCTAssertTrue(layout.waitForHittable(timeout: 8))
+        readrCapture(app, "yuedu-new-section-layout-chosen")
+    }
+
+    /// The same mix of pushes as the layouts had.
+    func testAHomeConfigurationOpensEveryTime() {
+        launchFixture()
+        showExplore()
+        openHomeEditor()
+        readrTap("homeEditor.configuration", in: app)
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'homeConfigurations.row.'")).firstMatch
+        XCTAssertTrue(row.waitForHittable(timeout: 8))
+        let photo = app.descendants(matching: .any)["homeConfigurationForm.photo"].firstMatch
+        for _ in 0..<5 {
+            row.swipeLeft()
+            let edit = app.buttons.matching(NSPredicate(
+                format: "label == 'Edit' AND NOT (identifier BEGINSWITH 'homeConfigurations')")).allElementsBoundByIndex
+                .first { $0.isHittable && $0.frame.midY > app.navigationBars.firstMatch.frame.maxY }
+            XCTAssertNotNil(edit, "A swipe on the row must show Edit")
+            edit?.tap()
+            XCTAssertTrue(photo.waitForExistence(timeout: 8), "Edit must open the configuration")
+            goBack()
+            XCTAssertTrue(row.waitForHittable(timeout: 8))
+        }
+    }
+
     func testYueduExploreSourcesReachableAboveCompactTabs() {
         launchFixture()
         XCTAssertLessThan(app.windows.firstMatch.frame.width, 700)
@@ -1511,6 +1569,10 @@ final class ReadrYueduLayoutTests: XCTestCase {
         let booksSource = app.buttons["yueduSource_books"]
         let libraryTab = readrYueduPrimaryControl(.library, in: app)
         XCTAssertTrue(libraryTab.waitForHittable(timeout: 8))
+        // The reader's own library is the page's last section: it must scroll clear of the tabs.
+        for _ in 0..<6 where !booksSource.isHittable || booksSource.frame.maxY > libraryTab.frame.minY {
+            app.swipeUp()
+        }
         XCTAssertTrue(booksSource.waitForHittable(timeout: 8))
         XCTAssertLessThanOrEqual(booksSource.frame.maxY, libraryTab.frame.minY)
         XCTAssertEqual(booksSource.value as? String, "2")

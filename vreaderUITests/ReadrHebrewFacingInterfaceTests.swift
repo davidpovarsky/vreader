@@ -17,12 +17,16 @@ final class ReadrHebrewFacingInterfaceTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    override func tearDown() async throws {
-        if (testRun?.failureCount ?? 0) == 0, let app {
-            readrCapture(app, "hebrew-facing-lifecycle-end")
-            app.terminate()
+    override func tearDownWithError() throws {
+        // On the XCTest thread: an async main-actor teardown stalls after a failed check.
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if let app = testCase.app, app.state == .runningForeground {
+                testCase.readrCapture(app, "hebrew-facing-lifecycle-end")
+                app.terminate()
+            }
+            testCase.app = nil
         }
-        app = nil
     }
 
     func testHebrewSourceUsesRightFirstFacingPagesAndPreservesPassageOnRealResize() async throws {
@@ -246,7 +250,8 @@ final class ReadrHebrewFacingInterfaceTests: XCTestCase {
         let handles = springboard.otherElements.matching(identifier: "resize-grabber")
         XCTAssertTrue(handles.element.waitForHittable(timeout: 8))
         XCTAssertEqual(handles.count, 1)
-        XCTAssertEqual(handles.element.label, "Resize vreader")
+        // The label also names the app, which may be renamed.
+        XCTAssertTrue(handles.element.label.hasPrefix("Resize "), handles.element.label)
         let origin = app.windows.element(boundBy: 0).coordinate(withNormalizedOffset: .zero)
         origin.withOffset(CGVector(dx: wide.width - 10, dy: wide.height - 10))
             .press(forDuration: 0.2, thenDragTo: origin.withOffset(CGVector(

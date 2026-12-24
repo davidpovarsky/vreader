@@ -12,12 +12,16 @@ final class ReadrFacingPageInterfaceTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    override func tearDown() async throws {
-        if (testRun?.failureCount ?? 0) == 0, let app {
-            readrCapture(app, "facing-lifecycle-end")
-            app.terminate()
+    override func tearDownWithError() throws {
+        // On the XCTest thread: an async main-actor teardown stalls after a failed check.
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if let app = testCase.app, app.state == .runningForeground {
+                testCase.readrCapture(app, "facing-lifecycle-end")
+                app.terminate()
+            }
+            testCase.app = nil
         }
-        app = nil
     }
 
     func testTabletTXTSelectionAndPlaceSurviveRealNarrowAndWideWindow() async throws {
@@ -103,6 +107,35 @@ final class ReadrFacingPageInterfaceTests: XCTestCase {
         readrCapture(app, "markdown-facing-after-process-reopen")
     }
 
+    /// One lost tap leaves the reader on the same pages with nothing to say why.
+    func testTabletEveryEdgeTapTurnsThePages() async throws {
+        app = readrLaunch(seed: .mdMultiPage)
+        _ = try await enterLandscapeTablet()
+        try await assertEveryEdgeTapTurns("twoPages", columns: 2)
+    }
+
+    func testEveryEdgeTapTurnsASinglePage() async throws {
+        app = readrLaunch(seed: .mdMultiPage)
+        XCTAssertTrue(app.otherElements["libraryView"].waitForExistence(timeout: 15))
+        try await assertEveryEdgeTapTurns("singlePage", columns: 1)
+    }
+
+    private func assertEveryEdgeTapTurns(_ layout: String, columns: Int) async throws {
+        readrOpenBook(in: app)
+        await chooseLayout(layout)
+        _ = try await assertColumns(columns)
+        let surface = unique("nativeTextPagedView")
+        var lost: [String] = []
+        for step in ["next 1", "next 2", "back 1", "back 2", "next 3", "back 3"] {
+            let shown = visibleText()
+            surface.coordinate(withNormalizedOffset: CGVector(dx: step.hasPrefix("next") ? 0.96 : 0.04, dy: 0.5)).tap()
+            let turned = await readrWaitUntil { self.visibleText() != shown }
+            if !turned { lost.append(step) }
+        }
+        readrCapture(app, "markdown-after-edge-taps-" + layout)
+        XCTAssertEqual(lost, [], "Every tap at the edge must turn the pages")
+    }
+
     func testPhoneTwoPagePreferenceShowsOneRealColumn() async throws {
         app = readrLaunch(seed: .positionTest, hebrew: true)
         XCTAssertLessThan(app.windows.element(boundBy: 0).frame.width, 700,
@@ -178,8 +211,9 @@ final class ReadrFacingPageInterfaceTests: XCTestCase {
     }
 
     private func visibleText() -> String {
-        renderedText(app.textViews["nativeTextPagedColumn0"])
-            + renderedText(app.textViews["nativeTextPagedColumn1"])
+        // One page has no second column.
+        ["nativeTextPagedColumn0", "nativeTextPagedColumn1"].map { app.textViews[$0] }
+            .filter(\.exists).map(renderedText).joined()
     }
 
     private func excerpt(_ element: XCUIElement) throws -> String {
@@ -193,7 +227,8 @@ final class ReadrFacingPageInterfaceTests: XCTestCase {
         let handles = springboard.otherElements.matching(identifier: "resize-grabber")
         XCTAssertTrue(handles.element.waitForHittable(timeout: 8))
         XCTAssertEqual(handles.count, 1)
-        XCTAssertEqual(handles.element.label, "Resize vreader")
+        // The label also names the app, which may be renamed.
+        XCTAssertTrue(handles.element.label.hasPrefix("Resize "), handles.element.label)
         let origin = app.windows.element(boundBy: 0).coordinate(withNormalizedOffset: .zero)
         origin.withOffset(CGVector(dx: wide.width - 10, dy: wide.height - 10))
             .press(forDuration: 0.2, thenDragTo: origin.withOffset(CGVector(

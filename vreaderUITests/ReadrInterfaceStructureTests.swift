@@ -178,8 +178,12 @@ final class ReadrInterfaceStructureTests: XCTestCase {
     }
 
     private func pickLocalLegadoFixture(_ fileName: String) {
-        let local = app.cells["DOC.sidebar.item.On My iPad"]
-        XCTAssertTrue(local.waitForHittable(timeout: 15), "Use the staged local iPad Files fixture")
+        // Files puts the translated name of the place in its identifier.
+        let local = app.cells.matching(NSPredicate(format: "identifier IN %@", [
+            "DOC.sidebar.item.On My iPad", "DOC.sidebar.item.ב-iPad שלי"
+        ] as NSArray)).firstMatch
+        // On a new device Files lists its places only after a while.
+        XCTAssertTrue(local.waitForHittable(timeout: 60), "Use the staged local iPad Files fixture")
         local.tap()
         let files = app.cells.matching(NSPredicate(
             format: "label == %@ OR label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
@@ -254,9 +258,15 @@ final class ReadrInterfaceStructureTests: XCTestCase {
         openHebrewSettingsSources()
         XCTAssertTrue(legadoRow(url, name: name).isHittable)
         XCTAssertTrue(legadoRow(importedURL, name: importedName).isHittable)
-        XCTAssertEqual(app.switches["הפעלת " + name].value as? String, "1")
-        XCTAssertEqual(app.switches["הפעלת " + importedName].value as? String, "0")
+        XCTAssertEqual(hebrewEnableSwitch(name).value as? String, "1")
+        XCTAssertEqual(hebrewEnableSwitch(importedName).value as? String, "0")
         readrCapture(app, "yuedu-settings-he-sources-reopened")
+    }
+
+    /// iOS wraps a Latin name inside a Hebrew label in invisible direction marks.
+    private func hebrewEnableSwitch(_ name: String) -> XCUIElement {
+        app.switches.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
+                                          "הפעלת ", name)).firstMatch
     }
 
     private func openHebrewSettingsSources() {

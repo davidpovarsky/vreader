@@ -81,7 +81,12 @@ struct ExploreHome: View {
             .hidesRootTabBar(showsEditorBars, hasBottomBar: true)
             .onChange(of: showsEditorBars, initial: true) { _, shown in onEditingChange(shown) }
             .navigationDestination(for: HomeRoute.self) { route in
-                HomeRoutePage(route: route, library: library, open: open, cardMenu: cardMenu)
+                HomeRoutePage(route: route, library: library, openLayouts: { path.append($0) },
+                              editConfiguration: { path.append(HomeRoute.configuration($0)) }, open: open, cardMenu: cardMenu)
+                    .environment(\.homeCoverVersion, coverVersion)
+            }
+            .navigationDestination(for: HomeLayoutRoute.self) { route in
+                HomeLayoutRoutePage(editor: route.editor, library: library)
                     .environment(\.homeCoverVersion, coverVersion)
             }
             .modifier(HomeCatalogActionStatus(actions: catalogActions))

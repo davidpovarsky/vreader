@@ -97,12 +97,30 @@ struct HomeLayoutChoicePage: View {
     let current: HomeSectionLayout
     let sample: HomeLayoutSample
     let choose: (HomeLayoutStyle) -> Void
+    @State private var isDone = false
 
     var body: some View {
         HomeLayoutGallery(choices: choices, current: current, sample: sample,
-                          identifierPrefix: "homeSection.layoutChoice", choose: choose)
+                          identifierPrefix: "homeSection.layoutChoice") { style in
+            choose(style)
+            isDone = true
+        }
             .navigationTitle(yueduSourceLocalized("呈現方式"))
             .toolbarTitleDisplayMode(.inline)
+            .background { HomeLayoutChoiceDismissal(isDone: isDone) }
+    }
+}
+
+/// Leaves the page once a layout is chosen. A leaf, so that `dismiss` invalidates only itself and
+/// not the gallery's previews.
+private struct HomeLayoutChoiceDismissal: View {
+    let isDone: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Color.clear.onChange(of: isDone) { _, done in
+            if done { dismiss() }
+        }
     }
 }
 

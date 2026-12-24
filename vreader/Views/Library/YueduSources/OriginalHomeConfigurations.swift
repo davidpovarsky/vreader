@@ -63,12 +63,12 @@ struct HomeEditorHeader: View {
 /// and opens a configuration's photo and name, as its swipe does. New ones come from the two
 /// templates under the list.
 struct HomeConfigurationsPage: View {
+    /// Opens a configuration's photo and name, on the stack's path: see `HomeLayoutRoute`.
+    let edit: (HomeConfigurationID) -> Void
     @ObservedObject private var store = HomePageStore.shared
     @ObservedObject private var photos = HomePageStore.shared.photos
     @State private var prompt: HomeConfigurationPrompt?
     @State private var editMode: EditMode = .inactive
-    /// The configuration whose photo and name are open.
-    @State private var opened: HomeConfigurationID?
 
     var body: some View {
         let listings = store.configurations
@@ -99,9 +99,6 @@ struct HomeConfigurationsPage: View {
             ToolbarItem(placement: .topBarTrailing) { EditButton() }
         }
         .environment(\.editMode, $editMode)
-        .navigationDestination(item: $opened) { id in
-            HomeConfigurationForm(configurationID: id).hidesRootTabBar()
-        }
         .modifier(HomeConfigurationPrompts(prompt: $prompt))
         .onAppear { photos.loadIfNeeded() }
     }
@@ -111,7 +108,7 @@ struct HomeConfigurationsPage: View {
         let isSelected = configuration.id == store.selectedConfiguration
         return Button {
             if editMode.isEditing {
-                opened = configuration.id
+                edit(configuration.id)
             } else {
                 store.select(configuration.id)
             }
@@ -143,7 +140,7 @@ struct HomeConfigurationsPage: View {
         .accessibilityHint(editMode.isEditing || isSelected ? "" : homeText("Double-tap to switch to this home"))
         .accessibilityActions {
             if editMode.isEditing {
-                Button(homeText("Edit")) { opened = configuration.id }
+                Button(homeText("Edit")) { edit(configuration.id) }
             }
         }
         .accessibilityIdentifier("homeConfigurations.row.\(configuration.id.rawValue)")
@@ -156,7 +153,7 @@ struct HomeConfigurationsPage: View {
                 }
                 .tint(DSColor.destructive)
             }
-            Button { opened = configuration.id } label: {
+            Button { edit(configuration.id) } label: {
                 Label(homeText("Edit"), systemImage: "pencil")
             }
         }

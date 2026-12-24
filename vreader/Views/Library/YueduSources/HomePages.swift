@@ -11,6 +11,8 @@ enum HomeRoute: Hashable {
     /// A section's form.
     case section(UUID)
     case configurations
+    /// A configuration's photo and name.
+    case configuration(HomeConfigurationID)
     /// All of a section of the library.
     case list(HomeListRoute)
     case feed(HomeFeedRoute)
@@ -68,15 +70,19 @@ enum HomePlace {
 struct HomeRoutePage: View {
     let route: HomeRoute
     let library: HomeLibrary
+    let openLayouts: (HomeLayoutRoute) -> Void
+    let editConfiguration: (HomeConfigurationID) -> Void
     let open: (HomeCardContent) -> Void
     let cardMenu: (HomeCardContent) -> AnyView
 
     var body: some View {
         switch route {
         case .section(let id):
-            HomeSectionPage(sectionID: id, library: library).hidesRootTabBar()
+            HomeSectionPage(sectionID: id, library: library, openLayouts: openLayouts).hidesRootTabBar()
         case .configurations:
-            HomeConfigurationsPage().hidesRootTabBar()
+            HomeConfigurationsPage(edit: editConfiguration).hidesRootTabBar()
+        case .configuration(let id):
+            HomeConfigurationForm(configurationID: id).hidesRootTabBar()
         case .list(let list):
             HomeListPage(route: list, library: library, open: open, cardMenu: cardMenu)
         case .feed(let feed):

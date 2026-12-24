@@ -12,11 +12,12 @@ import SwiftUI
 struct HomeSectionPage: View {
     let sectionID: UUID
     let library: HomeLibrary
+    let openLayouts: (HomeLayoutRoute) -> Void
     @ObservedObject private var pageStore = HomePageStore.shared
 
     var body: some View {
         if let section = pageStore.page?.sections.first(where: { $0.id == sectionID }) {
-            HomeSectionFormHost(section: section, library: library)
+            HomeSectionFormHost(section: section, library: library, openLayouts: openLayouts)
         } else {
             // Deleted, here or from its long press: the page empties as it pops.
             DSColor.groupedBackground.ignoresSafeArea()
@@ -27,15 +28,17 @@ struct HomeSectionPage: View {
 /// Makes the form's editor once.
 private struct HomeSectionFormHost: View {
     let library: HomeLibrary
+    let openLayouts: (HomeLayoutRoute) -> Void
     @StateObject private var editor: HomeSectionEditor
 
-    init(section: HomeSection, library: HomeLibrary) {
+    init(section: HomeSection, library: HomeLibrary, openLayouts: @escaping (HomeLayoutRoute) -> Void) {
         self.library = library
+        self.openLayouts = openLayouts
         _editor = StateObject(wrappedValue: HomeSectionEditor(section: section))
     }
 
     var body: some View {
-        HomeSectionForm(editor: editor, library: library)
+        HomeSectionForm(editor: editor, library: library, openLayouts: openLayouts)
     }
 }
 
@@ -48,16 +51,15 @@ struct HomeNewSectionSheet: View {
     let added: (UUID) -> Void
     /// Cancel.
     let close: () -> Void
-    @State private var editor: HomeSectionEditor?
-    @State private var showsForm = false
+    /// Every page is pushed by value: see `HomeLayoutRoute`.
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             // Every layout, whatever the sources: a layout of lists draws any source's lists.
             HomeLayoutGallery(choices: HomeLayoutStyle.allCases, sample: HomeLayoutSample(library: library),
                               identifierPrefix: "homeNewSection.layout") { style in
-                editor = HomeSectionEditor(layout: HomeSectionLayout(style: style))
-                showsForm = true
+                path.append(HomeNewSectionRoute(editor: HomeSectionEditor(layout: HomeSectionLayout(style: style))))
             }
             .navigationTitle(homeText("Add Section"))
             .toolbarTitleDisplayMode(.inline)
@@ -69,16 +71,52 @@ struct HomeNewSectionSheet: View {
                     .accessibilityIdentifier("homeNewSection.cancel")
                 }
             }
-            .navigationDestination(isPresented: $showsForm) {
-                if let editor {
-                    HomeSectionForm(editor: editor, library: library, added: { added(editor.draft.id) })
-                }
+            .navigationDestination(for: HomeNewSectionRoute.self) { route in
+                HomeSectionForm(editor: route.editor, library: library, openLayouts: { path.append($0) },
+                                added: { added(route.editor.draft.id) })
             }
+            .navigationDestination(for: HomeLayoutRoute.self) { HomeLayoutRoutePage(editor: $0.editor, library: library) }
         }
     }
 }
 
+/// The new section's form, on the sheet's own stack. It carries the editor: read from the sheet's
+/// state, it was still nil when the page was built, and the page stayed empty.
+private struct HomeNewSectionRoute: Hashable {
+    let editor: HomeSectionEditor
+
+    static func == (a: Self, b: Self) -> Bool { a.editor === b.editor }
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(editor)) }
+}
+
 // MARK: - The form
+
+/// A form's layouts, pushed on the path of the stack the form is on. Upstream pushes them with
+/// `navigationDestination(isPresented:)`. Over a page that is on the stack's path, iOS 27 then
+/// built the form again tens of thousands of times during the push, and the app froze for
+/// seconds to minutes (iOS 27 iPhone simulator). From the path it is built a handful of times.
+/// The stack's root registers it: with a link to a destination the form registered, a tap was
+/// seen to open nothing.
+struct HomeLayoutRoute: Hashable {
+    let editor: HomeSectionEditor
+
+    static func == (a: Self, b: Self) -> Bool { a.editor === b.editor }
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(editor)) }
+}
+
+/// The page `HomeLayoutRoute` shows.
+struct HomeLayoutRoutePage: View {
+    @ObservedObject var editor: HomeSectionEditor
+    let library: HomeLibrary
+
+    var body: some View {
+        HomeLayoutChoicePage(choices: editor.draft.binding.map(HomeLayoutStyle.choices(for:)) ?? HomeLayoutStyle.allCases,
+                             current: editor.draft.layout, sample: HomeLayoutSample(library: library)) { style in
+            editor.setLayout(HomeSectionLayout(style: style))
+        }
+        .hidesRootTabBar()
+    }
+}
 
 /// What the content picker is opened for.
 private enum HomeSectionPickerMode: Hashable, Identifiable {
@@ -113,6 +151,8 @@ private struct HomeSectionDeleteButton: View {
 struct HomeSectionForm: View {
     @ObservedObject var editor: HomeSectionEditor
     let library: HomeLibrary
+    /// Puts the layouts on the stack's path.
+    let openLayouts: (HomeLayoutRoute) -> Void
     /// Add put the section on the home.
     var added: () -> Void = {}
 
@@ -120,7 +160,6 @@ struct HomeSectionForm: View {
     /// touching the home's rows.
     @StateObject private var preview = HomeModel()
     @State private var presentedPicker: HomeSectionPickerMode?
-    @State private var showsLayouts = false
     /// The card a layout of lists edits, by its place: the one picked in the preview.
     @State private var pickedCard = 0
 
@@ -221,13 +260,6 @@ struct HomeSectionForm: View {
         .sheet(item: $presentedPicker) { mode in
             NavigationStack { picker(mode) }
         }
-        .navigationDestination(isPresented: $showsLayouts) {
-            HomeLayoutChoicePage(choices: layoutChoices, current: draft.layout, sample: HomeLayoutSample(library: library)) { style in
-                editor.setLayout(HomeSectionLayout(style: style))
-                showsLayouts = false
-            }
-            .hidesRootTabBar()
-        }
     }
 
     // MARK: The picked card
@@ -312,13 +344,9 @@ struct HomeSectionForm: View {
         return description(of: HomeListCard(binding: binding, parameters: draft.parameters, title: binding.namesItsList ? "" : draft.title))
     }
 
-    private var layoutChoices: [HomeLayoutStyle] {
-        draft.binding.map(HomeLayoutStyle.choices(for:)) ?? HomeLayoutStyle.allCases
-    }
-
     private var layoutRow: some View {
         valueRow(yueduSourceLocalized("呈現方式"), value: yueduSourceLocalized(draft.layout.style.titleKey),
-                 identifier: "homeSection.layout") { showsLayouts = true }
+                 identifier: "homeSection.layout") { openLayouts(HomeLayoutRoute(editor: editor)) }
     }
 
     private func valueRow(_ title: String, value: String, identifier: String, action: @escaping () -> Void) -> some View {

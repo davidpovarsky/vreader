@@ -30,7 +30,7 @@ final class ReaderAIEntryInterfaceTests: XCTestCase {
         try await openHebrewTXT()
         readrRevealChrome(in: app)
         app.buttons["readerSearchButton"].tap()
-        let cancel = app.buttons["searchCancelButton"]
+        let cancel = readrSearchCloseButton(in: app)
         XCTAssertTrue(cancel.waitForHittable(timeout: 8))
         cancel.tap()
         XCTAssertTrue(cancel.waitForDisappearance(timeout: 8))

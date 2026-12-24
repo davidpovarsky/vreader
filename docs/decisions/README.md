@@ -14,3 +14,4 @@ rather than rewriting history).
 | [0002](0002-hanlin-only-assistant.md) | Hanlin is the only assistant, in its own host, without a consent screen |
 | [0003](0003-pdf-bars-float-over-the-page.md) | Reader bars float as glass over PDF pages and scrolling books |
 | [0004](0004-backup-folder-asufot.md) | The WebDAV backup folder is `Asufot/`; `VReader/` stays readable and untouched |
+| [0005](0005-two-reading-interfaces.md) | Two reading interfaces, Asufot and Yuedu, chosen in the settings |

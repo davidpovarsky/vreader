@@ -106,7 +106,7 @@ final class AnnotationsPanelPlaceholderTests: XCTestCase {
         // The seeded fixture has no annotations — the designed empty
         // state shows.
         XCTAssertTrue(
-            app.otherElements[AccessibilityID.highlightsEmptyState]
+            app.descendants(matching: .any)[AccessibilityID.highlightsEmptyState]
                 .waitForExistence(timeout: 5),
             "HighlightsSheet All filter should show the empty state"
         )
@@ -118,7 +118,7 @@ final class AnnotationsPanelPlaceholderTests: XCTestCase {
         // The Bookmarks chip is empty by design (the real bookmark
         // surface is TOCSheet's Bookmarks tab).
         XCTAssertTrue(
-            app.otherElements[AccessibilityID.highlightsBookmarksEmptyState]
+            app.descendants(matching: .any)[AccessibilityID.highlightsBookmarksEmptyState]
                 .waitForExistence(timeout: 5),
             "HighlightsSheet Bookmarks filter should show the bookmarks empty state"
         )

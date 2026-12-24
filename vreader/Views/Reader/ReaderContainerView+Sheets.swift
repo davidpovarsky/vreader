@@ -221,6 +221,26 @@ extension ReaderContainerView {
 
     // MARK: - Custom Chrome Overlay (bug #62 v3, Feature #60 WI-6b/WI-6c)
 
+    func leaveReader() {
+        cancelReadrMorePresentation()
+        openSearchAfterAnnotationsDismiss = false
+        dismiss()
+    }
+
+    func appearancePanel(nativePagingAvailable: Bool?) -> ReaderSettingsPanel {
+        ReaderSettingsPanel(
+        store: settingsStore,
+        bookFingerprintKey: book.fingerprintKey,
+        perBookBaseURL: Self.perBookSettingsBaseURL,
+        formatCapabilities: readrFormatCapabilities,
+        bookFormat: resolvedFingerprintFormat,
+        nativePagingAvailable: nativePagingAvailable,
+        narrationService: ttsService,
+        pdfReadingViewActive: readrPDFReadingViewActive,
+        pdfCapabilities: readrPDFCapabilities
+    )
+    }
+
     /// Readr native toolbar groups, adapting every original VReader action.
     /// The original callbacks below are retained; only their view composition
     /// and native popover anchor changed. ReaderBottomChrome keeps progress.
@@ -275,11 +295,7 @@ extension ReaderContainerView {
                     )
                 }
                 : nil,
-            onBack: {
-                cancelReadrMorePresentation()
-                openSearchAfterAnnotationsDismiss = false
-                dismiss()
-            },
+            onBack: leaveReader,
             onSearch: { presentReadrSearch() },
             onBookmark: {
                 guard let here = currentLocator, let store = persistenceActor else { return }
@@ -295,17 +311,7 @@ extension ReaderContainerView {
             },
             onListen: { startTTS() },
             moreMenu: { readerMorePopoverOverlay(presentationGeneration: $0) },
-            appearancePanel: { ReaderSettingsPanel(
-                store: settingsStore,
-                bookFingerprintKey: book.fingerprintKey,
-                perBookBaseURL: Self.perBookSettingsBaseURL,
-                formatCapabilities: readrFormatCapabilities,
-                bookFormat: resolvedFingerprintFormat,
-                nativePagingAvailable: nativePagingAvailable,
-                narrationService: ttsService,
-                pdfReadingViewActive: readrPDFReadingViewActive,
-                pdfCapabilities: readrPDFCapabilities
-            ) },
+            appearancePanel: { appearancePanel(nativePagingAvailable: nativePagingAvailable) },
             searchPanel: { AnyView(searchSheet) },
             contentsPanel: { AnyView(annotationsSheet(for: $0)) },
             onContentsDismiss: finishReadrContentsDismissal,

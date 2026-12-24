@@ -256,7 +256,8 @@ extension XCTestCase {
             readrCloseHighlights(in: app, file: file, line: line)
             return notes
         }
-        let element = app.buttons[identifier].firstMatch
+        let element = identifier == "searchCancelButton"
+            ? readrSearchCloseButton(in: app) : app.buttons[identifier].firstMatch
         XCTAssertTrue(element.waitForHittable(timeout: 8),
                       "Action must remain reachable: \(identifier)", file: file, line: line)
         element.tap()
@@ -480,7 +481,7 @@ func readrChooseHighlightFilter(_ identifier: String, in app: XCUIApplication,
                   "Filter menu stayed open after selection", file: file, line: line)
     let expected = String(identifier.dropFirst("highlightsSheetFilter".count))
     let committed = app.buttons.matching(identifier: "readrHighlightsFilterMenu")
-        .matching(NSPredicate(format: "value == %@", expected)).firstMatch
+        .matching(NSPredicate(format: "label ENDSWITH %@", ", " + expected)).firstMatch
     XCTAssertTrue(committed.waitForExistence(timeout: 5),
                   "Filter selection did not commit: \(expected)", file: file, line: line)
 }
@@ -523,4 +524,11 @@ func readrThumbnailControlState(_ button: XCUIElement) -> Bool? {
     }
     if let labelState, let valueState, labelState != valueState { return nil }
     return labelState ?? valueState
+}
+
+/// The search panel's close button. While an iPhone's field is active it is the system's own.
+@MainActor
+func readrSearchCloseButton(in app: XCUIApplication) -> XCUIElement {
+    app.buttons.matching(NSPredicate(
+        format: "identifier == 'searchCancelButton' OR label IN %@", ["Cancel", "Close", "ביטול", "סגירה"])).firstMatch
 }

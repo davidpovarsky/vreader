@@ -41,6 +41,7 @@ struct TXTReaderContainerView: View {
     @State private var aiDocumentAttachTask: Task<Void, Never>?
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.readerInterfaceKit) var interfaceKit
     /// Mirrors ReaderContainerView's chrome toggle so the bottom overlay hides with the nav bar.
     /// Bug #284: `internal` (was `private`) so `TXTReaderContainerView+Paged.swift`
     /// can read it for the chrome-aware paged viewport + indicator de-dup.
@@ -490,7 +491,8 @@ struct TXTReaderContainerView: View {
 
     private func bottomReserve(_ clearance: ReaderViewportClearance) -> CGFloat {
         (ttsService?.state ?? .idle) == .idle
-            ? clearance.bottom + ReaderBottomChrome.reservedHeight : 0
+            ? clearance.bottom
+                + ReaderBottomChrome.reservedHeight(for: interfaceKit, layout: settingsStore?.epubLayout) : 0
     }
 
     /// Top overlay: chapter title (WI-6).

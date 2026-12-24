@@ -460,6 +460,19 @@ enum ReaderFloatingBars {
         let style: UIScrollEdgeEffect.Style = self == .shown ? .soft : .automatic
         if scroll.topEdgeEffect.style != style { scroll.topEdgeEffect.style = style }
     }
+
+    /// A web page keeps the old theme's colour in the edge under the bar until it is scrolled.
+    @MainActor static func redrawTopEdge(in view: UIView) {
+        for scroll in scrollViews(in: view) {
+            scroll.topEdgeEffect.isHidden = true
+            scroll.layoutIfNeeded()
+            scroll.topEdgeEffect.isHidden = false
+        }
+    }
+
+    @MainActor private static func scrollViews(in view: UIView) -> [UIScrollView] {
+        (view as? UIScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews)
+    }
 }
 
 private struct ReaderFloatingBarsKey: EnvironmentKey {

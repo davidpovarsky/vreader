@@ -8273,6 +8273,23 @@
         }
       }
     },
+    "Reading interface": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading interface"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממשק הקריאה"
+          }
+        }
+      }
+    },
     "Reading Time": {
       "extractionState": "manual",
       "localizations": {

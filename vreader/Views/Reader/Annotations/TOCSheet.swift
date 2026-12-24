@@ -105,7 +105,9 @@ struct TOCSheet: View {
 
     var body: some View {
         ReaderContentsShell(theme: theme, bookTitle: bookTitle, selectedTab: $selectedTab,
-                            query: $filterQuery, onDismiss: onDismiss) {
+                            query: $filterQuery,
+                            canFilter: selectedTab == .contents ? !tocEntries.isEmpty : !orderedBookmarks.isEmpty,
+                            onDismiss: onDismiss) {
             switch selectedTab {
             case .contents: contentsBody
             case .bookmarks: bookmarksBody

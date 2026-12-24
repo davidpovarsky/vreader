@@ -21,7 +21,9 @@ struct ReadrPDFPageIndicator: View {
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .glassEffect(.regular, in: Capsule())
+                // The page under it stays white in a dark theme; clear glass would leave light text on grey.
+                .glassEffect(theme.isDark ? .regular.tint(ReadrPalette(theme: theme).canvas.opacity(0.75)) : .regular,
+                             in: Capsule())
                 .allowsHitTesting(false)
                 .accessibilityLabel(Self.pageLabel(index: currentPageIndex, total: totalPages))
                 .accessibilityIdentifier("pdfPageIndicator")

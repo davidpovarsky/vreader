@@ -56,7 +56,7 @@ extension PDFReaderContainerView {
                 .id(source.id)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     // Its room stays reserved, so hiding it cannot reflow the text.
-                    if showsPDFProgress && (ttsService?.state ?? .idle) == .idle {
+                    if (showsPDFProgress || interfaceKit == .yuedu) && (ttsService?.state ?? .idle) == .idle {
                         progressOverlay
                             .opacity(isChromeVisible ? 1 : 0)
                             .allowsHitTesting(isChromeVisible)

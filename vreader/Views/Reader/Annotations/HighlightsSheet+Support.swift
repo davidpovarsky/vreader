@@ -195,8 +195,6 @@ extension HighlightsSheet {
                 }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("highlightsSheet")
     }
 
     private func columnHeader(_ stream: [AnnotationStreamItem]) -> some View {
@@ -255,6 +253,10 @@ extension HighlightsSheet {
             }
         }
         .readerNativePanel(theme)
+        // Named here and not on the whole panel: SwiftUI merges a container into an only-child
+        // container and keeps the outer identifier, `readrReaderInspector`.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("highlightsSheet")
     }
 
     private func countLabel(_ count: Int) -> Text {
@@ -283,6 +285,9 @@ extension HighlightsSheet {
         ContentUnavailableView {
             Label(activeFilter == .all ? String(localized: "No highlights yet") : emptyTitle(activeFilter),
                   systemImage: activeFilter == .bookmarks ? "bookmark" : "highlighter")
+                // On the heading: a container here is `highlightsSheet`'s only child and would lose its name.
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier(emptyStateIdentifier)
         } description: {
             Text(activeFilter == .all
                  ? String(localized: "Select any passage while reading and pick a color — it appears here instantly.")
@@ -290,8 +295,6 @@ extension HighlightsSheet {
         } actions: {
             if onCreateArticle != nil, activeFilter == .all { createArticleButton }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(emptyStateIdentifier)
     }
 
     private var createArticleButton: some View {
@@ -337,7 +340,8 @@ struct AnnotationFilterMenu: View {
             Label("Filter annotations", systemImage: filter == .all
                   ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
         }
-        .accessibilityValue(LocalizedStringKey(filter.rawValue))
+        // In the label: a toolbar button on an iPhone does not pass on a menu's value.
+        .accessibilityLabel(Text("\(Text("Filter annotations")), \(Text(LocalizedStringKey(filter.rawValue)))"))
         .accessibilityIdentifier("readrHighlightsFilterMenu")
     }
 }

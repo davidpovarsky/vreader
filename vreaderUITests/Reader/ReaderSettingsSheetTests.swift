@@ -47,10 +47,10 @@ final class ReaderSettingsSheetTests: XCTestCase {
         tapFirstBook(in: app)
         openSettingsSheet()
 
-        let title = app.navigationBars["Reading Settings"]
+        let title = app.navigationBars["Appearance"]
         XCTAssertTrue(
             title.waitForExistence(timeout: 5),
-            "Settings sheet should show 'Reading Settings' title"
+            "Settings sheet should show the 'Appearance' title"
         )
     }
 

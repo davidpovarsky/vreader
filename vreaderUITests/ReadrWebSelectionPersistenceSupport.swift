@@ -21,7 +21,7 @@ extension ReadrWebSelectionInterfaceTests {
         XCTAssertTrue(exact, "The clipboard must preserve the exact source selection")
         readrCapture(app, "\(engine.rawValue)-copy-verified-through-native-paste")
         // Do not submit a search or assume that a selected word has one result.
-        webButton("searchCancelButton").tap()
+        readrSearchCloseButton(in: app).tap()
         XCTAssertTrue(field.waitForDisappearance(timeout: 8))
     }
 

@@ -61,7 +61,7 @@ extension ReadrAnnotationLifecycleInterfaceTests {
         let copiedExactly = await readrWaitUntil { field.value as? String == selected }
         XCTAssertTrue(copiedExactly, "Copy must preserve the selected source text without normalization")
         readrCapture(app, "annotation-copy-verified-by-native-paste")
-        annButton("searchCancelButton").tap()
+        readrSearchCloseButton(in: app).tap()
         XCTAssertTrue(field.waitForDisappearance(timeout: 8))
     }
 

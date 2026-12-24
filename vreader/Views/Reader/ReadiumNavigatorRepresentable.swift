@@ -220,6 +220,18 @@ struct ReadiumNavigatorRepresentable: UIViewControllerRepresentable {
             // lazily as the reader paginates, and a Display-settings change can
             // rebuild this representable with a new `transparentBackground` value.
             Self.applyTransparency(transparentBackground, to: navigator)
+            let pageColor = navigator.view.backgroundColor
+            if context.coordinator.edgeColor != pageColor {
+                let isFirst = context.coordinator.edgeColor == nil
+                context.coordinator.edgeColor = pageColor
+                if !isFirst {
+                    // The page has its new colour once a script sent after it has been answered.
+                    Task { @MainActor in
+                        _ = await navigator.evaluateJavaScript("document.body.offsetHeight")
+                        ReaderFloatingBars.redrawTopEdge(in: navigator.view)
+                    }
+                }
+            }
         }
     }
 

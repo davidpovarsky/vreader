@@ -51,6 +51,7 @@ struct EPUBReaderContainerView: View {
     @State var narrationDocumentRegistration: AIDocumentRegistration?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.readerInterfaceKit) var interfaceKit
     /// Mirrors ReaderContainerView's chrome toggle so the bottom overlay hides with the nav bar.
     @State private var isChromeVisible = true
     /// Overall reading progress (0.0-1.0) computed from spine index + scroll fraction.
@@ -802,7 +803,8 @@ struct EPUBReaderContainerView: View {
                 themeAccentColor: settingsStore?.theme.accentColor,
                 safeAreaTopInset: isPaged || continuousScrollConfig != nil ? 0 : clearance.top,
                 scrollInsets: isPaged ? nil : .init(top: clearance.top,
-                    bottom: idle ? clearance.bottom + ReaderBottomChrome.reservedHeight : 0),
+                    bottom: idle ? clearance.bottom
+                + ReaderBottomChrome.reservedHeight(for: interfaceKit, layout: settingsStore?.epubLayout) : 0),
                 isNavigationChromeVisible: isNavigationChromeVisible,
                 scrollFraction: seekScrollFraction,
                 currentHref: viewModel.currentPosition?.href,

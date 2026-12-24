@@ -57,7 +57,7 @@ final class SearchSheetPlaceholderTests: XCTestCase {
         // toolbar button) or the mounted FTS5 `SearchView` whose
         // re-skinned custom bar dismisses via "Cancel"
         // (`searchCancelButton`). Accept whichever is present.
-        let cancelButton = app.buttons[AccessibilityID.searchCancelButton]
+        let cancelButton = readrSearchCloseButton(in: app)
         let doneButton = app.buttons["Done"]
         if cancelButton.waitForExistence(timeout: 3) {
             cancelButton.tap()

@@ -153,7 +153,9 @@ struct ReaderContainerView: View {
     @State private var showDictionary = false
     @State private var dictionaryWord: String = ""
     /// Controls whether the navigation bar chrome is visible. Tap content to toggle.
-    @State private var isChromeVisible = true
+    @State var isChromeVisible = true
+    @AppStorage(ReaderInterfaceKit.storageKey) var interfaceKit = ReaderInterfaceKit.asufot
+    @State var yuedu = YueduReaderState()
     @Environment(\.horizontalSizeClass) private var chromeSizeClass
     /// Actual detail width, not device width: a visible sidebar reduces the toolbar proposal.
     @State var readerChromeIsWide = false
@@ -307,6 +309,7 @@ struct ReaderContainerView: View {
                 .allowsHitTesting(true)
             }
         }
+        .modifier(yueduInterface)
         // Reader-specific appearance belongs to the document subtree.
         // Do not feed changing traits into the native navigation/toolbar
         // preference bridge or its inspector presentation host.
@@ -378,7 +381,7 @@ struct ReaderContainerView: View {
             geometry.size.width >= 700
         } action: { readerChromeIsWide = $0 }
         .navigationTitle(book.title)
-        .toolbar { readerChromeOverlay }
+        .toolbar { readerKitToolbar }
         .toolbar(isChromeVisible ? .visible : .hidden, for: .navigationBar)
         .toolbar(isChromeVisible ? .visible : .hidden, for: .bottomBar)
         .navigationBarBackButtonHidden(true)
@@ -975,7 +978,7 @@ struct ReaderContainerView: View {
     /// sheet instead of reusing a grouped toolbar presentation controller.
     func presentReadrSearch(fromDismissedContents: Bool = false) {
         guard !showSearch else { return }
-        readrSearchUsesReaderSheet = fromDismissedContents || !isChromeVisible
+        readrSearchUsesReaderSheet = fromDismissedContents || !isChromeVisible || interfaceKit == .yuedu
         showSearch = true
     }
 

@@ -127,7 +127,7 @@ final class TXTHighlightGestureVerificationTests: XCTestCase {
 
         // 9. Verify the Highlights empty state is GONE — a highlight was persisted.
         // If the bug regresses: empty state would still be visible.
-        let emptyState = app.otherElements[AccessibilityID.highlightsEmptyState]
+        let emptyState = app.descendants(matching: .any)[AccessibilityID.highlightsEmptyState]
         let emptyGonePredicate = NSPredicate(format: "exists == false")
         let emptyGoneExpect = XCTNSPredicateExpectation(predicate: emptyGonePredicate, object: emptyState)
         let result = XCTWaiter().wait(for: [emptyGoneExpect], timeout: 5)

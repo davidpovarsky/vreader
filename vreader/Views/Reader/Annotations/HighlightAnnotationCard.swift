@@ -131,6 +131,7 @@ struct HighlightCardV3<MetaTrailing: View, BodyOverride: View>: View {
                     .font(.body)
                     .lineLimit(6) // A long passage fills the list; a tap opens it on the page.
                     .foregroundStyle(ReadrPalette(theme: theme).ink)
+                    .passageAlignment(highlight.selectedText)
                 if showsNoteBlock, let note = highlight.note {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Image(systemName: "note.text").accessibilityHidden(true)

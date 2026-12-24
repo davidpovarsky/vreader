@@ -57,6 +57,10 @@ extension SettingsView {
     /// Upstream's three rows in its order, each followed by the host's page nearest to it.
     var readingSection: some View {
         Section {
+            ReaderInterfaceKitPicker {
+                rowLabel(String(localized: "Reading interface"), systemImage: "rectangle.bottomthird.inset.filled")
+            }
+
             DSSettingsRow(icon: "waveform", title: homeText("Read Aloud Settings")) { showTTSSettings = true }
                 .accessibilityIdentifier("settingsHTTPTTS")
 

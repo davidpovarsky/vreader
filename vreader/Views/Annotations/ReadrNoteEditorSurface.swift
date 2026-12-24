@@ -40,6 +40,7 @@ struct ReadrNoteEditorSurface: View {
                         .font(.subheadline)
                         .foregroundStyle(palette.muted)
                         .lineLimit(3)
+                        .passageAlignment(quotedText)
                         .padding(.leading, 12)
                         .overlay(alignment: .leading) {
                             Capsule().fill(palette.line).frame(width: 3)

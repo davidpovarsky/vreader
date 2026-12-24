@@ -41,6 +41,7 @@ final class Feature35AnnotationsExportVerificationTests: XCTestCase {
     /// card tap is retried for the library `LazyVGrid` layout race.
     @discardableResult
     private func openSeededBook() -> Bool {
+        showLibrary(in: app)
         let card = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")
         ).firstMatch

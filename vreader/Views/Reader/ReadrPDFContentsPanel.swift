@@ -54,7 +54,9 @@ struct ReadrPDFContentsPanel: View {
 
     var body: some View {
         ReaderContentsShell(theme: theme, bookTitle: bookTitle, selectedTab: $selectedTab,
-                            query: $filterQuery, onDismiss: onDismiss) {
+                            query: $filterQuery,
+                            canFilter: selectedTab == .contents ? !items.isEmpty : !bookmarks.isEmpty,
+                            onDismiss: onDismiss) {
             switch selectedTab {
             case .contents: contentsList
             case .bookmarks: bookmarkList

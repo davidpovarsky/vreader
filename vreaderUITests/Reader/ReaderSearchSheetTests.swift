@@ -54,7 +54,7 @@ final class ReaderSearchSheetTests: XCTestCase {
         // Feature #63 WI-1: the re-skinned sheet's custom bar has a
         // "Cancel" button (`searchCancelButton`) in place of the old
         // NavigationStack "Done" toolbar button.
-        let cancelButton = app.buttons[AccessibilityID.searchCancelButton]
+        let cancelButton = readrSearchCloseButton(in: app)
         if cancelButton.waitForExistence(timeout: 3) {
             cancelButton.tap()
         } else {

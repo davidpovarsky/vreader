@@ -34,6 +34,7 @@ struct MDReaderContainerView: View {
     @State private var aiDocumentRegistration: AITextDocumentRegistration?
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.readerInterfaceKit) var interfaceKit
     /// Mirrors ReaderContainerView's chrome toggle so the bottom overlay hides with the nav bar.
     @State private var isChromeVisible = true
 
@@ -559,7 +560,8 @@ struct MDReaderContainerView: View {
                 },
                 safeAreaTopInset: clearance.top,
                 safeAreaBottomInset: (ttsService?.state ?? .idle) == .idle
-                    ? clearance.bottom + ReaderBottomChrome.reservedHeight : 0,
+                    ? clearance.bottom
+                + ReaderBottomChrome.reservedHeight(for: interfaceKit, layout: settingsStore?.epubLayout) : 0,
                 delegate: viewModel,
                 // Bug #239 — gate side-tap → page-turn dispatch in the
                 // bridge's tap recognizer on the current paged/scroll layout.

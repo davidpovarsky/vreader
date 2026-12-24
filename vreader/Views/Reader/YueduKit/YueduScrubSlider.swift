@@ -1,0 +1,107 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// Adapted from CHANG-JUI-LIN/Yuedu-reader, cba03375ad378a69479ab37d89fd5f88970a0bcc:
+// Modules/SharedUI/Components/ScrubSlider.swift.
+// Host changes: the media timeline styles are left out, and the track follows the layout
+// direction it is given.
+#if canImport(UIKit)
+import SwiftUI
+import UIKit
+
+/// A `UISlider` whose scrub lasts exactly as long as a finger tracks it, and whose VoiceOver
+/// adjustment is a step the caller chooses: the reader's progress.
+///
+/// A SwiftUI `Slider` cannot do this: it reports every `valueChanged` that arrives with no finger
+/// on it as a new editing session — `onEditingChanged(true)` and the setter — and never closes it
+/// (iOS 26.5 simulator, 2026-11-02). Two such events reach a slider:
+/// - iOS 26's slider sends one last `valueChanged` after `touchUpInside`, once the thumb settles.
+///   When the release has already moved the bound value — the reader to the chapter's place,
+///   narration to the paragraph's — the settled value differs, and the scrub reopens at the
+///   release position: the preview and the slider's value stay there and are never applied.
+/// - VoiceOver's swipe up / down is `setValue(_:animated:)` plus a lone `valueChanged`
+///   (`UISliderAccessibility _accessibilityBumpValue:`), so it too opened a scrub that nothing
+///   applied.
+///
+/// Here the scrub follows `isTracking`, UIKit's own record of the finger: it begins on
+/// `touchDown`, follows `valueChanged` while tracking, is committed on `touchUpInside` /
+/// `touchUpOutside` and dropped on `touchCancel`. A `valueChanged` with no finger on the slider
+/// is no scrub; the thumb is put back at `value`.
+struct YueduScrubSlider: UIViewRepresentable {
+    /// Where the thumb sits while no finger is on it.
+    var value: Double
+    var bounds: ClosedRange<Double> = 0...1
+    var tint: Color
+    /// The value under the finger while it scrubs; nil once the scrub is cancelled.
+    var onScrub: (Double?) -> Void
+    /// The value the finger was lifted at.
+    var onCommit: (Double) -> Void
+    /// VoiceOver's swipe up / down; nil where there is nowhere to go.
+    var onIncrement: (() -> Void)?
+    var onDecrement: (() -> Void)?
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> AdjustableSlider {
+        let slider = AdjustableSlider()
+        let coordinator = context.coordinator
+        slider.addAction(UIAction { [unowned slider] _ in coordinator.parent.onScrub(Double(slider.value)) },
+                         for: .touchDown)
+        slider.addAction(UIAction { [unowned slider] _ in coordinator.valueChanged(slider) }, for: .valueChanged)
+        slider.addAction(UIAction { [unowned slider] _ in coordinator.parent.onCommit(Double(slider.value)) },
+                         for: [.touchUpInside, .touchUpOutside])
+        slider.addAction(UIAction { _ in coordinator.parent.onScrub(nil) }, for: .touchCancel)
+        return slider
+    }
+
+    func updateUIView(_ slider: AdjustableSlider, context: Context) {
+        context.coordinator.parent = self
+        slider.minimumValue = Float(bounds.lowerBound)
+        slider.maximumValue = Float(bounds.upperBound)
+        // `.disabled(_:)` reaches a representable only through the environment.
+        slider.isEnabled = context.environment.isEnabled
+        slider.minimumTrackTintColor = UIColor(tint)
+        // The page's direction, not the window's: a right-to-left interface fills from the right.
+        slider.semanticContentAttribute = context.environment.layoutDirection == .rightToLeft
+            ? .forceRightToLeft : .forceLeftToRight
+        slider.onIncrement = onIncrement
+        slider.onDecrement = onDecrement
+        // Never under the finger: the scrub is what the finger says.
+        if !slider.isTracking, slider.value != Float(value) {
+            slider.value = Float(value)
+        }
+    }
+
+    @MainActor
+    final class Coordinator {
+        var parent: YueduScrubSlider
+
+        init(_ parent: YueduScrubSlider) { self.parent = parent }
+
+        func valueChanged(_ slider: UISlider) {
+            if slider.isTracking {
+                parent.onScrub(Double(slider.value))
+            } else {
+                slider.value = Float(parent.value)
+            }
+        }
+    }
+
+    /// Takes VoiceOver's adjustment from `UISliderAccessibility`, whose bump would send the lone
+    /// `valueChanged` above.
+    final class AdjustableSlider: UISlider {
+        var onIncrement: (() -> Void)?
+        var onDecrement: (() -> Void)?
+
+        override func accessibilityIncrement() {
+            guard isEnabled else { return }
+            onIncrement?()
+        }
+
+        override func accessibilityDecrement() {
+            guard isEnabled else { return }
+            onDecrement?()
+        }
+    }
+}
+#endif

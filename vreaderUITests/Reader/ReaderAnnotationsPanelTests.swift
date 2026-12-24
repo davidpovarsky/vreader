@@ -33,6 +33,8 @@ final class ReaderAnnotationsPanelTests: XCTestCase {
     /// library `LazyVGrid` finishes its initial layout pass.
     @discardableResult
     private func openSeededBook() -> Bool {
+        // The app may open on another tab.
+        showLibrary(in: app)
         let card = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH 'bookCard_'")
         ).firstMatch

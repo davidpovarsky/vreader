@@ -241,8 +241,7 @@ final class Feature62AnnotationsSplitVerificationTests: XCTestCase {
     // MARK: - Empty states (WI-2 designed empty states)
 
     /// Acceptance: with no annotations (the `mini-epub3` fixture carries
-    /// none) `HighlightsSheet` shows the designed `AnnotationsEmptyStateView`,
-    /// not a `ContentUnavailableView`.
+    /// none) `HighlightsSheet` shows its empty state.
     func test_verify_feature_62_empty_states_resolve() throws {
         let app = launch()
         XCTAssertTrue(
@@ -251,12 +250,9 @@ final class Feature62AnnotationsSplitVerificationTests: XCTestCase {
         )
         openHighlightsSheet(in: app)
 
-        // HighlightsSheet — the All filter empty state. `AnnotationsEmptyStateView`
-        // carries its identifier on a `.accessibilityElement(children:
-        // .contain)` container, which surfaces as an `otherElements`
-        // element — query by that type.
+        // HighlightsSheet — the All filter empty state, named on its heading.
         XCTAssertTrue(
-            app.otherElements[AccessibilityID.highlightsEmptyState]
+            app.descendants(matching: .any)[AccessibilityID.highlightsEmptyState]
                 .waitForExistence(timeout: 5),
             "HighlightsSheet All filter should show the designed empty state"
         )
@@ -264,7 +260,7 @@ final class Feature62AnnotationsSplitVerificationTests: XCTestCase {
         // The Bookmarks chip's empty state.
         readrChooseHighlightFilter(AccessibilityID.highlightsSheetFilterBookmarks, in: app)
         XCTAssertTrue(
-            app.otherElements[AccessibilityID.highlightsBookmarksEmptyState]
+            app.descendants(matching: .any)[AccessibilityID.highlightsBookmarksEmptyState]
                 .waitForExistence(timeout: 5),
             "HighlightsSheet Bookmarks filter should show the bookmarks empty state"
         )

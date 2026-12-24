@@ -77,10 +77,10 @@ final class ReaderSettingsPanelTests: XCTestCase {
 
         // Standard sections should render — sanity check that the
         // panel actually populated and isn't a stub.
-        let themeHeading = app.staticTexts["Theme"]
+        let themeHeading = app.staticTexts["Text & theme"]
         XCTAssertTrue(
             themeHeading.waitForExistence(timeout: 3),
-            "Theme section header should render in the reader settings panel"
+            "The text and theme section header should render in the reader settings panel"
         )
     }
 

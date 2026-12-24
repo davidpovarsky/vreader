@@ -190,7 +190,7 @@ final class Feature11EPUBHighlightVerificationTests: XCTestCase {
         // disappearance proves feature #11's end-to-end pipeline.
         openAnnotationsPanelHighlightsTab()
 
-        let emptyState = app.otherElements[AccessibilityID.highlightsEmptyState]
+        let emptyState = app.descendants(matching: .any)[AccessibilityID.highlightsEmptyState]
         let gone = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
             object: emptyState
@@ -225,7 +225,7 @@ final class Feature11EPUBHighlightVerificationTests: XCTestCase {
         // Verify highlights still exist after reopen
         openAnnotationsPanelHighlightsTab()
 
-        let emptyState2 = app.otherElements[AccessibilityID.highlightsEmptyState]
+        let emptyState2 = app.descendants(matching: .any)[AccessibilityID.highlightsEmptyState]
         let gone2 = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
             object: emptyState2
@@ -282,7 +282,7 @@ final class Feature11EPUBHighlightVerificationTests: XCTestCase {
 
         openAnnotationsPanelHighlightsTab()
 
-        let emptyState = app.otherElements[AccessibilityID.highlightsEmptyState]
+        let emptyState = app.descendants(matching: .any)[AccessibilityID.highlightsEmptyState]
         let gone = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
             object: emptyState

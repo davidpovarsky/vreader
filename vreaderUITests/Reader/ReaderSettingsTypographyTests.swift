@@ -1,7 +1,7 @@
 // WI-UI-7: Reader Settings Panel — Typography Controls
 //
 // Tests verify the typography controls in the settings panel:
-// font size slider, line spacing slider, font family picker,
+// text size buttons, line spacing slider, font family menu,
 // CJK spacing toggle, and their accessibility properties.
 
 import XCTest
@@ -42,44 +42,41 @@ final class ReaderSettingsTypographyTests: XCTestCase {
         return app.descendants(matching: .any).matching(predicate).firstMatch
     }
 
-    /// Scrolls the settings List to reveal lower sections.
-    private func scrollSettingsDown() {
-        let settingsPanel = app.otherElements[AccessibilityID.readerSettingsPanel]
-        if settingsPanel.exists {
-            settingsPanel.swipeUp()
-        }
+    /// Scrolls the panel until the element can be tapped. A form only creates the rows near the screen.
+    @discardableResult
+    private func reveal(_ element: XCUIElement) -> XCUIElement {
+        let panel = app.otherElements[AccessibilityID.readerSettingsPanel]
+        for _ in 0..<6 where !(element.exists && element.isHittable) { panel.swipeUp() }
+        return element
     }
 
-    // MARK: - Font Size Slider
-
-    func testFontSizeSliderExists() {
-        navigateToFirstBookAndOpenSettings()
-
-        // On iOS 26, SwiftUI List merges Slider + decorative Text children
-        // into a single cell-level accessibility element. The Slider is not
-        // exposed individually. Verify the "Font Size" section exists instead.
-        let sectionHeader = app.staticTexts["Font Size"]
-        XCTAssertTrue(
-            sectionHeader.waitForExistence(timeout: 3),
-            "Font Size section should exist in settings panel"
-        )
+    private func openMoreSettings() {
+        let more = reveal(findByLabel("More appearance settings"))
+        XCTAssertTrue(more.waitForHittable(timeout: 3), "The panel should link to its further settings")
+        more.tap()
     }
 
-    func testFontSizeSliderAccessibilityLabel() {
+    // MARK: - Text Size
+
+    func testTextSizeButtonsChangeTheSize() {
         navigateToFirstBookAndOpenSettings()
 
-        // Verify the Font Size section header exists (confirms panel loaded
-        // and section is rendered). On iOS 26, individual Slider elements
-        // are merged into their parent cell and not queryable separately.
-        let sectionHeader = app.staticTexts["Font Size"]
-        XCTAssertTrue(
-            sectionHeader.waitForExistence(timeout: 3),
-            "Font Size section should exist in settings panel"
-        )
+        let larger = app.buttons["readrFontLarger"], smaller = app.buttons["readrFontSmaller"]
+        XCTAssertTrue(larger.waitForHittable(timeout: 5), "The larger text button should be reachable")
+        XCTAssertTrue(smaller.isHittable, "The smaller text button should be reachable")
+        let before = larger.value as? String
+        larger.tap()
+        let changed = expectation(for: NSPredicate(format: "value != %@", before ?? ""), evaluatedWith: larger)
+        wait(for: [changed], timeout: 5)
+    }
 
-        // Verify the Theme section also exists (confirms List is rendering)
-        let themeHeader = app.staticTexts["Theme"]
-        XCTAssertTrue(themeHeader.exists, "Theme section should exist")
+    func testTextSizeButtonsHaveLabels() {
+        navigateToFirstBookAndOpenSettings()
+
+        XCTAssertTrue(app.buttons["readrFontLarger"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["readrFontLarger"].label, "Larger text")
+        XCTAssertEqual(app.buttons["readrFontSmaller"].label, "Smaller text")
+        XCTAssertTrue(app.staticTexts["Text & theme"].exists, "The section should have a heading")
     }
 
     // MARK: - Line Spacing Slider
@@ -87,12 +84,8 @@ final class ReaderSettingsTypographyTests: XCTestCase {
     func testLineSpacingSliderExists() {
         navigateToFirstBookAndOpenSettings()
 
-        // Line spacing is below the fold in medium sheet detent — scroll down
-        scrollSettingsDown()
-
-        let slider = findByLabel("Line spacing")
         XCTAssertTrue(
-            slider.waitForExistence(timeout: 3),
+            reveal(findByLabel("Line spacing")).waitForExistence(timeout: 3),
             "Line spacing slider should exist in settings panel"
         )
     }
@@ -102,89 +95,30 @@ final class ReaderSettingsTypographyTests: XCTestCase {
     func testFontFamilyPickerExists() {
         navigateToFirstBookAndOpenSettings()
 
-        // Scroll to find the font family picker segments
-        let systemButton = app.buttons["System"]
-        for _ in 0..<4 {
-            if systemButton.exists { break }
-            scrollSettingsDown()
-        }
-
-        // On iOS 26, segmented Picker may be merged into cell-level element.
-        // Verify by checking that one of its segments (buttons) exists.
         XCTAssertTrue(
-            systemButton.waitForExistence(timeout: 3),
-            "Font family picker should exist in settings panel (verified via System segment)"
+            reveal(app.buttons["readrFontFamilyMenu"]).waitForHittable(timeout: 3),
+            "Font family menu should exist in settings panel"
         )
     }
 
-    func testFontFamilySegments() {
+    func testFontFamilyChoices() {
         navigateToFirstBookAndOpenSettings()
 
-        // Scroll to find the font family segments
-        let systemButton = app.buttons["System"]
-        for _ in 0..<4 {
-            if systemButton.exists { break }
-            scrollSettingsDown()
+        reveal(app.buttons["readrFontFamilyMenu"]).tap()
+        for name in ["System", "Serif", "Monospace"] {
+            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5), "\(name) should be a choice")
         }
-
-        XCTAssertTrue(systemButton.waitForExistence(timeout: 3), "System segment should exist")
-
-        let serifButton = app.buttons["Serif"]
-        let monospaceButton = app.buttons["Monospace"]
-        XCTAssertTrue(serifButton.exists, "Serif segment should exist")
-        XCTAssertTrue(monospaceButton.exists, "Monospace segment should exist")
     }
 
     // MARK: - CJK Toggle
 
     func testCJKToggleExists() {
         navigateToFirstBookAndOpenSettings()
+        openMoreSettings()
 
-        // CJK toggle is near the bottom — scroll down multiple times
-        for _ in 0..<4 {
-            let toggle = findByLabel("CJK character spacing")
-            if toggle.exists { return }
-            scrollSettingsDown()
-        }
-
-        // Also try the Toggle label with capitalization from SwiftUI
-        let toggleAlt = findByLabel("CJK Character Spacing")
         XCTAssertTrue(
-            toggleAlt.exists,
-            "CJK spacing toggle should exist in settings panel"
-        )
-    }
-
-    func testCJKToggleFooterText() {
-        navigateToFirstBookAndOpenSettings()
-
-        // Scroll to CJK section near the bottom
-        for _ in 0..<4 {
-            let footerText = app.staticTexts["Adds extra spacing between CJK characters for improved readability."]
-            if footerText.exists { break }
-            let partialMatch = app.staticTexts.matching(
-                NSPredicate(format: "label CONTAINS 'extra spacing between CJK'")
-            ).firstMatch
-            if partialMatch.exists { break }
-            scrollSettingsDown()
-        }
-
-        // Try exact match first
-        let footerText = app.staticTexts["Adds extra spacing between CJK characters for improved readability."]
-        if footerText.exists { return }
-
-        // Fall back to partial match or any-type match (iOS 26 may merge footer into section)
-        let partialMatch = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS 'extra spacing between CJK'")
-        ).firstMatch
-        if partialMatch.exists { return }
-
-        // If footer isn't separately accessible, verify the CJK toggle itself exists
-        let toggle = findByLabel("CJK character spacing")
-        let toggleAlt = findByLabel("CJK Character Spacing")
-        XCTAssertTrue(
-            toggle.exists || toggleAlt.exists,
-            "CJK section should be present in settings panel"
+            reveal(app.switches["CJK character spacing"]).waitForHittable(timeout: 3),
+            "CJK spacing toggle should exist in the further settings"
         )
     }
 

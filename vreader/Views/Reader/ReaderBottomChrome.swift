@@ -45,6 +45,13 @@ struct ReaderBottomChrome: View {
     /// Row height plus its padding above the native bar (see `body`).
     static let reservedHeight: CGFloat = 44 + 8
 
+    /// The room a text keeps clear under its last line. Pages keep the same room in both reading
+    /// interfaces, so changing the interface does not move a book's pages; only a scrolling text
+    /// has to rise above Yuedu's taller bars.
+    static func reservedHeight(for kit: ReaderInterfaceKit, layout: EPUBLayoutPreference?) -> CGFloat {
+        kit == .yuedu && layout != .paged ? DSLayout.readerModernBarReserve : reservedHeight
+    }
+
     /// Feature #101: the current readout. Seeded from the persisted
     /// per-book choice on appear; toggled by tapping the trailing label.
     @State private var metricsReadout: ReaderMetricsReadout = .pages
@@ -52,10 +59,32 @@ struct ReaderBottomChrome: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.readrNativeChromeOwnsSafeArea) private var nativeChromeOwnsSafeArea
     @Environment(\.readerFloatingBars) private var floatingBars
+    @Environment(\.readerInterfaceKit) private var interfaceKit
     /// A glass capsule over scrolling text. PDF draws its own surface under this row.
     private var floats: Bool { floatingBars.float && !overlaysPDF }
 
     var body: some View {
+        if interfaceKit == .yuedu {
+            // Yuedu's bar belongs to the reader, not to one format, so it is drawn there.
+            Color.clear.frame(height: 0)
+                .preference(key: ReaderProgressFeedKey.self, value: progressFeed)
+        } else {
+            footer
+        }
+    }
+
+    private var progressFeed: ReaderProgressFeed {
+        ReaderProgressFeed(progress: progress, discreteSteps: discreteSteps,
+            caption: leadingLabel == trailingLabel || trailingLabel.isEmpty
+                ? leadingLabel : "\(leadingLabel) \u{00b7} \(trailingLabel)",
+            seek: { value in
+                let resolved = ReadingProgressBar.resolveSeekValue(value, discreteSteps: discreteSteps)
+                progress = resolved
+                onSeek(resolved)
+            })
+    }
+
+    private var footer: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             Group {

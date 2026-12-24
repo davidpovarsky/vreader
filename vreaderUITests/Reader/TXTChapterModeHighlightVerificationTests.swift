@@ -66,7 +66,7 @@ final class TXTChapterModeHighlightVerificationTests: XCTestCase {
     }
 
     private func assertHighlightPresent(file: StaticString = #filePath, line: UInt = #line) {
-        let emptyState = app.otherElements[AccessibilityID.highlightsEmptyState]
+        let emptyState = app.descendants(matching: .any)[AccessibilityID.highlightsEmptyState]
         let gone = NSPredicate(format: "exists == false")
         let expect = XCTNSPredicateExpectation(predicate: gone, object: emptyState)
         let result = XCTWaiter().wait(for: [expect], timeout: 5)

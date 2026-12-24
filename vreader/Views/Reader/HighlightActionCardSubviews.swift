@@ -106,7 +106,7 @@ struct HighlightPopoverExcerpt: View {
                     .foregroundColor(palette.ink)
                     .lineLimit(3)
                     .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .passageAlignment(content.highlightedText)
                     .accessibilityIdentifier("highlightPopoverExcerpt")
             }
             .padding(EdgeInsets(top: 0, leading: 14, bottom: 10, trailing: 14))

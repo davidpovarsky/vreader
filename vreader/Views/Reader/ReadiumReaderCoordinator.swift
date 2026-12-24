@@ -64,6 +64,8 @@ final class ReadiumReaderCoordinator: NSObject {
     /// no themed selection injected.
     var selectionAccentCSS = ""
     var selectionTextCSS = ""
+    /// The page colour the bars' edge was last drawn over.
+    var edgeColor: UIColor?
 
     /// WI-9a: the host-owned navigation sink. `attach` binds this coordinator's
     /// nav methods into it; `detach` clears it so a late page-turn / jump intent

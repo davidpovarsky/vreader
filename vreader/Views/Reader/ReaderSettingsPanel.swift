@@ -240,6 +240,7 @@ struct ReaderSettingsPanel: View {
             lineSpacingSection
         }
         epubLayoutSection
+        Section { ReaderInterfaceKitPicker(willChange: { dismiss() }) { Text("Reading interface") } }
         if let narrationService {
             ReadrAppearanceSection {
                 ReadrNarrationVoicePicker(service: narrationService, theme: sheetTheme)
@@ -635,6 +636,10 @@ struct ReaderSettingsPanel: View {
 
     private func savePerBookSnapshot() throws {
         guard let key = bookFingerprintKey, let baseURL = perBookBaseURL else { return }
+        try Self.saveAppearance(of: store, for: key, baseURL: baseURL)
+    }
+
+    static func saveAppearance(of store: ReaderSettingsStore, for key: String, baseURL: URL) throws {
         // `readingMode` is intentionally omitted (feature #54 removed the
         // picker); the `PerBookSettingsOverride.readingMode` field is
         // removed entirely in WI-5.

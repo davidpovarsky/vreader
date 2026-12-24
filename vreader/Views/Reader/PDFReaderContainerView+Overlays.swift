@@ -64,7 +64,9 @@ extension PDFReaderContainerView {
 
     @ViewBuilder
     var bottomOverlay: some View {
-        if showsPDFProgress {
+        if interfaceKit == .yuedu {
+            progressOverlay
+        } else if showsPDFProgress {
             progressOverlay.fixedSize(horizontal: false, vertical: true)
                 .glassEffect(.regular, in: Capsule())
                 .padding(.horizontal, ReadrPDFNativeSurfaceView.Layout.capsuleMargin)

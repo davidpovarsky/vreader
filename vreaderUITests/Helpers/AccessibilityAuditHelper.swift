@@ -72,6 +72,8 @@ func auditCurrentScreen(
                    isSystemKeyboardChrome(elementFrame, keyboardFrame: keyboardFrame) {
                     return true
                 }
+                // The report itself does not say which element it means.
+                print("AUDIT \(issue.compactDescription): \(issue.detailedDescription) | \(issue.element?.debugDescription.prefix(300) ?? "no element")")
                 return false
             }
         } catch {

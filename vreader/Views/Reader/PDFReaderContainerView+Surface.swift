@@ -11,6 +11,11 @@ extension PDFReaderContainerView {
         showsPDFThumbnails && !usesPDFReadingView && isChromeVisible && viewModel.isDocumentLoaded
     }
 
+    /// Yuedu's bar is above the page, so what sits at the bottom of a PDF starts over it.
+    private var yueduBarHeight: CGFloat {
+        interfaceKit == .yuedu && isChromeVisible ? DSLayout.readerModernBarReserve : 0
+    }
+
     var pdfSurface: some View {
         GeometryReader { geometry in
             let layout = ReadrPDFNativeSurfaceView.Layout(
@@ -31,7 +36,8 @@ extension PDFReaderContainerView {
                 // only the width an open inspector leaves visible. Neither
                 // depends on whether the bars are shown.
                 nativePDFSurface(
-                    controls: UIEdgeInsets(top: 0, left: 0, bottom: bottomInset, right: 0),
+                    controls: UIEdgeInsets(top: 0, left: 0, bottom: bottomInset
+                        + (showsNativePDFThumbnails ? yueduBarHeight : 0), right: 0),
                     clearance: clearance)
                     .opacity(usesPDFReadingView ? 0 : 1)
                     .allowsHitTesting(!usesPDFReadingView)
@@ -73,7 +79,7 @@ extension PDFReaderContainerView {
                             pdfBilingualFooterHeight = finiteHeight
                         }
                     }
-                    .padding(.bottom, layout.thumbnailHeight)
+                    .padding(.bottom, layout.thumbnailHeight + yueduBarHeight)
             }
             #if DEBUG
             .overlay(alignment: .topLeading) {

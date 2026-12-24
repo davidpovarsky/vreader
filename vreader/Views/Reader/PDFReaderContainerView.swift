@@ -51,6 +51,7 @@ struct PDFReaderContainerView: View {
     @State var readingProgress: Double = 0
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.readerInterfaceKit) var interfaceKit
     @State var pdfViewConnection = ReadrPDFViewConnection()
     @State var pdfLocationNotice: PDFLocationNotice?
     @Environment(\.layoutDirection) var pdfLayoutDirection

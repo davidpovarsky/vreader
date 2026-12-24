@@ -229,7 +229,7 @@ final class Feature63SearchPanelVerificationTests: XCTestCase {
             "re-skinned search bar"
         )
         XCTAssertTrue(
-            app.buttons[AccessibilityID.searchCancelButton].waitForExistence(timeout: 5),
+            readrSearchCloseButton(in: app).waitForExistence(timeout: 5),
             "C1: the custom bar's accent `searchCancelButton` should be " +
             "present — it replaces the old `NavigationStack` \"Done\" toolbar"
         )
@@ -318,18 +318,10 @@ final class Feature63SearchPanelVerificationTests: XCTestCase {
             "ScrollView) should host the result rows"
         )
 
-        // The grouped list's "{N} matches in {M} sections" count line is a
-        // distinctive re-skin element — a plain `List` had no such header.
-        // Its exact numbers vary with FTS5 snippet windowing, so match the
-        // invariant phrasing rather than a fixed count.
-        let countLine = app.staticTexts.matching(
-            NSPredicate(format: "label CONTAINS[c] 'match' AND label CONTAINS[c] 'section'")
-        ).firstMatch
+        // The count above the results; its number varies with FTS5 snippet windowing.
         XCTAssertTrue(
-            countLine.waitForExistence(timeout: 10),
-            "C3: the grouped list's \"{N} matches in {M} sections\" count " +
-            "line should render — it is a re-skin element absent from the " +
-            "pre-#63 plain `List`"
+            app.staticTexts["searchResultCount"].waitForExistence(timeout: 10),
+            "C3: the results should open with their count"
         )
     }
 
@@ -357,16 +349,10 @@ final class Feature63SearchPanelVerificationTests: XCTestCase {
             "C4: the re-skinned `searchNoResultsView` (SearchNoResultsView) " +
             "should mount for a non-empty query that found nothing"
         )
-        // The re-skinned headline names the query verbatim — confirms the
-        // restyled `SearchNoResultsView` copy ("No matches for …"), not a
-        // generic empty list.
-        let noResultsHeadline = app.staticTexts.matching(
-            NSPredicate(format: "label CONTAINS[c] 'No matches for'")
-        ).firstMatch
+        // The system's no-results view names the query verbatim.
         XCTAssertTrue(
-            noResultsHeadline.exists,
-            "C4: the no-results state should show the re-skinned " +
-            "\"No matches for …\" headline"
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'zzzznotfoundqqq'")).firstMatch.exists,
+            "C4: the no-results state should name the query"
         )
         // The grouped results list must be absent — a zero-match query is
         // the no-results state, not an empty grouped list.

@@ -90,6 +90,13 @@ struct SearchView: View {
         .onChange(of: viewModel.sourceUnavailableReason) { _, reason in
             searchIsPresented = reason == nil
         }
+        .onChange(of: searchIsPresented) { wasPresented, isPresented in
+            // On an iPhone the field's cancel button is the panel's only one while typing, so it closes both.
+            guard wasPresented, !isPresented, UIDevice.current.userInterfaceIdiom == .phone,
+                  viewModel.sourceUnavailableReason == nil else { return }
+            viewModel.cancelPendingSearch()
+            actions.cancel()
+        }
         .onDisappear { viewModel.cancelPendingSearch() }
     }
 

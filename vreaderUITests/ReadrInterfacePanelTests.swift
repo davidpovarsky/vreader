@@ -261,7 +261,7 @@ final class ReadrInterfacePanelTests: XCTestCase {
         XCTAssertTrue(fields.firstMatch.waitForHittable(timeout: 25))
         XCTAssertEqual(fields.count, 1, "The completed handoff must present exactly one search field")
         let search = readrPresentationPanel("searchSheet", in: app)
-        readrAssertNativeControl(app.buttons["searchCancelButton"], app: app)
+        readrAssertNativeControl(readrSearchCloseButton(in: app), app: app)
         let sourceButton = app.buttons["readerSearchButton"]
         // The explicit hidden-chrome route intentionally has no visible tool.
         let sourceFrame = hasToolbarAnchor && sourceButton.exists ? sourceButton.frame : .zero

@@ -6,6 +6,8 @@ struct ReaderContentsShell<Content: View>: View {
     let bookTitle: String
     @Binding var selectedTab: TOCSheetTab
     @Binding var query: String
+    /// False while the page shown has no rows, so an empty page offers no filter.
+    let canFilter: Bool
     let onDismiss: () -> Void
     @ViewBuilder let content: () -> Content
 
@@ -30,14 +32,26 @@ struct ReaderContentsShell<Content: View>: View {
                         .fixedSize()
                     }
                 }
-                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                            prompt: selectedTab == .contents ? Text("Filter chapters") : Text("Filter bookmarks"))
+                .readerRowFilter($query, isOffered: canFilter,
+                                 prompt: selectedTab == .contents ? Text("Filter chapters") : Text("Filter bookmarks"))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
         }
         .onChange(of: selectedTab) { _, _ in query = "" }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tocSheet")
+    }
+}
+
+extension View {
+    /// A filter field above a panel's rows, left out while there are none to filter.
+    @ViewBuilder
+    func readerRowFilter(_ query: Binding<String>, isOffered: Bool, prompt: Text) -> some View {
+        if isOffered {
+            searchable(text: query, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
+        } else {
+            self
+        }
     }
 }
 
@@ -134,11 +148,14 @@ struct ReaderBookmarkList: View {
                     Text(title(bookmark))
                         .font(.body.weight(.medium))
                         .foregroundStyle(ReadrPalette(theme: theme).ink)
+                        .lineLimit(2)
+                        .passageAlignment(title(bookmark))
                     if let text = text(bookmark) {
                         Text(text)
                             .font(.subheadline)
                             .foregroundStyle(ReadrPalette(theme: theme).muted)
                             .lineLimit(2)
+                            .passageAlignment(text)
                     }
                     Text(details(bookmark))
                         .font(.footnote)
@@ -190,10 +207,19 @@ struct ReaderBookmarkList: View {
 
     /// The reader's own name for it, else the chapter, else the page.
     private func title(_ bookmark: BookmarkRecord) -> String {
-        ownTitle(bookmark) ?? chapterTitle(bookmark.locator) ?? page(bookmark) ?? String(localized: "Bookmark")
+        namedTitle(bookmark) ?? words(bookmark) ?? String(localized: "Bookmark")
     }
 
+    private func namedTitle(_ bookmark: BookmarkRecord) -> String? {
+        ownTitle(bookmark) ?? chapterTitle(bookmark.locator) ?? page(bookmark)
+    }
+
+    /// The words in the book, under the title. A place with no name of any kind has them as its title.
     private func text(_ bookmark: BookmarkRecord) -> String? {
+        namedTitle(bookmark) == nil ? nil : words(bookmark)
+    }
+
+    private func words(_ bookmark: BookmarkRecord) -> String? {
         if let quote = bookmark.locator.textQuote, !quote.isEmpty { return quote }
         return excerpts[bookmark.bookmarkId]
     }

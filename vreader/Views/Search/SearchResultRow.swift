@@ -6,7 +6,6 @@ import SwiftUI
 
 struct SearchResultRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.layoutDirection) private var layoutDirection
     let result: SearchResult
     /// The current search query, used to mark matching terms.
     var query: String = ""
@@ -19,25 +18,13 @@ struct SearchResultRow: View {
             .replacingOccurrences(of: "</b>", with: "")
     }
 
-    private var snippetIsRTL: Bool {
-        guard let first = cleanSnippet.unicodeScalars.first(where: { CharacterSet.letters.contains($0) })
-        else { return layoutDirection == .rightToLeft }
-        return (0x0590...0x08FF).contains(first.value)
-            || (0xFB1D...0xFDFF).contains(first.value)
-            || (0xFE70...0xFEFF).contains(first.value)
-    }
-
-    /// A passage starts at its own side, whichever way the app itself runs.
-    private var passageIsOpposite: Bool { snippetIsRTL != (layoutDirection == .rightToLeft) }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(snippetText)
                 .font(.body)
                 .foregroundStyle(ReadrPalette(theme: theme).ink)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
-                .multilineTextAlignment(passageIsOpposite ? .trailing : .leading)
-                .frame(maxWidth: .infinity, alignment: passageIsOpposite ? .trailing : .leading)
+                .passageAlignment(cleanSnippet)
             if let detail {
                 Text(detail)
                     .font(.footnote)
@@ -72,4 +59,22 @@ struct SearchResultRow: View {
         return "\(cleanSnippet), \(result.sourceContext)"
             + (result.isPossiblePDFSpacingMatch ? ", " + String(localized: "Possible match due to PDF spacing") : "")
     }
+}
+
+/// A passage from a book starts at its own side, whichever way the app itself runs.
+private struct PassageAlignment: ViewModifier {
+    @Environment(\.layoutDirection) private var layoutDirection
+    let text: String
+
+    func body(content: Content) -> some View {
+        let isOpposite = text.unicodeScalars.contains(where: CharacterSet.letters.contains)
+            && GeneratedCoverTextLayout.isRightToLeft(text) != (layoutDirection == .rightToLeft)
+        content
+            .multilineTextAlignment(isOpposite ? .trailing : .leading)
+            .frame(maxWidth: .infinity, alignment: isOpposite ? .trailing : .leading)
+    }
+}
+
+extension View {
+    func passageAlignment(_ text: String) -> some View { modifier(PassageAlignment(text: text)) }
 }

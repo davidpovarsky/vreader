@@ -10,6 +10,19 @@ import Testing
 @Suite("Feature #177 WI-3 — live legacy registration")
 @MainActor
 struct AILegacyDocumentRegistrationTests {
+    @Test("the first page's text waits for the book instead of being kept as empty")
+    func firstSectionWaitsForTheBook() async {
+        let unit = TranslationUnitID(kind: .foliateHref, value: "0")
+        let opening = OpeningFoliateBook(notReadyTimes: 3, then: .extracted("The first page"))
+        #expect(await opening.sectionTextWhenReady(unit, every: .milliseconds(1)) == "The first page")
+        let blank = OpeningFoliateBook(notReadyTimes: 0, then: .extracted(""))
+        #expect(await blank.sectionTextWhenReady(unit, every: .milliseconds(1)) == "")
+        let broken = OpeningFoliateBook(notReadyTimes: 0, then: .unavailable(.webKitFailure))
+        #expect(await broken.sectionTextWhenReady(unit, every: .milliseconds(1)) == nil)
+        let neverReady = OpeningFoliateBook(notReadyTimes: .max, then: .extracted("late"))
+        #expect(await neverReady.sectionTextWhenReady(unit, attempts: 4, every: .milliseconds(1)) == nil)
+    }
+
     @Test("updates relocation and stale teardown preserves replacement")
     func liveLifecycle() async throws {
         let registry = AIDocumentProviderRegistry()
@@ -202,5 +215,24 @@ private actor ControlledLegacySectionLoader {
 
     func resume(sectionIndex: Int, text: String?) {
         pending.removeValue(forKey: sectionIndex)?.resume(returning: text)
+    }
+}
+
+@MainActor
+private final class OpeningFoliateBook: FoliateSectionExtracting {
+    private var notReadyTimes: Int
+    private let result: FoliateSectionTextResult
+
+    init(notReadyTimes: Int, then result: FoliateSectionTextResult) {
+        self.notReadyTimes = notReadyTimes
+        self.result = result
+    }
+
+    func extractSections() async -> [TranslationUnitID] { [] }
+    func extractSectionText(_ unit: TranslationUnitID) async -> String { "" }
+    func extractSectionTextResult(_ unit: TranslationUnitID) async -> FoliateSectionTextResult {
+        guard notReadyTimes > 0 else { return result }
+        notReadyTimes -= 1
+        return .unavailable(.notReady)
     }
 }

@@ -10,7 +10,17 @@ extension ReaderContainerView {
         if ttsService.state != .idle { narrationStart.cancel(); ttsService.stop(); return }
         let ai = resolvedAICoordinator
         if resolvedFingerprintFormat == .azw3 {
-            startFoliateNarration(ai: ai)
+            let session = ai.documentSessionID
+            // The toolbar is up before the book is. A tap then found neither a place nor any text,
+            // and said there was nothing to read.
+            narrationStart.startWhenReady(isReady: {
+                guard let place = currentLocator, let provider = AIDocumentProviderRegistry.shared
+                    .resolve(session: session) as? AILegacyDocumentProvider else { return false }
+                return provider.deliveryLocator == place
+            }, begin: {
+                guard readerPresentationIsMounted, resolvedAICoordinator.documentSessionID == session else { return }
+                startFoliateNarration(ai: ai)
+            })
             return
         }
         let session = ai.documentSessionID

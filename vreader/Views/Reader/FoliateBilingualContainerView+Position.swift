@@ -216,7 +216,7 @@ extension FoliateBilingualContainerView {
             locator: locator
         ) { [weak coordinator] index in
             guard let coordinator else { return nil }
-            return await coordinator.extractSectionText(
+            return await coordinator.sectionTextWhenReady(
                 TranslationUnitID(kind: .foliateHref, value: String(index))
             )
         }

@@ -24,6 +24,22 @@ struct ReadrNarrationStartTests {
         #expect(coordinator.errorMessage == nil)
     }
 
+    @Test("Listen tapped while the book opens waits for it, and a cancel drops the tap", arguments: [false, true])
+    func listenWaitsForAnOpeningBook(cancel: Bool) async throws {
+        let coordinator = ReadrNarrationStartCoordinator()
+        var ready = false
+        var begun = 0
+        coordinator.startWhenReady(every: .milliseconds(1), isReady: { ready }, begin: { begun += 1 })
+        #expect(coordinator.isPreparing)
+        #expect(begun == 0)
+        if cancel { coordinator.cancel() }
+        ready = true
+        for _ in 0..<200 where begun == 0 { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(begun == (cancel ? 0 : 1))
+        #expect(!coordinator.isPreparing)
+        #expect(coordinator.errorMessage == nil)
+    }
+
     @Test func detachedProviderCannotStartAfterItsTextFinishesLoading() async {
         let coordinator = ReadrNarrationStartCoordinator()
         let probe = NarrationLoadProbe()

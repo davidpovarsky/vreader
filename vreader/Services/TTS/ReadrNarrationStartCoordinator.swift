@@ -55,6 +55,27 @@ final class ReadrNarrationStartCoordinator {
         }
     }
 
+    /// Holds a tap made while the book is still opening. `begin` runs once `isReady`, or when the
+    /// wait is over, so a book that never becomes readable still reports why.
+    func startWhenReady(attempts: Int = 100, every interval: Duration = .milliseconds(100),
+                        isReady: @escaping @MainActor () -> Bool,
+                        begin: @escaping @MainActor () -> Void) {
+        guard !isPreparing else { return }
+        guard !isReady() else { begin(); return }
+        cancel()
+        let expected = generation
+        isPreparing = true
+        task = Task { @MainActor [weak self] in
+            for _ in 0..<attempts where !isReady() {
+                do { try await Task.sleep(for: interval) } catch { return }
+            }
+            guard let self, self.generation == expected, !Task.isCancelled else { return }
+            self.isPreparing = false
+            self.task = nil
+            begin()
+        }
+    }
+
     /// A selected-text action binds its source after canceling any pending
     /// whole-document load, then starts the existing TTS service normally.
     @discardableResult

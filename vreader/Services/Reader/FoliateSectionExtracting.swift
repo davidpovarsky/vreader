@@ -120,3 +120,21 @@ extension FoliateSectionExtracting {
         return text.isEmpty ? .unavailable(.unclassifiedEmpty) : .extracted(text)
     }
 }
+
+extension FoliateSectionExtracting {
+    /// One section's text, or nil when it could not be read. The first relocation is reported while
+    /// the book is still being laid out; read then, the section came back as "" and was kept as an
+    /// empty page, so Listen found nothing to read on a page full of text.
+    func sectionTextWhenReady(_ unit: TranslationUnitID, attempts: Int = 100,
+                              every interval: Duration = .milliseconds(100)) async -> String? {
+        for _ in 0..<attempts {
+            switch await extractSectionTextResult(unit) {
+            case .extracted(let text): return text
+            case .unavailable(.notReady): break
+            case .unavailable: return nil
+            }
+            do { try await Task.sleep(for: interval) } catch { return nil }
+        }
+        return nil
+    }
+}

@@ -223,16 +223,8 @@ struct ReaderTopChrome: ToolbarContent {
 
     private var appearanceButton: some View {
         routeButton(.display, symbol: "textformat.size", title: "Display")
-            .popover(isPresented: $appearanceActive) {
-                if isPDF && UIDevice.current.userInterfaceIdiom == .pad {
-                    appearancePanel()
-                        .frame(idealWidth: 320, maxWidth: 320)
-                        .presentationCompactAdaptation(.popover)
-                } else {
-                    appearancePanel()
-                        .frame(width: UIDevice.current.userInterfaceIdiom == .pad ? 320 : nil)
-                }
-            }
+            .modifier(ReadrAppearancePanelPresentation(
+                isPresented: $appearanceActive, panel: appearancePanel, isPDF: isPDF))
     }
 
     private func routeButton(

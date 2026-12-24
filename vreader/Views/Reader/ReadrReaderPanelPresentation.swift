@@ -5,6 +5,33 @@
 
 import SwiftUI
 
+/// At a compact width the settings are a sheet of their own. A popover that the system adapts to a sheet
+/// closed at the first upward swipe on iOS 27.2, instead of growing.
+struct ReadrAppearancePanelPresentation: ViewModifier {
+    @Binding var isPresented: Bool
+    let panel: () -> ReaderSettingsPanel
+    var isPDF = false
+
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    func body(content: Content) -> some View {
+        if sizeClass == .regular || (isPDF && isPad) {
+            content.popover(isPresented: $isPresented) {
+                if isPDF && isPad {
+                    panel()
+                        .frame(idealWidth: 320, maxWidth: 320)
+                        .presentationCompactAdaptation(.popover)
+                } else {
+                    panel().frame(width: isPad ? 320 : nil)
+                }
+            }
+        } else {
+            content.sheet(isPresented: $isPresented) { panel() }
+        }
+    }
+}
+
 struct ReadrSearchPanelPresentation: ViewModifier {
     @Binding var isPresented: Bool
     let theme: ReaderThemeV2

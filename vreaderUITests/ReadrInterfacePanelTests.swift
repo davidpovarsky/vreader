@@ -12,13 +12,34 @@ final class ReadrInterfacePanelTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    @MainActor
-    override func tearDown() async throws {
-        if (testRun?.failureCount ?? 0) == 0, let app, app.state == .runningForeground {
-            readrCapture(app, "panel-handoff-end")
-            app.terminate()
+    // Not async: after a failure an async teardown never returned, and the run stood still.
+    override func tearDownWithError() throws {
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if let app = testCase.app, app.state == .runningForeground {
+                testCase.readrCapture(app, "panel-handoff-end")
+                app.terminate()
+            }
+            testCase.app = nil
         }
-        app = nil
+    }
+
+    /// The settings closed at the first upward swipe while the system adapted their popover to a sheet.
+    func testAppearanceSheetGrowsWithAnUpwardSwipe() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Regular widths show a popover")
+        app = readrLaunch(seed: .positionTest)
+        readrOpenBook(in: app)
+        readrRevealChrome(in: app)
+        readrTap("readerDisplayButton", in: app)
+        let close = app.buttons["sheetCloseButton"]
+        XCTAssertTrue(close.waitForHittable(timeout: 10))
+        let before = close.frame.minY
+        app.swipeUp()
+        XCTAssertFalse(close.waitForDisappearance(timeout: 3), "A swipe must not close the settings")
+        XCTAssertLessThanOrEqual(close.frame.minY, before)
+        readrCapture(app, "appearance-after-upward-swipe")
+        readrTap("sheetCloseButton", in: app)
+        XCTAssertTrue(close.waitForDisappearance(timeout: 8))
     }
 
     func testTXTEmptyContentsHandsOffToRealSearchAndRetainsReader() async throws {

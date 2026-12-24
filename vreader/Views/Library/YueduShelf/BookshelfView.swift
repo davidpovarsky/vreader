@@ -676,6 +676,8 @@ struct EmptyLibraryView: View {
                     .font(DSFont.subheadline.weight(.medium))
                     .foregroundStyle(DSColor.textPrimary)
                     .frame(minHeight: DSLayout.minimumTapTarget)
+                    // A plain button is only as tall as its text without it.
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("emptyLibrarySearch")

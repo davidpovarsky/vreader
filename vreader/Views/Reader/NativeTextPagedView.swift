@@ -28,7 +28,6 @@ struct NativeTextPagedView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> NativePagedContainer {
         let container = NativePagedContainer()
-        container.accessibilityIdentifier = "nativeTextPagedView"
         update(container, coordinator: context.coordinator)
         return container
     }

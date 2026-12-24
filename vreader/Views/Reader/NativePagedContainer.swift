@@ -19,6 +19,8 @@ final class NativePagedContainer: UIView, UIGestureRecognizerDelegate {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        // SwiftUI puts the reader's own identifier on this view, so the pages carry theirs.
+        pageBody.accessibilityIdentifier = "nativeTextPagedView"
         addSubview(pageBody)
         pageBody.addSubview(textView)
         pageBody.addSubview(secondTextView)

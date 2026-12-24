@@ -382,7 +382,7 @@ struct TXTReaderContainerView: View {
             // toolbar button identifiers (a sibling ZStack child).
             readerContentGroup
                 .accessibilityIdentifier("txtReaderContainer")
-                .accessibilityValue(readerAccessibilityValue)
+                .modifier(ReaderStateForTests(value: readerAccessibilityValue))
                 .allowsHitTesting(!viewModel.isChangingReadingLayout)
 
             if viewModel.isChangingReadingLayout { loadingView }
@@ -1345,6 +1345,7 @@ struct TXTReaderContainerView: View {
     /// Accessibility value for the txtReaderContainer element.
     /// Encodes restore offset and chapter mode so UITests can detect reader state
     /// without relying on inner view identifiers (which are flattened in iOS 26 SwiftUI).
+    /// For them only: see `ReaderStateForTests`.
     private var readerAccessibilityValue: String {
         let base = initialRestoreOffset.map { "restoredOffset:\($0)" } ?? "restoredOffset:none"
         guard viewModel.isChapterMode else { return base }
@@ -1488,4 +1489,19 @@ struct TXTReaderContainerView: View {
         }
     }
 }
+
+/// The value replaces the text itself for VoiceOver, which then reads this state to the user
+/// instead of the book. Only interface tests may get it; one can ask for the real text.
+private struct ReaderStateForTests: ViewModifier {
+    let value: String
+    private static let isEnabled = {
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("--uitesting") && !arguments.contains("--reader-real-text-value")
+    }()
+
+    func body(content: Content) -> some View {
+        if Self.isEnabled { content.accessibilityValue(value) } else { content }
+    }
+}
+
 #endif

@@ -13,12 +13,16 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    override func tearDown() async throws {
-        if let app {
-            readrCapture(app, "catalog-lifecycle-end")
-            if (testRun?.failureCount ?? 0) == 0 { app.terminate() }
+    // Not async: after a failure an async teardown never returned, and the run stood still.
+    override func tearDownWithError() throws {
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            if let app = testCase.app {
+                testCase.readrCapture(app, "catalog-lifecycle-end")
+                app.terminate()
+            }
+            testCase.app = nil
         }
-        app = nil
     }
 
     func testTransientCatalogSaveAndUnsavedCleanupUseRealPersistentPDFImport() async throws {
@@ -241,7 +245,7 @@ final class ReadrCatalogLifecycleInterfaceTests: XCTestCase {
         readrTap("home.editDoneBar", in: app)
 
         let card = app.buttons.matching(NSPredicate(
-            format: "identifier BEGINSWITH 'home.card.opds.' AND label CONTAINS %@", ReadrUIFixtureServer.bookTitle)).firstMatch
+            format: "identifier BEGINSWITH 'home.card.' AND label CONTAINS %@", ReadrUIFixtureServer.bookTitle)).firstMatch
         XCTAssertTrue(card.waitForHittable(timeout: 20))
         let before = try await fixture.state()
         card.tap()

@@ -212,14 +212,16 @@ final class ReadrInterfaceNotesTests: XCTestCase {
 
     private func replaceText(in editor: XCUIElement, with replacement: String) throws {
         XCTAssertTrue(editor.waitForHittable(timeout: 5))
-        let existing = try XCTUnwrap(editor.value as? String)
+        _ = try XCTUnwrap(editor.value as? String)
         editor.tap()
-        if !existing.isEmpty {
+        // A loaded simulator drops some of a long run of deletes, so what is left is deleted again.
+        for _ in 0..<3 {
+            guard let left = editor.value as? String, !left.isEmpty else { break }
             // The keyboard changes the sheet frame on first focus. Tap past
             // the single line of LTR fixture text in the settled editor.
             editor.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0))
                 .withOffset(CGVector(dx: -16, dy: 18)).tap()
-            editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+            editor.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: left.count))
         }
         XCTAssertEqual(editor.value as? String, "", "The native editor must be empty before replacement")
         editor.typeText(replacement)

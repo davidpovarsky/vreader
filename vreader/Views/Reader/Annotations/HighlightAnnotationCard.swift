@@ -174,7 +174,8 @@ struct AnnotationCardLayout<Content: View, Accessory: View, BodyOverride: View>:
                             .foregroundStyle(ReadrPalette(theme: theme).muted)
                     }
                     .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // One line and its date come to less than a comfortable touch on an iPad.
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

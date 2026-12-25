@@ -342,6 +342,26 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        # The bundled Hanlin SDK can reach these services. Without a text App Store
+        # Connect rejects the upload (90683) and iOS closes the app on first use.
+        # Hebrew and English versions are in Resources/InfoPlist.xcstrings.
+        NSAlarmKitUsageDescription: "Alarm access is needed to set alarms at the times you choose."
+        NSAppleMusicUsageDescription: "Music access is needed to show what is playing."
+        NSBluetoothAlwaysUsageDescription: "Bluetooth access is needed to connect to accessories you choose."
+        NSCalendarsFullAccessUsageDescription: "Calendar access is needed to read and change events you request."
+        NSCalendarsWriteOnlyAccessUsageDescription: "Calendar access is needed to add events you request."
+        NSCameraUsageDescription: "Camera access is needed to take photos."
+        NSContactsUsageDescription: "Contacts access is needed to find people you ask about."
+        NSFaceIDUsageDescription: "Face ID is needed to confirm protected actions you request."
+        NSHealthShareUsageDescription: "Health data access is needed to answer health questions you ask."
+        NSHealthUpdateUsageDescription: "Health data write access is needed to record activity you request."
+        NSHomeKitUsageDescription: "Home access is needed to show and control accessories you choose."
+        NSLocationWhenInUseUsageDescription: "Location access is needed to provide nearby information."
+        NSMicrophoneUsageDescription: "Microphone access is needed for recording."
+        NSPhotoLibraryAddUsageDescription: "Photo library add access is needed to save images."
+        NSPhotoLibraryUsageDescription: "Photo library access is needed to select images."
+        NSRemindersFullAccessUsageDescription: "Reminders access is needed to read and change tasks you request."
+        NSSpeechRecognitionUsageDescription: "Speech recognition access is needed for voice input."
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
         UILaunchScreen: {}

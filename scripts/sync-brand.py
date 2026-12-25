@@ -125,11 +125,9 @@ def render(root):
         strings[key.removesuffix(FORMAT)] = entry(values, GENERATED)
     brand["strings"] = dict(sorted(strings.items()))
 
-    info = {
-        "sourceLanguage": "en",
-        "strings": {"CFBundleDisplayName": entry(names, GENERATED)},
-        "version": "1.0",
-    }
+    # Only the name is generated; the permission texts in the same file are not.
+    info = json.loads(read(INFO_STRINGS))
+    info["strings"]["CFBundleDisplayName"] = entry(names, GENERATED)
     name = names["en"]
     return {
         BRAND: dump(brand),

@@ -78,11 +78,45 @@
 	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Alarm access is needed to set alarms at the times you choose.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Music access is needed to show what is playing.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Bluetooth access is needed to connect to accessories you choose.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Calendar access is needed to read and change events you request.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Calendar access is needed to add events you request.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera access is needed to take photos.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Contacts access is needed to find people you ask about.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID is needed to confirm protected actions you request.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Health data access is needed to answer health questions you ask.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Health data write access is needed to record activity you request.</string>
+	<key>NSHomeKitUsageDescription</key>
+	<string>Home access is needed to show and control accessories you choose.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Location access is needed to provide nearby information.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Microphone access is needed for recording.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Photo library add access is needed to save images.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Photo library access is needed to select images.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Reminders access is needed to read and change tasks you request.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Speech recognition access is needed for voice input.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>SourceSerif4-Regular.otf</string>

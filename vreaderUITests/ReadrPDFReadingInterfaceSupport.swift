@@ -157,8 +157,10 @@ extension ReadrPDFReadingInterfaceTests {
     func assertReadingPage(_ page: Int, total: Int) async {
         _ = pdfUnique("pdfReadingView", timeout: 20)
         let indicator = pdfUnique("pdfReadingPageLabel")
-        let matches = await readrWaitUntil(timeout: 15) { indicator.label == "PDF page \(page) of \(total)" }
-        XCTAssertTrue(matches, "Expected PDF page \(page) of \(total); observed \(indicator.label)")
+        let hebrew = app.launchArguments.contains("(he)")
+        let expected = hebrew ? "עמוד PDF \(page) מתוך \(total)" : "PDF page \(page) of \(total)"
+        let matches = await readrWaitUntil(timeout: 15) { self.pdfSpokenLabel(indicator) == expected }
+        XCTAssertTrue(matches, "Expected \(expected); observed \(indicator.label)")
     }
 
     func pdfUnique(_ id: String, timeout: TimeInterval = 8) -> XCUIElement {

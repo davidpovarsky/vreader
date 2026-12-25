@@ -168,6 +168,7 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
     }
 
     private func closeAppearance() {
+        leaveAdvanced()
         let presentedPanel = panel()
         readrTap("sheetCloseButton", in: app)
         XCTAssertTrue(presentedPanel.waitForDisappearance(timeout: 8))
@@ -264,19 +265,31 @@ final class ReadrAppearancePersistenceTests: XCTestCase {
     }
 
     private func scrollToTop() {
-        // The further settings are a page of their own. Dragging down there, at its top, closes an iPad popover.
-        let back = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'"))
-            .matching(NSPredicate(format: "identifier != 'readerBackButton'")).firstMatch
-        if back.waitForExistence(timeout: 2) { back.tap() }
+        leaveAdvanced()
         for _ in 0..<8 {
-            if app.buttons["readrFontLarger"].isHittable { break }
+            if isAtTop() { break }
             // A short slow drag: a swipe goes on past the top and closes the panel.
             // In the margin, since the middle can fall on the line spacing slider and move that.
             let start = panel().coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.4))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 200)),
                         withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        XCTAssertTrue(app.buttons["readrFontLarger"].waitForHittable(timeout: 5))
+        XCTAssertTrue(isAtTop(), "The themes and the text size must both be in view")
+    }
+
+    /// The themes come first. Half under the panel's bar they count as hittable, yet a tap does not reach them.
+    private func isAtTop() -> Bool {
+        let theme = app.buttons.matching(NSPredicate(format: "label == 'Sepia theme'")).firstMatch
+        return theme.exists && theme.isHittable && app.buttons["readrFontLarger"].isHittable
+            && theme.frame.minY >= app.buttons["sheetCloseButton"].firstMatch.frame.maxY - 8
+    }
+
+    /// The further settings are a page of their own, with Back in place of Close.
+    /// Dragging down there, at its top, closes an iPad popover.
+    private func leaveAdvanced() {
+        let back = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'"))
+            .matching(NSPredicate(format: "identifier != 'readerBackButton'")).firstMatch
+        if back.waitForExistence(timeout: 2) { back.tap() }
     }
 
     private func returnToLibrary() {

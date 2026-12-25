@@ -66,6 +66,8 @@ struct ReadrLibraryNotesView: View {
         .toolbar {
             if hasAnnotations {
                 ToolbarItem(placement: .primaryAction) { AnnotationFilterMenu(filter: $filter) }
+                    // Without a priority an upright iPad moves the filter into the system's overflow menu.
+                    .visibilityPriority(ToolbarItemVisibilityPriority(higherThan: .high))
             }
         }
         .task(id: loadKey) { await loadRecords() }

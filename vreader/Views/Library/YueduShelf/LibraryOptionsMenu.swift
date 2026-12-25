@@ -135,6 +135,8 @@ struct LibrarySortPicker: View {
 /// The add button. The host has one way to add a book, so it acts at once instead of opening
 /// upstream's two-item menu.
 struct LibraryImportButton: ToolbarContent {
+    /// False on a page whose own control matters more: an upright iPad shows one button beside its tabs.
+    var staysInBar = true
     let action: () -> Void
 
     var body: some ToolbarContent {
@@ -147,7 +149,7 @@ struct LibraryImportButton: ToolbarContent {
             .accessibilityLabel("Import books")
             .accessibilityIdentifier("importBooksToolbarButton")
         }
-        // Never folded into the overflow, whatever else the bar holds.
-        .visibilityPriority(ToolbarItemVisibilityPriority(higherThan: .high))
+        // On the shelf, never folded into the overflow, whatever else the bar holds.
+        .visibilityPriority(staysInBar ? ToolbarItemVisibilityPriority(higherThan: .high) : .low)
     }
 }

@@ -110,7 +110,8 @@ extension LibraryView {
         }
         .visibilityPriority(.high)
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        LibraryImportButton { isShowingImporter = true }
+        // The notes' filter keeps the place in the bar.
+        LibraryImportButton(staysInBar: false) { isShowingImporter = true }
     }
 
     private var notesPage: some View {

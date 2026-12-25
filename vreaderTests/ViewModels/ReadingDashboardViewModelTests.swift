@@ -191,6 +191,7 @@ struct ReadingDashboardViewModelTests {
     actor GatedAggregator: ReadingStatsAggregating {
         private var gates: [ReadingStatsWindow: CheckedContinuation<Void, Never>] = [:]
         private var pending: [ReadingStatsWindow: () -> Void] = [:]
+        private var arrivals: [ReadingStatsWindow: CheckedContinuation<Void, Never>] = [:]
 
         /// Snapshots are keyed by window so the test can tell which one "won".
         func snapshot(
@@ -205,6 +206,7 @@ struct ReadingDashboardViewModelTests {
                     release()
                 } else {
                     gates[window] = cont
+                    arrivals.removeValue(forKey: window)?.resume()
                 }
             }
             return ReadingDashboardSnapshot(
@@ -212,6 +214,12 @@ struct ReadingDashboardViewModelTests {
                 activeWindow: window, perBook: [],
                 lifetimeTotalSeconds: window == .today ? 1 : 2, trackingSince: nil
             )
+        }
+
+        /// Returns once a `snapshot` call for `window` is blocked at its gate.
+        func waitForArrival(of window: ReadingStatsWindow) async {
+            guard gates[window] == nil else { return }
+            await withCheckedContinuation { arrivals[window] = $0 }
         }
 
         /// Releases the blocked `snapshot` call for `window` (or arms a release
@@ -330,12 +338,13 @@ struct ReadingDashboardViewModelTests {
 
         // Request A (today) starts and blocks on its gate.
         async let requestA: Void = vm.load()
-        // Give A a turn to reach the aggregator gate.
-        await Task.yield()
+        // A must have read its window before B changes it. One `Task.yield()` does not promise that:
+        // with the machine busy both asked for B's window, and the test waited for ever.
+        await agg.waitForArrival(of: .today)
 
         // Request B (last30Days) starts and blocks on its gate.
         async let requestB: Void = vm.selectWindow(.last30Days)
-        await Task.yield()
+        await agg.waitForArrival(of: .last30Days)
 
         // Release the NEWER request (B) first, then the older one (A).
         await agg.release(.last30Days)

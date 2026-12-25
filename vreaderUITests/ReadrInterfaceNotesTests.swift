@@ -109,7 +109,9 @@ final class ReadrInterfaceNotesTests: XCTestCase {
             self.app.buttons["readerMetricsReadout"].label.contains("Chapter 2 of 2")
                 && self.app.webViews["epubReaderContainer"].staticTexts["Chapter Two"].exists
         }
-        XCTAssertTrue(reachedChapter, "The global note must use its real stored chapter-two locator")
+        XCTAssertTrue(reachedChapter, "The global note must use its real stored chapter-two locator; the reader shows "
+                      + (app.buttons["readerMetricsReadout"].firstMatch.exists
+                         ? app.buttons["readerMetricsReadout"].firstMatch.label : "no readout"))
         readrCapture(app, "library-note-locator-chapter-two")
         readrTap("readerBackButton", in: app)
         _ = readrPresentationPanel("readrLibraryNotesView", in: app)

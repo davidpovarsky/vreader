@@ -344,7 +344,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         # Read aloud continues through the public audio session on lock screen.
         UIBackgroundModes:
           - audio

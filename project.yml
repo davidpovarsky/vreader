@@ -323,6 +323,14 @@ targets:
         HEADER_SEARCH_PATHS: "$(inherited) $(SDKROOT)/usr/include/libxml2 $(SRCROOT)/vreader/Services/Libmobi/src"
         SWIFT_OBJC_BRIDGING_HEADER: "vreader/SupportingFiles/Libmobi-Bridging-Header.h"
         OTHER_LDFLAGS: "$(inherited) -lxml2 -lsqlite3"
+      configs:
+        # Must live here, not only in the generated .pbxproj: regenerating the
+        # project once dropped it and the App Store archive could not be signed.
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          DEVELOPMENT_TEAM: NA6HPWARQ2
+          PROVISIONING_PROFILE_SPECIFIER: VReader iTorah App Store
     info:
       # XcodeGen writes vreader/SupportingFiles/Info.plist with this content.
       # We need a real Info.plist (not Xcode's auto-generated one) because

@@ -161,12 +161,12 @@ What sets VReader apart from a conventional e-reader:
 
 - iOS/iPadOS 27.0+ on this preview branch
 - Xcode 27+
-- Python 3.10 or newer as `python3` (the one macOS includes is older) and GitHub access to the private dependencies
+- Python 3.11 or newer as `python3` (the one macOS includes is older) and GitHub access to the private dependencies
 
 ## Getting Started
 
 ```bash
-git clone --branch <branch> https://github.com/davidpovarsky/vreader.git
+git clone --branch integration/asufot-wave0-20261226 https://github.com/davidpovarsky/vreader.git
 git clone https://github.com/davidpovarsky/hanlin-ai.git
 cd vreader
 git -C ../hanlin-ai checkout --detach "$(python3 -c 'import json; print(json.load(open("HanlinSDK.lock.json"))["revision"])')"

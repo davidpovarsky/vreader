@@ -14,7 +14,7 @@
 - **Before** — iTorahDiagnosticsKit came from `ssh://development-server`.
 - **Now** — The project and lock use GitHub HTTPS at the same revision. The README explains setup and a test checks package sources and the Hanlin pin.
 - **Why** — A fresh clone should build with GitHub access alone.
-- **Do not break** — Keep package locations and pins in sync. Fail the check if GitHub cannot verify the SDK.
+- **Do not break** — Keep package locations and pins in sync. The Hanlin pin needs the read delivery check, the main-queue save observer and the published document check. The installer needs Python 3.11. Fail the check if GitHub cannot verify the SDK.
 
 ### Asufot opening screen
 

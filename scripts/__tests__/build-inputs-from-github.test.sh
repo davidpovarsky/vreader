@@ -20,7 +20,7 @@ def timeout(*_):
 
 
 signal.signal(signal.SIGALRM, timeout)
-signal.alarm(28)
+signal.alarm(60)
 
 
 def fetch(url):
@@ -158,12 +158,25 @@ for url, requirement in projects.items():
     if actual != expected:
         fail(f"{identity}: expected {expected}, app Package.resolved has {actual}")
 
-revision = json.loads(Path("HanlinSDK.lock.json").read_text(encoding="utf-8"))["revision"]
+lock = json.loads(Path("HanlinSDK.lock.json").read_text(encoding="utf-8"))
+revision = lock["revision"]
 if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", revision):
     fail("HanlinSDK.lock.json must specify a full 40-character commit SHA")
-source = fetch(f"https://raw.githubusercontent.com/davidpovarsky/hanlin-ai/{revision}/"
-               "AI_HLY/Downstream/ChatCore/HanlinAppHostIntegration.swift")
-if not re.search(r"(?m)^\s*public protocol HanlinApplicationReadDeliveryAuthority\b", source):
-    fail(f"Hanlin {revision} lacks HanlinApplicationReadDeliveryAuthority")
+used = set(re.findall(r"- package: HanlinSDK\n\s+product: (\w+)", Path("project.yml").read_text(encoding="utf-8")))
+if not used or not used <= set(lock.get("products", [])):
+    fail(f"HanlinSDK.lock.json lacks products the app links: {used - set(lock.get('products', []))}")
+# Each line is one part an earlier pin lacked: the app then did not compile,
+# crashed in every reader, or could not install the SDK from GitHub.
+for path, pattern, what in (
+    ("AI_HLY/Downstream/ChatCore/HanlinAppHostIntegration.swift",
+     r"(?m)^\s*public protocol HanlinApplicationReadDeliveryAuthority\b", "HanlinApplicationReadDeliveryAuthority"),
+    ("AI_HLY/Downstream/SDK/HanlinApplicationLifecycle.swift",
+     r"\bfunc observeModelSaves\b", "the main-queue save observer"),
+    ("Scripts/SDK/tests/test_published_documentation_inputs.py",
+     r"SDK_ARCHIVE_MEMBER_IDENTITY\.md", "the published document check"),
+):
+    source = fetch(f"https://raw.githubusercontent.com/davidpovarsky/hanlin-ai/{revision}/{path}")
+    if not re.search(pattern, source):
+        fail(f"Hanlin {revision} lacks {what}")
 print(f"PASS: {len(app)} app and {len(nook)} NookKit pins, Hanlin read delivery at {revision}")
 PY

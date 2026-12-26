@@ -31,6 +31,7 @@ final class VReaderAppDelegate: NSObject, UIApplicationDelegate {
         #if !targetEnvironment(macCatalyst)
         AppWindowMonitor.shared.start()
         #endif
+        AppOpening.shared.install(.asufot)
         return true
     }
 

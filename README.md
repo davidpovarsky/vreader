@@ -161,19 +161,21 @@ What sets VReader apart from a conventional e-reader:
 
 - iOS/iPadOS 27.0+ on this preview branch
 - Xcode 27+
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+- Python 3 and GitHub access to the private dependencies
 
 ## Getting Started
 
 ```bash
-# Generate the Xcode project
-xcodegen generate
-
-# Open in Xcode
+git clone --branch <branch> https://github.com/davidpovarsky/vreader.git
+git clone https://github.com/davidpovarsky/hanlin-ai.git
+cd vreader
+git -C ../hanlin-ai checkout --detach "$(python3 -c 'import json; print(json.load(open("HanlinSDK.lock.json"))["revision"])')"
+python3 ../hanlin-ai/Scripts/SDK/install.py --host-root .
 open vreader.xcodeproj
 ```
 
-Then select a simulator or device and run.
+Let Xcode resolve packages, select the `vreader` scheme and an iOS simulator, then build and run.
+See `../hanlin-ai/docs/agent-sdk/SDK_INSTALLATION.md` in the locked checkout for SDK details.
 
 ## Architecture
 

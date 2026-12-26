@@ -1,5 +1,4 @@
 {
-  "originHash" : "4559b1566b79d32f3781910c206b77804a4c7dbdc3364c6191643a5e1436f89e",
   "pins" : [
     {
       "identity" : "a2ui",
@@ -98,7 +97,7 @@
     {
       "identity" : "itorahdiagnosticskit",
       "kind" : "remoteSourceControl",
-      "location" : "ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git",
+      "location" : "https://github.com/davidpovarsky/iTorahDiagnosticsKit.git",
       "state" : {
         "revision" : "a4dbd03c618154c7cdbca90af11fd71bf4aa30a7"
       }

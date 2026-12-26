@@ -10135,7 +10135,7 @@
 		};
 		C1F78FDA9FBFA1C6AC04F51F /* XCRemoteSwiftPackageReference "iTorahDiagnosticsKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git";
+			repositoryURL = "https://github.com/davidpovarsky/iTorahDiagnosticsKit.git";
 			requirement = {
 				kind = revision;
 				revision = a4dbd03c618154c7cdbca90af11fd71bf4aa30a7;

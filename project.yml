@@ -21,7 +21,7 @@ packages:
   HanlinSDK:
     path: Vendor/HanlinSDK
   iTorahDiagnosticsKit:
-    url: ssh://development-server/mnt/development/projects/iTorahDiagnosticsKit/iTorahDiagnosticsKit.git
+    url: https://github.com/davidpovarsky/iTorahDiagnosticsKit.git
     revision: a4dbd03c618154c7cdbca90af11fd71bf4aa30a7
   iTorahShortcutsKit:
     url: https://github.com/davidpovarsky/iTorahShortcutsKit.git

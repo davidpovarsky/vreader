@@ -91,6 +91,7 @@ cross-platform rewrite. **Source of truth for the Android strategy:
 
 - You are an AI assistant working on the project.
 - **Read `docs/architecture.md` before making any code changes. Update it when adding new layers, patterns, services, or changing how components communicate.**
+- Read [CHANGES.md](CHANGES.md) before editing an area, record every change there in the same commit (Before / Now / Why / Do not break), never undo a recorded change without owner approval, and add a regression check for each bug fix when practical.
 - Use English unless another language is requested.
 - Follow the working agreement:
   - Run `git status -sb` at session start.

@@ -1198,6 +1198,20 @@ under `repeatOnLifecycle(RESUMED)`. Verified on the emulator by
 
 ### Build / test / version
 
+**Hanlin SDK first.** `Vendor/HanlinSDK` is not in git. Install the revision named in
+`HanlinSDK.lock.json` with Hanlin's own installer, from the root of this repository
+(needs Python 3.10 or newer; the `python3` that comes with Xcode is too old):
+
+```bash
+REV=$(plutil -extract revision raw HanlinSDK.lock.json)
+git clone --filter=blob:none --no-checkout https://github.com/davidpovarsky/hanlin-ai.git ../hanlin-installer
+git -C ../hanlin-installer sparse-checkout set --no-cone /Scripts/SDK/
+git -C ../hanlin-installer checkout "$REV"
+python3.12 ../hanlin-installer/Scripts/SDK/install.py --host-root .
+```
+
+Before exporting an App Store archive, run `scripts/normalize-app-store-frameworks.sh`.
+
 - Toolchain (Spike-B-verified, pinned): Readium-Kotlin 3.3.0, AGP 8.13.2,
   Kotlin 2.3.20, Gradle 8.14.4, JDK 17, compileSdk/targetSdk 36, minSdk 26,
   mandatory core-library desugaring; Room 2.8.4 + KSP 2.3.9.

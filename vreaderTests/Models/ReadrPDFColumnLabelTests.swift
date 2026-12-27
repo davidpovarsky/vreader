@@ -799,3 +799,119 @@ extension ReadrPDFColumnLabelTests {
         }
     }
 }
+
+extension ReadrPDFColumnLabelTests {
+    @Test func rightAlignedTablesBetweenParagraphsKeepWholeRows() async {
+        let dates = ["א׳ בתשרי", "י׳ בתשרי", "ט״ו בתשרי", "כ״ב בתשרי", "כ״ה בכסלו", "י״ד באדר"]
+        let holidays = ["ראש השנה", "יום הכיפורים", "חג הסוכות", "שמיני עצרת", "נר ראשון של חנוכה", "חג הפורים"]
+        let nights = ["לילה ראשון", "לילה שני", "לילה שלישי", "לילה רביעי", "לילה חמישי", "לילה שישי"]
+        let lights = ["נר אחד", "שני נרות", "שלושה נרות", "ארבעה נרות", "חמישה נרות", "שישה נרות"]
+        let names = ["רבי יהודה", "רבי שמעון", "רבי אלעזר", "רבי יוסי", "רבי מאיר", "רבי עקיבא"]
+        let sayings = ["בן בתירא", "בן יוחאי", "בן עזריה", "בן חלפתא", "בעל הנס", "בן יוסף"]
+        let intro = "וזה סדר המועדים וימי השמחה הנהוגים בישראל לפי חודשי השנה"
+        let ending = "בכל אחד מן הימים הללו יש מנהגים מיוחדים כפי שיתבאר בהמשך"
+        for (labels, values) in [(dates, holidays), (nights, lights), (names, sayings)] {
+            for (width, edge) in [(300, 400), (340, 400), (340, 382)] {
+                var page = Layout()
+                let x = CGFloat(edge)
+                PrintedLine(text: intro, edge: 400, y: 350, width: CGFloat(width), height: 11).append(to: &page)
+                for i in labels.indices {
+                    let y = CGFloat(318 - 16 * i)
+                    PrintedLine(text: labels[i], edge: x, y: y, width: CGFloat(labels[i].count) * 5.1,
+                                height: 10).append(to: &page)
+                    PrintedLine(text: values[i], edge: x - 76, y: y, width: CGFloat(values[i].count) * 5.3,
+                                height: 10).append(to: &page)
+                }
+                PrintedLine(text: ending, edge: 400, y: 205, width: CGFloat(width), height: 11).append(to: &page)
+                let model = page.page
+                let quote = labels[0] + "\n" + values[0]
+                let range = NSRange(location: 57, length: quote.utf16.count)
+                let savedWidth = 76 + CGFloat(values[0].count) * 5.3
+                let saved = CGRect(x: x - savedWidth, y: 318, width: savedWidth, height: 10)
+                #expect(model.text.utf8.elementsEqual(page.source.utf8))
+                #expect(ReadrPDFSearchRanges.ranges(of: quote, in: model.text, normalized: false,
+                                                     sectionBreaks: model.sectionBreaks) == [range])
+                let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+                    point: .init(x: x - 2, y: 323), end: .init(x: saved.minX + 2, y: 323), tolerance: 8)
+                #expect(drag?.text == quote)
+                #expect(model.span(rectangles: [saved], quote: quote)?.range == range)
+            }
+        }
+    }
+}
+
+extension ReadrPDFColumnLabelTests {
+    @Test func threeOrFourInterleavedShortLinesKeepTheirColumn() async {
+        let right = ["אורות", "רוחות", "עננים", "צמחים"]
+        let left = ["ראש השנה", "יום הכיפורים", "חג הסוכות", "שמיני עצרת"]
+        for count in [3, 4] {
+            var page = Layout()
+            for i in 0..<count {
+                let y = CGFloat(400 - 18 * i)
+                PrintedLine(text: right[i], edge: 234, y: y, width: 28, height: 10).append(to: &page)
+                PrintedLine(text: left[i], edge: 194, y: y, width: 64, height: 10).append(to: &page)
+            }
+            let model = page.page
+            let block = right.prefix(count).joined(separator: "\n")
+            let quote = right.prefix(2).joined(separator: "\n")
+            let range = NSRange(location: 0, length: quote.utf16.count)
+            let saved = [400, 382].map { CGRect(x: 206, y: CGFloat($0), width: 28, height: 10) }
+            #expect(model.text == block + "\u{2029}" + left.prefix(count).joined(separator: "\n"))
+            #expect(ReadrPDFSearchRanges.ranges(of: quote, in: model.text, normalized: false,
+                                                 sectionBreaks: model.sectionBreaks) == [range])
+            let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+                point: .init(x: 233, y: 405), end: .init(x: 207, y: CGFloat(405 - 18 * (count - 1))), tolerance: 8)
+            #expect(drag?.text == block)
+            #expect(model.span(rectangles: saved, quote: quote)?.range == range)
+        }
+    }
+}
+
+extension ReadrPDFColumnLabelTests {
+    @Test func detachedCaptionDoesNotCreateATableGutter() {
+        for (indent, count) in [(15, 4), (125, 2)] {
+            var page = Layout()
+            let labels = ["אורות", "רוחות", "עננים", "צמחים"]
+            let dates = ["א׳ בתשרי", "י׳ בתשרי", "ט״ו בתשרי", "כ״ב בתשרי"]
+            let holidays = ["ראש השנה", "יום הכיפורים", "חג הסוכות", "שמיני עצרת"]
+            let intro = "וזה סדר המועדים וימי השמחה הנהוגים בישראל לפי חודשי השנה"
+            let ending = "בכל אחד מן הימים הללו יש מנהגים מיוחדים כפי שיתבאר בהמשך"
+            PrintedLine(text: intro, edge: 400, y: 435, width: 400, height: 10).append(to: &page)
+            for i in 0..<count {
+                let y = CGFloat(400 - i * 18)
+                PrintedLine(text: labels[i], edge: CGFloat(177 + indent), y: y, width: 30, height: 10).append(to: &page)
+                PrintedLine(text: dates[i], edge: 147, y: y, width: 46, height: 10).append(to: &page)
+                PrintedLine(text: holidays[i], edge: 87, y: y, width: 57, height: 10).append(to: &page)
+            }
+            PrintedLine(text: ending, edge: 400, y: 274, width: 400, height: 10).append(to: &page)
+            let model = page.page
+            let query = "אורות\nא׳ בתשרי\nראש השנה"
+            let range = (page.source as NSString).range(of: query)
+            let saved = CGRect(x: 30, y: 400, width: CGFloat(147 + indent), height: 10)
+            #expect(model.text == page.source)
+            #expect(ReadrPDFSearchRanges.ranges(of: query, in: model.text, normalized: false,
+                                                 sectionBreaks: model.sectionBreaks) == [range])
+            #expect(model.selection(from: .init(x: saved.maxX - 1, y: 405), to: .init(x: 31, y: 405))?.text == query)
+            #expect(model.span(rectangles: [saved], quote: query)?.range == range)
+        }
+    }
+}
+
+extension ReadrPDFColumnLabelTests {
+    @Test func changingCaptionWidthsDoNotDivideVotesForOneGutter() {
+        var page = Layout()
+        let labels = ["הקדמה", "ביאור", "מקורות", "סיכום"]
+        for (i, label) in labels.enumerated() {
+            let y = CGFloat(120 - i * 18)
+            page.add(label, 189, y, "\n")
+            page.add("חכמי", 110, y, "\n")
+            page.add("ישראל", 76, y)
+            page.add("דברי", 40, y, "\n")
+            page.add("תורה", 12, y)
+        }
+        let right = labels.map { $0 + "\nחכמי ישראל" }.joined(separator: "\n")
+        let left = Array(repeating: "דברי תורה", count: 4).joined(separator: "\n")
+        #expect(page.page.text == right + "\u{2029}" + left)
+        #expect(page.page.sectionBreaks == [69])
+    }
+}

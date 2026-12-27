@@ -466,7 +466,7 @@ enum ReaderFloatingBars {
     /// The edge has to be away for a drawn frame: hidden and shown in one pass, it stays as it was.
     /// WebKit tints the edge with the colour under the page, which it may update late, so an opaque
     /// page's new colour is handed to it.
-    @MainActor static func redrawTopEdge(in view: UIView, pageColor: UIColor?) async {
+    @MainActor private static func redrawTopEdge(in view: UIView, pageColor: UIColor?) async {
         let scrolls = scrollViews(in: view)
         for scroll in scrolls {
             (scroll.superview as? WKWebView)?.underPageBackgroundColor = pageColor
@@ -475,6 +475,18 @@ enum ReaderFloatingBars {
         edges.forEach { $0.isHidden = true }
         try? await Task.sleep(for: .milliseconds(80))
         edges.forEach { $0.isHidden = false }
+    }
+
+    /// Call this once the page has been told its new colour. WebKit can still take a while to draw
+    /// it on a busy device, and the edge then keeps the old one, so it is redrawn again later.
+    @MainActor static func redrawTopEdgeAfterThemeChange(
+        in view: UIView, pageColor: UIColor?, isCurrent: () -> Bool
+    ) async {
+        for delay in [0, 300, 1200] {
+            if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
+            guard isCurrent() else { return }
+            await redrawTopEdge(in: view, pageColor: pageColor)
+        }
     }
 
     @MainActor private static func scrollViews(in view: UIView) -> [UIScrollView] {

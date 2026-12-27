@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### The chat and the book disagreed about the tab bar
+
+- **Before** — An open book hides the tabs, while the chat beside it asked for them to be shown. On an iPad the bar could then come and go behind the scenes, and each change laid out the whole app again.
+- **Now** — The pinned Hanlin revision sets no tab bar inside a host app.
+- **Why** — Only the page that hides the tabs should decide. `AssistantTabBarGate` stays, for SwiftUI's own updates.
+- **Do not break** — Nothing shown in the assistant's panel may set the tab bar.
+
 ### The open chat was built again each time the book was drawn
 
 - **Before** — While the chat was open over a book, every drawing of the book's page handed the window a new copy of the chat. The window then drew itself again, with the book in it.
@@ -19,7 +26,7 @@
 ### The bar's edge after changing the reading theme
 
 - **Before** — After a theme change in a scrolling EPUB, a strip in the old theme's colour could stay behind the top buttons until the page was scrolled.
-- **Now** — The edge is taken away for a drawn frame and put back, and this is repeated twice shortly after the change, unless the theme changed again. The web page is also given the new colour for the area under it.
+- **Now** — The edge is taken away for a drawn frame and put back, and this is repeated twice shortly after the change, unless the theme changed again. The web page is also given the new colour for the area under it. Both EPUB readers do this: the paged one and the scrolling one.
 - **Why** — Hidden and shown in the same pass, the edge kept its old colour. On a busy device WebKit also answers the script before it has drawn the new colour, so a single redraw came too early.
 - **Do not break** — Keep the wait between hiding and showing, and the repeats.
 

@@ -230,14 +230,9 @@ struct ReadiumNavigatorRepresentable: UIViewControllerRepresentable {
                     // The page has its new colour once a script sent after it has been answered.
                     Task { @MainActor in
                         _ = await navigator.evaluateJavaScript("document.body.offsetHeight")
-                        await ReaderFloatingBars.redrawTopEdge(in: navigator.view, pageColor: opaqueColor)
-                        // The answer can arrive before WebKit has drawn the new colour on a busy
-                        // device, and the edge then keeps the old one until the page is scrolled.
-                        for delay in [300, 1200] {
-                            try? await Task.sleep(for: .milliseconds(delay))
-                            guard coordinator.edgeColor == pageColor else { return }
-                            await ReaderFloatingBars.redrawTopEdge(in: navigator.view, pageColor: opaqueColor)
-                        }
+                        await ReaderFloatingBars.redrawTopEdgeAfterThemeChange(
+                            in: navigator.view, pageColor: opaqueColor
+                        ) { coordinator.edgeColor == pageColor }
                     }
                 }
             }

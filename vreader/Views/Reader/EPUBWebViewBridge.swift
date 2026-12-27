@@ -679,6 +679,13 @@ struct EPUBWebViewBridge: UIViewRepresentable {
         if context.coordinator.themeBackgroundColor != themeBackgroundColor {
             context.coordinator.themeBackgroundColor = themeBackgroundColor
             Self.applyScrollViewBackground(to: webView.scrollView, color: themeBackgroundColor)
+            let (coordinator, color) = (context.coordinator, themeBackgroundColor)
+            Task { @MainActor in
+                _ = try? await webView.evaluateJavaScript("document.body.offsetHeight")
+                await ReaderFloatingBars.redrawTopEdgeAfterThemeChange(in: webView, pageColor: color) {
+                    coordinator.themeBackgroundColor == color
+                }
+            }
         }
         // Bug #340: live theme change re-tints the selection handles/caret.
         if let accent = themeAccentColor, webView.tintColor != accent {

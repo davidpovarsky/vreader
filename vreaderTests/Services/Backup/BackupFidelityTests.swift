@@ -210,3 +210,134 @@ struct BackupFidelityTests {
         }
     }
 }
+
+extension BackupFidelityTests {
+    @Test(arguments: [true, false])
+    func oneMissingAnchorUsesUniqueSelection(archiveHasAnchor: Bool) async throws {
+        let fp = CollectionTestHelper.makeFingerprint(format: .pdf)
+        let key = fp.canonicalKey
+        let locator = try #require(Locator.validated(bookFingerprint: fp, page: 4))
+        let source = try await library(fp), target = try await library(fp)
+        let good = selection(.pdf, 1)
+        let original = try await source.addHighlight(
+            locator: locator, anchor: archiveHasAnchor ? good : nil, selectedText: "same",
+            color: "green", note: "archive", toBookWithKey: key)
+        _ = try await target.addHighlight(
+            locator: locator, anchor: archiveHasAnchor ? nil : good, selectedText: "same",
+            color: "blue", note: nil, toBookWithKey: key)
+        let data = try await BackupDataCollector(persistence: source, perBookSettingsBaseURL: directory)
+            .collectAnnotations()
+        let restorer = BackupDataRestorer(persistence: target, perBookSettingsBaseURL: directory)
+        for _ in 0..<2 {
+            try await restorer.restoreAnnotations(from: data)
+            let rows = try await target.fetchHighlights(forBookWithKey: key)
+            #expect(rows.count == 1)
+            #expect(rows.first?.highlightId == original.highlightId)
+            #expect(rows.first?.anchor == good)
+            #expect(rows.first?.note == "archive")
+        }
+    }
+
+    @Test func ambiguousLegacySelectionKeepsBothLocalRanges() async throws {
+        let fp = CollectionTestHelper.makeFingerprint(format: .pdf)
+        let key = fp.canonicalKey
+        let locator = try #require(Locator.validated(bookFingerprint: fp, page: 4))
+        let source = try await library(fp), target = try await library(fp)
+        _ = try await source.addHighlight(locator: locator, selectedText: "same", color: "yellow",
+                                          note: nil, toBookWithKey: key)
+        for i in 1...2 {
+            _ = try await target.addHighlight(locator: locator, anchor: selection(.pdf, i),
+                selectedText: "same", color: "blue", note: "local", toBookWithKey: key)
+        }
+        let data = try await BackupDataCollector(persistence: source, perBookSettingsBaseURL: directory)
+            .collectAnnotations()
+        let restorer = BackupDataRestorer(persistence: target, perBookSettingsBaseURL: directory)
+        for _ in 0..<2 {
+            try await restorer.restoreAnnotations(from: data)
+            let rows = try await target.fetchHighlights(forBookWithKey: key)
+            #expect(rows.count == 3)
+            #expect(rows.filter { $0.note == "local" && $0.anchor != nil }.count == 2)
+        }
+    }
+
+    @Test func legacyFallbackDoesNotTakeAnExactMatchLaterInTheArchive() async throws {
+        let fp = CollectionTestHelper.makeFingerprint(format: .pdf)
+        let key = fp.canonicalKey
+        let locator = try #require(Locator.validated(bookFingerprint: fp, page: 4))
+        let target = try await library(fp)
+        let anchor = selection(.pdf, 1)
+        _ = try await target.addHighlight(locator: locator, anchor: anchor, selectedText: "same",
+                                          color: "blue", note: nil, toBookWithKey: key)
+        let json = String(decoding: try JSONEncoder().encode(locator), as: UTF8.self)
+        let entries = [nil, anchor].map { value in
+            BackupHighlight(highlightId: UUID(), bookFingerprintKey: key, locatorJSON: json,
+                            selectedText: "same", color: "green", note: nil, createdAt: Date(),
+                            updatedAt: Date(), anchor: value)
+        }
+        let archive = BackupAnnotationsEnvelope(schemaVersion: 3, highlights: entries, bookmarks: [], notes: [])
+        for _ in 0..<2 {
+            try await target.restoreBackupAnnotations(archive)
+            let rows = try await target.fetchHighlights(forBookWithKey: key)
+            #expect(rows.count == 2)
+            for entry in entries {
+                #expect(rows.contains { $0.highlightId == entry.highlightId && $0.anchor == entry.anchor })
+            }
+        }
+    }
+
+    @Test func invalidPDFAnchorCannotReplaceASelection() async throws {
+        let fp = CollectionTestHelper.makeFingerprint(format: .pdf)
+        let key = fp.canonicalKey
+        let locator = try #require(Locator.validated(bookFingerprint: fp, page: 4))
+        let local = try await library(fp)
+        let original = try await local.addHighlight(locator: locator, anchor: selection(.pdf, 1),
+            selectedText: "same", color: "blue", note: nil, toBookWithKey: key)
+        let data = try await BackupDataCollector(persistence: local, perBookSettingsBaseURL: directory)
+            .collectAnnotations()
+        let rect = CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.1)
+        let invalid: [AnnotationAnchor] = [
+            .pdf(page: -1, rects: [rect]), .pdf(page: 4, rects: []), .pdf(page: 5, rects: [rect]),
+            .pdf(page: 4, rects: [.zero]), .pdf(page: 4, rects: [rect.offsetBy(dx: 0.8, dy: 0)]),
+            .pdf(page: 4, rects: [CGRect(x: 0.5, y: 0.1, width: -0.1, height: 0.1)])
+        ]
+        for anchor in invalid {
+            let value = try JSONSerialization.jsonObject(with: JSONEncoder().encode(anchor))
+            let archive = try changing(data, section: "highlights", field: "anchor", value: value)
+            let fresh = try await library(fp)
+            for target in [local, fresh] {
+                try await BackupDataRestorer(persistence: target, perBookSettingsBaseURL: directory)
+                    .restoreAnnotations(from: archive)
+                let rows = try await target.fetchHighlights(forBookWithKey: key)
+                #expect(rows.count == 1)
+                #expect(rows.first?.locator == locator)
+                #expect(rows.first?.anchor == (target === local ? original.anchor : nil))
+            }
+        }
+    }
+
+    @Test func contradictoryEnvelopeCannotOverridePlainPosition() async throws {
+        let fp = CollectionTestHelper.makeFingerprint()
+        let key = fp.canonicalKey
+        let plain = try #require(Locator.validated(bookFingerprint: fp, href: "ch.xhtml", progression: 0.5))
+        let other = try #require(Locator.validated(bookFingerprint: fp, href: "other.xhtml", progression: 0.1))
+        let target = try await library(fp)
+        try await target.savePosition(bookFingerprintKey: key, locator: plain, deviceId: "source")
+        let data = try await BackupDataCollector(persistence: target, perBookSettingsBaseURL: directory)
+            .collectPositions()
+        let stale = #"{"href":"other.xhtml","type":"application/xhtml+xml","locations":{"progression":0.1}}"#
+        let moved = #"{"href":"ch.xhtml","type":"application/xhtml+xml","locations":{"progression":0.7}}"#
+        for (legacy, json) in [(other, stale), (plain, stale), (nil, stale), (plain, moved),
+                               (other, position(fp, plain).readiumLocatorJSON)] as [(Locator?, String?)] {
+            let envelope = VReaderLocator(fingerprintKey: key, originalFormat: .epub, engine: .readium,
+                                          readiumLocatorJSON: json, legacyLocator: legacy)
+            let value = try JSONSerialization.jsonObject(with: JSONEncoder().encode(envelope))
+            let archive = try changing(data, section: "positions", field: "vreaderLocator", value: value)
+            try await target.saveVReaderLocator(bookFingerprintKey: key, vreaderLocator: position(fp, other),
+                                               legacyLocator: other, deviceId: "local")
+            try await BackupDataRestorer(persistence: target, perBookSettingsBaseURL: directory)
+                .restorePositions(from: archive)
+            #expect(try await target.loadPosition(bookFingerprintKey: key) == plain)
+            #expect(try await target.loadVReaderLocator(bookFingerprintKey: key) == nil)
+        }
+    }
+}

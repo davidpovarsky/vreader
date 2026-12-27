@@ -5,16 +5,16 @@
 ### Keep separate highlights at the same location through backup
 
 - **Before** — Backups omitted selection anchors. Restore could collapse different PDF rectangles or EPUB ranges at one locator into a single highlight.
-- **Now** — The annotations section includes an optional `anchor`. Restore matches the UUID first, then the locator profile and anchor hash together, and restores notes and colors with the selection.
+- **Now** — The annotations section includes an optional `anchor`. Restore gives UUIDs and exact profile and anchor matches priority across the archive. With an anchor missing, only a unique local match on profile and selected text can supply the other half. Ambiguous selections stay separate. Invalid anchors count as missing and cannot replace a valid local anchor.
 - **Why** — A page or chapter location alone cannot identify the selected range.
-- **Do not break** — An absent or unreadable anchor must leave the locator usable and preserve a local anchor on UUID match. Keep unanchored profile matching, schema 3 and repeat restores covered by `BackupFidelityTests`.
+- **Do not break** — Keep schema 3, the plain locator, local anchors, notes, colors and stable replay. `BackupFidelityTests` covers both directions of the legacy match and invalid PDF pages and rectangles. Restore cannot reconstruct missing geometry or check page counts without the book. Repeated entries for the same UUID or exact anchored location still apply in archive order.
 
 ### Keep the Readium resume point through backup
 
 - **Before** — Backup kept only the plain locator. Restoring it cleared the engine position used when reopening an EPUB.
-- **Now** — Positions include an optional `vreaderLocator` from the same saved row as the plain locator. Restore writes both together when valid and skips an identical replay.
+- **Now** — Positions include an optional `vreaderLocator` from the same saved row as the plain locator. Restore checks the embedded locator and Readium fields against the plain position. It compares and saves the position and last-opened date in one context and skips an identical replay.
 - **Why** — The plain locator can approximate a Readium location but lacks the full engine position.
-- **Do not break** — Keep `locatorJSON` readable by older clients and use it for missing, damaged or foreign envelopes. The archive still wins regardless of age. Keep schema 3 and the replay checks in `BackupFidelityTests`.
+- **Do not break** — Keep schema 3 and plain `locatorJSON` for older clients and for absent, unreadable, foreign or contradictory envelopes. The archive still wins regardless of age. `BackupFidelityTests` checks contradictions and replay. Restore cannot verify the target against book content. An open reader can still prefer a cached handoff or save over the restored position. Its views would need to invalidate stale handoffs and coordinate pending saves.
 
 ### The open chat was built again each time the book was drawn
 

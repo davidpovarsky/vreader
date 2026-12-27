@@ -47,18 +47,84 @@ struct BackupBookProjection: Sendable, Equatable {
     var sourceCanonicalKey: String? = nil
 }
 
-/// Matches addHighlight: two absent anchors match, a present and absent pair do not.
-private struct HighlightLocation: Hashable {
-    let profileKey: String
-    let anchorHash: String?
+private extension AnnotationAnchor {
+    /// Codable accepts unusable ranges. Reject them before hashing or replacing local data.
+    func isUsable(at locator: Locator) -> Bool {
+        switch self {
+        case let .pdf(page, rects):
+            guard locator.bookFingerprint.format == .pdf, page >= 0,
+                  locator.page == nil || locator.page == page, !rects.isEmpty else { return false }
+            return rects.allSatisfy { rect in
+                rect.origin.x >= 0 && rect.origin.y >= 0
+                    && rect.size.width > 0 && rect.size.height > 0
+                    && rect.maxX <= 1 && rect.maxY <= 1
+            }
+        case let .epub(href, cfi, range):
+            guard [.epub, .azw3].contains(locator.bookFingerprint.format),
+                  !href.isEmpty || !cfi.isEmpty,
+                  range.startOffset >= 0, range.endOffset >= 0 else { return false }
+            // Readium uses a quote and Foliate uses a CFI without a DOM range.
+            if range.startContainerPath.isEmpty || range.endContainerPath.isEmpty {
+                return range.startContainerPath.isEmpty && range.endContainerPath.isEmpty
+                    && range.startOffset == 0 && range.endOffset == 0
+            }
+            return range.startContainerPath != range.endContainerPath || range.startOffset < range.endOffset
+        case let .text(_, start, end):
+            return [.txt, .md].contains(locator.bookFingerprint.format) && start >= 0 && start < end
+        }
+    }
+}
 
-    init(profileKey: String, anchor: AnnotationAnchor?) {
-        self.profileKey = profileKey
-        self.anchorHash = anchor?.anchorHash
+private struct HighlightRestoreIndex {
+    private struct Selection: Hashable {
+        let profile: String
+        let text: String
     }
 
-    init(_ row: Highlight) {
-        self.init(profileKey: row.profileKey, anchor: row.anchor)
+    private var byID: [UUID: Highlight] = [:]
+    private var byAnchor: [String: [String: Highlight]] = [:]
+    private var bySelection: [Selection: Set<UUID>] = [:]
+    private var reservedIDs: Set<UUID> = []
+
+    /// An earlier legacy row must not consume a later exact match (or vice versa).
+    mutating func reserve(_ entry: BackupHighlight, profile: String) {
+        reservedIDs.insert(entry.highlightId)
+        if let hash = entry.anchor?.anchorHash, let exact = byAnchor[profile]?[hash] {
+            reservedIDs.insert(exact.highlightId)
+        }
+    }
+
+    private func anchorHash(_ row: Highlight) -> String? {
+        guard let anchor = row.anchor, anchor.isUsable(at: row.locator) else { return nil }
+        return anchor.anchorHash
+    }
+
+    mutating func add(_ row: Highlight) {
+        byID[row.highlightId] = row
+        if let hash = anchorHash(row) { byAnchor[row.profileKey, default: [:]][hash] = row }
+        let key = Selection(profile: row.profileKey, text: row.selectedText)
+        bySelection[key, default: []].insert(row.highlightId)
+    }
+
+    mutating func remove(_ row: Highlight) {
+        byID[row.highlightId] = nil
+        if let hash = anchorHash(row), byAnchor[row.profileKey]?[hash] === row {
+            byAnchor[row.profileKey]?[hash] = nil
+        }
+        let key = Selection(profile: row.profileKey, text: row.selectedText)
+        bySelection[key]?.remove(row.highlightId)
+    }
+
+    func match(_ entry: BackupHighlight, profile: String) -> Highlight? {
+        if let row = byID[entry.highlightId] { return row }
+        if let hash = entry.anchor?.anchorHash, let row = byAnchor[profile]?[hash] { return row }
+        let key = Selection(profile: profile, text: entry.selectedText)
+        guard let ids = bySelection[key], ids.count == 1,
+              let id = ids.first, let row = byID[id] else { return nil }
+        let localHasAnchor = anchorHash(row) != nil
+        if localHasAnchor && entry.anchor != nil { return nil }
+        if localHasAnchor != (entry.anchor != nil), reservedIDs.contains(id) { return nil }
+        return row
     }
 }
 
@@ -76,16 +142,28 @@ private extension ReadingPosition {
 }
 
 private extension VReaderLocator {
-    func isRestorable(for key: String) -> Bool {
-        guard schemaVersion == Self.currentSchemaVersion, fingerprintKey == key,
-              legacyLocator.map({ $0.bookFingerprint.canonicalKey == key }) ?? true
-        else { return false }
+    /// Readium opens from its own JSON even if the embedded legacy copy looks correct.
+    func agrees(with plain: Locator) -> Bool {
+        guard schemaVersion == Self.currentSchemaVersion,
+              fingerprintKey == plain.bookFingerprint.canonicalKey,
+              originalFormat == plain.bookFingerprint.format,
+              legacyLocator == nil || legacyLocator == plain else { return false }
         switch engine {
         case .epubWKWebView:
             return legacyLocator != nil
         case .readium:
-            guard let json = readiumLocatorJSON else { return false }
-            return (try? ReadiumShared.Locator(jsonString: json)) != nil
+            guard let json = readiumLocatorJSON,
+                  let precise = try? ReadiumShared.Locator(jsonString: json) else { return false }
+            // These are the fields copied to the plain locator by makeVReaderLocator.
+            func matches<T: Equatable>(_ field: T?, _ value: T?) -> Bool {
+                field == nil || field == value
+            }
+            return matches(plain.href, precise.href.string)
+                && matches(plain.progression, precise.locations.progression)
+                && matches(plain.totalProgression, precise.locations.totalProgression)
+                && matches(plain.textQuote, precise.text.highlight)
+                && matches(plain.textContextBefore, precise.text.before)
+                && matches(plain.textContextAfter, precise.text.after)
         }
     }
 }
@@ -273,28 +351,23 @@ extension PersistenceActor {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         for entry in positions {
-            guard let data = entry.locatorJSON.data(using: .utf8),
-                  let locator = try? decoder.decode(Locator.self, from: data),
-                  locator.bookFingerprint.canonicalKey == entry.bookFingerprintKey
-            else { continue }
-            // Restore has always applied the archive regardless of age. The archive's
-            // updatedAt is the book's open/add date, not a position conflict clock.
             let key = entry.bookFingerprintKey
+            guard let locator = decodeLocator(from: entry.locatorJSON, expectedKey: key, decoder: decoder)
+            else { continue }
+            // The archive wins regardless of age. Compare and write in the same
+            // context without yielding the actor to a pending reader save.
             let context = ModelContext(modelContainer)
             guard let book = try fetchBook(context: context, key: key) else { continue }
-            let envelope = entry.vreaderLocator.flatMap { $0.isRestorable(for: key) ? $0 : nil }
-            if book.readingPosition?.matchesRestore(locator: locator, envelope: envelope) != true {
-                if let envelope {
-                    try await saveVReaderLocator(
-                        bookFingerprintKey: key, vreaderLocator: envelope, legacyLocator: locator, deviceId: ""
-                    )
-                } else {
-                    try await savePosition(bookFingerprintKey: key, locator: locator, deviceId: "")
-                }
+            let envelope = entry.vreaderLocator.flatMap { $0.agrees(with: locator) ? $0 : nil }
+            let updatePosition = book.readingPosition?.matchesRestore(locator: locator, envelope: envelope) != true
+            let lastOpened = entry.lastOpenedAt.flatMap { $0 == book.lastOpenedAt ? nil : $0 }
+            guard updatePosition || lastOpened != nil else { continue }
+            if updatePosition {
+                let data = try envelope.map { try JSONEncoder().encode($0) }
+                upsertPosition(for: book, locator: locator, envelopeData: data, deviceId: "", in: context)
             }
-            if let last = entry.lastOpenedAt, last != book.lastOpenedAt {
-                try? await updateLastOpened(bookFingerprintKey: key, date: last)
-            }
+            if let lastOpened { book.lastOpenedAt = lastOpened }
+            try context.save()
         }
     }
 
@@ -333,27 +406,24 @@ extension PersistenceActor {
     /// restored archive doesn't fork the sync identity of each annotation.
     /// Re-running a restore against the same target is idempotent.
     ///
-    /// Dedupe order:
-    /// 1. Match by backed-up UUID (sync-identity preservation).
-    /// 2. Otherwise match by `(profileKey, anchorHash)` — same reader location.
-    ///    This prevents a restored archive from re-introducing a duplicate at
-    ///    the same anchor that was previously created locally with a different
-    ///    UUID (e.g. via the live `addHighlight` path that mints fresh ids).
-    /// 3. Otherwise insert a new row with the backed-up UUID/createdAt/updatedAt.
-    ///
-    /// A missing or unreadable anchor never clears a local selection on UUID match.
+    /// Match highlights by UUID, then profile and valid anchor hash. A missing
+    /// anchor allows a unique profile and selected-text match, preserving local precision.
     /// Bookmarks use just the profile key after UUID. Notes use only the UUID.
     func restoreBackupAnnotations(_ envelope: BackupAnnotationsEnvelope) async throws {
         let context = ModelContext(modelContainer)
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
 
-        let existingHighlights = try context.fetch(FetchDescriptor<Highlight>())
-        var highlightById: [UUID: Highlight] = [:]
-        var highlightByLocation: [HighlightLocation: Highlight] = [:]
-        for h in existingHighlights {
-            highlightById[h.highlightId] = h
-            highlightByLocation[HighlightLocation(h)] = h
+        var highlights = HighlightRestoreIndex()
+        for row in try context.fetch(FetchDescriptor<Highlight>()) { highlights.add(row) }
+        var incoming: [(BackupHighlight, Locator, String)] = []
+        for var h in envelope.highlights {
+            guard let locator = decodeLocator(from: h.locatorJSON, expectedKey: h.bookFingerprintKey, decoder: decoder)
+            else { continue }
+            if h.anchor?.isUsable(at: locator) == false { h.anchor = nil }
+            let profile = "\(h.bookFingerprintKey):\(locator.canonicalHash)"
+            highlights.reserve(h, profile: profile)
+            incoming.append((h, locator, profile))
         }
 
         let existingBookmarks = try context.fetch(FetchDescriptor<Bookmark>())
@@ -368,29 +438,13 @@ extension PersistenceActor {
         var noteById: [UUID: AnnotationNote] = [:]
         for n in existingNotes { noteById[n.annotationId] = n }
 
-        for h in envelope.highlights {
+        for (h, locator, profileKey) in incoming {
             guard let book = try fetchBook(context: context, key: h.bookFingerprintKey) else { continue }
-            guard let locator = decodeLocator(from: h.locatorJSON, expectedKey: h.bookFingerprintKey, decoder: decoder)
-            else { continue }
-            let profileKey = "\(locator.bookFingerprint.canonicalKey):\(locator.canonicalHash)"
-            let location = HighlightLocation(profileKey: profileKey, anchor: h.anchor)
-            if let existing = highlightById[h.highlightId] ?? highlightByLocation[location] {
-                let oldId = existing.highlightId
-                let oldLocation = HighlightLocation(existing)
+            if let existing = highlights.match(h, profile: profileKey) {
+                highlights.remove(existing)
                 applyHighlightUpdate(existing, from: h, locator: locator, book: book)
-                // Adopt the backup's UUID on profile-key match so the row keeps
-                // a single sync identity going forward. The old UUID isn't
-                // unique-locked elsewhere — `existing` was the only carrier.
-                if existing.highlightId != h.highlightId {
-                    existing.highlightId = h.highlightId
-                    highlightById.removeValue(forKey: oldId)
-                }
-                if highlightByLocation[oldLocation] === existing {
-                    highlightByLocation.removeValue(forKey: oldLocation)
-                }
-                highlightById[h.highlightId] = existing
-                // A legacy UUID match may have retained a more precise local anchor.
-                highlightByLocation[HighlightLocation(existing)] = existing
+                if existing.highlightId != h.highlightId { existing.highlightId = h.highlightId }
+                highlights.add(existing)
                 continue
             }
             let highlight = Highlight(
@@ -406,8 +460,7 @@ extension PersistenceActor {
             highlight.book = book
             book.highlights.append(highlight)
             context.insert(highlight)
-            highlightById[h.highlightId] = highlight
-            highlightByLocation[location] = highlight
+            highlights.add(highlight)
         }
 
         for b in envelope.bookmarks {

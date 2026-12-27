@@ -87,7 +87,14 @@ extension LibraryView {
 
     @ViewBuilder private var chatAction: some View {
         if isAIChatAvailable {
-            Button { isShowingAIChat = true } label: { Label("AI Chat", systemImage: "bubble.left") }
+            Button { isShowingAIChat = true } label: {
+                // The same edge and height as the settings row below it.
+                Label("AI Chat", systemImage: "bubble.left")
+                    .font(DSFont.subheadline)
+                    .padding(.horizontal, DSSpacing.xl)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
                 .accessibilityIdentifier("readrSidebarAI")
         }
     }

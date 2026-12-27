@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### The AI Chat row in the sidebar
+
+- **Before** — "AI Chat" stood in the middle at the foot of the sidebar, touching the line above "AI Assistant Settings".
+- **Now** — It starts at the same edge as the row below it, and the whole row can be tapped.
+- **Why** — It looked out of place beside the other rows.
+- **Do not break** — Keep both rows on one edge, in English and in Hebrew.
+
 ### Opening the chat again after closing it
 
 - **Before** — After the assistant was closed once, opening it again showed "The previous chat is still closing" until the app was restarted. Moving to another book did not help, and the last draft was not saved.

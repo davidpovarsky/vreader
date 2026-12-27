@@ -458,6 +458,7 @@ public final class ReaderStore {
     private let faviconService = FaviconService()
     private let opmlService = OPMLService()
     private var storage: ReaderStorage?
+    private var folderRequest = UUID()
     private var securityScopedDirectoryURL: URL?
 
     // File events are rescan hints for legacy input and v2 shard directories;
@@ -661,6 +662,8 @@ public final class ReaderStore {
     private var shardSaveDebounceTask: Task<Void, Never>?
     private var replicaStore: ReplicaStore?
     private var appliedReplicaRevision: UInt64 = 0
+    // A local write advances the database revision without displaying peer edits.
+    private var visibleReplicaRevision: UInt64 = 0
 
     /// App-global instance. A singleton so the separate Settings scene can reach
     /// the same feeds/state as the main window (SwiftUI scenes can't share a
@@ -761,6 +764,7 @@ public final class ReaderStore {
         beginPreparingForLocalReset()
         guard !didQuiesceForLocalReset else { return }
         didQuiesceForLocalReset = true
+        folderRequest = UUID()
 
         if isBootstrapping {
             await withCheckedContinuation { continuation in
@@ -904,6 +908,7 @@ public final class ReaderStore {
         lastKnownContentModDate = nil
         lastKnownBodiesModDate = nil
         appliedReplicaRevision = 0
+        visibleReplicaRevision = 0
         lastHLC = .zero
 
         deviceID = DeviceIdentity.current()
@@ -1522,18 +1527,26 @@ public final class ReaderStore {
             // must clear so a later broken bookmark can't silently fall back
             // to (and shadow the real library with) stale local data.
             UserDefaults.standard.set(false, forKey: Self.usesLocalLibraryKey)
-            startAccessing(directoryURL)
-
+            // Keep the old folder and its replica paired until the replacement
+            // is ready. A later selection supersedes an unfinished load.
+            let request = UUID()
+            folderRequest = request
             let storage = ReaderStorage(directoryURL: directoryURL)
-            self.storage = storage
-            syncFolderDisplayPath = directoryURL.path(percentEncoded: false)
-
+            let granted = directoryURL.startAccessingSecurityScopedResource()
             Task {
                 do {
-                    try await bringSyncFolderOnline(storage: storage, directoryURL: directoryURL)
+                    guard folderRequest == request else { throw CancellationError() }
+                    try await bringSyncFolderOnline(storage: storage)
+                    if isAccessingSecurityScopedResource {
+                        securityScopedDirectoryURL?.stopAccessingSecurityScopedResource()
+                    }
+                    securityScopedDirectoryURL = directoryURL
+                    isAccessingSecurityScopedResource = granted
+                    syncFolderDisplayPath = directoryURL.path(percentEncoded: false)
                     pruneSelectionIfHidden()
                 } catch {
-                    errorMessage = error.localizedDescription
+                    if granted { directoryURL.stopAccessingSecurityScopedResource() }
+                    if folderRequest == request { errorMessage = error.localizedDescription }
                 }
             }
         } catch {
@@ -1616,13 +1629,21 @@ public final class ReaderStore {
         return date > known
     }
 
-    /// Restores this device's shard (its clock and authored registers) from disk,
-    /// or seeds an empty one on first run — the one-time migration for an existing
-    /// `NookLibrary.json`, whose read/starred state stays valid as the merge
-    /// baseline. Seeding also registers this device so peers can see it.
-    private func restoreOwnShard(storage: ReaderStorage) throws {
-        ownShard = try storage.restoreOrSeedState(deviceID: deviceID)
-        lastHLC = ownShard.clock
+    /// Host addition: edits can arrive before startup has restored the local
+    /// generations. Keep all untouched registers from the existing shard.
+    private func restoreOwnShard(storage: ReaderStorage, pending: DeviceStateDocument?) throws -> DeviceStateDocument {
+        var state = try storage.restoreOrSeedState(deviceID: deviceID)
+        guard let pending else { return state }
+        let merged = DeviceStateDocument.mergedState(from: [state, pending])
+        state.articleState = merged.articles
+        state.feedState = merged.feeds
+        state.folders = merged.folders
+        state.filterStates = merged.filters
+        state.categoryStates = merged.categories
+        state.clock = state.clock.witnessed(pending.clock)
+        state.updatedAt = Date()
+        state.generation = max(state.generation, pending.generation) &+ 1
+        return state
     }
 
     /// v1 stored untouched read/starred flags and folder membership only in the
@@ -1630,21 +1651,18 @@ public final class ReaderStore {
     /// still-missing registers before the first v2 materialization. Existing
     /// registers always win and the completion marker is written only after the
     /// device shard is durable.
-    private func migrateLegacyUserStateIfNeeded(replica: ReplicaStore, storage: ReaderStorage) throws {
-        guard let legacy = try replica.pendingLegacyStateSeed(from: storage) else { return }
+    private func migrateLegacyUserStateIfNeeded(
+        _ state: inout DeviceStateDocument, replica: ReplicaStore, storage: ReaderStorage
+    ) throws -> Bool {
+        guard let legacy = try replica.pendingLegacyStateSeed(from: storage) else { return false }
         let peerShards = ((try? storage.loadShards()) ?? []).filter { $0.deviceID != deviceID }
-        witness(peerShards + [ownShard])
-        lastHLC = ownShard.seedLegacyUserState(
-            from: legacy,
-            whereMissingFrom: peerShards,
-            after: lastHLC,
-            node: deviceID
-        )
-        ownShard.updatedAt = Date()
-        ownShard.generation &+= 1
-        try storage.saveShard(ownShard)
+        let clock = peerShards.reduce(state.clock) { $0.witnessed($1.maxObservedHLC) }
+        state.seedLegacyUserState(from: legacy, whereMissingFrom: peerShards, after: clock, node: deviceID)
+        state.updatedAt = Date()
+        state.generation &+= 1
+        try storage.saveShard(state)
         try replica.markLegacyStateSeedComplete()
-        lastKnownStateModDate = storage.stateDirectoryModificationDate
+        return true
     }
 
     /// Merges the content baseline with every device's shard and applies the
@@ -1692,6 +1710,14 @@ public final class ReaderStore {
         }
 
         guard let replicaStore else { return }
+        // Retry before importing peer content. Replaying the old library after
+        // reconciliation would stamp unchanged articles as fresh local edits.
+        if librarySaves.pending != nil {
+            startLibrarySaveDrain()
+            await librarySaves.task?.value
+            guard !isPreparingLocalReset, self.replicaStore === replicaStore,
+                  librarySaves.pending == nil else { return }
+        }
         // Snapshot the in-memory shard for the off-main merge; the generation is
         // re-checked after the hop so a local edit landing mid-merge can't be
         // clobbered by a materialize that didn't see it.
@@ -1718,12 +1744,11 @@ public final class ReaderStore {
             return (snapshot, folded, merged, precomputed, deleted)
         }.value
         guard !isPreparingLocalReset,
+              self.replicaStore === replicaStore,
               let (snapshot, foldedPeerHLC, mergedRaw, precomputed, deleted) = loaded,
               snapshot.revision >= appliedReplicaRevision else { return }
-        // A refresh may have started during the off-main decode; its in-memory
-        // articles would be newer than this disk snapshot, so don't clobber them.
-        // A failed local record may be the only copy of a saved link.
-        guard !isRefreshing, librarySaves.pending?.storage.directoryURL != storage.directoryURL else { return }
+        // A refresh or save begun during the scan can hold the only copy of a link.
+        guard !isRefreshing, librarySaves.pending == nil else { return }
         // A local edit landed while the merge ran: the materialized result is
         // stale against it. Bail — the edit's own save republishes, and the next
         // sync event re-runs this merge against the current shard.
@@ -1758,6 +1783,7 @@ public final class ReaderStore {
         lastKnownContentModDate = storage.contentDirectoryModificationDate
         lastKnownBodiesModDate = storage.bodiesDirectoryModificationDate
         appliedReplicaRevision = max(appliedReplicaRevision, snapshot.revision)
+        visibleReplicaRevision = snapshot.revision
     }
 
     private func applyReplicaSnapshot(_ snapshot: ReplicaSnapshot, storage: ReaderStorage) {
@@ -1765,6 +1791,7 @@ public final class ReaderStore {
         if !snapshot.bodies.isEmpty { bodyCache.merge(snapshot.bodies) { _, new in new } }
         mergeShardsAndApply(base: snapshot.library, storage: storage)
         appliedReplicaRevision = snapshot.revision
+        visibleReplicaRevision = snapshot.revision
     }
 
     /// Loads the content sidecar once (off-main) into the in-memory body cache,
@@ -1774,6 +1801,7 @@ public final class ReaderStore {
         guard !didLoadBodyCache, !isLoadingBodyCache, let storage else { applyBodyCache(); return }
         isLoadingBodyCache = true
         let bodies = await Task.detached(priority: .userInitiated) { storage.loadContent() }.value
+        guard self.storage?.directoryURL == storage.directoryURL else { return }
         isLoadingBodyCache = false
         didLoadBodyCache = true
         if !bodies.isEmpty {
@@ -4840,8 +4868,9 @@ public final class ReaderStore {
         let storage = ReaderStorage(appLocalDirectory: localURL)
         self.storage = storage
         do {
-            try await bringSyncFolderOnline(storage: storage, directoryURL: localURL)
+            try await bringSyncFolderOnline(storage: storage)
         } catch {
+            guard self.storage?.directoryURL == storage.directoryURL, replicaStore == nil else { return }
             self.storage = nil
             errorMessage = error.localizedDescription
         }
@@ -4861,7 +4890,7 @@ public final class ReaderStore {
                 // restore and reconcile would prefer an earlier run's merges.
                 let replicaDirectory = directoryURL.appending(path: ".nook-perf-replica", directoryHint: .isDirectory)
                 try await bringSyncFolderOnline(
-                    storage: storage, directoryURL: directoryURL, replicaDirectory: replicaDirectory)
+                    storage: storage, replicaDirectory: replicaDirectory)
                 #if os(macOS)
                 MainThreadLog.note("perf.replica", extra: "dir=\(replicaDirectory.path(percentEncoded: false))")
                 MainThreadLog.note(
@@ -4879,8 +4908,9 @@ public final class ReaderStore {
                     let storage = ReaderStorage(appLocalDirectory: localURL)
                     self.storage = storage
                     do {
-                        try await bringSyncFolderOnline(storage: storage, directoryURL: localURL)
+                        try await bringSyncFolderOnline(storage: storage)
                     } catch {
+                        guard self.storage?.directoryURL == storage.directoryURL, replicaStore == nil else { return }
                         self.storage = nil
                         throw error
                     }
@@ -4895,7 +4925,7 @@ public final class ReaderStore {
             self.storage = storage
             syncFolderDisplayPath = directoryURL.path(percentEncoded: false)
 
-            try await bringSyncFolderOnline(storage: storage, directoryURL: directoryURL)
+            try await bringSyncFolderOnline(storage: storage)
         } catch {
             errorMessage = error.localizedDescription
             syncFolderDisplayPath = UserDefaults.standard.string(forKey: ReaderStorage.displayPathDefaultsKey)
@@ -4923,13 +4953,13 @@ public final class ReaderStore {
     }
 
     nonisolated private static func loadSyncFolder(
-        storage: ReaderStorage, directoryURL: URL, deviceID: String, replicaDirectory: URL? = nil,
+        storage: ReaderStorage, deviceID: String, replicaDirectory: URL? = nil,
         onPhase: @escaping @Sendable (BootstrapPhase) -> Void = { _ in }
     ) throws -> SyncFolderLoad {
         let own = try storage.restoreOrSeedState(deviceID: deviceID)
         onPhase(.readingLibrary)
         let replica = try ReplicaStore(
-            syncDirectory: directoryURL, deviceID: deviceID, databaseDirectory: replicaDirectory)
+            syncDirectory: storage.directoryURL, deviceID: deviceID, databaseDirectory: replicaDirectory)
         let snapshot = try replica.reconcile(storage: storage)
         try replica.publishIfNeeded(to: storage)
         // The one-time v1→v2 user-state seed is rare; the main actor runs the
@@ -4955,53 +4985,85 @@ public final class ReaderStore {
         )
     }
 
-    /// Shared by launch (`restoreStorageIfPossible`) and folder configuration:
-    /// runs `loadSyncFolder` off-main, then installs the results. Falls back to
-    /// the fully synchronous legacy sequence when a local mutation raced the
-    /// off-main load (pathological — the UI is barely interactive at these
-    /// moments) or when the one-time legacy state seed is pending.
-    private func bringSyncFolderOnline(
-        storage: ReaderStorage, directoryURL: URL, replicaDirectory: URL? = nil
+    /// Install a folder and its replica together after the off-main load.
+    func bringSyncFolderOnline(
+        storage: ReaderStorage, replicaDirectory: URL? = nil
     ) async throws {
+        let request = folderRequest
         let deviceID = deviceID
         let generationBefore = ownShard.generation
         bootstrapPhase = .connectingFolder
-        defer { bootstrapPhase = nil }
-        let load = try await Task.detached(priority: .userInitiated) { [weak self] in
+        defer { if request == folderRequest { bootstrapPhase = nil } }
+        var load = try await Task.detached(priority: .userInitiated) { [weak self] in
             try Self.loadSyncFolder(
-                storage: storage, directoryURL: directoryURL, deviceID: deviceID, replicaDirectory: replicaDirectory
+                storage: storage, deviceID: deviceID, replicaDirectory: replicaDirectory
             ) { phase in
-                Task { @MainActor in self?.bootstrapPhase = phase }
+                Task { @MainActor in
+                    if self?.folderRequest == request, self?.bootstrapPhase != nil { self?.bootstrapPhase = phase }
+                }
             }
         }.value
+        guard request == folderRequest, !isPreparingLocalReset else { throw CancellationError() }
 
-        if load.hasLegacySeed || ownShard.generation != generationBefore {
-            // Rare paths keep the old, unconditionally-correct synchronous
-            // sequence: the legacy seed mutates the shard mid-merge, and a raced
-            // local edit must not be clobbered by the pre-race disk shard.
-            try restoreOwnShard(storage: storage)
-            replicaStore = load.replica
-            try migrateLegacyUserStateIfNeeded(replica: load.replica, storage: storage)
+        let switching = self.storage?.directoryURL != storage.directoryURL
+        let staged = switching ? nil : librarySaves.pending
+        let pendingShard = switching ? nil : shardSaves.pending?.shard
+        let needsMerge = load.hasLegacySeed || staged != nil || pendingShard != nil ||
+            (!switching && ownShard.generation != generationBefore)
+        var migrated = false
+        if needsMerge {
+            load.ownShard = try restoreOwnShard(storage: storage, pending: pendingShard)
+            migrated = try migrateLegacyUserStateIfNeeded(&load.ownShard, replica: load.replica, storage: storage)
+        }
+
+        if switching {
+            // Give the outgoing folder one last write while its scope is open.
+            flushPendingShardSave()
+            await librarySaves.task?.value
+            await shardSaves.task?.value
+            guard request == folderRequest, !isPreparingLocalReset else { throw CancellationError() }
+            shardSaveDebounceTask?.cancel()
+            shardSaveDebounceTask = nil
+            librarySaves.pending = nil
+            shardSaves.pending = nil
+            appliedReplicaRevision = 0
+            bodyCache = [:]
+            didLoadBodyCache = false
+            isLoadingBodyCache = false
+        }
+
+        self.storage = storage
+        replicaStore = load.replica
+        ownShard = load.ownShard
+        lastHLC = load.ownShard.clock.witnessed(load.foldedPeerHLC)
+        ownShard.clock = lastHLC
+        if pendingShard != nil { shardSaves.pending = migrated ? nil : (ownShard, storage) }
+        if let staged {
+            // Startup additions have no baseline. Existing replica entries win
+            // over duplicates, and missing local articles join the first save.
+            load.snapshot.library = ReaderStorage.additivelyMerged(
+                incoming: load.snapshot.library, onDisk: staged.library)
+            librarySaves.pending = (load.snapshot.library, storage, load.replica)
+        }
+        if needsMerge {
             applyReplicaSnapshot(load.snapshot, storage: storage)
         } else {
-            ownShard = load.ownShard
-            lastHLC = load.ownShard.clock.witnessed(load.foldedPeerHLC)
-            ownShard.clock = lastHLC
-            replicaStore = load.replica
             deletedArticleIDs = load.deletedArticleIDs
             if load.snapshot.revision >= appliedReplicaRevision {
                 if !load.snapshot.bodies.isEmpty { bodyCache.merge(load.snapshot.bodies) { _, new in new } }
                 apply(load.merged, precomputed: load.precomputed)
                 appliedReplicaRevision = load.snapshot.revision
+                visibleReplicaRevision = load.snapshot.revision
             }
         }
+        flushPendingShardSave()
 
         #if NOOK_PERFORMANCE_TRACE && os(macOS)
         MainThreadLog.note("library.loaded", extra: "articles=\(articles.count) feeds=\(feeds.count)")
         #endif
         errorMessage = nil
         lastKnownLibraryModDate = load.libraryModDate
-        lastKnownStateModDate = load.stateModDate
+        lastKnownStateModDate = migrated ? storage.stateDirectoryModificationDate : load.stateModDate
         lastKnownContentModDate = load.contentModDate
         lastKnownBodiesModDate = load.bodiesModDate
         startObservingLibrary()
@@ -6012,12 +6074,14 @@ public final class ReaderStore {
         guard !isBatchRefreshing, replicaStore != nil else { return }
         librarySaves.flush(while: { !self.isBatchRefreshing }) { [self] snapshot in
             let (library, storage, destination) = snapshot
-            let current = self.storage?.directoryURL == storage.directoryURL ? self.replicaStore : nil
-            guard let replicaStore = destination ?? current else { throw ReaderStorageError.noDirectorySelected }
+            guard let replicaStore = destination, self.replicaStore === replicaStore,
+                  self.storage?.directoryURL == storage.directoryURL else { throw ReaderStorageError.noDirectorySelected }
+            let visibleRevision = visibleReplicaRevision
             let outcome = try await Task.detached(priority: .utility) {
                 let recorded = try replicaStore.recordLocal(
                     library,
-                    retainBodies: ReaderStore.recentArticleIDs(from: library.articles)
+                    retainBodies: ReaderStore.recentArticleIDs(from: library.articles),
+                    visibleRevision: visibleRevision
                 )
                 // Publication has its own durable outbox. Don't replay a stale
                 // library over newer content when only the upload failed.
@@ -6046,7 +6110,8 @@ public final class ReaderStore {
         }
         let snapshot = try replicaStore.recordLocal(
             snapshotLibrary(),
-            retainBodies: Self.recentArticleIDs(from: articles)
+            retainBodies: Self.recentArticleIDs(from: articles),
+            visibleRevision: visibleReplicaRevision
         )
         try replicaStore.publishIfNeeded(to: storage)
         appliedReplicaRevision = max(appliedReplicaRevision, snapshot.revision)
@@ -6185,8 +6250,8 @@ public final class ReaderStore {
         }
     }
 
-    /// Bypass the trailing window on backgrounding or termination. Retry
-    /// any failed local library record even if the shard is already durable.
+    /// Request immediate shard persistence and any eligible library retry.
+    /// Batch refresh holds library writes. This hook does not wait for disk I/O.
     public func flushPendingShardSave() {
         guard !isPreparingLocalReset else { return }
         shardSaveDebounceTask?.cancel()
@@ -6196,7 +6261,7 @@ public final class ReaderStore {
     }
 
     private func startShardSaveDrain() {
-        guard !isPreparingLocalReset else { return }
+        guard !isPreparingLocalReset, replicaStore != nil || bootstrapPhase == nil else { return }
         shardSaves.flush { [self] snapshot in
             let (shard, storage) = snapshot
             let modDate = try await Task.detached(priority: .utility) {

@@ -4,17 +4,17 @@
 
 ### Article read status after reopening
 
-- **Before** — NookKit removed the pending device state before writing it. A failed write left the next foreground exit with nothing to flush.
-- **Now** — The host's `ReaderSaveQueue` keeps the latest snapshot through the write. A later change or flush retries a failure. An older completion cannot clear a newer edit.
+- **Before** — NookKit removed pending device state before writing it. A failed write left the next foreground exit with nothing to flush.
+- **Now** — The host's `ReaderSaveQueue` keeps the latest snapshot until its own write succeeds. A later change or flush retries a failure. Startup merges early edits with the existing device registers and drains the queue when storage is ready.
 - **Why** — Read flags, stars and other user edits live in the device shard. The content library cannot restore them.
-- **Do not break** — Keep the existing JSON, stale-generation check, fixed save window, immediate flush for deletions and exit, and deliberate discard on local reset. Regression coverage is in `ReaderSaveTests`.
+- **Do not break** — Keep the existing JSON, stale-generation check, fixed save window, urgent deletion writes and deliberate discard on reset. The foreground exit hook bypasses the shard delay but does not wait for disk I/O. Termination before a successful write can still lose pending edits.
 
 ### Saved articles after a local library write fails
 
-- **Before** — The neighbouring library writer dropped its snapshot even when SQLite failed to record it. A saved link could disappear on reload.
-- **Now** — Retain the snapshot until the local transaction succeeds and retry on a subsequent save or foreground exit. A failed publication stays in the replica's durable outbox.
-- **Why** — Only a committed transaction can supply the outbox. Replaying the old library after a publication failure could overwrite newer content.
-- **Do not break** — Preserve batch refresh coalescing and separate local recording from publication. `ReaderSaveTests` covers both failure points.
+- **Before** — The library writer dropped its snapshot on SQLite failure. Retrying it after reconciliation could overwrite a newer peer title. Edits made before the replica opened could remain unsaved, and a folder change could pair new storage with the previous database.
+- **Now** — Record pending articles before reconciling. Compare dates at the stored precision and protect peer changes committed during a scan until the store applies them. Drain startup additions against the loaded replica. Install each folder with its own database and retire the previous folder's retries.
+- **Why** — Replaying unchanged content with a fresh timestamp can undo a peer edit. Only a committed local transaction can supply the durable publication outbox.
+- **Do not break** — Preserve batching and outbox retries. Foreground exit requests a library write only with a ready replica outside a batch. It does not wait for completion. A folder switch attempts an eligible outgoing save before retiring pending work. Edits still unsaved at that point cannot follow the user into the new folder. `ReaderSaveTests` covers recovery, startup, folder changes and both orders of peer reconciliation.
 
 ### The open chat was built again each time the book was drawn
 

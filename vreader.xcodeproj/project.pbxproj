@@ -10214,7 +10214,7 @@
 			repositoryURL = "https://github.com/davidpovarsky/iTorahAccountKit.git";
 			requirement = {
 				kind = revision;
-				revision = f25c8406a9972933a48d7e978956da40006258bd;
+				revision = 93b94d5e8bfc8f7f72095384255ea3820eef64f6;
 			};
 		};
 		003B417780A9640FB6F9A677 /* XCRemoteSwiftPackageReference "iTorahShortcutsKit" */ = {

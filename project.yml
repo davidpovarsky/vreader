@@ -22,7 +22,7 @@ packages:
     path: Vendor/Agents/HanlinSDK
   iTorahAccountKit:
     url: https://github.com/davidpovarsky/iTorahAccountKit.git
-    revision: f25c8406a9972933a48d7e978956da40006258bd
+    revision: 93b94d5e8bfc8f7f72095384255ea3820eef64f6
   iTorahDiagnosticsKit:
     url: https://github.com/davidpovarsky/iTorahDiagnosticsKit.git
     revision: a4dbd03c618154c7cdbca90af11fd71bf4aa30a7

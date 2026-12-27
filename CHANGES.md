@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### Keep the external connection dependency in sync
+
+- **Before** — The project and SwiftPM used iTorahAccountKit at `f25c8406`.
+- **Now** — XcodeGen, the Xcode project and Package.resolved pin `93b94d5e`.
+- **Why** — Use the same connection catalog revision as the other host apps.
+- **Do not break** — Keep all three pins aligned and leave the Hanlin SDK and reader views unchanged.
+
 ### Run the same Asufot actions from external agents and Shortcuts
 
 - **Before** — The reader only contributed actions to Navon. Its offline library and open chats did not constitute an authenticated host.

@@ -188,3 +188,72 @@ struct ReadrPDFColumnLabelTests {
         #expect(model.bounds(at: 3)?.minX == 20)
     }
 }
+
+extension ReadrPDFColumnLabelTests {
+    @Test func foliosAreNotAnIndependentColumn() {
+        for numbers in [["קכא", "קכב", "קכג", "קכד"], ["קכ״א", "קכ״ב", "קכ״ג", "קכ״ד"],
+                        ["קכא", "קכב", "קכג", "קכד", "קכה", "קכו"],
+                        ["תשפא", "תשפב", "תשפג", "תשפד"], ["תריג", "תריד", "תרטו", "תרטז"],
+                        ["א׳", "ב׳", "ג׳", "ד׳"], ["121", "122", "123", "124"],
+                        ["xii", "xiii", "xiv", "xv"], ["XXI", "XXII", "XXIII", "XXIV"]] {
+            for leader in ["", "........", "····"] {
+                var p = Layout()
+                for (i, number) in numbers.enumerated() {
+                    let y = CGFloat(100 - 16 * i)
+                    let x: CGFloat = leader.isEmpty ? 66 : 150
+                    p.add("פרק", x + 34, y, "\n")
+                    p.add(["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי"][i], x, y)
+                    if !leader.isEmpty { p.add(leader, 54, y, "\n") }
+                    p.add(number, 18, y, leader.isEmpty ? "\n" : " ", latin: number.first?.isASCII == true)
+                }
+                let model = p.page
+                #expect(model.sectionBreaks.isEmpty)
+                #expect(model.text.utf8.elementsEqual(p.source.utf8))
+            }
+        }
+    }
+
+    @Test func strongGutterBeatsALargerLabelIndent() async {
+        let labels = ["הקדמה", "ביאור", "מקורות", "סיכום"]
+        for indent: CGFloat in [12, 18, 28, 43, 56, 74, 90, 120, 170] {
+            for native in [true, false] {
+                var p = Layout()
+                for n in 0..<8 {
+                    let i = native ? n % 4 : n / 2
+                    let y = CGFloat(120 - 18 * i)
+                    if native ? n < 4 : n.isMultiple(of: 2) {
+                        p.add(labels[i], 150 + indent, y, "\n")
+                        p.add("חכמי", 126, y, "\n")
+                        p.add("ישראל", 92, y)
+                    } else {
+                        p.add("דברי", 40, y, "\n")
+                        p.add("תורה", 12, y)
+                    }
+                }
+                let model = p.page
+                let right = labels.map { $0 + "\nחכמי ישראל" }.joined(separator: "\n")
+                let expected = right + "\u{2029}" + Array(repeating: "דברי תורה", count: 4).joined(separator: "\n")
+                #expect(model.text.utf8.elementsEqual((native ? p.source : expected).utf8))
+                #expect(model.sectionBreaks == [69])
+                let span = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+                    point: CGPoint(x: 175 + indent, y: 125), end: CGPoint(x: 95, y: 71), tolerance: 15)
+                #expect(span?.text == right)
+            }
+        }
+    }
+
+    @Test func isolatedIndentIsInsufficientToCreateASecondFlow() {
+        for indent: CGFloat in [12, 25, 56, 74, 125, 220] {
+            var p = Layout()
+            for (i, label) in ["הקדמה", "ביאור", "מקורות", "סיכום"].enumerated() {
+                let y = CGFloat(120 - 18 * i)
+                p.add(label, 150 + indent, y, "\n")
+                p.add("חכמי", 126, y, "\n")
+                p.add("ישראל", 92, y)
+            }
+            let model = p.page
+            #expect(model.text.utf8.elementsEqual(p.source.utf8))
+            #expect(model.sectionBreaks.isEmpty)
+        }
+    }
+}

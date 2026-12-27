@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### The bar's edge after changing the reading theme
+
+- **Before** — After a theme change in a scrolling EPUB, a strip in the old theme's colour could stay behind the top buttons until the page was scrolled.
+- **Now** — The edge is drawn again twice more, shortly after the change, unless the theme changed again.
+- **Why** — On a busy device WebKit answers the script before it has drawn the new colour, so a single redraw came too early.
+- **Do not break** — Keep the first redraw: it is the one that works when the device is free.
+
 ### The AI Chat row in the sidebar
 
 - **Before** — "AI Chat" stood in the middle at the foot of the sidebar, touching the line above "AI Assistant Settings".

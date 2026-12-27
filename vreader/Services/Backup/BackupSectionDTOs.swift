@@ -10,10 +10,8 @@ import Foundation
 /// All section JSONs share a `schemaVersion` field so future revs can branch on it.
 ///
 /// What the COLLECTOR emits. v2 (feature #58 WI-5) adds the `reading-history.json`
-/// section; v3 (feature #89) adds the `ai-conversations.json` section. The
-/// pre-v3 sections are byte-identical across v1/v2/v3 (only this integer differs
-/// — no field migration), so a v1/v2 archive still restores (the newer section
-/// is simply absent).
+/// section and v3 (feature #89) adds `ai-conversations.json`. Optional selection
+/// anchors and engine positions leave all required fields unchanged.
 let kBackupCurrentSchemaVersion = 3
 
 /// What the RESTORER accepts. Decoupled from `kBackupCurrentSchemaVersion` so a
@@ -56,6 +54,23 @@ struct BackupHighlight: Codable, Sendable, Equatable {
     let note: String?
     let createdAt: Date
     let updatedAt: Date
+    var anchor: AnnotationAnchor? = nil
+}
+
+extension BackupHighlight {
+    // Only the extra precision is expendable. Keep decoding the original fields strictly.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        highlightId = try c.decode(UUID.self, forKey: .highlightId)
+        bookFingerprintKey = try c.decode(String.self, forKey: .bookFingerprintKey)
+        locatorJSON = try c.decode(String.self, forKey: .locatorJSON)
+        selectedText = try c.decode(String.self, forKey: .selectedText)
+        color = try c.decode(String.self, forKey: .color)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        anchor = try? c.decode(AnnotationAnchor.self, forKey: .anchor)
+    }
 }
 
 struct BackupBookmark: Codable, Sendable, Equatable {
@@ -89,6 +104,19 @@ struct BackupPosition: Codable, Sendable, Equatable {
     let locatorJSON: String
     let updatedAt: Date
     let lastOpenedAt: Date?
+    var vreaderLocator: VReaderLocator? = nil
+}
+
+extension BackupPosition {
+    // A missing or unreadable engine envelope still leaves a usable plain Locator.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        bookFingerprintKey = try c.decode(String.self, forKey: .bookFingerprintKey)
+        locatorJSON = try c.decode(String.self, forKey: .locatorJSON)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        lastOpenedAt = try c.decodeIfPresent(Date.self, forKey: .lastOpenedAt)
+        vreaderLocator = try? c.decode(VReaderLocator.self, forKey: .vreaderLocator)
+    }
 }
 
 // MARK: - Settings

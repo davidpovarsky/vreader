@@ -8,7 +8,8 @@
 // - Every section JSON has a `schemaVersion` field for forward compat.
 // - Highlights/bookmarks/notes are flattened across all books and tagged
 //   with `bookFingerprintKey` so restore can re-attach to existing books.
-// - Locator round-trips as JSON-encoded value (Locator is Codable).
+// - Plain locatorJSON remains portable. Optional anchors and position envelopes
+//   preserve the exact selection and engine resume point on supporting readers.
 // - Books that no longer exist on the restoring device are silently skipped.
 //
 // @coordinates-with: BackupSectionDTOs.swift, BackupDataRestorer.swift,
@@ -61,7 +62,8 @@ final class BackupDataCollector: BackupDataCollecting, @unchecked Sendable {
                     color: h.color,
                     note: h.note,
                     createdAt: h.createdAt,
-                    updatedAt: h.updatedAt
+                    updatedAt: h.updatedAt,
+                    anchor: h.anchor
                 ))
             }
             for b in bs {
@@ -105,15 +107,16 @@ final class BackupDataCollector: BackupDataCollecting, @unchecked Sendable {
 
         for book in books {
             let key = book.fingerprintKey
-            guard let loc = try? await persistence.loadPosition(bookFingerprintKey: key) else {
+            guard let position = try? await persistence.positionForBackup(key: key) else {
                 continue
             }
-            guard let locJSON = locatorJSON(loc, encoder: encoder) else { continue }
+            guard let locJSON = locatorJSON(position.locator, encoder: encoder) else { continue }
             positions.append(BackupPosition(
                 bookFingerprintKey: key,
                 locatorJSON: locJSON,
                 updatedAt: book.lastOpenedAt ?? book.addedAt,
-                lastOpenedAt: book.lastOpenedAt
+                lastOpenedAt: book.lastOpenedAt,
+                vreaderLocator: position.envelope
             ))
         }
 

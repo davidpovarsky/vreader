@@ -2,6 +2,20 @@
 
 ## 2026-12-27
 
+### Keep separate highlights at the same location through backup
+
+- **Before** — Backups omitted selection anchors. Restore could collapse different PDF rectangles or EPUB ranges at one locator into a single highlight.
+- **Now** — The annotations section includes an optional `anchor`. Restore matches the UUID first, then the locator profile and anchor hash together, and restores notes and colors with the selection.
+- **Why** — A page or chapter location alone cannot identify the selected range.
+- **Do not break** — An absent or unreadable anchor must leave the locator usable and preserve a local anchor on UUID match. Keep unanchored profile matching, schema 3 and repeat restores covered by `BackupFidelityTests`.
+
+### Keep the Readium resume point through backup
+
+- **Before** — Backup kept only the plain locator. Restoring it cleared the engine position used when reopening an EPUB.
+- **Now** — Positions include an optional `vreaderLocator` from the same saved row as the plain locator. Restore writes both together when valid and skips an identical replay.
+- **Why** — The plain locator can approximate a Readium location but lacks the full engine position.
+- **Do not break** — Keep `locatorJSON` readable by older clients and use it for missing, damaged or foreign envelopes. The archive still wins regardless of age. Keep schema 3 and the replay checks in `BackupFidelityTests`.
+
 ### The open chat was built again each time the book was drawn
 
 - **Before** — While the chat was open over a book, every drawing of the book's page handed the window a new copy of the chat. The window then drew itself again, with the book in it.

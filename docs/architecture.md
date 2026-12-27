@@ -613,6 +613,13 @@ future archive can't silently half-apply on an older client. The additive
 sections are forward-compatible: an older archive simply lacks the newer JSON
 entry and the restore loop `try?`-skips it.
 
+Within schema 3, iOS adds optional `anchor` on highlights and `vreaderLocator`
+on positions. Both keep plain `locatorJSON` for older readers and Android.
+Restore matches highlights by UUID, then by profile key and optional anchor
+hash. A valid engine envelope restores through the normal dual write. Missing
+or unreadable precision falls back to the plain locator as described in the
+[backup contract](../contracts/identity/backup-format.md).
+
 Key types:
 
 - `DocumentFingerprint` — `{format}:{SHA256}:{byteCount}` deterministic identity

@@ -19,16 +19,9 @@ enum ReadrPDFReadingOrder {
             tokens[glyph.range.location] = token
             end = NSMaxRange(glyph.range)
         }
-        // Keep list labels, verse numbers and TOC leaders with their entry,
-        // including a native line break between the label and its description.
-        let margins = Set(rows.filter { hasMargin($0, tokens: tokens) }.compactMap { $0.first?.range })
-        let groups = sections(rows, rtl: rtl, source: source as NSString, margins: margins)
+        let groups = sections(rows, rtl: rtl, source: source as NSString)
         return groups.enumerated().flatMap { column, rows in
-            rows.map { row in
-                let preserve = row.first.map { margins.contains($0.range) } == true
-                let runs = preserve ? [row.sorted { $0.range.location < $1.range.location }] : words(row, tokens: tokens)
-                return ReadrPDFOrderedLine(column: column, words: runs)
-            }
+            rows.map { ReadrPDFOrderedLine(column: column, words: words($0, tokens: tokens)) }
         }
     }
 
@@ -47,27 +40,8 @@ enum ReadrPDFReadingOrder {
         return rows.map { row in row.sorted { $0.bounds.midX < $1.bounds.midX } }
     }
 
-    private static func hasMargin(_ row: Row, tokens: [Int: Int]) -> Bool {
-        guard row.contains(where: { hasHebrew($0.text) }) else { return false }
-        for edge in [row.first, row.last].compactMap({ $0 }) {
-            let run = row.filter { tokens[$0.range.location] == tokens[edge.range.location] }
-            let letters = run.filter { $0.text.contains(where: \.isLetter) }
-            let number = letters.isEmpty && run.contains { $0.text.contains(where: \.isNumber) }
-            let label = letters.count == 1 && run.contains { ".)]״׳".contains($0.text) }
-            guard number || label else { continue }
-            // An inline verse reference inside a real column is not a margin.
-            let ink = run.reduce(CGRect.null) { $0.union($1.bounds) }
-            let other = row.filter { tokens[$0.range.location] != tokens[edge.range.location] }
-            let body = other.reduce(CGRect.null) { $0.union($1.bounds) }
-            if max(ink.minX - body.maxX, body.minX - ink.maxX) >= ink.height
-                || row.filter({ ".…·".contains($0.text) }).count >= 3 { return true }
-        }
-        return false
-    }
-
-    private static func sections(_ rows: [Row], rtl: Bool, source: NSString, margins: Set<NSRange>) -> [[Row]] {
-        let body = rows.filter { row in !row.contains { margins.contains($0.range) } }
-        guard let split = gutter(body, source: source) else { return [rows] }
+    private static func sections(_ rows: [Row], rtl: Bool, source: NSString) -> [[Row]] {
+        guard let split = gutter(rows, source: source) else { return [rows] }
         var groups = [[Row]]()
         var left = [Row]()
         var right = [Row]()
@@ -87,11 +61,6 @@ enum ReadrPDFReadingOrder {
                 flushColumns()
                 if !full.isEmpty { groups.append(full); full = [] }
                 groups.append([row])
-                continue
-            }
-            if let first = row.first, margins.contains(first.range) {
-                flushColumns()
-                full.append(row)
                 continue
             }
             let index = row.firstIndex { $0.bounds.midX >= split } ?? row.count
@@ -127,6 +96,43 @@ enum ReadrPDFReadingOrder {
         return groups
     }
 
+    // Only facing lines can establish a gutter. A single isolated run
+    // opposite a paragraph supplies no evidence of a second text flow.
+    private static func supportsColumns(_ row: Row, at i: Int, source: NSString) -> Bool {
+        guard i >= 2, row.count - i >= 2 else { return false }
+        let gap = row[i].bounds.minX - row[i - 1].bounds.maxX
+        guard gap >= row[i].bounds.height else { return false }
+        let left = row[..<i], right = row[i...]
+        let a = left.dropFirst().reduce(left[0].range) { NSUnionRange($0, $1.range) }
+        let b = right.dropFirst().reduce(right[i].range) { NSUnionRange($0, $1.range) }
+        let start = min(NSMaxRange(a), NSMaxRange(b)), end = max(a.location, b.location)
+        guard end > start, end <= source.length,
+              source.rangeOfCharacter(from: .newlines, options: [],
+                range: NSRange(location: start, length: end - start)).location != NSNotFound else { return false }
+
+        func multipleRuns(_ side: ArraySlice<ReadrPDFGlyph>, _ span: NSRange) -> Bool {
+            span.length > side.reduce(0) { $0 + $1.range.length }
+                || zip(side, side.dropFirst()).contains { NSMaxRange($0.range) < $1.range.location }
+        }
+        if multipleRuns(left, a) && multipleRuns(right, b) { return true }
+
+        // For compact parallel lines, compare the continuous text facing
+        // the gap. A detached run beyond that text cannot change its width.
+        func ink(_ indices: some Sequence<Int>) -> CGFloat {
+            var width: CGFloat = 0
+            var previous: CGRect?
+            for index in indices {
+                let glyph = row[index], box = glyph.bounds
+                if let p = previous, max(p.minX - box.maxX, box.minX - p.maxX) >= box.height { break }
+                if glyph.text.contains(where: { $0.isLetter || $0.isNumber }) { width += box.width }
+                previous = box
+            }
+            return width
+        }
+        let x = ink(left.indices.reversed()), y = ink(right.indices)
+        return min(x, y) >= max(gap * 0.3, max(x, y) * 0.9, row[i].bounds.height * 2)
+    }
+
     private static func gutter(_ rows: [Row], source: NSString) -> CGFloat? {
         guard rows.count > 1 else { return nil }
         let page = rows.reduce(CGRect.null) { page, row in
@@ -143,18 +149,30 @@ enum ReadrPDFReadingOrder {
                 edges.append((right, -1))
             }
         }
+        // One vote per baseline. Prefer two full text blocks to a wide
+        // indentation inside one of them, even if that space is wider.
         for row in rows {
-            for (a, b) in zip(row, row.dropFirst()) { addGap(a.bounds, b.bounds) }
+            func imbalance(_ i: Int) -> CGFloat {
+                let left = row[i - 1].bounds.maxX - row[0].bounds.minX
+                let right = row[row.count - 1].bounds.maxX - row[i].bounds.minX
+                return abs(left - right)
+            }
+            let gaps = row.indices.dropFirst().filter { supportsColumns(row, at: $0, source: source) }
+            if let i = gaps.min(by: { imbalance($0) < imbalance($1) }) {
+                addGap(row[i - 1].bounds, row[i].bounds)
+            }
         }
         // The two columns can start on different baselines. Count a facing
         // pair once when their vertical extents overlap.
         for (a, b) in zip(rows, rows.dropFirst()) {
             guard let last = a.last?.bounds, let first = b.first?.bounds,
                   last.minY < first.maxY else { continue }
-            if last.maxX < page.midX, first.minX > page.midX {
+            if last.maxX < page.midX, first.minX > page.midX,
+               supportsColumns(a + b, at: a.count, source: source) {
                 addGap(last, first)
             } else if let end = b.last?.bounds, let start = a.first?.bounds,
-                      end.maxX < page.midX, start.minX > page.midX {
+                      end.maxX < page.midX, start.minX > page.midX,
+                      supportsColumns(b + a, at: b.count, source: source) {
                 addGap(end, start)
             }
         }
@@ -174,24 +192,11 @@ enum ReadrPDFReadingOrder {
             active += edge.delta
         }
         guard let split else { return nil }
-        // A heading and its number can align on several baselines. Require
-        // substantial text on both sides and independent native lines across
-        // the corridor. Repeated spaces in prose are not a second signal.
-        var supported = 0
-        for row in rows {
+        // Count only independently supported baselines at this corridor.
+        let supported = rows.filter { row in
             let index = row.firstIndex { $0.bounds.midX >= split } ?? row.count
-            guard index >= 2, row.count - index >= 2,
-                  row[index].bounds.minX - row[index - 1].bounds.maxX >= row[index].bounds.height else { continue }
-            let left = row[..<index].map(\.range)
-            let right = row[index...].map(\.range)
-            let a = left.reduce(left[0], NSUnionRange)
-            let b = right.reduce(right[0], NSUnionRange)
-            let start = min(NSMaxRange(a), NSMaxRange(b))
-            let end = max(a.location, b.location)
-            let separated = end > start && end <= source.length
-                && source.substring(with: NSRange(location: start, length: end - start)).contains(where: \.isNewline)
-            if separated { supported += 1 }
-        }
+            return supportsColumns(row, at: index, source: source)
+        }.count
         // Staggered lines have no shared row but support the same corridor.
         let left = rows.filter { $0.count >= 2 && ($0.last?.bounds.maxX ?? split) < split }
         let right = rows.filter { $0.count >= 2 && ($0.first?.bounds.minX ?? split) > split }

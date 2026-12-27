@@ -1,0 +1,190 @@
+import Foundation
+import Testing
+@testable import vreader
+
+@Suite("PDF list labels within physical columns")
+struct ReadrPDFColumnLabelTests {
+    typealias Layout = ReadrPDFLayoutReviewTests.Layout
+
+    static let labels = [
+        "א", "י״א", "יא", "קכ״ג", "קכג", "קכ״ג.", "[קכג]", "(י״א)", "[תתקפ״ט]",
+        "1.", "123", "(12)", "A.", "iv", "[B]", "•", "–"
+    ]
+
+    @Test func recurringHebrewNumbersAreNotASecondColumn() {
+        var page = Layout()
+        for (i, label) in ["י״א", "י״ב", "י״ג", "י״ד"].enumerated() {
+            let y = CGFloat(100 - i * 16)
+            page.add(label, 135, y, "\r\n")
+            page.add("תיאור", 40, y, "\n")
+        }
+        let model = page.page
+        #expect(model.text.utf8.elementsEqual(page.source.utf8))
+        #expect(model.sectionBreaks.isEmpty)
+        #expect(model.selection(from: .init(x: 150, y: 105), to: .init(x: 43, y: 57))?.text == page.source)
+    }
+
+    @Test(arguments: labels)
+    func detachedRunsNeverCreateColumns(label: String) {
+        for wrapped in [false, true] {
+            var page = Layout()
+            for i in 0..<4 {
+                let y = CGFloat(180 - i * 36)
+                page.add(label, 132, y, "\r\n", latin: label.first?.isASCII == true)
+                page.add("כותרת", 44, y, "\n")
+                page.add("לפרק", 16, y, "  ")
+                if wrapped { page.add("המשך", 50, y - 16, "\r\n") }
+            }
+            let model = page.page
+            #expect(model.sectionBreaks.isEmpty)
+            #expect(model.text.utf8.elementsEqual(page.source.utf8))
+        }
+    }
+
+    /// Labels on the middle row and a continuation after it. A missing
+    /// opposite line must not turn a local margin into a spanning block.
+    @Test(arguments: labels)
+    func paragraphsAndDrags(label: String) {
+        for columns in [1, 2] {
+            for marked in 1..<(1 << columns) {
+                for blank in -1..<columns {
+                    for scrambled in [false, true] {
+                        check(label, columns: columns, marked: marked, blank: blank, scrambled: scrambled)
+                    }
+                }
+            }
+        }
+    }
+
+    private func check(_ label: String, columns: Int, marked: Int, blank: Int, scrambled: Bool) {
+        var page = Layout()
+        let lines = ["ראשונה", "שניה", "שלישית", "רביעית", "חמישית"]
+        var expected = Array(repeating: [String](), count: columns)
+        var starts = [CGPoint](), ends = [CGPoint]()
+        for column in 0..<columns {
+            let x = CGFloat(10 + (columns - column - 1) * 190)
+            starts.append(.init(x: x + 147, y: 185))
+            ends.append(.init(x: x + 3, y: 113))
+        }
+        for i in 0..<(columns * 5) {
+            let col = scrambled ? i % columns : i / 5
+            let line = scrambled ? i / columns : i % 5
+            if col == blank && line == 2 { continue }
+            let x = CGFloat(10 + (columns - col - 1) * 190)
+            let y = CGFloat(180 - 18 * line)
+            let labelled = marked & (1 << col) != 0 && (line == 2 || line == 1)
+            let first = col == 0 ? "ימין" : "שמאל"
+            let words = (labelled ? [label] : []) + [first, "שורה", lines[line]]
+            let gap = scrambled ? " " : "  "
+            expected[col].append(words.joined(separator: gap))
+            var runs: [(String, CGFloat)] = [(first, x + (labelled ? 60 : 126)), ("שורה", x + 34), (lines[line], x)]
+            if labelled { runs.insert((label, x + 150 - CGFloat(label.count) * 6), at: 0) }
+            if scrambled { runs.reverse() }
+            for (index, run) in runs.enumerated() {
+                let separator = index == 0 ? (scrambled ? "\n" : "\r\n") : gap
+                page.add(run.0, run.1, y, separator, latin: run.0 == label && label.first?.isASCII == true)
+            }
+        }
+        let model = page.page
+        let blocks = expected.map { $0.joined(separator: scrambled ? "\n" : "\r\n") }
+        let text = scrambled ? blocks.joined(separator: "\u{2029}") : page.source
+        let context = Comment(rawValue: "\(columns) columns, label mask \(marked), blank \(blank), scrambled \(scrambled)")
+        #expect(model.text.utf8.elementsEqual(text.utf8), context)
+        #expect(model.sectionBreaks.count == columns - 1, context)
+        for col in 0..<columns {
+            let span = model.selection(from: starts[col], to: ends[col])
+            #expect(span?.text == blocks[col], context)
+            #expect(span?.rectangles.count == expected[col].count, context)
+            #expect(model.selection(from: ends[col], to: starts[col])?.range == span?.range, context)
+        }
+    }
+
+    @Test func staggeredLabelsAreNotStaggeredColumns() {
+        for label in Self.labels {
+            var page = Layout()
+            for i in 0..<5 {
+                let y = CGFloat(180 - 20 * i)
+                page.add(label, 116, y, "\n")
+                page.add("תוכן", 46, y - 6, "\n")
+                page.add("הפסקה", 10, y - 6)
+            }
+            #expect(page.page.text.utf8.elementsEqual(page.source.utf8))
+            #expect(page.page.sectionBreaks.isEmpty)
+        }
+    }
+
+    @Test func widerLocalMarginsCannotOutvoteTheGutter() {
+        for masked in [false, true] {
+            for scrambled in [false, true] {
+                var page = Layout()
+                var expected = [[String](), [String]()]
+                let labels = ["י״א", "קכג", "1.", "A.", "•", "[יא]"]
+                func show(_ word: String) -> String {
+                    guard masked else { return word }
+                    return String(word.map { $0.isNumber ? "0" : !$0.isLetter ? "." : $0.isASCII ? "a" : "א" })
+                }
+                for n in 0..<12 {
+                    let side = scrambled ? n % 2 : n / 6
+                    let i = scrambled ? n / 2 : n % 6
+                    if (side == 0 && i == 2) || (side == 1 && i == 3) { continue }
+                    let y = CGFloat(180 - i * 20)
+                    let x: CGFloat = side == 0 ? 178 : 10
+                    let label = show(labels[i])
+                    let first = show(side == 0 ? "ימין" : "שמאל")
+                    let last = show("תוכן")
+                    expected[side].append(label + "\n" + first + " " + last)
+                    page.add(label, x + 144 - CGFloat(label.count) * 6, y, "\n")
+                    page.add(first, x + 28, y, "\n")
+                    page.add(last, x, y)
+                }
+                let blocks = expected.map { $0.joined(separator: "\n") }
+                let model = page.page
+                let correct = scrambled ? blocks.joined(separator: "\u{2029}") : page.source
+                #expect(model.text.utf8.elementsEqual(correct.utf8))
+                #expect(model.sectionBreaks == [blocks[0].utf16.count + 1])
+                for side in 0..<2 {
+                    let x: CGFloat = side == 0 ? 178 : 10
+                    let drag = model.selection(from: CGPoint(x: x + 141, y: 185), to: CGPoint(x: x + 3, y: 85))
+                    #expect(drag?.text == blocks[side])
+                    #expect(drag?.rectangles.count == 5)
+                }
+            }
+        }
+    }
+
+    @Test func marginalRunsCannotRemoveParallelShortLines() {
+        for label in Self.labels {
+            var page = Layout()
+            for i in 0..<5 {
+                let y = CGFloat(180 - i * 20)
+                page.add(label, 150, y, "\n")
+                page.add("ימין", 100, y, "  ")
+                page.add("שמאל", 10, y, "\n")
+            }
+            let model = page.page
+            let right = Array(repeating: label + "  ימין", count: 5).joined(separator: "\n")
+            let left = Array(repeating: "שמאל", count: 5).joined(separator: "\n")
+            #expect(model.text == right + "\u{2029}" + left)
+            let start = CGPoint(x: CGFloat(147 + label.count * 6), y: 185)
+            #expect(model.selection(from: start, to: .init(x: 103, y: 105))?.text == right)
+        }
+    }
+
+    @Test func maskedReplayHonorsTheOriginalSelectionCheck() throws {
+        let json = """
+        {"page":22,"masked":true,"string":"אא אא","characters":[
+          {"index":0,"length":1,"kind":"hebrew","selection":"א","selectionMatches":true,"selectionBounds":[40,30,6,10],"characterBounds":[null]},
+          {"index":1,"length":1,"kind":"hebrew","selection":"א","selectionMatches":false,"selectionBounds":[34,30,6,10],"characterBounds":[null]},
+          {"index":2,"length":1,"kind":"space","selection":" ","selectionMatches":true,"characterBounds":[null]},
+          {"index":3,"length":1,"kind":"hebrew","selection":"א","selectionMatches":true,"selectionBounds":[20,30,6,10],"characterBounds":[null]},
+          {"index":4,"length":1,"kind":"hebrew","selection":"א","selectionMatches":true,"selectionBounds":[14,30,6,10],"characterBounds":[null]}
+        ]}
+        """
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data(json.utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let model = try ReadrPDFGlyphDump.load(url)
+        #expect(model.bounds(at: 1) == nil)
+        #expect(model.bounds(at: 3)?.minX == 20)
+    }
+}

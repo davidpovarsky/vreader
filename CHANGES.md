@@ -17,6 +17,13 @@
 - **Why** — A margin or repeated gap alone cannot prove text order. A missing individual box can still belong to a complete verifiable native run. Each SQLite connection has its own lock.
 - **Do not break** — Preserve native list and TOC bytes, real columns with inline numbers, exact quote and rectangle checks, strict rejection of incomplete legacy anchors and existing index contents. Apply the reader handoff with the model changes.
 
+### Asufot PDF columns and list labels
+
+- **Before** — Repeated Hebrew labels could form a false column. A label on a shared baseline could also close real columns, interleave a paragraph and cut a drag short. Masked replay could accept a mismatched selection when different letters had the same mask.
+- **Now** — Establish the gutter from facing text blocks before ordering each column. Each baseline contributes at most one gap. Preserve native breaks at local margins without classifying the spelling of labels. Replay respects the original selection match flag. Added generated native, scrambled and masked layouts with blank rows and drags in both directions.
+- **Why** — A label is local to a line. Its distance from the paragraph can exceed the space between columns.
+- **Do not break** — Keep correctly ordered text byte-identical, maintain continuous selection through numbered paragraphs and retain native order when the page supplies insufficient column evidence.
+
 ## 2026-12-26
 
 ### Hanlin read delivery

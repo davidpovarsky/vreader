@@ -227,8 +227,14 @@ struct ReadrPDFPageAssembly {
                 if let prior = previous {
                     let start = NSMaxRange(prior.range), end = glyph.range.location
                     let gap = original.substring(with: NSRange(location: start, length: end - start))
+                    // Once columns are fixed, retain the native separator
+                    // across a local margin, regardless of the label's text.
+                    let a = prior.bounds, b = glyph.bounds
+                    let localGap = max(a.minX - b.maxX, b.minX - a.maxX)
+                    let falseBreak = gap.count == 1 && gap.first?.isNewline == true
+                        && localGap < min(a.height, b.height)
                     if !line.damaged && starts.contains(end)
-                        && ((gap == "\n" || gap == "\r" || gap == "\r\n") || (inferred.contains(end) && gap.isEmpty)) {
+                        && (falseBreak || (inferred.contains(end) && gap.isEmpty)) {
                         append(" ")
                     } else {
                         copy(start, end)

@@ -280,6 +280,7 @@ struct ReadrPDFGlyphDump: Decodable {
         let index: Int
         let length: Int
         let selection: String?
+        let selectionMatches: Bool?
         let selectionBounds: [CGFloat]?
         let characterBounds: [[CGFloat]?]
     }
@@ -291,7 +292,8 @@ struct ReadrPDFGlyphDump: Decodable {
         let dump = try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
         let source = dump.string ?? ""
         let glyphs = dump.characters.compactMap { item -> ReadrPDFGlyph? in
-            guard let text = item.selection, text.utf16.count == item.length,
+            // Two different letters can have identical masked strings.
+            guard item.selectionMatches != false, let text = item.selection, text.utf16.count == item.length,
                   let b = item.selectionBounds, b.count == 4 else { return nil }
             return .init(text: text, range: NSRange(location: item.index, length: item.length),
                          bounds: CGRect(x: b[0], y: b[1], width: b[2], height: b[3]))

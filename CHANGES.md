@@ -2,6 +2,14 @@
 
 ## 2026-12-27
 
+### Article device state after a failed save
+
+- **Before** — ReaderStore dropped the pending shard before writing it. A failure left nothing to flush and could mark a peer change as already seen. A delayed save could also use a newly selected folder.
+- **Now** — Keep the latest device snapshot with its original storage until that snapshot succeeds. A later shard edit or flush retries the save. An older completion cannot clear a newer edit. A failed write leaves the observer date alone. After a retry succeeds, only a scan can establish the date again.
+- **Why** — Read flags, stars, folders and other user edits live in the device shard. A local failure must leave peer merges free to run.
+- **Do not break** — Preserve the shard JSON, stale-generation check, fixed 1.5-second window, urgent tombstones and deliberate discard on local reset. Keep library writes, replica reconciliation and rescans independent of shard retries.
+- **Known limits** — One snapshot is held in memory. A new folder's edit can supersede an unsaved snapshot from the previous folder. Switching folders does not guarantee access to the old one. Flush requests a write without waiting, so termination before success can still lose edits.
+
 ### The open chat was built again each time the book was drawn
 
 - **Before** — While the chat was open over a book, every drawing of the book's page handed the window a new copy of the chat. The window then drew itself again, with the book in it.

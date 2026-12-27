@@ -657,9 +657,7 @@ public final class ReaderStore {
     private var deviceID = ""
     private var lastHLC: HLC = .zero
     private var ownShard = DeviceStateDocument(deviceID: "")
-    private var pendingShard: DeviceStateDocument?
-    private var isDrainingShardSaves = false
-    private var shardSaveDrainTask: Task<Void, Never>?
+    private let shardSaves = ReaderSaveQueue<(shard: DeviceStateDocument, storage: ReaderStorage)>()
     /// The open trailing-save window for the shard (see `scheduleShardSave`).
     private var shardSaveDebounceTask: Task<Void, Never>?
     private var replicaStore: ReplicaStore?
@@ -789,7 +787,7 @@ public final class ReaderStore {
         shardSaveDebounceTask?.cancel()
 
         pendingSave = nil
-        pendingShard = nil
+        shardSaves.pending = nil
         pendingBatchMerges.removeAll()
         aiCategorizeQueue.removeAll()
 
@@ -806,7 +804,7 @@ public final class ReaderStore {
         // it before releasing the security scope prevents an in-flight writer
         // from racing the reset boundary.
         await saveDrainTask?.value
-        await shardSaveDrainTask?.value
+        await shardSaves.task?.value
 
         allFeedsRefreshTask = nil
         dateResolutionTask = nil
@@ -818,14 +816,12 @@ public final class ReaderStore {
         self.readerContentTasks.removeAll()
         self.readerContentGenerations.removeAll()
         saveDrainTask = nil
-        shardSaveDrainTask = nil
         refreshingFeedIDs.removeAll()
         spinningFeedIDs.removeAll()
         isRefreshing = false
         isBatchRefreshing = false
         bulkImportDepth = 0
         isDrainingSaves = false
-        isDrainingShardSaves = false
 
         ListTitleTranslator.shared.clearCache()
         readerContentStore = nil
@@ -5456,6 +5452,10 @@ public final class ReaderStore {
             articles: library.articles, filters: library.filters, categories: library.categories))
     }
 
+    func _waitForSavesForTesting() async {
+        await shardSaves.task?.value
+    }
+
     var _shardForTesting: DeviceStateDocument { ownShard }
     func _cachedBodyForTesting(_ id: Article.ID) -> ArticleBody? { bodyCache[id] }
 
@@ -6159,61 +6159,52 @@ public final class ReaderStore {
     /// iCloud upload per burst instead of one per article. `urgent` skips the
     /// window — used for tombstones (losing a delete is worse than losing a
     /// read bit) — and `flushPendingShardSave` drains on backgrounding /
-    /// termination so no state is lost.
+    /// termination without waiting for the window.
     private func scheduleShardSave(urgent: Bool = false) {
         guard !isPreparingLocalReset, let storage else { return }
         ownShard.updatedAt = Date()
         ownShard.generation &+= 1
-        pendingShard = ownShard
+        shardSaves.pending = (ownShard, storage)
         if urgent {
             shardSaveDebounceTask?.cancel()
             shardSaveDebounceTask = nil
-            startShardSaveDrain(storage: storage)
+            startShardSaveDrain()
             return
         }
         // Fixed trailing window (not a resetting debounce, which continuous
         // reading could starve): the first mutation opens it, later ones just
-        // refresh `pendingShard`, and one write lands when it closes.
+        // refresh the pending snapshot, and one write lands when it closes.
         guard shardSaveDebounceTask == nil else { return }
         shardSaveDebounceTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(1500))
             guard let self, !Task.isCancelled else { return }
             self.shardSaveDebounceTask = nil
-            guard let storage = self.storage else { return }
-            self.startShardSaveDrain(storage: storage)
+            self.startShardSaveDrain()
         }
     }
 
-    /// Drains any pending shard write immediately. Platform apps call this when
-    /// leaving the foreground (and the macOS app on termination) so the trailing
-    /// save window can't drop state.
+    /// Bypass the trailing window without waiting for disk I/O.
     public func flushPendingShardSave() {
         guard !isPreparingLocalReset else { return }
         shardSaveDebounceTask?.cancel()
         shardSaveDebounceTask = nil
-        guard let storage, pendingShard != nil else { return }
-        startShardSaveDrain(storage: storage)
+        startShardSaveDrain()
     }
 
-    private func startShardSaveDrain(storage: ReaderStorage) {
-        guard !isPreparingLocalReset, !isDrainingShardSaves else { return }
-        isDrainingShardSaves = true
-        shardSaveDrainTask = Task { await drainShardSaves(storage: storage) }
-    }
-
-    private func drainShardSaves(storage: ReaderStorage) async {
-        while let shard = pendingShard {
-            pendingShard = nil
-            let modDate = await Task.detached(priority: .utility) { () -> Date? in
-                try? storage.saveShard(shard)
+    private func startShardSaveDrain() {
+        guard !isPreparingLocalReset else { return }
+        shardSaves.flush { [self] snapshot in
+            let (shard, storage) = snapshot
+            let modDate = try await Task.detached(priority: .utility) {
+                try storage.saveShard(shard)
                 return storage.stateDirectoryModificationDate
             }.value
-            // Record our own write so the directory observer doesn't treat it as
-            // an external (another-device) change and re-merge it back.
-            lastKnownStateModDate = modDate
+            // A peer edit may still await the observer when a retry succeeds.
+            // Leave the date unknown until a scan, even across rapid flushes.
+            if self.storage?.directoryURL == storage.directoryURL, lastKnownStateModDate != nil {
+                lastKnownStateModDate = shardSaves.hasFailedWrite ? nil : modDate
+            }
         }
-        isDrainingShardSaves = false
-        shardSaveDrainTask = nil
     }
 }
 

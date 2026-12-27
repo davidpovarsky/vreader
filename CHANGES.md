@@ -16,6 +16,13 @@
 - **Why** — Deduplicating entries alone allowed the same pages to be fetched indefinitely.
 - **Do not break** — Failed requests remain retryable. A successful refresh starts fresh, and each entry keeps its original base URL.
 
+### Consecutive centred pages in fixed-layout Kindle books
+
+- **Before** — Opening a spread with two consecutive centred pages lost the first page.
+- **Now** — Foliate starts a new spread for a centred page whenever the current spread already contains a page.
+- **Why** — The layout checked the left and right slots but could overwrite the centre slot.
+- **Do not break** — Keep covers, incomplete pairs, explicit sides and single-page mode working in both reading directions.
+
 ### The open chat was built again each time the book was drawn
 
 - **Before** — While the chat was open over a book, every drawing of the book's page handed the window a new copy of the chat. The window then drew itself again, with the book in it.

@@ -84,14 +84,14 @@ enum ReadrPDFBrackets {
         // outward pair has zero balance even if its content was uncertain.
         let lastClose = lines.lastIndex { $0.balance < 0 } ?? -1
         var result = units
-        var depth = 0
+        var openings = [Unicode.Scalar]()
         var wrapStart: Int?
         for (i, row) in lines.enumerated() {
             let line = units[row.range]
-            if depth == 0, row.balance == 0 || i > lastClose {
-                let changes = corrections(in: line, marks: row.marks)
+            if openings.isEmpty, row.balance == 0 || i > lastClose,
+               let changes = corrections(in: line, marks: row.marks) {
                 for index in changes { result[index] = mirrored[units[index]] ?? units[index] }
-                if !changes.isEmpty { continue }
+                if !changes.isEmpty || i > lastClose { continue }
             }
             // Leave a two-line printed citation untouched. Its trailing '('
             // cannot enclose later rows if there is no unmatched close ahead.
@@ -103,12 +103,21 @@ enum ReadrPDFBrackets {
                mark > line.startIndex, line[..<mark].allSatisfy(isHebrewLetter) {
                 continue
             }
-            if depth == 0, i == lastClose, row.marks.count == 1, units[mark] == ")",
+            if openings.isEmpty, i == lastClose, row.marks.count == 1, units[mark] == ")",
                mark == line.startIndex || units[mark - 1].properties.isWhitespace,
                mark + 1 < line.endIndex, line[(mark + 1)...].allSatisfy(isHebrewLetter) {
                 wrapStart = line.endIndex
             }
-            depth = max(0, depth + row.balance)
+            // An unmatched list closer cannot cancel a later opening. Preserve
+            // the order and kind of groups that may continue onto another row.
+            for index in row.marks {
+                let mark = units[index]
+                if "([{".unicodeScalars.contains(mark) {
+                    openings.append(mark)
+                } else if openings.last == mirrored[mark] {
+                    openings.removeLast()
+                }
+            }
         }
         return string(result)
     }
@@ -130,8 +139,8 @@ enum ReadrPDFBrackets {
 
     // Only flat, complete pairs are evidence. An intervening bracket (even
     // in f(x)) or an unmatched endpoint makes the entire line uncertain.
-    private static func corrections(in line: Line, marks: [Int]) -> [Int] {
-        guard marks.count.isMultiple(of: 2) else { return [] }
+    private static func corrections(in line: Line, marks: [Int]) -> [Int]? {
+        guard marks.count.isMultiple(of: 2) else { return nil }
         var changes = [Int]()
         var hasHebrewPair = false
         for i in stride(from: 0, to: marks.count, by: 2) {
@@ -146,20 +155,20 @@ enum ReadrPDFBrackets {
                 changes += [a, b]
                 continue
             }
-            guard mirrored[line[a]] == line[b] else { return [] }
+            guard mirrored[line[a]] == line[b] else { return nil }
             guard ")]}".unicodeScalars.contains(line[a]) else { continue }
             guard b - a <= reach, b > a + 1,
-                  a == line.startIndex || line[a - 1].properties.isWhitespace else { return [] }
+                  a == line.startIndex || line[a - 1].properties.isWhitespace else { return nil }
             let content = line[(a + 1)..<b]
             let separated = b + 1 == line.endIndex || line[b + 1].properties.isWhitespace
                 || ".,:;!?".unicodeScalars.contains(line[b + 1])
             guard !line[a + 1].properties.isWhitespace, !line[b - 1].properties.isWhitespace,
-                  separated || isHebrewLetter(line[b + 1]) else { return [] }
+                  separated || isHebrewLetter(line[b + 1]) else { return nil }
             if isCitation(content, bracket: line[a]) {
                 hasHebrewPair = true
             } else {
                 // A bounded but uncertain pair cannot invalidate its neighbours.
-                guard separated else { return [] }
+                guard separated else { return nil }
                 guard a >= line.startIndex + 2, b + 2 < line.endIndex,
                       isHebrewLetter(line[a - 2]), line[b + 1].properties.isWhitespace,
                       isHebrewLetter(line[b + 2]), isName(content) else { continue }
@@ -171,7 +180,7 @@ enum ReadrPDFBrackets {
 
     private static func isCitation(_ content: Line, bracket: Unicode.Scalar) -> Bool {
         guard let first = content.first, isHebrewLetter(first),
-              !(bracket == "]" && content.contains(",")) else { return false }
+              !(bracket == "]" && content.contains { $0 == "," || $0 == ";" }) else { return false }
         var letters = 0, digits = 0
         let decimal: ClosedRange<UInt32> = 0x30...0x39
         for i in content.indices {
@@ -225,7 +234,7 @@ extension ReadrPDFPageText {
             }
         }
         guard let native = selection else { return nil }
-        let mapped = self.ranges(forNative: native)
+        let mapped = savedRanges(forNative: native)
         guard mapped.count == 1, let logical = mapped.first, logical.length == native.length,
               !sectionBreaks.contains(where: { logical.location < $0 && $0 < NSMaxRange(logical) }),
               let original = Range(native, in: source), let corrected = Range(logical, in: text) else { return nil }
@@ -267,13 +276,41 @@ extension ReadrPDFPageText {
 
     func savedRanges(forNative native: NSRange) -> [NSRange] {
         let mapped = ranges(forNative: native)
-        guard mapped.count > 1 else { return mapped }
+        guard let ink = mapped.first else { return [] }
+        if mapped.count == 1 { return [includingSelectedWhitespace(ink, native: native)] }
         // Keep the original start as the navigation anchor across reordered runs.
         let start = ranges(forNative: NSRange(location: native.location, length: 1)).first
         guard let start, let index = mapped.firstIndex(where: { NSLocationInRange(start.location, $0) }) else {
             return mapped
         }
         return [mapped[index]] + mapped.enumerated().compactMap { $0.offset == index ? nil : $0.element }
+    }
+
+    // A mapped run can omit selected spaces outside its first and last boxes.
+    // Restore only the selected part of a gap proven by both adjacent glyphs.
+    private func includingSelectedWhitespace(_ ink: NSRange, native: NSRange) -> NSRange {
+        guard ink.length < native.length,
+              let first = entries.firstIndex(where: { $0.logical.location == ink.location }),
+              let last = entries.lastIndex(where: { NSMaxRange($0.logical) == NSMaxRange(ink) }) else { return ink }
+        let left = entries[first].glyph.range.location - native.location
+        let right = NSMaxRange(native) - NSMaxRange(entries[last].glyph.range)
+        guard left >= 0, right >= 0, left + ink.length + right == native.length else { return ink }
+
+        func verifiedGap(before index: Int, covering count: Int) -> Bool {
+            guard count > 0 else { return true }
+            guard index > 0, index < entries.count else { return false }
+            let a = entries[index - 1], b = entries[index]
+            let start = NSMaxRange(a.glyph.range), mappedStart = NSMaxRange(a.logical)
+            let length = b.glyph.range.location - start
+            guard a.line == b.line, a.column == b.column, length >= count,
+                  b.logical.location - mappedStart == length else { return false }
+            let gap = (source as NSString).substring(with: NSRange(location: start, length: length))
+            let mapped = (text as NSString).substring(with: NSRange(location: mappedStart, length: length))
+            return gap.allSatisfy(\.isWhitespace) && gap.utf16.elementsEqual(mapped.utf16)
+        }
+        guard verifiedGap(before: first, covering: left),
+              verifiedGap(before: last + 1, covering: right) else { return ink }
+        return NSRange(location: ink.location - left, length: native.length)
     }
 
     func legacyRange(of quote: String, before: String? = nil, after: String? = nil) -> NSRange? {

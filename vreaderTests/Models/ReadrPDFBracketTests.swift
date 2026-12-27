@@ -319,3 +319,64 @@ extension ReadrPDFBracketTests {
         #expect(split.correctedText(forNative: [NSUnionRange(right, left)]) == nil)
     }
 }
+
+extension ReadrPDFBracketTests {
+    @Test func listClosersCannotCancelLaterOpenings() {
+        for prefix in ["א) השוו ", "א) ב) השוו ", "א] השוו "] {
+            for gap in ["\n", "\r\n", "\u{2028}"] {
+                let source = prefix + "(ברכות" + gap + ")וכן(שבת" + gap + "פרק א)"
+                #expect(ReadrPDFBrackets.restored(in: source).utf8.elementsEqual(source.utf8))
+            }
+        }
+    }
+
+    @Test func semicolonIntervalsStayOpenBesideCitations() {
+        for interval in ["]א; ב[", "]א;ב[", "]א, ב["] {
+            let source = "הקטע הפתוח " + interval
+            #expect(page(source).text == source)
+            #expect(page("ראה )דף( וכן " + interval).text == "ראה (דף) וכן " + interval)
+        }
+    }
+
+    private final class CaptureBundle {}
+
+    @Test func visualCaptureKeepsSelectedSpacesAroundTheCitation() throws {
+        let url = Bundle(for: CaptureBundle.self).url(forResource: "visual-glyphs", withExtension: "json")
+            ?? URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
+                .deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Fixtures/PDF/visual-glyphs.json")
+        let dump = try JSONDecoder().decode(ReadrPDFGlyphDump.self, from: Data(contentsOf: url))
+        let source = try #require(dump.string) as NSString
+        let model = dump.replay(restoring: source.replacingCharacters(in: NSRange(location: 57, length: 8),
+                                                                    with: ")פרק מו("))
+        for (left, right) in [("", " "), (" ", ""), (" ", " ")] {
+            let native = NSRange(location: 57 - left.count, length: 8 + left.count + right.count)
+            let logical = NSRange(location: 359 - left.count, length: native.length)
+            let quote = left + "(פרק מו)" + right
+            #expect(model.savedRanges(forNative: native) == [logical])
+            #expect(model.legacyRanges(of: quote) == [logical])
+            #expect(model.legacyRanges(of: left + ")פרק מו(" + right) == [logical])
+            #expect(model.correctedText(forNative: [native]) == quote)
+        }
+    }
+
+    @Test func edgeBreaksRequireUnchangedNeighboursOnOneRow() {
+        for gap in [" ", "\n", "\r\n", "\t"] {
+            for sameRow in [true, false] {
+                var layout = Layout()
+                layout.add("אב", 20, 100)
+                layout.add("גד", 50, 100)
+                layout.add("ראה", 130, 80, "\n")
+                layout.add(")פרק מו(", 60, sameRow ? 80 : 60, gap)
+                layout.add("כאן", 12, sameRow ? 80 : 40, gap)
+                let model = layout.page
+                let selected = gap + ")פרק מו(" + gap
+                let native = (layout.source as NSString).range(of: selected)
+                let expected = gap + "(פרק מו)" + gap
+                #expect(model.needsRangeMapping)
+                #expect(model.correctedText(forNative: [native]) == (sameRow ? expected : nil))
+                #expect(model.legacyRanges(of: selected) == (sameRow ? [native] : []))
+            }
+        }
+    }
+}

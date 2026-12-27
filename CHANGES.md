@@ -16,6 +16,42 @@
 - **Why** — Pushed pages take their environment from the outermost stack.
 - **Do not break** — Never wrap or push `NavonSettingsDestination` in a `NavigationStack`. Guarded by `testSettingsRetainsStorageReadingAndAIEntries`.
 
+### Asufot PDF text preservation after capture replay
+
+- **Before** — A widened word in an otherwise normally spaced line could lose a search hit and split a saved range. TOC leaders and folios voted for a gutter, short unequal columns lost theirs, and repairing interleaved rows rewrote unrelated paragraph and blank-line separators.
+- **Now** — Require distinct ordinary and shifted advances within the affected run, protect Hebrew joining signs, marks and final forms, and require independent evidence for an isolated gap. Gutter votes require text on both sides. Repeated facing lines can establish unequal columns. Reorder overlapping rows locally and retain separators at intact boundaries and between neighbours that move together.
+- **Why** — Line-wide averages conceal local tracking. Multiple PDF runs can belong to one margin, and true columns can differ in width. A changed paragraph break can create a false search hit.
+- **Do not break** — Preserve correct native bytes, continuous in-column drags, section boundaries, hit counts and saved offsets. The regression fixture records 884 earlier synthetic layouts against bc04f293, including the later corrections and native footnote and folio separators. Keep both masked Mac replays and their authored expectations intact.
+
+### Asufot Hebrew PDFKit capture replay
+
+- **Before** — Interleaved rows forced a fallback to native order. Overlapping selections inside joined words scrambled letters. The spacing tests assumed exposed gaps even when PDFKit divided the advance between touching boxes.
+- **Now** — Live capture and replay share UTF-16 iteration and selection checks. Reassemble verified reversed rows from their individual glyphs and split overlapping reversed runs at the shared edge before ordering them. Compare touching pairs with other justified lines and require a measured or independently repeated adjustment. Added both masked Mac dumps to the test bundle and checked authored lines, native offsets, snippets, drag restoration and both match rectangles.
+- **Why** — All unmatched selections in these dumps are newlines. Their character bounds can point elsewhere. Native row ranges overlap and even a compressed line can have missing spaces with no exposed gap.
+- **Do not break** — Preserve native spaces, uniform tracking, ambiguous layouts, unrelated damaged lines, exact anchor checks and cancellable capture slices. Keep character bounds diagnostic only.
+
+### Asufot Hebrew PDF reading order, selection and search
+
+- **Before** — Independently placed Hebrew words could arrive reversed, joined or broken across columns. Drags omitted words and navigation trusted matching text without proving position. Earlier repairs also split tracked headings, mistook aligned spaces for gutters and changed unaffected lines. Missing glyphs split physical columns, identical words could silently trade anchors, and indexed phrases could cross a native newline between columns.
+- **Now** — The model defaults to the original text and whitespace. Physical lines and columns are identified once. Repairs use opposing Hebrew run positions, false breaks on the same baseline or corroborated word spacing. Damaged lines retain their text and column. UTF-16 mappings track movement independently of text equality. Complete native coverage is required for saved quotes, notes and highlights. An incomplete conversion leaves the saved anchor intact. The literal quote restores whitespace at the edges of a selection.
+- **Now** — Live and indexed matching, token offsets and snippets respect separate section starts, even on byte-identical pages. PDF indexes missing this metadata refresh. PDFKit capture runs in cancellable slices, ordering and searches run on a worker and the caches have byte limits. A prepared page source retains geometry through projection. A handle change needs a shared stationary edge. Added the words and visual fixtures, a review layout table, generated pages, index migration and interaction tests, and corrected the iOS test fixture reference.
+- **Why** — PDFKit text, character bounds, find ranges and physical selections can disagree. Text equality cannot prove a location. Alignment, tracking or one unusual advance alone cannot prove word or column breaks.
+- **Do not break** — Keep good pages byte-identical, page numbers stable, native multi-page actions, permissions, saved anchors, uncapped search and independent paint. The reader handoff must ship together for projection, mode and page transitions, selection dismissal, replacement menus and drag actions. Apple compilation and iPad paint and latency checks remain pending.
+
+### Asufot PDF final review
+
+- **Before** — Marginal labels and TOC numbers could form columns, unpositioned words moved between rows, punctuation hid reversed glued runs, and aligned tracking split words. A drag could save a range that restoration and Listen rejected. Concurrent index opens raced during migration and restarting activation could lose the pending resume.
+- **Now** — Keep separated labels and leaders with their entries, keep unpositioned text with its native row, compare Hebrew letters across punctuation and require independent spacing evidence. Drag, restoration and Listen share whole-run verification. Schema creation is serialized across connections in the app. The pending reader handoff retains resume intent through cold page changes. Added regression layouts, a single-page JSON replay loader, and concurrent-open and round-trip tests.
+- **Why** — A margin or repeated gap alone cannot prove text order. A missing individual box can still belong to a complete verifiable native run. Each SQLite connection has its own lock.
+- **Do not break** — Preserve native list and TOC bytes, real columns with inline numbers, exact quote and rectangle checks, strict rejection of incomplete legacy anchors and existing index contents. Apply the reader handoff with the model changes.
+
+### Asufot PDF columns and list labels
+
+- **Before** — Repeated Hebrew labels could form a false column. A label on a shared baseline could also close real columns, interleave a paragraph and cut a drag short. Masked replay could accept a mismatched selection when different letters had the same mask.
+- **Now** — Establish the gutter from facing text blocks before ordering each column. Each baseline contributes at most one gap. Preserve native breaks at local margins without classifying the spelling of labels. Replay respects the original selection match flag. Added generated native, scrambled and masked layouts with blank rows and drags in both directions.
+- **Why** — A label is local to a line. Its distance from the paragraph can exceed the space between columns.
+- **Do not break** — Keep correctly ordered text byte-identical, maintain continuous selection through numbered paragraphs and retain native order when the page supplies insufficient column evidence.
+
 ## 2026-12-26
 
 ### Hanlin read delivery

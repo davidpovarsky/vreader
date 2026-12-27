@@ -2,7 +2,7 @@
 // Each format (EPUB, PDF, TXT, MD) implements this to provide text units for FTS5 indexing.
 //
 // Key decisions:
-// - TextUnit is the minimal data needed: sourceUnitId + text.
+// - TextUnit carries original text, source ID and any PDF section offsets.
 // - Protocol is async throws for I/O-bound extraction (PDF, file reads).
 // - Sendable for safe cross-actor usage.
 //
@@ -22,6 +22,9 @@ struct TextUnit: Sendable, Equatable {
 
     /// The raw text content of this unit.
     let text: String
+
+    /// UTF-16 starts of subsequent PDF columns or full-width blocks.
+    var sectionBreaks: [Int] = []
 }
 
 /// Protocol for extracting text from a document for search indexing.

@@ -217,3 +217,30 @@ struct SearchTextNormalizerTests {
     }
 
 }
+
+extension SearchTextNormalizerTests {
+    @Test func nativeColumnBoundariesConstrainEveryFindModeWithoutReplacingTheNewline() {
+        let text = "😀 שָׁלוֹם\nעולם\nסוף"
+        let start = (text as NSString).range(of: "עולם").location
+        let sectionBreaks = [start]
+        for normalized in [false, true] {
+            #expect(ReadrPDFSearchRanges.ranges(of: "שָׁלוֹם\nעולם", in: text,
+                normalized: normalized, sectionBreaks: sectionBreaks).isEmpty)
+            let ranges = ReadrPDFSearchRanges.ranges(of: "עולם\nסוף", in: text,
+                normalized: normalized, sectionBreaks: sectionBreaks)
+            #expect(ranges == [(text as NSString).range(of: "עולם\nסוף")])
+        }
+        #expect(ReadrPDFSearchRanges.snippet(in: text, range: (text as NSString).range(of: "שָׁלוֹם"),
+            sectionBreaks: sectionBreaks) == "😀 שָׁלוֹם")
+        #expect(ReadrPDFSearchRanges.snippet(in: text, range: (text as NSString).range(of: "עולם"),
+            sectionBreaks: sectionBreaks) == "עולם סוף")
+        #expect(ReadrPDFSearchRanges.ranges(of: "שלום", in: "שָׁ לֹום", normalized: true,
+            recoverHebrewSpacing: true, sectionBreaks: [4]).isEmpty)
+    }
+
+    @Test func sectionStartCannotBeHiddenByAnOverlappingRejectedMatch() {
+        let matches = ReadrPDFSearchRanges.ranges(of: "אבאב", in: "אבאבאב",
+            normalized: false, sectionBreaks: [2])
+        #expect(matches == [NSRange(location: 2, length: 4)])
+    }
+}

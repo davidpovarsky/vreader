@@ -4,11 +4,11 @@ import PDFKit
 import os
 
 /// Adapted from Readr (MIT), acfa21a0, PDFReaderController.search.
-/// Native PDFKit literal find has substring semantics. The normalized mode
-/// scans the native page text with a reversible UTF-16 normalization map.
+/// Literal and normalized matches share the logical page's UTF-16 offsets.
+/// Native find still owns its notification lifetime and native-only fallback.
 @MainActor
 enum ReadrPDFNativeFind {
-    struct Hit {
+    struct Hit: Sendable {
         let pageIndex: Int
         let range: NSRange?
         let rawText: String
@@ -23,83 +23,85 @@ enum ReadrPDFNativeFind {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return [] }
         guard !document.isLocked, document.allowsCopying else { throw CancellationError() }
-        var hits: [Hit] = []
-        if mode == .literal {
-            // The same PDFKit literal/case-insensitive engine, without a hit cap.
-            // Own one asynchronous find per exact document until its end; a
-            // cancelled or superseded request can never publish partial rows.
-            let matches = try await ReadrPDFLiteralFind.selections(document: document,
-                query: needle, isCurrent: isCurrent)
-            var pageTexts: [Int: String] = [:]
-            for (index, match) in matches.enumerated() {
-                try Task.checkCancellation()
-                guard isCurrent() else { throw CancellationError() }
-                let pageIndex = match.pageIndex
-                guard pageIndex >= 0, pageIndex < document.pageCount,
-                      let page = document.page(at: pageIndex) else { continue }
-                let pageText = pageTexts[pageIndex] ?? page.string ?? ""
-                pageTexts[pageIndex] = pageText
-                let range: NSRange?
-                if let location = match.rangeLocation, let length = match.rangeLength {
-                    let candidate = NSRange(location: location, length: length)
-                    let source = pageText as NSString
-                    range = candidate.location >= 0 && candidate.location < source.length
-                        && candidate.length > 0 && candidate.length <= source.length - candidate.location
-                        ? candidate : nil
-                } else { range = nil }
-                let raw = range.map { (pageText as NSString).substring(with: $0) } ?? (match.string ?? needle)
-                let snippet: String
-                if let range {
-                    // Display context uses the same verified page-text range as navigation.
-                    snippet = ReadrPDFSearchRanges.snippet(in: pageText, range: range)
-                } else {
-                    // Retain Readr's native fallback when PDFKit cannot supply one source range.
-                    snippet = (match.extendedString ?? match.string ?? raw)
-                        .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-                }
-                hits.append(Hit(pageIndex: pageIndex, range: range, rawText: raw,
-                    snippet: snippet, pageText: pageText))
-                if index.isMultiple(of: 32) { await Task.yield() }
-            }
-        } else if mode == .normalized || mode == .hebrewSpacing {
-            for index in 0..<document.pageCount {
-                try Task.checkCancellation()
-                guard isCurrent() else { throw CancellationError() }
-                if let text = document.page(at: index)?.string {
-                    let exact = ReadrPDFSearchRanges.ranges(of: needle, in: text, normalized: true)
-                    let strictRanges = Set(exact)
-                    let recovered = mode == .hebrewSpacing
-                        ? ReadrPDFSearchRanges.ranges(of: needle, in: text,
-                            normalized: true, recoverHebrewSpacing: true) : []
-                    // Keep every strict match even if the flexible pass
-                    // introduces overlapping candidates. Never duplicate one
-                    // exact raw range, and never claim an approximate hit is exact.
-                    let ranges = (exact + recovered.filter { !strictRanges.contains($0) })
-                        .sorted { ($0.location, $0.length) < ($1.location, $1.length) }
-                    for range in ranges {
-                        hits.append(Hit(pageIndex: index, range: range,
-                            rawText: (text as NSString).substring(with: range),
-                            snippet: ReadrPDFSearchRanges.snippet(in: text, range: range),
-                            pageText: text, isPossiblePDFSpacingMatch: !strictRanges.contains(range)))
-                    }
-                }
-                if index.isMultiple(of: 8) { await Task.yield() }
-            }
-        }
-        if mode == .hebrewSpacing {
-            hits = hits.filter { !$0.isPossiblePDFSpacingMatch } + hits.filter { $0.isPossiblePDFSpacingMatch }
-        }
+        guard mode != .indexed else { return [] }
+        // Keep the native find lifetime and fallback for pages with no
+        // representable source ranges. A native hit list cannot discover
+        // phrases split across reversed runs, so scan every logical page.
+        let native = mode == .literal
+            ? try await ReadrPDFLiteralFind.selections(document: document, query: needle, isCurrent: isCurrent)
+            : []
+        let pages = ReadrPDFSearchPages(document: document, isCurrent: isCurrent)
+        let hits = try await ReadrPDFPageScan().matches(count: document.pageCount, pages: pages,
+            needle: needle, mode: mode, native: native)
         try Task.checkCancellation()
-        guard isCurrent(), !document.isLocked, document.allowsCopying else { throw CancellationError() }
+        guard pages.isValid else { throw CancellationError() }
         return hits
     }
 }
+
+@MainActor
+private final class ReadrPDFSearchPages {
+    let document: PDFDocument
+    let isCurrent: @MainActor () -> Bool
+    let count: Int
+
+    init(document: PDFDocument, isCurrent: @escaping @MainActor () -> Bool) {
+        self.document = document
+        self.isCurrent = isCurrent
+        count = document.pageCount
+    }
+
+    var isValid: Bool {
+        isCurrent() && !document.isLocked && document.allowsCopying && document.pageCount == count
+    }
+
+    func content(_ index: Int) async throws -> ReadrPDFPageContent {
+        try await ReadrPDFPageGeometry.content(in: document, at: index) { self.isValid }
+    }
+}
+
+private extension ReadrPDFPageScan {
+    typealias Hit = ReadrPDFNativeFind.Hit
+
+    func matches(count: Int, pages: ReadrPDFSearchPages, needle: String, mode: ReadrPDFSearchMode,
+                 native: [ReadrPDFLiteralSelection]) async throws -> [Hit] {
+        let byPage = Dictionary(grouping: native, by: \.pageIndex)
+        let hits = try await reduce(count: count, into: [Hit](), read: { try await pages.content($0) }) {
+            hits, index, content in
+            let text = content.text
+            let strict = ReadrPDFSearchRanges.ranges(of: needle, in: text, normalized: mode != .literal,
+                                                     sectionBreaks: content.sectionBreaks)
+            let exact = Set(strict)
+            let additional = mode == .hebrewSpacing
+                ? ReadrPDFSearchRanges.ranges(of: needle, in: text, normalized: true,
+                    recoverHebrewSpacing: true, sectionBreaks: content.sectionBreaks).filter { !exact.contains($0) } : []
+            for range in strict + additional {
+                try Task.checkCancellation()
+                hits.append(Hit(pageIndex: index, range: range,
+                    rawText: (text as NSString).substring(with: range),
+                    snippet: ReadrPDFSearchRanges.snippet(in: text, range: range, sectionBreaks: content.sectionBreaks),
+                    pageText: text, isPossiblePDFSpacingMatch: !exact.contains(range)))
+            }
+            // A native-only match has no proven occurrence in logical text.
+            // Never use its (sometimes overlong) native offset as a model offset.
+            if strict.isEmpty && content.sectionBreaks.isEmpty && !ReadrPDFPageText.needsOrdering(text) {
+                for match in byPage[index] ?? [] {
+                    let raw = match.string ?? needle
+                    let snippet = (match.extendedString ?? raw).split(whereSeparator: \.isWhitespace)
+                        .joined(separator: " ")
+                    hits.append(Hit(pageIndex: index, range: nil, rawText: raw, snippet: snippet, pageText: text))
+                }
+            }
+        }
+        if mode != .hebrewSpacing { return hits }
+        return hits.filter { !$0.isPossiblePDFSpacingMatch } + hits.filter { $0.isPossiblePDFSpacingMatch }
+    }
+}
+
 /// One PDFKit find owns a document until its end notification. Notification
 /// registrations identify only our lifetime; PDFKit supplies no query ID.
 private struct ReadrPDFLiteralSelection: Sendable {
     let pageIndex: Int
-    let rangeLocation: Int?
-    let rangeLength: Int?
     let string: String?
     let extendedString: String?
 }
@@ -319,15 +321,12 @@ private final class ReadrPDFLiteralFind {
                     if let page = selection.pages.first {
                         let pageIndex = document.index(for: page)
                         if pageIndex >= 0, pageIndex < document.pageCount {
-                            let range = selection.numberOfTextRanges(on: page) == 1
-                                ? selection.range(at: 0, on: page) : nil
                             let extended = (selection.copy() as? PDFSelection) ?? selection
                             if extended !== selection {
                                 extended.extend(atStart: 24)
                                 extended.extend(atEnd: 32)
                             }
                             value = ReadrPDFLiteralSelection(pageIndex: pageIndex,
-                                rangeLocation: range?.location, rangeLength: range?.length,
                                 string: selection.string, extendedString: extended.string)
                         }
                     }
@@ -587,7 +586,7 @@ final class ReadrPDFSearchIndexSession {
     }
 }
 
-/// PDFKit remains on the main actor. Only immutable strings leave it for SQLite.
+/// PDFKit remains on the main actor. Only immutable text and UTF-16 section starts leave it for SQLite.
 private struct ReadrPDFSearchSnapshot: Sendable {
     let units: [TextUnit]
     let digest: String
@@ -599,25 +598,28 @@ private struct ReadrPDFSearchSnapshot: Sendable {
             throw CancellationError()
         }
         let generation = connection.generation
-        var units: [TextUnit] = []
-        var pageDigests: [String] = []
-        for index in 0..<document.pageCount {
-            try Task.checkCancellation()
-            guard connection.generation == generation, connection.documentIdentity == identity,
-                  connection.capabilities.canSearchText, connection.pdfView?.document === document,
-                  let page = document.page(at: index) else { throw CancellationError() }
-            let text = page.string ?? ""
-            // Blank/scanned pages retain their real page number; no text or OCR is invented.
-            units.append(TextUnit(sourceUnitId: "pdf:page:\(index)", text: text))
-            pageDigests.append("\(index):\(ReadrPDFSourceDigest.sha256(text))")
-            if index.isMultiple(of: 8) { await Task.yield() }
+        let pages = ReadrPDFSearchPages(document: document) {
+            connection.generation == generation && connection.documentIdentity == identity
+                && connection.capabilities.canSearchText && connection.pdfView?.document === document
         }
+        let snapshot = try await ReadrPDFPageScan().snapshot(count: document.pageCount, pages: pages)
         try Task.checkCancellation()
-        guard connection.generation == generation, connection.documentIdentity == identity,
-              connection.capabilities.canSearchText, connection.pdfView?.document === document else {
-            throw CancellationError()
+        guard pages.isValid else { throw CancellationError() }
+        return snapshot
+    }
+}
+
+private extension ReadrPDFPageScan {
+    func snapshot(count: Int, pages: ReadrPDFSearchPages) async throws -> ReadrPDFSearchSnapshot {
+        let result = try await reduce(count: count, into: (units: [TextUnit](), hashes: [String]()),
+            read: { try await pages.content($0) }) { result, index, content in
+            result.units.append(TextUnit(sourceUnitId: "pdf:page:\(index)", text: content.text,
+                                         sectionBreaks: content.sectionBreaks))
+            let breaks = content.sectionBreaks.map(String.init).joined(separator: ",")
+            result.hashes.append("\(index):\(ReadrPDFSourceDigest.sha256(content.text)):\(breaks)")
         }
-        return Self(units: units, digest: "readr-pdf-v1:" + ReadrPDFSourceDigest.sha256(pageDigests.joined(separator: "\n")))
+        let digest = ReadrPDFSourceDigest.sha256(result.hashes.joined(separator: "\n"))
+        return ReadrPDFSearchSnapshot(units: result.units, digest: "readr-pdf-v2:" + digest)
     }
 }
 #endif
@@ -673,21 +675,9 @@ final class ReadrPDFLiveFindSession {
             let matches = try await ReadrPDFNativeFind.matches(document: document, query: query,
                 mode: mode, isCurrent: { self.revision == request && isCurrent() })
             guard revision == request, isCurrent(), !Task.isCancelled else { throw CancellationError() }
-            var digests: [Int: String] = [:]
-            results = matches.enumerated().compactMap { index, hit in
-                guard let locator = LocatorFactory.pdf(fingerprint: fingerprint, page: hit.pageIndex,
-                                                        textQuote: hit.rawText) else { return nil }
-                let target = hit.range.map { range in
-                    let digest = digests[hit.pageIndex] ?? ReadrPDFSourceDigest.sha256(hit.pageText)
-                    digests[hit.pageIndex] = digest
-                    return ReadrPDFTextTarget(pageIndex: hit.pageIndex,
-                        range: UTF16Range(startUTF16: range.location, endUTF16: NSMaxRange(range)),
-                        expectedText: hit.rawText, pageTextSHA256: digest)
-                }
-                return SearchResult(id: "\(fingerprint.canonicalKey):pdf-find:\(hit.pageIndex):\(hit.range?.location ?? -1):\(index)",
-                    snippet: hit.snippet, locator: locator, sourceContext: String(localized: "Page \(String(hit.pageIndex + 1))"),
-                    pdfTextTarget: target, isPossiblePDFSpacingMatch: hit.isPossiblePDFSpacingMatch)
-            }
+            let rows = await ReadrPDFPageScan().rows(matches, fingerprint: fingerprint)
+            guard revision == request, isCurrent(), !Task.isCancelled else { throw CancellationError() }
+            results = rows
             key = requested
         }
         guard isCurrent(), !Task.isCancelled else { throw CancellationError() }
@@ -697,6 +687,26 @@ final class ReadrPDFLiveFindSession {
         let end = start + min(size, results.count - start)
         return SearchResultPage(results: Array(results[start..<end]), page: page,
                                 hasMore: end < results.count, totalEstimate: results.count)
+    }
+}
+
+private extension ReadrPDFPageScan {
+    func rows(_ matches: [ReadrPDFNativeFind.Hit], fingerprint: DocumentFingerprint) -> [SearchResult] {
+        var digests: [Int: String] = [:]
+        return matches.enumerated().compactMap { index, hit in
+            guard let locator = LocatorFactory.pdf(fingerprint: fingerprint, page: hit.pageIndex,
+                                                    textQuote: hit.rawText) else { return nil }
+            let target = hit.range.map { range in
+                let digest = digests[hit.pageIndex] ?? ReadrPDFSourceDigest.sha256(hit.pageText)
+                digests[hit.pageIndex] = digest
+                return ReadrPDFTextTarget(pageIndex: hit.pageIndex,
+                    range: UTF16Range(startUTF16: range.location, endUTF16: NSMaxRange(range)),
+                    expectedText: hit.rawText, pageTextSHA256: digest)
+            }
+            return SearchResult(id: "\(fingerprint.canonicalKey):pdf-find:\(hit.pageIndex):\(hit.range?.location ?? -1):\(index)",
+                snippet: hit.snippet, locator: locator, sourceContext: String(localized: "Page \(String(hit.pageIndex + 1))"),
+                pdfTextTarget: target, isPossiblePDFSpacingMatch: hit.isPossiblePDFSpacingMatch)
+        }
     }
 }
 #endif

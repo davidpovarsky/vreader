@@ -126,10 +126,39 @@ enum ReadrPDFSearchMode: String, CaseIterable, Sendable {
 /// Pure page-text matching. The normalization map never changes the original
 /// source string or its persisted locators. A match is always an original range.
 enum ReadrPDFSearchRanges {
+    /// Split before tokenization and matching. Filtering afterward can hide a
+    /// valid match overlapping a rejected one at the start of the next column.
+    static func sections(in text: String, sectionBreaks: [Int]) -> [(start: Int, text: String)] {
+        guard !sectionBreaks.isEmpty else { return [(0, text)] }
+        let source = text as NSString
+        var start = 0
+        var parts: [(Int, String)] = []
+        for boundary in sectionBreaks where boundary > start && boundary < source.length {
+            parts.append((start, source.substring(with: NSRange(location: start, length: boundary - start))))
+            start = boundary
+        }
+        parts.append((start, source.substring(from: start)))
+        return parts
+    }
+
+    static func isWithinSection(_ text: String, start: Int, end: Int, sectionBreaks: [Int] = []) -> Bool {
+        let source = text as NSString
+        guard start >= 0, start < end, end <= source.length,
+              !sectionBreaks.contains(where: { start < $0 && $0 < end }) else { return false }
+        return source.range(of: "\u{2029}", options: .literal,
+            range: NSRange(location: start, length: end - start)).location == NSNotFound
+    }
+
     static func ranges(of query: String, in text: String, normalized: Bool,
-                       recoverHebrewSpacing: Bool = false) -> [NSRange] {
+                       recoverHebrewSpacing: Bool = false, sectionBreaks: [Int] = []) -> [NSRange] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty, !text.isEmpty else { return [] }
+        guard !needle.isEmpty, !text.isEmpty, !needle.contains("\u{2029}") else { return [] }
+        if !sectionBreaks.isEmpty {
+            return sections(in: text, sectionBreaks: sectionBreaks).flatMap { part in
+                ranges(of: needle, in: part.text, normalized: normalized, recoverHebrewSpacing: recoverHebrewSpacing)
+                    .map { NSRange(location: part.start + $0.location, length: $0.length) }
+            }
+        }
         if !normalized {
             return occurrences(of: needle, in: text as NSString, options: [.caseInsensitive])
         }
@@ -199,26 +228,44 @@ enum ReadrPDFSearchRanges {
         return results
     }
 
+    static func contextWindow(in source: NSString, match: NSRange, before: Int, after: Int,
+                              sectionBreaks: [Int] = []) -> NSRange {
+        var start = max(0, match.location - before)
+        var end = NSMaxRange(match) + min(after, source.length - NSMaxRange(match))
+        for boundary in sectionBreaks {
+            if boundary <= match.location { start = max(start, boundary) }
+            if boundary >= NSMaxRange(match) { end = min(end, boundary) }
+        }
+        let left = source.range(of: "\u{2029}", options: .backwards,
+            range: NSRange(location: start, length: match.location - start))
+        let right = source.range(of: "\u{2029}", options: [],
+            range: NSRange(location: NSMaxRange(match), length: end - NSMaxRange(match)))
+        if left.location != NSNotFound { start = NSMaxRange(left) }
+        if right.location != NSNotFound { end = right.location }
+        return NSRange(location: start, length: end - start)
+    }
+
     /// Compact, grapheme-safe context with Readr's existing 24/32-character budget.
     /// Omit incomplete context-edge tokens, but never trim the original match.
     /// A match inside an unbroken long token keeps the bounded fragment.
-    static func snippet(in text: String, range: NSRange) -> String {
+    static func snippet(in text: String, range: NSRange, sectionBreaks: [Int] = []) -> String {
         let source = text as NSString
         guard range.location >= 0, range.location < source.length,
-              range.length > 0, range.length <= source.length - range.location else { return "" }
-        let start = max(0, range.location - 24)
-        let end = NSMaxRange(range) + min(32, source.length - NSMaxRange(range))
-        let window = source.rangeOfComposedCharacterSequences(for: NSRange(location: start, length: end - start))
+              range.length > 0, range.length <= source.length - range.location,
+              isWithinSection(text, start: range.location, end: NSMaxRange(range),
+                              sectionBreaks: sectionBreaks) else { return "" }
+        let bounded = contextWindow(in: source, match: range, before: 24, after: 32, sectionBreaks: sectionBreaks)
+        let window = source.rangeOfComposedCharacterSequences(for: bounded)
         guard let context = Range(window, in: text),
               let match = Range(source.rangeOfComposedCharacterSequences(for: range), in: text) else { return "" }
         var lower = context.lowerBound
         var upper = context.upperBound
-        if lower > text.startIndex,
+        if lower > text.startIndex, !sectionBreaks.contains(window.location),
            !text[text.index(before: lower)].isWhitespace, !text[lower].isWhitespace,
            let boundary = text[lower..<match.lowerBound].firstIndex(where: \.isWhitespace) {
             lower = text.index(after: boundary)
         }
-        if upper < text.endIndex,
+        if upper < text.endIndex, !sectionBreaks.contains(NSMaxRange(window)),
            !text[text.index(before: upper)].isWhitespace, !text[upper].isWhitespace,
            let boundary = text[match.upperBound..<upper].lastIndex(where: \.isWhitespace) {
             upper = boundary

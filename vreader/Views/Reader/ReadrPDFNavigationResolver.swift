@@ -8,15 +8,11 @@ enum ReadrPDFNavigationResolver {
         guard connection.capabilities.canSelectText,
               let document = connection.pdfView?.document,
               target.pageIndex >= 0, target.pageIndex < document.pageCount,
-              let page = document.page(at: target.pageIndex), let text = page.string,
-              let range = target.validatedRange(in: text),
-              range.location < page.numberOfCharacters,
-              range.length <= page.numberOfCharacters - range.location else { return nil }
-        // PDFPage.selection(for:) raises an Objective-C exception for a zero
-        // or out-of-bounds range; every bound has been checked above.
-        guard let selection = page.selection(for: range),
-              selection.string?.utf16.elementsEqual(target.expectedText.utf16) == true else { return nil }
-        return selection
+              let page = document.page(at: target.pageIndex) else { return nil }
+        let model = ReadrPDFPageGeometry.model(for: page)
+        guard let range = target.validatedRange(in: model.text),
+              let span = model.selectionSpan(for: range) else { return nil }
+        return ReadrPDFPageGeometry.selection(for: span, on: page)
     }
 
     static func destination(for target: ReadrPDFDestinationTarget,

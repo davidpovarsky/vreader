@@ -14,6 +14,69 @@ struct ReadrPDFSelectionSnapshot {
     let selectedText: String
     let events: [ReaderSelectionEvent]
     private let document: PDFDocument
+    private var logicalTarget: ReadrPDFTextTarget? = nil
+
+    /// Keep the word underneath the stationary handle even on the first
+    /// adjustment, before the reader has ever produced a mapped selection.
+    static func prepared(from point: CGPoint, to end: CGPoint, previous: PDFSelection?, tolerance: CGFloat,
+                         on page: PDFPage, in view: PDFView) async throws -> Self? {
+        guard let document = view.document, page.document === document else { return nil }
+        @MainActor func current() -> Bool {
+            view.document === document && !document.isLocked && document.allowsCopying && page.document === document
+        }
+        let model = try await ReadrPDFPageGeometry.prepare(page, isCurrent: { current() })
+        func ranges(_ selection: PDFSelection?) -> [NSRange] {
+            guard let selection, selection.pages.count == 1, selection.pages.first === page else { return [] }
+            return (0..<selection.numberOfTextRanges(on: page)).map { selection.range(at: $0, on: page) }
+        }
+        guard let span = await ReadrPDFPageScan().drag(model, previous: ranges(previous),
+            current: ranges(view.currentSelection), point: point,
+            end: end, tolerance: tolerance), current(), !Task.isCancelled,
+            let selection = try await ReadrPDFPageGeometry.combine(span, on: page,
+                source: model.source, isCurrent: { current() }) else { return nil }
+        // The worker checked complete coverage and combine checked each live
+        // fragment. Do not rebuild the drag on the main actor after suspension.
+        guard current(), !Task.isCancelled, model.source.utf16.elementsEqual((page.string ?? "").utf16)
+        else { throw CancellationError() }
+        return captureVerified(span, selection: selection, model: model, on: page, in: view)
+    }
+
+    static func capture(from start: CGPoint, to end: CGPoint, on page: PDFPage, in view: PDFView) -> Self? {
+        guard let document = view.document, !document.isLocked, document.allowsCopying,
+              page.document === document else { return nil }
+        let model = ReadrPDFPageGeometry.model(for: page)
+        guard let span = model.selection(from: start, to: end),
+              let selection = ReadrPDFPageGeometry.selection(for: span, on: page) else { return nil }
+        return capture(span: span, selection: selection, on: page, in: view)
+    }
+
+    static func capture(span: ReadrPDFTextSpan, selection: PDFSelection, on page: PDFPage, in view: PDFView) -> Self? {
+        let model = ReadrPDFPageGeometry.model(for: page)
+        guard let live = model.selectionSpan(for: span.range), live.matches(rectangles: span.rectangles),
+              live.text.utf16.elementsEqual(span.text.utf16) else { return nil }
+        return captureVerified(live, selection: selection, model: model, on: page, in: view)
+    }
+
+    private static func captureVerified(_ span: ReadrPDFTextSpan, selection: PDFSelection,
+                                        model: ReadrPDFPageText, on page: PDFPage, in view: PDFView) -> Self? {
+        guard let document = view.document, !document.isLocked, document.allowsCopying,
+              page.document === document, let copy = selection.copy() as? PDFSelection,
+              copy.pages.count == 1, copy.pages.first === page,
+              let first = span.rectangles.first else { return nil }
+        let bounds = page.bounds(for: .mediaBox)
+        let index = document.index(for: page)
+        guard index >= 0, index < document.pageCount, !bounds.isEmpty, !bounds.isInfinite,
+              span.rectangles.allSatisfy({ bounds.contains($0) }),
+              ReadrPDFTextSpan.samePosition(span.rectangles.reduce(.null) { $0.union($1) },
+                                            copy.bounds(for: page)) else { return nil }
+        let event = PDFAnnotationBridge.makeSelectionEvent(selectedText: span.text, pageIndex: index,
+            viewRects: span.rectangles, pageBounds: bounds, sourceRect: view.convert(view.convert(first, from: page), to: nil))
+        let target = ReadrPDFTextTarget(pageIndex: index,
+            range: UTF16Range(startUTF16: span.range.location, endUTF16: NSMaxRange(span.range)),
+            expectedText: span.text, pageTextSHA256: ReadrPDFSourceDigest.sha256(model.text))
+        return Self(nativeSelection: copy, selectedText: span.text, events: [event], document: document,
+                    logicalTarget: target)
+    }
 
     static func capture(selection: PDFSelection, in view: PDFView) -> Self? {
         guard let document = view.document, !document.isLocked, document.allowsCopying,
@@ -79,13 +142,20 @@ struct ReadrPDFSelectionSnapshot {
               let page = nativeSelection.pages.min(by: { document.index(for: $0) < document.index(for: $1) }),
               let source = ReadrPDFPageSource.capture(pageIndex: document.index(for: page), connection: connection),
               source.livePage(in: connection) === page else { return nil }
+        if let logicalTarget {
+            guard logicalTarget.narrationUTF16Offset(in: source.text) != nil,
+                  ReadrPDFNavigationResolver.selection(for: logicalTarget, in: connection) != nil else { return nil }
+            return logicalTarget
+        }
         if nativeSelection.pages.count == 1 {
             guard let reconstructed = Self.text(on: page, in: nativeSelection, document: document),
                   reconstructed.utf16.elementsEqual(selectedText.utf16) else { return nil }
         }
+        let model = ReadrPDFPageGeometry.model(for: page)
         var first: ReadrPDFTextTarget?
         for index in 0..<nativeSelection.numberOfTextRanges(on: page) {
-            guard let target = source.target(for: nativeSelection.range(at: index, on: page)),
+            guard let logical = model.ranges(forNative: nativeSelection.range(at: index, on: page)).first,
+                  let target = source.target(for: logical),
                   target.narrationUTF16Offset(in: source.text) != nil,
                   ReadrPDFNavigationResolver.selection(for: target, in: connection) != nil else { return nil }
             if let first, first.range.startUTF16 <= target.range.startUTF16 { continue }

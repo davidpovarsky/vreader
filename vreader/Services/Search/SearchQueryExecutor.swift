@@ -53,19 +53,28 @@ final class SearchQueryExecutor: @unchecked Sendable {
                     sourceUnitId: row.unitId,
                     queryGroups: groups
                 )
-                let originalText = try fetchSourceTextUnlocked(
+                let source = try fetchSourceTextUnlocked(
                     fingerprintKey: row.fpKey,
                     sourceUnitId: row.unitId
                 )
+                let originalText = source?.text
+                let breaks = source?.sectionBreaks ?? []
                 let sourceDigest = row.unitId.hasPrefix("pdf:page:")
                     ? originalText.map(ReadrPDFSourceDigest.sha256) : nil
 
                 for offsets in allOffsets {
+                    // FTS treats a paragraph separator as token whitespace. Only
+                    // publish PDF phrases whose entire token span is one section.
+                    if sourceDigest != nil, let originalText,
+                       !ReadrPDFSearchRanges.isWithinSection(originalText, start: offsets.start, end: offsets.end,
+                                                             sectionBreaks: breaks) {
+                        continue
+                    }
                     let snippet = Self.extractSnippet(
                         from: originalText,
                         matchStart: offsets.start,
                         matchEnd: offsets.end,
-                        contextChars: 40
+                        contextChars: 40, isPDF: sourceDigest != nil, sectionBreaks: breaks
                     )
                     results.append(SearchHit(
                         fingerprintKey: row.fpKey,
@@ -107,15 +116,19 @@ final class SearchQueryExecutor: @unchecked Sendable {
 
     /// Extracts a context snippet around match offsets in the original text.
     /// Returns `...prefix<b>match</b>suffix...` with ~contextChars on each side.
-    static func extractSnippet(from text: String?, matchStart: Int, matchEnd: Int, contextChars: Int) -> String {
+    static func extractSnippet(from text: String?, matchStart: Int, matchEnd: Int, contextChars: Int,
+                               isPDF: Bool = false, sectionBreaks: [Int] = []) -> String {
         guard let text, !text.isEmpty else { return "" }
         let utf16 = text.utf16
         let totalLen = utf16.count
         guard matchStart >= 0, matchStart < totalLen, matchEnd >= matchStart else { return "" }
         let safeEnd = max(matchStart, min(matchEnd, totalLen))
 
-        let windowStart = max(0, matchStart - contextChars)
-        let windowEnd = min(totalLen, safeEnd + contextChars)
+        let window = isPDF ? ReadrPDFSearchRanges.contextWindow(in: text as NSString,
+            match: NSRange(location: matchStart, length: safeEnd - matchStart),
+            before: contextChars, after: contextChars, sectionBreaks: sectionBreaks) : nil
+        let windowStart = window?.location ?? max(0, matchStart - contextChars)
+        let windowEnd = window.map { NSMaxRange($0) } ?? min(totalLen, safeEnd + contextChars)
 
         let startIdx = String.Index(utf16Offset: windowStart, in: text)
         let matchStartIdx = String.Index(utf16Offset: matchStart, in: text)
@@ -209,11 +222,14 @@ final class SearchQueryExecutor: @unchecked Sendable {
         return results
     }
 
-    private func fetchSourceTextUnlocked(fingerprintKey: String, sourceUnitId: String) throws -> String? {
-        let sql = "SELECT original_text FROM source_texts WHERE fingerprint_key = ? AND source_unit_id = ?"
-        let rows = try core.query(sql, params: [fingerprintKey, sourceUnitId]) { row in
-            row.text(0)
-        }
-        return rows.first
+    private func fetchSourceTextUnlocked(fingerprintKey: String, sourceUnitId: String)
+        throws -> (text: String, sectionBreaks: [Int])? {
+        let sql = """
+            SELECT original_text, section_breaks FROM source_texts
+            WHERE fingerprint_key = ? AND source_unit_id = ?
+            """
+        return try core.query(sql, params: [fingerprintKey, sourceUnitId]) { row in
+            (text: row.text(0), sectionBreaks: row.text(1).split(separator: ",").compactMap { Int($0) })
+        }.first
     }
 }

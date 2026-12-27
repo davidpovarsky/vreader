@@ -47,7 +47,10 @@ final class AIPDFKitDocumentFacade: AIPDFDocumentFacading {
             throw AIDocumentProviderError.documentUnavailable
         }
         guard index >= 0, index < document.pageCount else { return "" }
-        return document.page(at: index)?.string ?? ""
+        return try await ReadrPDFPageGeometry.text(in: document, at: index) {
+            self.document === document && self.pdfView?.document === document && !document.isLocked
+                && (document.allowsCopying || document.allowsContentAccessibility)
+        }
     }
 
     func renderPageForOCR(index: Int, maxDimension: CGFloat) async throws -> CGImage? {
@@ -69,10 +72,10 @@ final class AIPDFKitDocumentFacade: AIPDFDocumentFacading {
     #if canImport(UIKit)
     func highlightAnchor(page index: Int, range: NSRange) -> AnnotationAnchor? {
         guard textExtractionUnavailableReason == nil, let document, index >= 0, index < document.pageCount,
-              let page = document.page(at: index), let selection = page.selection(for: range) else { return nil }
-        let rects = PDFAnnotationBridge.normalizeRects(
-            selection.selectionsByLine().map { $0.bounds(for: page) }.filter { !$0.isEmpty },
-            pageBounds: page.bounds(for: .mediaBox))
+              let page = document.page(at: index),
+              let span = ReadrPDFPageGeometry.model(for: page).span(for: range),
+              ReadrPDFPageGeometry.selection(for: span, on: page) != nil else { return nil }
+        let rects = PDFAnnotationBridge.normalizeRects(span.rectangles, pageBounds: page.bounds(for: .mediaBox))
         return rects.isEmpty ? nil : .pdf(page: index, rects: rects)
     }
     #endif

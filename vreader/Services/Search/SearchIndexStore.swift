@@ -66,7 +66,13 @@ final class SearchIndexStore: @unchecked Sendable {
 
     // MARK: - Schema
 
+    // Two independent SQLite connections can both see the pre-migration schema.
+    private static let schemaLock = NSLock()
+
     private func createTables() throws {
+        Self.schemaLock.lock()
+        defer { Self.schemaLock.unlock() }
+
         try core.exec("""
             CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(
                 fingerprint_key, source_unit_id, content,
@@ -95,9 +101,15 @@ final class SearchIndexStore: @unchecked Sendable {
                 fingerprint_key TEXT NOT NULL,
                 source_unit_id TEXT NOT NULL,
                 original_text TEXT NOT NULL,
+                section_breaks TEXT,
                 PRIMARY KEY (fingerprint_key, source_unit_id)
             )
         """)
+
+        let columns = try core.query("PRAGMA table_info(source_texts)", params: []) { $0.text(1) }
+        if !columns.contains("section_breaks") {
+            try core.exec("ALTER TABLE source_texts ADD COLUMN section_breaks TEXT")
+        }
 
         // Metadata for persistent index tracking (WI-F06).
         try core.exec("""
@@ -158,18 +170,27 @@ final class SearchIndexStore: @unchecked Sendable {
                 try deleteBookDataUnlocked(fingerprintKey: fingerprintKey)
 
                 let ftsSQL = "INSERT INTO search_index(fingerprint_key, source_unit_id, content) VALUES (?, ?, ?)"
-                let srcSQL = "INSERT INTO source_texts(fingerprint_key, source_unit_id, original_text) VALUES (?, ?, ?)"
+                let srcSQL = """
+                    INSERT INTO source_texts(fingerprint_key, source_unit_id, original_text, section_breaks)
+                    VALUES (?, ?, ?, ?)
+                    """
                 for unit in textUnits {
                     // SQLite token keys compare bytes, unlike Swift's canonical
                     // String equality. Folding can leave decomposed Hangul.
-                    let normalized = SearchTextNormalizer.normalize(unit.text)
+                    // Even when the text layer has no separator, tokens cannot
+                    // cross a physical section. Keep original offsets for hits.
+                    let parts = ReadrPDFSearchRanges.sections(in: unit.text, sectionBreaks: unit.sectionBreaks)
+                    let content = parts.count == 1 ? unit.text : parts.map(\.text).joined(separator: " ")
+                    let normalized = SearchTextNormalizer.normalize(content)
                         .precomposedStringWithCanonicalMapping
                     let segmented = SearchTextNormalizer.segmentCJK(normalized)
                     try core.execBind(ftsSQL, params: [fingerprintKey, unit.sourceUnitId, segmented])
-                    try core.execBind(srcSQL, params: [fingerprintKey, unit.sourceUnitId, unit.text])
-                }
-                for unit in textUnits {
-                    try indexSpans(fingerprintKey: fingerprintKey, sourceUnitId: unit.sourceUnitId, text: unit.text)
+                    let breaks = unit.sectionBreaks.map(String.init).joined(separator: ",")
+                    try core.execBind(srcSQL, params: [fingerprintKey, unit.sourceUnitId, unit.text, breaks])
+                    for part in parts {
+                        try indexSpans(fingerprintKey: fingerprintKey, sourceUnitId: unit.sourceUnitId,
+                                       text: part.text, offset: part.start)
+                    }
                 }
                 // Record in metadata (WI-F06).
                 // Bug #99 cause #2: tag the row with the current decode-version
@@ -199,7 +220,7 @@ final class SearchIndexStore: @unchecked Sendable {
         try core.execBind("DELETE FROM search_metadata WHERE fingerprint_key = ?", params: [fingerprintKey])
     }
 
-    private func indexSpans(fingerprintKey: String, sourceUnitId: String, text: String) throws {
+    private func indexSpans(fingerprintKey: String, sourceUnitId: String, text: String, offset: Int) throws {
         let tokens = SearchTokenizer.tokenize(text)
         let sql = """
             INSERT INTO token_spans(fingerprint_key, source_unit_id, normalized_token,
@@ -208,7 +229,7 @@ final class SearchIndexStore: @unchecked Sendable {
         for token in tokens {
             try core.execBind(sql, params: [
                 fingerprintKey, sourceUnitId, token.normalized,
-                "\(token.startUTF16)", "\(token.endUTF16)"
+                "\(offset + token.startUTF16)", "\(offset + token.endUTF16)"
             ])
         }
     }
@@ -265,7 +286,15 @@ final class SearchIndexStore: @unchecked Sendable {
         core.withLock {
             do {
                 let versions = try core.query(
-                    "SELECT normalization_version FROM search_metadata WHERE fingerprint_key = ? LIMIT 1",
+                    // NULL means this PDF predates section metadata. An empty
+                    // string is a current, verified single-section page.
+                    """
+                    SELECT CASE WHEN EXISTS (
+                        SELECT 1 FROM source_texts s WHERE s.fingerprint_key = m.fingerprint_key
+                        AND s.source_unit_id GLOB 'pdf:page:*' AND s.section_breaks IS NULL
+                    ) THEN NULL ELSE normalization_version END
+                    FROM search_metadata m WHERE fingerprint_key = ? LIMIT 1
+                    """,
                     params: [fingerprintKey]) { $0.text(0) }
                 guard let stored = versions.first else { return false }
                 return stored != SearchTextNormalizer.indexVersion

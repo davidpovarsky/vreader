@@ -107,7 +107,7 @@ struct ReadrPDFInteractionStateTests {
         #expect(drag.change(to: b, at: 101.5) == .forward)
     }
 
-    @Test func returningToThePublishedRangeKeepsLaterCorrectionsOpen() {
+    @Test func returningToThePublishedRangeRestoresItAndKeepsTheDragOpen() {
         let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 0, length: 4)])
         let b = State.NativeSelection(page: 1, ranges: [NSRange(location: 10, length: 4)])
         var drag = State.NativeDrag()
@@ -116,21 +116,31 @@ struct ReadrPDFInteractionStateTests {
         drag.publish(a)
         #expect(drag.change(to: b, at: 101) == .correct)
         drag.pending = b
-        #expect(drag.change(to: a, at: 101.1) == .forward)
+        #expect(drag.change(to: a, at: 101.1) == .restore)
         drag.pending = nil
+        #expect(drag.change(to: a, at: 101.1) == .forward)
         #expect(drag.change(to: b, at: 101.2) == .correct)
     }
 
-    @Test func correctedTextNeedsTheSameCharactersBack() {
-        let text = "one two\nthree"
-        let asked = State.NativeSelection(page: 1, ranges: [NSRange(location: 0, length: 3), NSRange(location: 4, length: 3)])
-        let joined = State.NativeSelection(page: 1, ranges: [NSRange(location: 0, length: 8)])
-        let wider = State.NativeSelection(page: 1, ranges: [NSRange(location: 0, length: 10)])
-        let otherPage = State.NativeSelection(page: 2, ranges: asked.ranges)
-        #expect(State.sameText(asked, joined, in: text))
-        #expect(!State.sameText(asked, wider, in: text))
-        #expect(!State.sameText(asked, otherPage, in: text))
-        #expect(!State.sameText(asked, nil, in: text))
+    @Test func theSameCharactersAreOneSelectionHoweverTheyAreSplit() {
+        let text = "one two\r\nthree"
+        func selection(_ ranges: [NSRange], page: Int = 1) -> State.NativeSelection {
+            .init(page: page, ranges: ranges, in: text)
+        }
+        let split = selection([NSRange(location: 0, length: 3), NSRange(location: 4, length: 3)])
+        let joined = selection([NSRange(location: 0, length: 9)])
+        #expect(split == joined)
+        #expect(split != selection([NSRange(location: 0, length: 10)]))
+        #expect(split != selection([NSRange(location: 0, length: 7)], page: 2))
+        #expect(split != selection([NSRange(location: 0, length: 7), NSRange(location: 9, length: 100)]))
+        #expect(selection([NSRange(location: 3, length: 1)]).ranges.isEmpty)
+        var drag = State.NativeDrag()
+        let opened = drag.release(at: 100, began: 99, changed: true)
+        #expect(opened)
+        drag.publish(split)
+        #expect(drag.change(to: joined, at: 101) == .forward)
+        drag.pending = joined
+        #expect(drag.canPublish(split))
     }
 
     @Test func aSwipeThatChangedNothingDoesNotWaitForASelection() {

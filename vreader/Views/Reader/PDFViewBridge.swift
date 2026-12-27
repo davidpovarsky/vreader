@@ -597,6 +597,7 @@ struct PDFViewBridge: UIViewRepresentable {
                                  fallback: ReadrPDFSelectionSnapshot?)?
         fileprivate let selectionPainter = ReadrPDFSelectionPainter()
         private var grip: ReadrPDFSelectionPainter.Grip?
+        private var isPublishingCorrection = false
         fileprivate weak var dragObserver: UIGestureRecognizer?
         fileprivate weak var handleObserver: UIGestureRecognizer?
         private var nativeDrag = ReadrPDFInteractionState.NativeDrag()
@@ -672,6 +673,7 @@ struct PDFViewBridge: UIViewRepresentable {
             let location = gesture.location(in: view)
             if gesture.state == .began {
                 guard let found = selectionPainter.grip(at: location) else { return }
+                mappedSnapshot = currentCorrection(in: view)
                 cancelPDFDrag()
                 selectionObserver.invalidate()
                 grip = found
@@ -698,6 +700,21 @@ struct PDFViewBridge: UIViewRepresentable {
         private func cancelPDFHandle(in view: PDFView) {
             grip = nil
             cancelPDFDrag()
+            restoreCorrection(in: view)
+        }
+
+        /// The kept correction, only while its exact range is selected on screen.
+        private func currentCorrection(in view: PDFView) -> ReadrPDFSelectionSnapshot? {
+            guard let snapshot = mappedSnapshot, let document = view.document, snapshot.belongs(to: document),
+                  let page = snapshot.nativeSelection.pages.first, view.visiblePages.contains(page),
+                  ReadrPDFInteractionState.keepsMapping(captured: mappedNative, current: nativeRange(in: view))
+            else { return nil }
+            return snapshot
+        }
+
+        /// Shows the kept correction again, or PDFKit's own range when it no longer fits.
+        private func restoreCorrection(in view: PDFView) {
+            mappedSnapshot = currentCorrection(in: view)
             showCorrection(mappedSnapshot, in: view)
             selectionObserver.selectionDidChange(in: view, mapped: mappedSnapshot)
         }
@@ -738,17 +755,17 @@ struct PDFViewBridge: UIViewRepresentable {
                 guard !isDismantled, !hidesNativeAccessibility,
                       self.pdfView === view, view.document === document else { return }
                 guard publishes else {
-                    mappedSnapshot = nil
-                    selectionPainter.clear()
-                    selectionObserver.selectionDidChange(in: view)
+                    restoreCorrection(in: view)
                     return
                 }
                 mappedSnapshot = nil
                 if let snapshot, snapshot.belongs(to: document) {
                     let requested = ReadrPDFSelectionObserver.nativeSelection(snapshot.nativeSelection, in: document)
+                    isPublishingCorrection = true
                     view.setCurrentSelection(snapshot.nativeSelection, animate: false)
+                    isPublishingCorrection = false
                     let returned = nativeRange(in: view)
-                    if ReadrPDFInteractionState.sameText(requested, returned, in: drag.page.string ?? "") {
+                    if ReadrPDFInteractionState.keepsMapping(captured: requested, current: returned) {
                         mappedNative = returned
                         mappedSnapshot = snapshot
                     } else {
@@ -1167,7 +1184,14 @@ struct PDFViewBridge: UIViewRepresentable {
 
         @objc func selectionDidChange(_ notification: Notification) {
             guard !isDismantled, !isSearchHighlighting, let pdfView else { return }
-            if pdfView.currentSelection == nil { selectionPainter.clear() }
+            if pdfView.currentSelection == nil, !isPublishingCorrection {
+                // At once: a new range can follow before the deferred work below.
+                selectionPainter.clear()
+                if dragStart == nil, grip == nil {
+                    cancelPDFDrag()
+                    mappedSnapshot = nil
+                }
+            }
             if dragStart != nil {
                 dragChangedSelection = true
                 mappedSnapshot = nil
@@ -1194,17 +1218,15 @@ struct PDFViewBridge: UIViewRepresentable {
                 case .wait: return
                 case .correct: if correctLiftedDrag(in: pdfView) { return }
                 case .end: if dragStart == nil { cancelPDFDrag() }
-                case .forward: break
-                }
-                if dragTask != nil, mappedSnapshot != nil, mappedNative == current {
-                    // Back at the range already corrected: keep its text and drop the newer attempt.
+                case .restore:
                     dragTask?.cancel()
                     dragTask = nil
                     nativeDrag.pending = nil
-                    showCorrection(mappedSnapshot, in: pdfView)
-                } else if dragTask != nil {
-                    cancelPDFDrag()
+                    restoreCorrection(in: pdfView)
+                    return
+                case .forward: break
                 }
+                if dragTask != nil { cancelPDFDrag() }
                 if mappedNative == nil || mappedNative != current {
                     mappedSnapshot = nil
                     if dragStart == nil { selectionPainter.clear() }

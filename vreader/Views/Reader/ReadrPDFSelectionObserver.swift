@@ -50,7 +50,7 @@ final class ReadrPDFSelectionObserver {
         }
     }
 
-    /// The exact page and character ranges selected now. Nil across pages.
+    /// The exact page and visible characters selected now. Nil across pages.
     static func nativeSelection(in view: PDFView) -> ReadrPDFInteractionState.NativeSelection? {
         guard let selection = view.currentSelection, let document = view.document else { return nil }
         return nativeSelection(selection, in: document)
@@ -60,7 +60,7 @@ final class ReadrPDFSelectionObserver {
                                 in document: PDFDocument) -> ReadrPDFInteractionState.NativeSelection? {
         guard selection.pages.count == 1, let page = selection.pages.first, page.document === document else { return nil }
         let ranges = (0..<selection.numberOfTextRanges(on: page)).map { selection.range(at: $0, on: page) }
-        return .init(page: document.index(for: page), ranges: ranges)
+        return .init(page: document.index(for: page), ranges: ranges, in: page.string ?? "")
     }
 
     func invalidate(notify: Bool = true) {

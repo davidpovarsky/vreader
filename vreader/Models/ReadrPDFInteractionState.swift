@@ -38,6 +38,33 @@ enum ReadrPDFInteractionState {
     struct NativeSelection: Equatable {
         let page: Int
         let ranges: [NSRange]
+
+        init(page: Int, ranges: [NSRange]) {
+            self.page = page
+            self.ranges = ranges
+        }
+
+        /// PDFKit reports one selection split or joined in different ways, and
+        /// with or without the whitespace at its ends. Keep only the characters
+        /// it covers, so equal text compares equal. A range outside the page is
+        /// left as it is and never equals a valid one.
+        init(page: Int, ranges: [NSRange], in text: String) {
+            let text = text as NSString
+            var covered = IndexSet()
+            for range in ranges {
+                guard range.location >= 0, range.length >= 0, range.location <= text.length,
+                      range.length <= text.length - range.location else {
+                    self.init(page: page, ranges: ranges)
+                    return
+                }
+                covered.insert(integersIn: range.location..<NSMaxRange(range))
+            }
+            let spaces = CharacterSet.whitespacesAndNewlines
+            let visible = covered.filteredIndexSet {
+                UnicodeScalar(text.character(at: $0)).map { !spaces.contains($0) } ?? true
+            }
+            self.init(page: page, ranges: visible.rangeView.map { NSRange($0) })
+        }
     }
 
     /// Corrected text belongs to one exact native range. Compare by value:
@@ -48,28 +75,9 @@ enum ReadrPDFInteractionState {
         return captured == current
     }
 
-    /// PDFKit may adjust a range it is given. Corrected text may be attached
-    /// only when the returned range holds the same characters, apart from
-    /// whitespace and line ends.
-    static func sameText(_ requested: NativeSelection?, _ returned: NativeSelection?, in text: String) -> Bool {
-        guard let requested, let returned, requested.page == returned.page else { return false }
-        let text = text as NSString
-        func characters(_ selection: NativeSelection) -> IndexSet {
-            var result = IndexSet()
-            for range in selection.ranges where range.location >= 0 && NSMaxRange(range) <= text.length {
-                result.insert(integersIn: range.location..<NSMaxRange(range))
-            }
-            return result.filteredIndexSet {
-                UnicodeScalar(text.character(at: $0)).map { !CharacterSet.whitespacesAndNewlines.contains($0) } ?? true
-            }
-        }
-        let wanted = characters(requested)
-        return !wanted.isEmpty && wanted == characters(returned)
-    }
-
     struct NativeDrag {
         enum Change: Equatable {
-            case wait, correct, forward, end
+            case wait, correct, forward, restore, end
         }
 
         /// PDFKit keeps moving the range after the finger lifts, and may
@@ -114,9 +122,11 @@ enum ReadrPDFInteractionState {
         /// A new range that follows a finished drag still belongs to that
         /// drag, so it needs the same correction instead of being shown as is.
         /// Clearing the selection ends the drag: a later range is a new choice.
+        /// Going back to the published range drops the one being prepared.
         func change(to current: NativeSelection?, at time: TimeInterval) -> Change {
             guard shouldForward(current) else { return .wait }
             if current == nil { return .end }
+            if pending != nil, current == published { return .restore }
             guard let released, let current, !current.ranges.isEmpty, current != published,
                   corrections < Self.maximumCorrections,
                   (0...Self.settling).contains(time - released) else { return .forward }

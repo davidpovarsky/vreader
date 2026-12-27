@@ -2,6 +2,20 @@
 
 ## 2026-12-27
 
+### Opening the chat again after closing it
+
+- **Before** — After the assistant was closed once, opening it again showed "The previous chat is still closing" until the app was restarted. Moving to another book did not help, and the last draft was not saved.
+- **Now** — `NavonOwner` gives Hanlin two checks. An open chat needs its surface on screen. The last save while closing needs only the same account and library.
+- **Why** — One check served both, and it included "is the panel open", which is always false by the time the chat closes.
+- **Do not break** — Do not pass the surface's `validate` as `validateFinalWriteAuthority`. Regression: `closingTheSurfaceDoesNotRefuseItsLastSave`, and `ReaderAIEntryInterfaceTests` now fails on the error screen.
+
+### Ask and Translate from a PDF selection
+
+- **Before** — "Ask" or "Translate" on selected PDF text opened an empty chat. A PDF or Readium selection has no text offsets, and the request was dropped as invalid.
+- **Now** — A selection with no offsets at all is accepted, and its text goes into the empty composer. A selection with only some offsets, or wrong ones, is still refused.
+- **Why** — The reader asked about a passage and the assistant did not get it.
+- **Do not break** — Nothing is sent by itself; the text is only a draft. Regression: `selectionWithoutOffsetsIsAskedAbout`.
+
 ### Brackets in copied PDF text
 
 - **Before** — Search found "(פרק מו)", but selecting the same words in a Hebrew PDF still copied, asked about and saved ")פרק מו(", because an ordinary selection used PDFKit's own text.

@@ -52,10 +52,12 @@ struct NavonSelection {
     let source: ObjectIdentifier?
 
     static func valid(_ selection: TextSelectionInfo) -> Bool {
-        selection.startUTF16 >= 0 && selection.startUTF16 != NSNotFound &&
-        selection.endUTF16 >= selection.startUTF16 && selection.endUTF16 != NSNotFound &&
-        selection.endUTF16 - selection.startUTF16 == selection.selectedText.utf16.count &&
-        !selection.selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard !selection.selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        // A PDF or Readium selection is anchored by its token and has no text offsets at all.
+        if selection.startUTF16 == NSNotFound, selection.endUTF16 == NSNotFound { return true }
+        return selection.startUTF16 >= 0 && selection.startUTF16 != NSNotFound &&
+            selection.endUTF16 >= selection.startUTF16 && selection.endUTF16 != NSNotFound &&
+            selection.endUTF16 - selection.startUTF16 == selection.selectedText.utf16.count
     }
 
     @MainActor func matches(_ reader: ReaderAICoordinator) -> Bool {
@@ -182,17 +184,24 @@ final class NavonOwner {
         return try await original.installingToolContribution(tools, for: session)
     }
 
+    /// `validate` asks if the surface is still on screen. Closing the chat makes that false before the
+    /// last draft is saved, so the final write checks only the account and library it belongs to.
+    static func sourceChecks(owns: @escaping @MainActor () throws -> Void,
+                             validate: @escaping @MainActor () throws -> Void)
+        -> (source: @MainActor () throws -> Void, finalWrite: @MainActor () throws -> Void) {
+        ({ try owns(); try validate() }, owns)
+    }
+
     func open(id: UUID?, scene: UUID, reader: ReaderAICoordinator?, library: PersistenceActor?,
               allowsRead: @escaping @MainActor () -> Bool, validate: @escaping @MainActor () throws -> Void) throws
         -> HanlinConversationLifetime {
         guard active[scene] == nil, !retiring.contains(scene) else { throw NavonBoundary.busy }
         let context = try context()
-        let check: @MainActor () throws -> Void = { [weak self] in
+        let checks = Self.sourceChecks(owns: { [weak self] in
             guard let self, Self.authorized,
                   try self.context() === context else { throw NavonBoundary.unavailable }
-            try validate()
-        }
-        try check()
+        }, validate: validate)
+        try checks.source()
         let metadata = reader.map { NavonReaderTools.association($0.readerToken) }
         let conversation = try id ?? context.createConversation(sourceAssociation: metadata)
         guard try context.conversationSourceAssociation(conversation) == metadata else {
@@ -200,7 +209,7 @@ final class NavonOwner {
         }
         let lifetime = try HanlinConversationLifetime(
             context: context, conversationID: conversation, executionSceneID: scene,
-            validateFinalWriteAuthority: check, validateSource: check
+            validateFinalWriteAuthority: checks.finalWrite, validateSource: checks.source
         )
         active[scene] = lifetime
         sources[scene] = (reader, library, allowsRead)

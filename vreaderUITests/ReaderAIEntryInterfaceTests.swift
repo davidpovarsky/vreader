@@ -86,6 +86,9 @@ final class ReaderAIEntryInterfaceTests: XCTestCase {
         XCTAssertTrue(ai.waitForHittable(timeout: 8))
         ai.tap()
         XCTAssertTrue(panel.waitForExistence(timeout: 10), "The AI panel must open again")
+        // The host retries for two seconds before it reports a chat that never finished closing.
+        XCTAssertFalse(app.buttons["navonRetryButton"].firstMatch.waitForExistence(timeout: 4),
+                       "The chat must open again, not an error")
     }
 
     private var page: XCUIElement {

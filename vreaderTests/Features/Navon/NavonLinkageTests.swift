@@ -83,6 +83,29 @@ struct NavonHostTests {
         #expect(!NavonSelection.valid(TextSelectionInfo(selectedText: " ", startUTF16: 7, endUTF16: 8)))
         #expect(!NavonSelection.valid(TextSelectionInfo(selectedText: value, startUTF16: -1, endUTF16: 3)))
     }
+
+    @MainActor
+    @Test func closingTheSurfaceDoesNotRefuseItsLastSave() throws {
+        var mounted = true, owned = true
+        let checks = NavonOwner.sourceChecks(
+            owns: { if !owned { throw NavonBoundary.unavailable } },
+            validate: { if !mounted { throw NavonBoundary.staleSource } })
+        try checks.source()
+        mounted = false
+        #expect(throws: NavonBoundary.self) { try checks.source() }
+        try checks.finalWrite()
+        owned = false
+        #expect(throws: NavonBoundary.self) { try checks.finalWrite() }
+    }
+
+    @Test func selectionWithoutOffsetsIsAskedAbout() {
+        let missing = NSNotFound
+        #expect(NavonSelection.valid(SelectionPopoverRequestPayload.tokenBacked(
+            text: "שלום", requestToken: UUID(), readerToken: nil).selection))
+        #expect(!NavonSelection.valid(TextSelectionInfo(selectedText: " ", startUTF16: missing, endUTF16: missing)))
+        #expect(!NavonSelection.valid(TextSelectionInfo(selectedText: "שלום", startUTF16: 0, endUTF16: missing)))
+        #expect(!NavonSelection.valid(TextSelectionInfo(selectedText: "שלום", startUTF16: missing, endUTF16: 4)))
+    }
 }
 
 @Suite("Navon reader contribution")

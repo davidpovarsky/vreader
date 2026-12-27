@@ -185,6 +185,67 @@ struct OPDSParserTests {
         #expect(second.searchURL?.absoluteString == "https://example.com/shelves/search.xml")
     }
 
+    @Test(arguments: ["feed.xml", "#top", "https://example.com/feed.xml"])
+    func selfLinkEndsPaging(next: String) throws {
+        let root = try #require(URL(string: "https://example.com/feed.xml"))
+        let page = try OPDSParser.parse(
+            data: xmlData(wrapFeed(feedLinks: "<link rel=\"next\" href=\"\(next)\"/>")),
+            baseURL: root
+        )
+        #expect(page.nextPageURL == nil)
+    }
+
+    @Test func cycleKeepsBothPagesUntilSuccessfulRefresh() throws {
+        let root = try #require(URL(string: "https://example.com/catalog?page=1"))
+        let first = try OPDSParser.parse(
+            data: xmlData(wrapFeed(
+                feedLinks: #"<link rel="next" href="?page=2"/>"#,
+                entries: "<entry><title>First</title><id>first</id></entry>"
+            )),
+            baseURL: root
+        )
+        var browser = OPDSFeedLoadState()
+        let initial = browser.start(url: root, append: false)
+        browser.finish(try #require(initial), result: .success(first))
+        let next = try #require(browser.feed?.nextPageURL)
+        let second = try OPDSParser.parse(
+            data: xmlData(wrapFeed(
+                feedLinks: #"<link rel="next" href="?page=1"/>"#,
+                entries: "<entry><title>Second</title><id>second</id></entry>"
+            )),
+            baseURL: next
+        )
+        let append = browser.start(url: next, append: true)
+        browser.finish(try #require(append), result: .success(second))
+        #expect(browser.feed?.entries.map(\.id) == ["first", "second"])
+        #expect(browser.feed?.nextPageURL == nil)
+        let repeatRequest = browser.start(url: root, append: true)
+        #expect(repeatRequest == nil)
+
+        let refresh = browser.start(url: root, append: false)
+        browser.finish(try #require(refresh), result: .failure(OPDSParserError.emptyData))
+        #expect(browser.feed?.entries.map(\.id) == ["first", "second"])
+        #expect(browser.feed?.nextPageURL == nil)
+        let retry = browser.start(url: root, append: false)
+        browser.finish(try #require(retry), result: .success(first))
+        #expect(browser.feed?.entries.map(\.id) == ["first"])
+        #expect(browser.feed?.nextPageURL == next)
+        let freshAppend = browser.start(url: next, append: true)
+        #expect(freshAppend != nil)
+    }
+
+    @Test func redirectedPageCannotRequestItsOriginalURLAgain() throws {
+        let original = try #require(URL(string: "https://example.com/start"))
+        let page = try OPDSParser.parse(
+            data: xmlData(wrapFeed(feedLinks: #"<link rel="next" href="/start"/>"#)),
+            baseURL: URL(string: "https://example.com/catalog")
+        )
+        var browser = OPDSFeedLoadState()
+        let initial = browser.start(url: original, append: false)
+        browser.finish(try #require(initial), result: .success(page))
+        #expect(browser.feed?.nextPageURL == nil)
+    }
+
     @Test func failedNextPageRetainsRowsAndRetriesTheSameURL() throws {
         let root = try #require(URL(string: "https://example.com/catalog/feed.xml"))
         let first = try OPDSParser.parse(

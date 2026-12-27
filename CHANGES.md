@@ -9,6 +9,13 @@
 - **Why** — Spine order cannot tell which volume supplied a shortened path.
 - **Do not break** — Keep fragment handling, percent decoding and unique container-relative or OPF-relative matches in either direction.
 
+### OPDS catalogs that link back to a loaded page
+
+- **Before** — Load More remained available when a catalog linked to itself or an earlier page.
+- **Now** — Each feed remembers successful request and response URLs. A repeated next link ends paging and leaves the combined entries in place.
+- **Why** — Deduplicating entries alone allowed the same pages to be fetched indefinitely.
+- **Do not break** — Failed requests remain retryable. A successful refresh starts fresh, and each entry keeps its original base URL.
+
 ### The open chat was built again each time the book was drawn
 
 - **Before** — While the chat was open over a book, every drawing of the book's page handed the window a new copy of the chat. The window then drew itself again, with the book in it.

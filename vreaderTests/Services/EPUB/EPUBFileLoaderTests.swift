@@ -277,6 +277,39 @@ struct EPUBFileLoaderCrossEngineRestoreTests {
             })
     }
 
+    @Test(arguments: [
+        ("OEBPS/Text/ch1.xhtml", ["cover.xhtml", "Text/ch1.xhtml", "ch1.xhtml"], 1),
+        ("OEBPS/Text/ch1.xhtml", ["nav.xhtml", "ch1.xhtml", "Text/ch1.xhtml"], 2),
+        ("ch1.xhtml", ["nav.xhtml", "A/ch1.xhtml", "B/ch1.xhtml"], 1)
+    ])
+    @MainActor
+    func repeatedFilenameSurvivesImmediateSave(href: String, spine: [String], expected: Int) async throws {
+        let parser = MockEPUBParser()
+        await parser.setMetadata(meta(spineHrefs: spine))
+        let store = MockPositionStore()
+        let key = testFP.canonicalKey
+        let saved = try #require(LocatorFactory.epub(
+            fingerprint: testFP, href: href, progression: 0.42, totalProgression: 0.75))
+        await store.seed(bookFingerprintKey: key, locator: saved)
+
+        let result = try await EPUBFileLoader.load(
+            url: testURL, parser: parser, positionStore: store, bookFingerprintKey: key)
+        let position = try #require(result.initialPosition)
+        #expect(EPUBScrollAnchorResolver.anchorIndex(forStoredHref: href, spineHrefs: spine) == expected)
+
+        // Closing before the first scroll saves the loader's position immediately.
+        let locator = try #require(LocatorFactory.epub(
+            fingerprint: testFP, href: position.href, progression: position.progression,
+            totalProgression: position.totalProgression, cfi: position.cfi))
+        let service = ReaderPositionService(bookFingerprintKey: key, deviceId: "test", persistence: store)
+        await service.saveNow(locator: locator)
+        let stored = await store.position(forKey: key)
+        #expect(await store.saveCallCount == 1)
+        #expect(stored?.href == spine[expected])
+        #expect(stored?.progression == 0.42)
+        #expect(stored?.totalProgression == 0.75)
+    }
+
     @Test("a Readium container-relative saved href restores to the right chapter")
     func containerRelativeHrefRestores() async throws {
         let parser = MockEPUBParser()

@@ -4,10 +4,10 @@
 
 ### Reopening an EPUB with repeated chapter filenames
 
-- **Before** — A saved filename shared by two volumes could reopen the first matching chapter.
-- **Now** — Exact paths take priority. A suffix must identify one spine item across raw and decoded paths, or restore uses the first item.
-- **Why** — Spine order cannot tell which volume supplied a shortened path.
-- **Do not break** — Keep fragment handling, percent decoding and unique container-relative or OPF-relative matches in either direction.
+- **Before** — Rejecting every repeated suffix could reopen the cover or navigation page at zero progress. Closing or backgrounding could then overwrite the saved position and clear the Readium backup.
+- **Now** — Exact paths win. Otherwise the loader and scroll anchor prefer the longest matching whole-component suffix. A tie keeps the first raw match in spine order, as before the regression.
+- **Why** — A saved path ending in `Text/ch1.xhtml` identifies more of the chapter path than `ch1.xhtml` alone.
+- **Do not break** — Preserve chapter and total progress, fragment handling and percent decoding in both directions. Ambiguous short names remain unresolved and can still select the wrong volume. A tie found only after decoding still falls back to the first spine item.
 
 ### OPDS catalogs that link back to a loaded page
 

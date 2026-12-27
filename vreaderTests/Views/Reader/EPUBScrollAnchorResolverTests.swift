@@ -94,14 +94,20 @@ struct EPUBScrollAnchorResolverBug349Tests {
 struct EPUBScrollAnchorResolverFragmentTests {
 
     @Test(arguments: [
-        ("ch1.xhtml#p", ["a/ch1.xhtml", "b/ch1.xhtml"]),
-        ("OPS/a/ch1.xhtml", ["ch1.xhtml", "a/ch1.xhtml"]),
-        ("ch1.xhtml", ["a/ch1.xhtml", "b/ch%31.xhtml"])
+        ("ch1.xhtml#p", ["a/ch1.xhtml", "b/ch1.xhtml"], 1),
+        ("OPS/a/ch1.xhtml", ["ch1.xhtml", "a/ch1.xhtml"], 2),
+        ("ch1.xhtml", ["a/ch1.xhtml", "b/ch%31.xhtml"], 1),
+        ("ch1.xhtml", ["b/ch%31.xhtml", "a/ch1.xhtml"], 2),
+        ("OPS/a/b/ch1.xhtml#p", ["b/ch1.xhtml", "a/b/ch1.xhtml", "ch1.xhtml"], 2),
+        ("OPS/a/ch%31.xhtml", ["ch%31.xhtml", "a/ch1.xhtml"], 2),
+        ("OPS/a/ch1.xhtml", ["a/ch1.xhtml", "ch1.xhtml", "OPS/a/ch1.xhtml"], 3)
     ])
-    func ambiguousSuffixDoesNotChooseAVolume(href: String, candidates: [String]) {
+    func repeatedNamesPreferExactThenLongestSuffixOrFirstRawMatch(
+        href: String, candidates: [String], expected: Int
+    ) {
         let spine = ["cover.xhtml"] + candidates
-        #expect(EPUBScrollAnchorResolver.matchIndex(forStoredHref: href, spineHrefs: spine) == nil)
-        #expect(EPUBScrollAnchorResolver.anchorIndex(forStoredHref: href, spineHrefs: spine) == 0)
+        #expect(EPUBScrollAnchorResolver.matchIndex(forStoredHref: href, spineHrefs: spine) == expected)
+        #expect(EPUBScrollAnchorResolver.anchorIndex(forStoredHref: href, spineHrefs: spine) == expected)
     }
 
     @Test(arguments: [

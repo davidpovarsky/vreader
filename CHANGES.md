@@ -38,6 +38,13 @@
 - **Why** — A label is local to a line. Its distance from the paragraph can exceed the space between columns.
 - **Do not break** — Keep correctly ordered text byte-identical, maintain continuous selection through numbered paragraphs and retain native order when the page supplies insufficient column evidence.
 
+### Asufot PDF brackets in Hebrew text
+
+- **Before** — PDFKit on iOS returns the printed shape of a bracket in a right-to-left run. Selecting, copying, searching or asking about "(דף)" used ")דף(".
+- **Now** — `ReadrPDFBrackets` restores the logical brackets of a Hebrew page when most of them face the wrong way according to the spaces around them. The length does not change, so offsets and saved ranges stay. Quotes saved with the printed shapes still find their place.
+- **Why** — The macOS captures used for the first fixtures return logical brackets, so only the iOS tests showed it.
+- **Do not break** — Do not flip brackets inside a Latin phrase or on a page without clear evidence, and compare native text through `sameLiteral` only where the position is checked too. Regressions: `printedBracketShapesBecomeLogicalWithoutMovingOffsets` and `ReadrPDFGeometryIntegrationTests`.
+
 ## 2026-12-26
 
 ### Hanlin read delivery

@@ -101,11 +101,11 @@ struct ReadrPDFPageText: Sendable {
         let (glyphs, missing) = Self.validated(glyphs, in: source)
         missingNative = missing
         let layout = ReadrPDFPageAssembly(source: source, glyphs: glyphs, holes: missing)
-        text = layout.text
+        text = Self.needsOrdering(source) ? ReadrPDFBrackets.restored(in: layout.text) : layout.text
         entries = layout.entries
         self.missing = layout.holes
         sectionBreaks = layout.sectionBreaks
-        isRepaired = !source.utf16.elementsEqual(layout.text.utf16)
+        isRepaired = !source.utf16.elementsEqual(text.utf16)
             || layout.entries.contains { $0.glyph.range != $0.logical }
     }
 

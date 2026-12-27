@@ -47,52 +47,69 @@ enum ReadrPDFBrackets {
     private static let mirrored: [Unicode.Scalar: Unicode.Scalar] = [
         "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<"
     ]
+    /// A matching bracket farther away than this is not evidence.
+    private static let reach = 400
 
-    /// Correct a page only when most of its brackets beside Hebrew or numbers
-    /// face the wrong way. A bracket whose own spacing is right never changes.
+    /// Turn a pair that faces outwards, judged by its own spacing. Runs differ
+    /// within a page, so pairs never vote for each other. Unpaired brackets,
+    /// such as list markers, need a page that agrees with no doubt.
     static func restored(in text: String) -> String {
-        guard text.unicodeScalars.contains(where: { mirrored[$0] != nil }) else { return text }
+        guard hasBracket(text) else { return text }
         var units = Array(text.unicodeScalars)
-        var agree = 0, contradict = 0
-        var candidates = [Int]()
-        for index in units.indices where mirrored[units[index]] != nil {
-            let opens = "([{<".unicodeScalars.contains(units[index])
-            guard let side = opening(at: index, in: units) else {
-                candidates.append(index)
-                continue
+        let pairs = outwardPairs(in: units)
+        let paired = Set(pairs.flatMap { [$0.0, $0.1] })
+        var singles = [Int]()
+        var agrees = false
+        for index in units.indices where !paired.contains(index) && "()[]{}".unicodeScalars.contains(units[index]) {
+            guard let side = opening(at: index, in: units),
+                  !isLatin(side ? units[index + 1] : units[index - 1]),
+                  !insideLatin(index, in: units) else { continue }
+            if side == opens(units[index]) { agrees = true } else { singles.append(index) }
+        }
+        if agrees || pairs.count + singles.count < 2 { singles = [] }
+        for index in paired.union(singles) { units[index] = mirrored[units[index]] ?? units[index] }
+        return string(units)
+    }
+
+    static func hasBracket(_ text: String) -> Bool { text.unicodeScalars.contains { mirrored[$0] != nil } }
+
+    /// The same text with every bracket reduced to one shape per kind. Quotes
+    /// saved before this correction may still hold the printed shapes.
+    static func neutral(_ text: String) -> String {
+        string(text.unicodeScalars.map { scalar in mirrored[scalar].map { min(scalar, $0) } ?? scalar })
+    }
+
+    /// For text whose position is verified separately.
+    static func sameLiteral(_ a: String, _ b: String) -> Bool {
+        neutral(a).utf16.elementsEqual(neutral(b).utf16)
+    }
+
+    private static func outwardPairs(in units: [Unicode.Scalar]) -> [(Int, Int)] {
+        var open: [Unicode.Scalar: [Int]] = [:]
+        var pairs: [(Int, Int)] = []
+        for index in units.indices {
+            guard let partner = mirrored[units[index]] else { continue }
+            let side = opening(at: index, in: units)
+            if !opens(units[index]) {
+                if side != false { open[partner, default: []].append(index) }
+            } else if side != true, let start = open[units[index]]?.popLast(),
+                      index - start <= reach, side == false || opening(at: start, in: units) == true,
+                      !insideLatin(start, in: units) || !insideLatin(index, in: units) {
+                pairs.append((start, index))
             }
-            let inner = side ? units[index + 1] : units[index - 1]
-            if side != opens { candidates.append(index) }
-            guard !isLatin(inner) else { continue }
-            if side == opens { agree += 1 } else { contradict += 1 }
         }
-        guard contradict > agree else { return text }
-        let original = units
-        for index in candidates where !insideLatin(index, in: original) {
-            units[index] = mirrored[units[index]] ?? units[index]
-        }
+        return pairs
+    }
+
+    private static func opens(_ scalar: Unicode.Scalar) -> Bool { "([{<".unicodeScalars.contains(scalar) }
+
+    private static func string(_ units: [Unicode.Scalar]) -> String {
         var result = String.UnicodeScalarView()
         result.append(contentsOf: units)
         return String(result)
     }
 
-    static func swapped(_ text: String) -> String {
-        var result = String.UnicodeScalarView()
-        result.append(contentsOf: text.unicodeScalars.map { mirrored[$0] ?? $0 })
-        return String(result)
-    }
-
-    /// For text whose position is verified separately. Quotes saved before
-    /// this correction may still hold the printed shapes.
-    static func sameLiteral(_ a: String, _ b: String) -> Bool {
-        func neutral(_ text: String) -> [Unicode.Scalar] {
-            text.unicodeScalars.map { scalar in
-                mirrored[scalar].map { min(scalar, $0) } ?? scalar
-            }
-        }
-        return a.utf16.elementsEqual(b.utf16) || neutral(a) == neutral(b)
-    }
-
+    /// Whether the spacing puts this bracket at the start of its content.
     private static func opening(at index: Int, in units: [Unicode.Scalar]) -> Bool? {
         func space(_ i: Int) -> Bool { !units.indices.contains(i) || units[i].properties.isWhitespace }
         func ink(_ i: Int) -> Bool { !space(i) && mirrored[units[i]] == nil }
@@ -116,15 +133,21 @@ extension ReadrPDFPageText {
     /// Legacy locators refer to native text, even when the same words have
     /// become a different, unique phrase elsewhere in the repaired text.
     func legacyRanges(of quote: String, before: String? = nil, after: String? = nil) -> [NSRange] {
-        if let native = ReadrPDFQuoteResolver.uniqueRange(of: quote, in: source, before: before, after: after) {
-            return savedRanges(forNative: native)
+        let native = ReadrPDFQuoteResolver.uniqueRange(of: quote, in: source, before: before, after: after)
+            .map(savedRanges(forNative:)) ?? []
+        if ReadrPDFBrackets.hasBracket(quote) {
+            // The quote may hold printed or logical brackets. Its words alone
+            // decide, unless both readings of a repeated quote agree on a place.
+            if let words = ReadrPDFQuoteResolver.uniqueRange(
+                of: ReadrPDFBrackets.neutral(quote), in: ReadrPDFBrackets.neutral(source),
+                before: before.map(ReadrPDFBrackets.neutral), after: after.map(ReadrPDFBrackets.neutral)) {
+                return savedRanges(forNative: words)
+            }
+            let logical = ReadrPDFQuoteResolver.uniqueRange(of: quote, in: text, before: before, after: after)
+                .map { [$0] } ?? []
+            return native == logical ? native : []
         }
-        // Newer quotes hold logical brackets, the native text printed ones.
-        let printed = ReadrPDFBrackets.swapped(quote)
-        guard !printed.utf16.elementsEqual(quote.utf16), let native = ReadrPDFQuoteResolver.uniqueRange(
-            of: printed, in: source, before: before.map(ReadrPDFBrackets.swapped),
-            after: after.map(ReadrPDFBrackets.swapped)) else { return [] }
-        return savedRanges(forNative: native)
+        return native
     }
 
     func savedRanges(forNativeRanges ranges: [NSRange]) -> [NSRange] {

@@ -62,9 +62,9 @@
 ### Asufot PDF brackets in Hebrew text
 
 - **Before** — PDFKit on iOS returns the printed shape of a bracket in a right-to-left run. Selecting, copying, searching or asking about "(דף)" used ")דף(".
-- **Now** — `ReadrPDFBrackets` restores the logical brackets of a Hebrew page when most of them face the wrong way according to the spaces around them. The length does not change, so offsets and saved ranges stay. Quotes saved with the printed shapes still find their place.
+- **Now** — `ReadrPDFBrackets` turns a pair of brackets that faces outwards according to the spaces around it. An unpaired bracket turns only when the rest of the page's brackets give no doubt. The length does not change, so offsets and saved ranges stay. Quotes saved with either shape find their place by their words, or stay at page level when the words repeat. The search index version is raised, so indexed PDFs are read again.
 - **Why** — The macOS captures used for the first fixtures return logical brackets, so only the iOS tests showed it.
-- **Do not break** — Do not flip brackets inside a Latin phrase or on a page without clear evidence, and compare native text through `sameLiteral` only where the position is checked too. Regressions: `printedBracketShapesBecomeLogicalWithoutMovingOffsets` and `ReadrPDFGeometryIntegrationTests`.
+- **Do not break** — Do not flip brackets inside a Latin phrase, a lone `<` or `>`, or a bracket on the evidence of another line. Raise `SearchTextNormalizer.indexVersion` whenever page text changes, and compare native text through `sameLiteral` only where the position is checked too. Regressions: `printedBracketShapesBecomeLogicalWithoutMovingOffsets`, `aSavedQuoteWithMixedBracketsNeverMovesToAnotherPlace` and `ReadrPDFGeometryIntegrationTests`.
 
 ### Asufot PDF selection after the finger lifts
 

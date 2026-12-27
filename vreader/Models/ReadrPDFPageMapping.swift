@@ -50,24 +50,41 @@ enum ReadrPDFBrackets {
     /// A matching bracket farther away than this is not evidence.
     private static let reach = 400
 
-    /// Turn a pair that faces outwards, judged by its own spacing. Runs differ
-    /// within a page, so pairs never vote for each other. Unpaired brackets,
-    /// such as list markers, need a page that agrees with no doubt.
-    static func restored(in text: String) -> String {
+    // Native streams can join different physical rows with a single space.
+    // Conversely, literal line breaks must hold even without usable geometry.
+    static func restored(in text: String, entries: [ReadrPDFPageText.Entry] = []) -> String {
         guard hasBracket(text) else { return text }
+        let breaks = Set(zip(entries, entries.dropFirst()).compactMap { a, b in
+            a.line != b.line || a.column != b.column ? b.logical.location : nil
+        })
         var units = Array(text.unicodeScalars)
-        let pairs = outwardPairs(in: units)
-        let paired = Set(pairs.flatMap { [$0.0, $0.1] })
-        var singles = [Int]()
-        var agrees = false
-        for index in units.indices where !paired.contains(index) && "()[]{}".unicodeScalars.contains(units[index]) {
-            guard let side = opening(at: index, in: units),
-                  !isLatin(side ? units[index + 1] : units[index - 1]),
-                  !insideLatin(index, in: units) else { continue }
-            if side == opens(units[index]) { agrees = true } else { singles.append(index) }
+        var start = 0
+        var offset = 0
+        var depth = 0
+        func repair(until end: Int) {
+            let marks = (start..<end).filter { mirrored[units[$0]] != nil }
+            guard !marks.isEmpty else { return }
+            // A wrapped closing bracket and the next opening bracket can look
+            // outward. An unfinished group can only veto a repair across a break.
+            if depth == 0 {
+                for index in corrections(in: units[start..<end], marks: marks) {
+                    units[index] = mirrored[units[index]] ?? units[index]
+                }
+            }
+            for i in marks {
+                if "([{".unicodeScalars.contains(units[i]) { depth += 1 }
+                if ")]}".unicodeScalars.contains(units[i]) { depth = max(0, depth - 1) }
+            }
         }
-        if agrees || pairs.count + singles.count < 2 { singles = [] }
-        for index in paired.union(singles) { units[index] = mirrored[units[index]] ?? units[index] }
+        for i in units.indices {
+            let newline = CharacterSet.newlines.contains(units[i])
+            if newline || breaks.contains(offset) {
+                repair(until: i)
+                start = newline ? i + 1 : i
+            }
+            offset += units[i].utf16.count
+        }
+        repair(until: units.endIndex)
         return string(units)
     }
 
@@ -84,48 +101,66 @@ enum ReadrPDFBrackets {
         neutral(a).utf16.elementsEqual(neutral(b).utf16)
     }
 
-    private static func outwardPairs(in units: [Unicode.Scalar]) -> [(Int, Int)] {
-        var open: [Unicode.Scalar: [Int]] = [:]
-        var pairs: [(Int, Int)] = []
-        for index in units.indices {
-            guard let partner = mirrored[units[index]] else { continue }
-            let side = opening(at: index, in: units)
-            if !opens(units[index]) {
-                if side != false { open[partner, default: []].append(index) }
-            } else if side != true, let start = open[units[index]]?.popLast(),
-                      index - start <= reach, side == false || opening(at: start, in: units) == true,
-                      !insideLatin(start, in: units) || !insideLatin(index, in: units) {
-                pairs.append((start, index))
+    private typealias Line = ArraySlice<Unicode.Scalar>
+
+    // Only flat, complete pairs are evidence. An intervening bracket (even
+    // in f(x)) or an unmatched endpoint makes the entire line uncertain.
+    private static func corrections(in line: Line, marks: [Int]) -> [Int] {
+        guard marks.count.isMultiple(of: 2) else { return [] }
+        var changes = [Int]()
+        var hasHebrewPair = false
+        for i in stride(from: 0, to: marks.count, by: 2) {
+            let a = marks[i], b = marks[i + 1]
+            // Two consecutive Hebrew labels directly introducing a citation
+            // have their own order. A lone list marker supplies no evidence.
+            if i == 0, marks.count >= 4, line[a] == "(", line[b] == "(",
+               a == line.startIndex + 1, b == a + 3, marks[2] == b + 2,
+               line[a + 1].properties.isWhitespace, line[b + 1].properties.isWhitespace,
+               isHebrewLetter(line[a - 1]), isHebrewLetter(line[b - 1]),
+               line[b - 1].value == line[a - 1].value + 1 {
+                changes += [a, b]
+                continue
             }
+            guard mirrored[line[a]] == line[b] else { return [] }
+            guard ")]}".unicodeScalars.contains(line[a]) else { continue }
+            guard b - a <= reach, b > a + 1,
+                  a == line.startIndex || line[a - 1].properties.isWhitespace else { return [] }
+            let content = line[(a + 1)..<b]
+            let separated = b + 1 == line.endIndex || line[b + 1].properties.isWhitespace
+                || ".,:;!?".unicodeScalars.contains(line[b + 1])
+            if isHebrewLetter(line[a + 1]), !line[b - 1].properties.isWhitespace,
+               content.allSatisfy({ isHebrewLetter($0) || (0x0591...0x05C7).contains($0.value)
+                    || " ״׳־.,:;!?'\"".unicodeScalars.contains($0) }) {
+                guard separated || isHebrewLetter(line[b + 1]) else { return [] }
+                hasHebrewPair = true
+            } else {
+                // Only an isolated multiword name between Hebrew words can
+                // accompany a confirmed Hebrew pair. Never borrow a Latin endpoint.
+                guard separated, a >= line.startIndex + 2, b + 2 < line.endIndex,
+                      isHebrewLetter(line[a - 2]), line[b + 1].properties.isWhitespace,
+                      isHebrewLetter(line[b + 2]), isName(content) else { return [] }
+            }
+            changes += [a, b]
         }
-        return pairs
+        return hasHebrewPair ? changes : []
     }
 
-    private static func opens(_ scalar: Unicode.Scalar) -> Bool { "([{<".unicodeScalars.contains(scalar) }
+    private static func isHebrewLetter(_ scalar: Unicode.Scalar) -> Bool {
+        (0x05D0...0x05EA).contains(scalar.value)
+    }
+
+    private static func isName(_ content: Line) -> Bool {
+        let words = content.split(separator: " ", omittingEmptySubsequences: false)
+        return words.count >= 2 && words.allSatisfy { word in
+            word.count > 1 && word.first?.properties.isUppercase == true
+                && word.dropFirst().allSatisfy { $0.properties.isLowercase }
+        }
+    }
 
     private static func string(_ units: [Unicode.Scalar]) -> String {
         var result = String.UnicodeScalarView()
         result.append(contentsOf: units)
         return String(result)
-    }
-
-    /// Whether the spacing puts this bracket at the start of its content.
-    private static func opening(at index: Int, in units: [Unicode.Scalar]) -> Bool? {
-        func space(_ i: Int) -> Bool { !units.indices.contains(i) || units[i].properties.isWhitespace }
-        func ink(_ i: Int) -> Bool { !space(i) && mirrored[units[i]] == nil }
-        if space(index - 1), ink(index + 1) { return true }
-        guard ink(index - 1) else { return nil }
-        return space(index + 1) || ".,:;!?".unicodeScalars.contains(units[index + 1]) ? false : nil
-    }
-
-    private static func isLatin(_ scalar: Unicode.Scalar) -> Bool {
-        scalar.properties.isAlphabetic && !ReadrPDFPageText.needsOrdering(String(scalar))
-    }
-
-    private static func insideLatin(_ index: Int, in units: [Unicode.Scalar]) -> Bool {
-        guard let before = units[..<index].last(where: { $0.properties.isAlphabetic }),
-              let after = units[(index + 1)...].first(where: { $0.properties.isAlphabetic }) else { return false }
-        return isLatin(before) && isLatin(after)
     }
 }
 
@@ -133,21 +168,23 @@ extension ReadrPDFPageText {
     /// Legacy locators refer to native text, even when the same words have
     /// become a different, unique phrase elsewhere in the repaired text.
     func legacyRanges(of quote: String, before: String? = nil, after: String? = nil) -> [NSRange] {
-        let native = ReadrPDFQuoteResolver.uniqueRange(of: quote, in: source, before: before, after: after)
-            .map(savedRanges(forNative:)) ?? []
-        if ReadrPDFBrackets.hasBracket(quote) {
-            // The quote may hold printed or logical brackets. Its words alone
-            // decide, unless both readings of a repeated quote agree on a place.
-            if let words = ReadrPDFQuoteResolver.uniqueRange(
-                of: ReadrPDFBrackets.neutral(quote), in: ReadrPDFBrackets.neutral(source),
-                before: before.map(ReadrPDFBrackets.neutral), after: after.map(ReadrPDFBrackets.neutral)) {
-                return savedRanges(forNative: words)
-            }
-            let logical = ReadrPDFQuoteResolver.uniqueRange(of: quote, in: text, before: before, after: after)
-                .map { [$0] } ?? []
-            return native == logical ? native : []
+        let containsBrackets = [quote, before, after].compactMap { $0 }.contains(where: ReadrPDFBrackets.hasBracket)
+        func literal(_ value: String) -> String {
+            containsBrackets ? ReadrPDFBrackets.neutral(value) : value
         }
-        return native
+        // A unique exact spelling today may have denoted a different occurrence
+        // under an earlier repair. Require uniqueness across all spellings.
+        func unique(in page: String) -> NSRange? {
+            ReadrPDFQuoteResolver.uniqueRange(of: literal(quote), in: literal(page),
+                before: before.map(literal), after: after.map(literal))
+        }
+        guard let native = unique(in: source) else { return [] }
+        let mapped = savedRanges(forNative: native)
+        if containsBrackets, needsRangeMapping {
+            // A reordered page may spell the same phrase on a different row.
+            guard let logical = unique(in: text), mapped == [logical] else { return [] }
+        }
+        return mapped
     }
 
     func savedRanges(forNativeRanges ranges: [NSRange]) -> [NSRange] {

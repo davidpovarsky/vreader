@@ -82,6 +82,7 @@ struct ReadrPDFPageText: Sendable {
     let text: String
     let entries: [Entry]
     let isRepaired: Bool
+    let needsRangeMapping: Bool
     let sectionBreaks: [Int]
     private let missingNative: [NSRange]
     private let missing: [NSRange]
@@ -101,12 +102,16 @@ struct ReadrPDFPageText: Sendable {
         let (glyphs, missing) = Self.validated(glyphs, in: source)
         missingNative = missing
         let layout = ReadrPDFPageAssembly(source: source, glyphs: glyphs, holes: missing)
-        text = Self.needsOrdering(source) ? ReadrPDFBrackets.restored(in: layout.text) : layout.text
+        text = Self.needsOrdering(source)
+            ? ReadrPDFBrackets.restored(in: layout.text, entries: layout.entries) : layout.text
         entries = layout.entries
         self.missing = layout.holes
         sectionBreaks = layout.sectionBreaks
-        isRepaired = !source.utf16.elementsEqual(text.utf16)
+        // Bracket substitutions change the copy text but leave native spaces
+        // in place. Remapping through glyphs would drop those spaces.
+        needsRangeMapping = !source.utf16.elementsEqual(layout.text.utf16)
             || layout.entries.contains { $0.glyph.range != $0.logical }
+        isRepaired = needsRangeMapping || !source.utf16.elementsEqual(text.utf16)
     }
 
     private static func validated(_ glyphs: [ReadrPDFGlyph], in source: String) -> ([ReadrPDFGlyph], [NSRange]) {
@@ -183,7 +188,7 @@ struct ReadrPDFPageText: Sendable {
         guard range.location >= 0, range.location < source.utf16.count, range.length > 0,
               range.length <= source.utf16.count - range.location,
               !missingNative.contains(where: { NSIntersectionRange($0, range).length > 0 }) else { return [] }
-        if !isRepaired { return [range] }
+        if !needsRangeMapping { return [range] }
         var result: [NSRange] = []
         for entry in entries where NSIntersectionRange(range, entry.glyph.range).length > 0 {
             if let last = result.last, NSMaxRange(last) == entry.logical.location {

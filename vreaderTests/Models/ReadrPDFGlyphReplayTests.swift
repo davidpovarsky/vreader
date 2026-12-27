@@ -101,6 +101,19 @@ struct ReadrPDFGlyphReplayTests {
         }
         #expect(masked.text == String(expected.map { $0.isWhitespace ? $0 : ($0.isLetter ? "א" : ".") }))
         #expect(restored.text == expected)
+        // Replay iOS printed parentheses with the captured Mac geometry.
+        let printed = String(original.map { $0 == "(" ? ")" : $0 == ")" ? "(" : $0 })
+        let ios = dump.replay(restoring: printed)
+        #expect(ios.text.utf8.elementsEqual(expected.utf8))
+        #expect(ios.entries.map(\.logical) == restored.entries.map(\.logical))
+        for query in ["גואל (זוה״ק ח״ב קטו:) והיות", "(פרק מו)"] {
+            let range = (expected as NSString).range(of: query)
+            let copy = try #require(ios.selectionSpan(for: range))
+            #expect(copy.text == query)
+            #expect(ios.canVerifyDrag(copy))
+            #expect(ReadrPDFSearchRanges.ranges(of: query, in: ios.text, normalized: true,
+                sectionBreaks: ios.sectionBreaks) == [range])
+        }
         let selection = restored.selection(from: CGPoint(x: 427, y: 555), to: CGPoint(x: 427, y: 523))
         #expect(selection?.text == lines[3] + "\n" + lines[4] + "\nב")
         let hits = ReadrPDFSearchRanges.ranges(of: "דברי", in: restored.text, normalized: true)

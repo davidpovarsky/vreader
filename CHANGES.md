@@ -40,10 +40,10 @@
 
 ### Asufot PDF brackets in Hebrew text
 
-- **Before** — PDFKit on iOS returns the printed shape of a bracket in a right-to-left run. Selecting, copying, searching or asking about "(דף)" used ")דף(".
-- **Now** — `ReadrPDFBrackets` turns a pair of brackets that faces outwards according to the spaces around it. An unpaired bracket turns only when the rest of the page's brackets give no doubt. The length does not change, so offsets and saved ranges stay. Quotes saved with either shape find their place by their words, or stay at page level when the words repeat. The search index version is raised, so indexed PDFs are read again.
-- **Why** — The macOS captures used for the first fixtures return logical brackets, so only the iOS tests showed it.
-- **Do not break** — Do not flip brackets inside a Latin phrase, a lone `<` or `>`, or a bracket on the evidence of another line. Raise `SearchTextNormalizer.indexVersion` whenever page text changes, and compare native text through `sameLiteral` only where the position is checked too. Regressions: `printedBracketShapesBecomeLogicalWithoutMovingOffsets`, `aSavedQuoteWithMixedBracketsNeverMovesToAnotherPlace` and `ReadrPDFGeometryIntegrationTests`.
+- **Before** — iOS PDFKit could return printed parentheses such as ")פרק מו(". Page-wide voting and pairing across runs could reverse valid markers, Latin expressions and comparisons. A shape change split native ranges at spaces, and an older quote could jump to a different occurrence.
+- **Now** — Require a flat outward pair with Hebrew content on one physical line in one column. Only a confirmed citation can also support an enclosed multiword name or two consecutive Hebrew labels on that line. Keep native UTF-16 ranges when only bracket shapes change. Resolve quote and context together across bracket spellings and decline ambiguous or conflicting locations. Search index version 5 refreshes text and digests that version 4 could have altered.
+- **Why** — A space can lack a glyph. Bracket direction changes neither the offset nor the identity of a saved passage. A unique spelling after repair alone cannot identify its original location.
+- **Do not break** — Keep correct bytes, isolated list markers, inequalities, nested groups and Latin endpoints intact. Preserve both citations in copy and search. Use `sameLiteral` only with independent position checks. Keep `aSavedQuoteWithMixedBracketsNeverMovesToAnotherPlace`, both capture replays and `ReadrPDFGeometryIntegrationTests` intact.
 
 ## 2026-12-26
 

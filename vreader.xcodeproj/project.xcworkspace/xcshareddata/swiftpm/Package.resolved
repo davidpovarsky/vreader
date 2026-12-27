@@ -95,6 +95,14 @@
       }
     },
     {
+      "identity" : "itorahaccountkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/davidpovarsky/iTorahAccountKit.git",
+      "state" : {
+        "revision" : "f25c8406a9972933a48d7e978956da40006258bd"
+      }
+    },
+    {
       "identity" : "itorahdiagnosticskit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/davidpovarsky/iTorahDiagnosticsKit.git",

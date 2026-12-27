@@ -362,6 +362,7 @@ struct VReaderApp: App {
             self.contentView = ContentView(viewModel: library, syncMonitor: syncMonitor)
             self.persistenceActor = persistence
             CountLibraryBooksIntent.library = persistence
+            AsufotAgentConnection.shared.install(library: persistence)
             self.bookImporterRef = importer
             self.fileURLRouter = FileURLImportRouter(
                 bookImporter: importer,

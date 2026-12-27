@@ -64,7 +64,7 @@ def add(table, key, value, origin):
 
 
 def local(path):
-    if not re.fullmatch(r"Vendor/(HanlinSDK|NookKit|Readium)", path):
+    if not re.fullmatch(r"Vendor/(Agents/HanlinSDK|NookKit|Readium)", path):
         fail(f"unexpected local package {path}")
     return path
 

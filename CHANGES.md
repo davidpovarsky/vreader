@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### Run the same Asufot actions from external agents and Shortcuts
+
+- **Before** — The reader only contributed actions to Navon. Its offline library and open chats did not constitute an authenticated host.
+- **Now** — The foreground host exposes the original Navon contribution through HanlinHostDispatcher to an authenticated App Intent and the AccountKit-backed gateway. The library can work without a displayed chat. Reader and attachment actions still require a matching live source.
+- **Why** — Keep one set of action IDs, schemas, permissions, history guards and native effects. The gateway validates the enrolled account, device, namespace and agent grant.
+- **Do not break** — Preserve the verified Hanlin iPad checkout and its UI fixes. After installing the locked SDK, run `python3 scripts/prepare_external_bridge.py` to stage only the exact shared bridge core over a separate copy. Keep background, lock, account change and stale-source invalidation. See `AsufotAgentActionTests` and `scripts/__tests__/external-agents.test.py`.
+
 ### The chat and the book disagreed about the tab bar
 
 - **Before** — An open book hides the tabs, while the chat beside it asked for them to be shown. On an iPad the bar could then come and go behind the scenes, and each change laid out the whole app again.

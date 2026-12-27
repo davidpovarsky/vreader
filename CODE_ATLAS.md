@@ -10,6 +10,10 @@
 
 מקור ההשוואה — [lllyys/vreader](https://github.com/lllyys/vreader/tree/b996ab4d828a180ae4b23d0b07d045b3d318c34f) · b996ab4d828a180ae4b23d0b07d045b3d318c34f
 
+## אסופות · חיבור סוכנים
+
+בענף `codex/external-agents`, הקובץ [AsufotAgentConnection.swift](vreader/Features/Navon/AsufotAgentConnection.swift) מקשר את פעולות נבון לסירי ולשער החשבון. [הכנת הגשר](scripts/prepare_external_bridge.py) ו[בדיקת התלויות](scripts/__tests__/external-agents.test.py) משמרות את גרסת הממשק של אסופות.
+
 ## משימה לדוגמה · תיקון הצגת פרק EPUB
 
 | תפקיד | מקום בעץ | דוגמה או הצהרה | השוואת הדוגמה |

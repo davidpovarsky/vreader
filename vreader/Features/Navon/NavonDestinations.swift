@@ -213,13 +213,22 @@ final class NavonOwner {
         )
         active[scene] = lifetime
         sources[scene] = (reader, library, allowsRead)
+        AsufotAgentConnection.shared.refresh()
         return lifetime
+    }
+
+    // Never guess which book a caller meant when several readers are open.
+    var agentSource: (HanlinConversationLifetime, ReaderAICoordinator?, @MainActor () -> Bool)? {
+        guard active.count == 1, let (id, lifetime) = active.first,
+              let source = sources[id] else { return nil }
+        return (lifetime, source.reader, source.allowsRead)
     }
 
     func retire(_ lifetime: HanlinConversationLifetime, scene: UUID) {
         guard active[scene] === lifetime else { return }
         sources[scene] = nil
         active[scene] = nil
+        AsufotAgentConnection.shared.refresh()
         retiring.insert(scene)
         lifetime.invalidate()
         Task {

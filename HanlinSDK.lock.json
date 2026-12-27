@@ -4,6 +4,8 @@
     "HanlinApplication",
     "HanlinChatPresentation",
     "HanlinHostContracts",
-    "HanlinPlatformContracts"
+    "HanlinPlatformContracts",
+    "HanlinAgentCore",
+    "HanlinExternalBridge"
   ]
 }

@@ -111,3 +111,4 @@ Documentation/QA/
 
 # Managed by the pinned SDK installer.
 /Vendor/HanlinSDK/
+/Vendor/Agents/HanlinSDK/

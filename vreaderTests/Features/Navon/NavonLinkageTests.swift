@@ -290,3 +290,21 @@ struct NavonMountedDeliveryTests {
         #expect(throws: AIDocumentProviderError.self) { try detached() }
     }
 }
+
+@Suite("Asufot agent actions")
+struct AsufotAgentActionTests {
+    @Test @MainActor func usesExactlyTheNavonAliases() throws {
+        let tools = try NavonReaderTools.preparation(appID: "com.itorah.vreader").declarations
+        let aliases = NavonReadAction.allCases.map(\.rawValue) + NavonAppAction.allCases.map(\.rawValue)
+        #expect(Set(aliases).count == aliases.count)
+        #expect(Set(tools.map(\.route.alias)) == Set(aliases))
+        #expect(tools.allSatisfy { $0.route.logicalToolID.localToolID.rawValue == $0.route.alias })
+    }
+
+    @Test @MainActor func noMountedHostRefusesSystemCalls() async {
+        let connection = AsufotAgentConnection()
+        await #expect(throws: NavonBoundary.self) {
+            try await connection.invoke("asufot_list_library", arguments: "{}")
+        }
+    }
+}

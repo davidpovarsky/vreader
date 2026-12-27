@@ -19,7 +19,10 @@ settings:
 # ReadiumLCP and the GCDWebServer adapter are intentionally NOT linked.
 packages:
   HanlinSDK:
-    path: Vendor/HanlinSDK
+    path: Vendor/Agents/HanlinSDK
+  iTorahAccountKit:
+    url: https://github.com/davidpovarsky/iTorahAccountKit.git
+    revision: f25c8406a9972933a48d7e978956da40006258bd
   iTorahDiagnosticsKit:
     url: https://github.com/davidpovarsky/iTorahDiagnosticsKit.git
     revision: a4dbd03c618154c7cdbca90af11fd71bf4aa30a7
@@ -177,6 +180,12 @@ targets:
         product: HanlinApplication
       - package: HanlinSDK
         product: HanlinHostContracts
+      - package: HanlinSDK
+        product: HanlinAgentCore
+      - package: HanlinSDK
+        product: HanlinExternalBridge
+      - package: iTorahAccountKit
+        product: iTorahAccountKit
       - package: HanlinSDK
         product: HanlinChatPresentation
       - package: HanlinSDK

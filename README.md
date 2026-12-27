@@ -166,11 +166,12 @@ What sets VReader apart from a conventional e-reader:
 ## Getting Started
 
 ```bash
-git clone --branch integration/asufot-wave0-20261226 https://github.com/davidpovarsky/vreader.git
+git clone --branch codex/external-agents https://github.com/davidpovarsky/vreader.git
 git clone https://github.com/davidpovarsky/hanlin-ai.git
 cd vreader
 git -C ../hanlin-ai checkout --detach "$(python3 -c 'import json; print(json.load(open("HanlinSDK.lock.json"))["revision"])')"
 python3 ../hanlin-ai/Scripts/SDK/install.py --host-root .
+python3 scripts/prepare_external_bridge.py
 open vreader.xcodeproj
 ```
 

@@ -50,6 +50,7 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
     private weak var provider: (any AIDocumentProvider)?
     private let document: AIDocumentSessionID?
     private let allowsRead: @MainActor () -> Bool
+    private let libraryAuthority: (@MainActor () throws -> Void)?
     private var storeHistoryReader: PersistenceActor.NavonHistoryReader?
     private var citations: [UUID: Locator] = [:]
     private var citationSnapshot: AIDocumentSnapshot?
@@ -74,7 +75,9 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
 
     init(session: HanlinHostSession, declarations: [HanlinHostTool],
          lifetime: HanlinConversationLifetime?, reader: ReaderAICoordinator?, library: PersistenceActor?,
+         libraryAuthority: (@MainActor () throws -> Void)? = nil,
          allowsRead: @escaping @MainActor () -> Bool) {
+        self.libraryAuthority = libraryAuthority
         self.library = library
         self.session = session
         self.declarations = declarations
@@ -107,6 +110,13 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
             _ = try liveReader()
             return
         }
+        // An app-scoped library grant has no chat. It never grants access to a reader or attachments.
+        if let libraryAuthority {
+            guard lifetime == nil, reader == nil, library != nil, allowsRead(),
+                  NavonOwner.authorized, FeatureFlags.shared.agenticTools else { throw HanlinHostError.denied }
+            try libraryAuthority()
+            return
+        }
         guard let lifetime, library != nil, reader == nil, allowsRead(),
               NavonOwner.authorized, FeatureFlags.shared.agenticTools,
               lifetime.executionSceneID == session.context.sceneID,
@@ -135,6 +145,7 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
                     && action.allowed(preferences, library: hasLibrary, reader: hasReader)
             }
             guard let action = NavonAppAction(rawValue: declaration.route.alias) else { return false }
+            if action == .importAttachment && lifetime == nil { return false }
             let needsMeaning = action == .searchBookMeaning || action == .searchLibraryMeaning
             return action.allowed(preferences, library: hasLibrary, reader: hasReader)
                 && action.supports(reader?.bookFormat) && (findsMeaning || !needsMeaning)
@@ -174,7 +185,7 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         let history = delivery.needsHistory ? storeHistoryReader : nil
         let revision = history?.revision()
         guard !delivery.needsHistory || revision != nil else { throw HanlinHostError.denied }
-        guard let lifetime else { throw HanlinHostError.staleContext }
+        guard lifetime != nil || libraryAuthority != nil else { throw HanlinHostError.staleContext }
         let heldSession = session
         let flags = FeatureFlags.shared.aiReadRevision
         let permission = AIAgentPreferencesStore.shared.currentBookRevision
@@ -182,7 +193,8 @@ final class NavonReaderTools: HanlinApplicationReadDeliveryAuthority {
         guard permission.isMultiple(of: 2) else { throw HanlinHostError.denied }
         guard deadline > Date() else { throw HanlinHostError.deadlineExceeded }
         let authority: @MainActor @Sendable () throws -> Void = { [weak self, weak lifetime] in
-            guard let self, let lifetime, self.lifetime === lifetime, self.session == heldSession else {
+            guard let self, self.session == heldSession,
+                  self.libraryAuthority != nil || (lifetime != nil && self.lifetime === lifetime) else {
                 throw HanlinHostError.staleContext
             }
             try self.checkScope()

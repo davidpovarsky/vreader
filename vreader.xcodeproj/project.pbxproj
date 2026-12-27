@@ -1837,6 +1837,9 @@
 		E25C2E1B2AD3CB697D37166D /* MDParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC614F4D61859721C71EC447 /* MDParser.swift */; };
 		E276113ABA6A03C93EE62848 /* TXTTextViewBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6E8611E23F1BE57E84E732 /* TXTTextViewBridgeTests.swift */; };
 		E27712FEC3AC8358FC404797 /* HanlinHostContracts in Frameworks */ = {isa = PBXBuildFile; productRef = 8606EDCCE96A751734BD04C6 /* HanlinHostContracts */; };
+		EDEC00000000000000000012 /* iTorahAccountKit in Frameworks */ = {isa = PBXBuildFile; productRef = EDEC00000000000000000022 /* iTorahAccountKit */; };
+		EDEC00000000000000000011 /* HanlinExternalBridge in Frameworks */ = {isa = PBXBuildFile; productRef = EDEC00000000000000000021 /* HanlinExternalBridge */; };
+		EDEC00000000000000000010 /* HanlinAgentCore in Frameworks */ = {isa = PBXBuildFile; productRef = EDEC00000000000000000020 /* HanlinAgentCore */; };
 		E2D367FAF3E72F3B5B4D3BDD /* ReaderSettingsPanelChineseConversionGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07B1C372BC384811003D5608 /* ReaderSettingsPanelChineseConversionGateTests.swift */; };
 		E30164DD8662A9243007269E /* AITestSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F38445339841523CE79B06 /* AITestSetup.swift */; };
 		941E08EC1512FAD976AC322E /* AITestOverride.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43896A6341086D28E3F0D2AD /* AITestOverride.swift */; };
@@ -2035,6 +2038,7 @@
 		FBE9680C2EE09F4F1936BC5C /* PDFReaderViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D54AC9AD2556A67C96BD52 /* PDFReaderViewModel.swift */; };
 		FBF9F886D16DA6D941A6C8CD /* LibraryShellTokensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D40146D7306CDCE0F1A2FC91 /* LibraryShellTokensTests.swift */; };
 		FC64D39319C9E7332018DDEF /* NavonContextFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2A909F542D3B56F1CFEA75C /* NavonContextFactory.swift */; };
+		EDEC00000000000000000030 /* AsufotAgentConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDEC00000000000000000031 /* AsufotAgentConnection.swift */; };
 		FC79820302C190BE9155BFB6 /* PDFReaderContainerView+Surface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85C835B0E6669B4628C414F7 /* PDFReaderContainerView+Surface.swift */; };
 		FC837C49E1AE0FA920A347A7 /* SearchResultsGroupedList.swift in Sources */ = {isa = PBXBuildFile; fileRef = E84B53D4E30D6614436E4C68 /* SearchResultsGroupedList.swift */; };
 		FC88AEA20B53D799A72DE0BF /* ReadrTokenBackedSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA60BCCA50A86ECB27B65689 /* ReadrTokenBackedSelectionTests.swift */; };
@@ -2995,7 +2999,7 @@
 		71ABC6D719C77BC75E945F06 /* EPUBWebViewEvaluatorHandleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBWebViewEvaluatorHandleTests.swift; sourceTree = "<group>"; };
 		71C27BEEC63F7D76A423821D /* SettingsSectionHeaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSectionHeaderTests.swift; sourceTree = "<group>"; };
 		71DF9DC9E8F3CCA4BE321C47 /* VReaderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VReaderUITests.swift; sourceTree = "<group>"; };
-		71E9616F940DDA13F660E1B0 /* HanlinSDK */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HanlinSDK; path = Vendor/HanlinSDK; sourceTree = SOURCE_ROOT; };
+		71E9616F940DDA13F660E1B0 /* HanlinSDK */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HanlinSDK; path = Vendor/Agents/HanlinSDK; sourceTree = SOURCE_ROOT; };
 		71F38445339841523CE79B06 /* AITestSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITestSetup.swift; sourceTree = "<group>"; };
 		43896A6341086D28E3F0D2AD /* AITestOverride.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITestOverride.swift; sourceTree = "<group>"; };
 		71FBA8CFEF94EDBE0398AC4A /* TXTChapterOffsetIndexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TXTChapterOffsetIndexTests.swift; sourceTree = "<group>"; };
@@ -3751,6 +3755,7 @@
 		D282EDBE6D1D8E7496BDE6D5 /* ChatSessionPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSessionPayload.swift; sourceTree = "<group>"; };
 		D28BE7F2A858B0218D9BAE23 /* ReadrNarrationSourceLease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrNarrationSourceLease.swift; sourceTree = "<group>"; };
 		D2A909F542D3B56F1CFEA75C /* NavonContextFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonContextFactory.swift; sourceTree = "<group>"; };
+		EDEC00000000000000000031 /* AsufotAgentConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsufotAgentConnection.swift; sourceTree = "<group>"; };
 		D2AEB48E4BF208D97EEF397C /* QuoteRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteRecovery.swift; sourceTree = "<group>"; };
 		D2D8C2F300254BE19CB77776 /* ReadingStatsCustomRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingStatsCustomRange.swift; sourceTree = "<group>"; };
 		D2EA03BEFDBB65F5D7533EDE /* SchemaV1Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV1Tests.swift; sourceTree = "<group>"; };
@@ -4172,6 +4177,9 @@
 				8868668C157A47A961D3AC52 /* libzstd in Frameworks */,
 				35F3A9F0120A440E51A20356 /* HanlinApplication in Frameworks */,
 				E27712FEC3AC8358FC404797 /* HanlinHostContracts in Frameworks */,
+				EDEC00000000000000000012 /* iTorahAccountKit in Frameworks */,
+				EDEC00000000000000000011 /* HanlinExternalBridge in Frameworks */,
+				EDEC00000000000000000010 /* HanlinAgentCore in Frameworks */,
 				A55157A00000000000000003 /* HanlinChatPresentation in Frameworks */,
 				1BD081411D8EF75A69136339 /* HanlinPlatformContracts in Frameworks */,
 			);
@@ -4480,6 +4488,7 @@
 			children = (
 				A1C9569AAFBC4411BCFC285F /* HanlinSDK-LICENSE.txt */,
 				D2A909F542D3B56F1CFEA75C /* NavonContextFactory.swift */,
+				EDEC00000000000000000031 /* AsufotAgentConnection.swift */,
 				46931DDFBA05786DC9997466 /* NavonDestinations.swift */,
 				2D8A04CE92B7F0F865258D8D /* NavonAccess.swift */,
 				A55157A00000000000000002 /* AssistantPresentation.swift */,
@@ -7662,6 +7671,9 @@
 				098B7F3A9B3E4B0A0B7B56CF /* libzstd */,
 				DB8D8602BE7E74065D4D6527 /* HanlinApplication */,
 				8606EDCCE96A751734BD04C6 /* HanlinHostContracts */,
+				EDEC00000000000000000022 /* iTorahAccountKit */,
+				EDEC00000000000000000021 /* HanlinExternalBridge */,
+				EDEC00000000000000000020 /* HanlinAgentCore */,
 				A55157A00000000000000004 /* HanlinChatPresentation */,
 				4D725B0E2557CF762308B506 /* HanlinPlatformContracts */,
 			);
@@ -7703,7 +7715,8 @@
 				12AA71D9BA02068DC93B0B5B /* XCRemoteSwiftPackageReference "zstd" */,
 				C1F78FDA9FBFA1C6AC04F51F /* XCRemoteSwiftPackageReference "iTorahDiagnosticsKit" */,
 				003B417780A9640FB6F9A677 /* XCRemoteSwiftPackageReference "iTorahShortcutsKit" */,
-				820C04BBA6E2404FF74B684F /* XCLocalSwiftPackageReference "Vendor/HanlinSDK" */,
+				EDEC00000000000000000001 /* XCRemoteSwiftPackageReference "iTorahAccountKit" */,
+				820C04BBA6E2404FF74B684F /* XCLocalSwiftPackageReference "Vendor/Agents/HanlinSDK" */,
 				512958A3B2C6DA8CC2D3D523 /* XCLocalSwiftPackageReference "Vendor/NookKit" */,
 				6AFA07FD8E0AF298E4680ACC /* XCLocalSwiftPackageReference "Vendor/Readium" */,
 			);
@@ -9199,6 +9212,7 @@
 				9322D9DEBD7A9423DACA12DF /* NativeTextPagedView.swift in Sources */,
 				243DB71360738DB06D5813BF /* NativeTextPaginator.swift in Sources */,
 				FC64D39319C9E7332018DDEF /* NavonContextFactory.swift in Sources */,
+				EDEC00000000000000000030 /* AsufotAgentConnection.swift in Sources */,
 				45A0C5F27F6B49B72FFC4C48 /* NavonDestinations.swift in Sources */,
 				F57C87EF626A60A9B4699250 /* NavonAccess.swift in Sources */,
 				A55157A00000000000000001 /* AssistantPresentation.swift in Sources */,
@@ -10188,13 +10202,21 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Vendor/Readium;
 		};
-		820C04BBA6E2404FF74B684F /* XCLocalSwiftPackageReference "Vendor/HanlinSDK" */ = {
+		820C04BBA6E2404FF74B684F /* XCLocalSwiftPackageReference "Vendor/Agents/HanlinSDK" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = Vendor/HanlinSDK;
+			relativePath = Vendor/Agents/HanlinSDK;
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		EDEC00000000000000000001 /* XCRemoteSwiftPackageReference "iTorahAccountKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/davidpovarsky/iTorahAccountKit.git";
+			requirement = {
+				kind = revision;
+				revision = f25c8406a9972933a48d7e978956da40006258bd;
+			};
+		};
 		003B417780A9640FB6F9A677 /* XCRemoteSwiftPackageReference "iTorahShortcutsKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/davidpovarsky/iTorahShortcutsKit.git";
@@ -10408,6 +10430,9 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = NookKit;
 		};
+		EDEC00000000000000000020 /* HanlinAgentCore */ = {isa = XCSwiftPackageProductDependency; productName = HanlinAgentCore; };
+		EDEC00000000000000000021 /* HanlinExternalBridge */ = {isa = XCSwiftPackageProductDependency; productName = HanlinExternalBridge; };
+		EDEC00000000000000000022 /* iTorahAccountKit */ = {isa = XCSwiftPackageProductDependency; package = EDEC00000000000000000001 /* XCRemoteSwiftPackageReference "iTorahAccountKit" */; productName = iTorahAccountKit; };
 /* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 129D78E813BC175F78820E46 /* Project object */;

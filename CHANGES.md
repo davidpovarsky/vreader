@@ -2,6 +2,20 @@
 
 ## 2026-12-27
 
+### Article read status after reopening
+
+- **Before** — NookKit removed the pending device state before writing it. A failed write left the next foreground exit with nothing to flush.
+- **Now** — The host's `ReaderSaveQueue` keeps the latest snapshot through the write. A later change or flush retries a failure. An older completion cannot clear a newer edit.
+- **Why** — Read flags, stars and other user edits live in the device shard. The content library cannot restore them.
+- **Do not break** — Keep the existing JSON, stale-generation check, fixed save window, immediate flush for deletions and exit, and deliberate discard on local reset. Regression coverage is in `ReaderSaveTests`.
+
+### Saved articles after a local library write fails
+
+- **Before** — The neighbouring library writer dropped its snapshot even when SQLite failed to record it. A saved link could disappear on reload.
+- **Now** — Retain the snapshot until the local transaction succeeds and retry on a subsequent save or foreground exit. A failed publication stays in the replica's durable outbox.
+- **Why** — Only a committed transaction can supply the outbox. Replaying the old library after a publication failure could overwrite newer content.
+- **Do not break** — Preserve batch refresh coalescing and separate local recording from publication. `ReaderSaveTests` covers both failure points.
+
 ### The open chat was built again each time the book was drawn
 
 - **Before** — While the chat was open over a book, every drawing of the book's page handed the window a new copy of the chat. The window then drew itself again, with the book in it.

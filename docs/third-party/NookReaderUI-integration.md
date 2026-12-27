@@ -22,3 +22,7 @@ ArticleWorkspace no longer has its own menus. It mounts the original shells and 
 | NestSplash.swift TabGlyph | OriginalTabGlyph.swift |
 
 Host additions: a Library button on each tab root and in the iPad columns, Save Web Article in the add menu, Article reading in Settings. Left out: publishing, sync folder, tutorial and starter picks, notifications, language, Reading Fit, AI Summary, translation engine, reset, About.
+
+## Local persistence changes — 2026-12-27
+
+Host addition `NookKit/ReaderSaveQueue.swift` keeps failed device and library writes pending in `ReaderStore.swift`. Preserve it when updating NookKit. The existing foreground exit hook flushes both queues. Shard encoding and the replica outbox are unchanged.

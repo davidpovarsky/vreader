@@ -3,6 +3,7 @@ import Foundation
 import Synchronization
 #endif
 import Observation
+import OSLog
 import SwiftUI
 
 @MainActor
@@ -468,11 +469,9 @@ public final class ReaderStore {
     private var lastKnownBodiesModDate: Date?
     private var externalReloadTask: Task<Void, Never>?
 
-    // Coalesced background persistence: the latest snapshot waiting to be
-    // written, and whether a writer task is already draining them.
-    private var pendingSave: ReaderLibrary?
-    private var isDrainingSaves = false
-    private var saveDrainTask: Task<Void, Never>?
+    // Coalesced background persistence. Keep each snapshot with its destination.
+    private typealias LibrarySave = (library: ReaderLibrary, storage: ReaderStorage, replica: ReplicaStore?)
+    private let librarySaves = ReaderSaveQueue<LibrarySave>()
     // While a full refresh runs, per-feed saves are held so the whole (large)
     // library isn't re-encoded and rewritten once per feed; one write flushes
     // the final state when the refresh finishes.
@@ -657,9 +656,7 @@ public final class ReaderStore {
     private var deviceID = ""
     private var lastHLC: HLC = .zero
     private var ownShard = DeviceStateDocument(deviceID: "")
-    private var pendingShard: DeviceStateDocument?
-    private var isDrainingShardSaves = false
-    private var shardSaveDrainTask: Task<Void, Never>?
+    private let shardSaves = ReaderSaveQueue<(shard: DeviceStateDocument, storage: ReaderStorage)>()
     /// The open trailing-save window for the shard (see `scheduleShardSave`).
     private var shardSaveDebounceTask: Task<Void, Never>?
     private var replicaStore: ReplicaStore?
@@ -788,8 +785,8 @@ public final class ReaderStore {
         batchMergeFlushTask?.cancel()
         shardSaveDebounceTask?.cancel()
 
-        pendingSave = nil
-        pendingShard = nil
+        librarySaves.pending = nil
+        shardSaves.pending = nil
         pendingBatchMerges.removeAll()
         aiCategorizeQueue.removeAll()
 
@@ -805,8 +802,8 @@ public final class ReaderStore {
         // A drain may already be inside an atomic coordinated write. Waiting for
         // it before releasing the security scope prevents an in-flight writer
         // from racing the reset boundary.
-        await saveDrainTask?.value
-        await shardSaveDrainTask?.value
+        await librarySaves.task?.value
+        await shardSaves.task?.value
 
         allFeedsRefreshTask = nil
         dateResolutionTask = nil
@@ -817,15 +814,11 @@ public final class ReaderStore {
         self.offlineSaveTasks.removeAll()
         self.readerContentTasks.removeAll()
         self.readerContentGenerations.removeAll()
-        saveDrainTask = nil
-        shardSaveDrainTask = nil
         refreshingFeedIDs.removeAll()
         spinningFeedIDs.removeAll()
         isRefreshing = false
         isBatchRefreshing = false
         bulkImportDepth = 0
-        isDrainingSaves = false
-        isDrainingShardSaves = false
 
         ListTitleTranslator.shared.clearCache()
         readerContentStore = nil
@@ -1729,7 +1722,8 @@ public final class ReaderStore {
               snapshot.revision >= appliedReplicaRevision else { return }
         // A refresh may have started during the off-main decode; its in-memory
         // articles would be newer than this disk snapshot, so don't clobber them.
-        guard !isRefreshing else { return }
+        // A failed local record may be the only copy of a saved link.
+        guard !isRefreshing, librarySaves.pending?.storage.directoryURL != storage.directoryURL else { return }
         // A local edit landed while the merge ran: the materialized result is
         // stale against it. Bail — the edit's own save republishes, and the next
         // sync event re-runs this merge against the current shard.
@@ -5425,11 +5419,12 @@ public final class ReaderStore {
     /// Test-only factory (the app uses `shared`): lets regression tests drive
     /// store flows on an isolated instance without touching global state.
     static func _makeForTesting(
-        storage: ReaderStorage? = nil, historyDefaults: UserDefaults = .standard,
+        storage: ReaderStorage? = nil, replicaStore: ReplicaStore? = nil, historyDefaults: UserDefaults = .standard,
         readerContentStore: ReaderContentStore? = nil, feedService: RSSFeedService = RSSFeedService()
     ) -> ReaderStore {
         let store = ReaderStore(historyDefaults: historyDefaults, feedService: feedService)
         store.storage = storage
+        store.replicaStore = replicaStore
         store.readerContentStore = readerContentStore
         if storage != nil {
             store.deviceID = "test"
@@ -5454,6 +5449,11 @@ public final class ReaderStore {
     func _applyPrecomputedForTesting(_ library: ReaderLibrary) {
         apply(library, precomputed: Self.precomputeFilterState(
             articles: library.articles, filters: library.filters, categories: library.categories))
+    }
+
+    func _waitForSavesForTesting() async {
+        await librarySaves.task?.value
+        await shardSaves.task?.value
     }
 
     var _shardForTesting: DeviceStateDocument { ownShard }
@@ -6003,37 +6003,38 @@ public final class ReaderStore {
     /// recent state is written — keeping the UI lag-free while syncing.
     private func scheduleSave() {
         guard !isPreparingLocalReset, let storage else { return }
-        // Always capture the latest snapshot (cheap: arrays are copy-on-write)...
-        pendingSave = snapshotLibrary()
-        // ...but hold the actual write until a batch refresh flushes it once.
-        guard !isBatchRefreshing else { return }
-        guard !isDrainingSaves else { return }
-        isDrainingSaves = true
-        saveDrainTask = Task { await drainSaves(storage: storage) }
+        librarySaves.pending = (snapshotLibrary(), storage, replicaStore)
+        startLibrarySaveDrain()
+        if shardSaveDebounceTask == nil, shardSaves.task == nil { startShardSaveDrain() }
     }
 
-    private func drainSaves(storage: ReaderStorage) async {
-        // Pause if a batch refresh starts mid-drain; the held snapshot stays in
-        // `pendingSave` and is flushed once when the batch finishes.
-        while !isBatchRefreshing, let library = pendingSave {
-            pendingSave = nil
-            guard let replicaStore else { continue }
-            let outcome = await Task.detached(priority: .utility) { () -> (ReplicaSnapshot?, Date?) in
-                let snapshot = try? replicaStore.recordLocal(
+    private func startLibrarySaveDrain() {
+        guard !isBatchRefreshing, replicaStore != nil else { return }
+        librarySaves.flush(while: { !self.isBatchRefreshing }) { [self] snapshot in
+            let (library, storage, destination) = snapshot
+            let current = self.storage?.directoryURL == storage.directoryURL ? self.replicaStore : nil
+            guard let replicaStore = destination ?? current else { throw ReaderStorageError.noDirectorySelected }
+            let outcome = try await Task.detached(priority: .utility) {
+                let recorded = try replicaStore.recordLocal(
                     library,
                     retainBodies: ReaderStore.recentArticleIDs(from: library.articles)
                 )
-                try? replicaStore.publishIfNeeded(to: storage)
-                return (snapshot, storage.contentDirectoryModificationDate)
+                // Publication has its own durable outbox. Don't replay a stale
+                // library over newer content when only the upload failed.
+                let publication = Result { try replicaStore.publishIfNeeded(to: storage) }
+                return (recorded.revision, publication, storage.contentDirectoryModificationDate)
             }.value
-            if let revision = outcome.0?.revision { appliedReplicaRevision = max(appliedReplicaRevision, revision) }
-            lastKnownContentModDate = outcome.1
-            // Observable property the root alert binding reads — don't republish
-            // nil-to-nil on every drained save.
+            guard self.replicaStore === replicaStore else { return }
+            appliedReplicaRevision = max(appliedReplicaRevision, outcome.0)
+            if case .failure(let error) = outcome.1 {
+                Logger(subsystem: "com.vreader.app", category: "ReaderSave").error(
+                    "Replica publication pending (code \((error as NSError).code))"
+                )
+                return
+            }
+            lastKnownContentModDate = outcome.2
             if errorMessage != nil { errorMessage = nil }
         }
-        isDrainingSaves = false
-        saveDrainTask = nil
     }
 
     /// Writes the library immediately on the calling actor. Used only for the
@@ -6159,61 +6160,52 @@ public final class ReaderStore {
     /// iCloud upload per burst instead of one per article. `urgent` skips the
     /// window — used for tombstones (losing a delete is worse than losing a
     /// read bit) — and `flushPendingShardSave` drains on backgrounding /
-    /// termination so no state is lost.
+    /// termination without waiting for the window.
     private func scheduleShardSave(urgent: Bool = false) {
         guard !isPreparingLocalReset, let storage else { return }
         ownShard.updatedAt = Date()
         ownShard.generation &+= 1
-        pendingShard = ownShard
+        shardSaves.pending = (ownShard, storage)
+        if librarySaves.task == nil { startLibrarySaveDrain() }
         if urgent {
             shardSaveDebounceTask?.cancel()
             shardSaveDebounceTask = nil
-            startShardSaveDrain(storage: storage)
+            startShardSaveDrain()
             return
         }
         // Fixed trailing window (not a resetting debounce, which continuous
         // reading could starve): the first mutation opens it, later ones just
-        // refresh `pendingShard`, and one write lands when it closes.
+        // refresh the pending snapshot, and one write lands when it closes.
         guard shardSaveDebounceTask == nil else { return }
         shardSaveDebounceTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(1500))
             guard let self, !Task.isCancelled else { return }
             self.shardSaveDebounceTask = nil
-            guard let storage = self.storage else { return }
-            self.startShardSaveDrain(storage: storage)
+            self.startShardSaveDrain()
         }
     }
 
-    /// Drains any pending shard write immediately. Platform apps call this when
-    /// leaving the foreground (and the macOS app on termination) so the trailing
-    /// save window can't drop state.
+    /// Bypass the trailing window on backgrounding or termination. Retry
+    /// any failed local library record even if the shard is already durable.
     public func flushPendingShardSave() {
         guard !isPreparingLocalReset else { return }
         shardSaveDebounceTask?.cancel()
         shardSaveDebounceTask = nil
-        guard let storage, pendingShard != nil else { return }
-        startShardSaveDrain(storage: storage)
+        startShardSaveDrain()
+        startLibrarySaveDrain()
     }
 
-    private func startShardSaveDrain(storage: ReaderStorage) {
-        guard !isPreparingLocalReset, !isDrainingShardSaves else { return }
-        isDrainingShardSaves = true
-        shardSaveDrainTask = Task { await drainShardSaves(storage: storage) }
-    }
-
-    private func drainShardSaves(storage: ReaderStorage) async {
-        while let shard = pendingShard {
-            pendingShard = nil
-            let modDate = await Task.detached(priority: .utility) { () -> Date? in
-                try? storage.saveShard(shard)
+    private func startShardSaveDrain() {
+        guard !isPreparingLocalReset else { return }
+        shardSaves.flush { [self] snapshot in
+            let (shard, storage) = snapshot
+            let modDate = try await Task.detached(priority: .utility) {
+                try storage.saveShard(shard)
                 return storage.stateDirectoryModificationDate
             }.value
-            // Record our own write so the directory observer doesn't treat it as
-            // an external (another-device) change and re-merge it back.
-            lastKnownStateModDate = modDate
+            // Only a successful write is ours to suppress in the observer.
+            if self.storage?.directoryURL == storage.directoryURL { lastKnownStateModDate = modDate }
         }
-        isDrainingShardSaves = false
-        shardSaveDrainTask = nil
     }
 }
 

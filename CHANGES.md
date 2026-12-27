@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### Asufot Hebrew PDFKit capture replay
+
+- **Before** — Interleaved rows forced a fallback to native order. Overlapping selections inside joined words scrambled letters. The spacing tests assumed exposed gaps even when PDFKit divided the advance between touching boxes.
+- **Now** — Live capture and replay share UTF-16 iteration and selection checks. Reassemble verified reversed rows from their individual glyphs and split overlapping reversed runs at the shared edge before ordering them. Compare touching pairs with other justified lines and require a measured or independently repeated adjustment. Added both masked Mac dumps to the test bundle and checked authored lines, native offsets, snippets, drag restoration and both match rectangles.
+- **Why** — All unmatched selections in these dumps are newlines. Their character bounds can point elsewhere. Native row ranges overlap and even a compressed line can have missing spaces with no exposed gap.
+- **Do not break** — Preserve native spaces, uniform tracking, ambiguous layouts, unrelated damaged lines, exact anchor checks and cancellable capture slices. Keep character bounds diagnostic only.
+
 ### Asufot Hebrew PDF reading order, selection and search
 
 - **Before** — Independently placed Hebrew words could arrive reversed, joined or broken across columns. Drags omitted words and navigation trusted matching text without proving position. Earlier repairs also split tracked headings, mistook aligned spaces for gutters and changed unaffected lines. Missing glyphs split physical columns, identical words could silently trade anchors, and indexed phrases could cross a native newline between columns.

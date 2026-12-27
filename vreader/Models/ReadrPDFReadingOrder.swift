@@ -207,6 +207,7 @@ enum ReadrPDFReadingOrder {
 
     private static func words(_ row: Row, tokens: [Int: Int]) -> [Row] {
         let rtl = row.contains { hasHebrew($0.text) }
+        if rtl, let runs = overlappingRuns(row, tokens: tokens) { return runs }
         func jumped(_ a: ReadrPDFGlyph, _ b: ReadrPDFGlyph) -> Bool {
             guard NSMaxRange(a.range) < b.range.location else { return false }
             // The glyph at a visual seam may be the trailing comma or period
@@ -297,6 +298,31 @@ enum ReadrPDFReadingOrder {
             start = index + 1
         }
         return words
+    }
+
+    // PDFKit can stretch both end glyphs of a reversed join across
+    // neighbouring letters. The shared edge still faces the wrong way.
+    // Split in native order before those oversized boxes can mix the runs.
+    private static func overlappingRuns(_ row: Row, tokens: [Int: Int]) -> [Row]? {
+        guard zip(row, row.dropFirst()).contains(where: {
+            $0.bounds.intersection($1.bounds).width > min($0.bounds.width, $1.bounds.width) / 2
+        }), row.allSatisfy({ hasHebrew($0.text) || $0.text.allSatisfy(\.isPunctuation) }) else { return nil }
+        var runs = [Row]()
+        var joined = false
+        for g in row.sorted(by: { $0.range.location < $1.range.location }) {
+            if let last = runs.last?.last, tokens[last.range.location] == tokens[g.range.location] {
+                if abs(last.bounds.maxX - g.bounds.minX) > 0.001 * g.bounds.height {
+                    runs[runs.count - 1].append(g)
+                    continue
+                }
+                joined = true
+            }
+            runs.append([g])
+        }
+        guard joined, runs.allSatisfy({ $0.count >= 2 && $0.contains { hasHebrew($0.text) } }) else { return nil }
+        let centers = runs.map { run in run.reduce(CGFloat.zero) { $0 + $1.bounds.midX } / CGFloat(run.count) }
+        guard zip(centers, centers.dropFirst()).allSatisfy(<) else { return nil }
+        return runs.reversed()
     }
 
     /// A tightly justified line can have sub-point or negative word spaces.

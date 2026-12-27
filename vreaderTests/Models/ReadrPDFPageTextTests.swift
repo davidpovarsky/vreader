@@ -281,6 +281,7 @@ struct ReadrPDFGlyphDump: Decodable {
         let length: Int
         let selection: String?
         let selectionMatches: Bool?
+        let kind: String?
         let selectionBounds: [CGFloat]?
         let characterBounds: [[CGFloat]?]
     }
@@ -290,14 +291,24 @@ struct ReadrPDFGlyphDump: Decodable {
 
     static func load(_ url: URL) throws -> ReadrPDFPageText {
         let dump = try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
-        let source = dump.string ?? ""
-        let glyphs = dump.characters.compactMap { item -> ReadrPDFGlyph? in
+        return dump.replay()
+    }
+
+    func replay(restoring original: String? = nil) -> ReadrPDFPageText {
+        let source = original ?? string ?? ""
+        let restored = original as NSString?
+        var capture = ReadrPDFGlyphCapture(source)
+        var cursor = 0
+        _ = capture.advance { range in
+            while cursor < characters.count && characters[cursor].index < range.location { cursor += 1 }
+            guard cursor < characters.count else { return nil }
+            let item = characters[cursor]
             // Two different letters can have identical masked strings.
-            guard item.selectionMatches != false, let text = item.selection, text.utf16.count == item.length,
-                  let b = item.selectionBounds, b.count == 4 else { return nil }
-            return .init(text: text, range: NSRange(location: item.index, length: item.length),
-                         bounds: CGRect(x: b[0], y: b[1], width: b[2], height: b[3]))
+            guard item.index == range.location, item.length == range.length, item.selectionMatches != false,
+                  let selection = item.selection, let b = item.selectionBounds, b.count == 4 else { return nil }
+            let text = item.selectionMatches == true ? restored?.substring(with: range) ?? selection : selection
+            return (text, CGRect(x: b[0], y: b[1], width: b[2], height: b[3]))
         }
-        return .init(source: source, glyphs: glyphs)
+        return .init(source: source, glyphs: capture.glyphs)
     }
 }

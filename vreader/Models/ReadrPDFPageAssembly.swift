@@ -78,7 +78,7 @@ struct ReadrPDFPageAssembly {
                 let start = NSMaxRange(a.range)
                 if start < b.range.location {
                     let raw = source.substring(with: NSRange(location: start, length: b.range.location - start))
-                    separators[b.range.location] = raw.contains(where: \.isNewline) ? " " : raw
+                    separators[b.range.location] = raw.allSatisfy(\.isWhitespace) && !raw.contains(where: \.isNewline) ? raw : " "
                 }
             }
             var result = [(String, Glyph)]()
@@ -141,8 +141,25 @@ struct ReadrPDFPageAssembly {
                         range: range, damaged: damaged)
         }
         let native = lines.sorted { $0.range.location < $1.range.location }
-        guard let first = native.first, let last = native.last, ReadrPDFPageText.needsOrdering(source),
-              !zip(native, native.dropFirst()).contains(where: { NSMaxRange($0.range) > $1.range.location }) else {
+        // A producer may emit vertical strips of words. Enclosing ranges
+        // then overlap, even though the individual native glyphs are unique.
+        var interleaved = false
+        var verified = true
+        var previousEnd = 0
+        for (i, line) in native.enumerated() {
+            let end = NSMaxRange(line.range)
+            if line.range.location < previousEnd || (i + 1 < native.count && native[i + 1].range.location < end) {
+                interleaved = true
+                if !line.reversed { verified = false }
+            }
+            previousEnd = max(previousEnd, end)
+        }
+        let unplaced = holes.contains { hole in
+            hole.location > (native.first?.range.location ?? 0) && hole.location < previousEnd
+                && !native.contains { NSLocationInRange(hole.location, $0.range) }
+        }
+        guard let first = native.first, ReadrPDFPageText.needsOrdering(source),
+              verified, !(interleaved && unplaced) else {
             text = source
             self.holes = holes
             entries = glyphs.map { g in
@@ -159,12 +176,9 @@ struct ReadrPDFPageAssembly {
         // checks. Preserve the producer's order *within* each column.
         // A completely unreadable row between columns has no defensible
         // destination. Keep native row order but still repair verified runs.
-        let unplaced = holes.contains { hole in
-            hole.location > first.range.location && hole.location < NSMaxRange(last.range)
-                && !native.contains { NSLocationInRange(hole.location, $0.range) }
-        }
-        let ordered = unplaced ? native : native.sorted {
-            $0.column == $1.column ? $0.range.location < $1.range.location : $0.column < $1.column
+        let ordered = interleaved ? lines : native.sorted {
+            if unplaced || $0.column == $1.column { return $0.range.location < $1.range.location }
+            return $0.column < $1.column
         }
         let movingColumns = ordered.map(\.id) != native.map(\.id)
         let boxes = Dictionary(uniqueKeysWithValues: lines.map { ($0.id, $0.box) })
@@ -177,6 +191,7 @@ struct ReadrPDFPageAssembly {
                 return abs(neighbour.minX - box.minX) < tolerance && abs(neighbour.maxX - box.maxX) < tolerance
             }
         }
+        let spacing = ReadrPDFJustifiedSpacing(lines.map { $0.damaged || $0.reversed ? [] : $0.native })
         var offset = 0
         func copy(_ start: Int, _ end: Int) {
             guard end > start else { return }
@@ -194,8 +209,8 @@ struct ReadrPDFPageAssembly {
         for (index, line) in ordered.enumerated() {
             if index > 0 {
                 let start = NSMaxRange(native[index - 1].range), end = native[index].range.location
-                let gap = original.substring(with: NSRange(location: start, length: end - start))
-                if movingColumns && gap.allSatisfy(\.isWhitespace) {
+                let gap = interleaved ? "" : original.substring(with: NSRange(location: start, length: end - start))
+                if interleaved || (movingColumns && gap.allSatisfy(\.isWhitespace)) {
                     append(ordered[index - 1].column == line.column ? "\n" : "\u{2029}")
                 } else if gap == " " && line.reversed && ordered[index - 1].reversed {
                     append("\n")
@@ -220,6 +235,7 @@ struct ReadrPDFPageAssembly {
             // Retain the literal native gaps. A newline inside a physical
             // baseline or repeated justification across rows is independent
             // evidence for a missing word separator.
+            let absorbed = line.damaged ? [] : spacing.starts(in: line.native, id: line.id)
             let starts = Set(line.words.compactMap { $0.first?.range.location })
             if let first = line.native.first { copy(line.range.location, first.range.location) }
             var previous: Glyph?
@@ -233,8 +249,8 @@ struct ReadrPDFPageAssembly {
                     let localGap = max(a.minX - b.maxX, b.minX - a.maxX)
                     let falseBreak = gap.count == 1 && gap.first?.isNewline == true
                         && localGap < min(a.height, b.height)
-                    if !line.damaged && starts.contains(end)
-                        && (falseBreak || (inferred.contains(end) && gap.isEmpty)) {
+                    if !line.damaged && ((starts.contains(end) && falseBreak)
+                        || (gap.isEmpty && (inferred.contains(end) || absorbed.contains(end)))) {
                         append(" ")
                     } else {
                         copy(start, end)
@@ -245,6 +261,6 @@ struct ReadrPDFPageAssembly {
             }
             if let previous { copy(NSMaxRange(previous.range), NSMaxRange(line.range)) }
         }
-        copy(NSMaxRange(last.range), original.length)
+        copy(previousEnd, original.length)
     }
 }

@@ -50,6 +50,7 @@
 - **Now** — The edge is taken away for a drawn frame and put back, and this is repeated twice shortly after the change, unless the theme changed again. The web page is also given the new colour for the area under it. Both EPUB readers do this: the paged one and the scrolling one.
 - **Why** — Hidden and shown in the same pass, the edge kept its old colour. On a busy device WebKit also answers the script before it has drawn the new colour, so a single redraw came too early.
 - **Do not break** — Keep the wait between hiding and showing, and the repeats.
+- **Known limits** — In the simulator the strip can still stay after a change in either direction, until the page is scrolled or the book is opened again. The real cause is not found yet.
 
 ### The AI Chat row in the sidebar
 

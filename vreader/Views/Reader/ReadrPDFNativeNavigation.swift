@@ -72,44 +72,4 @@ final class ReadrPDFNativeNavigation {
         paintedView = nil
     }
 }
-
-/// Legacy page/quote locators have no occurrence range. Resolve only one exact
-/// literal match on that page, optionally disambiguated by its original context.
-/// Ambiguous/missing quotes deliberately remain page-level navigation.
-enum ReadrPDFQuoteResolver {
-    static func uniqueRange(of quote: String, in text: String,
-                            before: String? = nil, after: String? = nil) -> NSRange? {
-        guard !quote.isEmpty else { return nil }
-        let source = text as NSString
-        var start = 0
-        var only: NSRange?
-        while start < source.length {
-            let range = source.range(of: quote, options: .literal,
-                range: NSRange(location: start, length: source.length - start))
-            guard range.location != NSNotFound, range.length > 0 else { break }
-            // NSString searches raw UTF-16 ranges. Advance one code unit after
-            // the match start so overlapping literals are not skipped; the
-            // context after the quote still starts at its actual end.
-            start = range.location + 1
-            let beforeStart = range.location - (before?.utf16.count ?? 0)
-            if matchesContext(before, startingAt: beforeStart, in: source),
-               matchesContext(after, startingAt: NSMaxRange(range), in: source) {
-                if only != nil { return nil }
-                only = range
-            }
-        }
-        return only
-    }
-
-    private static func matchesContext(_ context: String?, startingAt start: Int, in source: NSString) -> Bool {
-        guard let context, !context.isEmpty else { return true }
-        let units = context.utf16
-        guard start >= 0, start <= source.length, units.count <= source.length - start else { return false }
-        // Compare original code units, without turning a context boundary
-        // inside a surrogate pair into a replacement character.
-        return units.enumerated().allSatisfy { offset, unit in
-            source.character(at: start + offset) == unit
-        }
-    }
-}
 #endif

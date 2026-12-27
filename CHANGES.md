@@ -5,9 +5,10 @@
 ### Asufot Hebrew PDF reading order, selection and search
 
 - **Before** — Independently placed Hebrew words could arrive reversed, joined or broken across lines and columns. Native drags omitted words. A matching quote could pass navigation without a position check. Indexing and normalized searches processed the book on the main actor.
-- **Now** — A page model maps logical UTF-16 to verified native grapheme selections and rectangles. Search, snippets, reading, narration and annotation lookup use it. The point-based snapshot supplies one column’s excerpt and geometry to existing actions. Reader gesture and reflow-paint wiring remain pending. A worker handles document scans, normalization, digests and results. Added the words/visual generator and geometry, scheduling and PDFKit regressions.
-- **Why** — PDFKit’s text order, character bounds and find ranges can disagree on the same page. Physical selection bounds provide a separate position check. The observed iPad paint error still needs native verification.
-- **Do not break** — Keep correct page text, blank page numbers, native multi-page selections, legacy highlight anchors, permission and cancellation checks, uncapped results and the separation of search paint from editable selections. Keep live PDFKit objects on the main actor.
+- **Now** — Word, column and footnote detection preserve native spacing on ambiguous pages, keep paired punctuation and years together, and isolate unreadable lines. Logical UTF-16 maps to native ranges and rectangles. Saved anchors recover boundary whitespace from the quote. Legacy quotes resolve on the original page before conversion. Live and indexed snippets respect section boundaries and indexed hits cannot cross them.
+- **Now** — Search and interactive preparation reuse byte-budgeted geometry and text caches. PDFKit capture suspends between slices and revalidates the document. A worker assembles pages and processes searches. Drag preparation derives the stationary endpoint from the prior native selection. Added words/visual fixtures, generated layouts, mapping, cancellation and PDFKit regressions.
+- **Why** — Text order, glyph bounds and find ranges can disagree. Touching boxes and repeated kerning alone do not disprove the native text. A verified quote alone cannot prove its position.
+- **Do not break** — Preserve byte-identical good pages, blank page numbers, native multi-page actions, permissions, legacy highlight and note locations, uncapped search and independent paint. Ship the reader preparation, reflow mapping and handle wiring together. These view edits and iPad paint and latency verification remain pending.
 
 ## 2026-12-26
 

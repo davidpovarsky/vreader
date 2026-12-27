@@ -19,7 +19,42 @@ actor ReadrPDFPageScan {
         return result
     }
 
+    func drag(_ model: ReadrPDFPageText, previous: [NSRange], point: CGPoint,
+              end: CGPoint, tolerance: CGFloat) -> ReadrPDFTextSpan? {
+        let start = model.stationaryEndpoint(nativeRanges: previous, near: point, tolerance: tolerance) ?? point
+        return model.selection(from: start, to: end)
+    }
+
     func assemble(source: String, glyphs: [ReadrPDFGlyph]) -> ReadrPDFPageText {
         ReadrPDFPageText(source: source, glyphs: glyphs)
+    }
+}
+
+/// Costs include the payload and a conservative allowance for storage overhead.
+/// A page larger than the budget is returned to its caller without being cached.
+struct ReadrPDFByteCache<Key: Hashable, Value> {
+    let limit: Int
+    private(set) var used = 0
+    private var clock: UInt64 = 0
+    private var items: [Key: (value: Value, cost: Int, time: UInt64)] = [:]
+
+    init(limit: Int) { self.limit = max(0, limit) }
+
+    mutating func value(for key: Key) -> Value? {
+        clock &+= 1
+        items[key]?.time = clock
+        return items[key]?.value
+    }
+
+    mutating func insert(_ value: Value, key: Key, bytes: Int) {
+        used -= items.removeValue(forKey: key)?.cost ?? 0
+        guard bytes > 0, bytes <= limit else { return }
+        while used > limit - bytes, let oldest = items.min(by: { $0.value.time < $1.value.time }) {
+            used -= oldest.value.cost
+            items.removeValue(forKey: oldest.key)
+        }
+        clock &+= 1
+        items[key] = (value, bytes, clock)
+        used += bytes
     }
 }

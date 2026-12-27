@@ -140,12 +140,15 @@ an implemented row is not an accepted visual comparison.
 - **PDF text and navigation.** `ReadrPDFPageGeometry` samples literal PDFKit
   selection bounds on the main actor. `ReadrPDFReadingOrder` groups graphemes
   by baseline, recurring gutter and word gaps. `ReadrPDFPageText` keeps the
-  native text when word order and boundaries agree, when geometry is incomplete,
-  or when fewer than half the letters are Hebrew. Repaired pages separate columns with
+  native text when order and boundaries agree, when spacing evidence is ambiguous,
+  or when fewer than half the letters are Hebrew. Damaged regions keep their native
+  text while independently verified regions can still be repaired. Repaired pages separate columns with
   U+2029 and map logical UTF-16 spans to native fragments and page rectangles.
   `ReadrPDFPageSource` hashes this logical text. Navigation checks the quote,
   digest, page, range and selection position before returning a PDFSelection.
-  Saved annotations retain their normalized anchors and native-quote fallback.
+  Saved annotations retain normalized anchors. Geometry and quote together
+  restore whitespace at the selection edges. Legacy quote and context lookup
+  runs on native text before mapping the identified occurrence.
   Native outline targets also retain document identity, destination point and zoom. Displayed actionable
   native links retain their touch before the reader's tap-zone recognizer begins,
   so PDFKit navigation cannot also dispatch a reader page turn.
@@ -168,7 +171,10 @@ an implemented row is not an accepted visual comparison.
   connected permission-checked document and serializes persistent FTS index
   replacement. `ReadrPDFPageScan` owns the page loop, ordering, hashing,
   matching and snippets. Only value data crosses the actor boundary. Native
-  extraction yields within dense pages and rechecks access on resumption.
+  extraction yields after 64 graphemes or a 3 ms slice and rechecks access
+  on resumption. The model and text caches use estimated byte budgets of 12
+  and 8 MiB respectively. Interactive callers use `ReadrPDFPreparation` before
+  synchronous resolution. Drag preparation also slices native range assembly.
   Literal search retains PDFKit find ownership and scans logical text for
   phrases that span disordered runs. Existing FTS pagination remains; there is no 200-result cap.
   PDF search debounces 250 ms, Return submits the current field, and cancellation

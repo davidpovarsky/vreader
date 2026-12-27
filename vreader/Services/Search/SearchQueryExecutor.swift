@@ -61,6 +61,12 @@ final class SearchQueryExecutor: @unchecked Sendable {
                     ? originalText.map(ReadrPDFSourceDigest.sha256) : nil
 
                 for offsets in allOffsets {
+                    // FTS treats a paragraph separator as token whitespace. Only
+                    // publish PDF phrases whose entire token span is one section.
+                    if sourceDigest != nil, let originalText,
+                       !ReadrPDFSearchRanges.isWithinSection(originalText, start: offsets.start, end: offsets.end) {
+                        continue
+                    }
                     let snippet = Self.extractSnippet(
                         from: originalText,
                         matchStart: offsets.start,

@@ -16,6 +16,28 @@ struct ReadrPDFSelectionSnapshot {
     private let document: PDFDocument
     private var logicalTarget: ReadrPDFTextTarget? = nil
 
+    /// Keep the word underneath the stationary handle even on the first
+    /// adjustment, before the reader has ever produced a mapped selection.
+    static func prepared(from point: CGPoint, to end: CGPoint, previous: PDFSelection?, tolerance: CGFloat,
+                         on page: PDFPage, in view: PDFView) async throws -> Self? {
+        guard let document = view.document, page.document === document else { return nil }
+        @MainActor func current() -> Bool {
+            view.document === document && !document.isLocked && document.allowsCopying && page.document === document
+        }
+        let model = try await ReadrPDFPageGeometry.prepare(page, isCurrent: { current() })
+        var ranges = [NSRange]()
+        if let previous, previous.pages.count == 1, previous.pages.first === page {
+            ranges = (0..<previous.numberOfTextRanges(on: page)).map { previous.range(at: $0, on: page) }
+        }
+        guard let span = await ReadrPDFPageScan().drag(model, previous: ranges, point: point,
+            end: end, tolerance: tolerance), current(), !Task.isCancelled,
+            let selection = try await ReadrPDFPageGeometry.combine(span, on: page,
+                source: model.source, isCurrent: { current() }) else { return nil }
+        return ReadrPDFPageGeometry.withModel(model, on: page) {
+            capture(span: span, selection: selection, on: page, in: view)
+        }
+    }
+
     static func capture(from start: CGPoint, to end: CGPoint, on page: PDFPage, in view: PDFView) -> Self? {
         guard let document = view.document, !document.isLocked, document.allowsCopying,
               page.document === document else { return nil }

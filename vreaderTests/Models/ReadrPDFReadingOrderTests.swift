@@ -152,4 +152,118 @@ struct ReadrPDFReadingOrderTests {
     @Test func noGeometryYieldsNoLines() {
         #expect(Page().lines.isEmpty)
     }
+
+    @Test func touchingBoxesDoNotDisproveASpace() {
+        var page = Page()
+        page.add("שלום", at: 34, 40)
+        page.add("עולם", at: 10, 40, gap: " ")
+        #expect(page.rows == ["שלום עולם"])
+    }
+
+    @Test func repeatedFractionalKerningInsideOneWord() {
+        var page = Page()
+        page.add("בר", at: 34.6, 40)
+        page.add("אש", at: 22.3, 40, gap: "")
+        page.add("ית", at: 10, 40, gap: "")
+        #expect(page.rows == ["בראשית"])
+    }
+
+    @Test func mirroredBracketsBelongToThePhraseAndYearsRetainTheirOrder() {
+        var page = Page()
+        page.add("תחילה", at: 91, 90)
+        page.add("(", at: 82, 90, gap: " ")
+        page.add("New", at: 37, 90, gap: "", rtl: false)
+        page.add("York", at: 58, 90, gap: " ", rtl: false)
+        page.add(")", at: 31, 90, gap: "")
+        page.add("סוף", at: 10, 90, gap: " ")
+        page.add("בשנים", at: 85, 74)
+        page.add("2025", at: 58, 74, gap: " ", rtl: false)
+        page.add("2026", at: 31, 74, gap: " ", rtl: false)
+        page.add("סוף", at: 10, 74, gap: " ")
+        #expect(page.rows == ["תחילה (New York) סוף", "בשנים 2025 2026 סוף"])
+    }
+
+    @Test func repeatedWideHeadingSpacesDoNotMakeColumns() {
+        var page = Page()
+        page.add("פרק", at: 100, 90)
+        page.add("א", at: 10, 90, gap: " ")
+        page.add("פרק", at: 100, 75)
+        page.add("ב", at: 10, 75, gap: " ")
+        #expect(page.rows == ["פרק א", "פרק ב"])
+        #expect(page.lines.map(\.column) == [0, 0])
+    }
+
+    @Test func shortFootnoteContinuationSharesTheFullWidthBlock() {
+        var page = Page()
+        for y in [100, 84] as [CGFloat] {
+            page.add("ימין", at: 70, y)
+            page.add("שמאל", at: 10, y)
+        }
+        page.add("שורה", at: 70, 62, height: 9)
+        page.add("רחבה", at: 40, 62, height: 9)
+        page.add("מאוד", at: 10, 62, height: 9)
+        page.add("סוף", at: 76, 49, height: 9)
+        #expect(page.lines.map(\.column) == [0, 0, 1, 1, 2, 2])
+        let model = ReadrPDFPageText(source: page.text, glyphs: page.glyphs)
+        let span = model.selection(from: CGPoint(x: 93, y: 66), to: CGPoint(x: 77, y: 53))
+        #expect(span?.text == "שורה רחבה מאוד\nסוף")
+    }
+
+    @Test func variedNativeMixedLinesKeepYearsAndPunctuation() {
+        for spacing: CGFloat in [-0.2, 0, 0.3, 2, 5] {
+            for (open, close) in [("(", ")"), ("[", "]")] {
+                for mirrored in [true, false] {
+                    var page = Page()
+                    let x = 92 + spacing
+                    page.add("שָׁלוֹם", at: x + 54 + 2 * spacing, 90)
+                    page.add(open, at: mirrored ? x + 48 + spacing : x, 90, gap: " ")
+                    page.add("New", at: x + 6, 90, gap: "", rtl: false)
+                    page.add("York", at: x + 24 + spacing, 90, gap: " ", rtl: false)
+                    page.add(close, at: mirrored ? x : x + 48 + spacing, 90, gap: "")
+                    page.add("2024", at: 62 + spacing, 90, gap: " ", rtl: false)
+                    page.add("2026", at: 38, 90, gap: " ", rtl: false)
+                    page.add("ע״ש", at: 17, 90, gap: " ")
+                    #expect(page.rows == [page.text])
+                }
+            }
+        }
+    }
+
+    @Test func variedKerningAndJustifiedSpacesPreserveIntactWords() {
+        for gap: CGFloat in [-0.6, -0.3, 0, 0.12, 0.3, 0.62, 0.9] {
+            for space: CGFloat in [0, 1.8, 4, 11] {
+                var page = Page()
+                page.add("שָׁלוֹם", at: 46 + space + 2 * gap, 100)
+                page.add("בר", at: 34 + 2 * gap, 100, gap: " ")
+                page.add("אש", at: 22 + gap, 100, gap: "")
+                page.add("ית", at: 10, 100, gap: "")
+                #expect(page.rows == [page.text])
+            }
+        }
+    }
+
+    @Test func variedColumnLengthsWithNotesAndPageNumbers() {
+        for short in 1...4 {
+            for leftShort in [true, false] {
+                for side: CGFloat in [10, 45, 76] {
+                    var page = Page()
+                    let left = leftShort ? short : 5
+                    let right = leftShort ? 5 : short
+                    for row in 0..<5 {
+                        let y: CGFloat = 175 - CGFloat(row) * 16
+                        if row < left { page.add("שמאל", at: 10, y) }
+                        if row < right { page.add("ימין", at: 70, y) }
+                    }
+                    page.add("שורה", at: 70, 88, height: 9)
+                    page.add("רחבה", at: 40, 88, height: 9)
+                    page.add("מאוד", at: 10, 88, height: 9)
+                    page.add("ע״ש", at: 76, 74, height: 9)
+                    page.add("122", at: side, 32, rtl: false, height: 9)
+                    let columns = Array(repeating: 0, count: right) + Array(repeating: 1, count: left)
+                    #expect(page.lines.map(\.column) == columns + [2, 2, 3])
+                    #expect(page.rows.last == "122")
+                }
+            }
+        }
+    }
 }

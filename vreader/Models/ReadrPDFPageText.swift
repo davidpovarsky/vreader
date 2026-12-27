@@ -39,7 +39,7 @@ struct ReadrPDFTextSpan: Sendable {
 /// Both offsets are page-local UTF-16. A space inserted at a geometric gap
 /// has no native character. A span across it keeps separate source fragments.
 struct ReadrPDFPageText: Sendable {
-    private struct Entry: Sendable {
+    struct Entry: Sendable {
         let glyph: ReadrPDFGlyph
         let logical: NSRange
         let line: Int
@@ -48,9 +48,13 @@ struct ReadrPDFPageText: Sendable {
 
     let source: String
     let text: String
-    private let entries: [Entry]
+    let entries: [Entry]
     var isRepaired: Bool { !source.utf16.elementsEqual(text.utf16) }
     private let missing: [NSRange]
+    var estimatedBytes: Int {
+        512 + 2 * (source.utf8.count + text.utf8.count)
+            + entries.count * (MemoryLayout<Entry>.stride + 64) + missing.count * 32
+    }
 
     static func needsOrdering(_ text: String) -> Bool {
         let letters = text.unicodeScalars.filter { $0.properties.isAlphabetic }
@@ -61,6 +65,13 @@ struct ReadrPDFPageText: Sendable {
     init(source: String, glyphs: [ReadrPDFGlyph]) {
         self.source = source
         let (glyphs, missing) = Self.validated(glyphs, in: source)
+        if !missing.isEmpty, !glyphs.isEmpty, Self.needsOrdering(source) {
+            let partial = Self.repairRegions(source: source, glyphs: glyphs, missing: missing)
+            self.missing = partial.missing
+            text = partial.text
+            entries = partial.entries
+            return
+        }
         self.missing = missing
         guard !glyphs.isEmpty else {
             text = source
@@ -96,13 +107,21 @@ struct ReadrPDFPageText: Sendable {
         // when order and word boundaries agree with the text layer.
         let sameOrder = zip(result, glyphs).allSatisfy { $0.glyph.range == $1.range }
         let native = source as NSString
-        let same = sameOrder && !zip(result, result.dropFirst()).contains { a, b in
+        // Repeated sub-point advances alone can be kerning. Require an
+        // independent contradiction before changing an otherwise ordered page.
+        let contradicted = zip(result, result.dropFirst()).contains { a, b in
             let start = NSMaxRange(a.glyph.range)
             let gap = b.glyph.range.location - start
-            return a.line == b.line && gap > 0
-                && native.substring(with: NSRange(location: start, length: gap)).contains(where: \.isNewline)
-        } && assembled.split(whereSeparator: \.isWhitespace) == source.split(whereSeparator: \.isWhitespace)
-        if same || !missing.isEmpty || !Self.needsOrdering(source) {
+            if gap > 0 && a.line == b.line {
+                return native.substring(with: NSRange(location: start, length: gap)).contains(where: \.isNewline)
+            }
+            guard gap == 0, NSMaxRange(a.logical) < b.logical.location else { return false }
+            if a.line != b.line { return true }
+            let x = a.glyph.bounds, y = b.glyph.bounds
+            let distance = max(x.minX - y.maxX, y.minX - x.maxX)
+            return distance >= min(x.height, y.height) * 0.12
+        }
+        if (sameOrder && !contradicted) || !Self.needsOrdering(source) {
             text = source
             entries = result.map { Entry(glyph: $0.glyph, logical: $0.glyph.range, line: $0.line, column: $0.column) }
                 .sorted { $0.logical.location < $1.logical.location }

@@ -157,10 +157,12 @@ struct ReadrPDFGeometryIntegrationTests {
     }
 }
 
+private typealias Columns = ReadrPDFTestColumns
+
 /// In-memory version of scripts/make-asufot-hebrew-pdf.swift. CI needs exact run
 /// boundaries, coordinates and both drawing orders, unavailable in a real book.
 @MainActor
-private struct Columns {
+struct ReadrPDFTestColumns {
     static let right = [
         "ולעמול ולתקן כמה ימים בכמה פעמים, אלא",
         "הששי כולל הכל ומתקן הכל והבן. עוד טעם",

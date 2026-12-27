@@ -127,3 +127,109 @@ struct ReadrPDFPageTextTests {
         #expect(ReadrPDFPageText(source: "", glyphs: []).text.isEmpty)
     }
 }
+
+extension ReadrPDFPageTextTests {
+    @Test func damagedFooterDoesNotShortenVerifiedDrag() throws {
+        let source = "גד\nאב\nזח\nהו\nסוף"
+        let positions = [(26,80),(20,80),(46,80),(40,80),(26,60),(20,60),(46,60),(40,60),(46,20),(40,20),(34,20)]
+        let model = ReadrPDFPageText(source: source, glyphs: Array(glyphs(source, positions).dropLast()))
+        let selected = try #require(model.selection(from: CGPoint(x: 49,y: 84), to: CGPoint(x: 22,y: 65)))
+        #expect(selected.text == "אב גד\nהו זח")
+        #expect(model.text.hasSuffix("סוף"))
+        #expect(model.span(for: (model.text as NSString).range(of: "סוף")) == nil)
+    }
+
+    @Test func nativeSpacingWinsOverAmbiguousTracking() {
+        for spacing in [0.19, 0.3, 0.65, 0.9] {
+            let source = "  בראשיתכם\r\n"
+            var boxes = glyphs(source, (0..<8).map { (54 - $0 * 6, 60) })
+            for i in boxes.indices {
+                let g = boxes[i]
+                boxes[i] = .init(text: g.text, range: g.range,
+                    bounds: g.bounds.offsetBy(dx: -CGFloat(i / 3) * spacing, dy: 0))
+            }
+            #expect(ReadrPDFPageText(source: source, glyphs: boxes).text.utf8.elementsEqual(source.utf8))
+        }
+    }
+
+    @Test func savedTrailingAndLeadingSyntheticWhitespaceRetainsQuote() throws {
+        let model = columns
+        let span = try #require(model.span(for: NSRange(location: 2, length: 4)))
+        #expect(span.text == " גד\n")
+        #expect(model.span(rectangles: span.rectangles, quote: span.text)?.text == span.text)
+    }
+}
+
+extension ReadrPDFPageTextTests {
+    @Test func legacyQuoteMapsTheNativeOccurrenceEvenWhenAnotherLineNowMatches() throws {
+        let source = "אב גד\nגד אב"
+        let positions = [(26,80),(20,80),(46,80),(40,80),(26,60),(20,60),(46,60),(40,60)]
+        let model = ReadrPDFPageText(source: source, glyphs: glyphs(source, positions))
+        let mapped = model.savedRanges(forNative: NSRange(location: 0, length: 5))
+        #expect(mapped.map(\.location) == [3, 0])
+        let range = try #require(model.legacyRange(of: "אב גד"))
+        let span = try #require(model.span(for: range))
+        #expect(span.rectangles.first?.minY == 80)
+        #expect(span.fragments.first?.range.location == 0)
+        #expect(model.legacyRange(of: "אב") == nil)
+        let contextual = try #require(model.legacyRange(of: "אב", before: "גד "))
+        #expect(model.span(for: contextual)?.rectangles.first?.minY == 60)
+    }
+
+    @Test func movingFirstNativeHandleKeepsOppositeGrapheme() throws {
+        let model = columns
+        let native = [NSRange(location: 3, length: 2)]
+        let fixed = try #require(model.stationaryEndpoint(nativeRanges: native, near: CGPoint(x: 129,y: 85), tolerance: 12))
+        #expect(model.offset(at: fixed) == 1)
+        #expect(model.stationaryEndpoint(nativeRanges: native, near: .zero, tolerance: 12) == nil)
+        let other = try #require(model.stationaryEndpoint(nativeRanges: native, near: CGPoint(x: 116,y: 85), tolerance: 12))
+        #expect(model.selection(from: other, to: CGPoint(x: 101,y: 65))?.text == "אב גד\nהו זח")
+    }
+
+    @Test func sectionBoundaryRejectsOnlyTheCrossingHit() {
+        let s = "אב גד\u{2029}הו זח"
+        #expect(!ReadrPDFSearchRanges.isWithinSection(s, start: 3, end: 8))
+        #expect(ReadrPDFSearchRanges.isWithinSection(s, start: 0, end: 5))
+        #expect(ReadrPDFSearchRanges.isWithinSection(s, start: 6, end: 11))
+    }
+}
+
+extension ReadrPDFPageTextTests {
+    @Test func missingGlyphWithoutNativeLineBreaksStillLeavesHealthyRowsOrdered() throws {
+        let source = "גד אב זח הו סוף"
+        let positions = [(26,80),(20,80),(46,80),(40,80),(26,60),(20,60),(46,60),(40,60),(46,20),(40,20),(34,20)]
+        let model = ReadrPDFPageText(source: source, glyphs: Array(glyphs(source, positions).dropLast()))
+        let selected = try #require(model.selection(from: CGPoint(x: 49,y: 84), to: CGPoint(x: 22,y: 65)))
+        #expect(selected.text == "אב גד\nהו זח")
+        #expect(model.text.hasSuffix("סוף"))
+    }
+
+    @Test func generatedGoodPagesStayByteIdentical() {
+        for gap in [0, 1, 3, 8, 18, 45] {
+            for space in [" ", "  ", "\t", "\u{a0}"] {
+                for newline in ["\n", "\r\n"] {
+                    let text = "  שָׁלוֹם" + space + "עוֹלָם" + newline + "פרק" + space + "ב״א  "
+                    let positions = [84,78,72,66,60-gap,54-gap,48-gap,42-gap].map { ($0,80) }
+                        + [84,78,72,66-gap,60-gap,54-gap].map { ($0,60) }
+                    let model = ReadrPDFPageText(source: text, glyphs: glyphs(text, positions))
+                    #expect(model.text.utf8.elementsEqual(text.utf8))
+                }
+            }
+        }
+    }
+}
+
+extension ReadrPDFPageTextTests {
+    @Test func uniformlyTrackedHeadingsAndIndentedProseStayNative() {
+        for step in 8...11 {
+            let title = "בראשית"
+            let boxes = glyphs(title, (0..<6).map { (94 - $0 * step, 60) })
+            #expect(ReadrPDFPageText(source: title, glyphs: boxes).text == title)
+        }
+        let original = "אב גד הו זח\nטל בן ים קל"
+        let x = [130,124,114,108,36,30,20,14]
+        let points = x.map { ($0,80) } + x.map { ($0,60) }
+        let page = ReadrPDFPageText(source: original, glyphs: glyphs(original, points))
+        #expect(page.text.utf8.elementsEqual(original.utf8))
+    }
+}

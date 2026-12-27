@@ -16,12 +16,25 @@ enum ReadrPDFPageGeometry {
         }
     }
 
-    private final class TextCache {
-        var pages: [Int: (source: String, text: String)] = [:]
+    private struct PageKey: Hashable {
+        let document: ObjectIdentifier
+        let index: Int
     }
 
-    private static var recent: [Recent] = []
-    private static let texts = NSMapTable<PDFDocument, TextCache>.weakToStrongObjects()
+    private final class Text {
+        weak var document: PDFDocument?
+        let source: String
+        let text: String
+        init(_ document: PDFDocument, model: ReadrPDFPageText) {
+            self.document = document
+            source = model.source
+            text = model.text
+        }
+    }
+
+    private static var recent = ReadrPDFByteCache<ObjectIdentifier, Recent>(limit: 12 * 1024 * 1024)
+    private static var texts = ReadrPDFByteCache<PageKey, Text>(limit: 8 * 1024 * 1024)
+    private static var active: Recent?
     private static let worker = ReadrPDFPageScan()
 
     private struct Capture {
@@ -39,6 +52,7 @@ enum ReadrPDFPageGeometry {
         // PDFPage.string. Require the literal selection for each grapheme.
         @MainActor
         mutating func advance(on page: PDFPage, until deadline: ContinuousClock.Instant? = nil) -> Bool {
+            var remaining = 64
             while index < source.endIndex {
                 let character = source[index]
                 index = source.index(after: index)
@@ -54,21 +68,47 @@ enum ReadrPDFPageGeometry {
                         glyphs.append(glyph)
                     }
                 }
-                if let deadline, ContinuousClock.now >= deadline { return false }
+                remaining -= 1
+                if let deadline, remaining == 0 || ContinuousClock.now >= deadline { return false }
             }
             return true
         }
     }
 
-    static func model(for page: PDFPage) -> ReadrPDFPageText {
-        let source = page.string ?? ""
-        if let cached = recent.first(where: { $0.page === page && $0.model.source.utf16.elementsEqual(source.utf16) }) {
-            return cached.model
+    static func cached(_ page: PDFPage) -> ReadrPDFPageText? {
+        if let active, active.page === page { return active.model }
+        guard let item = recent.value(for: ObjectIdentifier(page)), item.page === page,
+              item.model.source.utf16.elementsEqual((page.string ?? "").utf16) else { return nil }
+        return item.model
+    }
+
+    private static func store(_ model: ReadrPDFPageText, on page: PDFPage) {
+        recent.insert(Recent(page, model), key: ObjectIdentifier(page), bytes: model.estimatedBytes)
+        if let document = page.document, ReadrPDFPageText.needsOrdering(model.source) {
+            let key = PageKey(document: ObjectIdentifier(document), index: document.index(for: page))
+            let cost = 512 + 2 * (model.source.utf8.count + model.text.utf8.count)
+            texts.insert(Text(document, model: model), key: key, bytes: cost)
         }
+    }
+
+    // Pin oversized pages only for the synchronous resolution step following
+    // preparation. No other main-actor task runs inside this scope.
+    static func withModel<T>(_ model: ReadrPDFPageText, on page: PDFPage, _ body: () -> T) -> T {
+        let previous = active
+        active = Recent(page, model)
+        defer { active = previous }
+        return body()
+    }
+
+    /// Compatibility for synchronous callers. Interactive callers must use
+    /// prepare first, including page turns, locator jumps and handle changes.
+    static func model(for page: PDFPage) -> ReadrPDFPageText {
+        if let value = cached(page) { return value }
+        let source = page.string ?? ""
         var capture = Capture(source)
         _ = capture.advance(on: page)
         let model = ReadrPDFPageText(source: source, glyphs: capture.glyphs)
-        recent = [Recent(page, model)] + recent.filter { $0.page != nil && $0.page !== page }.prefix(3)
+        store(model, on: page)
         return model
     }
 
@@ -77,8 +117,6 @@ enum ReadrPDFPageGeometry {
         return ReadrPDFPageText.needsOrdering(source) ? model(for: page).text : source
     }
 
-    /// Bound each native capture slice, including within a single dense page.
-    /// The caller rechecks its own generation and permission after every yield.
     static func text(in document: PDFDocument, at index: Int,
                      isCurrent: @MainActor () -> Bool) async throws -> String {
         try Task.checkCancellation()
@@ -88,23 +126,41 @@ enum ReadrPDFPageGeometry {
         }
         let source = page.string ?? ""
         guard ReadrPDFPageText.needsOrdering(source) else { return source }
-        let cache = texts.object(forKey: document) ?? TextCache()
-        texts.setObject(cache, forKey: document)
-        if let stored = cache.pages[index], stored.source.utf16.elementsEqual(source.utf16) { return stored.text }
+        let key = PageKey(document: ObjectIdentifier(document), index: index)
+        if let stored = texts.value(for: key), stored.document === document,
+           stored.source.utf16.elementsEqual(source.utf16) { return stored.text }
+        return try await prepare(page, isCurrent: isCurrent).text
+    }
 
+    static func prepare(_ page: PDFPage, isCurrent: @MainActor () -> Bool,
+                        didSlice: @MainActor (Int) -> Void = { _ in }) async throws -> ReadrPDFPageText {
+        try Task.checkCancellation()
+        guard let document = page.document else { throw CancellationError() }
+        let index = document.index(for: page)
+        func validate() throws {
+            try Task.checkCancellation()
+            guard isCurrent(), !document.isLocked, document.allowsCopying || document.allowsContentAccessibility,
+                  index >= 0, index < document.pageCount, page.document === document,
+                  document.index(for: page) == index else { throw CancellationError() }
+        }
+        try validate()
+        if let value = cached(page) { return value }
+        let source = page.string ?? ""
         var capture = Capture(source)
-        while !capture.advance(on: page, until: .now.advanced(by: .milliseconds(3))) {
-            // A yield can immediately resume the same high-priority task.
-            // Suspend briefly to give the UI run loop an actual turn.
+        while true {
+            let before = capture.glyphs.count
+            let done = capture.advance(on: page, until: .now.advanced(by: .milliseconds(3)))
+            didSlice(capture.glyphs.count - before)
+            try validate()
+            if done { break }
             try await Task.sleep(for: .milliseconds(1))
-            guard isCurrent(), !document.isLocked, page.document === document else { throw CancellationError() }
+            try validate()
         }
         let value = await worker.assemble(source: source, glyphs: capture.glyphs)
-        try Task.checkCancellation()
-        guard isCurrent(), !document.isLocked, page.document === document,
-              document.index(for: page) == index else { throw CancellationError() }
-        cache.pages[index] = (source, value.text)
-        return value.text
+        try validate()
+        guard source.utf16.elementsEqual((page.string ?? "").utf16) else { throw CancellationError() }
+        store(value, on: page)
+        return value
     }
 
     private static func native(_ range: NSRange, on page: PDFPage) -> PDFSelection? {
@@ -138,13 +194,71 @@ enum ReadrPDFPageGeometry {
         return combined
     }
 
+    static func combine(_ span: ReadrPDFTextSpan, on page: PDFPage, source: String,
+                        isCurrent: @MainActor () -> Bool) async throws -> PDFSelection? {
+        guard let document = page.document, isCurrent() else { return nil }
+        let combined = PDFSelection(document: document)
+        let nativeText = source as NSString
+        var deadline = ContinuousClock.now.advanced(by: .milliseconds(3))
+        for (i, fragment) in span.fragments.enumerated() {
+            if i > 0 && (i.isMultiple(of: 64) || ContinuousClock.now >= deadline) {
+                try await Task.sleep(for: .milliseconds(1))
+                deadline = .now.advanced(by: .milliseconds(3))
+            }
+            try Task.checkCancellation()
+            guard isCurrent(), let part = native(fragment.range, on: page),
+                  part.string?.utf16.elementsEqual(nativeText.substring(with: fragment.range).utf16) == true,
+                  ReadrPDFTextSpan.samePosition(fragment.bounds, part.bounds(for: page)) else { return nil }
+            combined.add(part)
+        }
+        let expected = span.rectangles.reduce(CGRect.null) { $0.union($1) }
+        return ReadrPDFTextSpan.samePosition(expected, combined.bounds(for: page)) ? combined : nil
+    }
+
     #if canImport(UIKit)
     static func uniqueSelection(for quote: String, on page: PDFPage) -> PDFSelection? {
         let model = model(for: page)
-        guard let range = ReadrPDFQuoteResolver.uniqueRange(of: quote, in: model.text),
+        guard let range = model.legacyRange(of: quote),
               let span = model.span(for: range) else { return nil }
         return selection(for: span, on: page)
     }
     #endif
+}
+#endif
+
+#if canImport(UIKit)
+/// One owner per navigation stream. Invalidate on detach, mode changes and
+/// new requests, even if the next request is already warm.
+@MainActor
+final class ReadrPDFPreparation {
+    private var task: Task<Void, Never>?
+
+    func cancel() {
+        task?.cancel()
+        task = nil
+    }
+
+    func waitForCompletion() async { await task?.value }
+
+    func run(index: Int, connection: ReadrPDFViewConnection, perform: @escaping @MainActor (PDFPage) -> Void) {
+        cancel()
+        guard let document = connection.pdfView?.document, index >= 0, index < document.pageCount,
+              let page = document.page(at: index) else { return }
+        let generation = connection.generation
+        // Page-only navigation remains available for copy-protected books.
+        guard connection.capabilities.canReadText else { perform(page); return }
+        task = Task { @MainActor [weak self] in
+            defer { if !Task.isCancelled { self?.task = nil } }
+            @MainActor func current() -> Bool {
+                self != nil && connection.generation == generation && connection.pdfView?.document === document
+                    && connection.capabilities.canReadText
+            }
+            guard let model = try? await ReadrPDFPageGeometry.prepare(page, isCurrent: { current() }),
+                  current(), !Task.isCancelled else { return }
+            ReadrPDFPageGeometry.withModel(model, on: page) { perform(page) }
+        }
+    }
+
+    deinit { task?.cancel() }
 }
 #endif

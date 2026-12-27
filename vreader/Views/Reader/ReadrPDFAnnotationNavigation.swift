@@ -35,8 +35,7 @@ enum ReadrPDFAnnotationNavigation {
         guard rectangles.count == normalized.count,
               rectangles.allSatisfy({ !$0.isEmpty && !$0.isNull && bounds.contains($0) }) else { return nil }
         let model = ReadrPDFPageGeometry.model(for: page)
-        if let span = model.span(rectangles: rectangles),
-           span.text.utf16.elementsEqual(quote.utf16) {
+        if let span = model.span(rectangles: rectangles, quote: quote) {
             return [span.range]
         }
         // Legacy records saved the native selection string, including its
@@ -50,16 +49,16 @@ enum ReadrPDFAnnotationNavigation {
         let count = selection.numberOfTextRanges(on: page)
         guard count > 0 else { return nil }
         var result = [NSRange]()
-        for index in 0..<count {
-            let range = selection.range(at: index, on: page)
+        let nativeRanges = (0..<count).map { selection.range(at: $0, on: page) }
+        for range in nativeRanges.sorted(by: { $0.location < $1.location }) {
             guard range.location != NSNotFound, range.location >= 0, range.length > 0,
                   range.location < page.numberOfCharacters,
                   range.length <= page.numberOfCharacters - range.location else { return nil }
-            let mapped = model.ranges(forNative: range)
+            let mapped = model.savedRanges(forNative: range)
             guard !mapped.isEmpty else { return nil }
             result.append(contentsOf: mapped)
         }
-        return result.sorted { $0.location < $1.location }
+        return result
     }
 
     private static func validNormalizedRect(_ rect: CGRect) -> Bool {

@@ -34,3 +34,19 @@ struct ReadrPDFPageScanTests {
         }
     }
 }
+
+extension ReadrPDFPageScanTests {
+    @Test func byteBudgetEvictsLeastRecentlyUsedAndRejectsOversize() {
+        var cache = ReadrPDFByteCache<Int, String>(limit: 12)
+        cache.insert("A", key: 1, bytes: 5)
+        cache.insert("B", key: 2, bytes: 6)
+        #expect(cache.value(for: 1) == "A")
+        cache.insert("C", key: 3, bytes: 7)
+        #expect(cache.value(for: 2) == nil)
+        #expect(cache.used == 12)
+        cache.insert("D", key: 1, bytes: 13)
+        #expect(cache.value(for: 1) == nil)
+        #expect(cache.value(for: 3) == "C")
+        #expect(cache.used == 7)
+    }
+}

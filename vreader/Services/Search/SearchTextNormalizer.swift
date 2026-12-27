@@ -126,6 +126,13 @@ enum ReadrPDFSearchMode: String, CaseIterable, Sendable {
 /// Pure page-text matching. The normalization map never changes the original
 /// source string or its persisted locators. A match is always an original range.
 enum ReadrPDFSearchRanges {
+    static func isWithinSection(_ text: String, start: Int, end: Int) -> Bool {
+        let source = text as NSString
+        guard start >= 0, start < end, end <= source.length else { return false }
+        return source.range(of: "\u{2029}", options: .literal,
+            range: NSRange(location: start, length: end - start)).location == NSNotFound
+    }
+
     static func ranges(of query: String, in text: String, normalized: Bool,
                        recoverHebrewSpacing: Bool = false) -> [NSRange] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)

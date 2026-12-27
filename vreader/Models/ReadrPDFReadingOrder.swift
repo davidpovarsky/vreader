@@ -9,7 +9,6 @@ enum ReadrPDFReadingOrder {
         guard !glyphs.isEmpty, !source.isEmpty else { return [] }
         let rows = baselines(glyphs)
         let rtl = hasHebrew(source)
-        let groups = sections(rows, rtl: rtl)
         // A source gap between consecutive graphemes was whitespace. Neighbours
         // in visual order can be at opposite ends of two such native words.
         var tokens = [Int: Int]()
@@ -20,6 +19,7 @@ enum ReadrPDFReadingOrder {
             tokens[glyph.range.location] = token
             end = NSMaxRange(glyph.range)
         }
+        let groups = sections(rows, rtl: rtl, source: source as NSString)
         return groups.enumerated().flatMap { column, rows in
             rows.map { ReadrPDFOrderedLine(column: column, words: words($0, tokens: tokens)) }
         }
@@ -40,8 +40,8 @@ enum ReadrPDFReadingOrder {
         return rows.map { row in row.sorted { $0.bounds.midX < $1.bounds.midX } }
     }
 
-    private static func sections(_ rows: [Row], rtl: Bool) -> [[Row]] {
-        guard let split = gutter(rows) else { return [rows] }
+    private static func sections(_ rows: [Row], rtl: Bool, source: NSString) -> [[Row]] {
+        guard let split = gutter(rows, source: source) else { return [rows] }
         var groups = [[Row]]()
         var left = [Row]()
         var right = [Row]()
@@ -53,7 +53,16 @@ enum ReadrPDFReadingOrder {
             left = []
             right = []
         }
-        for row in rows {
+        for (line, row) in rows.enumerated() {
+            // A detached folio follows both columns, regardless of alignment.
+            if line == rows.count - 1, line > 0, let previous = rows[line - 1].first,
+               let first = row.first, previous.bounds.midY - first.bounds.midY > 2 * first.bounds.height,
+               row.allSatisfy({ $0.text.allSatisfy(\.isNumber) }) {
+                flushColumns()
+                if !full.isEmpty { groups.append(full); full = [] }
+                groups.append([row])
+                continue
+            }
             let index = row.firstIndex { $0.bounds.midX >= split } ?? row.count
             if index > 0, index < row.count {
                 let a = row[index - 1].bounds
@@ -65,6 +74,15 @@ enum ReadrPDFReadingOrder {
                     full.append(row)
                     continue
                 }
+            }
+            // A short final footnote line may fit entirely on one side.
+            // Keep close continuations of the same size in the spanning block.
+            if let previous = full.last?.first?.bounds, let box = row.first?.bounds,
+               index == 0 || index == row.count,
+               abs(previous.height - box.height) <= previous.height * 0.25,
+               previous.midY - box.midY <= previous.height * 2 {
+                full.append(row)
+                continue
             }
             if !full.isEmpty {
                 groups.append(full)
@@ -78,7 +96,7 @@ enum ReadrPDFReadingOrder {
         return groups
     }
 
-    private static func gutter(_ rows: [Row]) -> CGFloat? {
+    private static func gutter(_ rows: [Row], source: NSString) -> CGFloat? {
         guard rows.count > 1 else { return nil }
         let page = rows.reduce(CGRect.null) { page, row in
             row.reduce(page) { $0.union($1.bounds) }
@@ -111,12 +129,12 @@ enum ReadrPDFReadingOrder {
         }
         var previous: CGFloat = 0
         var active = 0
-        var best = 1
+        var best = 0
         var width: CGFloat = 0
         var split: CGFloat?
         for edge in edges.sorted(by: { $0.x < $1.x }) {
             let gap = edge.x - previous
-            if gap > 0, active > 1, active > best || (active == best && gap > width) {
+            if gap > 0, active > 0, active > best || (active == best && gap > width) {
                 best = active
                 width = gap
                 split = (previous + edge.x) / 2
@@ -124,27 +142,76 @@ enum ReadrPDFReadingOrder {
             previous = edge.x
             active += edge.delta
         }
-        return split
+        guard let split else { return nil }
+        // A heading and its number can align on several baselines. Require
+        // substantial text on both sides and independent native lines or
+        // multiple words on each side of a sustained corridor.
+        var supported = 0, multiword = 0
+        for row in rows {
+            let index = row.firstIndex { $0.bounds.midX >= split } ?? row.count
+            guard index >= 2, row.count - index >= 2,
+                  row[index].bounds.minX - row[index - 1].bounds.maxX >= row[index].bounds.height else { continue }
+            let left = row[..<index].map(\.range)
+            let right = row[index...].map(\.range)
+            let a = left.reduce(left[0], NSUnionRange)
+            let b = right.reduce(right[0], NSUnionRange)
+            let start = min(NSMaxRange(a), NSMaxRange(b))
+            let end = max(a.location, b.location)
+            let separated = end > start && end <= source.length
+                && source.substring(with: NSRange(location: start, length: end - start)).contains(where: \.isNewline)
+            if separated { supported += 1 }
+            if a.length > left.reduce(0, { $0 + $1.length }) && b.length > right.reduce(0, { $0 + $1.length }) {
+                multiword += 1
+            }
+        }
+        // Staggered lines have no shared row but support the same corridor.
+        let left = rows.filter { $0.count >= 2 && ($0.last?.bounds.maxX ?? split) < split }
+        let right = rows.filter { $0.count >= 2 && ($0.first?.bounds.minX ?? split) > split }
+        // A single short column can face several aligned continuation lines.
+        let oneShort = supported == 1 && max(left.count, right.count) >= 3
+        return supported >= 2 || multiword >= 4 || oneShort || (left.count >= 2 && right.count >= 2) ? split : nil
     }
 
     private static func words(_ row: Row, tokens: [Int: Int]) -> [Row] {
         let rtl = row.contains { hasHebrew($0.text) }
-        let repeated = rtl ? repeatedGaps(row) : []
+        func jumped(_ a: ReadrPDFGlyph, _ b: ReadrPDFGlyph) -> Bool {
+            NSMaxRange(a.range) < b.range.location && a.bounds.midX < b.bounds.midX
+                && hasHebrew(a.text) && hasHebrew(b.text)
+        }
+        // Mirrored brackets can be at the opposite end of their Latin phrase.
+        // Group them by their native token, independently of the physical gap.
+        let brackets = "()[]{}<>"
+        let byToken = Dictionary(grouping: row) { tokens[$0.range.location] }
+        let attached = row.filter { glyph in
+            brackets.contains(glyph.text) && byToken[tokens[glyph.range.location]]?.contains {
+                !$0.text.isEmpty && !brackets.contains($0.text) && !hasHebrew($0.text)
+                    && $0.text.contains { $0.isLetter || $0.isNumber }
+            } == true
+        }
+        let omit = Set(attached.map(\.range))
+        let body = row.filter { !omit.contains($0.range) }
+        // Justified word spaces must stand out from normal letter tracking.
+        let tracking = zip(body, body.dropFirst()).compactMap { a, b -> CGFloat? in
+            guard tokens[a.range.location] == tokens[b.range.location] else { return nil }
+            return b.bounds.minX - a.bounds.maxX
+        }.sorted()
+        let baseline = tracking.count >= 3 ? max(0, tracking[tracking.count / 2]) : 0
+        let repeated = rtl ? repeatedGaps(body) : []
+        let disorder = zip(body, body.dropFirst()).contains { a, b in
+            jumped(a, b) && tokens[a.range.location] == tokens[b.range.location]
+        }
         var words = [Row]()
-        for (index, glyph) in row.enumerated() {
+        for (index, glyph) in body.enumerated() {
             if let previous = words.last?.last {
                 let height = min(previous.bounds.height, glyph.bounds.height)
                 let gap = glyph.bounds.minX - previous.bounds.maxX
                 let separated = tokens[glyph.range.location] != tokens[previous.range.location]
-                // Scanning left-to-right within Hebrew, indices decrease.
-                // A jump forward reveals adjacent runs even with zero gap.
-                let jump = NSMaxRange(previous.range) < glyph.range.location
-                    && previous.bounds.midX < glyph.bounds.midX
-                    && hasHebrew(previous.text) && hasHebrew(glyph.text)
-                let boundary = rtl
-                    ? jump || repeated.contains(index) || gap > height * 0.10
-                        || (separated && abs(gap) > height * 0.007)
-                    : separated
+                // Touching boxes alone never erase native spaces. A glued,
+                // reversed run on this same baseline is independent evidence.
+                let broken = disorder && abs(gap) < height * 0.007
+                    && NSMaxRange(glyph.range) + 1 == previous.range.location
+                let boundary = (separated && !broken) || (rtl
+                    && (jumped(previous, glyph) || repeated.contains(index) || gap > baseline + height * 0.10))
                 if !boundary {
                     words[words.count - 1].append(glyph)
                     continue
@@ -152,19 +219,37 @@ enum ReadrPDFReadingOrder {
             }
             words.append([glyph])
         }
-        for index in words.indices {
-            words[index].sort { $0.range.location < $1.range.location }
+        for mark in attached {
+            let token = tokens[mark.range.location]
+            if let at = words.indices.first(where: { words[$0].contains { tokens[$0.range.location] == token } }) {
+                words[at].append(mark)
+            }
         }
+        for index in words.indices { words[index].sort { $0.range.location < $1.range.location } }
         guard rtl else { return words }
         words.reverse()
-        // Reversing whole words preserves Hebrew punctuation and graphemes.
-        // Keep embedded left-to-right phrases and digits in visual x order.
         var start = 0
         for index in 0...words.count {
-            if index == words.count || words[index].contains(where: { hasHebrew($0.text) }) {
-                words[start..<index].reverse()
-                start = index + 1
+            guard index == words.count || words[index].contains(where: { hasHebrew($0.text) }) else { continue }
+            let part = start..<index
+            // Neutral tokens and numbers retain native order relative to
+            // complete Latin phrases, whose words read from left to right.
+            words[part].sort { $0[0].range.location < $1[0].range.location }
+            var run = start
+            while run < index {
+                let end = (run..<index).first { i in
+                    !words[i].contains { $0.text.contains(where: \.isLetter) }
+                } ?? index
+                if end > run {
+                    words[run..<end].sort { a, b in
+                        let x = a.first { $0.text.contains(where: \.isLetter) }?.bounds.midX ?? 0
+                        let y = b.first { $0.text.contains(where: \.isLetter) }?.bounds.midX ?? 0
+                        return x < y
+                    }
+                }
+                run = end + 1
             }
+            start = index + 1
         }
         return words
     }
@@ -190,8 +275,11 @@ enum ReadrPDFReadingOrder {
             while end < gaps.count, gaps[end].width - gaps[start].width < epsilon {
                 end += 1
             }
-            if end - start >= 2, (end - start) * 2 < row.count {
-                for gap in gaps[start..<end] { result.insert(gap.index) }
+            // Tiny repeated kerning is common within short words. Require
+            // three substantial runs before inferring tight justification.
+            let indices = [0] + gaps[start..<end].map(\.index).sorted() + [row.count]
+            if end - start >= 2, zip(indices, indices.dropFirst()).allSatisfy({ $1 - $0 >= 3 }) {
+                result.formUnion(indices.dropFirst().dropLast())
             }
             start = end
         }

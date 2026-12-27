@@ -115,7 +115,7 @@ extension NavonTextService {
     /// Article translation, summaries and categories use the same Hanlin model as books.
     @MainActor static func installForArticles() {
         // Without a model, an article's Translate opens the same settings as a book's.
-        ArticleModelSetup.view = { AnyView(NavigationStack { NavonSettingsDestination() }) }
+        ArticleModelSetup.view = { AnyView(NavonSettingsDestination()) }
         ArticleModel.install(.init(
             isAllowed: { NavonOwner.authorized },
             isReady: { (try? await NavonTextService().textModel(nil)) != nil },

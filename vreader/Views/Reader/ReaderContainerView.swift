@@ -405,7 +405,7 @@ struct ReaderContainerView: View {
             if let route, case .highlights = route { showAIPanel = false }
         }
         .sheet(isPresented: $showAIReadiness, onDismiss: finishAIReadiness) {
-            NavigationStack { NavonSettingsDestination() }
+            NavonSettingsDestination()
         }
         .onReceive(NotificationCenter.default.publisher(for: .readerDefineRequested)) { notification in
             guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken) else { return }

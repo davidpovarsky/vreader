@@ -117,7 +117,7 @@ private struct TranslateBookBoundOverlay: ViewModifier {
                 }
             }
             .sheet(isPresented: sheet.$showsAISettings) {
-                NavigationStack { NavonSettingsDestination() }
+                NavonSettingsDestination()
             }
             .sheet(isPresented: $viewModel.isShowingStatusSheet) {
                 TranslateStatusSheet(

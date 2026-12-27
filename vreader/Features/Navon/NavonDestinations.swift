@@ -225,7 +225,9 @@ final class NavonOwner {
     }
 }
 
-/// Hanlin's own settings.
+/// Hanlin's own settings. They bring their own `NavigationStack`: present this as the root of a sheet and
+/// never inside another stack. Nested stacks merge, and the pages pushed from here would then read and
+/// write the host's store instead of Hanlin's.
 struct NavonSettingsDestination: View {
     @Environment(\.dismiss) private var dismiss
     @State private var context: HanlinApplicationContext?

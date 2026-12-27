@@ -1,5 +1,14 @@
 # Changes
 
+## 2026-12-27
+
+### AI assistant settings read the wrong store
+
+- **Before** — Hanlin's settings, which have their own `NavigationStack`, opened inside a second one. SwiftUI merged the two, so every page pushed from there used Asufot's store. The provider list and the prompt library were empty, and saving the user details reported success without saving.
+- **Now** — All six entry points present `NavonSettingsDestination` as the root of a sheet. The row in Settings opens a sheet, like the other entry points, instead of pushing.
+- **Why** — Pushed pages take their environment from the outermost stack.
+- **Do not break** — Never wrap or push `NavonSettingsDestination` in a `NavigationStack`. Guarded by `testSettingsRetainsStorageReadingAndAIEntries`.
+
 ## 2026-12-26
 
 ### Hanlin read delivery

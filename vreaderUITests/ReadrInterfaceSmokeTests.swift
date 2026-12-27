@@ -726,10 +726,15 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         readrTapLibraryAction("settingsToolbarButton", in: app)
         // Models, providers and tools are Hanlin's own settings.
         readrScrollTo("navonSettings", in: app).tap()
-        XCTAssertTrue(app.descendants(matching: .any)["aiReaderToolsToggle"].firstMatch
-            .waitForDisappearance(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["hanlin-settings-list"].firstMatch
+            .waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["navonRetryButton"].exists)
         readrCapture(app, "settings-hanlin")
+        // A page pushed from there must read Hanlin's store, which always holds the built-in providers.
+        readrScrollTo("hanlin-providers-link", in: app).tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH 'hanlin-provider-'")
+        ).firstMatch.waitForExistence(timeout: 20), "The provider list must not be empty")
     }
 
     func testEPUBReaderRetainsAllChromeAndSheetRoutes() async throws {

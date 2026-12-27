@@ -88,7 +88,7 @@ struct BilingualSetupSheetContainer: View {
             currentGranularity: currentGranularity
         )
         .sheet(isPresented: $showsSettings, onDismiss: { Task { await onConfigured() } }) {
-            NavigationStack { NavonSettingsDestination() }
+            NavonSettingsDestination()
         }
     }
 }

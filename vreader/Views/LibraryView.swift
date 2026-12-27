@@ -167,7 +167,7 @@ struct LibraryView: View {
         ))
         // The sidebar's AI Assistant Settings: Hanlin's own page, which closes itself.
         .sheet(isPresented: $isShowingAISettings) {
-            NavigationStack { NavonSettingsDestination() }
+            NavonSettingsDestination()
                 .accessibilityIdentifier("sidebarAISettings")
         }
         .modifier(LibraryViewSheets(

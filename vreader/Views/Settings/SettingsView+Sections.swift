@@ -64,12 +64,8 @@ extension SettingsView {
             DSSettingsRow(icon: "waveform", title: homeText("Read Aloud Settings")) { showTTSSettings = true }
                 .accessibilityIdentifier("settingsHTTPTTS")
 
-            NavigationLink {
-                NavonSettingsDestination()
-            } label: {
-                rowLabel(String(localized: "AI Assistant Settings"), systemImage: "sparkles")
-            }
-            .accessibilityIdentifier("navonSettings")
+            DSSettingsRow(icon: "sparkles", title: String(localized: "AI Assistant Settings")) { showAISettings = true }
+                .accessibilityIdentifier("navonSettings")
 
             Toggle(isOn: Binding(get: { usesAITools }, set: { isOn in
                 usesAITools = isOn

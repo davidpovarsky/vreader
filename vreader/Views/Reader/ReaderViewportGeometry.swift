@@ -462,12 +462,12 @@ enum ReaderFloatingBars {
     }
 
     /// A web page keeps the old theme's colour in the edge under the bar until it is scrolled.
-    @MainActor static func redrawTopEdge(in view: UIView) {
-        for scroll in scrollViews(in: view) {
-            scroll.topEdgeEffect.isHidden = true
-            scroll.layoutIfNeeded()
-            scroll.topEdgeEffect.isHidden = false
-        }
+    /// The edge has to be away for a drawn frame: hidden and shown in one pass, it stays as it was.
+    @MainActor static func redrawTopEdge(in view: UIView) async {
+        let edges = scrollViews(in: view).map(\.topEdgeEffect).filter { !$0.isHidden }
+        edges.forEach { $0.isHidden = true }
+        try? await Task.sleep(for: .milliseconds(80))
+        edges.forEach { $0.isHidden = false }
     }
 
     @MainActor private static func scrollViews(in view: UIView) -> [UIScrollView] {

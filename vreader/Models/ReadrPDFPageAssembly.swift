@@ -184,6 +184,14 @@ struct ReadrPDFPageAssembly {
             text += separator
             offset += separator.utf16.count
         }
+        // A raised reference can have its own baseline and saved rectangle.
+        // Preserve a native join only for neighbouring, vertically overlapping ink.
+        func inline(_ left: Glyph?, _ right: Glyph?) -> Bool {
+            guard let left, let right else { return false }
+            let a = left.bounds, b = right.bounds
+            return min(a.maxY, b.maxY) > max(a.minY, b.minY)
+                && max(a.minX - b.maxX, b.minX - a.maxX) < min(a.height, b.height)
+        }
         let hebrew = ReadrPDFPageText.needsOrdering(source)
         guard let first = native.first, hebrew, verified, !(interleaved && unplaced) else {
             // Even when ranges overlap too much to reorder, consecutive
@@ -192,7 +200,7 @@ struct ReadrPDFPageAssembly {
             for g in glyphs {
                 let id = ids[g.range.location] ?? (line: 0, column: 0)
                 if hebrew, let prior = entries.last, prior.line != id.line,
-                   NSMaxRange(prior.glyph.range) == g.range.location {
+                   NSMaxRange(prior.glyph.range) == g.range.location, !inline(prior.glyph, g) {
                     copy(start, g.range.location)
                     append("\n")
                     start = g.range.location
@@ -239,8 +247,9 @@ struct ReadrPDFPageAssembly {
                 let together = nativeIndices[ordered[index - 1].id] == position - 1
                 let cut = together ? position : index
                 let start = ends[cut - 1], end = native[cut].range.location
-                // An empty native gap cannot separate two physical rows.
-                if start >= end || (!together && furthest >= index) {
+                let joined = start == end && together && ordered[index - 1].column == line.column
+                    && inline(ordered[index - 1].native.last, line.native.first)
+                if !joined && (start >= end || (!together && furthest >= index)) {
                     append(ordered[index - 1].column == line.column ? "\n" : "\u{2029}")
                 } else if end == start + 1 && original.character(at: start) == 32
                             && line.reversed && ordered[index - 1].reversed {

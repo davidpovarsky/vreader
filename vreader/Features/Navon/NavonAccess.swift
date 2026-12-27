@@ -39,13 +39,6 @@ extension NavonOpenStatus.Failure {
     }
 }
 
-extension View {
-    /// Inside a reader these views stand on the reader theme's paper, not the app's.
-    @ViewBuilder func navonReaderScheme(_ theme: ReaderThemeV2?) -> some View {
-        if let theme { readrReaderScheme(theme) } else { self }
-    }
-}
-
 struct NavonFailureView: View {
     let failure: NavonOpenStatus.Failure
     let retry: () -> Void

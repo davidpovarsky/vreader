@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### One background for the AI panel
+
+- **Before** — In a reader the panel's top row was the system's grey, the chat below it was white, and the pages without a background of their own showed the book theme's paper.
+- **Now** — The row, the chat and its pages all stand on the system background, in both the side panel and the sheet, from a book and from the library.
+- **Why** — The row looked like part of another screen.
+- **Do not break** — Hanlin's chat draws in system colours. Do not put the reader theme's paper or ink behind it without changing the chat too, or text can become unreadable in a dark theme.
+
 ### AI assistant settings read the wrong store
 
 - **Before** — Hanlin's settings, which have their own `NavigationStack`, opened inside a second one. SwiftUI merged the two, so every page pushed from there used Asufot's store. The provider list and the prompt library were empty, and saving the user details reported success without saving.

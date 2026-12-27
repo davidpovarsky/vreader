@@ -10,7 +10,9 @@ import UIKit
 @MainActor @Observable
 final class AssistantPresenter {
     let controller = HanlinChatPresentationController(
-        configuration: .init(initialMode: .inspector, placement: .trailing))
+        // The conversation draws on the system background; the row above it does too.
+        configuration: .init(initialMode: .inspector, placement: .trailing,
+                             panelBackground: Color(.systemBackground)))
     fileprivate private(set) var content: AnyView?
     @ObservationIgnored private var owner: UUID?
     @ObservationIgnored private var onClose: (() -> Void)?

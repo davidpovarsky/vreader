@@ -238,3 +238,76 @@ extension ReadrPDFPreservationTests {
         }
     }
 }
+
+extension ReadrPDFPreservationTests {
+    @Test func noEmptySeparatorBetweenNewNeighbours() {
+        for gap in ["", " ", "\t", "\n", "\r\n", "\u{00a0}", "\u{2028}", "\u{2029}"] {
+            var p = Layout()
+            let right = ["שלום", "עולם", "היום", "בלילה"]
+            let left = ["ארבע", "שלוש", "שנים", "אחרון"]
+            for i in right.indices {
+                let y = CGFloat(100 - i * 16)
+                p.add(right[i], 132, y, "\n")
+                p.add(left[i], 40, y, i == 0 ? gap : "\n")
+            }
+            let model = p.page
+            let rows = model.text.split(whereSeparator: \.isWhitespace).map(String.init)
+            #expect(rows == right + left)
+            #expect(ReadrPDFSearchRanges.ranges(of: "שלוםעולם", in: model.text, normalized: true,
+                                                 sectionBreaks: model.sectionBreaks).isEmpty)
+            if gap.isEmpty { #expect(model.text.hasPrefix("שלום\nעולם")) }
+        }
+    }
+
+    @Test func unseparatedRowsAlsoRemainDistinctInNativeOrder() {
+        let columns = [["שלום", "עולם", "היום", "בלילה"], ["ארבע", "שלוש", "שנים", "אחרון"],
+                       ["תורה", "דברי", "הקדמה", "בקשה"]]
+        for count in 1...3 {
+            for position in 1..<(count * 4) {
+                var page = Layout()
+                for (column, lines) in columns.prefix(count).enumerated() {
+                    for (i, word) in lines.enumerated() {
+                        page.add(word, CGFloat(40 + (count - column - 1) * 92), CGFloat(100 - i * 16),
+                                 column * 4 + i == position ? "" : "\n")
+                    }
+                }
+                let model = page.page
+                #expect(model.text.split(whereSeparator: \.isWhitespace).map(String.init) == columns.prefix(count).flatMap { $0 })
+                #expect(model.entries.allSatisfy { entry in
+                    (model.text as NSString).substring(with: entry.logical) == entry.glyph.text
+                })
+            }
+        }
+    }
+}
+
+extension ReadrPDFPreservationTests {
+    @Test func raisedReferencesPreserveNativeAnchors() {
+        for marker in ["¹", "1", "א", "*"] {
+            for rise: CGFloat in [5, 6, 7, 8, 9] {
+                for tail in ["", ",", "המשך"] {
+                    var p = Layout()
+                    p.add("כדבריו", 155, 100)
+                    let reference = CGRect(x: 151, y: 100 + rise, width: 4, height: 6)
+                    p.glyphs.append(.init(text: marker, range: NSRange(location: p.source.utf16.count, length: 1),
+                                          bounds: reference))
+                    p.source += marker
+                    let quote = p.source
+                    let range = NSRange(location: 0, length: quote.utf16.count)
+                    if !tail.isEmpty { p.add(tail, 151 - CGFloat(tail.count * 6), 100, "") }
+                    let next = p.source.utf16.count + 1
+                    p.add("בספר", 155, 82, "\n")
+                    p.add("השני", 126, 82)
+                    let model = p.page
+                    #expect(model.text.utf8.elementsEqual(p.source.utf8))
+                    #expect(model.savedRanges(forNative: range) == [range])
+                    #expect(model.offset(at: CGPoint(x: 176, y: 87)) == next)
+                    if rise >= 7 {
+                        let anchor = [CGRect(x: 155, y: 100, width: 36, height: 10), reference]
+                        #expect(model.span(rectangles: anchor, quote: quote)?.range == range)
+                    }
+                }
+            }
+        }
+    }
+}

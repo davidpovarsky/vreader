@@ -188,3 +188,160 @@ struct ReadrPDFColumnLabelTests {
         #expect(model.bounds(at: 3)?.minX == 20)
     }
 }
+
+extension ReadrPDFColumnLabelTests {
+    @Test func foliosAreNotAnIndependentColumn() {
+        for numbers in [["קכא", "קכב", "קכג", "קכד"], ["קכ״א", "קכ״ב", "קכ״ג", "קכ״ד"],
+                        ["קכא", "קכב", "קכג", "קכד", "קכה", "קכו"],
+                        ["תשפא", "תשפב", "תשפג", "תשפד"], ["תריג", "תריד", "תרטו", "תרטז"],
+                        ["א׳", "ב׳", "ג׳", "ד׳"], ["121", "122", "123", "124"],
+                        ["xii", "xiii", "xiv", "xv"], ["XXI", "XXII", "XXIII", "XXIV"]] {
+            for leader in ["", "........", "····"] {
+                var p = Layout()
+                for (i, number) in numbers.enumerated() {
+                    let y = CGFloat(100 - 16 * i)
+                    let x: CGFloat = leader.isEmpty ? 66 : 150
+                    p.add("פרק", x + 34, y, "\n")
+                    p.add(["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי"][i], x, y)
+                    if !leader.isEmpty { p.add(leader, 54, y, "\n") }
+                    p.add(number, 18, y, leader.isEmpty ? "\n" : " ", latin: number.first?.isASCII == true)
+                }
+                let model = p.page
+                #expect(model.sectionBreaks.isEmpty)
+                #expect(model.text.utf8.elementsEqual(p.source.utf8))
+            }
+        }
+    }
+
+    @Test func strongGutterBeatsALargerLabelIndent() async {
+        let labels = ["הקדמה", "ביאור", "מקורות", "סיכום"]
+        for indent: CGFloat in [12, 18, 28, 43, 56, 74, 90, 120, 170] {
+            for native in [true, false] {
+                var p = Layout()
+                for n in 0..<8 {
+                    let i = native ? n % 4 : n / 2
+                    let y = CGFloat(120 - 18 * i)
+                    if native ? n < 4 : n.isMultiple(of: 2) {
+                        p.add(labels[i], 150 + indent, y, "\n")
+                        p.add("חכמי", 126, y, "\n")
+                        p.add("ישראל", 92, y)
+                    } else {
+                        p.add("דברי", 40, y, "\n")
+                        p.add("תורה", 12, y)
+                    }
+                }
+                let model = p.page
+                let right = labels.map { $0 + "\nחכמי ישראל" }.joined(separator: "\n")
+                let expected = right + "\u{2029}" + Array(repeating: "דברי תורה", count: 4).joined(separator: "\n")
+                #expect(model.text.utf8.elementsEqual((native ? p.source : expected).utf8))
+                #expect(model.sectionBreaks == [69])
+                let span = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+                    point: CGPoint(x: 175 + indent, y: 125), end: CGPoint(x: 95, y: 71), tolerance: 15)
+                #expect(span?.text == right)
+            }
+        }
+    }
+
+    @Test func isolatedIndentIsInsufficientToCreateASecondFlow() {
+        for indent: CGFloat in [12, 25, 56, 74, 125, 220] {
+            var p = Layout()
+            for (i, label) in ["הקדמה", "ביאור", "מקורות", "סיכום"].enumerated() {
+                let y = CGFloat(120 - 18 * i)
+                p.add(label, 150 + indent, y, "\n")
+                p.add("חכמי", 126, y, "\n")
+                p.add("ישראל", 92, y)
+            }
+            let model = p.page
+            #expect(model.text.utf8.elementsEqual(p.source.utf8))
+            #expect(model.sectionBreaks.isEmpty)
+        }
+    }
+}
+
+extension ReadrPDFColumnLabelTests {
+    @Test func labeledMarginsStayWithCommentary() {
+        for tag in ["פסוק", "הערה", "סעיף", "פירוש"] {
+            for indent: CGFloat in [14, 19, 26, 36, 53] {
+                var p = Layout()
+                for i in 0..<5 {
+                    let y = CGFloat(300 - i * 19)
+                    p.add(tag, 248 + indent, y, "\n")
+                    p.add(tag == "פסוק" ? ["יא", "יב", "יג", "יד", "טו"][i] : "\(i + 1)", 232 + indent, y)
+                    var x: CGFloat = 232
+                    for (j, word) in ["וראשית", "הדברים", "נאמרו", "במקום", "אחר", "וכאן", "נבאר", "אותם"].enumerated() {
+                        x -= CGFloat(word.count * 6)
+                        p.add(word, x, y, j == 0 ? "\n" : " ")
+                        x -= 3
+                    }
+                }
+                let model = p.page
+                #expect(model.text.utf8.elementsEqual(p.source.utf8))
+                #expect(model.sectionBreaks.isEmpty)
+                let query = p.source.split(separator: "\n").prefix(2).joined(separator: "\n")
+                #expect(!ReadrPDFSearchRanges.ranges(of: query, in: model.text, normalized: false,
+                                                       sectionBreaks: model.sectionBreaks).isEmpty)
+            }
+        }
+    }
+
+    @Test func shortNativeParallelPassagesKeepTheirGutter() {
+        for rows in [3, 4] {
+            for distance: CGFloat in [19, 27, 33] {
+                var p = Layout()
+                for i in 0..<rows {
+                    p.add(["אורות", "רחוקים", "נוצצים", "בחשכה"][i], 98 + distance, CGFloat(300 - i * 19), "\n")
+                }
+                let block = p.source
+                for i in 0..<rows {
+                    let y = CGFloat(300 - i * 19)
+                    p.add(["רוחות", "מבעד", "לענני", "הערב"][i], 68, y, "\n")
+                    p.add(["הלילה", "לחלון", "גשם", "הקר"][i], 34, y)
+                }
+                let model = p.page
+                #expect(model.text.utf8.elementsEqual(p.source.utf8))
+                #expect(model.sectionBreaks == [block.utf16.count + 1])
+                #expect(model.selection(from: CGPoint(x: 125 + distance, y: 305),
+                                        to: CGPoint(x: 35, y: 305 - CGFloat(rows - 1) * 19))?.text == block)
+            }
+        }
+    }
+
+    @Test func shortWordsInNativePoetryKeepTheirOwnColumn() {
+        for words in [["ill", "civil", "mild"], ["שיר", "יפה", "ליל"], ["אור", "יקר", "בין"],
+                      ["שרה", "רמה", "שעה"], ["שנה", "שעה", "שנה"], ["mix", "div", "liv"]] {
+            for gap: CGFloat in [16, 25, 33] {
+                var p = Layout()
+                for (i, word) in words.enumerated() {
+                    p.add(word, 98 + gap, CGFloat(300 - i * 19), "\n", latin: word.first?.isASCII == true)
+                }
+                let boundary = p.source.utf16.count + 1
+                for i in words.indices {
+                    let y = CGFloat(300 - i * 19)
+                    p.add(["רוחות", "מבעד", "לענני"][i], 68, y, "\n")
+                    p.add("השחר", 34, y)
+                }
+                #expect(p.page.sectionBreaks == [boundary])
+            }
+        }
+    }
+
+    @Test func numeralLettersInProseDoNotCancelGutterVotes() {
+        for word in ["שנה", "שעה", "רמה", "שפה", "civil", "mild", "civic"] {
+            var p = Layout()
+            for (i, token) in ["קולות", "העבר", word, "שותקים", "היום"].enumerated() {
+                p.add(token, 120, CGFloat(250 - i * 16), "\n", latin: token.first?.isASCII == true)
+            }
+            let block = p.source
+            for i in 0..<5 {
+                let y = CGFloat(250 - i * 16)
+                p.add(["בשבילי", "העיר", "נשמעות", "עדיין", "המילים"][i], 56, y, "\n")
+                p.add(["הגן", "הזאת", "תמיד", "ברוח", "שלנו"][i], 22, y)
+            }
+            let model = p.page
+            #expect(model.sectionBreaks == [block.utf16.count + 1])
+            #expect(model.selection(from: CGPoint(x: 147, y: 255), to: CGPoint(x: 23, y: 191))?.text == block)
+            #expect(ReadrPDFSearchRanges.ranges(of: "היום\nבשבילי", in: model.text, normalized: true,
+                                                 sectionBreaks: model.sectionBreaks).isEmpty)
+        }
+    }
+}

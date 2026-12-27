@@ -73,10 +73,14 @@ struct ReadrPDFJustifiedSpacing {
         let shifts = row.map { glyph in
             (widths[key(glyph)] ?? []).map { (glyph.bounds.width - $0) / unit }
         }
-        let unusual = shifts.map { !$0.contains(where: { abs($0) <= 2 }) }
-        // A change to the font or tracking widens interiors too. Require
-        // at least half the row to agree with unmodified letter advances.
-        guard unusual.filter({ $0 }).count * 2 <= row.count else { return [] }
+        // A grapheme absent from the controls (for example a pointed
+        // letter) casts no vote, even at the edge of a native token.
+        let unusual = shifts.map { !$0.isEmpty && !$0.contains(where: { abs($0) <= 2 }) }
+        func tracked(_ range: Range<Int>) -> Bool {
+            let measured = range.filter { !shifts[$0].isEmpty }
+            return measured.filter { unusual[$0] }.count * 2 > measured.count
+        }
+        guard !tracked(row.indices) else { return [] }
         let shift: CGFloat
         if let measured {
             guard measured >= 10 * unit else { return [] }
@@ -95,7 +99,7 @@ struct ReadrPDFJustifiedSpacing {
         for end in 1...row.count where end == row.count || NSMaxRange(row[end - 1].range) != row[end].range.location {
             defer { start = end }
             guard end - start >= 4, !unusual[start], !unusual[end - 1],
-                  unusual[start..<end].filter({ $0 }).count * 2 <= end - start else { continue }
+                  !tracked(start..<end) else { continue }
             for i in (start + 2)..<(end - 1) {
                 let a = row[i - 1], b = row[i]
                 guard Self.allowsBreak(after: a, before: b), b.text.contains(where: \.isLetter),
@@ -115,9 +119,15 @@ struct ReadrPDFJustifiedSpacing {
 
         // A masked glyph can match more than one normal advance. Prefer
         // pairs that explain two unusual widths and never reuse a box.
+        // When pairs compete for the same box, prefer a boundary
+        // corroborated by an ordinary measured advance on either flank.
+        func anchored(_ i: Int) -> Bool {
+            (!shifts[i - 2].isEmpty && !unusual[i - 2]) || (!shifts[i + 1].isEmpty && !unusual[i + 1])
+        }
+        let ranked = eligible.filter(anchored) + eligible.filter { !anchored($0) }
         var chosen = Set<Int>()
         for score in [2, 1] {
-            for i in eligible {
+            for i in ranked {
                 guard (unusual[i - 1] ? 1 : 0) + (unusual[i] ? 1 : 0) == score,
                       !chosen.contains(i - 1), !chosen.contains(i + 1) else { continue }
                 chosen.insert(i)

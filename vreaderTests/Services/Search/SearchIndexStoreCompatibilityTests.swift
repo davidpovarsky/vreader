@@ -48,6 +48,36 @@ struct SearchIndexStoreCompatibilityTests {
         try assertOriginalMatch(source: "ᄀ\u{301}ᅡ", query: "가", literal: "ᄀ\u{301}ᅡ")
     }
 
+    @Test func logicalHebrewCitationsKeepTheirBracketsInIndexedSnippets() throws {
+        for source in ["גואל (זוה״ק ח״ב קטו:) והיות", "(פרק מו)"] {
+            let store = try indexed(source)
+            let hits = try store.search(query: source, bookFingerprintKey: fingerprint)
+            #expect(hits.count == 1)
+            let snippet = try #require(hits.first?.snippet)
+            #expect(snippet.replacingOccurrences(of: "<b>", with: "")
+                .replacingOccurrences(of: "</b>", with: "") == source)
+        }
+    }
+
+    @Test func versionFourPDFsRefreshOnceForConservativeBracketRepair() throws {
+        let core = try SearchIndexCore()
+        let store = try SearchIndexStore(core: core)
+        try store.indexBook(fingerprintKey: fingerprint, textUnits: [
+            TextUnit(sourceUnitId: unitID, text: "אם 3 <2 וגם 1> 4 (דף)")
+        ])
+        try core.execBind(
+            "UPDATE search_metadata SET normalization_version = ? WHERE fingerprint_key = ?",
+            params: ["compatibility-spans-4", fingerprint])
+        #expect(store.requiresNormalizationReindex(fingerprintKey: fingerprint))
+        let corrected = "אם 3 >2 וגם 1< 4 (דף)"
+        try store.indexBook(fingerprintKey: fingerprint, textUnits: [
+            TextUnit(sourceUnitId: unitID, text: corrected)
+        ])
+        #expect(!store.requiresNormalizationReindex(fingerprintKey: fingerprint))
+        let hit = try store.search(query: "דף", bookFingerprintKey: fingerprint).first
+        #expect(hit?.sourceTextSHA256 == ReadrPDFSourceDigest.sha256(corrected))
+    }
+
     @Test(arguments: ["txt", "md", "epub", "pdf"])
     func previousNormalizationVersionRequiresReindex(format: String) throws {
         let core = try SearchIndexCore()

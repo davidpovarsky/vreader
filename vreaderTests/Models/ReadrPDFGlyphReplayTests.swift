@@ -101,6 +101,19 @@ struct ReadrPDFGlyphReplayTests {
         }
         #expect(masked.text == String(expected.map { $0.isWhitespace ? $0 : ($0.isLetter ? "א" : ".") }))
         #expect(restored.text == expected)
+        // Replay iOS printed parentheses with the captured Mac geometry.
+        let printed = String(original.map { $0 == "(" ? ")" : $0 == ")" ? "(" : $0 })
+        let ios = dump.replay(restoring: printed)
+        #expect(ios.text.utf8.elementsEqual(expected.utf8))
+        #expect(ios.entries.map(\.logical) == restored.entries.map(\.logical))
+        for query in ["גואל (זוה״ק ח״ב קטו:) והיות", "(פרק מו)"] {
+            let range = (expected as NSString).range(of: query)
+            let copy = try #require(ios.selectionSpan(for: range))
+            #expect(copy.text == query)
+            #expect(ios.canVerifyDrag(copy))
+            #expect(ReadrPDFSearchRanges.ranges(of: query, in: ios.text, normalized: true,
+                sectionBreaks: ios.sectionBreaks) == [range])
+        }
         let selection = restored.selection(from: CGPoint(x: 427, y: 555), to: CGPoint(x: 427, y: 523))
         #expect(selection?.text == lines[3] + "\n" + lines[4] + "\nב")
         let hits = ReadrPDFSearchRanges.ranges(of: "דברי", in: restored.text, normalized: true)
@@ -209,5 +222,64 @@ extension ReadrPDFGlyphReplayTests {
             page.glyphs[i] = .init(text: g.text, range: g.range, bounds: box)
         }
         #expect(page.page.text.utf8.elementsEqual(page.source.utf8))
+    }
+}
+
+extension ReadrPDFGlyphReplayTests {
+    @Test func unmeasuredPointedEndpointDoesNotVetoOtherSpaces() throws {
+        let url = Bundle(for: PDFReplayBundle.self).url(forResource: "visual-glyphs", withExtension: "json")
+            ?? URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
+                .deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Fixtures/PDF/visual-glyphs.json")
+        let dump = try JSONDecoder().decode(ReadrPDFGlyphDump.self, from: Data(contentsOf: url))
+        var letters = Array(try #require(dump.string))
+        for i in lines.indices {
+            for (word, start) in zip(lines[i].split(separator: " "), visual[i]) {
+                for (k, c) in word.enumerated() { letters[start + k] = c }
+            }
+        }
+        let boxes = dump.replay(restoring: String(letters)).entries.map(\.glyph)
+            .sorted { $0.range.location < $1.range.location }
+        // Probe the line start and both sides of each missing space.
+        // A mark can block that one inference, never displace it into a word.
+        let marks = ["\u{05B0}", "\u{05B7}", "\u{05B9}", "\u{05B4}"]
+        var probes = [(row: Int, index: Int, expected: String)]()
+        for row in lines.indices {
+            let mark = marks[row % marks.count]
+            probes.append((row, visual[row][0], String(lines[row].prefix(1)) + mark + lines[row].dropFirst()))
+            let words = lines[row].split(separator: " ").map(String.init)
+            for i in words.indices.dropFirst() {
+                let next = visual[row][i]
+                guard next == visual[row][i - 1] + words[i - 1].count else { continue }
+                for index in [next - 1, next] where letters[index].isLetter {
+                    var changed = words
+                    var joined = changed[i - 1] + changed[i]
+                    let offset = words[i - 1].count + (index == next ? 1 : 0)
+                    joined.insert(contentsOf: mark, at: joined.index(joined.startIndex, offsetBy: offset))
+                    changed.replaceSubrange((i - 1)...i, with: [joined])
+                    probes.append((row, index, changed.joined(separator: " ")))
+                }
+            }
+        }
+        for (row, index, line) in probes {
+            let mark = marks[row % marks.count]
+            var source = ""
+            var glyphs = [ReadrPDFGlyph]()
+            for (i, letter) in letters.enumerated() {
+                let value = String(letter) + (i == index ? mark : "")
+                if !letter.isWhitespace {
+                    let range = NSRange(location: source.utf16.count, length: value.utf16.count)
+                    glyphs.append(.init(text: value, range: range, bounds: boxes[glyphs.count].bounds))
+                }
+                source += value
+            }
+            let model = ReadrPDFPageText(source: source, glyphs: glyphs)
+            var expected = lines
+            expected[row] = line
+            let right = expected.prefix(8).joined(separator: "\n")
+            #expect(model.sectionBreaks == [right.utf16.count + 1], "row \(row), glyph \(index)")
+            let page = right + "\u{2029}" + expected.suffix(8).joined(separator: "\n")
+            #expect(model.text.utf8.elementsEqual(page.utf8), "row \(row), glyph \(index)")
+        }
     }
 }

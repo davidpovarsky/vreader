@@ -134,9 +134,17 @@ struct ReadrPDFPageText: Sendable {
         guard !entries.contains(where: {
             $0.column != first.column && NSIntersectionRange($0.logical, range).length > 0
         }) else { return nil }
-        // Only a drag with verified endpoints can cross an unreadable
-        // interior. Saved anchors and search still require complete coverage.
-        return span(for: range, bridgingInterior: true)
+        return selectionSpan(for: range)
+    }
+
+    /// An interior hole needs one native fragment spanning it, with both
+    /// endpoints known. PDFKit then checks the entire run's string and bounds.
+    func selectionSpan(for range: NSRange) -> ReadrPDFTextSpan? {
+        if let strict = span(for: range) { return strict }
+        guard let candidate = span(for: range, bridgingInterior: true),
+              bounds(at: range.location) != nil, bounds(at: NSMaxRange(range) - 1) != nil,
+              canVerifyDrag(candidate) else { return nil }
+        return candidate
     }
 
     func ranges(forNative range: NSRange) -> [NSRange] {
@@ -159,7 +167,7 @@ struct ReadrPDFPageText: Sendable {
             return rectangles.contains { $0.contains(CGPoint(x: box.midX, y: box.midY)) }
         }
         guard let first = found.first, let last = found.last,
-              let candidate = span(for: NSUnionRange(first.logical, last.logical)),
+              let candidate = selectionSpan(for: NSUnionRange(first.logical, last.logical)),
               candidate.matches(rectangles: rectangles) else { return nil }
         return candidate
     }

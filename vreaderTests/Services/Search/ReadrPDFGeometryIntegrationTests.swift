@@ -44,6 +44,37 @@ struct ReadrPDFGeometryIntegrationTests {
         }
     }
 
+    @Test func dragWithOneUnreadableGlyphRestoresTheExactListenRange() async throws {
+        try await withPDFKitTestViews { views in
+            let document = try ReadrPDFSelectionFixture.document(texts: ["abcdef"])
+            let view = views.makeView(document: document)
+            let connection = ReadrPDFViewConnection()
+            connection.connect(view)
+            defer { connection.disconnect(view) }
+            let page = try #require(document.page(at: 0))
+            let original = ReadrPDFPageGeometry.model(for: page)
+            let model = ReadrPDFPageText(source: original.source, glyphs: original.entries
+                .map(\.glyph).filter { $0.range.location != 2 })
+            let first = try #require(model.bounds(at: 0))
+            let last = try #require(model.bounds(at: 5))
+            let snapshot = ReadrPDFPageGeometry.withModel(model, on: page) {
+                ReadrPDFSelectionSnapshot.capture(from: CGPoint(x: first.midX, y: first.midY),
+                    to: CGPoint(x: last.midX, y: last.midY), on: page, in: view)
+            }
+            let drag = try #require(snapshot)
+            let event = try #require(drag.events.first)
+            let saved = ReadrPDFAnnotationTarget(bookFingerprintKey: "test", pageIndex: 0,
+                anchor: event.anchor, expectedText: event.selectedText)
+            let (restored, listen) = ReadrPDFPageGeometry.withModel(model, on: page) {
+                (ReadrPDFAnnotationNavigation.textTarget(for: saved, fingerprint: "test", connection: connection),
+                 drag.narrationTarget(in: connection))
+            }
+            let target = try #require(listen)
+            #expect(restored == target)
+            #expect(target.validatedRange(in: model.text) == NSRange(location: 0, length: 6))
+        }
+    }
+
     @Test func indexedSnippetsRespectTheColumnBoundary() {
         let text = "אב גד הו זח\u{2029}ים קל טל בן"
         let snippet = SearchQueryExecutor.extractSnippet(from: text, matchStart: 9, matchEnd: 11,

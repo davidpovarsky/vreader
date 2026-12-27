@@ -253,3 +253,49 @@ extension ReadrPDFPageTextTests {
         }
     }
 }
+
+extension ReadrPDFPageTextTests {
+    @Test func replayUsesLiteralSelectionBoundsAndUTF16Offsets() throws {
+        let json = """
+        {"page":22,"string":"שָ ם","characters":[
+          {"index":0,"length":2,"selection":"שָ","selectionBounds":[40,30,6,10],"characterBounds":[[7,8,6,10],null]},
+          {"index":2,"length":1,"selection":" ","selectionBounds":null,"characterBounds":[null]},
+          {"index":3,"length":1,"selection":"ם","selectionBounds":[10,30,6,10],"characterBounds":[[5,4,6,10]]}
+        ]}
+        """
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data(json.utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let model = try ReadrPDFGlyphDump.load(url)
+        #expect(model.text == "שָ ם")
+        #expect(model.bounds(at: 1)?.minX == 40)
+        #expect(model.bounds(at: 3)?.minX == 10)
+    }
+}
+
+/// Replay a single dump-glyphs.swift page using the same literal-selection
+/// check as live capture. Character bounds are diagnostic only.
+struct ReadrPDFGlyphDump: Decodable {
+    struct Glyph: Decodable {
+        let index: Int
+        let length: Int
+        let selection: String?
+        let selectionBounds: [CGFloat]?
+        let characterBounds: [[CGFloat]?]
+    }
+    let page: Int
+    let string: String?
+    let characters: [Glyph]
+
+    static func load(_ url: URL) throws -> ReadrPDFPageText {
+        let dump = try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
+        let source = dump.string ?? ""
+        let glyphs = dump.characters.compactMap { item -> ReadrPDFGlyph? in
+            guard let text = item.selection, text.utf16.count == item.length,
+                  let b = item.selectionBounds, b.count == 4 else { return nil }
+            return .init(text: text, range: NSRange(location: item.index, length: item.length),
+                         bounds: CGRect(x: b[0], y: b[1], width: b[2], height: b[3]))
+        }
+        return .init(source: source, glyphs: glyphs)
+    }
+}

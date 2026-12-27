@@ -10,6 +10,13 @@
 - **Why** — PDFKit text, character bounds, find ranges and physical selections can disagree. Text equality cannot prove a location. Alignment, tracking or one unusual advance alone cannot prove word or column breaks.
 - **Do not break** — Keep good pages byte-identical, page numbers stable, native multi-page actions, permissions, saved anchors, uncapped search and independent paint. The reader handoff must ship together for projection, mode and page transitions, selection dismissal, replacement menus and drag actions. Those interface edits, Apple compilation and iPad paint and latency checks remain pending.
 
+### Asufot PDF final review
+
+- **Before** — Marginal labels and TOC numbers could form columns, unpositioned words moved between rows, punctuation hid reversed glued runs, and aligned tracking split words. A drag could save a range that restoration and Listen rejected. Concurrent index opens raced during migration and restarting activation could lose the pending resume.
+- **Now** — Keep separated labels and leaders with their entries, keep unpositioned text with its native row, compare Hebrew letters across punctuation and require independent spacing evidence. Drag, restoration and Listen share whole-run verification. Schema creation is serialized across connections in the app. The pending reader handoff retains resume intent through cold page changes. Added regression layouts, a single-page JSON replay loader, and concurrent-open and round-trip tests.
+- **Why** — A margin or repeated gap alone cannot prove text order. A missing individual box can still belong to a complete verifiable native run. Each SQLite connection has its own lock.
+- **Do not break** — Preserve native list and TOC bytes, real columns with inline numbers, exact quote and rectangle checks, strict rejection of incomplete legacy anchors and existing index contents. Apply the reader handoff with the model changes.
+
 ## 2026-12-26
 
 ### Hanlin read delivery

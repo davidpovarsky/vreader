@@ -66,7 +66,13 @@ final class SearchIndexStore: @unchecked Sendable {
 
     // MARK: - Schema
 
+    // Two independent SQLite connections can both see the pre-migration schema.
+    private static let schemaLock = NSLock()
+
     private func createTables() throws {
+        Self.schemaLock.lock()
+        defer { Self.schemaLock.unlock() }
+
         try core.exec("""
             CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(
                 fingerprint_key, source_unit_id, content,

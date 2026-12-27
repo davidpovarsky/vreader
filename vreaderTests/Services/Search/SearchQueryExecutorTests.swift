@@ -200,3 +200,25 @@ extension SearchQueryExecutorTests {
         #expect(!store.requiresNormalizationReindex(fingerprintKey: "pdf"))
     }
 }
+
+extension SearchQueryExecutorTests {
+    @Test func simultaneousFirstOpensMigrateTheSameLegacyIndex() async throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: path) }
+        let a = try SearchIndexCore(databasePath: path.path)
+        let b = try SearchIndexCore(databasePath: path.path)
+        try a.exec("CREATE TABLE source_texts(fingerprint_key TEXT, source_unit_id TEXT, original_text TEXT)")
+        try a.exec("INSERT INTO source_texts VALUES ('book','pdf:page:0','דברי')")
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for core in [a, b] {
+                group.addTask { _ = try SearchIndexStore(core: core) }
+            }
+            try await group.waitForAll()
+        }
+        for core in [a, b] {
+            let rows = try core.query("SELECT original_text FROM source_texts WHERE section_breaks IS NULL",
+                                      params: []) { $0.text(0) }
+            #expect(rows == ["דברי"])
+        }
+    }
+}

@@ -17,6 +17,12 @@ enum ReadrPDFInteractionState {
         return activePage == nil ? .activate(next) : .prepare(next)
     }
 
+    struct Resume {
+        private(set) var pending = false
+        mutating func request(_ resume: Bool) { pending = pending || resume }
+        mutating func clear() { pending = false }
+    }
+
     struct Menu {
         var pending: UUID?
 

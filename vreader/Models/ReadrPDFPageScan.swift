@@ -23,6 +23,9 @@ actor ReadrPDFPageScan {
               end: CGPoint, tolerance: CGFloat) -> ReadrPDFTextSpan? {
         // Proximity alone cannot distinguish a new drag from a handle.
         // The live selection must have changed around the same fixed edge.
+        func restorable(_ span: ReadrPDFTextSpan) -> Bool {
+            model.canVerifyDrag(span) && model.span(rectangles: span.rectangles, quote: span.text)?.range == span.range
+        }
         let mapped = model.savedRanges(forNativeRanges: current)
         if previous != current,
            let fixed = model.stationaryEndpoint(nativeRanges: previous, near: point, tolerance: tolerance),
@@ -32,9 +35,9 @@ actor ReadrPDFPageScan {
            let edge = model.entries.first(where: { $0.logical.location == position }),
            (lower == position && selected.range.location == lower)
             || (upper == NSMaxRange(edge.logical) && NSMaxRange(selected.range) == upper) {
-            return model.canVerifyDrag(selected) ? selected : nil
+            return restorable(selected) ? selected : nil
         }
-        guard let selected = model.selection(from: point, to: end), model.canVerifyDrag(selected) else { return nil }
+        guard let selected = model.selection(from: point, to: end), restorable(selected) else { return nil }
         return selected
     }
 

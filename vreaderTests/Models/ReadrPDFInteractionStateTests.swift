@@ -63,3 +63,15 @@ struct ReadrPDFInteractionStateTests {
         #expect(!drag.canPublish(a))
     }
 }
+
+extension ReadrPDFInteractionStateTests {
+    @Test func restoringAnotherPageKeepsThePendingResumeUntilActivation() {
+        var resume = State.Resume()
+        resume.request(true)
+        resume.request(false)
+        #expect(resume.pending)
+        resume.clear()
+        resume.request(false)
+        #expect(!resume.pending)
+    }
+}

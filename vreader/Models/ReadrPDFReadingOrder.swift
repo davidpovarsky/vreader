@@ -19,9 +19,16 @@ enum ReadrPDFReadingOrder {
             tokens[glyph.range.location] = token
             end = NSMaxRange(glyph.range)
         }
-        let groups = sections(rows, rtl: rtl, source: source as NSString)
+        // Keep list labels, verse numbers and TOC leaders with their entry,
+        // including a native line break between the label and its description.
+        let margins = Set(rows.filter { hasMargin($0, tokens: tokens) }.compactMap { $0.first?.range })
+        let groups = sections(rows, rtl: rtl, source: source as NSString, margins: margins)
         return groups.enumerated().flatMap { column, rows in
-            rows.map { ReadrPDFOrderedLine(column: column, words: words($0, tokens: tokens)) }
+            rows.map { row in
+                let preserve = row.first.map { margins.contains($0.range) } == true
+                let runs = preserve ? [row.sorted { $0.range.location < $1.range.location }] : words(row, tokens: tokens)
+                return ReadrPDFOrderedLine(column: column, words: runs)
+            }
         }
     }
 
@@ -40,8 +47,27 @@ enum ReadrPDFReadingOrder {
         return rows.map { row in row.sorted { $0.bounds.midX < $1.bounds.midX } }
     }
 
-    private static func sections(_ rows: [Row], rtl: Bool, source: NSString) -> [[Row]] {
-        guard let split = gutter(rows, source: source) else { return [rows] }
+    private static func hasMargin(_ row: Row, tokens: [Int: Int]) -> Bool {
+        guard row.contains(where: { hasHebrew($0.text) }) else { return false }
+        for edge in [row.first, row.last].compactMap({ $0 }) {
+            let run = row.filter { tokens[$0.range.location] == tokens[edge.range.location] }
+            let letters = run.filter { $0.text.contains(where: \.isLetter) }
+            let number = letters.isEmpty && run.contains { $0.text.contains(where: \.isNumber) }
+            let label = letters.count == 1 && run.contains { ".)]״׳".contains($0.text) }
+            guard number || label else { continue }
+            // An inline verse reference inside a real column is not a margin.
+            let ink = run.reduce(CGRect.null) { $0.union($1.bounds) }
+            let other = row.filter { tokens[$0.range.location] != tokens[edge.range.location] }
+            let body = other.reduce(CGRect.null) { $0.union($1.bounds) }
+            if max(ink.minX - body.maxX, body.minX - ink.maxX) >= ink.height
+                || row.filter({ ".…·".contains($0.text) }).count >= 3 { return true }
+        }
+        return false
+    }
+
+    private static func sections(_ rows: [Row], rtl: Bool, source: NSString, margins: Set<NSRange>) -> [[Row]] {
+        let body = rows.filter { row in !row.contains { margins.contains($0.range) } }
+        guard let split = gutter(body, source: source) else { return [rows] }
         var groups = [[Row]]()
         var left = [Row]()
         var right = [Row]()
@@ -61,6 +87,11 @@ enum ReadrPDFReadingOrder {
                 flushColumns()
                 if !full.isEmpty { groups.append(full); full = [] }
                 groups.append([row])
+                continue
+            }
+            if let first = row.first, margins.contains(first.range) {
+                flushColumns()
+                full.append(row)
                 continue
             }
             let index = row.firstIndex { $0.bounds.midX >= split } ?? row.count
@@ -172,8 +203,20 @@ enum ReadrPDFReadingOrder {
     private static func words(_ row: Row, tokens: [Int: Int]) -> [Row] {
         let rtl = row.contains { hasHebrew($0.text) }
         func jumped(_ a: ReadrPDFGlyph, _ b: ReadrPDFGlyph) -> Bool {
-            NSMaxRange(a.range) < b.range.location && a.bounds.midX < b.bounds.midX
-                && hasHebrew(a.text) && hasHebrew(b.text)
+            guard NSMaxRange(a.range) < b.range.location else { return false }
+            // The glyph at a visual seam may be the trailing comma or period
+            // of the right-hand run. Compare the letters on either side.
+            func letter(_ g: ReadrPDFGlyph, left: Bool) -> ReadrPDFGlyph? {
+                if g.text.contains(where: \.isLetter) { return g }
+                guard g.text.allSatisfy(\.isPunctuation) else { return nil }
+                let candidates = row.filter { tokens[$0.range.location] == tokens[g.range.location]
+                    && $0.text.contains(where: \.isLetter)
+                    && (left ? $0.bounds.midX < g.bounds.midX : $0.bounds.midX > g.bounds.midX) }
+                return left ? candidates.last : candidates.first
+            }
+            guard let l = letter(a, left: true), let r = letter(b, left: false) else { return false }
+            return hasHebrew(l.text) && hasHebrew(r.text) && NSMaxRange(l.range) < r.range.location
+                && l.bounds.midX < r.bounds.midX
         }
         // Mirrored brackets can be at the opposite end of their Latin phrase.
         // Group them by their native token, independently of the physical gap.

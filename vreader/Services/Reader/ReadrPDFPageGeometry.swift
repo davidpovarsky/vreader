@@ -180,7 +180,7 @@ enum ReadrPDFPageGeometry {
         guard let document = page.document, !document.isLocked, document.allowsCopying,
               let source = page.string as NSString?, !span.fragments.isEmpty else { return nil }
         let model = model(for: page)
-        guard let live = model.span(for: span.range), live.text.utf16.elementsEqual(span.text.utf16),
+        guard let live = model.selectionSpan(for: span.range), live.text.utf16.elementsEqual(span.text.utf16),
               live.matches(rectangles: span.rectangles) else { return nil }
         if !model.isRepaired, let exact = native(span.range, on: page),
            exact.string?.utf16.elementsEqual(span.text.utf16) == true,

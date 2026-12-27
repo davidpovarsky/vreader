@@ -28,12 +28,67 @@ struct ReadrPDFLayoutReviewTests {
         case identical, middle, partialAnchor, aligned, heading, columns, footer, touching, kerning
         case mirrored, years, chapters, footnote, synthetic, contextual, handles, visual, mixedDamage
 
+        case numbered, lettered, leaders, verseNumbers, wrappedList, standalone, comma, abbreviation
+        case trackedWord, savedDrag, unlocatedRow, initialMissing, numberedColumns
+
         func build(_ p: inout Layout) -> String? {
             switch self {
+            case .numbered, .lettered, .leaders, .verseNumbers, .wrappedList:
+                for i in 0..<4 {
+                    let y = CGFloat(160 - i * 32)
+                    if self == .leaders {
+                        p.add("כותרת", 116, y, "\r\n")
+                        p.add("........", 65, y)
+                        p.add(String(121 + i), 8, y, "\n", latin: true)
+                    } else {
+                        let label = self == .lettered ? ["א.", "ב.", "ג.", "ד."][i]
+                            : self == .verseNumbers ? String(i + 12) : "\(i + 1)."
+                        p.add(label, 139, y, "\r\n", latin: self != .lettered)
+                        p.add("תיאור", 42, y, "\n")
+                        if self == .wrappedList { p.add("המשך", 48, y - 14, "\n") }
+                    }
+                }
+            case .numberedColumns:
+                for y: CGFloat in [90, 70, 50] {
+                    p.add("ימין", 132, y, "\n")
+                    p.add("12", 118, y, " ", latin: true)
+                    p.add("שמאל", 34, y, "\n")
+                    p.add("34", 20, y, " ", latin: true)
+                }
+                return "ימין 12\nימין 12\nימין 12\u{2029}שמאל 34\nשמאל 34\nשמאל 34"
+            case .initialMissing, .unlocatedRow:
+                for y: CGFloat in [90, 70, 50] {
+                    if y == 70 && self == .initialMissing { p.source += "\nא " }
+                    p.add("ימין", 108, y, y == 70 && self == .initialMissing ? "" : "\n")
+                    if y == 70 && self == .unlocatedRow { p.source += "\nא" }
+                    p.add("שמאל", 10, y, "\n")
+                }
+                if self == .initialMissing { return "ימין\nא ימין\nימין\u{2029}שמאל\nשמאל\nשמאל" }
+            case .standalone:
+                for y: CGFloat in [90, 70, 50] {
+                    p.add("ימין", 108, y, "\n")
+                    if y == 70 { p.source += " א" }
+                    p.add("שמאל", 10, y, "\n")
+                }
+                return "ימין\nימין א\nימין\u{2029}שמאל\nשמאל\nשמאל"
+            case .comma:
+                p.add("כי", 10, 80)
+                p.add("בו,", 22, 80, "")
+                return "בו, כי"
+            case .abbreviation:
+                p.add("ואין", 10, 80)
+                p.add("ע״ש.", 34, 80, "")
+                return "ע״ש. ואין"
+            case .trackedWord:
+                for y: CGFloat in [110, 80, 50] {
+                    p.add("ברא", 50, y, "\n")
+                    p.add("שית", 30, y, "")
+                    p.add("יכם", 10, y, "")
+                }
             case .identical:
                 p.add("דברי", 10, 80)
                 p.add("דברי", 40, 80)
-            case .middle, .partialAnchor:
+            case .middle, .partialAnchor, .savedDrag:
                 p.add("אב", 40, 80)
                 p.add("גד", 20, 80)
                 p.add("הו", 40, 60, "\n")
@@ -137,7 +192,12 @@ struct ReadrPDFLayoutReviewTests {
             #expect(Set(model.entries.map(\.column)).count == 1)
         case .partialAnchor:
             #expect(model.legacyRanges(of: "הו זח").isEmpty)
-        case .aligned, .chapters:
+        case .savedDrag:
+            let drag = try #require(model.selection(from: .init(x: 49, y: 85), to: .init(x: 23, y: 45)))
+            #expect(model.span(rectangles: drag.rectangles, quote: drag.text)?.range == drag.range)
+            #expect(model.selectionSpan(for: drag.range)?.range == drag.range)
+            #expect(model.selectionSpan(for: NSRange(location: 7, length: 4)) == nil)
+        case .aligned, .chapters, .numbered, .lettered, .leaders, .verseNumbers, .wrappedList:
             #expect(Set(model.entries.map(\.column)).count == 1)
         case .columns:
             #expect(Set(model.entries.map(\.column)).count == 2)

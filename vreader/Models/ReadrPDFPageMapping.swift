@@ -80,7 +80,7 @@ extension ReadrPDFPageText {
         guard let ink = span(rectangles: rectangles) else { return nil }
         let left = quote.prefix(while: { $0.isWhitespace }).utf16.count
         guard ink.range.location >= left,
-              let candidate = span(for: NSRange(location: ink.range.location - left, length: quote.utf16.count)),
+              let candidate = selectionSpan(for: NSRange(location: ink.range.location - left, length: quote.utf16.count)),
               candidate.text.utf16.elementsEqual(quote.utf16),
               candidate.matches(rectangles: rectangles) else { return nil }
         return candidate

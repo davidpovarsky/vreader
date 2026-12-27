@@ -42,10 +42,11 @@ struct ReadrPDFPageAssembly {
 
         var box: CGRect { native.reduce(.null) { $0.union($1.bounds) } }
 
-        // A gap must match two real spaces on the same line, or recur
-        // between complete runs on independently aligned, justified lines.
+        // Tracking can repeat on aligned lines too. Require actual spaces
+        // or a Hebrew final letter inside the purported single word.
         func inferredSpaces(aligned: Bool) -> Set<Int> {
             guard !damaged, words.count >= 3 else { return [] }
+            var finalLetters = Set<Int>()
             var samples: [(start: Int, gap: CGFloat, explicit: Bool)] = []
             for (a, b) in zip(words, words.dropFirst()) {
                 guard let last = a.last, let first = b.first, a.count >= 2, b.count >= 2,
@@ -53,13 +54,16 @@ struct ReadrPDFPageAssembly {
                       ReadrPDFPageText.needsOrdering(a.map(\.text).joined()),
                       ReadrPDFPageText.needsOrdering(b.map(\.text).joined()) else { continue }
                 let gap = (last.bounds.minX - first.bounds.maxX) / last.bounds.height
+                if let letter = last.text.unicodeScalars.first, "ךםןףץ".unicodeScalars.contains(letter) {
+                    finalLetters.insert(first.range.location)
+                }
                 samples.append((first.range.location, gap, NSMaxRange(last.range) < first.range.location))
             }
             var result = Set<Int>()
             for sample in samples where !sample.explicit && abs(sample.gap) > 0.007 {
                 let matching = samples.filter { abs($0.gap - sample.gap) < 0.015 }
                 if matching.filter(\.explicit).count >= 2
-                    || (aligned && matching.count >= 2 && (abs(sample.gap) > 0.10 || matching.count >= 3)) {
+                    || (aligned && matching.count >= 2 && matching.contains { finalLetters.contains($0.start) }) {
                     result.insert(sample.start)
                 }
             }
@@ -104,6 +108,22 @@ struct ReadrPDFPageAssembly {
         let layout = ReadrPDFReadingOrder.lines(glyphs, source: source)
         let leading = Dictionary(uniqueKeysWithValues: holes.map { (NSMaxRange($0), $0) })
         let trailing = Dictionary(uniqueKeysWithValues: holes.map { ($0.location, $0) })
+        // Only the nearest visible run on the same native line can own
+        // an unpositioned word. A physical row may lack a native newline.
+        var edges = [Int: NSRange]()
+        var cursor = 0
+        for hole in holes {
+            while cursor < glyphs.count && glyphs[cursor].range.location < hole.location { cursor += 1 }
+            let line = original.lineRange(for: hole)
+            let before = cursor > 0 ? glyphs[cursor - 1].range.location : NSNotFound
+            let after = cursor < glyphs.count ? glyphs[cursor].range.location : NSNotFound
+            let hasBefore = NSLocationInRange(before, line)
+            let hasAfter = NSLocationInRange(after, line)
+            if hasBefore != hasAfter {
+                let key = hasBefore ? before : after
+                edges[key] = NSUnionRange(edges[key] ?? hole, hole)
+            }
+        }
         var ids = [Int: (line: Int, column: Int)]()
         let lines = layout.enumerated().compactMap { index, row -> Line? in
             let native = row.words.flatMap { $0 }.sorted { $0.range.location < $1.range.location }
@@ -113,6 +133,8 @@ struct ReadrPDFPageAssembly {
             var range = NSUnionRange(first.range, last.range)
             while let before = leading[range.location] { range = NSUnionRange(before, range) }
             while let after = trailing[NSMaxRange(range)] { range = NSUnionRange(range, after) }
+            if let prefix = edges[first.range.location] { range = NSUnionRange(range, prefix) }
+            if let suffix = edges[last.range.location] { range = NSUnionRange(range, suffix) }
             for g in native { ids[g.range.location] = (index, row.column) }
             let damaged = holes.contains { NSIntersectionRange(range, $0).length > 0 }
             return Line(id: index, column: row.column, words: row.words, native: native,
@@ -135,7 +157,13 @@ struct ReadrPDFPageAssembly {
 
         // Shared physical columns have already passed the independent gutter
         // checks. Preserve the producer's order *within* each column.
-        let ordered = native.sorted {
+        // A completely unreadable row between columns has no defensible
+        // destination. Keep native row order but still repair verified runs.
+        let unplaced = holes.contains { hole in
+            hole.location > first.range.location && hole.location < NSMaxRange(last.range)
+                && !native.contains { NSLocationInRange(hole.location, $0.range) }
+        }
+        let ordered = unplaced ? native : native.sorted {
             $0.column == $1.column ? $0.range.location < $1.range.location : $0.column < $1.column
         }
         let movingColumns = ordered.map(\.id) != native.map(\.id)

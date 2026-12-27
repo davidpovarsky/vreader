@@ -52,7 +52,7 @@ struct ReadrPDFSelectionSnapshot {
 
     static func capture(span: ReadrPDFTextSpan, selection: PDFSelection, on page: PDFPage, in view: PDFView) -> Self? {
         let model = ReadrPDFPageGeometry.model(for: page)
-        guard let live = model.span(for: span.range), live.matches(rectangles: span.rectangles),
+        guard let live = model.selectionSpan(for: span.range), live.matches(rectangles: span.rectangles),
               live.text.utf16.elementsEqual(span.text.utf16) else { return nil }
         return captureVerified(live, selection: selection, model: model, on: page, in: view)
     }

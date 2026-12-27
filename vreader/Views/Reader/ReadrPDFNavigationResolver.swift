@@ -11,7 +11,7 @@ enum ReadrPDFNavigationResolver {
               let page = document.page(at: target.pageIndex) else { return nil }
         let model = ReadrPDFPageGeometry.model(for: page)
         guard let range = target.validatedRange(in: model.text),
-              let span = model.span(for: range) else { return nil }
+              let span = model.selectionSpan(for: range) else { return nil }
         return ReadrPDFPageGeometry.selection(for: span, on: page)
     }
 

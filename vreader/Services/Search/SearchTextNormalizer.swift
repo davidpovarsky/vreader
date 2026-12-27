@@ -20,7 +20,8 @@ import Foundation
 enum SearchTextNormalizer {
     /// Independent of TXT decoding: all persisted formats must refresh tokens.
     /// 3: EPUB text lost its hidden titles and undecoded entities, so stored books are read again.
-    static let indexVersion = "compatibility-spans-3"
+    /// 4: Hebrew PDF pages hold logical brackets, so stored page text and its digest changed.
+    static let indexVersion = "compatibility-spans-4"
 
     /// Applies all normalization steps to the input text.
     ///

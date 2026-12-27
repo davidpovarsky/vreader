@@ -69,7 +69,7 @@
 ### Asufot PDF selection after the finger lifts
 
 - **Before** — PDFKit keeps moving the selected range after the finger lifts, and sometimes reports the first change only then. The bridge ignored a drag with no change during the touch, and cancelled its correction when a later change arrived. The reader then showed PDFKit's own range, which could start lines above the finger.
-- **Now** — A lifted drag keeps its two finger points until the corrected range is published. Every range PDFKit reports in that time restarts the correction after a short pause. A new touch, a cleared selection, reading view or five seconds end it.
+- **Now** — A lifted drag keeps its two finger points for five seconds. Any other range PDFKit reports in that time, also after the corrected one was shown, starts the correction again after a short pause, three times at most. A new touch, a cleared selection or reading view ends it. A quick swipe that changed no selection is not kept.
 - **Why** — The unit tests called the model directly, so they passed while a real drag in the app stayed wrong.
 - **Do not break** — Do not require a selection change before `.ended`, and do not forward a range that `NativeDrag.change` marks for correction. Regression: `aRangeReportedAfterTheFingerLiftsIsStillCorrected`. Check a real drag in the simulator too.
 

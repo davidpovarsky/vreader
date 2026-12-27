@@ -67,22 +67,39 @@ struct ReadrPDFInteractionStateTests {
     @Test func aRangeReportedAfterTheFingerLiftsIsStillCorrected() {
         let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 3)])
         let b = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 6)])
-        let lift = Date(timeIntervalSinceReferenceDate: 100)
+        let c = State.NativeSelection(page: 1, ranges: [NSRange(location: 2, length: 8)])
         var drag = State.NativeDrag()
-        #expect(drag.change(to: a, at: lift) == .forward)
-        drag.release(at: lift)
-        #expect(drag.change(to: a, at: lift.addingTimeInterval(3.4)) == .correct)
+        #expect(drag.change(to: a, at: 100) == .forward)
+        #expect(drag.release(at: 100, began: 99, changed: false))
+        #expect(drag.change(to: a, at: 103.4) == .correct)
         drag.pending = a
-        #expect(drag.change(to: a, at: lift.addingTimeInterval(0.1)) == .wait)
-        #expect(drag.change(to: b, at: lift.addingTimeInterval(0.1)) == .correct)
-        #expect(drag.change(to: nil, at: lift.addingTimeInterval(0.1)) == .forward)
-        #expect(drag.change(to: b, at: lift.addingTimeInterval(30)) == .forward)
+        #expect(drag.change(to: a, at: 100.1) == .wait)
+        #expect(drag.change(to: b, at: 100.1) == .correct)
+        #expect(drag.change(to: nil, at: 100.1) == .forward)
+        #expect(drag.change(to: b, at: 130) == .forward)
+        drag.publish(c)
+        #expect(drag.change(to: c, at: 100.3) == .forward)
+        #expect(drag.change(to: b, at: 103.4) == .correct)
+        drag.publish(c)
+        drag.publish(c)
+        #expect(drag.change(to: b, at: 103.5) == .forward)
+        #expect(drag.release(at: 104, began: 103, changed: true))
+        #expect(drag.change(to: b, at: 104.1) == .correct)
         drag.finish()
-        #expect(drag.change(to: b, at: lift.addingTimeInterval(0.1)) == .forward)
-        drag.release(at: lift)
+        #expect(drag.change(to: b, at: 104.1) == .forward)
+        #expect(drag.release(at: 104, began: 103, changed: true))
         drag.hidden = true
         drag.hidden = false
-        #expect(drag.change(to: b, at: lift.addingTimeInterval(0.1)) == .forward)
+        #expect(drag.change(to: b, at: 104.1) == .forward)
+    }
+
+    @Test func aSwipeThatChangedNothingDoesNotWaitForASelection() {
+        let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 3)])
+        var drag = State.NativeDrag()
+        #expect(!drag.release(at: 100, began: 99.9, changed: false))
+        #expect(drag.change(to: a, at: 100.1) == .forward)
+        #expect(drag.release(at: 100, began: 99.9, changed: true))
+        #expect(drag.change(to: a, at: 100.1) == .correct)
     }
 
     @Test func readingModeDiscardsPendingDragEvenIfOriginalPagesReturnsBeforeCompletion() {

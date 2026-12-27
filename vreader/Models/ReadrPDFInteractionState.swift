@@ -56,26 +56,49 @@ enum ReadrPDFInteractionState {
         /// PDFKit keeps moving the range after the finger lifts, and may
         /// report the first change only then.
         static let settling: TimeInterval = 5
+        /// Keeps a range PDFKit will not accept from restarting forever.
+        static let maximumCorrections = 3
+        /// A shorter touch that changed nothing is a swipe, not a selection.
+        static let minimumHold: TimeInterval = 0.3
 
         var pending: NativeSelection?
-        private(set) var released: Date?
+        private var released: TimeInterval?
+        private var published: NativeSelection?
+        private var corrections = 0
         var hidden = false {
             didSet { if hidden { finish() } }
         }
 
-        mutating func release(at time: Date) { released = hidden ? nil : time }
+        /// Times are system uptime, so a clock change cannot stretch the wait.
+        /// Returns whether the touch can still turn into a selection.
+        mutating func release(at time: TimeInterval, began: TimeInterval, changed: Bool) -> Bool {
+            finish()
+            guard !hidden, changed || time - began >= Self.minimumHold else { return false }
+            released = time
+            return true
+        }
+
+        /// The drag stays open: PDFKit may move the range again after this.
+        mutating func publish(_ range: NativeSelection?) {
+            pending = nil
+            published = range
+            corrections += 1
+        }
 
         mutating func finish() {
             pending = nil
             released = nil
+            published = nil
+            corrections = 0
         }
 
         /// A new range that follows a finished drag still belongs to that
         /// drag, so it needs the same correction instead of being shown as is.
-        func change(to current: NativeSelection?, at time: Date) -> Change {
+        func change(to current: NativeSelection?, at time: TimeInterval) -> Change {
             guard shouldForward(current) else { return .wait }
-            guard let released, let current, !current.ranges.isEmpty,
-                  (0...Self.settling).contains(time.timeIntervalSince(released)) else { return .forward }
+            guard let released, let current, !current.ranges.isEmpty, current != published,
+                  corrections < Self.maximumCorrections,
+                  (0...Self.settling).contains(time - released) else { return .forward }
             return .correct
         }
 

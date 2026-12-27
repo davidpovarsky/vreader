@@ -579,7 +579,9 @@ struct PDFViewBridge: UIViewRepresentable {
         private var dragStart: CGPoint?
         private var previousSelection: PDFSelection?
         private var dragChangedSelection = false
-        /// The last lifted drag, kept until its corrected range is published.
+        private var dragBegan: TimeInterval = 0
+        /// The last lifted drag, kept until the next touch: PDFKit may still
+        /// move its range.
         private var liftedDrag: (page: PDFPage, start: CGPoint, end: CGPoint, previous: PDFSelection?)?
         private var nativeDrag = ReadrPDFInteractionState.NativeDrag()
         private var mappedNative: ReadrPDFInteractionState.NativeSelection?
@@ -614,6 +616,7 @@ struct PDFViewBridge: UIViewRepresentable {
                 nativeDrag.finish()
                 liftedDrag = nil
                 dragChangedSelection = false
+                dragBegan = ProcessInfo.processInfo.systemUptime
                 previousSelection = view.currentSelection?.copy() as? PDFSelection
                 dragPage = view.page(for: location, nearest: false)
                 dragStart = dragPage.map { view.convert(location, to: $0) }
@@ -623,8 +626,9 @@ struct PDFViewBridge: UIViewRepresentable {
                       page === view.page(for: location, nearest: false) else { return }
                 let end = view.convert(location, to: page)
                 guard hypot(point.x - end.x, point.y - end.y) * view.scaleFactor > 3 else { return }
+                guard nativeDrag.release(at: ProcessInfo.processInfo.systemUptime, began: dragBegan,
+                                         changed: dragChangedSelection) else { return }
                 liftedDrag = (page, point, end, previousSelection)
-                nativeDrag.release(at: Date())
                 if dragChangedSelection { correctLiftedDrag(in: view) }
             case .cancelled, .failed:
                 dragStart = nil
@@ -646,17 +650,17 @@ struct PDFViewBridge: UIViewRepresentable {
             mappedSnapshot = nil
             nativeDrag.pending = nativeRange(in: view)
             selectionObserver.invalidate()
+            let tolerance = 32 / view.scaleFactor
             dragTask = Task { @MainActor [weak self, weak view] in
                 // Let PDFKit finish moving the range; each move restarts this.
                 try? await Task.sleep(for: .milliseconds(120))
-                guard !Task.isCancelled, let view, view.scaleFactor > 0 else { return }
+                guard !Task.isCancelled, let view else { return }
                 let snapshot = try? await ReadrPDFSelectionSnapshot.prepared(from: drag.start, to: drag.end,
-                    previous: drag.previous, tolerance: 32 / view.scaleFactor, on: drag.page, in: view)
+                    previous: drag.previous, tolerance: tolerance, on: drag.page, in: view)
                 guard let self, !Task.isCancelled else { return }
                 let publishes = nativeDrag.canPublish(nativeRange(in: view))
                 dragTask = nil
-                nativeDrag.finish()
-                liftedDrag = nil
+                nativeDrag.pending = nil
                 guard !isDismantled, !hidesNativeAccessibility,
                       self.pdfView === view, view.document === document else { return }
                 guard publishes else {
@@ -668,6 +672,7 @@ struct PDFViewBridge: UIViewRepresentable {
                     mappedNative = nativeRange(in: view)
                     mappedSnapshot = snapshot
                 }
+                nativeDrag.publish(nativeRange(in: view))
                 selectionObserver.selectionDidChange(in: view, mapped: snapshot)
             }
             return true
@@ -1100,7 +1105,7 @@ struct PDFViewBridge: UIViewRepresentable {
                 guard let self, let pdfView, !isDismantled,
                       self.pdfView === pdfView else { return }
                 let current = nativeRange(in: pdfView)
-                switch nativeDrag.change(to: current, at: Date()) {
+                switch nativeDrag.change(to: current, at: ProcessInfo.processInfo.systemUptime) {
                 case .wait: return
                 case .correct: if correctLiftedDrag(in: pdfView) { return }
                 case .forward: break

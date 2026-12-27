@@ -8,7 +8,7 @@ import UIKit
 
 @MainActor
 final class ReadrPDFSelectionObserver {
-    private static let log = Logger(subsystem: "com.vreader.app", category: "PDFSelection")
+    static let log = Logger(subsystem: "com.vreader.app", category: "PDFSelection")
     private let delay: Duration
     private let onSettled: (ReadrPDFSelectionSnapshot?) -> Void
     private var task: Task<Void, Never>?
@@ -52,9 +52,13 @@ final class ReadrPDFSelectionObserver {
 
     /// The exact page and character ranges selected now. Nil across pages.
     static func nativeSelection(in view: PDFView) -> ReadrPDFInteractionState.NativeSelection? {
-        guard let selection = view.currentSelection, selection.pages.count == 1,
-              let page = selection.pages.first, let document = view.document,
-              page.document === document else { return nil }
+        guard let selection = view.currentSelection, let document = view.document else { return nil }
+        return nativeSelection(selection, in: document)
+    }
+
+    static func nativeSelection(_ selection: PDFSelection,
+                                in document: PDFDocument) -> ReadrPDFInteractionState.NativeSelection? {
+        guard selection.pages.count == 1, let page = selection.pages.first, page.document === document else { return nil }
         let ranges = (0..<selection.numberOfTextRanges(on: page)).map { selection.range(at: $0, on: page) }
         return .init(page: document.index(for: page), ranges: ranges)
     }

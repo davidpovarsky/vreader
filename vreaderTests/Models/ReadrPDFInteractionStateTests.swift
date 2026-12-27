@@ -76,7 +76,6 @@ struct ReadrPDFInteractionStateTests {
         drag.pending = a
         #expect(drag.change(to: a, at: 100.1) == .wait)
         #expect(drag.change(to: b, at: 100.1) == .correct)
-        #expect(drag.change(to: nil, at: 100.1) == .forward)
         #expect(drag.change(to: b, at: 130) == .forward)
         drag.publish(c)
         #expect(drag.change(to: c, at: 100.3) == .forward)
@@ -94,6 +93,44 @@ struct ReadrPDFInteractionStateTests {
         drag.hidden = true
         drag.hidden = false
         #expect(drag.change(to: b, at: 104.1) == .forward)
+    }
+
+    @Test func clearingTheSelectionEndsTheLiftedDrag() {
+        let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 0, length: 4)])
+        let b = State.NativeSelection(page: 1, ranges: [NSRange(location: 10, length: 4)])
+        var drag = State.NativeDrag()
+        let opened = drag.release(at: 100, began: 99, changed: true)
+        #expect(opened)
+        drag.publish(a)
+        #expect(drag.change(to: nil, at: 101) == .end)
+        drag.finish()
+        #expect(drag.change(to: b, at: 101.5) == .forward)
+    }
+
+    @Test func returningToThePublishedRangeKeepsLaterCorrectionsOpen() {
+        let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 0, length: 4)])
+        let b = State.NativeSelection(page: 1, ranges: [NSRange(location: 10, length: 4)])
+        var drag = State.NativeDrag()
+        let opened = drag.release(at: 100, began: 99, changed: true)
+        #expect(opened)
+        drag.publish(a)
+        #expect(drag.change(to: b, at: 101) == .correct)
+        drag.pending = b
+        #expect(drag.change(to: a, at: 101.1) == .forward)
+        drag.pending = nil
+        #expect(drag.change(to: b, at: 101.2) == .correct)
+    }
+
+    @Test func correctedTextNeedsTheSameCharactersBack() {
+        let text = "one two\nthree"
+        let asked = State.NativeSelection(page: 1, ranges: [NSRange(location: 0, length: 3), NSRange(location: 4, length: 3)])
+        let joined = State.NativeSelection(page: 1, ranges: [NSRange(location: 0, length: 8)])
+        let wider = State.NativeSelection(page: 1, ranges: [NSRange(location: 0, length: 10)])
+        let otherPage = State.NativeSelection(page: 2, ranges: asked.ranges)
+        #expect(State.sameText(asked, joined, in: text))
+        #expect(!State.sameText(asked, wider, in: text))
+        #expect(!State.sameText(asked, otherPage, in: text))
+        #expect(!State.sameText(asked, nil, in: text))
     }
 
     @Test func aSwipeThatChangedNothingDoesNotWaitForASelection() {

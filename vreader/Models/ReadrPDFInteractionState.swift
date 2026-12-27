@@ -48,9 +48,28 @@ enum ReadrPDFInteractionState {
         return captured == current
     }
 
+    /// PDFKit may adjust a range it is given. Corrected text may be attached
+    /// only when the returned range holds the same characters, apart from
+    /// whitespace and line ends.
+    static func sameText(_ requested: NativeSelection?, _ returned: NativeSelection?, in text: String) -> Bool {
+        guard let requested, let returned, requested.page == returned.page else { return false }
+        let text = text as NSString
+        func characters(_ selection: NativeSelection) -> IndexSet {
+            var result = IndexSet()
+            for range in selection.ranges where range.location >= 0 && NSMaxRange(range) <= text.length {
+                result.insert(integersIn: range.location..<NSMaxRange(range))
+            }
+            return result.filteredIndexSet {
+                UnicodeScalar(text.character(at: $0)).map { !CharacterSet.whitespacesAndNewlines.contains($0) } ?? true
+            }
+        }
+        let wanted = characters(requested)
+        return !wanted.isEmpty && wanted == characters(returned)
+    }
+
     struct NativeDrag {
         enum Change: Equatable {
-            case wait, correct, forward
+            case wait, correct, forward, end
         }
 
         /// PDFKit keeps moving the range after the finger lifts, and may
@@ -94,8 +113,10 @@ enum ReadrPDFInteractionState {
 
         /// A new range that follows a finished drag still belongs to that
         /// drag, so it needs the same correction instead of being shown as is.
+        /// Clearing the selection ends the drag: a later range is a new choice.
         func change(to current: NativeSelection?, at time: TimeInterval) -> Change {
             guard shouldForward(current) else { return .wait }
+            if current == nil { return .end }
             guard let released, let current, !current.ranges.isEmpty, current != published,
                   corrections < Self.maximumCorrections,
                   (0...Self.settling).contains(time - released) else { return .forward }

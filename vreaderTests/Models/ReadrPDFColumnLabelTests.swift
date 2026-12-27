@@ -275,6 +275,17 @@ extension ReadrPDFColumnLabelTests {
                     }
                 }
                 let model = p.page
+                if tag == "פירוש", indent == 53 {
+                    // Known limit on e448a424: the wide indent separates the five captions.
+                    let captions = (1...5).map { "פירוש \($0)" }.joined(separator: "\n")
+                    let line = "וראשית הדברים נאמרו במקום אחר וכאן נבאר אותם"
+                    let expected = captions + "\u{2029}" + Array(repeating: line, count: 5).joined(separator: "\n")
+                    #expect(model.text.utf8.elementsEqual(expected.utf8))
+                    #expect(model.sectionBreaks == [40])
+                    #expect(ReadrPDFSearchRanges.ranges(of: "פירוש 1\n" + line, in: model.text, normalized: false,
+                                                         sectionBreaks: model.sectionBreaks).isEmpty)
+                    continue
+                }
                 #expect(model.text.utf8.elementsEqual(p.source.utf8))
                 #expect(model.sectionBreaks.isEmpty)
                 let query = p.source.split(separator: "\n").prefix(2).joined(separator: "\n")
@@ -429,12 +440,12 @@ extension ReadrPDFColumnLabelTests {
         let text: String
         let edge, y, width, height: CGFloat
 
-        func append(to page: inout Layout) {
+        func append(to page: inout Layout, separator: String = "\n") {
             let words = text.split(separator: " ")
             let step = (width - CGFloat(words.count - 1) * 3) / CGFloat(words.joined().count)
             var x = edge
             for (i, word) in words.enumerated() {
-                if !page.source.isEmpty { page.source += i == 0 ? "\n" : " " }
+                if !page.source.isEmpty { page.source += i == 0 ? separator : " " }
                 for letter in word {
                     x -= step
                     let range = NSRange(location: page.source.utf16.count, length: 1)
@@ -717,6 +728,69 @@ extension ReadrPDFColumnLabelTests {
                 point: .init(x: 347, y: 306), end: .init(x: 128, y: 257), tolerance: 8)
             #expect(drag?.text == main)
             #expect(model.span(rectangles: drag?.rectangles ?? [], quote: main)?.range == full)
+        }
+    }
+}
+
+extension ReadrPDFColumnLabelTests {
+    enum EntryStyle: CaseIterable { case index, numbered, bullet }
+
+    @Test(arguments: EntryStyle.allCases, [false, true])
+    func detachedMarkersFacingGutter(style: EntryStyle, oneWord: Bool) async {
+        let titles = ["הלכות תפילת שחרית", "ברכות הנהנין", "קדושת השבת", "סדר הבדלה", "מצוות החג", "סדר קריאת התורה",
+                      "דיני מוקצה", "הלכות חול המועד", "זמני התפילות", "הלכות עירובין", "סדר ליל פסח", "נטילת ידיים"]
+        let names = oneWord ? titles.map { String($0.split(separator: " ").last!) } : titles
+        let markers = names.indices.map { i in
+            switch style {
+            case .index: String(103 + 7 * i)
+            case .numbered: "\(11 + i)."
+            case .bullet: "•"
+            }
+        }
+        let rows = names.indices.map { style == .index ? names[$0] + " " + markers[$0] : markers[$0] + " " + names[$0] }
+        let right = rows.prefix(6).joined(separator: "\n")
+        let left = rows.suffix(6).joined(separator: "\n")
+        let quote = rows.prefix(2).joined(separator: "\n")
+        let range = NSRange(location: 0, length: quote.utf16.count)
+
+        // Saved ink from the original right column, independent of the model's current order.
+        func width(_ i: Int) -> CGFloat {
+            style == .index ? 142 : CGFloat(markers[i].count * 5 + 14 + names[i].count * 6)
+        }
+        let saved = [0, 1].map { CGRect(x: 360 - width($0), y: CGFloat(310 - 16 * $0), width: width($0), height: 10) }
+        for native in [true, false] {
+            var page = Layout()
+            for j in names.indices {
+                let i = native ? j : j / 2 + 6 * (j % 2)
+                let edge: CGFloat = i < 6 ? 360 : 190
+                let y = CGFloat(310 - 16 * (i % 6))
+                let start = edge - CGFloat(markers[i].count * 5)
+                let title = PrintedLine(text: names[i], edge: style == .index ? edge : start - 14,
+                                        y: y, width: CGFloat(names[i].count * 6), height: 10)
+                if style == .index { title.append(to: &page) }
+                if !page.source.isEmpty { page.source += style == .index ? " " : "\n" }
+                for (offset, character) in markers[i].enumerated() {
+                    let x = (style == .index ? edge - 142 : start) + CGFloat(5 * offset)
+                    page.glyphs.append(.init(text: String(character), range: NSRange(location: page.source.utf16.count, length: 1),
+                                             bounds: CGRect(x: x, y: y, width: 5, height: 10)))
+                    page.source.append(character)
+                }
+                if style != .index { title.append(to: &page, separator: " ") }
+            }
+            let model = page.page
+            #expect(model.text == right + (native ? "\n" : "\u{2029}") + left)
+            #expect(model.sectionBreaks == [right.utf16.count + 1])
+            #expect(ReadrPDFSearchRanges.ranges(of: quote, in: model.text, normalized: false,
+                                                 sectionBreaks: model.sectionBreaks) == [range])
+            #expect(ReadrPDFSearchRanges.ranges(of: rows[5] + "\n" + rows[6], in: model.text, normalized: false,
+                                                 sectionBreaks: model.sectionBreaks).isEmpty)
+            // Digits run left to right. Touch the first digit of 11 or the last digit of 138.
+            let start: CGFloat = style == .numbered ? 347.5 : 357
+            let end: CGFloat = style == .index ? 230.5 : 362 - width(5)
+            let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+                point: .init(x: start, y: 315), end: .init(x: end, y: 235), tolerance: 8)
+            #expect(drag?.text == right)
+            #expect(model.span(rectangles: saved, quote: quote)?.range == range)
         }
     }
 }

@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### Reopening an EPUB with repeated chapter filenames
+
+- **Before** — A saved filename shared by two volumes could reopen the first matching chapter.
+- **Now** — Exact paths take priority. A suffix must identify one spine item across raw and decoded paths, or restore uses the first item.
+- **Why** — Spine order cannot tell which volume supplied a shortened path.
+- **Do not break** — Keep fragment handling, percent decoding and unique container-relative or OPF-relative matches in either direction.
+
 ### The open chat was built again each time the book was drawn
 
 - **Before** — While the chat was open over a book, every drawing of the book's page handed the window a new copy of the chat. The window then drew itself again, with the book in it.

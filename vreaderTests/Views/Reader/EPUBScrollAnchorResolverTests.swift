@@ -93,6 +93,29 @@ struct EPUBScrollAnchorResolverBug349Tests {
 @Suite("EPUBScrollAnchorResolver — fragments + ambiguity (bug #349 r1)")
 struct EPUBScrollAnchorResolverFragmentTests {
 
+    @Test(arguments: [
+        ("ch1.xhtml#p", ["a/ch1.xhtml", "b/ch1.xhtml"]),
+        ("OPS/a/ch1.xhtml", ["ch1.xhtml", "a/ch1.xhtml"]),
+        ("ch1.xhtml", ["a/ch1.xhtml", "b/ch%31.xhtml"])
+    ])
+    func ambiguousSuffixDoesNotChooseAVolume(href: String, candidates: [String]) {
+        let spine = ["cover.xhtml"] + candidates
+        #expect(EPUBScrollAnchorResolver.matchIndex(forStoredHref: href, spineHrefs: spine) == nil)
+        #expect(EPUBScrollAnchorResolver.anchorIndex(forStoredHref: href, spineHrefs: spine) == 0)
+    }
+
+    @Test(arguments: [
+        ("ch1.xhtml", ["a/ch1.xhtml", "b/ch1.xhtml", "ch1.xhtml"]),
+        ("ch%31.xhtml", ["a/ch%31.xhtml", "ch1.xhtml"]),
+        ("ch1.xhtml", ["cover.xhtml", "a/ch1.xhtml"]),
+        ("OPS/ch1.xhtml#p", ["cover.xhtml", "ch1.xhtml"]),
+        ("ch%31.xhtml", ["cover.xhtml", "a/ch1.xhtml"])
+    ])
+    func exactOrOnlySuffixRestoresTheChapter(href: String, spine: [String]) {
+        #expect(EPUBScrollAnchorResolver.matchIndex(
+            forStoredHref: href, spineHrefs: spine) == spine.count - 1)
+    }
+
     @Test func fragmentBearingSavedHrefMatches() {
         let spine = ["cover.xhtml", "ch1.xhtml"]
         #expect(EPUBScrollAnchorResolver.matchIndex(

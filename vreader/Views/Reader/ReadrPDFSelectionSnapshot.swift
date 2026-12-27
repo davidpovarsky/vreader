@@ -25,17 +25,20 @@ struct ReadrPDFSelectionSnapshot {
             view.document === document && !document.isLocked && document.allowsCopying && page.document === document
         }
         let model = try await ReadrPDFPageGeometry.prepare(page, isCurrent: { current() })
-        var ranges = [NSRange]()
-        if let previous, previous.pages.count == 1, previous.pages.first === page {
-            ranges = (0..<previous.numberOfTextRanges(on: page)).map { previous.range(at: $0, on: page) }
+        func ranges(_ selection: PDFSelection?) -> [NSRange] {
+            guard let selection, selection.pages.count == 1, selection.pages.first === page else { return [] }
+            return (0..<selection.numberOfTextRanges(on: page)).map { selection.range(at: $0, on: page) }
         }
-        guard let span = await ReadrPDFPageScan().drag(model, previous: ranges, point: point,
+        guard let span = await ReadrPDFPageScan().drag(model, previous: ranges(previous),
+            current: ranges(view.currentSelection), point: point,
             end: end, tolerance: tolerance), current(), !Task.isCancelled,
             let selection = try await ReadrPDFPageGeometry.combine(span, on: page,
                 source: model.source, isCurrent: { current() }) else { return nil }
-        return ReadrPDFPageGeometry.withModel(model, on: page) {
-            capture(span: span, selection: selection, on: page, in: view)
-        }
+        // The worker checked complete coverage and combine checked each live
+        // fragment. Do not rebuild the drag on the main actor after suspension.
+        guard current(), !Task.isCancelled, model.source.utf16.elementsEqual((page.string ?? "").utf16)
+        else { throw CancellationError() }
+        return captureVerified(span, selection: selection, model: model, on: page, in: view)
     }
 
     static func capture(from start: CGPoint, to end: CGPoint, on page: PDFPage, in view: PDFView) -> Self? {
@@ -48,17 +51,22 @@ struct ReadrPDFSelectionSnapshot {
     }
 
     static func capture(span: ReadrPDFTextSpan, selection: PDFSelection, on page: PDFPage, in view: PDFView) -> Self? {
+        let model = ReadrPDFPageGeometry.model(for: page)
+        guard let live = model.span(for: span.range), live.matches(rectangles: span.rectangles),
+              live.text.utf16.elementsEqual(span.text.utf16) else { return nil }
+        return captureVerified(live, selection: selection, model: model, on: page, in: view)
+    }
+
+    private static func captureVerified(_ span: ReadrPDFTextSpan, selection: PDFSelection,
+                                        model: ReadrPDFPageText, on page: PDFPage, in view: PDFView) -> Self? {
         guard let document = view.document, !document.isLocked, document.allowsCopying,
               page.document === document, let copy = selection.copy() as? PDFSelection,
               copy.pages.count == 1, copy.pages.first === page,
               let first = span.rectangles.first else { return nil }
         let bounds = page.bounds(for: .mediaBox)
         let index = document.index(for: page)
-        let model = ReadrPDFPageGeometry.model(for: page)
         guard index >= 0, index < document.pageCount, !bounds.isEmpty, !bounds.isInfinite,
               span.rectangles.allSatisfy({ bounds.contains($0) }),
-              let live = model.span(for: span.range), live.matches(rectangles: span.rectangles),
-              live.text.utf16.elementsEqual(span.text.utf16),
               ReadrPDFTextSpan.samePosition(span.rectangles.reduce(.null) { $0.union($1) },
                                             copy.bounds(for: page)) else { return nil }
         let event = PDFAnnotationBridge.makeSelectionEvent(selectedText: span.text, pageIndex: index,

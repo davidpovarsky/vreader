@@ -1,0 +1,65 @@
+import Foundation
+import Testing
+@testable import vreader
+
+@Suite("Reader transitions during PDF geometry preparation")
+struct ReadrPDFInteractionStateTests {
+    typealias State = ReadrPDFInteractionState
+
+    @Test func turnDuringActivationUsesCanonicalPageIncludingWhenAnOldSourceRemains() {
+        #expect(State.turn(activePage: nil, currentPage: 4, count: 7, forward: true, local: false) == .activate(5))
+        #expect(State.turn(activePage: nil, currentPage: 4, count: 7, forward: false, local: true) == .activate(3))
+        #expect(State.turn(activePage: nil, currentPage: 0, count: 7, forward: false, local: false) == .ignore)
+        #expect(State.turn(activePage: nil, currentPage: 6, count: 7, forward: true, local: false) == .ignore)
+    }
+
+    @Test func activeTurnsStayOnTheSpreadOrPrepareTheAdjacentPhysicalPage() {
+        #expect(State.turn(activePage: 3, currentPage: 2, count: 4, forward: true, local: true) == .local)
+        #expect(State.turn(activePage: 3, currentPage: 2, count: 4, forward: false, local: false) == .prepare(2))
+        #expect(State.turn(activePage: 3, currentPage: 2, count: 4, forward: true, local: false) == .ignore)
+    }
+
+    @Test func dismissalRevokesOnlyThePendingReflowSelectionAndPostingIsOneShot() {
+        let first = UUID(), second = UUID()
+        var menu = State.Menu()
+        menu.pending = first
+        let dismissed = menu.take(first)
+        #expect(dismissed)
+        let stalePost = menu.take(first)
+        #expect(!stalePost)
+        menu.pending = second
+        let staleDismissal = menu.take(first)
+        #expect(!staleDismissal)
+        let current = menu.take(second)
+        #expect(current)
+        let duplicate = menu.take(second)
+        #expect(!duplicate)
+    }
+
+    @Test func changingTheRangeDuringPreparationReplaysTheLatestNativeSelection() {
+        let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 3)])
+        let b = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 6)])
+        var drag = State.NativeDrag()
+        drag.pending = a
+        #expect(!drag.shouldForward(a))
+        #expect(drag.shouldForward(b))
+        #expect(drag.shouldForward(nil))
+        let otherPage = State.NativeSelection(page: 2, ranges: a.ranges)
+        #expect(drag.shouldForward(otherPage))
+        #expect(!drag.canPublish(b))
+        #expect(drag.canPublish(a))
+    }
+
+    @Test func readingModeDiscardsPendingDragEvenIfOriginalPagesReturnsBeforeCompletion() {
+        let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 3)])
+        var drag = State.NativeDrag()
+        drag.pending = a
+        drag.hidden = true
+        #expect(drag.pending == nil)
+        #expect(!drag.shouldForward(a))
+        #expect(!drag.canPublish(a))
+        drag.hidden = false
+        #expect(drag.shouldForward(a))
+        #expect(!drag.canPublish(a))
+    }
+}

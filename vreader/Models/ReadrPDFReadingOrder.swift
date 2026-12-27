@@ -144,9 +144,9 @@ enum ReadrPDFReadingOrder {
         }
         guard let split else { return nil }
         // A heading and its number can align on several baselines. Require
-        // substantial text on both sides and independent native lines or
-        // multiple words on each side of a sustained corridor.
-        var supported = 0, multiword = 0
+        // substantial text on both sides and independent native lines across
+        // the corridor. Repeated spaces in prose are not a second signal.
+        var supported = 0
         for row in rows {
             let index = row.firstIndex { $0.bounds.midX >= split } ?? row.count
             guard index >= 2, row.count - index >= 2,
@@ -160,16 +160,13 @@ enum ReadrPDFReadingOrder {
             let separated = end > start && end <= source.length
                 && source.substring(with: NSRange(location: start, length: end - start)).contains(where: \.isNewline)
             if separated { supported += 1 }
-            if a.length > left.reduce(0, { $0 + $1.length }) && b.length > right.reduce(0, { $0 + $1.length }) {
-                multiword += 1
-            }
         }
         // Staggered lines have no shared row but support the same corridor.
         let left = rows.filter { $0.count >= 2 && ($0.last?.bounds.maxX ?? split) < split }
         let right = rows.filter { $0.count >= 2 && ($0.first?.bounds.minX ?? split) > split }
         // A single short column can face several aligned continuation lines.
         let oneShort = supported == 1 && max(left.count, right.count) >= 3
-        return supported >= 2 || multiword >= 4 || oneShort || (left.count >= 2 && right.count >= 2) ? split : nil
+        return supported >= 2 || oneShort || (left.count >= 2 && right.count >= 2) ? split : nil
     }
 
     private static func words(_ row: Row, tokens: [Int: Int]) -> [Row] {
@@ -195,7 +192,7 @@ enum ReadrPDFReadingOrder {
             guard tokens[a.range.location] == tokens[b.range.location] else { return nil }
             return b.bounds.minX - a.bounds.maxX
         }.sorted()
-        let baseline = tracking.count >= 3 ? max(0, tracking[tracking.count / 2]) : 0
+        let baseline = tracking.count >= 2 ? max(0, tracking[tracking.count / 2]) : 0
         let repeated = rtl ? repeatedGaps(body) : []
         let disorder = zip(body, body.dropFirst()).contains { a, b in
             jumped(a, b) && tokens[a.range.location] == tokens[b.range.location]

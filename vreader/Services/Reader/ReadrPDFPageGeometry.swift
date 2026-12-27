@@ -24,11 +24,11 @@ enum ReadrPDFPageGeometry {
     private final class Text {
         weak var document: PDFDocument?
         let source: String
-        let text: String
+        let content: ReadrPDFPageContent
         init(_ document: PDFDocument, model: ReadrPDFPageText) {
             self.document = document
             source = model.source
-            text = model.text
+            content = .init(text: model.text, sectionBreaks: model.sectionBreaks)
         }
     }
 
@@ -87,7 +87,7 @@ enum ReadrPDFPageGeometry {
         if let document = page.document, ReadrPDFPageText.needsOrdering(model.source) {
             let key = PageKey(document: ObjectIdentifier(document), index: document.index(for: page))
             let cost = 512 + 2 * (model.source.utf8.count + model.text.utf8.count)
-            texts.insert(Text(document, model: model), key: key, bytes: cost)
+            texts.insert(Text(document, model: model), key: key, bytes: cost + model.sectionBreaks.count * 8)
         }
     }
 
@@ -119,17 +119,23 @@ enum ReadrPDFPageGeometry {
 
     static func text(in document: PDFDocument, at index: Int,
                      isCurrent: @MainActor () -> Bool) async throws -> String {
+        try await content(in: document, at: index, isCurrent: isCurrent).text
+    }
+
+    static func content(in document: PDFDocument, at index: Int,
+                        isCurrent: @MainActor () -> Bool) async throws -> ReadrPDFPageContent {
         try Task.checkCancellation()
         guard isCurrent(), !document.isLocked, document.allowsCopying || document.allowsContentAccessibility,
               index >= 0, index < document.pageCount, let page = document.page(at: index) else {
             throw CancellationError()
         }
         let source = page.string ?? ""
-        guard ReadrPDFPageText.needsOrdering(source) else { return source }
+        guard ReadrPDFPageText.needsOrdering(source) else { return .init(text: source, sectionBreaks: []) }
         let key = PageKey(document: ObjectIdentifier(document), index: index)
         if let stored = texts.value(for: key), stored.document === document,
-           stored.source.utf16.elementsEqual(source.utf16) { return stored.text }
-        return try await prepare(page, isCurrent: isCurrent).text
+           stored.source.utf16.elementsEqual(source.utf16) { return stored.content }
+        let model = try await prepare(page, isCurrent: isCurrent)
+        return .init(text: model.text, sectionBreaks: model.sectionBreaks)
     }
 
     static func prepare(_ page: PDFPage, isCurrent: @MainActor () -> Bool,

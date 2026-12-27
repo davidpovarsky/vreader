@@ -49,6 +49,16 @@ extension ReadrPDFPageText {
         return savedRanges(forNative: native)
     }
 
+    func savedRanges(forNativeRanges ranges: [NSRange]) -> [NSRange] {
+        var result: [NSRange] = []
+        for range in ranges {
+            let mapped = savedRanges(forNative: range)
+            guard !mapped.isEmpty else { return [] }
+            result += mapped
+        }
+        return result
+    }
+
     func savedRanges(forNative native: NSRange) -> [NSRange] {
         let mapped = ranges(forNative: native)
         guard mapped.count > 1 else { return mapped }
@@ -76,8 +86,22 @@ extension ReadrPDFPageText {
         return candidate
     }
 
+    /// An unreadable interior glyph may be covered by a larger native run.
+    /// Only pass complete runs to PDFKit for independent string and box checks.
+    func canVerifyDrag(_ span: ReadrPDFTextSpan) -> Bool {
+        let original = source as NSString
+        var ink = ""
+        for fragment in span.fragments {
+            let r = fragment.range
+            guard r.location >= 0, r.location < original.length,
+                  r.length > 0, r.length <= original.length - r.location else { return false }
+            ink += original.substring(with: r).filter { !$0.isWhitespace }
+        }
+        return ink.utf16.elementsEqual(span.text.filter { !$0.isWhitespace }.utf16)
+    }
+
     func stationaryEndpoint(nativeRanges: [NSRange], near point: CGPoint, tolerance: CGFloat) -> CGPoint? {
-        let ranges = nativeRanges.flatMap { self.ranges(forNative: $0) }
+        let ranges = savedRanges(forNativeRanges: nativeRanges)
         guard let lower = ranges.map(\.location).min(), let upper = ranges.map({ NSMaxRange($0) }).max(),
               let span = span(for: NSRange(location: lower, length: upper - lower)),
               let a = span.fragments.first, let b = span.fragments.last else { return nil }
@@ -91,85 +115,5 @@ extension ReadrPDFPageText {
         let d2 = hypot(point.x - last.x, point.y - last.y)
         guard min(d1, d2) <= tolerance else { return nil }
         return d1 < d2 ? last : first
-    }
-}
-
-extension ReadrPDFPageText {
-    /// Keep an unreadable native line verbatim. Its neighbours can still be
-    /// ordered independently, without fabricating a box for the missing glyph.
-    static func repairRegions(source: String, glyphs: [ReadrPDFGlyph], missing: [NSRange])
-        -> (text: String, entries: [Entry], missing: [NSRange]) {
-        let ns = source as NSString
-        var result = ""
-        var entries = [Entry]()
-        var holes = [NSRange]()
-        var start = 0, cursor = 0, offset = 0, section = 0, line = 0
-
-        func append(until end: Int, damaged: Bool) {
-            guard end > start else { return }
-            let range = NSRange(location: start, length: end - start)
-            let portion = ns.substring(with: range)
-            let first = cursor
-            while cursor < glyphs.count && glyphs[cursor].range.location < end { cursor += 1 }
-            let slice = glyphs[first..<cursor]
-            if damaged {
-                for glyph in slice {
-                    let logical = NSRange(location: offset + glyph.range.location - start, length: glyph.range.length)
-                    entries.append(.init(glyph: glyph, logical: logical, line: line, column: section))
-                }
-                result += portion
-                offset += range.length
-                section += 1
-                line += 1
-            } else {
-                let local = slice.map {
-                    ReadrPDFGlyph(text: $0.text, range: NSRange(location: $0.range.location - start,
-                        length: $0.range.length), bounds: $0.bounds)
-                }
-                let region = ReadrPDFPageText(source: portion, glyphs: local)
-                for item in region.entries {
-                    let native = NSRange(location: start + item.glyph.range.location, length: item.glyph.range.length)
-                    let logical = NSRange(location: offset + item.logical.location, length: item.logical.length)
-                    entries.append(.init(glyph: .init(text: item.glyph.text, range: native, bounds: item.glyph.bounds),
-                        logical: logical, line: line + item.line, column: section + item.column))
-                }
-                result += region.text
-                offset += region.text.utf16.count
-                if region.isRepaired, let last = portion.last, last.isWhitespace {
-                    result.append(last)
-                    offset += last.utf16.count
-                }
-                section += (region.entries.map(\.column).max() ?? 0) + 1
-                line += (region.entries.map(\.line).max() ?? 0) + 1
-            }
-            start = end
-        }
-
-        // Some producers separate even physical rows with spaces. A
-        // baseline change between visible runs also bounds the damaged area.
-        var breaks = [Int]()
-        for (a, b) in zip(glyphs, glyphs.dropFirst()) {
-            let dy = abs(a.bounds.midY - b.bounds.midY)
-            if dy > max(a.bounds.height, b.bounds.height) * 0.65 {
-                let end = NSMaxRange(a.range)
-                let gap = ns.substring(with: NSRange(location: end, length: b.range.location - end))
-                if gap.allSatisfy(\.isWhitespace) { breaks.append(b.range.location) }
-            }
-        }
-        var delta = 0, boundary = 0
-        for hole in missing {
-            if hole.location >= start {
-                let damaged = ns.lineRange(for: hole)
-                while boundary < breaks.count && breaks[boundary] <= hole.location { boundary += 1 }
-                let lower = boundary > 0 ? breaks[boundary - 1] : 0
-                let upper = boundary < breaks.count ? breaks[boundary] : ns.length
-                append(until: max(lower, damaged.location), damaged: false)
-                delta = offset - start
-                append(until: min(upper, NSMaxRange(damaged)), damaged: true)
-            }
-            holes.append(NSRange(location: hole.location + delta, length: hole.length))
-        }
-        append(until: ns.length, damaged: false)
-        return (result, entries, holes)
     }
 }

@@ -1,0 +1,216 @@
+import Foundation
+
+struct ReadrPDFPageContent: Sendable {
+    let text: String
+    let sectionBreaks: [Int]
+}
+
+/// Geometry proposes a layout. Only a contradiction on an individual line
+/// permits replacing its native text. Keep the physical IDs even on a veto.
+struct ReadrPDFPageAssembly {
+    typealias Glyph = ReadrPDFGlyph
+    typealias Entry = ReadrPDFPageText.Entry
+    private(set) var text = ""
+    private(set) var entries = [Entry]()
+    private(set) var holes = [NSRange]()
+    private(set) var sectionBreaks = [Int]()
+
+    private struct Line {
+        let id: Int
+        let column: Int
+        let words: [[Glyph]]
+        let native: [Glyph]
+        let range: NSRange
+        let damaged: Bool
+
+        var proposed: [Glyph] { words.flatMap { $0 } }
+
+        // A complete Hebrew run proceeds left, but its next run starts
+        // entirely to the right. Latin and numeric islands are not evidence.
+        var reversed: Bool {
+            guard !damaged else { return false }
+            let hebrew = words.compactMap { word -> (x: CGFloat, start: Int)? in
+                let ink = word.filter { ReadrPDFPageText.needsOrdering($0.text) }
+                guard let first = ink.first, let last = ink.last,
+                      first.bounds.midX >= last.bounds.midX else { return nil }
+                return (first.bounds.midX, first.range.location)
+            }
+            return zip(hebrew, hebrew.dropFirst()).contains {
+                $0.x > $1.x && $0.start > $1.start
+            }
+        }
+
+        var box: CGRect { native.reduce(.null) { $0.union($1.bounds) } }
+
+        // A gap must match two real spaces on the same line, or recur
+        // between complete runs on independently aligned, justified lines.
+        func inferredSpaces(aligned: Bool) -> Set<Int> {
+            guard !damaged, words.count >= 3 else { return [] }
+            var samples: [(start: Int, gap: CGFloat, explicit: Bool)] = []
+            for (a, b) in zip(words, words.dropFirst()) {
+                guard let last = a.last, let first = b.first, a.count >= 2, b.count >= 2,
+                      NSMaxRange(last.range) <= first.range.location,
+                      ReadrPDFPageText.needsOrdering(a.map(\.text).joined()),
+                      ReadrPDFPageText.needsOrdering(b.map(\.text).joined()) else { continue }
+                let gap = (last.bounds.minX - first.bounds.maxX) / last.bounds.height
+                samples.append((first.range.location, gap, NSMaxRange(last.range) < first.range.location))
+            }
+            var result = Set<Int>()
+            for sample in samples where !sample.explicit && abs(sample.gap) > 0.007 {
+                let matching = samples.filter { abs($0.gap - sample.gap) < 0.015 }
+                if matching.filter(\.explicit).count >= 2
+                    || (aligned && matching.count >= 2 && (abs(sample.gap) > 0.10 || matching.count >= 3)) {
+                    result.insert(sample.start)
+                }
+            }
+            return result
+        }
+
+        // Movement of two runs cannot justify changing tracking *inside*
+        // either run. Reuse each native separator at the corresponding gap.
+        func reordered(_ source: NSString, inferred: Set<Int>) -> [(String, Glyph)] {
+            var separators = [Int: String]()
+            for (a, b) in zip(native, native.dropFirst()) {
+                let start = NSMaxRange(a.range)
+                if start < b.range.location {
+                    let raw = source.substring(with: NSRange(location: start, length: b.range.location - start))
+                    separators[b.range.location] = raw.contains(where: \.isNewline) ? " " : raw
+                }
+            }
+            var result = [(String, Glyph)]()
+            var previous: Glyph?
+            var runStart = 0
+            for glyph in proposed {
+                var separator = ""
+                if let prior = previous {
+                    if NSMaxRange(prior.range) == glyph.range.location {
+                        if inferred.contains(glyph.range.location) { separator = " " }
+                    } else if glyph.range.location < prior.range.location {
+                        separator = separators[runStart] ?? " "
+                    } else {
+                        separator = separators[glyph.range.location] ?? " "
+                    }
+                }
+                if previous == nil || !separator.isEmpty { runStart = glyph.range.location }
+                result.append((separator, glyph))
+                previous = glyph
+            }
+            return result
+        }
+    }
+
+    init(source: String, glyphs: [Glyph], holes: [NSRange]) {
+        let original = source as NSString
+        let layout = ReadrPDFReadingOrder.lines(glyphs, source: source)
+        let leading = Dictionary(uniqueKeysWithValues: holes.map { (NSMaxRange($0), $0) })
+        let trailing = Dictionary(uniqueKeysWithValues: holes.map { ($0.location, $0) })
+        var ids = [Int: (line: Int, column: Int)]()
+        let lines = layout.enumerated().compactMap { index, row -> Line? in
+            let native = row.words.flatMap { $0 }.sorted { $0.range.location < $1.range.location }
+            guard let first = native.first, let last = native.last else { return nil }
+            // A missing letter abutting a word travels with its native run,
+            // never with the separator between two reordered columns.
+            var range = NSUnionRange(first.range, last.range)
+            while let before = leading[range.location] { range = NSUnionRange(before, range) }
+            while let after = trailing[NSMaxRange(range)] { range = NSUnionRange(range, after) }
+            for g in native { ids[g.range.location] = (index, row.column) }
+            let damaged = holes.contains { NSIntersectionRange(range, $0).length > 0 }
+            return Line(id: index, column: row.column, words: row.words, native: native,
+                        range: range, damaged: damaged)
+        }
+        let native = lines.sorted { $0.range.location < $1.range.location }
+        guard let first = native.first, let last = native.last, ReadrPDFPageText.needsOrdering(source),
+              !zip(native, native.dropFirst()).contains(where: { NSMaxRange($0.range) > $1.range.location }) else {
+            text = source
+            self.holes = holes
+            entries = glyphs.map { g in
+                let id = ids[g.range.location]
+                return Entry(glyph: g, logical: g.range, line: id?.line ?? 0, column: id?.column ?? 0)
+            }
+            sectionBreaks = zip(entries, entries.dropFirst()).compactMap { a, b in
+                a.column == b.column ? nil : b.logical.location
+            }
+            return
+        }
+
+        // Shared physical columns have already passed the independent gutter
+        // checks. Preserve the producer's order *within* each column.
+        let ordered = native.sorted {
+            $0.column == $1.column ? $0.range.location < $1.range.location : $0.column < $1.column
+        }
+        let movingColumns = ordered.map(\.id) != native.map(\.id)
+        let boxes = Dictionary(uniqueKeysWithValues: lines.map { ($0.id, $0.box) })
+        func aligned(_ line: Line) -> Bool {
+            guard let box = boxes[line.id], line.words.count >= 3 else { return false }
+            return lines.contains { other in
+                guard other.column == line.column, other.id != line.id,
+                      other.words.count >= 3, let neighbour = boxes[other.id] else { return false }
+                let tolerance = min(box.height, neighbour.height) * 0.2
+                return abs(neighbour.minX - box.minX) < tolerance && abs(neighbour.maxX - box.maxX) < tolerance
+            }
+        }
+        var offset = 0
+        func copy(_ start: Int, _ end: Int) {
+            guard end > start else { return }
+            text += original.substring(with: NSRange(location: start, length: end - start))
+            for hole in holes where hole.location >= start && hole.location < end {
+                self.holes.append(NSRange(location: offset + hole.location - start, length: hole.length))
+            }
+            offset += end - start
+        }
+        func append(_ separator: String) {
+            text += separator
+            offset += separator.utf16.count
+        }
+        copy(0, first.range.location)
+        for (index, line) in ordered.enumerated() {
+            if index > 0 {
+                let start = NSMaxRange(native[index - 1].range), end = native[index].range.location
+                let gap = original.substring(with: NSRange(location: start, length: end - start))
+                if movingColumns && gap.allSatisfy(\.isWhitespace) {
+                    append(ordered[index - 1].column == line.column ? "\n" : "\u{2029}")
+                } else if gap == " " && line.reversed && ordered[index - 1].reversed {
+                    append("\n")
+                } else {
+                    copy(start, end)
+                }
+            }
+            if index > 0 && ordered[index - 1].column != line.column { sectionBreaks.append(offset) }
+            func emit(_ glyph: Glyph) {
+                let logical = NSRange(location: offset, length: glyph.range.length)
+                entries.append(Entry(glyph: glyph, logical: logical, line: line.id, column: line.column))
+                append(glyph.text)
+            }
+            let inferred = line.inferredSpaces(aligned: aligned(line))
+            if line.reversed {
+                for (separator, glyph) in line.reordered(original, inferred: inferred) {
+                    append(separator)
+                    emit(glyph)
+                }
+                continue
+            }
+            // Retain the literal native gaps. A newline inside a physical
+            // baseline or repeated justification across rows is independent
+            // evidence for a missing word separator.
+            let starts = Set(line.words.compactMap { $0.first?.range.location })
+            if let first = line.native.first { copy(line.range.location, first.range.location) }
+            var previous: Glyph?
+            for glyph in line.native {
+                if let prior = previous {
+                    let start = NSMaxRange(prior.range), end = glyph.range.location
+                    let gap = original.substring(with: NSRange(location: start, length: end - start))
+                    if !line.damaged && starts.contains(end)
+                        && ((gap == "\n" || gap == "\r" || gap == "\r\n") || (inferred.contains(end) && gap.isEmpty)) {
+                        append(" ")
+                    } else {
+                        copy(start, end)
+                    }
+                }
+                emit(glyph)
+                previous = glyph
+            }
+            if let previous { copy(NSMaxRange(previous.range), NSMaxRange(line.range)) }
+        }
+        copy(NSMaxRange(last.range), original.length)
+    }
+}

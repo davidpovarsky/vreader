@@ -3,10 +3,10 @@ import Foundation
 /// Only the read closure can touch the mounted PDF. The document loop,
 /// normalization, snippets, and index digest run on this worker's executor.
 actor ReadrPDFPageScan {
-    func reduce<Value: Sendable>(
+    func reduce<Value: Sendable, Page: Sendable>(
         count: Int, into initial: Value,
-        read: @MainActor @Sendable (Int) async throws -> String,
-        consume: @Sendable (inout Value, Int, String) throws -> Void
+        read: @MainActor @Sendable (Int) async throws -> Page,
+        consume: @Sendable (inout Value, Int, Page) throws -> Void
     ) async throws -> Value {
         var result = initial
         for index in 0..<count {
@@ -19,10 +19,23 @@ actor ReadrPDFPageScan {
         return result
     }
 
-    func drag(_ model: ReadrPDFPageText, previous: [NSRange], point: CGPoint,
+    func drag(_ model: ReadrPDFPageText, previous: [NSRange], current: [NSRange], point: CGPoint,
               end: CGPoint, tolerance: CGFloat) -> ReadrPDFTextSpan? {
-        let start = model.stationaryEndpoint(nativeRanges: previous, near: point, tolerance: tolerance) ?? point
-        return model.selection(from: start, to: end)
+        // Proximity alone cannot distinguish a new drag from a handle.
+        // The live selection must have changed around the same fixed edge.
+        let mapped = model.savedRanges(forNativeRanges: current)
+        if previous != current,
+           let fixed = model.stationaryEndpoint(nativeRanges: previous, near: point, tolerance: tolerance),
+           let position = model.offset(at: fixed),
+           let selected = model.selection(from: fixed, to: end),
+           let lower = mapped.map(\.location).min(), let upper = mapped.map({ NSMaxRange($0) }).max(),
+           let edge = model.entries.first(where: { $0.logical.location == position }),
+           (lower == position && selected.range.location == lower)
+            || (upper == NSMaxRange(edge.logical) && NSMaxRange(selected.range) == upper) {
+            return model.canVerifyDrag(selected) ? selected : nil
+        }
+        guard let selected = model.selection(from: point, to: end), model.canVerifyDrag(selected) else { return nil }
+        return selected
     }
 
     func assemble(source: String, glyphs: [ReadrPDFGlyph]) -> ReadrPDFPageText {

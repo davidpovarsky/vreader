@@ -233,3 +233,23 @@ extension ReadrPDFPageTextTests {
         #expect(page.text.utf8.elementsEqual(original.utf8))
     }
 }
+
+extension ReadrPDFPageTextTests {
+    @Test func unreadableColumnEdgesNeverTransferLettersBetweenColumns() {
+        let source = Array(repeating: "הו זח\nאב גד", count: 4).joined(separator: "\n")
+        let positions = [100, 84, 68, 52].flatMap { y in
+            [111, 105, 90, 84, 38, 32, 18, 12].map { ($0, y) }
+        }
+        let all = glyphs(source, positions)
+        for missing in all.indices {
+            var visible = all
+            visible.remove(at: missing)
+            let page = ReadrPDFPageText(source: source, glyphs: visible)
+            let words = page.text.split(whereSeparator: \.isWhitespace)
+            let right: [Substring] = Array(repeating: ["הו", "זח"], count: 4).flatMap { $0 }
+            let left: [Substring] = Array(repeating: ["אב", "גד"], count: 4).flatMap { $0 }
+            #expect(words == right + left)
+            #expect(page.sectionBreaks == [24])
+        }
+    }
+}

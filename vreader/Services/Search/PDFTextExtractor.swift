@@ -28,11 +28,12 @@ struct PDFTextExtractor: SearchTextExtractor {
         }
         return try await ReadrPDFPageScan().reduce(count: document.pageCount, into: [TextUnit](),
             read: { index in
-                try await ReadrPDFPageGeometry.text(in: document, at: index) {
+                try await ReadrPDFPageGeometry.content(in: document, at: index) {
                     !document.isLocked && document.allowsCopying
                 }
-            }, consume: { units, index, text in
-                units.append(TextUnit(sourceUnitId: "pdf:page:\(index)", text: text))
+            }, consume: { units, index, content in
+                units.append(TextUnit(sourceUnitId: "pdf:page:\(index)", text: content.text,
+                                      sectionBreaks: content.sectionBreaks))
             })
     }
 }

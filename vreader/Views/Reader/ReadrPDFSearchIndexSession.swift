@@ -55,8 +55,8 @@ private final class ReadrPDFSearchPages {
         isCurrent() && !document.isLocked && document.allowsCopying && document.pageCount == count
     }
 
-    func text(_ index: Int) async throws -> String {
-        try await ReadrPDFPageGeometry.text(in: document, at: index) { self.isValid }
+    func content(_ index: Int) async throws -> ReadrPDFPageContent {
+        try await ReadrPDFPageGeometry.content(in: document, at: index) { self.isValid }
     }
 }
 
@@ -66,23 +66,25 @@ private extension ReadrPDFPageScan {
     func matches(count: Int, pages: ReadrPDFSearchPages, needle: String, mode: ReadrPDFSearchMode,
                  native: [ReadrPDFLiteralSelection]) async throws -> [Hit] {
         let byPage = Dictionary(grouping: native, by: \.pageIndex)
-        let hits = try await reduce(count: count, into: [Hit](), read: { try await pages.text($0) }) {
-            hits, index, text in
-            let strict = ReadrPDFSearchRanges.ranges(of: needle, in: text, normalized: mode != .literal)
+        let hits = try await reduce(count: count, into: [Hit](), read: { try await pages.content($0) }) {
+            hits, index, content in
+            let text = content.text
+            let strict = ReadrPDFSearchRanges.ranges(of: needle, in: text, normalized: mode != .literal,
+                                                     sectionBreaks: content.sectionBreaks)
             let exact = Set(strict)
             let additional = mode == .hebrewSpacing
                 ? ReadrPDFSearchRanges.ranges(of: needle, in: text, normalized: true,
-                    recoverHebrewSpacing: true).filter { !exact.contains($0) } : []
+                    recoverHebrewSpacing: true, sectionBreaks: content.sectionBreaks).filter { !exact.contains($0) } : []
             for range in strict + additional {
                 try Task.checkCancellation()
                 hits.append(Hit(pageIndex: index, range: range,
                     rawText: (text as NSString).substring(with: range),
-                    snippet: ReadrPDFSearchRanges.snippet(in: text, range: range),
+                    snippet: ReadrPDFSearchRanges.snippet(in: text, range: range, sectionBreaks: content.sectionBreaks),
                     pageText: text, isPossiblePDFSpacingMatch: !exact.contains(range)))
             }
             // A native-only match has no proven occurrence in logical text.
             // Never use its (sometimes overlong) native offset as a model offset.
-            if strict.isEmpty && !ReadrPDFPageText.needsOrdering(text) {
+            if strict.isEmpty && content.sectionBreaks.isEmpty && !ReadrPDFPageText.needsOrdering(text) {
                 for match in byPage[index] ?? [] {
                     let raw = match.string ?? needle
                     let snippet = (match.extendedString ?? raw).split(whereSeparator: \.isWhitespace)
@@ -584,7 +586,7 @@ final class ReadrPDFSearchIndexSession {
     }
 }
 
-/// PDFKit remains on the main actor. Only immutable strings leave it for SQLite.
+/// PDFKit remains on the main actor. Only immutable text and UTF-16 section starts leave it for SQLite.
 private struct ReadrPDFSearchSnapshot: Sendable {
     let units: [TextUnit]
     let digest: String
@@ -610,12 +612,14 @@ private struct ReadrPDFSearchSnapshot: Sendable {
 private extension ReadrPDFPageScan {
     func snapshot(count: Int, pages: ReadrPDFSearchPages) async throws -> ReadrPDFSearchSnapshot {
         let result = try await reduce(count: count, into: (units: [TextUnit](), hashes: [String]()),
-            read: { try await pages.text($0) }) { result, index, text in
-            result.units.append(TextUnit(sourceUnitId: "pdf:page:\(index)", text: text))
-            result.hashes.append("\(index):\(ReadrPDFSourceDigest.sha256(text))")
+            read: { try await pages.content($0) }) { result, index, content in
+            result.units.append(TextUnit(sourceUnitId: "pdf:page:\(index)", text: content.text,
+                                         sectionBreaks: content.sectionBreaks))
+            let breaks = content.sectionBreaks.map(String.init).joined(separator: ",")
+            result.hashes.append("\(index):\(ReadrPDFSourceDigest.sha256(content.text)):\(breaks)")
         }
         let digest = ReadrPDFSourceDigest.sha256(result.hashes.joined(separator: "\n"))
-        return ReadrPDFSearchSnapshot(units: result.units, digest: "readr-pdf-v1:" + digest)
+        return ReadrPDFSearchSnapshot(units: result.units, digest: "readr-pdf-v2:" + digest)
     }
 }
 #endif

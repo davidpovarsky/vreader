@@ -154,3 +154,49 @@ struct SearchQueryExecutorTests {
         #expect(try store.search(query: "---", bookFingerprintKey: testFP).isEmpty)
     }
 }
+
+extension SearchQueryExecutorTests {
+    @Test(arguments: ["\n", "\r\n", " ", ""])
+    func indexedNativePDFColumnsKeepExactTextAndScopeAfterReopen(gap: String) throws {
+        let core = try SearchIndexCore()
+        let store = try SearchIndexStore(core: core)
+        let right = "😀 אב גד" + gap
+        let text = right + "הו זח גד הו"
+        try store.indexBook(fingerprintKey: testFP, textUnits: [
+            TextUnit(sourceUnitId: "pdf:page:0", text: text, sectionBreaks: [right.utf16.count])
+        ])
+        let reopened = try SearchIndexStore(core: core)
+        let hits = try reopened.search(query: "גד הו", bookFingerprintKey: testFP)
+        #expect(hits.count == 1)
+        #expect(hits.first?.matchedText == "גד הו")
+        #expect(hits.first?.matchStartOffsetUTF16 == (text as NSString).range(of: "גד הו", options: .backwards).location)
+        #expect(hits.first?.sourceTextSHA256 == ReadrPDFSourceDigest.sha256(text))
+        #expect(hits.first?.snippet?.contains("אב") == false)
+        let other = try reopened.search(query: "אב גד", bookFingerprintKey: testFP)
+        #expect(other.first?.snippet?.contains("הו") == false)
+        #expect(other.first?.matchedText == "אב גד")
+    }
+
+    @Test func preBoundaryDatabaseInvalidatesOnlyOldPDFRows() throws {
+        let core = try SearchIndexCore()
+        try core.exec("""
+            CREATE TABLE source_texts(fingerprint_key TEXT, source_unit_id TEXT, original_text TEXT,
+                                      PRIMARY KEY (fingerprint_key, source_unit_id))
+            """)
+        try core.exec("""
+            CREATE TABLE search_metadata(fingerprint_key TEXT PRIMARY KEY, indexed_at TEXT,
+                                         normalization_version TEXT)
+            """)
+        for key in ["pdf", "txt"] {
+            try core.execBind("INSERT INTO search_metadata VALUES (?, ?, ?)",
+                              params: [key, "old", SearchTextNormalizer.indexVersion])
+            try core.execBind("INSERT INTO source_texts VALUES (?, ?, ?)",
+                              params: [key, key == "pdf" ? "pdf:page:0" : "txt:segment:0", "אב גד"])
+        }
+        let store = try SearchIndexStore(core: core)
+        #expect(store.requiresNormalizationReindex(fingerprintKey: "pdf"))
+        #expect(!store.requiresNormalizationReindex(fingerprintKey: "txt"))
+        try store.indexBook(fingerprintKey: "pdf", textUnits: [TextUnit(sourceUnitId: "pdf:page:0", text: "אב גד")])
+        #expect(!store.requiresNormalizationReindex(fingerprintKey: "pdf"))
+    }
+}

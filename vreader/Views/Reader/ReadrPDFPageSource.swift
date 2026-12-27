@@ -10,6 +10,15 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
     let pageIndex: Int
     let text: String
     let textSHA256: String
+    private var geometry: ReadrPDFPageText?
+    private var pageIdentity: ObjectIdentifier?
+    var estimatedBytes: Int { 512 + text.utf8.count * 2 + (geometry?.estimatedBytes ?? 0) }
+
+    // Geometry is a preparation result, not part of the renderer identity.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.text.utf16.elementsEqual(rhs.text.utf16)
+    }
+
     var id: String { "\(documentIdentity):\(pageIndex):\(textSHA256)" }
     var lengthUTF16: Int { (text as NSString).length }
     var hasReadableText: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -33,7 +42,18 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
             ReadrPDFEmbeddedTextScan()?.containsText(on: $0) ?? false
         } ?? false
         let text = hasEmbeddedText ? ReadrPDFPageGeometry.text(on: page) : ""
-        return Self(documentIdentity: identity, pageIndex: pageIndex, text: text)
+        var source = Self(documentIdentity: identity, pageIndex: pageIndex, text: text)
+        source.pageIdentity = ObjectIdentifier(page)
+        if hasEmbeddedText { source.geometry = ReadrPDFPageGeometry.cached(page) }
+        return source
+    }
+
+    @MainActor
+    func preparedModel(for page: PDFPage) -> ReadrPDFPageText? {
+        guard pageIdentity == ObjectIdentifier(page), let model = geometry ?? ReadrPDFPageGeometry.cached(page),
+              model.source.utf16.elementsEqual((page.string ?? "").utf16),
+              model.text.utf16.elementsEqual(text.utf16) else { return nil }
+        return model
     }
 
     func target(for range: NSRange) -> ReadrPDFTextTarget? {
@@ -54,7 +74,9 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
     @MainActor
     func livePage(in connection: ReadrPDFViewConnection) -> PDFPage? {
         guard let page = originalPage(in: connection),
-              ReadrPDFSourceDigest.sha256(ReadrPDFPageGeometry.text(on: page)) == textSHA256 else { return nil }
+              pageIdentity == nil || pageIdentity == ObjectIdentifier(page),
+              preparedModel(for: page) != nil
+                || ReadrPDFSourceDigest.sha256(ReadrPDFPageGeometry.text(on: page)) == textSHA256 else { return nil }
         return page
     }
 
@@ -63,7 +85,7 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
     @MainActor
     func offset(at point: CGPoint, connection: ReadrPDFViewConnection) -> Int? {
         guard point.x.isFinite, point.y.isFinite, let page = livePage(in: connection) else { return nil }
-        return ReadrPDFPageGeometry.model(for: page).offset(at: point)
+        return (preparedModel(for: page) ?? ReadrPDFPageGeometry.model(for: page)).offset(at: point)
     }
 
     @MainActor
@@ -71,7 +93,7 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
         guard offsetUTF16 >= 0, offsetUTF16 <= lengthUTF16, lengthUTF16 > 0,
               let page = livePage(in: connection) else { return nil }
         let index = min(offsetUTF16, lengthUTF16 - 1)
-        return ReadrPDFPageGeometry.model(for: page).bounds(at: index)
+        return (preparedModel(for: page) ?? ReadrPDFPageGeometry.model(for: page)).bounds(at: index)
     }
 }
 

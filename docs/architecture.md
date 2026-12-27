@@ -139,16 +139,19 @@ an implemented row is not an accepted visual comparison.
   the same canonical page and native zoom.
 - **PDF text and navigation.** `ReadrPDFPageGeometry` samples literal PDFKit
   selection bounds on the main actor. `ReadrPDFReadingOrder` groups graphemes
-  by baseline, recurring gutter and word gaps. `ReadrPDFPageText` keeps the
-  native text when order and boundaries agree, when spacing evidence is ambiguous,
-  or when fewer than half the letters are Hebrew. Damaged regions keep their native
-  text while independently verified regions can still be repaired. Repaired pages separate columns with
-  U+2029 and map logical UTF-16 spans to native fragments and page rectangles.
-  `ReadrPDFPageSource` hashes this logical text. Navigation checks the quote,
+  by baseline, recurring gutter and word gaps. `ReadrPDFPageAssembly` keeps the
+  original string unless Hebrew runs contradict their physical order, a native
+  break splits one baseline or other word gaps corroborate missing spacing.
+  Damaged lines keep their native text and physical column. `ReadrPDFPageText`
+  tracks logical UTF-16, native ranges and rectangles independently of text
+  equality. Section starts travel with page text even when newlines stay native.
+  `ReadrPDFPageSource` retains the prepared model for the active projection
+  and hashes the logical text. Navigation checks the quote,
   digest, page, range and selection position before returning a PDFSelection.
   Saved annotations retain normalized anchors. Geometry and quote together
   restore whitespace at the selection edges. Legacy quote and context lookup
-  runs on native text before mapping the identified occurrence.
+  runs on native text before mapping the identified occurrence. A missing
+  glyph in any saved native fragment vetoes conversion of the entire anchor.
   Native outline targets also retain document identity, destination point and zoom. Displayed actionable
   native links retain their touch before the reader's tap-zone recognizer begins,
   so PDFKit navigation cannot also dispatch a reader page turn.
@@ -175,6 +178,11 @@ an implemented row is not an accepted visual comparison.
   on resumption. The model and text caches use estimated byte budgets of 12
   and 8 MiB respectively. Interactive callers use `ReadrPDFPreparation` before
   synchronous resolution. Drag preparation also slices native range assembly.
+  `ReadrPDFInteractionState` checks pending selection ranges, producer tokens
+  and page turns during activation. The live search digest includes UTF-16
+  section starts. SQLite stores these in `source_texts.section_breaks` beside
+  the unchanged source text. A null value on an old PDF requests reindexing.
+  Tokenization, live matching and snippet windows respect those boundaries.
   Literal search retains PDFKit find ownership and scans logical text for
   phrases that span disordered runs. Existing FTS pagination remains; there is no 200-result cap.
   PDF search debounces 250 ms, Return submits the current field, and cancellation

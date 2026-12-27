@@ -49,11 +49,13 @@ struct ReadrPDFPageText: Sendable {
     let source: String
     let text: String
     let entries: [Entry]
-    var isRepaired: Bool { !source.utf16.elementsEqual(text.utf16) }
+    let isRepaired: Bool
+    let sectionBreaks: [Int]
+    private let missingNative: [NSRange]
     private let missing: [NSRange]
     var estimatedBytes: Int {
         512 + 2 * (source.utf8.count + text.utf8.count)
-            + entries.count * (MemoryLayout<Entry>.stride + 64) + missing.count * 32
+            + entries.count * (MemoryLayout<Entry>.stride + 64) + missing.count * 32 + sectionBreaks.count * 8
     }
 
     static func needsOrdering(_ text: String) -> Bool {
@@ -65,70 +67,14 @@ struct ReadrPDFPageText: Sendable {
     init(source: String, glyphs: [ReadrPDFGlyph]) {
         self.source = source
         let (glyphs, missing) = Self.validated(glyphs, in: source)
-        if !missing.isEmpty, !glyphs.isEmpty, Self.needsOrdering(source) {
-            let partial = Self.repairRegions(source: source, glyphs: glyphs, missing: missing)
-            self.missing = partial.missing
-            text = partial.text
-            entries = partial.entries
-            return
-        }
-        self.missing = missing
-        guard !glyphs.isEmpty else {
-            text = source
-            entries = []
-            return
-        }
-        let lines = ReadrPDFReadingOrder.lines(glyphs, source: source)
-        var assembled = ""
-        var result: [Entry] = []
-        var offset = 0
-        for (lineIndex, line) in lines.enumerated() {
-            for (wordIndex, word) in line.words.enumerated() {
-                if offset > 0 {
-                    // A paragraph separator keeps snippets inside the column.
-                    let newSection = result.last?.column != line.column
-                    assembled.append(newSection ? "\u{2029}" : wordIndex == 0 ? "\n" : " ")
-                    offset += 1
-                }
-                for glyph in word {
-                    result.append(Entry(glyph: glyph, logical: NSRange(location: offset, length: glyph.range.length),
-                                        line: lineIndex, column: line.column))
-                    assembled += glyph.text
-                    offset += glyph.range.length
-                }
-            }
-        }
-        guard result.count == glyphs.count else {
-            text = source
-            entries = []
-            return
-        }
-        // Preserve indentation, CRLF, trailing whitespace and repeated spaces
-        // when order and word boundaries agree with the text layer.
-        let sameOrder = zip(result, glyphs).allSatisfy { $0.glyph.range == $1.range }
-        let native = source as NSString
-        // Repeated sub-point advances alone can be kerning. Require an
-        // independent contradiction before changing an otherwise ordered page.
-        let contradicted = zip(result, result.dropFirst()).contains { a, b in
-            let start = NSMaxRange(a.glyph.range)
-            let gap = b.glyph.range.location - start
-            if gap > 0 && a.line == b.line {
-                return native.substring(with: NSRange(location: start, length: gap)).contains(where: \.isNewline)
-            }
-            guard gap == 0, NSMaxRange(a.logical) < b.logical.location else { return false }
-            if a.line != b.line { return true }
-            let x = a.glyph.bounds, y = b.glyph.bounds
-            let distance = max(x.minX - y.maxX, y.minX - x.maxX)
-            return distance >= min(x.height, y.height) * 0.12
-        }
-        if (sameOrder && !contradicted) || !Self.needsOrdering(source) {
-            text = source
-            entries = result.map { Entry(glyph: $0.glyph, logical: $0.glyph.range, line: $0.line, column: $0.column) }
-                .sorted { $0.logical.location < $1.logical.location }
-        } else {
-            text = assembled
-            entries = result
-        }
+        missingNative = missing
+        let layout = ReadrPDFPageAssembly(source: source, glyphs: glyphs, holes: missing)
+        text = layout.text
+        entries = layout.entries
+        self.missing = layout.holes
+        sectionBreaks = layout.sectionBreaks
+        isRepaired = !source.utf16.elementsEqual(layout.text.utf16)
+            || layout.entries.contains { $0.glyph.range != $0.logical }
     }
 
     private static func validated(_ glyphs: [ReadrPDFGlyph], in source: String) -> ([ReadrPDFGlyph], [NSRange]) {
@@ -188,12 +134,15 @@ struct ReadrPDFPageText: Sendable {
         guard !entries.contains(where: {
             $0.column != first.column && NSIntersectionRange($0.logical, range).length > 0
         }) else { return nil }
-        return span(for: range)
+        // Only a drag with verified endpoints can cross an unreadable
+        // interior. Saved anchors and search still require complete coverage.
+        return span(for: range, bridgingInterior: true)
     }
 
     func ranges(forNative range: NSRange) -> [NSRange] {
         guard range.location >= 0, range.location < source.utf16.count, range.length > 0,
-              range.length <= source.utf16.count - range.location else { return [] }
+              range.length <= source.utf16.count - range.location,
+              !missingNative.contains(where: { NSIntersectionRange($0, range).length > 0 }) else { return [] }
         if !isRepaired { return [range] }
         var result: [NSRange] = []
         for entry in entries where NSIntersectionRange(range, entry.glyph.range).length > 0 {
@@ -216,9 +165,13 @@ struct ReadrPDFPageText: Sendable {
     }
 
     func span(for range: NSRange) -> ReadrPDFTextSpan? {
+        span(for: range, bridgingInterior: false)
+    }
+
+    private func span(for range: NSRange, bridgingInterior: Bool) -> ReadrPDFTextSpan? {
         guard range.location >= 0, range.location < text.utf16.count, range.length > 0,
               range.length <= text.utf16.count - range.location,
-              !missing.contains(where: { NSIntersectionRange($0, range).length > 0 }) else { return nil }
+              bridgingInterior || !missing.contains(where: { NSIntersectionRange($0, range).length > 0 }) else { return nil }
         let units = text.utf16
         let start = units.index(units.startIndex, offsetBy: range.location)
         let end = units.index(start, offsetBy: range.length)
@@ -229,7 +182,12 @@ struct ReadrPDFPageText: Sendable {
         for entry in entries where NSIntersectionRange(range, entry.logical).length > 0 {
             let glyph = entry.glyph
             lines.insert(entry.line)
-            if line == entry.line, let last = fragments.last, NSMaxRange(last.range) == glyph.range.location {
+            if line == entry.line, let last = fragments.last,
+               NSMaxRange(last.range) == glyph.range.location || (bridgingInterior
+                && NSMaxRange(last.range) < glyph.range.location
+                && missingNative.contains(where: {
+                    $0.location >= NSMaxRange(last.range) && $0.location < glyph.range.location
+                })) {
                 fragments[fragments.count - 1] = .init(range: NSUnionRange(last.range, glyph.range),
                                                        bounds: last.bounds.union(glyph.bounds))
             } else {

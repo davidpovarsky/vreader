@@ -48,17 +48,11 @@ enum ReadrPDFAnnotationNavigation {
         guard selection.string?.utf16.elementsEqual(quote.utf16) == true else { return nil }
         let count = selection.numberOfTextRanges(on: page)
         guard count > 0 else { return nil }
-        var result = [NSRange]()
-        let nativeRanges = (0..<count).map { selection.range(at: $0, on: page) }
-        for range in nativeRanges.sorted(by: { $0.location < $1.location }) {
-            guard range.location != NSNotFound, range.location >= 0, range.length > 0,
-                  range.location < page.numberOfCharacters,
-                  range.length <= page.numberOfCharacters - range.location else { return nil }
-            let mapped = model.savedRanges(forNative: range)
-            guard !mapped.isEmpty else { return nil }
-            result.append(contentsOf: mapped)
-        }
-        return result
+        let native = (0..<count).map { selection.range(at: $0, on: page) }
+        guard native.allSatisfy({ $0.location >= 0 && $0.location < page.numberOfCharacters
+            && $0.length > 0 && $0.length <= page.numberOfCharacters - $0.location }) else { return nil }
+        let mapped = model.savedRanges(forNativeRanges: native.sorted { $0.location < $1.location })
+        return mapped.isEmpty ? nil : mapped
     }
 
     private static func validNormalizedRect(_ rect: CGRect) -> Bool {

@@ -91,7 +91,7 @@ extension ReadrPDFPreparationTests {
             let page = try #require(fixture.document.page(at: 0))
             let snapshot = try await ReadrPDFSelectionSnapshot.prepared(from: CGPoint(x: 427, y: 555),
                 to: CGPoint(x: 427, y: 523), previous: nil, tolerance: 10, on: page, in: view)
-            #expect(snapshot?.selectedText.contains(Columns.right[4]) == true)
+            #expect(snapshot?.selectedText.contains(ReadrPDFTestColumns.right[4]) == true)
         }
     }
 }
@@ -117,6 +117,41 @@ extension ReadrPDFPreparationTests {
         }
         #expect(interleaved)
         #expect(results.map(\.pageIndex) == Array(0..<691))
+    }
+}
+#endif
+
+#if canImport(UIKit)
+extension ReadrPDFPreparationTests {
+    @Test func projectionRetainsPreparedGeometryOutsideTheCache() async throws {
+        try await withAsyncPDFKitTestViews { views in
+            let fixture = try ReadrPDFTestColumns(mode: "words")
+            let view = views.makeView(document: fixture.document)
+            let connection = ReadrPDFViewConnection()
+            connection.connect(view)
+            defer { connection.disconnect(view) }
+            let page = try #require(fixture.document.page(at: 0))
+            let model = try await ReadrPDFPageGeometry.prepare(page, isCurrent: { true })
+            // A second page object has no cache entry. Pin its model only
+            // for capture, exactly as for an oversized preparation result.
+            let bytes = try #require(fixture.document.dataRepresentation())
+            let other = try #require(PDFDocument(data: bytes))
+            let uncached = try #require(other.page(at: 0))
+            let otherView = views.makeView(document: other)
+            let second = ReadrPDFViewConnection()
+            second.connect(otherView)
+            defer { second.disconnect(otherView) }
+            let source = try #require(ReadrPDFPageGeometry.withModel(model, on: uncached) {
+                ReadrPDFPageSource.capture(pageIndex: 0, connection: second)
+            })
+            #expect(ReadrPDFPageGeometry.cached(uncached) == nil)
+            #expect(source.preparedModel(for: uncached)?.text == model.text)
+            #expect(source.preparedModel(for: page) == nil)
+            #expect(source.estimatedBytes >= model.estimatedBytes)
+            #expect(source.livePage(in: second) === uncached)
+            #expect(source.glyphBounds(offsetUTF16: 0, connection: second) != nil)
+            #expect(ReadrPDFPageGeometry.cached(uncached) == nil)
+        }
     }
 }
 #endif

@@ -4,17 +4,18 @@
 
 ### Article read status after reopening
 
-- **Before** — NookKit removed pending device state before writing it. A failed write left the next foreground exit with nothing to flush.
-- **Now** — The host's `ReaderSaveQueue` keeps the latest snapshot until its own write succeeds. A later change or flush retries a failure. Startup merges early edits with the existing device registers and drains the queue when storage is ready.
+- **Before** — NookKit cleared pending device state before writing it. A failed write left the next foreground exit with nothing to flush.
+- **Now** — The host's `ReaderSaveQueue` keeps the latest snapshot until its own write succeeds. A later change or flush retries a failure. An older completion cannot clear a newer edit.
 - **Why** — Read flags, stars and other user edits live in the device shard. The content library cannot restore them.
-- **Do not break** — Keep the existing JSON, stale-generation check, fixed save window, urgent deletion writes and deliberate discard on reset. The foreground exit hook bypasses the shard delay but does not wait for disk I/O. Termination before a successful write can still lose pending edits.
+- **Do not break** — Keep the existing JSON, stale-generation check, fixed save window, urgent deletion writes and deliberate discard on reset. Foreground exit bypasses the shard delay but does not wait for disk I/O. Termination before a successful write can still lose pending edits.
 
 ### Saved articles after a local library write fails
 
-- **Before** — The library writer dropped its snapshot on SQLite failure. Retrying it after reconciliation could overwrite a newer peer title. Edits made before the replica opened could remain unsaved, and a folder change could pair new storage with the previous database.
-- **Now** — Record pending articles before reconciling. Compare dates at the stored precision and protect peer changes committed during a scan until the store applies them. Drain startup additions against the loaded replica. Install each folder with its own database and retire the previous folder's retries.
-- **Why** — Replaying unchanged content with a fresh timestamp can undo a peer edit. Only a committed local transaction can supply the durable publication outbox.
-- **Do not break** — Preserve batching and outbox retries. Foreground exit requests a library write only with a ready replica outside a batch. It does not wait for completion. A folder switch attempts an eligible outgoing save before retiring pending work. Edits still unsaved at that point cannot follow the user into the new folder. `ReaderSaveTests` covers recovery, startup, folder changes and both orders of peer reconciliation.
+- **Before** — The library writer discarded a failed SQLite save. Retrying after importing a peer's changes could overwrite a newer title. Suppressing every local change to an imported article also discarded genuine date corrections.
+- **Now** — Before a rescan, retry any pending local record and skip reconciliation if it remains pending. Compare dates at the precision stored in JSON. Keep the original whole-article changes, including corrected dates, eligible for saving.
+- **Why** — Unchanged content must not receive a fresh timestamp merely because storage dropped fractional seconds. A successful local transaction leaves any failed publication in the durable outbox.
+- **Do not break** — Preserve batch refresh coalescing. Foreground exit requests a library write only with a ready replica outside a batch and does not await completion. `ReaderSaveTests` covers the two-replica retry and local date correction.
+- **Known limits** — A save that starts during a scan can still overwrite a peer edit to the same article, as before. A date lookup can be marked attempted before the save finishes. Startup and folder changes provide no guaranteed flush or transfer of pending edits.
 
 ### The open chat was built again each time the book was drawn
 

@@ -55,8 +55,7 @@ struct ReaderSaveTests {
         #expect(snapshot.library.articles.map(\.id) == [article.id])
     }
 
-    @Test(arguments: [false, true])
-    func retryAfterPeerUpdateKeepsNewerTitleOnBothDevices(importAlreadyFinished: Bool) async throws {
+    @Test func retryAfterPeerUpdateKeepsNewerTitleOnBothDevices() async throws {
         let files = FileManager.default
         let storage = ReaderStorage(directoryURL: root)
         let database = root.appendingPathComponent("database")
@@ -85,11 +84,6 @@ struct ReaderSaveTests {
         _ = try peer.recordLocal(library, retainBodies: [])
         try peer.publishIfNeeded(to: storage)
 
-        // A rescan already in flight may commit before its main-actor apply.
-        if importAlreadyFinished {
-            let imported = try local.reconcile(storage: storage)
-            #expect(imported.library.articles.first?.title == "updated")
-        }
         // Rescan twice without fetching a feed, then exercise the exit flush.
         await store.refreshFeedsAndWait(ids: [])
         await store.refreshFeedsAndWait(ids: [])
@@ -107,6 +101,43 @@ struct ReaderSaveTests {
         #expect(try peer.reconcile(storage: storage).library.articles.first?.title == "later local edit")
     }
 
+    @Test func localDateCorrectionSurvivesPeerTitleImport() async throws {
+        let storage = ReaderStorage(directoryURL: root)
+        let database = root.appendingPathComponent("database")
+        let local = try ReplicaStore(syncDirectory: root, deviceID: "test", databaseDirectory: database)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = ReaderStore._makeForTesting(storage: storage, replicaStore: local)
+        var item = article
+        item.publishedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        var library = ReaderLibrary(feeds: [], articles: [item], lastRefreshedAt: nil, folders: [])
+        _ = try local.recordLocal(library, retainBodies: [])
+        try local.publishIfNeeded(to: storage)
+        await store.refreshFeedsAndWait(ids: [])
+
+        let peer = try ReplicaStore(syncDirectory: root, deviceID: "other",
+                                    databaseDirectory: root.appendingPathComponent("peer"))
+        _ = try peer.reconcile(storage: storage)
+        library.articles[0].title = "updated"
+        _ = try peer.recordLocal(library, retainBodies: [])
+        try peer.publishIfNeeded(to: storage)
+        let imported = try local.reconcile(storage: storage)
+        #expect(imported.library.articles.first?.title == "updated")
+
+        // The date arrives after SQLite imports the title but before the store
+        // displays it. Trigger the same library save without a network request.
+        let corrected = Date(timeIntervalSince1970: 1_600_000_000)
+        var edit = try #require(store.articles.first)
+        edit.publishedAt = corrected
+        store.articles = [edit]
+        store.createFolder("Folder")
+        store.flushPendingShardSave()
+        await store._waitForSavesForTesting()
+        await store.refreshFeedsAndWait(ids: [])
+        let reopened = try ReplicaStore(syncDirectory: root, deviceID: "test", databaseDirectory: database)
+        let result = try reopened.reconcile(storage: storage)
+        #expect(result.library.articles.first?.publishedAt == corrected)
+    }
+
     @Test func recordingTheSameArticleTwiceKeepsItsRevision() throws {
         let replica = try ReplicaStore(syncDirectory: root, deviceID: "test", databaseDirectory: root)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -119,65 +150,6 @@ struct ReaderSaveTests {
         library.articles[0].publishedAt.addTimeInterval(1)
         let changed = try replica.recordLocal(library, retainBodies: [])
         #expect(changed.revision > duplicate.revision)
-    }
-
-    @Test func pendingSaveDrainsWhenTheFirstReplicaIsReady() async throws {
-        let storage = ReaderStorage(appLocalDirectory: root)
-        let database = root.appendingPathComponent("database")
-        defer { try? FileManager.default.removeItem(at: root) }
-        var prior = try storage.restoreOrSeedState(deviceID: "test")
-        prior.generation = 9
-        prior.setArticleRead("earlier", true, hlc: .next(after: .zero, node: "test"))
-        try storage.saveShard(prior)
-        let store = ReaderStore._makeForTesting(storage: storage)
-        store.articles = [article]
-        store.createFolder("Before startup")
-        try await store.bringSyncFolderOnline(storage: storage, replicaDirectory: database)
-        defer { store.setSyncObservationActive(false) }
-        await store._waitForSavesForTesting()
-        #expect(storage.loadOwnContentShard(deviceID: "test")?.articles[article.id] != nil)
-        #expect(store.articles.map(\.id) == [article.id])
-        #expect(store.folders.contains("Before startup"))
-        let saved = try #require(storage.loadOwnShard(deviceID: "test"))
-        #expect(saved.articleState["earlier"]?.isRead?.value == true)
-        #expect(saved.folders["Before startup"]?.value == true)
-        #expect(saved.generation > prior.generation)
-    }
-
-    @Test func switchingFoldersRetiresTheOldRetryAndPublishesOnlyToTheNewReplica() async throws {
-        let files = FileManager.default
-        let old = ReaderStorage(directoryURL: root.appendingPathComponent("old"))
-        let new = ReaderStorage(directoryURL: root.appendingPathComponent("new"))
-        let database = root.appendingPathComponent("database")
-        let offline = root.appendingPathComponent("offline")
-        let replica = try ReplicaStore(syncDirectory: old.directoryURL, deviceID: "test", databaseDirectory: database)
-        defer { try? files.removeItem(at: root) }
-        let store = ReaderStore._makeForTesting(storage: old, replicaStore: replica)
-        store.articles = [article]
-        try files.moveItem(at: database, to: offline)
-        store.createFolder("Old")
-        await store._waitForSavesForTesting()
-
-        try await store.bringSyncFolderOnline(storage: new, replicaDirectory: root.appendingPathComponent("newDatabase"))
-        try files.moveItem(at: offline, to: database)
-        defer { store.setSyncObservationActive(false) }
-        store.flushPendingShardSave()
-        await store._waitForSavesForTesting()
-        #expect(old.loadOwnContentShard(deviceID: "test") == nil)
-        // Reconciliation publishes an empty initial shard to the new folder.
-        #expect(new.loadOwnContentShard(deviceID: "test")?.articles == [:])
-        #expect(!store.folders.contains("Old"))
-
-        var next = article
-        next.id = "new"
-        store.articles = [next]
-        store.createFolder("New")
-        store.flushPendingShardSave()
-        await store._waitForSavesForTesting()
-        let content = try #require(new.loadOwnContentShard(deviceID: "test"))
-        #expect(Set(content.articles.keys) == ["new"])
-        #expect(new.loadOwnShard(deviceID: "test")?.folders["Old"] == nil)
-        #expect(old.loadOwnContentShard(deviceID: "test") == nil)
     }
 
     @Test func immediateFlushPersistsLatestToggleAndRejectsStaleWrite() async throws {

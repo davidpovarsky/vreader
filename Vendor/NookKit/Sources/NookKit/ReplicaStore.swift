@@ -18,11 +18,6 @@ public final class ReplicaStore: @unchecked Sendable {
     private let deviceID: String
     private let lock = NSLock()
 
-    // Host addition: a rescan can commit while ReaderStore still displays the
-    // previous values. Track only replaced keys, under the same transaction lock.
-    private var importedFeeds: [Feed.ID: UInt64] = [:]
-    private var importedArticles: [Article.ID: UInt64] = [:]
-
     public init(syncDirectory: URL, deviceID: String, databaseDirectory: URL? = nil) throws {
         self.deviceID = deviceID
         let root = try databaseDirectory ?? FileManager.default.url(
@@ -60,13 +55,10 @@ public final class ReplicaStore: @unchecked Sendable {
     /// add-only bridge. Missing/corrupt/stale files can never subtract state.
     public func reconcile(storage: ReaderStorage) throws -> ReplicaSnapshot {
         try lock.withLock {
-            var replacedFeeds: [Feed.ID] = []
-            var replacedArticles: [Article.ID] = []
-            let result = try withDatabase { db in
+            try withDatabase { db in
                 try transaction(db) {
                     var document = try loadDocument(db) ?? storage.loadOwnContentShard(deviceID: deviceID)
                         ?? ContentShardDocument(deviceID: deviceID)
-                    let before = document
                     var changed = false
                     for peer in storage.loadContentShards() {
                         let merged = document.merged(with: peer, as: deviceID)
@@ -74,11 +66,6 @@ public final class ReplicaStore: @unchecked Sendable {
                             document = merged
                             changed = true
                         }
-                    }
-
-                    if changed {
-                        replacedFeeds = before.feeds.compactMap { document.feeds[$0.key] != $0.value ? $0.key : nil }
-                        replacedArticles = before.articles.compactMap { document.articles[$0.key] != $0.value ? $0.key : nil }
                     }
 
                     let migrationComplete = try metadata(db, "legacy_migration_complete") == "1"
@@ -132,27 +119,14 @@ public final class ReplicaStore: @unchecked Sendable {
                     return try snapshot(db, document: document, bodies: bodies)
                 }
             }
-            for id in replacedFeeds { importedFeeds[id] = result.revision }
-            for id in replacedArticles { importedArticles[id] = result.revision }
-            return result
         }
     }
 
     /// Records local RSS/editor content before it is exposed to asynchronous
     /// publishing. Registers only advance when the actual payload changed.
     public func recordLocal(_ library: ReaderLibrary, retainBodies: Set<Article.ID>) throws -> ReplicaSnapshot {
-        try recordLocal(library, retainBodies: retainBodies, visibleRevision: .max)
-    }
-
-    func recordLocal(
-        _ library: ReaderLibrary, retainBodies: Set<Article.ID>, visibleRevision: UInt64
-    ) throws -> ReplicaSnapshot {
         try lock.withLock {
-            if visibleRevision != .max {
-                importedFeeds = importedFeeds.filter { $0.value > visibleRevision }
-                importedArticles = importedArticles.filter { $0.value > visibleRevision }
-            }
-            return try withDatabase { db in
+            try withDatabase { db in
                 try transaction(db) {
                     var document = try loadDocument(db) ?? ContentShardDocument(deviceID: deviceID)
                     var bodyDocument = try loadBodyDocument(db) ?? BodyShardDocument(deviceID: deviceID)
@@ -161,19 +135,18 @@ public final class ReplicaStore: @unchecked Sendable {
                     var bodyChanged = false
                     for feed in library.feeds {
                         let content = FeedContent(feed)
-                        guard document.feeds[feed.id]?.value != content,
-                              visibleRevision == .max || importedFeeds[feed.id] == nil else { continue }
+                        guard document.feeds[feed.id]?.value != content else { continue }
                         clock = HLC.next(after: clock, node: deviceID)
                         document.feeds[feed.id] = LWWRegister(value: content, hlc: clock)
                         changed = true
                     }
                     for article in library.articles {
-                        var content = ArticleContent(article)
-                        // Host addition: ISO 8601 persistence drops subseconds. A retry
-                        // must not mint a newer register for the same stored date.
-                        content.publishedAt = Date(timeIntervalSince1970: floor(content.publishedAt.timeIntervalSince1970))
-                        if document.articles[article.id]?.value != content,
-                           visibleRevision == .max || importedArticles[article.id] == nil {
+                        let content = ArticleContent(article)
+                        // Host addition: ISO 8601 drops subseconds. Compare at disk
+                        // precision so an unchanged retry cannot outrank a peer edit.
+                        var persisted = content
+                        persisted.publishedAt = Date(timeIntervalSince1970: floor(content.publishedAt.timeIntervalSince1970))
+                        if document.articles[article.id]?.value != persisted {
                             clock = HLC.next(after: clock, node: deviceID)
                             document.articles[article.id] = LWWRegister(value: content, hlc: clock)
                             changed = true

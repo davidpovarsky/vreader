@@ -731,7 +731,11 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         XCTAssertFalse(app.buttons["navonRetryButton"].exists)
         readrCapture(app, "settings-hanlin")
         // A page pushed from there must read Hanlin's store, which always holds the built-in providers.
-        readrScrollTo("hanlin-providers-link", in: app).tap()
+        // Wait before scrolling: a scroll during the presentation can leave the row under the title bar,
+        // where XCTest still calls it hittable and the tap reaches the bar.
+        let providers = app.descendants(matching: .any)["hanlin-providers-link"].firstMatch
+        XCTAssertTrue(providers.waitForHittable(timeout: 15))
+        providers.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH 'hanlin-provider-'")
         ).firstMatch.waitForExistence(timeout: 20), "The provider list must not be empty")

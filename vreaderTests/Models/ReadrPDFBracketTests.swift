@@ -132,7 +132,7 @@ struct ReadrPDFBracketTests {
     }
 
     @Test func generatedCorrectBracketsKeepTheirBytes() {
-        let words = ["דף", "שָׁם", "ג׳:", "f(x)", "New York", "1990", "א2", "😀", "e\u{301}"]
+        let words = ["דף", "שָׁם", "ג׳:", "f(x)", "New York", "1990", "פרק 3", "עמ' 12", "תשפ״ד 2024", "א2", "😀", "e\u{301}"]
         let pairs = [("(", ")"), ("[", "]"), ("{", "}"), ("<", ">")]
         for (a, b) in pairs {
             for (c, d) in pairs {
@@ -151,6 +151,124 @@ struct ReadrPDFBracketTests {
                         #expect(model.sectionBreaks.count == 1)
                         #expect(model.text.utf8.elementsEqual(layout.source.utf8))
                     }
+                }
+            }
+        }
+    }
+}
+
+extension ReadrPDFBracketTests {
+    @Test func aReorderedRowDoesNotSplitOtherRowsQuotes() {
+        for space in [" ", "  ", "\t", "\u{a0}"] {
+            let words = "פרק" + space + "מו"
+            let printed = ")" + words + "("
+            let logical = "(" + words + ")"
+            var layout = Layout()
+            layout.add("ראה " + printed + " כאן", 10, 80)
+            layout.add("אב", 20, 60, "\n")
+            layout.add("גד", 50, 60)
+            let model = layout.page
+            #expect(model.text == "ראה " + logical + " כאן\nגד אב")
+            #expect(model.needsRangeMapping)
+            let hit = NSRange(location: 4, length: printed.utf16.count)
+            #expect(model.ranges(forNative: hit) == [hit])
+            for saved in [printed, logical] {
+                #expect(model.legacyRanges(of: saved) == [hit])
+            }
+            #expect(model.legacyRanges(of: words) == [NSRange(location: 5, length: words.utf16.count)])
+            let last = (model.source as NSString).range(of: "אב גד")
+            #expect(model.savedRanges(forNative: last) == [
+                NSRange(location: last.location + 3, length: 2), NSRange(location: last.location, length: 2)
+            ])
+            let throughFirstWord = NSRange(location: 0, length: last.location + 2)
+            #expect(model.ranges(forNative: throughFirstWord) == [
+                NSRange(location: 0, length: last.location - 1), NSRange(location: last.location + 3, length: 2)
+            ])
+        }
+    }
+
+    @Test func mappedWhitespaceNeverEnclosesUnselectedGlyphs() {
+        var layout = Layout()
+        layout.add("ראה )פרק מו( כאן", 10, 80)
+        layout.add("אב", 20, 60, "\n")
+        layout.add("גד", 50, 60)
+        layout.add("הו זח", 10, 40, "\n")
+        let model = layout.page
+        #expect(model.needsRangeMapping)
+        for start in 0..<model.source.utf16.count {
+            for end in (start + 1)...model.source.utf16.count {
+                let range = NSRange(location: start, length: end - start)
+                let mapped = model.ranges(forNative: range)
+                let nativeGlyphs = model.entries.filter { NSLocationInRange($0.glyph.range.location, range) }
+                let selected = model.entries.filter { entry in
+                    mapped.contains { NSLocationInRange(entry.logical.location, $0) }
+                }
+                #expect(selected.map(\.logical) == nativeGlyphs.map(\.logical))
+            }
+        }
+    }
+
+    @Test func openIntervalsKeepBothEndpointsInCopy() {
+        for source in ["הקטע הפתוח ]א, ב[", "הקטע הפתוח ]א,ב[ וגם ]ג,ד[", "ראה ]עמ' 12["] {
+            let model = page(source)
+            #expect(model.text.utf8.elementsEqual(source.utf8))
+            let full = NSRange(location: 0, length: source.utf16.count)
+            #expect(model.selectionSpan(for: full)?.text == source)
+        }
+    }
+
+    @Test(arguments: ["עמ' 12", "דף יב ע״א, 3", "תשפ״ד 2024", "פרק 3", "פרק 3, סעיף ב"])
+    func numberedCitations(_ content: String) {
+        let printed = ")" + content + "("
+        let logical = "(" + content + ")"
+        let model = page(printed)
+        let full = NSRange(location: 0, length: printed.utf16.count)
+        #expect(model.text == logical)
+        #expect(model.selectionSpan(for: full)?.text == logical)
+        #expect(model.legacyRanges(of: printed) == [full])
+        #expect(model.legacyRanges(of: logical) == [full])
+        #expect(ReadrPDFSearchRanges.ranges(of: logical, in: model.text, normalized: true) == [full])
+    }
+
+    @Test func uncertainPairsAreLocalButBrokenGroupsVetoTheLine() {
+        for uncertain in [")abc(", ")א 2(", "]א, ב[", ")123(", ")טלפון 050 1234567("] {
+            let source = ")דף( וגם " + uncertain + " ואז )שם("
+            #expect(ReadrPDFBrackets.restored(in: source) == "(דף) וגם " + uncertain + " ואז (שם)")
+        }
+        for group in [")ספר (פרק) שם(", ")פרק ]א[ שם(", "((פרק))", "ראה )ספר", ")דף f(x) כאן("] {
+            let source = ")דף( וגם " + group + " ואז )שם("
+            #expect(ReadrPDFBrackets.restored(in: source) == source)
+        }
+    }
+
+    @Test func wrappedPrintedCitationDoesNotSuppressTheNextLine() {
+        for gap in ["\n", "\r\n", "\u{2028}"] {
+            let prefix = ")פרק" + gap + "מו(" + gap
+            let source = prefix + ")דף(" + gap + "]שם["
+            #expect(ReadrPDFBrackets.restored(in: source) == prefix + "(דף)" + gap + "[שם]")
+            let prose = "ראה )פרק" + gap + "מו( כאן" + gap
+            #expect(ReadrPDFBrackets.restored(in: prose + ")דף(") == prose + "(דף)")
+            let balanced = "(ראשון" + gap + ")פרק" + gap + "מו(" + gap + ")דף(" + gap + "סוף)"
+            #expect(ReadrPDFBrackets.restored(in: balanced) == balanced)
+        }
+        let nested = "א( ב( )דף(\nעוד))"
+        #expect(ReadrPDFBrackets.restored(in: nested) == nested)
+        #expect(ReadrPDFBrackets.restored(in: "א( ב( ]שם[.\n)דף(") == "א) ב) [שם].\n(דף)")
+        #expect(ReadrPDFBrackets.restored(in: ")abc(\n)דף(") == ")abc(\n(דף)")
+    }
+
+    @Test func generatedNumbersAndExpressionsKeepTheirBytes() {
+        for n in ["1", "12", "2024", "0512345678", "٣"] {
+            for source in [
+                "אם 3 >" + n + " וגם 1< 4", "א) " + n, "(א " + n, n + ") דבר",
+                "ראה )א " + n + "(", "פונקציה f(" + n + ")", "שם(" + n + ")",
+                "טלפון (02) 555-" + n, "טלפון )02( 555-" + n, ")טלפון 050 " + n + "(",
+                ")עמ' " + n + "+1(", ")פרק " + n + "=3(", "ראה ]א, " + n + "[",
+                "ראה (פרק " + n + ")", "ראה (עמ' " + n + ") וגם [דף " + n + "]"
+            ] {
+                for prefix in ["", "שלום ", "(פרק 3) ", "א)\n", "f(x) — "] {
+                    let text = prefix + source
+                    #expect(ReadrPDFBrackets.restored(in: text).utf8.elementsEqual(text.utf8), "\(text)")
                 }
             }
         }

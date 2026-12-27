@@ -47,7 +47,6 @@ enum ReadrPDFBrackets {
     private static let mirrored: [Unicode.Scalar: Unicode.Scalar] = [
         "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<"
     ]
-    /// A matching bracket farther away than this is not evidence.
     private static let reach = 400
 
     // Native streams can join different physical rows with a single space.
@@ -57,35 +56,61 @@ enum ReadrPDFBrackets {
         let breaks = Set(zip(entries, entries.dropFirst()).compactMap { a, b in
             a.line != b.line || a.column != b.column ? b.logical.location : nil
         })
-        var units = Array(text.unicodeScalars)
+        let units = Array(text.unicodeScalars)
         var start = 0
         var offset = 0
-        var depth = 0
-        func repair(until end: Int) {
+        var lines: [(range: Range<Int>, marks: [Int], balance: Int)] = []
+        func record(until end: Int) {
             let marks = (start..<end).filter { mirrored[units[$0]] != nil }
             guard !marks.isEmpty else { return }
-            // A wrapped closing bracket and the next opening bracket can look
-            // outward. An unfinished group can only veto a repair across a break.
-            if depth == 0 {
-                for index in corrections(in: units[start..<end], marks: marks) {
-                    units[index] = mirrored[units[index]] ?? units[index]
-                }
+            let balance = marks.reduce(0) { count, i in
+                if "([{".unicodeScalars.contains(units[i]) { return count + 1 }
+                if ")]}".unicodeScalars.contains(units[i]) { return count - 1 }
+                return count
             }
-            for i in marks {
-                if "([{".unicodeScalars.contains(units[i]) { depth += 1 }
-                if ")]}".unicodeScalars.contains(units[i]) { depth = max(0, depth - 1) }
-            }
+            lines.append((start..<end, marks, balance))
         }
         for i in units.indices {
             let newline = CharacterSet.newlines.contains(units[i])
             if newline || breaks.contains(offset) {
-                repair(until: i)
+                record(until: i)
                 start = newline ? i + 1 : i
             }
             offset += units[i].utf16.count
         }
-        repair(until: units.endIndex)
-        return string(units)
+        record(until: units.endIndex)
+
+        // An open group can veto a repair across a wrap. A self-contained
+        // outward pair has zero balance even if its content was uncertain.
+        let lastClose = lines.lastIndex { $0.balance < 0 } ?? -1
+        var result = units
+        var depth = 0
+        var wrapStart: Int?
+        for (i, row) in lines.enumerated() {
+            let line = units[row.range]
+            if depth == 0, row.balance == 0 || i > lastClose {
+                let changes = corrections(in: line, marks: row.marks)
+                for index in changes { result[index] = mirrored[units[index]] ?? units[index] }
+                if !changes.isEmpty { continue }
+            }
+            // Leave a two-line printed citation untouched. Its trailing '('
+            // cannot enclose later rows if there is no unmatched close ahead.
+            let mark = row.marks[0]
+            if let end = wrapStart, i == lastClose + 1, row.marks.count == 1, units[mark] == "(",
+               (1...2).contains(line.startIndex - end),
+               units[end..<line.startIndex].allSatisfy(CharacterSet.newlines.contains),
+               mark + 1 == line.endIndex || units[mark + 1].properties.isWhitespace,
+               mark > line.startIndex, line[..<mark].allSatisfy(isHebrewLetter) {
+                continue
+            }
+            if depth == 0, i == lastClose, row.marks.count == 1, units[mark] == ")",
+               mark == line.startIndex || units[mark - 1].properties.isWhitespace,
+               mark + 1 < line.endIndex, line[(mark + 1)...].allSatisfy(isHebrewLetter) {
+                wrapStart = line.endIndex
+            }
+            depth = max(0, depth + row.balance)
+        }
+        return string(result)
     }
 
     static func hasBracket(_ text: String) -> Bool { text.unicodeScalars.contains { mirrored[$0] != nil } }
@@ -128,21 +153,42 @@ enum ReadrPDFBrackets {
             let content = line[(a + 1)..<b]
             let separated = b + 1 == line.endIndex || line[b + 1].properties.isWhitespace
                 || ".,:;!?".unicodeScalars.contains(line[b + 1])
-            if isHebrewLetter(line[a + 1]), !line[b - 1].properties.isWhitespace,
-               content.allSatisfy({ isHebrewLetter($0) || (0x0591...0x05C7).contains($0.value)
-                    || " ״׳־.,:;!?'\"".unicodeScalars.contains($0) }) {
-                guard separated || isHebrewLetter(line[b + 1]) else { return [] }
+            guard !line[a + 1].properties.isWhitespace, !line[b - 1].properties.isWhitespace,
+                  separated || isHebrewLetter(line[b + 1]) else { return [] }
+            if isCitation(content, bracket: line[a]) {
                 hasHebrewPair = true
             } else {
-                // Only an isolated multiword name between Hebrew words can
-                // accompany a confirmed Hebrew pair. Never borrow a Latin endpoint.
-                guard separated, a >= line.startIndex + 2, b + 2 < line.endIndex,
+                // A bounded but uncertain pair cannot invalidate its neighbours.
+                guard separated else { return [] }
+                guard a >= line.startIndex + 2, b + 2 < line.endIndex,
                       isHebrewLetter(line[a - 2]), line[b + 1].properties.isWhitespace,
-                      isHebrewLetter(line[b + 2]), isName(content) else { return [] }
+                      isHebrewLetter(line[b + 2]), isName(content) else { continue }
             }
             changes += [a, b]
         }
         return hasHebrewPair ? changes : []
+    }
+
+    private static func isCitation(_ content: Line, bracket: Unicode.Scalar) -> Bool {
+        guard let first = content.first, isHebrewLetter(first),
+              !(bracket == "]" && content.contains(",")) else { return false }
+        var letters = 0, digits = 0
+        let decimal: ClosedRange<UInt32> = 0x30...0x39
+        for i in content.indices {
+            let scalar = content[i]
+            if isHebrewLetter(scalar) { letters += 1; continue }
+            if decimal.contains(scalar.value) {
+                // A single variable or a long/grouped number is ambiguous.
+                let prior = content[i - 1]
+                guard bracket == ")", letters >= 2, digits < 4,
+                      digits == 0 ? prior.properties.isWhitespace : decimal.contains(prior.value) else { return false }
+                digits += 1
+                continue
+            }
+            guard (0x0591...0x05C7).contains(scalar.value) || scalar.properties.isWhitespace
+                || "״׳־.,:;!?'\"".unicodeScalars.contains(scalar) else { return false }
+        }
+        return true
     }
 
     private static func isHebrewLetter(_ scalar: Unicode.Scalar) -> Bool {
@@ -158,9 +204,7 @@ enum ReadrPDFBrackets {
     }
 
     private static func string(_ units: [Unicode.Scalar]) -> String {
-        var result = String.UnicodeScalarView()
-        result.append(contentsOf: units)
-        return String(result)
+        String(String.UnicodeScalarView(units))
     }
 }
 

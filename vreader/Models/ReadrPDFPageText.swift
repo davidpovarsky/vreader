@@ -189,9 +189,28 @@ struct ReadrPDFPageText: Sendable {
               range.length <= source.utf16.count - range.location,
               !missingNative.contains(where: { NSIntersectionRange($0, range).length > 0 }) else { return [] }
         if !needsRangeMapping { return [range] }
+        lazy var original = source as NSString
+        lazy var assembled = text as NSString
+        // Glyph capture omits spaces. Bridge only identical gaps whose two
+        // neighbours stayed in native order on the same physical line.
+        func preservesWhitespace(from previous: Entry?, to next: Entry) -> Bool {
+            guard let previous, previous.line == next.line, previous.column == next.column else { return false }
+            let native = NSMaxRange(previous.glyph.range), logical = NSMaxRange(previous.logical)
+            let length = next.glyph.range.location - native
+            guard length > 0, next.logical.location - logical == length else { return false }
+            return (0..<length).allSatisfy { offset in
+                let unit = original.character(at: native + offset)
+                return unit == assembled.character(at: logical + offset)
+                    && Unicode.Scalar(unit).map(CharacterSet.whitespaces.contains) == true
+            }
+        }
+
         var result: [NSRange] = []
+        var previous: Entry?
         for entry in entries where NSIntersectionRange(range, entry.glyph.range).length > 0 {
-            if let last = result.last, NSMaxRange(last) == entry.logical.location {
+            defer { previous = entry }
+            if let last = result.last, NSMaxRange(last) == entry.logical.location
+                || preservesWhitespace(from: previous, to: entry) {
                 result[result.count - 1] = NSUnionRange(last, entry.logical)
             } else { result.append(entry.logical) }
         }

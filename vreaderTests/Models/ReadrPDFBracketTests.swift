@@ -24,6 +24,8 @@ struct ReadrPDFBracketTests {
                 #expect(model.text.utf16.count == source.utf16.count)
                 let full = NSRange(location: 0, length: source.utf16.count)
                 let range = (logical as NSString).range(of: query)
+                #expect(model.correctedText(forNative: [full]) == logical)
+                #expect(model.correctedText(forNative: [range]) == query)
                 #expect(model.ranges(forNative: full) == [full])
                 #expect(model.savedRanges(forNative: range) == [range])
                 let copy = try #require(model.selectionSpan(for: range))
@@ -272,5 +274,48 @@ extension ReadrPDFBracketTests {
                 }
             }
         }
+    }
+}
+
+extension ReadrPDFBracketTests {
+    @Test func nativeCopyUsesPageShapesEvenForOneEndpoint() {
+        let model = page("ראה )פרק מו( כאן")
+        let start = NSRange(location: 4, length: 4)
+        let end = NSRange(location: 8, length: 4)
+        let empty = NSRange(location: 8, length: 0)
+        #expect(model.correctedText(forNative: [start]) == "(פרק")
+        #expect(model.correctedText(forNative: [end]) == " מו)")
+        #expect(model.correctedText(forNative: [start, empty, end]) == "(פרק מו)")
+        #expect(model.correctedText(forNative: [start, end]) == "(פרק מו)")
+        for parts in [[], [empty], [end, start], [start, start], [start, NSRange(location: 9, length: 3)],
+                      [NSRange(location: -1, length: 1)], [NSRange(location: 1, length: Int.max)],
+                      [NSRange(location: NSNotFound, length: 1)], [start, NSRange(location: 8, length: -1)]] {
+            #expect(model.correctedText(forNative: parts) == nil)
+        }
+        #expect(page("😀 אב").correctedText(forNative: [NSRange(location: 0, length: 1)]) == nil)
+    }
+
+    @Test func nativeCopyRequiresCompleteLocalMapping() {
+        var layout = Layout()
+        layout.add("אב", 20, 80)
+        layout.add("גד", 50, 80)
+        layout.add("ראה )פרק מו( כאן", 10, 60, "\n")
+        let model = layout.page
+        #expect(model.text == "גד אב\nראה (פרק מו) כאן")
+        let hit = (layout.source as NSString).range(of: ")פרק מו(")
+        #expect(model.correctedText(forNative: [hit]) == "(פרק מו)")
+        #expect(model.correctedText(forNative: [NSRange(location: 0, length: 5)]) == nil)
+        layout.glyphs.removeAll { $0.range.location == hit.location + 1 }
+        #expect(layout.page.correctedText(forNative: [hit]) == nil)
+
+        let two = columns(")פרק מו(", ")שם(", separator: "\n", stride: 270)
+        let split = two.page
+        #expect(split.sectionBreaks.count == 1)
+        let right = (two.source as NSString).range(of: ")פרק מו(")
+        let left = (two.source as NSString).range(of: ")שם(")
+        #expect(split.correctedText(forNative: [right]) == "(פרק מו)")
+        #expect(split.correctedText(forNative: [left]) == "(שם)")
+        #expect(split.correctedText(forNative: [right, left]) == nil)
+        #expect(split.correctedText(forNative: [NSUnionRange(right, left)]) == nil)
     }
 }

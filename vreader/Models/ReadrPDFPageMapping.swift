@@ -209,6 +209,30 @@ enum ReadrPDFBrackets {
 }
 
 extension ReadrPDFPageText {
+    /// Use the page's bracket decisions even if only one endpoint is selected.
+    func correctedText(forNative ranges: [NSRange]) -> String? {
+        var selection: NSRange?
+        let length = source.utf16.count
+        for part in ranges where part.length != 0 {
+            guard part.location >= 0, part.location < length, part.length > 0,
+                  part.length <= length - part.location else { return nil }
+            if let previous = selection {
+                // PDFKit may split a run, but a gap has no verified separator.
+                guard NSMaxRange(previous) == part.location else { return nil }
+                selection = NSUnionRange(previous, part)
+            } else {
+                selection = part
+            }
+        }
+        guard let native = selection else { return nil }
+        let mapped = self.ranges(forNative: native)
+        guard mapped.count == 1, let logical = mapped.first, logical.length == native.length,
+              !sectionBreaks.contains(where: { logical.location < $0 && $0 < NSMaxRange(logical) }),
+              let original = Range(native, in: source), let corrected = Range(logical, in: text) else { return nil }
+        let result = String(text[corrected])
+        return ReadrPDFBrackets.sameLiteral(String(source[original]), result) ? result : nil
+    }
+
     /// Legacy locators refer to native text, even when the same words have
     /// become a different, unique phrase elsewhere in the repaired text.
     func legacyRanges(of quote: String, before: String? = nil, after: String? = nil) -> [NSRange] {

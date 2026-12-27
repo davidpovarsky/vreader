@@ -171,14 +171,36 @@ struct ReadrPDFPageAssembly {
             hole.location > (native.first?.range.location ?? 0) && hole.location < previousEnd
                 && !native.contains { NSLocationInRange(hole.location, $0.range) }
         }
-        guard let first = native.first, ReadrPDFPageText.needsOrdering(source),
-              verified, !(interleaved && unplaced) else {
-            text = source
-            self.holes = holes
-            entries = glyphs.map { g in
-                let id = ids[g.range.location]
-                return Entry(glyph: g, logical: g.range, line: id?.line ?? 0, column: id?.column ?? 0)
+        var offset = 0
+        func copy(_ start: Int, _ end: Int) {
+            guard end > start else { return }
+            text += original.substring(with: NSRange(location: start, length: end - start))
+            for hole in holes where hole.location >= start && hole.location < end {
+                self.holes.append(NSRange(location: offset + hole.location - start, length: hole.length))
             }
+            offset += end - start
+        }
+        func append(_ separator: String) {
+            text += separator
+            offset += separator.utf16.count
+        }
+        let hebrew = ReadrPDFPageText.needsOrdering(source)
+        guard let first = native.first, hebrew, verified, !(interleaved && unplaced) else {
+            // Even when ranges overlap too much to reorder, consecutive
+            // glyphs on distinct physical rows cannot form a single word.
+            var start = 0
+            for g in glyphs {
+                let id = ids[g.range.location] ?? (line: 0, column: 0)
+                if hebrew, let prior = entries.last, prior.line != id.line,
+                   NSMaxRange(prior.glyph.range) == g.range.location {
+                    copy(start, g.range.location)
+                    append("\n")
+                    start = g.range.location
+                }
+                let logical = NSRange(location: g.range.location + offset - start, length: g.range.length)
+                entries.append(Entry(glyph: g, logical: logical, line: id.line, column: id.column))
+            }
+            copy(start, original.length)
             sectionBreaks = zip(entries, entries.dropFirst()).compactMap { a, b in
                 a.column == b.column ? nil : b.logical.location
             }
@@ -208,19 +230,6 @@ struct ReadrPDFPageAssembly {
             }
         }
         let spacing = ReadrPDFJustifiedSpacing(lines.map { $0.damaged || $0.reversed ? [] : $0.native })
-        var offset = 0
-        func copy(_ start: Int, _ end: Int) {
-            guard end > start else { return }
-            text += original.substring(with: NSRange(location: start, length: end - start))
-            for hole in holes where hole.location >= start && hole.location < end {
-                self.holes.append(NSRange(location: offset + hole.location - start, length: hole.length))
-            }
-            offset += end - start
-        }
-        func append(_ separator: String) {
-            text += separator
-            offset += separator.utf16.count
-        }
         copy(0, first.range.location)
         for (index, line) in ordered.enumerated() {
             let position = nativeIndices[line.id] ?? index
@@ -230,7 +239,8 @@ struct ReadrPDFPageAssembly {
                 let together = nativeIndices[ordered[index - 1].id] == position - 1
                 let cut = together ? position : index
                 let start = ends[cut - 1], end = native[cut].range.location
-                if start > end || (!together && furthest >= index) {
+                // An empty native gap cannot separate two physical rows.
+                if start >= end || (!together && furthest >= index) {
                     append(ordered[index - 1].column == line.column ? "\n" : "\u{2029}")
                 } else if end == start + 1 && original.character(at: start) == 32
                             && line.reversed && ordered[index - 1].reversed {

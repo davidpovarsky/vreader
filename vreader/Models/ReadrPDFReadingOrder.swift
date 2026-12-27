@@ -96,7 +96,24 @@ enum ReadrPDFReadingOrder {
         return groups
     }
 
-    private enum GutterEvidence { case none, compact, strong }
+    private enum GutterEvidence: Int { case none, compact, strong }
+
+    // A folio with leaders and quotation marks can span several PDF runs.
+    // Only prose can establish a column. Never remove the folio from its row.
+    private static func hasProse(_ side: ArraySlice<ReadrPDFGlyph>) -> Bool {
+        let letters = side.filter { $0.text.contains(where: \.isLetter) }
+        guard !letters.isEmpty else { return false }
+        // A single marginal numeral may use Roman or Hebrew notation.
+        let ordered = letters.sorted { $0.range.location < $1.range.location }
+        let word = ordered.map(\.text).joined()
+        if word.allSatisfy({ "IVXLCDMivxlcdm".contains($0) }) { return false }
+        // Hebrew place order is hundreds, tens, units. Fifteen and sixteen
+        // are written with two units instead of a tens letter.
+        let tail = word.drop(while: { "קרשת".contains($0) })
+        if tail == "טו" || tail == "טז" { return false }
+        let unit = tail.first.map { "יכלמנסעפצ".contains($0) } == true ? tail.dropFirst() : tail
+        return unit.count > 1 || unit.contains { !"אבגדהוזחט".contains($0) }
+    }
 
     // Facing lines need text on both sides. A leader and folio can have
     // separate native runs and a wide gap without any second text flow.
@@ -105,8 +122,7 @@ enum ReadrPDFReadingOrder {
         let gap = row[i].bounds.minX - row[i - 1].bounds.maxX
         guard gap >= row[i].bounds.height else { return .none }
         let left = row[..<i], right = row[i...]
-        guard left.contains(where: { $0.text.contains(where: \.isLetter) }),
-              right.contains(where: { $0.text.contains(where: \.isLetter) }) else { return .none }
+        guard hasProse(left), hasProse(right) else { return .none }
         let a = left.dropFirst().reduce(left[0].range) { NSUnionRange($0, $1.range) }
         let b = right.dropFirst().reduce(right[i].range) { NSUnionRange($0, $1.range) }
         let start = min(NSMaxRange(a), NSMaxRange(b)), end = max(a.location, b.location)
@@ -152,12 +168,12 @@ enum ReadrPDFReadingOrder {
         let page = rows.reduce(CGRect.null) { page, row in
             row.reduce(page) { $0.union($1.bounds) }
         }
-        // Find the widest recurring corridor in the middle half of the body.
+        // Find a recurring corridor between independent text flows.
         // One large justified space or a title cannot establish two columns.
         var edges = [(x: CGFloat, delta: Int)]()
         func addGap(_ a: CGRect, _ b: CGRect) {
-            let left = max(a.maxX, page.midX - page.width * 0.25)
-            let right = min(b.minX, page.midX + page.width * 0.25)
+            let left = a.maxX
+            let right = b.minX
             if right - left >= min(a.height, b.height) * 1.2 {
                 edges.append((left, 1))
                 edges.append((right, -1))
@@ -171,10 +187,19 @@ enum ReadrPDFReadingOrder {
                 let right = row[row.count - 1].bounds.maxX - row[i].bounds.minX
                 return abs(left - right)
             }
-            let gaps = row.indices.dropFirst().filter { evidence(row, at: $0, source: source) != .none }
-            if let i = gaps.min(by: { imbalance($0) < imbalance($1) }) {
-                addGap(row[i - 1].bounds, row[i].bounds)
+            var best: (index: Int, strength: GutterEvidence)?
+            for i in row.indices.dropFirst() {
+                let a = row[i - 1].bounds, b = row[i].bounds
+                guard b.minX - a.maxX >= min(a.height, b.height) * 1.2 else { continue }
+                let strength = evidence(row, at: i, source: source)
+                guard strength != .none else { continue }
+                if let current = best {
+                    if strength.rawValue < current.strength.rawValue { continue }
+                    if strength == current.strength && imbalance(i) >= imbalance(current.index) { continue }
+                }
+                best = (i, strength)
             }
+            if let i = best?.index { addGap(row[i - 1].bounds, row[i].bounds) }
         }
         // The two columns can start on different baselines. Count a facing
         // pair once when their vertical extents overlap.
@@ -219,7 +244,9 @@ enum ReadrPDFReadingOrder {
             case .none:
                 if index > 0 && index < row.count { facing = 0 }
             }
-            if facing >= 3 { return split }
+            // Short lists with one isolated label per line look like
+            // unequal columns. Require sustained flow for weak votes alone.
+            if facing >= (supported == 0 ? 5 : 3) { return split }
         }
         // Staggered lines have no shared row but support the same corridor.
         let left = rows.filter { $0.count >= 2 && ($0.last?.bounds.maxX ?? split) < split }

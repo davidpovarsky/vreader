@@ -148,26 +148,27 @@ struct AssistantTabBarGate: View {
 
 extension View {
     /// Shows `panel` in the window's Hanlin presentation while `isPresented`.
-    func assistantPanel<Panel: View>(isPresented: Binding<Bool>, @ViewBuilder panel: @escaping () -> Panel) -> some View {
-        modifier(AssistantPanel(isPresented: isPresented, panel: panel))
+    ///
+    /// The window keeps the panel it was handed. `inputs` are the plain values the panel was built
+    /// from; it is handed over again when they change, and not each time the page is drawn: a new
+    /// panel redraws the window, the page in it with it, and the two then kept each other busy.
+    /// Bindings and state read when used need not be in it.
+    func assistantPanel<Inputs: Equatable, Panel: View>(
+        isPresented: Binding<Bool>, inputs: Inputs, @ViewBuilder panel: @escaping () -> Panel
+    ) -> some View {
+        modifier(AssistantPanel(isPresented: isPresented, inputs: inputs, panel: panel))
     }
 }
 
-private struct AssistantPanel<Panel: View>: ViewModifier {
+private struct AssistantPanel<Inputs: Equatable, Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
+    let inputs: Inputs
     @ViewBuilder var panel: () -> Panel
     @Environment(\.assistantPresenter) private var presenter
     @State private var owner = UUID()
 
     func body(content: Content) -> some View {
         content
-            .background {
-                if isPresented, let presenter {
-                    AssistantPanelContent(presenter: presenter, owner: owner, panel: AnyView(panel()))
-                        .frame(width: 0, height: 0)
-                        .accessibilityHidden(true)
-                }
-            }
             .onChange(of: isPresented, initial: true) { _, shown in
                 if shown {
                     presenter?.open(AnyView(panel()), owner: owner) { isPresented = false }
@@ -175,28 +176,12 @@ private struct AssistantPanel<Panel: View>: ViewModifier {
                     presenter?.close(owner: owner)
                 }
             }
+            .onChange(of: inputs) { _, _ in
+                if isPresented { presenter?.update(AnyView(panel()), owner: owner) }
+            }
             .onDisappear {
                 presenter?.close(owner: owner)
                 isPresented = false
             }
-    }
-}
-
-/// Hands the panel over again each time the page that owns it is evaluated.
-private struct AssistantPanelContent: UIViewRepresentable {
-    let presenter: AssistantPresenter
-    let owner: UUID
-    let panel: AnyView
-
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.isUserInteractionEnabled = false
-        return view
-    }
-
-    func updateUIView(_ view: UIView, context: Context) {
-        let (presenter, owner, panel) = (presenter, owner, panel)
-        // Not during this update: the presentation is another view's state.
-        Task { @MainActor in presenter.update(panel, owner: owner) }
     }
 }

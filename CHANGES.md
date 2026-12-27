@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### The open chat was built again each time the book was drawn
+
+- **Before** — While the chat was open over a book, every drawing of the book's page handed the window a new copy of the chat. The window then drew itself again, with the book in it.
+- **Now** — The chat is handed over when it opens, and again only when a plain value it was built from changes: the book's session, a passage to ask about, or what the PDF allows.
+- **Why** — One small change anywhere redrew the whole app, sometimes many times over, and a slow or busy device stopped responding.
+- **Do not break** — A new plain value used in `aiSheet` has to be added to `aiSheetInputs`; bindings and state read later do not. Regression: `AssistantPresentationTests`.
+
 ### The chat's message field kept the app busy
 
 - **Before** — With the chat open, every drawing pass of its message field read the list of tools, skills and agents again. On a slow or busy device the whole app stopped responding.

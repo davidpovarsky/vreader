@@ -69,7 +69,8 @@ struct LibraryViewSheets: ViewModifier {
             .sheet(isPresented: $isShowingSettings) {
                 SettingsView()
             }
-            .assistantPanel(isPresented: $isShowingAIChat) { aiChat }
+            // Nothing but bindings goes into this one.
+            .assistantPanel(isPresented: $isShowingAIChat, inputs: 0) { aiChat }
             .sheet(isPresented: $isShowingOPDSCatalogs) {
                 opdsCatalogsSheet
             }

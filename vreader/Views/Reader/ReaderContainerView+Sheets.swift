@@ -513,6 +513,12 @@ extension ReaderContainerView {
 
     // MARK: - AI Sheet
 
+    /// What `aiSheet` is built from, apart from its bindings: see `assistantPanel`.
+    var aiSheetInputs: [AnyHashable?] {
+        [resolvedAICoordinator.documentSessionID, pendingNavonSelection?.requestID, navonSourceRequestPending,
+         resolvedFingerprintFormat, readrPDFCapabilities.aiTextExtractionUnavailableReason]
+    }
+
     var aiSheet: some View {
         let session = resolvedAICoordinator.documentSessionID
         // A stack of its own, as in the library: the assistant's pages have a bar.

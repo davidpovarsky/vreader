@@ -216,3 +216,7 @@
 - **Now** — The merged opening shows pages forming a book against the launch colour.
 - **Why** — Give Asufot its own opening on a full launch.
 - **Do not break** — Preserve direct document and link opening, second windows, Reduce Motion, permission texts, release signing and the libssh2 archive fix.
+
+## 2026-12-27 • Signed device enrollment
+
+The account bridge previously supplied an installation label without proof of possession. Use AccountKit 920a9883c9b71efe6d5afc109edfbb921946eb99 to sign the issuer's challenge for the exact live namespace and scene. The same device digest must reach gateway registration. Preserve the app's own active-account checks, consent, dispatcher and unrelated transports. No screen or entitlement changes.

@@ -9,6 +9,15 @@ import HanlinPlatformContracts
 import UIKit
 import iTorahAccountKit
 
+
+extension ITorahEnrolledHost: @retroactive HanlinBridgeCredentialProvider {
+    func bind(_ context: HanlinHostContext) {
+        let ns = context.namespace
+        bind(app: ns.app, account: ns.account, workspace: ns.workspace, space: ns.space,
+             scene: context.sceneID, generation: context.generation)
+    }
+}
+
 /// The account authorizes a device. The original reader contribution decides which operations exist here.
 @MainActor
 final class AsufotAgentConnection {
@@ -62,18 +71,16 @@ final class AsufotAgentConnection {
         self.dispatcher = dispatcher
         guard let account, !account.account.subject.isEmpty,
               let deviceID = account.deviceID, !deviceID.isEmpty,
-              let device = try? HanlinBridgeDeviceIdentity(deviceID: deviceID, deviceName: UIDevice.current.model,
-                                                           appName: "אסופות"),
-              let gateway = URL(string: "https://mcp.itorah.pp.ua") else { return }
-        let credentials = HanlinAccountBridgeCredentials(service: "vreader", appID: AsufotLiveHost.appID,
-                                                         deviceID: deviceID) { [weak host] in
-            try await MainActor.run {
-                guard let host else { throw HanlinHostError.staleContext }
-                ITorahAccountStore.shared.reloadFromSharedKeychain()
-                try host.validate()
-                return account.sessionToken
-            }
-        }
+              let gateway = URL(string: "https://mcp.itorah.pp.ua"),
+              let credentials = try? ITorahEnrolledHost(service: "vreader", appID: AsufotLiveHost.appID,
+                  profile: account.account.subject + "/" + local.account.uuidString, sessionToken: { [weak host] in
+                      guard let host else { throw HanlinHostError.staleContext }
+                      ITorahAccountStore.shared.reloadFromSharedKeychain()
+                      try host.validate()
+                      return account.sessionToken
+                  }),
+              let device = try? HanlinBridgeDeviceIdentity(deviceID: credentials.deviceID,
+                  deviceName: UIDevice.current.model, appName: "אסופות") else { return }
         guard let transport = try? HanlinBridgeHTTPTransport(gatewayURL: gateway, credentials: credentials) else { return }
         let client = HanlinExternalBridgeClient(bridge: HanlinExternalHostBridge(host: host, dispatcher: dispatcher),
                                                 transport: transport, device: device)

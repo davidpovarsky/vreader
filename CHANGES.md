@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### Hanlin pin with the opening work
+
+- **Before** — The pin was a revision without two of Hanlin's opening changes, because they made the SDK installer reject the published MiniApp package.
+- **Now** — The pin holds all of the opening work, with the two packaged files back at their published content.
+- **Why** — One Hanlin revision must both install from GitHub and hold every fix.
+- **Do not break** — Do not get past the installer's fingerprint check. Change the packaged files only together with a new published package.
+
 ### Hanlin's engine stopped the app on a device
 
 - **Before** — Hanlin starts an embedded Node engine soon after the assistant opens. It reserves a 4 GiB block of address space. Hanlin's own apps ask for the Extended Virtual Addressing entitlement; Asufot did not, so an iPad could refuse the block and the engine stopped the app. The simulator does not have that limit.

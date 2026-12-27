@@ -1200,6 +1200,7 @@
 		91B6BC18F3DE3D9A54B7C30B /* FontSizeCalibrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE9DA4CCA7E942838A838495 /* FontSizeCalibrator.swift */; };
 		91CCD6BDEDD2296317C69F83 /* DebugBridgeBilingualStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = F631D682070C8EA7B350C399 /* DebugBridgeBilingualStatus.swift */; };
 		91D52B99600B1B1D0D569E49 /* BilingualPairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 847DD24E5292D6B493E29C15 /* BilingualPairing.swift */; };
+		A55157A10000000000000001 /* AssistantPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A55157A10000000000000002 /* AssistantPresentationTests.swift */; };
 		9200DFEB01DDE86E6CCDC3F9 /* NavonLinkageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EF889A51EEA9615BDCCCD53 /* NavonLinkageTests.swift */; };
 		25807636181550749D887E97 /* NavonAppToolsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76B80B6B0E7FC6590F165344 /* NavonAppToolsTests.swift */; };
 		2FE770F6F2B81265239F89AA /* NavonAccessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA663C6EFB158940A261D95C /* NavonAccessTests.swift */; };
@@ -2195,6 +2196,7 @@
 		0EB70DDFCE12B32928EC5CB3 /* ReadrReaderEventScopeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrReaderEventScopeTests.swift; sourceTree = "<group>"; };
 		0ED10DF5769D7EBC4A879992 /* RealDebugBridgeContext+Seek.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RealDebugBridgeContext+Seek.swift"; sourceTree = "<group>"; };
 		0EDFBF1F9A295B8F66005869 /* ReaderScrollIndicatorPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderScrollIndicatorPolicy.swift; sourceTree = "<group>"; };
+		A55157A10000000000000002 /* AssistantPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantPresentationTests.swift; sourceTree = "<group>"; };
 		0EF889A51EEA9615BDCCCD53 /* NavonLinkageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonLinkageTests.swift; sourceTree = "<group>"; };
 		76B80B6B0E7FC6590F165344 /* NavonAppToolsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonAppToolsTests.swift; sourceTree = "<group>"; };
 		DA663C6EFB158940A261D95C /* NavonAccessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavonAccessTests.swift; sourceTree = "<group>"; };
@@ -7450,6 +7452,7 @@
 		F552EFBB56B2602DFBF6E004 /* Navon */ = {
 			isa = PBXGroup;
 			children = (
+				A55157A10000000000000002 /* AssistantPresentationTests.swift */,
 				0EF889A51EEA9615BDCCCD53 /* NavonLinkageTests.swift */,
 				76B80B6B0E7FC6590F165344 /* NavonAppToolsTests.swift */,
 				DA663C6EFB158940A261D95C /* NavonAccessTests.swift */,
@@ -8291,6 +8294,7 @@
 				036A7AA1F02D9219384C777A /* NativeTextPagedIntegrationTests.swift in Sources */,
 				66D2DC1C52A9CFA24FBB7E1F /* NativeTextPagedViewSideTapTests.swift in Sources */,
 				4C5F7C805D7702035CEA5837 /* NativeTextPaginatorTests.swift in Sources */,
+				A55157A10000000000000001 /* AssistantPresentationTests.swift in Sources */,
 				9200DFEB01DDE86E6CCDC3F9 /* NavonLinkageTests.swift in Sources */,
 				25807636181550749D887E97 /* NavonAppToolsTests.swift in Sources */,
 				2FE770F6F2B81265239F89AA /* NavonAccessTests.swift in Sources */,

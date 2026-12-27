@@ -10,15 +10,13 @@ import Foundation
 /// All section JSONs share a `schemaVersion` field so future revs can branch on it.
 ///
 /// What the COLLECTOR emits. v2 (feature #58 WI-5) adds the `reading-history.json`
-/// section; v3 (feature #89) adds the `ai-conversations.json` section. The
-/// pre-v3 sections are byte-identical across v1/v2/v3 (only this integer differs
-/// — no field migration), so a v1/v2 archive still restores (the newer section
-/// is simply absent).
+/// section and v3 (feature #89) adds `ai-conversations.json`. The optional
+/// engine position leaves all required fields unchanged.
 let kBackupCurrentSchemaVersion = 3
 
 /// What the RESTORER accepts. Decoupled from `kBackupCurrentSchemaVersion` so a
-/// version bump doesn't reject every older backup: the v1↔v2↔v3 envelope shapes
-/// for the pre-v3 sections are identical, so accepting v1/v2 is sound. A
+/// version bump doesn't reject every older backup: the original sections retain
+/// their required fields, so accepting v1/v2 is sound. A
 /// genuinely-newer archive (v4+) is NOT in this set and still throws
 /// `unsupportedSchemaVersion`.
 let kBackupAcceptedSchemaVersions: Set<Int> = [1, 2, 3]
@@ -89,6 +87,19 @@ struct BackupPosition: Codable, Sendable, Equatable {
     let locatorJSON: String
     let updatedAt: Date
     let lastOpenedAt: Date?
+    var vreaderLocator: VReaderLocator? = nil
+}
+
+extension BackupPosition {
+    // A missing or unreadable engine envelope still leaves a usable plain Locator.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        bookFingerprintKey = try c.decode(String.self, forKey: .bookFingerprintKey)
+        locatorJSON = try c.decode(String.self, forKey: .locatorJSON)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        lastOpenedAt = try c.decodeIfPresent(Date.self, forKey: .lastOpenedAt)
+        vreaderLocator = try? c.decode(VReaderLocator.self, forKey: .vreaderLocator)
+    }
 }
 
 // MARK: - Settings

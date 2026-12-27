@@ -2,7 +2,7 @@
 // Provides reading position save/load for the reader views.
 //
 // @coordinates-with: PersistenceActor.swift, ReadingPositionPersisting.swift,
-//   ReadingPosition.swift
+//   ReadingPosition.swift, PersistenceActor+Backup.swift
 
 import Foundation
 import SwiftData
@@ -50,28 +50,8 @@ extension PersistenceActor: ReadingPositionPersisting {
             throw ImportError.bookNotFound(bookFingerprintKey)
         }
 
-        if let existing = book.readingPosition {
-            existing.updateLocator(locator)
-            // Gate-4 round-1 High (#42 WI-6): the legacy engine just wrote a
-            // fresh position, so any previously-saved Readium `VReaderLocator`
-            // envelope is now stale. Clear it so a later flag-ON reopen does NOT
-            // restore a stale Readium position that predates this legacy write
-            // (`loadVReaderLocator` then returns nil → Readium opens at start).
-            // The authoritative position for the legacy engine lives in `locator`.
-            existing.vreaderLocatorData = nil
-            existing.updatedAt = Date()
-            existing.deviceId = deviceId
-        } else {
-            let position = ReadingPosition(
-                locator: locator,
-                updatedAt: Date(),
-                deviceId: deviceId
-            )
-            position.book = book
-            book.readingPosition = position
-            context.insert(position)
-        }
-
+        // A new legacy position supersedes any previously saved Readium envelope.
+        upsertPosition(for: book, locator: locator, envelopeData: nil, deviceId: deviceId, in: context)
         try context.save()
     }
 
@@ -116,24 +96,26 @@ extension PersistenceActor: ReadingPositionPersisting {
             throw ImportError.bookNotFound(bookFingerprintKey)
         }
 
+        upsertPosition(for: book, locator: legacyLocator, envelopeData: envelopeData, deviceId: deviceId, in: context)
+        try context.save()
+    }
+
+    /// The caller validates the book and saves the context, including any restore metadata.
+    func upsertPosition(
+        for book: Book, locator: Locator, envelopeData: Data?, deviceId: String, in context: ModelContext
+    ) {
         if let existing = book.readingPosition {
-            existing.updateLocator(legacyLocator)
+            existing.updateLocator(locator)
             existing.vreaderLocatorData = envelopeData
             existing.updatedAt = Date()
             existing.deviceId = deviceId
         } else {
-            let position = ReadingPosition(
-                locator: legacyLocator,
-                updatedAt: Date(),
-                deviceId: deviceId
-            )
+            let position = ReadingPosition(locator: locator, updatedAt: Date(), deviceId: deviceId)
             position.vreaderLocatorData = envelopeData
             position.book = book
             book.readingPosition = position
             context.insert(position)
         }
-
-        try context.save()
     }
 
     /// Loads the engine-agnostic `VReaderLocator` envelope for a book. Returns

@@ -16,7 +16,7 @@ restorer can branch per-section without special-casing the whole archive.
 | Section file | Envelope | Identity-bearing fields |
 |---|---|---|
 | annotations | `BackupAnnotationsEnvelope` | book `fingerprintKey`, highlight/note locators (`Locator` envelope) |
-| positions | `BackupPositionsEnvelope` → `positions: [BackupPosition]` | each `BackupPosition` = `{ bookFingerprintKey, locatorJSON, updatedAt, lastOpenedAt? }`, where **`locatorJSON` is JSON for a plain `Locator`** (NOT `VReaderLocator`) — restore decodes `Locator.self`. |
+| positions | `BackupPositionsEnvelope` → `positions: [BackupPosition]` | each `BackupPosition` = `{ bookFingerprintKey, locatorJSON, updatedAt, lastOpenedAt?, vreaderLocator? }` |
 | settings | `BackupSettingsEnvelope` | device-local prefs (not identity) |
 | collections | `BackupCollectionsEnvelope` | collection membership by `fingerprintKey` |
 | book-sources | `BackupBookSourcesEnvelope` | OPDS/source config |
@@ -26,10 +26,9 @@ restorer can branch per-section without special-casing the whole archive.
 | **`ai-conversations.json`** | `BackupAIConversationsEnvelope` / `BackupChatSession` (**schema-v3 addition**, feature #89) | AI chat sessions (book-scoped where applicable) |
 | **`library-manifest.json`** | `BackupLibraryManifestEnvelope` (**schema 1**, separate from the global 3) | the library index — book `fingerprintKey` → blob path; the materializing-restore map |
 
-**Pre-v3 sections are byte-identical across v1/v2/v3** — only the integer
-`schemaVersion` differs — so a v3 restorer accepting v1/v2 archives is
-sound (the v2 addition is `reading-history`, the v3 addition is
-`ai-conversations`; everything else is unchanged).
+Required fields of the original sections are unchanged across v1/v2/v3.
+iOS omits `positions[].vreaderLocator` when unavailable. Older readers and
+Android ignore this optional [VReaderLocator object](locator.md#vreaderlocator-the-persisted-envelope).
 
 ## Identity rules
 
@@ -39,15 +38,18 @@ sound (the v2 addition is `reading-history`, the v3 addition is
   + `locator.md` contracts gate this whole contract. (Backup identity does
   NOT depend on converter determinism: for converted-Kindle formats the
   canonical key is the SOURCE bytes, per `fingerprint.md` / `DECISION.md`.)
-- Locators inside annotations/positions are serialized as **plain
-  `Locator` JSON** (the `locatorJSON` String field), NOT the
-  `VReaderLocator` envelope — the backup wire format encodes a `Locator`
-  and restore decodes `Locator.self`. (`VReaderLocator` is the live
-  persisted reading-position envelope elsewhere, not part of the backup
-  section schema.) Restore uses the `Locator`'s canonical fields + the
-  lossy fallback (`locator.md`), so a position saved by one platform's
-  engine restores on the
-  other at least to progression+quote precision.
+- Annotations and positions require a plain `Locator` JSON string in
+  `locatorJSON`. iOS skips a position if this locator cannot be decoded or
+  its fingerprint differs from `bookFingerprintKey`.
+- iOS restores the plain position alone unless the envelope has the current
+  version, matching fingerprint and format, and an identical `legacyLocator`
+  if present. The legacy engine requires that copy. Readium requires parseable
+  `readiumLocatorJSON` matching each supplied plain href, text quote, before/after
+  context, progression and total progression. Only the two Readium progression
+  comparisons allow rounding (absolute difference at most `1e-12`).
+- iOS restores the archived position regardless of age. Its exported `updatedAt`
+  is the book's last-opened date or, if absent, its added date. An absent
+  `lastOpenedAt` leaves the local date unchanged.
 - `library-manifest.json` (schema 1) is the materializing-restore index:
   `fingerprintKey → blob path`. The canonical `fingerprintKey` is the
   **SOURCE-bytes** key for converted-Kindle formats (`.azw3`/`.mobi`/`.prc`) —

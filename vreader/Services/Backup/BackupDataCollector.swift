@@ -105,15 +105,16 @@ final class BackupDataCollector: BackupDataCollecting, @unchecked Sendable {
 
         for book in books {
             let key = book.fingerprintKey
-            guard let loc = try? await persistence.loadPosition(bookFingerprintKey: key) else {
+            guard let position = try? await persistence.positionForBackup(key: key) else {
                 continue
             }
-            guard let locJSON = locatorJSON(loc, encoder: encoder) else { continue }
+            guard let locJSON = locatorJSON(position.locator, encoder: encoder) else { continue }
             positions.append(BackupPosition(
                 bookFingerprintKey: key,
                 locatorJSON: locJSON,
                 updatedAt: book.lastOpenedAt ?? book.addedAt,
-                lastOpenedAt: book.lastOpenedAt
+                lastOpenedAt: book.lastOpenedAt,
+                vreaderLocator: position.envelope
             ))
         }
 

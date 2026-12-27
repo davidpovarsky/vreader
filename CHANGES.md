@@ -2,6 +2,14 @@
 
 ## 2026-12-27
 
+### Preserve the engine reading position through backup and restore
+
+- **Before** — Backup kept only the plain locator. Restore cleared the saved engine position, rewrote the row on replay and saved the last-opened date separately.
+- **Now** — iOS reads the plain locator and optional `vreaderLocator` from one row. Restore checks the envelope version, book, format, embedded locator and corresponding Readium fields. Only Readium progression and total progression allow an absolute difference of up to `1e-12`. Each entry uses one context to compare and save the position and any supplied last-opened date. An identical replay leaves the row and its modification time unchanged.
+- **Why** — The plain locator can lose Readium’s precise resume point. JSON rounding can make two equivalent progressions differ slightly.
+- **Do not break** — Keep schema 3 and plain `locatorJSON`. Missing, unreadable, unsupported, foreign or conflicting envelopes must still restore a valid plain position and clear any stale envelope. The archive wins regardless of age. A missing last-opened date leaves the local date intact. Keep highlight handling unchanged.
+- **Known limits** — Agreement checks cannot verify a location against book content. An open reader can still use a cached handoff or overwrite the restored position with a pending save.
+
 ### The open chat was built again each time the book was drawn
 
 - **Before** — While the chat was open over a book, every drawing of the book's page handed the window a new copy of the chat. The window then drew itself again, with the book in it.

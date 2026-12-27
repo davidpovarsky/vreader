@@ -10,6 +10,7 @@
 //   BookSource.swift, ContentReplacementRule.swift, Book.swift
 
 import Foundation
+import ReadiumShared
 import SwiftData
 
 // MARK: - Library Manifest Projection (feature #46 WI-0a)
@@ -43,6 +44,52 @@ struct BackupBookProjection: Sendable, Equatable {
     /// books. Carried in the manifest so cross-device + Android restore can dedup
     /// on the source identity.
     var sourceCanonicalKey: String? = nil
+}
+
+private extension ReadingPosition {
+    var backupEnvelope: VReaderLocator? {
+        vreaderLocatorData.flatMap { try? JSONDecoder().decode(VReaderLocator.self, from: $0) }
+    }
+
+    /// Replaying the same restore must not advance the local modification time.
+    func matchesRestore(locator: Locator, envelope: VReaderLocator?) -> Bool {
+        guard deviceId.isEmpty, self.locator == locator else { return false }
+        guard let envelope else { return vreaderLocatorData == nil }
+        return backupEnvelope == envelope
+    }
+}
+
+private extension VReaderLocator {
+    /// Readium opens from its own JSON even if the embedded legacy copy looks correct.
+    func agrees(with plain: Locator) -> Bool {
+        guard schemaVersion == Self.currentSchemaVersion,
+              fingerprintKey == plain.bookFingerprint.canonicalKey,
+              originalFormat == plain.bookFingerprint.format,
+              legacyLocator == nil || legacyLocator == plain else { return false }
+        switch engine {
+        case .epubWKWebView:
+            return legacyLocator != nil
+        case .readium:
+            guard let json = readiumLocatorJSON,
+                  let precise = try? ReadiumShared.Locator(jsonString: json) else { return false }
+            // These are the fields copied to the plain locator by makeVReaderLocator.
+            func matches<T: Equatable>(_ field: T?, _ value: T?) -> Bool {
+                field == nil || field == value
+            }
+            // Readium and Codable can round the same JSON fraction differently.
+            func matchesProgress(_ field: Double?, _ value: Double?) -> Bool {
+                guard let field else { return true }
+                guard let value else { return false }
+                return abs(field - value) <= 1e-12
+            }
+            return matches(plain.href, precise.href.string)
+                && matchesProgress(plain.progression, precise.locations.progression)
+                && matchesProgress(plain.totalProgression, precise.locations.totalProgression)
+                && matches(plain.textQuote, precise.text.highlight)
+                && matches(plain.textContextBefore, precise.text.before)
+                && matches(plain.textContextAfter, precise.text.after)
+        }
+    }
 }
 
 extension PersistenceActor {
@@ -214,6 +261,13 @@ extension PersistenceActor {
         try context.save()
     }
 
+    /// Read both legs from one row so a concurrent page turn cannot mix positions.
+    func positionForBackup(key: String) throws -> (locator: Locator, envelope: VReaderLocator?)? {
+        let context = ModelContext(modelContainer)
+        guard let row = try fetchBook(context: context, key: key)?.readingPosition else { return nil }
+        return (row.locator, row.backupEnvelope)
+    }
+
     // MARK: - Restore Helpers (other sections)
 
     /// Restores reading positions for known books. Skips entries whose book is missing.
@@ -221,22 +275,23 @@ extension PersistenceActor {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         for entry in positions {
-            guard let data = entry.locatorJSON.data(using: .utf8),
-                  let locator = try? decoder.decode(Locator.self, from: data),
-                  locator.bookFingerprint.canonicalKey == entry.bookFingerprintKey
+            let key = entry.bookFingerprintKey
+            guard let locator = decodeLocator(from: entry.locatorJSON, expectedKey: key, decoder: decoder)
             else { continue }
-            // Skip if book missing — savePosition fails loudly otherwise.
-            guard try await findBook(byFingerprintKey: entry.bookFingerprintKey) != nil else {
-                continue
+            // The archive wins regardless of age. Compare and write in the same
+            // context without yielding the actor to a pending reader save.
+            let context = ModelContext(modelContainer)
+            guard let book = try fetchBook(context: context, key: key) else { continue }
+            let envelope = entry.vreaderLocator.flatMap { $0.agrees(with: locator) ? $0 : nil }
+            let updatePosition = book.readingPosition?.matchesRestore(locator: locator, envelope: envelope) != true
+            let lastOpened = entry.lastOpenedAt.flatMap { $0 == book.lastOpenedAt ? nil : $0 }
+            guard updatePosition || lastOpened != nil else { continue }
+            if updatePosition {
+                let data = try envelope.map { try JSONEncoder().encode($0) }
+                upsertPosition(for: book, locator: locator, envelopeData: data, deviceId: "", in: context)
             }
-            try await savePosition(
-                bookFingerprintKey: entry.bookFingerprintKey,
-                locator: locator,
-                deviceId: ""
-            )
-            if let last = entry.lastOpenedAt {
-                try? await updateLastOpened(bookFingerprintKey: entry.bookFingerprintKey, date: last)
-            }
+            if let lastOpened { book.lastOpenedAt = lastOpened }
+            try context.save()
         }
     }
 

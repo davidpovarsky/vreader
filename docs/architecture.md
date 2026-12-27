@@ -613,6 +613,14 @@ future archive can't silently half-apply on an older client. The additive
 sections are forward-compatible: an older archive simply lacks the newer JSON
 entry and the restore loop `try?`-skips it.
 
+For schema 3 positions, `BackupDataCollector` reads the plain `locatorJSON`
+and optional `vreaderLocator` from the same saved row. `PersistenceActor`
+checks the envelope against the plain position using the
+[backup contract](../contracts/identity/backup-format.md#identity-rules).
+It restores the plain position alone if the envelope is missing or fails
+validation. Each entry uses one SwiftData context to compare and save the
+position and any supplied last-opened date. Identical replays skip the save.
+
 Key types:
 
 - `DocumentFingerprint` — `{format}:{SHA256}:{byteCount}` deterministic identity

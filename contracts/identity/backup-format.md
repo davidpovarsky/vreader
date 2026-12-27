@@ -36,10 +36,10 @@ keys and continue to use the required plain `locatorJSON` string.
   `pdf` carries `page` and `rects` (each `[[x,y],[width,height]]`), `epub`
   carries `href`, `cfi` and `serializedRange` (start/end container paths and
   offsets), and `text` carries `sourceUnitId`, `startUTF16` and `endUTF16`.
-  iOS prioritizes UUID and exact profile and anchor hash matches. With an
-  anchor missing on either side, fallback requires exactly one local row
-  with the same profile and selected text, leaving exact matches reserved.
-  Invalid anchors count as missing and never clear a valid local anchor.
+  iOS prioritizes UUID and exact profile and anchor hash matches and keeps
+  valid local anchors. Fallback on the same profile and selected text prefers
+  a unique unanchored row. Only an unanchored entry can then match a unique
+  anchored row. Invalid anchors count as missing.
 - `positions[].vreaderLocator` carries the [VReaderLocator object](locator.md#vreaderlocator-the-persisted-envelope).
   A supported envelope for the same book restores alongside the plain locator.
   Missing, unreadable and foreign envelopes fall back to the plain locator,

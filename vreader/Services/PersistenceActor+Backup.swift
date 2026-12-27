@@ -48,30 +48,38 @@ struct BackupBookProjection: Sendable, Equatable {
 }
 
 private extension AnnotationAnchor {
-    /// Codable accepts unusable ranges. Reject them before hashing or replacing local data.
-    func isUsable(at locator: Locator) -> Bool {
+    /// Use the same sanitized geometry for matching and insertion.
+    func usable(at locator: Locator) -> AnnotationAnchor? {
         switch self {
         case let .pdf(page, rects):
             guard locator.bookFingerprint.format == .pdf, page >= 0,
-                  locator.page == nil || locator.page == page, !rects.isEmpty else { return false }
-            return rects.allSatisfy { rect in
-                rect.origin.x >= 0 && rect.origin.y >= 0
-                    && rect.size.width > 0 && rect.size.height > 0
-                    && rect.maxX <= 1 && rect.maxY <= 1
+                  locator.page == nil || locator.page == page else { return nil }
+            // PDFKit can clip one line to zero or round a page edge just past 1.
+            let bounds = CGRect(x: 0, y: 0, width: 1, height: 1)
+            let usable = rects.compactMap { rect -> CGRect? in
+                guard rect.size.width > 0, rect.size.height > 0,
+                      bounds.insetBy(dx: -1e-12, dy: -1e-12).contains(rect) else { return nil }
+                if bounds.contains(rect) { return rect }
+                let clipped = bounds.intersection(rect)
+                return clipped.isEmpty ? nil : clipped
             }
+            return usable.isEmpty ? nil : .pdf(page: page, rects: usable)
         case let .epub(href, cfi, range):
             guard [.epub, .azw3].contains(locator.bookFingerprint.format),
                   !href.isEmpty || !cfi.isEmpty,
-                  range.startOffset >= 0, range.endOffset >= 0 else { return false }
+                  cfi.isEmpty || locator.cfi == nil || locator.cfi == cfi,
+                  range.startOffset >= 0, range.endOffset >= 0 else { return nil }
             // Readium uses a quote and Foliate uses a CFI without a DOM range.
             if range.startContainerPath.isEmpty || range.endContainerPath.isEmpty {
-                return range.startContainerPath.isEmpty && range.endContainerPath.isEmpty
-                    && range.startOffset == 0 && range.endOffset == 0
+                guard range.startContainerPath.isEmpty && range.endContainerPath.isEmpty,
+                      range.startOffset == 0 && range.endOffset == 0 else { return nil }
+            } else if range.startContainerPath == range.endContainerPath && range.startOffset >= range.endOffset {
+                return nil
             }
-            return range.startContainerPath != range.endContainerPath || range.startOffset < range.endOffset
         case let .text(_, start, end):
-            return [.txt, .md].contains(locator.bookFingerprint.format) && start >= 0 && start < end
+            guard [.txt, .md].contains(locator.bookFingerprint.format), start >= 0, start < end else { return nil }
         }
+        return self
     }
 }
 
@@ -95,8 +103,7 @@ private struct HighlightRestoreIndex {
     }
 
     private func anchorHash(_ row: Highlight) -> String? {
-        guard let anchor = row.anchor, anchor.isUsable(at: row.locator) else { return nil }
-        return anchor.anchorHash
+        row.anchor?.usable(at: row.locator)?.anchorHash
     }
 
     mutating func add(_ row: Highlight) {
@@ -119,11 +126,13 @@ private struct HighlightRestoreIndex {
         if let row = byID[entry.highlightId] { return row }
         if let hash = entry.anchor?.anchorHash, let row = byAnchor[profile]?[hash] { return row }
         let key = Selection(profile: profile, text: entry.selectedText)
-        guard let ids = bySelection[key], ids.count == 1,
-              let id = ids.first, let row = byID[id] else { return nil }
-        let localHasAnchor = anchorHash(row) != nil
-        if localHasAnchor && entry.anchor != nil { return nil }
-        if localHasAnchor != (entry.anchor != nil), reservedIDs.contains(id) { return nil }
+        guard let ids = bySelection[key] else { return nil }
+        let rows = ids.compactMap { byID[$0] }
+        let unanchored = rows.filter { anchorHash($0) == nil }
+        if entry.anchor == nil, unanchored.count == 1 { return unanchored.first }
+        let candidates = entry.anchor == nil ? rows : unanchored
+        guard candidates.count == 1, let row = candidates.first,
+              !reservedIDs.contains(row.highlightId) else { return nil }
         return row
     }
 }
@@ -158,9 +167,15 @@ private extension VReaderLocator {
             func matches<T: Equatable>(_ field: T?, _ value: T?) -> Bool {
                 field == nil || field == value
             }
+            // Readium and Codable can round the same JSON fraction differently.
+            func matchesProgress(_ field: Double?, _ value: Double?) -> Bool {
+                guard let field else { return true }
+                guard let value else { return false }
+                return abs(field - value) <= 1e-12
+            }
             return matches(plain.href, precise.href.string)
-                && matches(plain.progression, precise.locations.progression)
-                && matches(plain.totalProgression, precise.locations.totalProgression)
+                && matchesProgress(plain.progression, precise.locations.progression)
+                && matchesProgress(plain.totalProgression, precise.locations.totalProgression)
                 && matches(plain.textQuote, precise.text.highlight)
                 && matches(plain.textContextBefore, precise.text.before)
                 && matches(plain.textContextAfter, precise.text.after)
@@ -420,7 +435,7 @@ extension PersistenceActor {
         for var h in envelope.highlights {
             guard let locator = decodeLocator(from: h.locatorJSON, expectedKey: h.bookFingerprintKey, decoder: decoder)
             else { continue }
-            if h.anchor?.isUsable(at: locator) == false { h.anchor = nil }
+            h.anchor = h.anchor?.usable(at: locator)
             let profile = "\(h.bookFingerprintKey):\(locator.canonicalHash)"
             highlights.reserve(h, profile: profile)
             incoming.append((h, locator, profile))
@@ -525,8 +540,11 @@ extension PersistenceActor {
     }
 
     private func applyHighlightUpdate(_ row: Highlight, from h: BackupHighlight, locator: Locator, book: Book) {
+        // A legacy restore can give two different occurrences the same UUID.
+        if let anchor = h.anchor, row.anchor?.usable(at: row.locator) == nil {
+            row.updateAnchor(anchor)
+        }
         row.updateLocator(locator)
-        if let anchor = h.anchor { row.updateAnchor(anchor) }
         row.selectedText = h.selectedText
         row.color = h.color
         row.note = h.note

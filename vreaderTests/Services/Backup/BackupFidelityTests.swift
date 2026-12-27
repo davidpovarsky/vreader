@@ -341,3 +341,110 @@ extension BackupFidelityTests {
         }
     }
 }
+
+extension BackupFidelityTests {
+    private func addCopy(_ store: PersistenceActor, _ locator: Locator,
+                         _ anchor: AnnotationAnchor?) async throws -> HighlightRecord {
+        try await store.addHighlight(locator: locator, anchor: anchor, selectedText: "same",
+            color: "blue", note: nil, toBookWithKey: locator.bookFingerprint.canonicalKey)
+    }
+
+    @Test func legacyRoundTripKeepsEachDevicesOwnRectangle() async throws {
+        let fp = CollectionTestHelper.makeFingerprint(format: .pdf)
+        let loc = try #require(Locator.validated(bookFingerprint: fp, page: 4))
+        let a = try await library(fp), b = try await library(fp)
+        let original = try await addCopy(a, loc, selection(.pdf, 1))
+        let other = try await addCopy(b, loc, selection(.pdf, 2))
+        let data = try await BackupDataCollector(persistence: a, perBookSettingsBaseURL: directory).collectAnnotations()
+        let old = try changing(data, section: "highlights", field: "anchor", value: nil)
+        try await BackupDataRestorer(persistence: b, perBookSettingsBaseURL: directory).restoreAnnotations(from: old)
+        let adopted = try await b.fetchHighlights(forBookWithKey: fp.canonicalKey)
+        #expect(adopted.count == 1)
+        #expect(adopted.first?.highlightId == original.highlightId)
+        #expect(adopted.first?.anchor == other.anchor)
+        let back = try await BackupDataCollector(persistence: b, perBookSettingsBaseURL: directory).collectAnnotations()
+        for _ in 0..<2 {
+            try await BackupDataRestorer(persistence: a, perBookSettingsBaseURL: directory).restoreAnnotations(from: back)
+            let rows = try await a.fetchHighlights(forBookWithKey: fp.canonicalKey)
+            #expect(rows.count == 1)
+            #expect(rows.first?.anchor == original.anchor)
+        }
+    }
+
+    @Test func legacyCopyPrefersTheOnlyUnanchoredRow() async throws {
+        let fp = CollectionTestHelper.makeFingerprint(format: .pdf)
+        let loc = try #require(Locator.validated(bookFingerprint: fp, page: 4))
+        let source = try await library(fp), target = try await library(fp)
+        let incoming = try await addCopy(source, loc, nil)
+        _ = try await addCopy(target, loc, nil)
+        let precise = try await addCopy(target, loc, selection(.pdf, 1))
+        let data = try await BackupDataCollector(persistence: source, perBookSettingsBaseURL: directory)
+            .collectAnnotations()
+        for _ in 0..<2 {
+            try await BackupDataRestorer(persistence: target, perBookSettingsBaseURL: directory)
+                .restoreAnnotations(from: data)
+            let rows = try await target.fetchHighlights(forBookWithKey: fp.canonicalKey)
+            #expect(rows.count == 2)
+            #expect(rows.contains(precise))
+            #expect(rows.contains { $0.highlightId == incoming.highlightId && $0.anchor == nil })
+        }
+    }
+
+    @Test func conflictingFoliateCFICannotReplaceThePlainLocation() async throws {
+        let fp = CollectionTestHelper.makeFingerprint(format: .azw3)
+        let cfi = "epubcfi(/6/2!/4/2/1:0)"
+        let loc = try #require(Locator.validated(bookFingerprint: fp, cfi: cfi))
+        let empty = EPUBSerializedRange(startContainerPath: "", startOffset: 0, endContainerPath: "", endOffset: 0)
+        let local = try await library(fp), fresh = try await library(fp)
+        let original = try await addCopy(local, loc, .epub(href: "", cfi: cfi, serializedRange: empty))
+        let data = try await BackupDataCollector(persistence: local, perBookSettingsBaseURL: directory)
+            .collectAnnotations()
+        let bad = AnnotationAnchor.epub(href: "", cfi: "epubcfi(/6/2!/4/2/1:99)", serializedRange: empty)
+        let value = try JSONSerialization.jsonObject(with: JSONEncoder().encode(bad))
+        let archive = try changing(data, section: "highlights", field: "anchor", value: value)
+        for store in [local, fresh] {
+            try await BackupDataRestorer(persistence: store, perBookSettingsBaseURL: directory)
+                .restoreAnnotations(from: archive)
+            let rows = try await store.fetchHighlights(forBookWithKey: fp.canonicalKey)
+            #expect(rows.count == 1)
+            #expect(rows.first?.locator == loc)
+            #expect(rows.first?.anchor == (store === local ? original.anchor : nil))
+        }
+    }
+
+    @Test func usablePDFRectanglesSurviveClippingAndRounding() async throws {
+        let fp = CollectionTestHelper.makeFingerprint(format: .pdf)
+        let loc = try #require(Locator.validated(bookFingerprint: fp, page: 4))
+        let source = try await library(fp), target = try await library(fp)
+        let good = CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.1)
+        let clipped = CGRect(x: 1, y: 0.2, width: 0, height: 0.1)
+        let edge = CGRect(x: 0.5, y: 0.3, width: 0.5000000000000002, height: 0.2)
+        _ = try await addCopy(source, loc, .pdf(page: 4, rects: [good, clipped, edge]))
+        let data = try await BackupDataCollector(persistence: source, perBookSettingsBaseURL: directory)
+            .collectAnnotations()
+        try await BackupDataRestorer(persistence: target, perBookSettingsBaseURL: directory)
+            .restoreAnnotations(from: data)
+        let rows = try await target.fetchHighlights(forBookWithKey: fp.canonicalKey)
+        let bounded = CGRect(x: 0.5, y: 0.3, width: 0.5, height: 0.2)
+        #expect(rows.first?.anchor == .pdf(page: 4, rects: [good, bounded]))
+    }
+
+    @Test func readiumProgressionsAllowJSONRounding() async throws {
+        let fp = CollectionTestHelper.makeFingerprint()
+        let p = 1.0 / 1379.0
+        let loc = try #require(Locator.validated(bookFingerprint: fp, href: "ch.xhtml",
+                                                progression: p, totalProgression: 0.5))
+        let json = """
+        {"href":"ch.xhtml","type":"application/xhtml+xml",
+         "locations":{"progression":\(p.nextUp),"totalProgression":\(0.5.nextDown)}}
+        """
+        let envelope = VReaderLocator(fingerprintKey: fp.canonicalKey, originalFormat: .epub,
+                                      engine: .readium, readiumLocatorJSON: json, legacyLocator: loc)
+        let target = try await library(fp)
+        let entry = BackupPosition(bookFingerprintKey: fp.canonicalKey,
+            locatorJSON: String(decoding: try JSONEncoder().encode(loc), as: UTF8.self),
+            updatedAt: Date(), lastOpenedAt: nil, vreaderLocator: envelope)
+        try await target.restoreBackupPositions([entry])
+        #expect(try await target.loadVReaderLocator(bookFingerprintKey: fp.canonicalKey) == envelope)
+    }
+}

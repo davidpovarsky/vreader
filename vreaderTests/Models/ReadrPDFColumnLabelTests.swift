@@ -345,3 +345,81 @@ extension ReadrPDFColumnLabelTests {
         }
     }
 }
+
+extension ReadrPDFColumnLabelTests {
+    @Test func narrowSideCommentaryKeepsItsOwnFlow() async {
+        let notes = ["ואף על פי", "שאין הדבר", "מפורש כאן", "יש לו רמז"]
+        let prose = ["בדרך העולה אל העיר ראינו ממרחק את", "ראשי ההרים ואת בתי האבן אשר מעבר",
+                     "לנהר ובתוך כך שמענו את קול הרוח", "העולה מבין העצים שבצד הדרך הישנה"]
+        for native in [true, false] {
+            var p = Layout()
+            for j in 0..<8 {
+                let i = native ? j % 4 : j / 2
+                let note = native ? j < 4 : j.isMultiple(of: 2)
+                let words = (note ? notes[i] : prose[i]).split(separator: " ")
+                let width: CGFloat = note ? 54 : 225
+                let step = (width - CGFloat(words.count - 1) * 3) / CGFloat(words.joined().count)
+                var x: CGFloat = note ? 371 : 275
+                for (k, word) in words.enumerated() {
+                    if !p.source.isEmpty { p.source += k == 0 ? "\n" : " " }
+                    for letter in word {
+                        x -= step
+                        let range = NSRange(location: p.source.utf16.count, length: 1)
+                        let box = CGRect(x: x, y: CGFloat(236 - 15 * i), width: step, height: 11)
+                        p.glyphs.append(.init(text: String(letter), range: range, bounds: box))
+                        p.source.append(letter)
+                    }
+                    x -= 3
+                }
+            }
+            let model = p.page
+            let block = notes.joined(separator: "\n")
+            #expect(model.text == block + (native ? "\n" : "\u{2029}") + prose.joined(separator: "\n"))
+            #expect(model.sectionBreaks == [block.utf16.count + 1])
+            let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+                point: .init(x: 368, y: 241), end: .init(x: 320, y: 196), tolerance: 10)
+            #expect(drag?.text == block)
+        }
+    }
+
+    @Test func indexReferencesStayWithTitlesRegardlessOfSequence() {
+        for numbers in [["פ״א", "פ״א", "פ״ב", "פ״ג"], ["קי״ב", "רמ״ה", "קי״ז", "קס״א"],
+                        ["vii", "vii", "viii", "ix"], ["תקא", "תקא", "תקב", "תקג"]] {
+            var p = Layout()
+            for (i, title) in ["תפילת", "ברכת", "קריאת", "נטילת"].enumerated() {
+                let y = CGFloat(236 - 15 * i)
+                p.add(title, 74, y, "\n")
+                p.add(["שחרית", "התורה", "שמע", "ידים"][i], 40, y)
+            }
+            for (i, number) in numbers.enumerated() {
+                p.add(number, 146, CGFloat(236 - 15 * i), "\n", latin: number.first?.isASCII == true)
+            }
+            let model = p.page
+            let titles = ["תפילת שחרית", "ברכת התורה", "קריאת שמע", "נטילת ידים"]
+            let roman = numbers[0].first?.isASCII == true
+            let rows = zip(numbers, titles).map { $0 + " " + $1 }
+            let expected = roman ? p.source : rows.joined(separator: "\n")
+            #expect(model.text.utf8.elementsEqual(expected.utf8))
+            #expect(model.sectionBreaks.isEmpty)
+            let query = roman ? "ידים\n" + numbers[0] : rows[0]
+            #expect(!ReadrPDFSearchRanges.ranges(of: query, in: model.text, normalized: false,
+                                                  sectionBreaks: model.sectionBreaks).isEmpty)
+        }
+    }
+}
+
+extension ReadrPDFColumnLabelTests {
+    @Test func leadingIndexWithMixedNumeralTypographyIsStillOneSection() {
+        var p = Layout()
+        for (i, number) in ["קכ״א", "קכא", "קכב", "קכא"].enumerated() {
+            p.add(number, 146, CGFloat(236 - 15 * i), "\n")
+        }
+        for (i, title) in ["תפילת", "ברכת", "קריאת", "נטילת"].enumerated() {
+            let y = CGFloat(236 - 15 * i)
+            p.add(title, 74, y, "\n")
+            p.add(["שחרית", "התורה", "שמע", "ידים"][i], 40, y)
+        }
+        #expect(p.page.sectionBreaks.isEmpty)
+        #expect(p.page.text.utf8.elementsEqual(p.source.utf8))
+    }
+}

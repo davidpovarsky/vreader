@@ -96,25 +96,30 @@ enum ReadrPDFReadingOrder {
         return groups
     }
 
-    // Only facing lines can establish a gutter. A single isolated run
-    // opposite a paragraph supplies no evidence of a second text flow.
-    private static func supportsColumns(_ row: Row, at i: Int, source: NSString) -> Bool {
-        guard i >= 2, row.count - i >= 2 else { return false }
+    private enum GutterEvidence { case none, compact, strong }
+
+    // Facing lines need text on both sides. A leader and folio can have
+    // separate native runs and a wide gap without any second text flow.
+    private static func evidence(_ row: Row, at i: Int, source: NSString) -> GutterEvidence {
+        guard i >= 2, row.count - i >= 2 else { return .none }
         let gap = row[i].bounds.minX - row[i - 1].bounds.maxX
-        guard gap >= row[i].bounds.height else { return false }
+        guard gap >= row[i].bounds.height else { return .none }
         let left = row[..<i], right = row[i...]
+        guard left.contains(where: { $0.text.contains(where: \.isLetter) }),
+              right.contains(where: { $0.text.contains(where: \.isLetter) }) else { return .none }
         let a = left.dropFirst().reduce(left[0].range) { NSUnionRange($0, $1.range) }
         let b = right.dropFirst().reduce(right[i].range) { NSUnionRange($0, $1.range) }
         let start = min(NSMaxRange(a), NSMaxRange(b)), end = max(a.location, b.location)
         guard end > start, end <= source.length,
               source.rangeOfCharacter(from: .newlines, options: [],
-                range: NSRange(location: start, length: end - start)).location != NSNotFound else { return false }
+                range: NSRange(location: start, length: end - start)).location != NSNotFound else { return .none }
 
         func multipleRuns(_ side: ArraySlice<ReadrPDFGlyph>, _ span: NSRange) -> Bool {
             span.length > side.reduce(0) { $0 + $1.range.length }
                 || zip(side, side.dropFirst()).contains { NSMaxRange($0.range) < $1.range.location }
         }
-        if multipleRuns(left, a) && multipleRuns(right, b) { return true }
+        let leftRuns = multipleRuns(left, a), rightRuns = multipleRuns(right, b)
+        if leftRuns && rightRuns { return .strong }
 
         // For compact parallel lines, compare the continuous text facing
         // the gap. A detached run beyond that text cannot change its width.
@@ -130,7 +135,16 @@ enum ReadrPDFReadingOrder {
             return width
         }
         let x = ink(left.indices.reversed()), y = ink(right.indices)
-        return min(x, y) >= max(gap * 0.3, max(x, y) * 0.9, row[i].bounds.height * 2)
+        let height = row[i].bounds.height
+        if min(x, y) >= max(gap * 0.3, max(x, y) * 0.9, height * 2) { return .strong }
+        // A narrower flow needs repeated facing lines. A short word
+        // stranded across a gap much wider than itself is ambiguous.
+        func continuous(_ side: ArraySlice<ReadrPDFGlyph>, _ runs: Bool, _ width: CGFloat) -> Bool {
+            if runs { return true }
+            return side.allSatisfy { $0.text.allSatisfy(\.isLetter) }
+                && (width >= 2 * height || (side.count >= 3 && gap <= 2 * width))
+        }
+        return continuous(left, leftRuns, x) && continuous(right, rightRuns, y) ? .compact : .none
     }
 
     private static func gutter(_ rows: [Row], source: NSString) -> CGFloat? {
@@ -157,7 +171,7 @@ enum ReadrPDFReadingOrder {
                 let right = row[row.count - 1].bounds.maxX - row[i].bounds.minX
                 return abs(left - right)
             }
-            let gaps = row.indices.dropFirst().filter { supportsColumns(row, at: $0, source: source) }
+            let gaps = row.indices.dropFirst().filter { evidence(row, at: $0, source: source) != .none }
             if let i = gaps.min(by: { imbalance($0) < imbalance($1) }) {
                 addGap(row[i - 1].bounds, row[i].bounds)
             }
@@ -168,11 +182,11 @@ enum ReadrPDFReadingOrder {
             guard let last = a.last?.bounds, let first = b.first?.bounds,
                   last.minY < first.maxY else { continue }
             if last.maxX < page.midX, first.minX > page.midX,
-               supportsColumns(a + b, at: a.count, source: source) {
+               evidence(a + b, at: a.count, source: source) == .strong {
                 addGap(last, first)
             } else if let end = b.last?.bounds, let start = a.first?.bounds,
                       end.maxX < page.midX, start.minX > page.midX,
-                      supportsColumns(b + a, at: b.count, source: source) {
+                      evidence(b + a, at: b.count, source: source) == .strong {
                 addGap(end, start)
             }
         }
@@ -193,10 +207,20 @@ enum ReadrPDFReadingOrder {
         }
         guard let split else { return nil }
         // Count only independently supported baselines at this corridor.
-        let supported = rows.filter { row in
+        var supported = 0, facing = 0
+        for row in rows {
             let index = row.firstIndex { $0.bounds.midX >= split } ?? row.count
-            return supportsColumns(row, at: index, source: source)
-        }.count
+            switch evidence(row, at: index, source: source) {
+            case .strong:
+                supported += 1
+                facing += 1
+            case .compact:
+                facing += 1
+            case .none:
+                if index > 0 && index < row.count { facing = 0 }
+            }
+            if facing >= 3 { return split }
+        }
         // Staggered lines have no shared row but support the same corridor.
         let left = rows.filter { $0.count >= 2 && ($0.last?.bounds.maxX ?? split) < split }
         let right = rows.filter { $0.count >= 2 && ($0.first?.bounds.minX ?? split) > split }

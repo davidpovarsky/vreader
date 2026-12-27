@@ -53,7 +53,14 @@ struct ReadrPDFPageAssembly {
                       NSMaxRange(last.range) <= first.range.location,
                       ReadrPDFPageText.needsOrdering(a.map(\.text).joined()),
                       ReadrPDFPageText.needsOrdering(b.map(\.text).joined()) else { continue }
-                let gap = (last.bounds.minX - first.bounds.maxX) / last.bounds.height
+                let advance = last.bounds.minX - first.bounds.maxX
+                if NSMaxRange(last.range) == first.range.location {
+                    let before = a[a.count - 2].bounds.minX - last.bounds.maxX
+                    let after = first.bounds.minX - b[1].bounds.maxX
+                    guard ReadrPDFJustifiedSpacing.allowsBreak(after: last, before: first),
+                          max(abs(before), abs(after)) * 2 < abs(advance) else { continue }
+                }
+                let gap = advance / last.bounds.height
                 if let letter = last.text.unicodeScalars.first, "ךםןףץ".unicodeScalars.contains(letter) {
                     finalLetters.insert(first.range.location)
                 }
@@ -146,13 +153,19 @@ struct ReadrPDFPageAssembly {
         var interleaved = false
         var verified = true
         var previousEnd = 0
+        var ends = [Int]()
+        var region = [Int: Int]()
+        var regionStart = 0
         for (i, line) in native.enumerated() {
+            if line.range.location >= previousEnd { regionStart = i }
+            region[line.id] = regionStart
             let end = NSMaxRange(line.range)
             if line.range.location < previousEnd || (i + 1 < native.count && native[i + 1].range.location < end) {
                 interleaved = true
                 if !line.reversed { verified = false }
             }
             previousEnd = max(previousEnd, end)
+            ends.append(previousEnd)
         }
         let unplaced = holes.contains { hole in
             hole.location > (native.first?.range.location ?? 0) && hole.location < previousEnd
@@ -176,11 +189,14 @@ struct ReadrPDFPageAssembly {
         // checks. Preserve the producer's order *within* each column.
         // A completely unreadable row between columns has no defensible
         // destination. Keep native row order but still repair verified runs.
-        let ordered = interleaved ? lines : native.sorted {
-            if unplaced || $0.column == $1.column { return $0.range.location < $1.range.location }
-            return $0.column < $1.column
+        let ordered = unplaced ? native : native.sorted {
+            if $0.column != $1.column { return $0.column < $1.column }
+            // Only overlapping rows require physical order within a column.
+            let a = region[$0.id, default: 0], b = region[$1.id, default: 0]
+            return a == b ? $0.id < $1.id : a < b
         }
-        let movingColumns = ordered.map(\.id) != native.map(\.id)
+        let nativeIndices = Dictionary(uniqueKeysWithValues: native.enumerated().map { ($1.id, $0) })
+        var furthest = -1
         let boxes = Dictionary(uniqueKeysWithValues: lines.map { ($0.id, $0.box) })
         func aligned(_ line: Line) -> Bool {
             guard let box = boxes[line.id], line.words.count >= 3 else { return false }
@@ -207,17 +223,23 @@ struct ReadrPDFPageAssembly {
         }
         copy(0, first.range.location)
         for (index, line) in ordered.enumerated() {
+            let position = nativeIndices[line.id] ?? index
             if index > 0 {
-                let start = NSMaxRange(native[index - 1].range), end = native[index].range.location
-                let gap = interleaved ? "" : original.substring(with: NSRange(location: start, length: end - start))
-                if interleaved || (movingColumns && gap.allSatisfy(\.isWhitespace)) {
+                // Keep a separator with neighbours that move together, or
+                // at an intact boundary before/after a reordered region.
+                let together = nativeIndices[ordered[index - 1].id] == position - 1
+                let cut = together ? position : index
+                let start = ends[cut - 1], end = native[cut].range.location
+                if start > end || (!together && furthest >= index) {
                     append(ordered[index - 1].column == line.column ? "\n" : "\u{2029}")
-                } else if gap == " " && line.reversed && ordered[index - 1].reversed {
+                } else if end == start + 1 && original.character(at: start) == 32
+                            && line.reversed && ordered[index - 1].reversed {
                     append("\n")
                 } else {
                     copy(start, end)
                 }
             }
+            furthest = max(furthest, position)
             if index > 0 && ordered[index - 1].column != line.column { sectionBreaks.append(offset) }
             func emit(_ glyph: Glyph) {
                 let logical = NSRange(location: offset, length: glyph.range.length)

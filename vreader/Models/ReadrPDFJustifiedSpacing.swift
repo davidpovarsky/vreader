@@ -6,6 +6,16 @@ import Foundation
 struct ReadrPDFJustifiedSpacing {
     typealias Glyph = ReadrPDFGlyph
 
+    // An advance cannot turn a mark or a joining sign into a word break.
+    static func allowsBreak(after a: Glyph, before b: Glyph) -> Bool {
+        func protected(_ glyph: Glyph) -> Bool {
+            glyph.text.unicodeScalars.contains {
+                $0.properties.generalCategory == .nonspacingMark || "״׳־".unicodeScalars.contains($0)
+            }
+        }
+        return !protected(a) && !protected(b) && !b.text.contains(where: { "ךםןףץ".contains($0) })
+    }
+
     private struct Sample {
         let id: Int
         let box: CGRect
@@ -76,24 +86,49 @@ struct ReadrPDFJustifiedSpacing {
             shift = common
         }
 
+        let shifted = shifts.map { values in values.contains { abs($0 - shift) <= 2 } }
+
+        // A normal part of the line says nothing about a tracked word
+        // elsewhere. Check both populations within each native token.
+        var eligible = [Int]()
+        var start = 0
+        for end in 1...row.count where end == row.count || NSMaxRange(row[end - 1].range) != row[end].range.location {
+            defer { start = end }
+            guard end - start >= 4, !unusual[start], !unusual[end - 1],
+                  unusual[start..<end].filter({ $0 }).count * 2 <= end - start else { continue }
+            for i in (start + 2)..<(end - 1) {
+                let a = row[i - 1], b = row[i]
+                guard Self.allowsBreak(after: a, before: b), b.text.contains(where: \.isLetter),
+                      shifted[i - 1], shifted[i], abs(a.bounds.minX - b.bounds.maxX) < unit else { continue }
+                // An isolated widened pair inside a spaced line is ambiguous
+                // without an independent word ending and normal surrounding ink.
+                if measured != nil {
+                    let wordEnd = a.text.unicodeScalars.contains {
+                        $0.properties.isTerminalPunctuation || "ךםןףץ".unicodeScalars.contains($0)
+                    }
+                    guard wordEnd, !(unusual[i - 2] && shifted[i - 2]),
+                          !(unusual[i + 1] && shifted[i + 1]) else { continue }
+                }
+                eligible.append(i)
+            }
+        }
+
         // A masked glyph can match more than one normal advance. Prefer
         // pairs that explain two unusual widths and never reuse a box.
         var chosen = Set<Int>()
         for score in [2, 1] {
-            for i in 2..<(row.count - 1) {
+            for i in eligible {
                 guard (unusual[i - 1] ? 1 : 0) + (unusual[i] ? 1 : 0) == score,
-                      !chosen.contains(i - 1), !chosen.contains(i + 1),
-                      row[i].text.contains(where: \.isLetter),
-                      NSMaxRange(row[i - 2].range) == row[i - 1].range.location,
-                      NSMaxRange(row[i - 1].range) == row[i].range.location,
-                      NSMaxRange(row[i].range) == row[i + 1].range.location,
-                      abs(row[i - 1].bounds.minX - row[i].bounds.maxX) < unit,
-                      shifts[i - 1].contains(where: { abs($0 - shift) <= 2 }),
-                      shifts[i].contains(where: { abs($0 - shift) <= 2 }) else { continue }
+                      !chosen.contains(i - 1), !chosen.contains(i + 1) else { continue }
                 chosen.insert(i)
             }
         }
-        if measured == nil && chosen.count < 4 { return [] }
+        if measured == nil {
+            // One stretch of tracking can contain many adjacent pairs.
+            // Require several independent changes back to ordinary advances.
+            let groups = chosen.filter { !chosen.contains($0 - 2) }
+            guard chosen.count >= 4, groups.count >= 3 else { return [] }
+        }
         return Set(chosen.map { row[$0].range.location })
     }
 

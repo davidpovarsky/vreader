@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### Asufot PDF text preservation after capture replay
+
+- **Before** — A widened word in an otherwise normally spaced line could lose a search hit and split a saved range. TOC leaders and folios voted for a gutter, short unequal columns lost theirs, and repairing interleaved rows rewrote unrelated paragraph and blank-line separators.
+- **Now** — Require distinct ordinary and shifted advances within the affected run, protect Hebrew joining signs, marks and final forms, and require independent evidence for an isolated gap. Gutter votes require text on both sides. Repeated facing lines can establish unequal columns. Reorder overlapping rows locally and retain separators at intact boundaries and between neighbours that move together.
+- **Why** — Line-wide averages conceal local tracking. Multiple PDF runs can belong to one margin, and true columns can differ in width. A changed paragraph break can create a false search hit.
+- **Do not break** — Preserve correct native bytes, continuous in-column drags, section boundaries, hit counts and saved offsets. The regression fixture records 884 earlier synthetic layouts against bc04f293, including the later corrections and native footnote and folio separators. Keep both masked Mac replays and their authored expectations intact.
+
 ### Asufot Hebrew PDFKit capture replay
 
 - **Before** — Interleaved rows forced a fallback to native order. Overlapping selections inside joined words scrambled letters. The spacing tests assumed exposed gaps even when PDFKit divided the advance between touching boxes.

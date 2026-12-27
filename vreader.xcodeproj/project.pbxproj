@@ -1758,6 +1758,7 @@
 		D9943DEE1E6AB7E5156C1041 /* ReadrPDFNativeViewport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6DD829D5B746EFD14ABECCF /* ReadrPDFNativeViewport.swift */; };
 		D9AB03270D6E86340A105857 /* legado_single_source.json in Resources */ = {isa = PBXBuildFile; fileRef = ED66A6D7C27AAD024970C94E /* legado_single_source.json */; };
 		396A2AC5D508822F918E2551 /* visual-glyphs.json in Resources */ = {isa = PBXBuildFile; fileRef = A4D9D7371CE0F95A17950D23 /* visual-glyphs.json */; };
+		2BD12466FB377223ED08EEC8 /* reading-order-bc04f293.json in Resources */ = {isa = PBXBuildFile; fileRef = 40CACF828A51F5F2382D4284 /* reading-order-bc04f293.json */; };
 		03FA81154CB5067C85E33BB0 /* words-glyphs.json in Resources */ = {isa = PBXBuildFile; fileRef = 009BB5C3FFC83D39B83D212C /* words-glyphs.json */; };
 		D9C467679B15F5EAA982BBF4 /* TXTLazyTextProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43249E51E02F89BD8EAA7288 /* TXTLazyTextProviderTests.swift */; };
 		DA21C95DF2CDD29C35772BF1 /* BookReadingStatsProviding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D54276E2FA6E5DAE44656A8 /* BookReadingStatsProviding.swift */; };
@@ -1974,6 +1975,7 @@
 		4BC928B12C82C1C087CC671C /* ReadrPDFInteractionStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F491C5282B63855C37F60702 /* ReadrPDFInteractionStateTests.swift */; };
 		80276982F967A44CE6B35776 /* ReadrPDFLayoutReviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F0C8553F0C5A400A5BAD31 /* ReadrPDFLayoutReviewTests.swift */; };
 		072251E4A83A53E421ED6B06 /* ReadrPDFGlyphReplayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 958A9404397C92BFD8EEF468 /* ReadrPDFGlyphReplayTests.swift */; };
+		01EF5728BF857ECB427B2CC8 /* ReadrPDFPreservationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AD56A8C22EBA5C077E7BB74 /* ReadrPDFPreservationTests.swift */; };
 		A2066406726F6CD8F1613EBF /* ReadrPDFColumnLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A0A845F9760D85E7A633491 /* ReadrPDFColumnLabelTests.swift */; };
 		05C9951E7BF106981223D2F0 /* ReadrPDFPageScanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22F140585B8892B447A47EA5 /* ReadrPDFPageScanTests.swift */; };
 		73D53B63EBFCC92772835047 /* ReadrPDFReadingOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A930BBF830CA9ED02A697CC5 /* ReadrPDFReadingOrderTests.swift */; };
@@ -2862,6 +2864,7 @@
 		F491C5282B63855C37F60702 /* ReadrPDFInteractionStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrPDFInteractionStateTests.swift; sourceTree = "<group>"; };
 		75F0C8553F0C5A400A5BAD31 /* ReadrPDFLayoutReviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrPDFLayoutReviewTests.swift; sourceTree = "<group>"; };
 		958A9404397C92BFD8EEF468 /* ReadrPDFGlyphReplayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrPDFGlyphReplayTests.swift; sourceTree = "<group>"; };
+		7AD56A8C22EBA5C077E7BB74 /* ReadrPDFPreservationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrPDFPreservationTests.swift; sourceTree = "<group>"; };
 		8A0A845F9760D85E7A633491 /* ReadrPDFColumnLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrPDFColumnLabelTests.swift; sourceTree = "<group>"; };
 		22F140585B8892B447A47EA5 /* ReadrPDFPageScanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrPDFPageScanTests.swift; sourceTree = "<group>"; };
 		A930BBF830CA9ED02A697CC5 /* ReadrPDFReadingOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadrPDFReadingOrderTests.swift; sourceTree = "<group>"; };
@@ -3962,6 +3965,7 @@
 		ED5985B5D93FEB7ADBF60DBB /* ReaderMetricsReadoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderMetricsReadoutTests.swift; sourceTree = "<group>"; };
 		ED66A6D7C27AAD024970C94E /* legado_single_source.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = legado_single_source.json; sourceTree = "<group>"; };
 		A4D9D7371CE0F95A17950D23 /* visual-glyphs.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "visual-glyphs.json"; path = "PDF/visual-glyphs.json"; sourceTree = "<group>"; };
+		40CACF828A51F5F2382D4284 /* reading-order-bc04f293.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "reading-order-bc04f293.json"; path = "PDF/reading-order-bc04f293.json"; sourceTree = "<group>"; };
 		009BB5C3FFC83D39B83D212C /* words-glyphs.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "words-glyphs.json"; path = "PDF/words-glyphs.json"; sourceTree = "<group>"; };
 		ED6B181E2C41086F3E3943C3 /* BilingualParagraphRangesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BilingualParagraphRangesTests.swift; sourceTree = "<group>"; };
 		ED80D7FC768F4B87E7DB036A /* VoiceOverAuditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceOverAuditTests.swift; sourceTree = "<group>"; };
@@ -4208,6 +4212,7 @@
 				23620907D838C5F0A35BDB27 /* BookSource */,
 				DF8A355857F679FF9E0583AF /* Encoding */,
 				A4D9D7371CE0F95A17950D23 /* visual-glyphs.json */,
+				40CACF828A51F5F2382D4284 /* reading-order-bc04f293.json */,
 				009BB5C3FFC83D39B83D212C /* words-glyphs.json */,
 				87DEE4E969E5546C29BF06E4 /* Migration */,
 			);
@@ -4258,6 +4263,7 @@
 				F491C5282B63855C37F60702 /* ReadrPDFInteractionStateTests.swift */,
 				75F0C8553F0C5A400A5BAD31 /* ReadrPDFLayoutReviewTests.swift */,
 				958A9404397C92BFD8EEF468 /* ReadrPDFGlyphReplayTests.swift */,
+				7AD56A8C22EBA5C077E7BB74 /* ReadrPDFPreservationTests.swift */,
 				8A0A845F9760D85E7A633491 /* ReadrPDFColumnLabelTests.swift */,
 				22F140585B8892B447A47EA5 /* ReadrPDFPageScanTests.swift */,
 				A930BBF830CA9ED02A697CC5 /* ReadrPDFReadingOrderTests.swift */,
@@ -7755,6 +7761,7 @@
 				8B3D497F2C0DF268AE1FE653 /* legado_multiple_sources.json in Resources */,
 				D9AB03270D6E86340A105857 /* legado_single_source.json in Resources */,
 				396A2AC5D508822F918E2551 /* visual-glyphs.json in Resources */,
+				2BD12466FB377223ED08EEC8 /* reading-order-bc04f293.json in Resources */,
 				03FA81154CB5067C85E33BB0 /* words-glyphs.json in Resources */,
 				A9CAA729B2E8B4DCDF7D17AB /* legado_source_js.json in Resources */,
 				794FD606545B9368CD9CF18F /* legado_source_minimal.json in Resources */,
@@ -8217,6 +8224,7 @@
 				4BC928B12C82C1C087CC671C /* ReadrPDFInteractionStateTests.swift in Sources */,
 				80276982F967A44CE6B35776 /* ReadrPDFLayoutReviewTests.swift in Sources */,
 				072251E4A83A53E421ED6B06 /* ReadrPDFGlyphReplayTests.swift in Sources */,
+				01EF5728BF857ECB427B2CC8 /* ReadrPDFPreservationTests.swift in Sources */,
 				A2066406726F6CD8F1613EBF /* ReadrPDFColumnLabelTests.swift in Sources */,
 				05C9951E7BF106981223D2F0 /* ReadrPDFPageScanTests.swift in Sources */,
 				73D53B63EBFCC92772835047 /* ReadrPDFReadingOrderTests.swift in Sources */,

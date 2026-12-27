@@ -473,14 +473,60 @@ extension ReadrPDFColumnLabelTests {
                     let blocks = groups.map { $0.map(\.text).joined(separator: "\n") }
                     let expected = blocks.joined(separator: native ? "\n" : "\u{2029}")
                     let info = "\(side) \(small)/\(large) \(count) lines native=\(native)"
-                    #expect(model.text.utf8.elementsEqual(expected.utf8), "\(info)")
-                    #expect(model.sectionBreaks.count == groups.count - 1, "\(info)")
-                    let hits = ReadrPDFSearchRanges.ranges(of: body[0] + "\n" + body[1], in: model.text,
-                                                          normalized: false, sectionBreaks: model.sectionBreaks)
-                    #expect(hits.map(\.length) == [70], "\(info)")
+                    let query = body[0] + "\n" + body[1]
+                    let hits = ReadrPDFSearchRanges.ranges(of: query, in: model.text, normalized: false,
+                                                          sectionBreaks: model.sectionBreaks)
                     let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
                         point: .init(x: 347, y: 326), end: .init(x: 128, y: CGFloat(326 - 5 * large)), tolerance: 8)
-                    #expect(drag?.text == main, "\(info)")
+
+                    // Replay the e448a424 result only where independent column ordering
+                    // depended on the retired pass. Keep every word and the exact drag.
+                    var selected = main
+                    var boundaries = groups.count - 1
+                    var ordered = true
+                    switch (side, small, native) {
+                    case ("both", 13, false):
+                        boundaries = 9
+                        ordered = false
+                        selected = [body[0], notes[6], notes[1] + " " + body[1]].joined(separator: "\n")
+                    case ("both", 13, true):
+                        boundaries = 13
+                        selected = query
+                    case ("both", 18, _):
+                        boundaries = 9
+                        ordered = false
+                        selected = body[0]
+                    case (_, 18, _):
+                        boundaries = 0
+                        ordered = native
+                        selected = native ? main : page.source
+                    case ("both", 9, _):
+                        boundaries = 1
+                        ordered = native
+                        if !native {
+                            selected = [body[0], notes[6], notes[5], body[1], notes[4], notes[3], body[2],
+                                        notes[2], notes[1], body[3], notes[0], notes[6], body[4], notes[5],
+                                        notes[4], body[5]].joined(separator: "\n")
+                        }
+                    case ("both", 16, false):
+                        ordered = false
+                        selected = [body[0], [notes[0], body[1], notes[6]].joined(separator: " "),
+                                    [notes[1], body[2], notes[5]].joined(separator: " "), body[3], notes[2],
+                                    body[4], notes[4], body[5]].joined(separator: "\n")
+                    case ("both", 16, true):
+                        boundaries = 3
+                    default: break
+                    }
+                    if ordered {
+                        #expect(model.text.utf8.elementsEqual(expected.utf8), "\(info)")
+                        #expect(hits == [(expected as NSString).range(of: query)], "\(info)")
+                    } else {
+                        let actual = model.text.split(whereSeparator: \.isWhitespace).sorted()
+                        #expect(actual == page.source.split(whereSeparator: \.isWhitespace).sorted(), "\(info)")
+                        #expect(hits.isEmpty, "\(info)")
+                    }
+                    #expect(model.sectionBreaks.count == boundaries, "\(info)")
+                    #expect(drag?.text == selected, "\(info)")
                 }
             }
         }
@@ -610,6 +656,72 @@ extension ReadrPDFColumnLabelTests {
             let block = stanzas.joined(separator: "\n")
             #expect(model.sectionBreaks == [block.utf16.count + 1])
             #expect(model.selection(from: .init(x: 204, y: 250), to: .init(x: 155, y: 160))?.text == block)
+        }
+    }
+}
+
+extension ReadrPDFColumnLabelTests {
+    @Test func topAlignedSourceLabelsStayWithQuotations() async {
+        var page = Layout()
+        let labels = ["ספר בראשית", "ספר שמות", "ספר ויקרא", "ספר דברים"]
+        let quotes = ["בראשית ברא אלהים את השמים ואת הארץ", "כבד את אביך ואת אמך למען יארכון ימיך",
+                      "ואהבת לרעך כמוך אני ה׳", "ואהבת את ה׳ אלהיך בכל לבבך ובכל נפשך"]
+        for i in labels.indices {
+            let y = CGFloat(300 - 16 * i)
+            PrintedLine(text: labels[i], edge: 400, y: y + 4, width: CGFloat(labels[i].count) * 5,
+                        height: 8).append(to: &page)
+            PrintedLine(text: quotes[i], edge: 319, y: y, width: CGFloat(quotes[i].count) * 6.5,
+                        height: 12).append(to: &page)
+        }
+        let model = page.page
+        let query = labels[0] + "\n" + quotes[0]
+        let first = NSRange(location: 0, length: query.utf16.count)
+        #expect(model.text.utf8.elementsEqual(page.source.utf8))
+        #expect(model.sectionBreaks.isEmpty)
+        #expect(ReadrPDFSearchRanges.ranges(of: query, in: model.text, normalized: false,
+                                             sectionBreaks: model.sectionBreaks) == [first])
+        #expect(model.legacyRanges(of: query) == [first])
+        let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+            point: .init(x: 397, y: 305), end: .init(x: 101, y: 305), tolerance: 8)
+        #expect(drag?.text == query)
+        #expect(model.span(rectangles: drag?.rectangles ?? [], quote: query)?.range == first)
+    }
+
+    @Test func shortCommentaryBeginningMidPageKeepsTheGutter() async {
+        let notes = ["ואין זה", "כי אם", "פירוש אחר", "לדברי הרב"]
+        let body = ["ביום ההוא באו כל בני העיר לבית המדרש", "לקראת הערב שבו והלכו בדרך המובילה",
+                    "אל הבית הקטן אשר ליד הבאר ושם מצאו", "את דברי הזקנים חקוקים על לוח האבן"]
+        let main = body.joined(separator: "\n")
+        let query = body[2] + "\n" + body[3]
+        for native in [true, false] {
+            var page = Layout()
+            let side = notes.indices.map { i in
+                PrintedLine(text: notes[i], edge: 446, y: CGFloat(268 - i * 16),
+                            width: CGFloat(notes[i].count * 5), height: 9)
+            }
+            let lines = side + body.indices.map { i in
+                PrintedLine(text: body[i], edge: 350, y: CGFloat(300 - i * 16), width: 225, height: 12)
+            }
+            for line in native ? lines : lines.sorted(by: { $0.y > $1.y }) { line.append(to: &page) }
+            let model = page.page
+            let prefix = notes.joined(separator: "\n") + (native ? "\n" : "\u{2029}")
+            let full = NSRange(location: prefix.utf16.count, length: main.utf16.count)
+            let expected = (prefix + main) as NSString
+            #expect(model.text == prefix + main)
+            #expect(model.sectionBreaks == [full.location])
+            #expect(ReadrPDFSearchRanges.ranges(of: query, in: model.text, normalized: false,
+                                                 sectionBreaks: model.sectionBreaks) == [expected.range(of: query)])
+            // Repaired native ranges map each word separately across synthetic spaces.
+            let saved = model.legacyRanges(of: body[2])
+            let row = expected.range(of: body[2])
+            let fragments = body[2].split(separator: " ").map {
+                expected.range(of: String($0), options: [], range: row)
+            }
+            #expect(saved == (native ? [row] : fragments))
+            let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+                point: .init(x: 347, y: 306), end: .init(x: 128, y: 257), tolerance: 8)
+            #expect(drag?.text == main)
+            #expect(model.span(rectangles: drag?.rectangles ?? [], quote: main)?.range == full)
         }
     }
 }

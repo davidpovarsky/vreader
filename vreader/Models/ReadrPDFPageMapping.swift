@@ -40,12 +40,90 @@ enum ReadrPDFQuoteResolver {
     }
 }
 
+/// PDFKit on iOS returns the printed shape of a bracket in a right-to-left
+/// run, so "(א)" arrives as ")א(". Spacing shows which side a bracket is on.
+/// Every replacement keeps its UTF-16 length, so no offset moves.
+enum ReadrPDFBrackets {
+    private static let mirrored: [Unicode.Scalar: Unicode.Scalar] = [
+        "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<"
+    ]
+
+    /// Correct a page only when most of its brackets beside Hebrew or numbers
+    /// face the wrong way. A bracket whose own spacing is right never changes.
+    static func restored(in text: String) -> String {
+        guard text.unicodeScalars.contains(where: { mirrored[$0] != nil }) else { return text }
+        var units = Array(text.unicodeScalars)
+        var agree = 0, contradict = 0
+        var candidates = [Int]()
+        for index in units.indices where mirrored[units[index]] != nil {
+            let opens = "([{<".unicodeScalars.contains(units[index])
+            guard let side = opening(at: index, in: units) else {
+                candidates.append(index)
+                continue
+            }
+            let inner = side ? units[index + 1] : units[index - 1]
+            if side != opens { candidates.append(index) }
+            guard !isLatin(inner) else { continue }
+            if side == opens { agree += 1 } else { contradict += 1 }
+        }
+        guard contradict > agree else { return text }
+        let original = units
+        for index in candidates where !insideLatin(index, in: original) {
+            units[index] = mirrored[units[index]] ?? units[index]
+        }
+        var result = String.UnicodeScalarView()
+        result.append(contentsOf: units)
+        return String(result)
+    }
+
+    static func swapped(_ text: String) -> String {
+        var result = String.UnicodeScalarView()
+        result.append(contentsOf: text.unicodeScalars.map { mirrored[$0] ?? $0 })
+        return String(result)
+    }
+
+    /// For text whose position is verified separately. Quotes saved before
+    /// this correction may still hold the printed shapes.
+    static func sameLiteral(_ a: String, _ b: String) -> Bool {
+        func neutral(_ text: String) -> [Unicode.Scalar] {
+            text.unicodeScalars.map { scalar in
+                mirrored[scalar].map { min(scalar, $0) } ?? scalar
+            }
+        }
+        return a.utf16.elementsEqual(b.utf16) || neutral(a) == neutral(b)
+    }
+
+    private static func opening(at index: Int, in units: [Unicode.Scalar]) -> Bool? {
+        func space(_ i: Int) -> Bool { !units.indices.contains(i) || units[i].properties.isWhitespace }
+        func ink(_ i: Int) -> Bool { !space(i) && mirrored[units[i]] == nil }
+        if space(index - 1), ink(index + 1) { return true }
+        guard ink(index - 1) else { return nil }
+        return space(index + 1) || ".,:;!?".unicodeScalars.contains(units[index + 1]) ? false : nil
+    }
+
+    private static func isLatin(_ scalar: Unicode.Scalar) -> Bool {
+        scalar.properties.isAlphabetic && !ReadrPDFPageText.needsOrdering(String(scalar))
+    }
+
+    private static func insideLatin(_ index: Int, in units: [Unicode.Scalar]) -> Bool {
+        guard let before = units[..<index].last(where: { $0.properties.isAlphabetic }),
+              let after = units[(index + 1)...].first(where: { $0.properties.isAlphabetic }) else { return false }
+        return isLatin(before) && isLatin(after)
+    }
+}
+
 extension ReadrPDFPageText {
     /// Legacy locators refer to native text, even when the same words have
     /// become a different, unique phrase elsewhere in the repaired text.
     func legacyRanges(of quote: String, before: String? = nil, after: String? = nil) -> [NSRange] {
-        guard let native = ReadrPDFQuoteResolver.uniqueRange(of: quote, in: source, before: before, after: after)
-        else { return [] }
+        if let native = ReadrPDFQuoteResolver.uniqueRange(of: quote, in: source, before: before, after: after) {
+            return savedRanges(forNative: native)
+        }
+        // Newer quotes hold logical brackets, the native text printed ones.
+        let printed = ReadrPDFBrackets.swapped(quote)
+        guard !printed.utf16.elementsEqual(quote.utf16), let native = ReadrPDFQuoteResolver.uniqueRange(
+            of: printed, in: source, before: before.map(ReadrPDFBrackets.swapped),
+            after: after.map(ReadrPDFBrackets.swapped)) else { return [] }
         return savedRanges(forNative: native)
     }
 
@@ -81,7 +159,7 @@ extension ReadrPDFPageText {
         let left = quote.prefix(while: { $0.isWhitespace }).utf16.count
         guard ink.range.location >= left,
               let candidate = selectionSpan(for: NSRange(location: ink.range.location - left, length: quote.utf16.count)),
-              candidate.text.utf16.elementsEqual(quote.utf16),
+              ReadrPDFBrackets.sameLiteral(candidate.text, quote),
               candidate.matches(rectangles: rectangles) else { return nil }
         return candidate
     }
@@ -97,7 +175,7 @@ extension ReadrPDFPageText {
                   r.length > 0, r.length <= original.length - r.location else { return false }
             ink += original.substring(with: r).filter { !$0.isWhitespace }
         }
-        return ink.utf16.elementsEqual(span.text.filter { !$0.isWhitespace }.utf16)
+        return ReadrPDFBrackets.sameLiteral(ink, span.text.filter { !$0.isWhitespace })
     }
 
     func stationaryEndpoint(nativeRanges: [NSRange], near point: CGPoint, tolerance: CGFloat) -> CGPoint? {

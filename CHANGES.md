@@ -59,6 +59,13 @@
 - **Why** — Copy, Ask, Listen and highlights must all use the text that is painted as selected.
 - **Do not break** — Do not compare `PDFSelection` objects by identity. Regression: `ReadrPDFInteractionStateTests`.
 
+### Asufot PDF brackets in Hebrew text
+
+- **Before** — PDFKit on iOS returns the printed shape of a bracket in a right-to-left run. Selecting, copying, searching or asking about "(דף)" used ")דף(".
+- **Now** — `ReadrPDFBrackets` restores the logical brackets of a Hebrew page when most of them face the wrong way according to the spaces around them. The length does not change, so offsets and saved ranges stay. Quotes saved with the printed shapes still find their place.
+- **Why** — The macOS captures used for the first fixtures return logical brackets, so only the iOS tests showed it.
+- **Do not break** — Do not flip brackets inside a Latin phrase or on a page without clear evidence, and compare native text through `sameLiteral` only where the position is checked too. Regressions: `printedBracketShapesBecomeLogicalWithoutMovingOffsets` and `ReadrPDFGeometryIntegrationTests`.
+
 ## 2026-12-26
 
 ### Hanlin read delivery

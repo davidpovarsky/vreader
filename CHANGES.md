@@ -12,7 +12,7 @@
 ### The bar's edge after changing the reading theme
 
 - **Before** — After a theme change in a scrolling EPUB, a strip in the old theme's colour could stay behind the top buttons until the page was scrolled.
-- **Now** — The edge is taken away for a drawn frame and put back, and this is repeated twice shortly after the change, unless the theme changed again.
+- **Now** — The edge is taken away for a drawn frame and put back, and this is repeated twice shortly after the change, unless the theme changed again. The web page is also given the new colour for the area under it.
 - **Why** — Hidden and shown in the same pass, the edge kept its old colour. On a busy device WebKit also answers the script before it has drawn the new colour, so a single redraw came too early.
 - **Do not break** — Keep the wait between hiding and showing, and the repeats.
 

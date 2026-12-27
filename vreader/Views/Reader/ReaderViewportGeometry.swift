@@ -13,6 +13,7 @@
 #if canImport(UIKit)
 import SwiftUI
 import UIKit
+import WebKit
 
 /// Space the shown bars (and the device's own safe area) need at each end.
 struct ReaderViewportClearance: Equatable, Sendable {
@@ -463,8 +464,14 @@ enum ReaderFloatingBars {
 
     /// A web page keeps the old theme's colour in the edge under the bar until it is scrolled.
     /// The edge has to be away for a drawn frame: hidden and shown in one pass, it stays as it was.
-    @MainActor static func redrawTopEdge(in view: UIView) async {
-        let edges = scrollViews(in: view).map(\.topEdgeEffect).filter { !$0.isHidden }
+    /// WebKit tints the edge with the colour under the page, which it may update late, so an opaque
+    /// page's new colour is handed to it.
+    @MainActor static func redrawTopEdge(in view: UIView, pageColor: UIColor?) async {
+        let scrolls = scrollViews(in: view)
+        for scroll in scrolls {
+            (scroll.superview as? WKWebView)?.underPageBackgroundColor = pageColor
+        }
+        let edges = scrolls.map(\.topEdgeEffect).filter { !$0.isHidden }
         edges.forEach { $0.isHidden = true }
         try? await Task.sleep(for: .milliseconds(80))
         edges.forEach { $0.isHidden = false }

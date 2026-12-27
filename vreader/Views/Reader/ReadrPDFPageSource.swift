@@ -3,7 +3,7 @@ import CoreGraphics
 import Foundation
 import PDFKit
 
-/// One original PDF page, without whitespace rewriting or a synthetic flat
+/// One logical PDF page, without a synthetic flat
 /// document offset. This value is also the text renderer's selection identity.
 struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
     let documentIdentity: UUID
@@ -32,7 +32,7 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
         let hasEmbeddedText = connection.originalPageReference(at: pageIndex).map {
             ReadrPDFEmbeddedTextScan()?.containsText(on: $0) ?? false
         } ?? false
-        let text = hasEmbeddedText ? page.string ?? "" : ""
+        let text = hasEmbeddedText ? ReadrPDFPageGeometry.text(on: page) : ""
         return Self(documentIdentity: identity, pageIndex: pageIndex, text: text)
     }
 
@@ -54,7 +54,7 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
     @MainActor
     func livePage(in connection: ReadrPDFViewConnection) -> PDFPage? {
         guard let page = originalPage(in: connection),
-              ReadrPDFSourceDigest.sha256(page.string ?? "") == textSHA256 else { return nil }
+              ReadrPDFSourceDigest.sha256(ReadrPDFPageGeometry.text(on: page)) == textSHA256 else { return nil }
         return page
     }
 
@@ -63,16 +63,7 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
     @MainActor
     func offset(at point: CGPoint, connection: ReadrPDFViewConnection) -> Int? {
         guard point.x.isFinite, point.y.isFinite, let page = livePage(in: connection) else { return nil }
-        let index = page.characterIndex(at: point)
-        guard index >= 0, index < lengthUTF16, index < page.numberOfCharacters else { return nil }
-        let bounds = page.characterBounds(at: index)
-        guard !bounds.isEmpty, !bounds.isNull, bounds.contains(point) else { return nil }
-        let range = (text as NSString).rangeOfComposedCharacterSequence(at: index)
-        guard range.length > 0, range.location < page.numberOfCharacters,
-              range.length <= page.numberOfCharacters - range.location,
-              let selection = page.selection(for: range), let native = selection.string,
-              native.utf16.elementsEqual((text as NSString).substring(with: range).utf16) else { return nil }
-        return range.location
+        return ReadrPDFPageGeometry.model(for: page).offset(at: point)
     }
 
     @MainActor
@@ -80,15 +71,7 @@ struct ReadrPDFPageSource: Identifiable, Sendable, Equatable {
         guard offsetUTF16 >= 0, offsetUTF16 <= lengthUTF16, lengthUTF16 > 0,
               let page = livePage(in: connection) else { return nil }
         let index = min(offsetUTF16, lengthUTF16 - 1)
-        guard index < page.numberOfCharacters else { return nil }
-        let range = (text as NSString).rangeOfComposedCharacterSequence(at: index)
-        guard range.length > 0, range.location < page.numberOfCharacters,
-              range.length <= page.numberOfCharacters - range.location,
-              let native = page.selection(for: range)?.string,
-              native.utf16.elementsEqual((text as NSString).substring(with: range).utf16) else { return nil }
-        let bounds = page.characterBounds(at: index)
-        guard !bounds.isNull, !bounds.isEmpty, bounds.origin.x.isFinite, bounds.origin.y.isFinite else { return nil }
-        return bounds
+        return ReadrPDFPageGeometry.model(for: page).bounds(at: index)
     }
 }
 

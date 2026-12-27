@@ -14,6 +14,7 @@ import PDFKit
 /// Extracts text from PDF documents for search indexing.
 struct PDFTextExtractor: SearchTextExtractor {
 
+    @MainActor
     func extractTextUnits(
         from url: URL,
         fingerprint: DocumentFingerprint
@@ -22,18 +23,17 @@ struct PDFTextExtractor: SearchTextExtractor {
             throw PDFTextExtractorError.cannotOpenPDF(url.lastPathComponent)
         }
 
-        var units: [TextUnit] = []
-        let pageCount = document.pageCount
-
-        for i in 0..<pageCount {
-            let pageText = document.page(at: i)?.string ?? ""
-            units.append(TextUnit(
-                sourceUnitId: "pdf:page:\(i)",
-                text: pageText
-            ))
+        guard !document.isLocked, document.allowsCopying else {
+            throw PDFTextExtractorError.cannotOpenPDF(url.lastPathComponent)
         }
-
-        return units
+        return try await ReadrPDFPageScan().reduce(count: document.pageCount, into: [TextUnit](),
+            read: { index in
+                try await ReadrPDFPageGeometry.text(in: document, at: index) {
+                    !document.isLocked && document.allowsCopying
+                }
+            }, consume: { units, index, text in
+                units.append(TextUnit(sourceUnitId: "pdf:page:\(index)", text: text))
+            })
     }
 }
 

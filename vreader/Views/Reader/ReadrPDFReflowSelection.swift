@@ -27,6 +27,14 @@ struct ReadrPDFReflowSelection {
               !target.expectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
 
         let snapshot = resolveNative(target, connection).flatMap { selection -> ReadrPDFSelectionSnapshot? in
+            if let page = source.livePage(in: connection) {
+                let model = ReadrPDFPageGeometry.model(for: page)
+                if model.isRepaired {
+                    guard let range = target.validatedRange(in: model.text),
+                          let span = model.span(for: range) else { return nil }
+                    return ReadrPDFSelectionSnapshot.capture(span: span, selection: selection, on: page, in: view)
+                }
+            }
             guard let capture = ReadrPDFSelectionSnapshot.capture(selection: selection, in: view),
                   capture.selectedText.utf16.elementsEqual(target.expectedText.utf16) else { return nil }
             return capture

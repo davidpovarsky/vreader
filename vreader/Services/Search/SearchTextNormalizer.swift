@@ -199,6 +199,18 @@ enum ReadrPDFSearchRanges {
         return results
     }
 
+    static func contextWindow(in source: NSString, match: NSRange, before: Int, after: Int) -> NSRange {
+        var start = max(0, match.location - before)
+        var end = NSMaxRange(match) + min(after, source.length - NSMaxRange(match))
+        let left = source.range(of: "\u{2029}", options: .backwards,
+            range: NSRange(location: start, length: match.location - start))
+        let right = source.range(of: "\u{2029}", options: [],
+            range: NSRange(location: NSMaxRange(match), length: end - NSMaxRange(match)))
+        if left.location != NSNotFound { start = NSMaxRange(left) }
+        if right.location != NSNotFound { end = right.location }
+        return NSRange(location: start, length: end - start)
+    }
+
     /// Compact, grapheme-safe context with Readr's existing 24/32-character budget.
     /// Omit incomplete context-edge tokens, but never trim the original match.
     /// A match inside an unbroken long token keeps the bounded fragment.
@@ -206,9 +218,8 @@ enum ReadrPDFSearchRanges {
         let source = text as NSString
         guard range.location >= 0, range.location < source.length,
               range.length > 0, range.length <= source.length - range.location else { return "" }
-        let start = max(0, range.location - 24)
-        let end = NSMaxRange(range) + min(32, source.length - NSMaxRange(range))
-        let window = source.rangeOfComposedCharacterSequences(for: NSRange(location: start, length: end - start))
+        let bounded = contextWindow(in: source, match: range, before: 24, after: 32)
+        let window = source.rangeOfComposedCharacterSequences(for: bounded)
         guard let context = Range(window, in: text),
               let match = Range(source.rangeOfComposedCharacterSequences(for: range), in: text) else { return "" }
         var lower = context.lowerBound

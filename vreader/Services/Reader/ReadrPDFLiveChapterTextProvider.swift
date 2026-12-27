@@ -33,10 +33,10 @@ final class ReadrPDFLiveChapterTextProvider: ChapterTextProviding {
         try Task.checkCancellation()
         guard let index = Self.pageIndex(unit) else { throw ChapterTextProviderError.unknownUnit(unit) }
         guard let document = liveDocument else { throw ChapterTextProviderError.sourceUnavailable(unit) }
-        guard index < document.pageCount, let page = document.page(at: index) else {
+        guard index < document.pageCount else {
             throw ChapterTextProviderError.unknownUnit(unit)
         }
-        return page.string ?? ""
+        return try await ReadrPDFPageGeometry.text(in: document, at: index) { self.liveDocument === document }
     }
 
     func unit(containing locator: Locator) async -> TranslationUnitID? {

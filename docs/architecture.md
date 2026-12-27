@@ -137,12 +137,16 @@ an implemented row is not an accepted visual comparison.
   glass capsule (decision 0003); their stored toggle, the page number
   capsule below the top bar and the original optional metrics share
   the same canonical page and native zoom.
-- **PDF text and navigation.** `ReadrPDFPageSource` captures one original page's
-  unmodified text and SHA-256. `ReadrPDFTextTarget` carries the real page and
-  UTF-16 range, expected literal text and page digest. The resolver validates
-  those against the live document before requesting a native selection;
-  it never substitutes the first matching quote. Native outline targets also
-  retain document identity, destination point and zoom. Displayed actionable
+- **PDF text and navigation.** `ReadrPDFPageGeometry` samples literal PDFKit
+  selection bounds on the main actor. `ReadrPDFReadingOrder` groups graphemes
+  by baseline, recurring gutter and word gaps. `ReadrPDFPageText` keeps the
+  native text when word order and boundaries agree, when geometry is incomplete,
+  or when fewer than half the letters are Hebrew. Repaired pages separate columns with
+  U+2029 and map logical UTF-16 spans to native fragments and page rectangles.
+  `ReadrPDFPageSource` hashes this logical text. Navigation checks the quote,
+  digest, page, range and selection position before returning a PDFSelection.
+  Saved annotations retain their normalized anchors and native-quote fallback.
+  Native outline targets also retain document identity, destination point and zoom. Displayed actionable
   native links retain their touch before the reader's tap-zone recognizer begins,
   so PDFKit navigation cannot also dispatch a reader page turn.
   `ReadrPDFReadingSession`
@@ -162,7 +166,11 @@ an implemented row is not an accepted visual comparison.
   native acceptance; it cannot mutate the reader or create another PDF view.
 - **PDF panels and indexing.** `ReadrPDFSearchIndexSession` extracts from the
   connected permission-checked document and serializes persistent FTS index
-  replacement. Existing FTS pagination remains; there is no 200-result cap.
+  replacement. `ReadrPDFPageScan` owns the page loop, ordering, hashing,
+  matching and snippets. Only value data crosses the actor boundary. Native
+  extraction yields within dense pages and rechecks access on resumption.
+  Literal search retains PDFKit find ownership and scans logical text for
+  phrases that span disordered runs. Existing FTS pagination remains; there is no 200-result cap.
   PDF search debounces 250 ms, Return submits the current field, and cancellation
   invalidates outstanding results. Other formats keep their prior behavior.
   `ReadrPDFContentsPanel` combines real outline destinations with the existing
@@ -1579,7 +1587,10 @@ open; no build1067 or TestFlight acceptance is claimed by this source candidate.
 ## PDF annotation packet completeness
 
 ReadrPDFSelectionSnapshot keeps the frozen native selection and verbatim text
-for Copy, Ask AI and Listen. Its annotation events form one complete capture
+for Copy, Ask AI and Listen. The point-based overload freezes the logical
+excerpt, line rectangles and narration target together. It requires both
+endpoints from the caller. Native-only and multi-page captures still use
+PDFKit's verbatim string. Its annotation events form one complete capture
 packet: a selected page with native ranges that cannot be reconstructed, or
 nonempty selected text without finite positive line geometry, makes the packet
 unavailable. Pages with no selected native ranges and successfully reconstructed

@@ -13,7 +13,8 @@
 
 - **Before** — After the assistant was closed once, opening it again showed "The previous chat is still closing" until the app was restarted. Moving to another book did not help, and the last draft was not saved.
 - **Now** — `NavonOwner` gives Hanlin two checks. An open chat needs its surface on screen. The last save while closing needs only the same account and library.
-- **Why** — One check served both, and it included "is the panel open", which is always false by the time the chat closes.
+  The Hanlin pin also holds the second half: the chat view no longer shuts its own writer down when it disappears before the chat is retired. It holds the model search fix as well: a new search starts at the top of the list.
+- **Why** — One check served both, and it included "is the panel open", which is always false by the time the chat closes. Hanlin made the same mistake once more on its own side.
 - **Do not break** — Do not pass the surface's `validate` as `validateFinalWriteAuthority`. Regression: `closingTheSurfaceDoesNotRefuseItsLastSave`, and `ReaderAIEntryInterfaceTests` now fails on the error screen.
 
 ### Ask and Translate from a PDF selection

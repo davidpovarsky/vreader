@@ -70,7 +70,8 @@ struct ReadrPDFInteractionStateTests {
         let c = State.NativeSelection(page: 1, ranges: [NSRange(location: 2, length: 8)])
         var drag = State.NativeDrag()
         #expect(drag.change(to: a, at: 100) == .forward)
-        #expect(drag.release(at: 100, began: 99, changed: false))
+        let opened1 = drag.release(at: 100, began: 99, changed: false)
+        #expect(opened1)
         #expect(drag.change(to: a, at: 103.4) == .correct)
         drag.pending = a
         #expect(drag.change(to: a, at: 100.1) == .wait)
@@ -83,11 +84,13 @@ struct ReadrPDFInteractionStateTests {
         drag.publish(c)
         drag.publish(c)
         #expect(drag.change(to: b, at: 103.5) == .forward)
-        #expect(drag.release(at: 104, began: 103, changed: true))
+        let opened2 = drag.release(at: 104, began: 103, changed: true)
+        #expect(opened2)
         #expect(drag.change(to: b, at: 104.1) == .correct)
         drag.finish()
         #expect(drag.change(to: b, at: 104.1) == .forward)
-        #expect(drag.release(at: 104, began: 103, changed: true))
+        let opened3 = drag.release(at: 104, began: 103, changed: true)
+        #expect(opened3)
         drag.hidden = true
         drag.hidden = false
         #expect(drag.change(to: b, at: 104.1) == .forward)
@@ -96,9 +99,11 @@ struct ReadrPDFInteractionStateTests {
     @Test func aSwipeThatChangedNothingDoesNotWaitForASelection() {
         let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 3)])
         var drag = State.NativeDrag()
-        #expect(!drag.release(at: 100, began: 99.9, changed: false))
+        let opened4 = drag.release(at: 100, began: 99.9, changed: false)
+        #expect(!opened4)
         #expect(drag.change(to: a, at: 100.1) == .forward)
-        #expect(drag.release(at: 100, began: 99.9, changed: true))
+        let opened5 = drag.release(at: 100, began: 99.9, changed: true)
+        #expect(opened5)
         #expect(drag.change(to: a, at: 100.1) == .correct)
     }
 

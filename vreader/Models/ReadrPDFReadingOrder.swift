@@ -134,6 +134,8 @@ enum ReadrPDFReadingOrder {
         let gap = row[i].bounds.minX - row[i - 1].bounds.maxX
         guard gap >= row[i].bounds.height else { return .none }
         let left = row[..<i], right = row[i...]
+        guard left.contains(where: { $0.text.contains(where: \.isLetter) }),
+              right.contains(where: { $0.text.contains(where: \.isLetter) }) else { return .none }
         let a = left.dropFirst().reduce(left[0].range) { NSUnionRange($0, $1.range) }
         let b = right.dropFirst().reduce(right[i].range) { NSUnionRange($0, $1.range) }
         let start = min(NSMaxRange(a), NSMaxRange(b)), end = max(a.location, b.location)
@@ -147,21 +149,20 @@ enum ReadrPDFReadingOrder {
         }
         let leftRuns = multipleRuns(left, a), rightRuns = multipleRuns(right, b)
 
-        // Check for letters in the continuous text facing the gap. A
-        // detached caption cannot turn a lone number into facing text.
+        // For compact parallel lines, compare the continuous text facing
+        // the gap. A detached run beyond that text cannot change its width.
         func ink(_ indices: some Sequence<Int>) -> CGFloat {
             var width: CGFloat = 0
             var previous: CGRect?
             for index in indices {
                 let glyph = row[index], box = glyph.bounds
                 if let p = previous, max(p.minX - box.maxX, box.minX - p.maxX) >= box.height { break }
-                if glyph.text.contains(where: \.isLetter) { width += box.width }
+                if glyph.text.contains(where: { $0.isLetter || $0.isNumber }) { width += box.width }
                 previous = box
             }
             return width
         }
         let x = ink(left.indices.reversed()), y = ink(right.indices)
-        guard x > 0, y > 0 else { return .none }
         // At an outer margin, two runs can be a label and its number.
         // Require comparable continuous text on both sides of the gap.
         if leftRuns && rightRuns { return min(x, y) * 2 >= max(x, y) ? .parallel : .strong }

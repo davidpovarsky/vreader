@@ -18,8 +18,7 @@ enum ReadrPDFReadingOrder {
             tokens[glyph.range.location] = token
             end = NSMaxRange(glyph.range)
         }
-        let groups = commentary(glyphs, rtl: rtl, source: source as NSString)
-            ?? sections(baselines(glyphs), rtl: rtl, source: source as NSString)
+        let groups = sections(baselines(glyphs), rtl: rtl, source: source as NSString)
         return groups.enumerated().flatMap { column, rows in
             rows.map { ReadrPDFOrderedLine(column: column, words: words($0, tokens: tokens)) }
         }
@@ -128,68 +127,6 @@ enum ReadrPDFReadingOrder {
         return explicit ? numerals * 2 > sides.count : !leadingText && numerals == sides.count
     }
 
-    private static func prose(_ line: String) -> Bool {
-        let lengths = line.split(whereSeparator: \.isWhitespace).map { $0.filter(\.isLetter).count }
-        return lengths.filter { $0 >= 3 }.count >= 2 || lengths.filter { $0 >= 2 }.count >= 3
-    }
-
-    // Find uninterrupted vertical gaps before grouping by baseline. Body
-    // text and either margin can have entirely different line spacings.
-    private static func commentary(_ glyphs: Row, rtl: Bool, source: NSString) -> [[Row]]? {
-        guard rtl else { return nil }
-        let sorted = glyphs.sorted { $0.bounds.minX < $1.bounds.minX }
-        guard let first = sorted.first else { return nil }
-        var edge = first.bounds
-        var columns: [Row] = [[first]]
-        for glyph in sorted.dropFirst() {
-            let box = glyph.bounds
-            if box.minX - edge.maxX >= min(edge.height, box.height) * 1.2 {
-                guard columns.count < 3 else { return nil }
-                columns.append([])
-            }
-            columns[columns.count - 1].append(glyph)
-            if box.maxX > edge.maxX { edge = box }
-        }
-        guard columns.count > 1 else { return nil }
-        let blocks = columns.reversed().map(baselines)
-        guard blocks.allSatisfy({ $0.count >= 3 }) else { return nil }
-        var previous: (native: Range<Int>, span: ClosedRange<CGFloat>, step: CGFloat)?
-        for block in blocks {
-            let boxes = block.map { $0.reduce(CGRect.null) { $0.union($1.bounds) } }
-            let h = boxes[0].height, step = boxes[0].minY - boxes[1].minY
-            // Every row must belong to this flow. A single detached block,
-            // heading or folio leaves the page to ordinary section handling.
-            guard step > h * 0.25, step <= 2 * h,
-                  boxes.allSatisfy({ abs($0.maxX - boxes[0].maxX) <= h * 0.5 }),
-                  zip(boxes, boxes.dropFirst()).allSatisfy({ abs($0.minY - $1.minY - step) <= h * 0.25 })
-            else { return nil }
-            let start = block[0].map(\.range.location).min() ?? 0
-            var end = start, proseLines = 0
-            for row in block {
-                let range = row.dropFirst().reduce(row[0].range) { NSUnionRange($0, $1.range) }
-                let line = source.substring(with: range)
-                guard range.location >= end, line.contains(where: \.isLetter), !line.contains(where: \.isNewline),
-                      source.substring(with: source.lineRange(for: range))
-                        .trimmingCharacters(in: .whitespacesAndNewlines) == line else { return nil }
-                if prose(line) { proseLines += 1 }
-                end = NSMaxRange(range)
-            }
-            guard proseLines * 3 >= block.count * 2 else { return nil }
-            let native = start..<end, span = boxes[boxes.count - 1].minY...boxes[0].minY
-            // With interleaved native ranges, matching line spacing and
-            // baselines could simply be labels beside their paragraphs.
-            if let prior = previous {
-                guard span.overlaps(prior.span) else { return nil }
-                if native.overlaps(prior.native), abs(step - prior.step) < 0.1 * h,
-                   abs((span.upperBound - prior.span.upperBound).remainder(dividingBy: step)) < 0.25 * h {
-                    return nil
-                }
-            }
-            previous = (native, span, step)
-        }
-        return blocks
-    }
-
     // Facing lines need text on both sides. A leader and folio can have
     // separate native runs and a wide gap without any second text flow.
     private static func evidence(_ row: Row, at i: Int, source: NSString) -> GutterEvidence {
@@ -197,8 +134,6 @@ enum ReadrPDFReadingOrder {
         let gap = row[i].bounds.minX - row[i - 1].bounds.maxX
         guard gap >= row[i].bounds.height else { return .none }
         let left = row[..<i], right = row[i...]
-        guard left.contains(where: { $0.text.contains(where: \.isLetter) }),
-              right.contains(where: { $0.text.contains(where: \.isLetter) }) else { return .none }
         let a = left.dropFirst().reduce(left[0].range) { NSUnionRange($0, $1.range) }
         let b = right.dropFirst().reduce(right[i].range) { NSUnionRange($0, $1.range) }
         let start = min(NSMaxRange(a), NSMaxRange(b)), end = max(a.location, b.location)
@@ -212,20 +147,21 @@ enum ReadrPDFReadingOrder {
         }
         let leftRuns = multipleRuns(left, a), rightRuns = multipleRuns(right, b)
 
-        // For compact parallel lines, compare the continuous text facing
-        // the gap. A detached run beyond that text cannot change its width.
+        // Check for letters in the continuous text facing the gap. A
+        // detached caption cannot turn a lone number into facing text.
         func ink(_ indices: some Sequence<Int>) -> CGFloat {
             var width: CGFloat = 0
             var previous: CGRect?
             for index in indices {
                 let glyph = row[index], box = glyph.bounds
                 if let p = previous, max(p.minX - box.maxX, box.minX - p.maxX) >= box.height { break }
-                if glyph.text.contains(where: { $0.isLetter || $0.isNumber }) { width += box.width }
+                if glyph.text.contains(where: \.isLetter) { width += box.width }
                 previous = box
             }
             return width
         }
         let x = ink(left.indices.reversed()), y = ink(right.indices)
+        guard x > 0, y > 0 else { return .none }
         // At an outer margin, two runs can be a label and its number.
         // Require comparable continuous text on both sides of the gap.
         if leftRuns && rightRuns { return min(x, y) * 2 >= max(x, y) ? .parallel : .strong }
@@ -276,14 +212,6 @@ enum ReadrPDFReadingOrder {
                 guard b.minX - a.maxX >= min(a.height, b.height) * 1.2 else { continue }
                 let strength = evidence(row, at: i, source: source)
                 guard strength != .none else { continue }
-                // A wide indent can cross into the centre even when the
-                // margin contains just one word and a number.
-                let centre = (a.maxX + b.minX) / 2
-                if strength != .parallel && abs(centre - page.midX) > page.width / 4 {
-                    let side = centre < page.midX ? row[..<i] : row[i...]
-                    let span = side.dropFirst().reduce(side[side.startIndex].range) { NSUnionRange($0, $1.range) }
-                    guard prose(source.substring(with: span)) else { continue }
-                }
                 if let current = best {
                     if strength.rawValue < current.strength.rawValue { continue }
                     if strength == current.strength && imbalance(i) >= imbalance(current.index) { continue }

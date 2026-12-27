@@ -95,7 +95,7 @@ enum ReadrPDFReadingOrder {
         return groups
     }
 
-    private enum GutterEvidence: Int {
+    private enum GutterEvidence {
         case none, isolated, compact, strong, parallel
 
         var isStrong: Bool { self == .strong || self == .parallel }
@@ -189,38 +189,57 @@ enum ReadrPDFReadingOrder {
         // Find a recurring corridor between independent text flows.
         // One large justified space or a title cannot establish two columns.
         var edges = [(x: CGFloat, delta: Int)]()
-        // Outside the centre, retain the existing exception for comparable
-        // facing blocks when a heading or footnote spans the gutter.
-        func addGap(_ a: CGRect, _ b: CGRect, parallel: Bool = false) {
-            let left = parallel ? a.maxX : max(a.maxX, page.midX - page.width / 4)
-            let right = parallel ? b.minX : min(b.minX, page.midX + page.width / 4)
+        func addGap(_ a: CGRect, _ b: CGRect) {
+            let left = max(a.maxX, page.midX - page.width / 4)
+            let right = min(b.minX, page.midX + page.width / 4)
             if right - left >= min(a.height, b.height) * 1.2 {
                 edges.append((left, 1))
                 edges.append((right, -1))
             }
         }
-        // One vote per baseline. Prefer two full text blocks to a wide
-        // indentation inside one of them, even if that space is wider.
+        // Vote for the most balanced gap first. A label indent can be more
+        // central than the real gutter, but only a repeated pair can replace it.
+        typealias Gap = (left: CGRect, right: CGRect)
+        var alternatives = [(balanced: Gap, pair: Gap)]()
+        var pairs = [Gap]()
         for row in rows {
+            func gap(_ i: Int) -> Gap { (row[i - 1].bounds, row[i].bounds) }
             func imbalance(_ i: Int) -> CGFloat {
                 let left = row[i - 1].bounds.maxX - row[0].bounds.minX
                 let right = row[row.count - 1].bounds.maxX - row[i].bounds.minX
                 return abs(left - right)
             }
-            var best: (index: Int, strength: GutterEvidence)?
-            for i in row.indices.dropFirst() {
-                let a = row[i - 1].bounds, b = row[i].bounds
-                guard b.minX - a.maxX >= min(a.height, b.height) * 1.2 else { continue }
+            let candidates = row.indices.dropFirst().compactMap { i -> (index: Int, strength: GutterEvidence)? in
                 let strength = evidence(row, at: i, source: source)
-                guard strength != .none else { continue }
-                if let current = best {
-                    if strength.rawValue < current.strength.rawValue { continue }
-                    if strength == current.strength && imbalance(i) >= imbalance(current.index) { continue }
-                }
-                best = (i, strength)
+                return strength == .none ? nil : (i, strength)
             }
-            if let best {
-                addGap(row[best.index - 1].bounds, row[best.index].bounds, parallel: best.strength == .parallel)
+            let ordinary = candidates.filter { $0.strength != .isolated }
+            guard let best = (ordinary.isEmpty ? candidates : ordinary).min(by: {
+                imbalance($0.index) < imbalance($1.index)
+            }) else { continue }
+            let balanced = gap(best.index)
+            if let pair = ordinary.filter({ $0.strength == .parallel }).min(by: {
+                imbalance($0.index) < imbalance($1.index)
+            }) {
+                let facing = gap(pair.index)
+                pairs.append(facing)
+                if !best.strength.isStrong {
+                    alternatives.append((balanced, facing))
+                    continue
+                }
+            }
+            addGap(balanced.left, balanced.right)
+        }
+        // Count the rows that already chose this gap too. Caption widths
+        // can change which gap is most balanced from one row to the next.
+        let commonLeft = pairs.map { $0.left.maxX }.max() ?? 0
+        let commonRight = pairs.map { $0.right.minX }.min() ?? 0
+        for (balanced, pair) in alternatives {
+            if pairs.count >= 3, commonLeft < commonRight {
+                edges.append((pair.left.maxX, 1))
+                edges.append((pair.right.minX, -1))
+            } else {
+                addGap(balanced.left, balanced.right)
             }
         }
         // The two columns can start on different baselines. Count a facing
@@ -279,8 +298,7 @@ enum ReadrPDFReadingOrder {
             candidates += 1
             longest = max(longest, facing)
         }
-        // With native column-major order even a short passage has an
-        // independent witness. Interleaved weak rows still need more support.
+        // Only native column order can corroborate isolated words.
         func precedes(_ a: [ArraySlice<ReadrPDFGlyph>], _ b: [ArraySlice<ReadrPDFGlyph>]) -> Bool {
             guard let end = a.joined().lazy.map({ $0.range.location }).max(),
                   let start = b.joined().lazy.map({ $0.range.location }).min() else { return false }
@@ -290,8 +308,14 @@ enum ReadrPDFReadingOrder {
         guard !numbered(firstSide, leadingText: leftFirst), !numbered(secondSide, leadingText: rightFirst) else {
             return nil
         }
-        if longest >= 5 || (longest >= 3 && supported > 0) { return split }
-        if candidates >= 3 && (leftFirst || rightFirst) {
+        // Three short facing rows suffice unless one side repeats the same
+        // caption throughout. In that case retain the longer run requirement.
+        func varies(_ sides: [ArraySlice<ReadrPDFGlyph>]) -> Bool {
+            guard let first = sides.first else { return false }
+            return sides.dropFirst().contains { !$0.elementsEqual(first, by: { $0.text == $1.text }) }
+        }
+        if candidates >= 3 && (leftFirst || rightFirst) { return split }
+        if longest >= 5 || (longest >= 3 && (supported > 0 || (varies(firstSide) && varies(secondSide)))) {
             return split
         }
         // Staggered lines have no shared row but support the same corridor.

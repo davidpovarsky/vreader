@@ -151,6 +151,14 @@ struct PDFViewBridge: UIViewRepresentable {
         drag.delegate = context.coordinator
         pdfView.addGestureRecognizer(drag)
 
+        let handle = UILongPressGestureRecognizer(target: context.coordinator,
+            action: #selector(Coordinator.observePDFHandle(_:)))
+        handle.minimumPressDuration = 0
+        handle.delegate = context.coordinator
+        pdfView.addGestureRecognizer(handle)
+        context.coordinator.dragObserver = drag
+        context.coordinator.handleObserver = handle
+
         // Observe page changes
         NotificationCenter.default.addObserver(
             context.coordinator,
@@ -391,6 +399,7 @@ struct PDFViewBridge: UIViewRepresentable {
         coordinator.dragTask?.cancel()
         coordinator.quoteTask?.cancel()
         coordinator.mappedSnapshot = nil
+        coordinator.selectionPainter.clear()
         if let paint = coordinator.searchPaint { ReadrPDFSearchPaint.clear(paint, from: pdfView) }
         coordinator.searchPaint = nil
         coordinator.viewConnection?.disconnect(pdfView)
@@ -565,6 +574,8 @@ struct PDFViewBridge: UIViewRepresentable {
                 nativeDrag.hidden = hidesNativeAccessibility
                 guard hidesNativeAccessibility, !oldValue else { return }
                 cancelPDFDrag()
+                grip = nil
+                selectionPainter.clear()
                 mappedSnapshot = nil
                 mappedNative = nil
                 selectionObserver.invalidate(notify: false)
@@ -582,7 +593,12 @@ struct PDFViewBridge: UIViewRepresentable {
         private var dragBegan: TimeInterval = 0
         /// The last lifted drag, kept until the next touch: PDFKit may still
         /// move its range.
-        private var liftedDrag: (page: PDFPage, start: CGPoint, end: CGPoint, previous: PDFSelection?)?
+        private var liftedDrag: (page: PDFPage, start: CGPoint, end: CGPoint, previous: PDFSelection?,
+                                 fallback: ReadrPDFSelectionSnapshot?)?
+        fileprivate let selectionPainter = ReadrPDFSelectionPainter()
+        private var grip: ReadrPDFSelectionPainter.Grip?
+        fileprivate weak var dragObserver: UIGestureRecognizer?
+        fileprivate weak var handleObserver: UIGestureRecognizer?
         private var nativeDrag = ReadrPDFInteractionState.NativeDrag()
         private var mappedNative: ReadrPDFInteractionState.NativeSelection?
         fileprivate var mappedSnapshot: ReadrPDFSelectionSnapshot?
@@ -617,25 +633,81 @@ struct PDFViewBridge: UIViewRepresentable {
                 liftedDrag = nil
                 dragChangedSelection = false
                 dragBegan = ProcessInfo.processInfo.systemUptime
-                previousSelection = view.currentSelection?.copy() as? PDFSelection
+                // The handles of a corrected selection have their own gesture.
+                previousSelection = selectionPainter.isShowing ? nil : view.currentSelection?.copy() as? PDFSelection
                 dragPage = view.page(for: location, nearest: false)
                 dragStart = dragPage.map { view.convert(location, to: $0) }
+            case .changed:
+                guard dragChangedSelection, view.currentSelection != nil, let page = dragPage, let point = dragStart,
+                      page === view.page(for: location, nearest: false) else { return }
+                selectionPainter.follow(from: point, to: view.convert(location, to: page), on: page, in: view)
             case .ended:
-                defer { dragStart = nil; dragPage = nil; previousSelection = nil }
+                var follows = false
+                defer {
+                    dragStart = nil; dragPage = nil; previousSelection = nil
+                    selectionPainter.endFollowing()
+                    if dragChangedSelection, !follows { selectionPainter.clear() }
+                }
                 guard let page = dragPage, let point = dragStart,
                       page === view.page(for: location, nearest: false) else { return }
                 let end = view.convert(location, to: page)
                 guard hypot(point.x - end.x, point.y - end.y) * view.scaleFactor > 3 else { return }
                 guard nativeDrag.release(at: ProcessInfo.processInfo.systemUptime, began: dragBegan,
                                          changed: dragChangedSelection) else { return }
-                liftedDrag = (page, point, end, previousSelection)
-                if dragChangedSelection { correctLiftedDrag(in: view) }
+                liftedDrag = (page, point, end, previousSelection, nil)
+                if dragChangedSelection { follows = correctLiftedDrag(in: view) }
             case .cancelled, .failed:
                 dragStart = nil
                 dragPage = nil
                 previousSelection = nil
+                if dragChangedSelection { selectionPainter.clear() }
             default: break
             }
+        }
+
+        /// PDFKit's handles would move the native range. Ours move the
+        /// corrected text, so this gesture takes the touch from PDFKit.
+        @objc func observePDFHandle(_ gesture: UILongPressGestureRecognizer) {
+            guard !isDismantled, let view = pdfView else { return }
+            let location = gesture.location(in: view)
+            if gesture.state == .began {
+                guard let found = selectionPainter.grip(at: location) else { return }
+                cancelPDFDrag()
+                selectionObserver.invalidate()
+                grip = found
+                return
+            }
+            guard let held = grip else { return }
+            let end = view.convert(CGPoint(x: location.x + held.offset.dx, y: location.y + held.offset.dy), to: held.page)
+            switch gesture.state {
+            case .changed:
+                selectionPainter.follow(from: held.fixed, to: end, on: held.page, in: view)
+            case .ended:
+                grip = nil
+                selectionPainter.endFollowing()
+                let now = ProcessInfo.processInfo.systemUptime
+                _ = nativeDrag.release(at: now, began: now, changed: true)
+                liftedDrag = (held.page, held.fixed, end, nil, mappedSnapshot)
+                if !correctLiftedDrag(in: view) { cancelPDFHandle(in: view) }
+            case .cancelled, .failed:
+                cancelPDFHandle(in: view)
+            default: break
+            }
+        }
+
+        private func cancelPDFHandle(in view: PDFView) {
+            grip = nil
+            cancelPDFDrag()
+            showCorrection(mappedSnapshot, in: view)
+            selectionObserver.selectionDidChange(in: view, mapped: mappedSnapshot)
+        }
+
+        private func showCorrection(_ snapshot: ReadrPDFSelectionSnapshot?, in view: PDFView) {
+            guard let snapshot, let paint = snapshot.paint, let page = snapshot.nativeSelection.pages.first else {
+                selectionPainter.clear()
+                return
+            }
+            selectionPainter.show(paint, on: page, in: view)
         }
 
         /// Replaces PDFKit's range with the text between the two finger points.
@@ -655,15 +727,18 @@ struct PDFViewBridge: UIViewRepresentable {
                 // Let PDFKit finish moving the range; each move restarts this.
                 try? await Task.sleep(for: .milliseconds(120))
                 guard !Task.isCancelled, let view else { return }
-                let snapshot = try? await ReadrPDFSelectionSnapshot.prepared(from: drag.start, to: drag.end,
+                let prepared = try? await ReadrPDFSelectionSnapshot.prepared(from: drag.start, to: drag.end,
                     previous: drag.previous, tolerance: tolerance, on: drag.page, in: view)
                 guard let self, !Task.isCancelled else { return }
+                // A handle released where there is no text keeps what was selected.
+                let snapshot = prepared ?? drag.fallback
                 let publishes = nativeDrag.canPublish(nativeRange(in: view))
                 dragTask = nil
                 nativeDrag.pending = nil
                 guard !isDismantled, !hidesNativeAccessibility,
                       self.pdfView === view, view.document === document else { return }
                 guard publishes else {
+                    selectionPainter.clear()
                     selectionObserver.selectionDidChange(in: view)
                     return
                 }
@@ -672,6 +747,7 @@ struct PDFViewBridge: UIViewRepresentable {
                     mappedNative = nativeRange(in: view)
                     mappedSnapshot = snapshot
                 }
+                showCorrection(mappedSnapshot, in: view)
                 nativeDrag.publish(nativeRange(in: view))
                 selectionObserver.selectionDidChange(in: view, mapped: snapshot)
             }
@@ -1083,6 +1159,7 @@ struct PDFViewBridge: UIViewRepresentable {
 
         @objc func selectionDidChange(_ notification: Notification) {
             guard !isDismantled, !isSearchHighlighting, let pdfView else { return }
+            if pdfView.currentSelection == nil { selectionPainter.clear() }
             if dragStart != nil {
                 dragChangedSelection = true
                 mappedSnapshot = nil
@@ -1103,7 +1180,7 @@ struct PDFViewBridge: UIViewRepresentable {
             // menu/cache state; the observer reads the latest native range.
             Task { @MainActor [weak self, weak pdfView] in
                 guard let self, let pdfView, !isDismantled,
-                      self.pdfView === pdfView else { return }
+                      self.pdfView === pdfView, grip == nil else { return }
                 let current = nativeRange(in: pdfView)
                 switch nativeDrag.change(to: current, at: ProcessInfo.processInfo.systemUptime) {
                 case .wait: return
@@ -1111,7 +1188,10 @@ struct PDFViewBridge: UIViewRepresentable {
                 case .forward: break
                 }
                 if dragTask != nil { cancelPDFDrag() }
-                if mappedNative == nil || mappedNative != current { mappedSnapshot = nil }
+                if mappedNative == nil || mappedNative != current {
+                    mappedSnapshot = nil
+                    if dragStart == nil { selectionPainter.clear() }
+                }
                 selectionObserver.selectionDidChange(in: pdfView, mapped: mappedSnapshot)
             }
         }
@@ -1207,11 +1287,11 @@ struct PDFViewBridge: UIViewRepresentable {
         // long-press recognizer (the unified popover is tap-triggered), so
         // the tap is the only recognizer this coordinator owns — it always
         // recognizes simultaneously with PDFKit's gestures.
-        nonisolated func gestureRecognizer(
+        func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer,
             shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
         ) -> Bool {
-            true
+            gestureRecognizer !== handleObserver && otherGestureRecognizer !== handleObserver
         }
 
         /// UIKit asks before touchesBegan, while the touched source page is
@@ -1223,6 +1303,8 @@ struct PDFViewBridge: UIViewRepresentable {
         }
 
         func shouldReceive(_ recognizer: UIGestureRecognizer, at location: CGPoint) -> Bool {
+            if recognizer === handleObserver { return selectionPainter.grip(at: location) != nil }
+            if recognizer === dragObserver { return selectionPainter.grip(at: location) == nil }
             guard recognizer is UITapGestureRecognizer, let pdfView else { return true }
             let isNativeLink = ReadrPDFNativeLinkHitTest.containsLink(at: location, in: pdfView)
             if isNativeLink { nativeResumeUserNavigationBegan() }

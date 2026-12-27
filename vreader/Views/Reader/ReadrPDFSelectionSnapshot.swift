@@ -15,6 +15,8 @@ struct ReadrPDFSelectionSnapshot {
     let events: [ReaderSelectionEvent]
     private let document: PDFDocument
     private var logicalTarget: ReadrPDFTextTarget? = nil
+    /// Set only when PDFKit would draw other text than the selected text.
+    private(set) var paint: ReadrPDFSelectionPaint? = nil
 
     /// Keep the word underneath the stationary handle even on the first
     /// adjustment, before the reader has ever produced a mapped selection.
@@ -75,7 +77,7 @@ struct ReadrPDFSelectionSnapshot {
             range: UTF16Range(startUTF16: span.range.location, endUTF16: NSMaxRange(span.range)),
             expectedText: span.text, pageTextSHA256: ReadrPDFSourceDigest.sha256(model.text))
         return Self(nativeSelection: copy, selectedText: span.text, events: [event], document: document,
-                    logicalTarget: target)
+                    logicalTarget: target, paint: ReadrPDFSelectionPaint(span, in: model))
     }
 
     static func capture(selection: PDFSelection, in view: PDFView) -> Self? {

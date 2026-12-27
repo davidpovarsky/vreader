@@ -66,6 +66,13 @@
 - **Why** — The macOS captures used for the first fixtures return logical brackets, so only the iOS tests showed it.
 - **Do not break** — Do not flip brackets inside a Latin phrase, a lone `<` or `>`, or a bracket on the evidence of another line. Raise `SearchTextNormalizer.indexVersion` whenever page text changes, and compare native text through `sameLiteral` only where the position is checked too. Regressions: `printedBracketShapesBecomeLogicalWithoutMovingOffsets`, `aSavedQuoteWithMixedBracketsNeverMovesToAnotherPlace` and `ReadrPDFGeometryIntegrationTests`.
 
+### Asufot PDF selection drawing and handles
+
+- **Before** — The corrected text was right in the menu, but the page showed another area and the handles sat in other lines. UIKit draws everything between the first and last native character, and a PDF that stores its words out of order has other lines between them.
+- **Now** — `ReadrPDFSelectionPainter` gives the system's highlight and handles the corrected lines, also while the finger is down. Dragging a handle moves that end of the corrected text and keeps the other end in place.
+- **Why** — The screen must show the same text that Copy and Ask will use.
+- **Do not break** — Keep the system highlight and handle views, and pass their own values through when nothing was corrected. UIKit does not add replacement views to a selection already on screen, so the painter adds them. The handle gesture must not run together with PDFKit's gestures. Regression: `ReadrPDFSelectionPaintTests`; the drawing itself needs a real drag and a screenshot in the simulator.
+
 ### Asufot PDF selection after the finger lifts
 
 - **Before** — PDFKit keeps moving the selected range after the finger lifts, and sometimes reports the first change only then. The bridge ignored a drag with no change during the touch, and cancelled its correction when a later change arrived. The reader then showed PDFKit's own range, which could start lines above the finger.

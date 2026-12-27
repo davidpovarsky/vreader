@@ -1610,6 +1610,11 @@ nonempty selected text without finite positive line geometry, makes the packet
 unavailable. Pages with no selected native ranges and successfully reconstructed
 whitespace-only selections contribute no annotation event.
 
+UIKit draws a PDF selection as one continuous native range. For a corrected
+selection ReadrPDFSelectionPainter wraps the views of the active
+UITextSelectionDisplayInteraction and supplies the lines and handle positions
+from ReadrPDFSelectionPaint. A gesture of its own drags those handles.
+
 PDFReaderContainerView rejects an unavailable packet through its existing status
 path before clearing selection handles or saving a highlight/note. Canonical
 per-page locators, the existing writer and retry suffix remain unchanged. This

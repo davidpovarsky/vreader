@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### The chat's message field kept the app busy
+
+- **Before** — With the chat open, every drawing pass of its message field read the list of tools, skills and agents again. On a slow or busy device the whole app stopped responding.
+- **Now** — The pinned Hanlin revision keeps that list until something in it changes.
+- **Why** — The list almost never changes while a chat is open.
+- **Do not break** — Do not pin a Hanlin revision without `HanlinComposerCapabilities.mountedCatalog`.
+
 ### The bar's edge after changing the reading theme
 
 - **Before** — After a theme change in a scrolling EPUB, a strip in the old theme's colour could stay behind the top buttons until the page was scrolled.

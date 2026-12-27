@@ -257,3 +257,91 @@ extension ReadrPDFColumnLabelTests {
         }
     }
 }
+
+extension ReadrPDFColumnLabelTests {
+    @Test func labeledMarginsStayWithCommentary() {
+        for tag in ["פסוק", "הערה", "סעיף", "פירוש"] {
+            for indent: CGFloat in [14, 19, 26, 36, 53] {
+                var p = Layout()
+                for i in 0..<5 {
+                    let y = CGFloat(300 - i * 19)
+                    p.add(tag, 248 + indent, y, "\n")
+                    p.add(tag == "פסוק" ? ["יא", "יב", "יג", "יד", "טו"][i] : "\(i + 1)", 232 + indent, y)
+                    var x: CGFloat = 232
+                    for (j, word) in ["וראשית", "הדברים", "נאמרו", "במקום", "אחר", "וכאן", "נבאר", "אותם"].enumerated() {
+                        x -= CGFloat(word.count * 6)
+                        p.add(word, x, y, j == 0 ? "\n" : " ")
+                        x -= 3
+                    }
+                }
+                let model = p.page
+                #expect(model.text.utf8.elementsEqual(p.source.utf8))
+                #expect(model.sectionBreaks.isEmpty)
+                let query = p.source.split(separator: "\n").prefix(2).joined(separator: "\n")
+                #expect(!ReadrPDFSearchRanges.ranges(of: query, in: model.text, normalized: false,
+                                                       sectionBreaks: model.sectionBreaks).isEmpty)
+            }
+        }
+    }
+
+    @Test func shortNativeParallelPassagesKeepTheirGutter() {
+        for rows in [3, 4] {
+            for distance: CGFloat in [19, 27, 33] {
+                var p = Layout()
+                for i in 0..<rows {
+                    p.add(["אורות", "רחוקים", "נוצצים", "בחשכה"][i], 98 + distance, CGFloat(300 - i * 19), "\n")
+                }
+                let block = p.source
+                for i in 0..<rows {
+                    let y = CGFloat(300 - i * 19)
+                    p.add(["רוחות", "מבעד", "לענני", "הערב"][i], 68, y, "\n")
+                    p.add(["הלילה", "לחלון", "גשם", "הקר"][i], 34, y)
+                }
+                let model = p.page
+                #expect(model.text.utf8.elementsEqual(p.source.utf8))
+                #expect(model.sectionBreaks == [block.utf16.count + 1])
+                #expect(model.selection(from: CGPoint(x: 125 + distance, y: 305),
+                                        to: CGPoint(x: 35, y: 305 - CGFloat(rows - 1) * 19))?.text == block)
+            }
+        }
+    }
+
+    @Test func shortWordsInNativePoetryKeepTheirOwnColumn() {
+        for words in [["ill", "civil", "mild"], ["שיר", "יפה", "ליל"], ["אור", "יקר", "בין"],
+                      ["שרה", "רמה", "שעה"], ["שנה", "שעה", "שנה"], ["mix", "div", "liv"]] {
+            for gap: CGFloat in [16, 25, 33] {
+                var p = Layout()
+                for (i, word) in words.enumerated() {
+                    p.add(word, 98 + gap, CGFloat(300 - i * 19), "\n", latin: word.first?.isASCII == true)
+                }
+                let boundary = p.source.utf16.count + 1
+                for i in words.indices {
+                    let y = CGFloat(300 - i * 19)
+                    p.add(["רוחות", "מבעד", "לענני"][i], 68, y, "\n")
+                    p.add("השחר", 34, y)
+                }
+                #expect(p.page.sectionBreaks == [boundary])
+            }
+        }
+    }
+
+    @Test func numeralLettersInProseDoNotCancelGutterVotes() {
+        for word in ["שנה", "שעה", "רמה", "שפה", "civil", "mild", "civic"] {
+            var p = Layout()
+            for (i, token) in ["קולות", "העבר", word, "שותקים", "היום"].enumerated() {
+                p.add(token, 120, CGFloat(250 - i * 16), "\n", latin: token.first?.isASCII == true)
+            }
+            let block = p.source
+            for i in 0..<5 {
+                let y = CGFloat(250 - i * 16)
+                p.add(["בשבילי", "העיר", "נשמעות", "עדיין", "המילים"][i], 56, y, "\n")
+                p.add(["הגן", "הזאת", "תמיד", "ברוח", "שלנו"][i], 22, y)
+            }
+            let model = p.page
+            #expect(model.sectionBreaks == [block.utf16.count + 1])
+            #expect(model.selection(from: CGPoint(x: 147, y: 255), to: CGPoint(x: 23, y: 191))?.text == block)
+            #expect(ReadrPDFSearchRanges.ranges(of: "היום\nבשבילי", in: model.text, normalized: true,
+                                                 sectionBreaks: model.sectionBreaks).isEmpty)
+        }
+    }
+}

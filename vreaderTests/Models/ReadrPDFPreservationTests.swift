@@ -280,3 +280,34 @@ extension ReadrPDFPreservationTests {
         }
     }
 }
+
+extension ReadrPDFPreservationTests {
+    @Test func raisedReferencesPreserveNativeAnchors() {
+        for marker in ["¹", "1", "א", "*"] {
+            for rise: CGFloat in [5, 6, 7, 8, 9] {
+                for tail in ["", ",", "המשך"] {
+                    var p = Layout()
+                    p.add("כדבריו", 155, 100)
+                    let reference = CGRect(x: 151, y: 100 + rise, width: 4, height: 6)
+                    p.glyphs.append(.init(text: marker, range: NSRange(location: p.source.utf16.count, length: 1),
+                                          bounds: reference))
+                    p.source += marker
+                    let quote = p.source
+                    let range = NSRange(location: 0, length: quote.utf16.count)
+                    if !tail.isEmpty { p.add(tail, 151 - CGFloat(tail.count * 6), 100, "") }
+                    let next = p.source.utf16.count + 1
+                    p.add("בספר", 155, 82, "\n")
+                    p.add("השני", 126, 82)
+                    let model = p.page
+                    #expect(model.text.utf8.elementsEqual(p.source.utf8))
+                    #expect(model.savedRanges(forNative: range) == [range])
+                    #expect(model.offset(at: CGPoint(x: 176, y: 87)) == next)
+                    if rise >= 7 {
+                        let anchor = [CGRect(x: 155, y: 100, width: 36, height: 10), reference]
+                        #expect(model.span(rectangles: anchor, quote: quote)?.range == range)
+                    }
+                }
+            }
+        }
+    }
+}

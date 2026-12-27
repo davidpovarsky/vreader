@@ -711,13 +711,8 @@ extension ReadrPDFColumnLabelTests {
             #expect(model.sectionBreaks == [full.location])
             #expect(ReadrPDFSearchRanges.ranges(of: query, in: model.text, normalized: false,
                                                  sectionBreaks: model.sectionBreaks) == [expected.range(of: query)])
-            // Repaired native ranges map each word separately across synthetic spaces.
-            let saved = model.legacyRanges(of: body[2])
-            let row = expected.range(of: body[2])
-            let fragments = body[2].split(separator: " ").map {
-                expected.range(of: String($0), options: [], range: row)
-            }
-            #expect(saved == (native ? [row] : fragments))
+            // The saved range includes the selected spaces between repaired words.
+            #expect(model.legacyRanges(of: body[2]) == [expected.range(of: body[2])])
             let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
                 point: .init(x: 347, y: 306), end: .init(x: 128, y: 257), tolerance: 8)
             #expect(drag?.text == main)

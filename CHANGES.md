@@ -66,6 +66,13 @@
 - **Why** — The macOS captures used for the first fixtures return logical brackets, so only the iOS tests showed it.
 - **Do not break** — Do not flip brackets inside a Latin phrase or on a page without clear evidence, and compare native text through `sameLiteral` only where the position is checked too. Regressions: `printedBracketShapesBecomeLogicalWithoutMovingOffsets` and `ReadrPDFGeometryIntegrationTests`.
 
+### Asufot PDF selection after the finger lifts
+
+- **Before** — PDFKit keeps moving the selected range after the finger lifts, and sometimes reports the first change only then. The bridge ignored a drag with no change during the touch, and cancelled its correction when a later change arrived. The reader then showed PDFKit's own range, which could start lines above the finger.
+- **Now** — A lifted drag keeps its two finger points until the corrected range is published. Every range PDFKit reports in that time restarts the correction after a short pause. A new touch, a cleared selection, reading view or five seconds end it.
+- **Why** — The unit tests called the model directly, so they passed while a real drag in the app stayed wrong.
+- **Do not break** — Do not require a selection change before `.ended`, and do not forward a range that `NativeDrag.change` marks for correction. Regression: `aRangeReportedAfterTheFingerLiftsIsStillCorrected`. Check a real drag in the simulator too.
+
 ## 2026-12-26
 
 ### Hanlin read delivery

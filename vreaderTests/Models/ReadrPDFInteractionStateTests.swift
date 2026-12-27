@@ -64,6 +64,27 @@ struct ReadrPDFInteractionStateTests {
         #expect(drag.canPublish(a))
     }
 
+    @Test func aRangeReportedAfterTheFingerLiftsIsStillCorrected() {
+        let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 3)])
+        let b = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 6)])
+        let lift = Date(timeIntervalSinceReferenceDate: 100)
+        var drag = State.NativeDrag()
+        #expect(drag.change(to: a, at: lift) == .forward)
+        drag.release(at: lift)
+        #expect(drag.change(to: a, at: lift.addingTimeInterval(3.4)) == .correct)
+        drag.pending = a
+        #expect(drag.change(to: a, at: lift.addingTimeInterval(0.1)) == .wait)
+        #expect(drag.change(to: b, at: lift.addingTimeInterval(0.1)) == .correct)
+        #expect(drag.change(to: nil, at: lift.addingTimeInterval(0.1)) == .forward)
+        #expect(drag.change(to: b, at: lift.addingTimeInterval(30)) == .forward)
+        drag.finish()
+        #expect(drag.change(to: b, at: lift.addingTimeInterval(0.1)) == .forward)
+        drag.release(at: lift)
+        drag.hidden = true
+        drag.hidden = false
+        #expect(drag.change(to: b, at: lift.addingTimeInterval(0.1)) == .forward)
+    }
+
     @Test func readingModeDiscardsPendingDragEvenIfOriginalPagesReturnsBeforeCompletion() {
         let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 3)])
         var drag = State.NativeDrag()

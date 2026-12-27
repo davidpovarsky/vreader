@@ -49,9 +49,34 @@ enum ReadrPDFInteractionState {
     }
 
     struct NativeDrag {
+        enum Change: Equatable {
+            case wait, correct, forward
+        }
+
+        /// PDFKit keeps moving the range after the finger lifts, and may
+        /// report the first change only then.
+        static let settling: TimeInterval = 5
+
         var pending: NativeSelection?
+        private(set) var released: Date?
         var hidden = false {
-            didSet { if hidden { pending = nil } }
+            didSet { if hidden { finish() } }
+        }
+
+        mutating func release(at time: Date) { released = hidden ? nil : time }
+
+        mutating func finish() {
+            pending = nil
+            released = nil
+        }
+
+        /// A new range that follows a finished drag still belongs to that
+        /// drag, so it needs the same correction instead of being shown as is.
+        func change(to current: NativeSelection?, at time: Date) -> Change {
+            guard shouldForward(current) else { return .wait }
+            guard let released, let current, !current.ranges.isEmpty,
+                  (0...Self.settling).contains(time.timeIntervalSince(released)) else { return .forward }
+            return .correct
         }
 
         func canPublish(_ current: NativeSelection?) -> Bool {

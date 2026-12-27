@@ -579,6 +579,8 @@ struct PDFViewBridge: UIViewRepresentable {
         private var dragStart: CGPoint?
         private var previousSelection: PDFSelection?
         private var dragChangedSelection = false
+        /// The last lifted drag, kept until its corrected range is published.
+        private var liftedDrag: (page: PDFPage, start: CGPoint, end: CGPoint, previous: PDFSelection?)?
         private var nativeDrag = ReadrPDFInteractionState.NativeDrag()
         private var mappedNative: ReadrPDFInteractionState.NativeSelection?
         fileprivate var mappedSnapshot: ReadrPDFSelectionSnapshot?
@@ -592,7 +594,8 @@ struct PDFViewBridge: UIViewRepresentable {
         private func cancelPDFDrag() {
             dragTask?.cancel()
             dragTask = nil
-            nativeDrag.pending = nil
+            nativeDrag.finish()
+            liftedDrag = nil
             dragPage = nil
             dragStart = nil
             previousSelection = nil
@@ -608,50 +611,66 @@ struct PDFViewBridge: UIViewRepresentable {
                     cancelPDFDrag()
                     selectionObserver.selectionDidChange(in: view)
                 }
+                nativeDrag.finish()
+                liftedDrag = nil
                 dragChangedSelection = false
                 previousSelection = view.currentSelection?.copy() as? PDFSelection
                 dragPage = view.page(for: location, nearest: false)
                 dragStart = dragPage.map { view.convert(location, to: $0) }
             case .ended:
                 defer { dragStart = nil; dragPage = nil; previousSelection = nil }
-                guard dragChangedSelection, let page = dragPage, let point = dragStart,
-                      page === view.page(for: location, nearest: false),
-                      let native = view.currentSelection, native.pages.count == 1, native.pages.first === page,
-                      ReadrPDFPageText.needsOrdering(page.string ?? "") else { return }
+                guard let page = dragPage, let point = dragStart,
+                      page === view.page(for: location, nearest: false) else { return }
                 let end = view.convert(location, to: page)
                 guard hypot(point.x - end.x, point.y - end.y) * view.scaleFactor > 3 else { return }
-                let previous = previousSelection
-                nativeDrag.pending = nativeRange(in: view)
-                selectionObserver.invalidate()
-                dragTask = Task { @MainActor [weak self, weak view] in
-                    defer {
-                        if !Task.isCancelled {
-                            self?.dragTask = nil
-                            self?.nativeDrag.pending = nil
-                        }
-                    }
-                    guard let view, view.scaleFactor > 0 else { return }
-                    let snapshot = try? await ReadrPDFSelectionSnapshot.prepared(from: point, to: end,
-                        previous: previous, tolerance: 32 / view.scaleFactor, on: page, in: view)
-                    guard let self, !Task.isCancelled, !isDismantled, !hidesNativeAccessibility,
-                          self.pdfView === view, view.document === document else { return }
-                    guard nativeDrag.canPublish(nativeRange(in: view)) else {
-                        selectionObserver.selectionDidChange(in: view)
-                        return
-                    }
-                    if let snapshot, snapshot.belongs(to: document) {
-                        view.setCurrentSelection(snapshot.nativeSelection, animate: false)
-                        mappedNative = nativeRange(in: view)
-                        mappedSnapshot = snapshot
-                    }
-                    selectionObserver.selectionDidChange(in: view, mapped: snapshot)
-                }
+                liftedDrag = (page, point, end, previousSelection)
+                nativeDrag.release(at: Date())
+                if dragChangedSelection { correctLiftedDrag(in: view) }
             case .cancelled, .failed:
                 dragStart = nil
                 dragPage = nil
                 previousSelection = nil
             default: break
             }
+        }
+
+        /// Replaces PDFKit's range with the text between the two finger points.
+        /// Called again when PDFKit moves the range after the finger lifts.
+        @discardableResult
+        private func correctLiftedDrag(in view: PDFView) -> Bool {
+            guard let drag = liftedDrag, let document = view.document, view.scaleFactor > 0,
+                  let native = view.currentSelection, native.pages.count == 1,
+                  native.pages.first === drag.page,
+                  ReadrPDFPageText.needsOrdering(drag.page.string ?? "") else { return false }
+            dragTask?.cancel()
+            mappedSnapshot = nil
+            nativeDrag.pending = nativeRange(in: view)
+            selectionObserver.invalidate()
+            dragTask = Task { @MainActor [weak self, weak view] in
+                // Let PDFKit finish moving the range; each move restarts this.
+                try? await Task.sleep(for: .milliseconds(120))
+                guard !Task.isCancelled, let view, view.scaleFactor > 0 else { return }
+                let snapshot = try? await ReadrPDFSelectionSnapshot.prepared(from: drag.start, to: drag.end,
+                    previous: drag.previous, tolerance: 32 / view.scaleFactor, on: drag.page, in: view)
+                guard let self, !Task.isCancelled else { return }
+                let publishes = nativeDrag.canPublish(nativeRange(in: view))
+                dragTask = nil
+                nativeDrag.finish()
+                liftedDrag = nil
+                guard !isDismantled, !hidesNativeAccessibility,
+                      self.pdfView === view, view.document === document else { return }
+                guard publishes else {
+                    selectionObserver.selectionDidChange(in: view)
+                    return
+                }
+                if let snapshot, snapshot.belongs(to: document) {
+                    view.setCurrentSelection(snapshot.nativeSelection, animate: false)
+                    mappedNative = nativeRange(in: view)
+                    mappedSnapshot = snapshot
+                }
+                selectionObserver.selectionDidChange(in: view, mapped: snapshot)
+            }
+            return true
         }
 
         /// Tracks the last restored page to avoid re-applying on every updateUIView.
@@ -1081,7 +1100,11 @@ struct PDFViewBridge: UIViewRepresentable {
                 guard let self, let pdfView, !isDismantled,
                       self.pdfView === pdfView else { return }
                 let current = nativeRange(in: pdfView)
-                guard nativeDrag.shouldForward(current) else { return }
+                switch nativeDrag.change(to: current, at: Date()) {
+                case .wait: return
+                case .correct: if correctLiftedDrag(in: pdfView) { return }
+                case .forward: break
+                }
                 if dragTask != nil { cancelPDFDrag() }
                 if mappedNative == nil || mappedNative != current { mappedSnapshot = nil }
                 selectionObserver.selectionDidChange(in: pdfView, mapped: mappedSnapshot)

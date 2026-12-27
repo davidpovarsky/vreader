@@ -110,6 +110,36 @@ struct ReadrPDFPageAssembly {
         }
     }
 
+    private static func nativeJoins(_ glyphs: [Glyph]) -> (breaks: Set<Int>, raised: Set<Int>) {
+        // Adjacent native runs can sit on different baselines inside a
+        // single word. Only separate two comparable rows of body text.
+        var breaks = Set<Int>(), raised = Set<Int>()
+        for i in glyphs.indices.dropFirst() {
+            let a = glyphs[i - 1], b = glyphs[i]
+            guard NSMaxRange(a.range) == b.range.location else { continue }
+            let height = max(a.bounds.height, b.bounds.height)
+            let dy = abs(a.bounds.midY - b.bounds.midY)
+            if min(a.bounds.height, b.bounds.height) < height * 0.9 {
+                // A raised run can overlap the preceding line. Its native
+                // continuation outweighs that line's apparent word order.
+                let smaller = a.bounds.height < b.bounds.height ? a : b
+                if dy > height * 0.45 && smaller.bounds.midY == max(a.bounds.midY, b.bounds.midY) {
+                    raised.insert(smaller.range.location)
+                }
+                continue
+            }
+            guard dy >= height * 0.9, i >= 2, i + 1 < glyphs.count else { continue }
+            func body(_ first: Glyph, _ last: Glyph) -> Bool {
+                NSMaxRange(first.range) == last.range.location
+                    && abs(first.bounds.midY - last.bounds.midY) < height * 0.25
+                    && min(first.bounds.height, last.bounds.height) >= height * 0.9
+                    && first.text.contains(where: \.isLetter) && last.text.contains(where: \.isLetter)
+            }
+            if body(glyphs[i - 2], a) && body(b, glyphs[i + 1]) { breaks.insert(b.range.location) }
+        }
+        return (breaks, raised)
+    }
+
     init(source: String, glyphs: [Glyph], holes: [NSRange]) {
         let original = source as NSString
         let layout = ReadrPDFReadingOrder.lines(glyphs, source: source)
@@ -131,6 +161,7 @@ struct ReadrPDFPageAssembly {
                 edges[key] = NSUnionRange(edges[key] ?? hole, hole)
             }
         }
+        let (breaks, raised) = Self.nativeJoins(glyphs)
         var ids = [Int: (line: Int, column: Int)]()
         let lines = layout.enumerated().compactMap { index, row -> Line? in
             let native = row.words.flatMap { $0 }.sorted { $0.range.location < $1.range.location }
@@ -144,6 +175,7 @@ struct ReadrPDFPageAssembly {
             if let suffix = edges[last.range.location] { range = NSUnionRange(range, suffix) }
             for g in native { ids[g.range.location] = (index, row.column) }
             let damaged = holes.contains { NSIntersectionRange(range, $0).length > 0 }
+                || (!raised.isEmpty && native.contains { raised.contains($0.range.location) })
             return Line(id: index, column: row.column, words: row.words, native: native,
                         range: range, damaged: damaged)
         }
@@ -184,14 +216,6 @@ struct ReadrPDFPageAssembly {
             text += separator
             offset += separator.utf16.count
         }
-        // A raised reference can have its own baseline and saved rectangle.
-        // Preserve a native join only for neighbouring, vertically overlapping ink.
-        func inline(_ left: Glyph?, _ right: Glyph?) -> Bool {
-            guard let left, let right else { return false }
-            let a = left.bounds, b = right.bounds
-            return min(a.maxY, b.maxY) > max(a.minY, b.minY)
-                && max(a.minX - b.maxX, b.minX - a.maxX) < min(a.height, b.height)
-        }
         let hebrew = ReadrPDFPageText.needsOrdering(source)
         guard let first = native.first, hebrew, verified, !(interleaved && unplaced) else {
             // Even when ranges overlap too much to reorder, consecutive
@@ -200,7 +224,7 @@ struct ReadrPDFPageAssembly {
             for g in glyphs {
                 let id = ids[g.range.location] ?? (line: 0, column: 0)
                 if hebrew, let prior = entries.last, prior.line != id.line,
-                   NSMaxRange(prior.glyph.range) == g.range.location, !inline(prior.glyph, g) {
+                   breaks.contains(g.range.location) {
                     copy(start, g.range.location)
                     append("\n")
                     start = g.range.location
@@ -247,9 +271,9 @@ struct ReadrPDFPageAssembly {
                 let together = nativeIndices[ordered[index - 1].id] == position - 1
                 let cut = together ? position : index
                 let start = ends[cut - 1], end = native[cut].range.location
-                let joined = start == end && together && ordered[index - 1].column == line.column
-                    && inline(ordered[index - 1].native.last, line.native.first)
-                if !joined && (start >= end || (!together && furthest >= index)) {
+                // Newly adjacent rows never inherit another pair's empty gap.
+                let separate = start == end && (!together || breaks.contains(end))
+                if separate || start > end || (!together && furthest >= index) {
                     append(ordered[index - 1].column == line.column ? "\n" : "\u{2029}")
                 } else if end == start + 1 && original.character(at: start) == 32
                             && line.reversed && ordered[index - 1].reversed {

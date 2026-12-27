@@ -311,3 +311,44 @@ extension ReadrPDFPreservationTests {
         }
     }
 }
+
+extension ReadrPDFPreservationTests {
+    @Test func raisedRunsDoNotIntroduceRowBreaks() {
+        for marker in ["127", "יב", "(127)", "[א]", "2"] {
+            for rise: CGFloat in [8, 9, 10, 11] {
+                var p = Layout()
+                p.add("נאמרו", 126, 150)
+                let width = CGFloat(marker.count) * 3.6
+                for (i, c) in marker.enumerated() {
+                    let x = 126 - width + CGFloat(c.isASCII ? i : marker.count - i - 1) * 3.6
+                    let box = CGRect(x: x, y: 150 + rise, width: 3.6, height: 6.5)
+                    p.glyphs.append(.init(text: String(c), range: NSRange(location: p.source.utf16.count, length: 1),
+                                          bounds: box))
+                    p.source.append(c)
+                }
+                let quote = p.source
+                p.add(",", 120 - width, 150, "")
+                p.add("להלן", 126, 133, "\n")
+                let model = p.page
+                let anchor = [CGRect(x: 126, y: 150, width: 30, height: 10),
+                              CGRect(x: 126 - width, y: 150 + rise, width: width, height: 6.5)]
+                let range = NSRange(location: 0, length: quote.utf16.count)
+                #expect(model.text.utf8.elementsEqual(p.source.utf8))
+                #expect(model.legacyRanges(of: quote) == [range])
+                #expect(model.span(rectangles: anchor, quote: quote)?.range == range)
+                #expect(model.offset(at: CGPoint(x: 147, y: 138)) == range.length + 2)
+            }
+        }
+    }
+
+    @Test func raisedPrefixCannotMoveIntoPrecedingBodyLine() {
+        var p = Layout()
+        p.add("מכאן", 170, 160)
+        p.add("ואילך", 137, 160)
+        p.add("יב", 156, 159, "\n", step: 3.6, height: 6.5)
+        p.add("נאמרו", 126, 150, "")
+        p.add("הדברים", 86, 150)
+        p.add("במקום", 161, 140, "\n")
+        #expect(p.page.text.utf8.elementsEqual(p.source.utf8))
+    }
+}

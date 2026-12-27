@@ -7,7 +7,6 @@ enum ReadrPDFReadingOrder {
 
     static func lines(_ glyphs: [ReadrPDFGlyph], source: String) -> [ReadrPDFOrderedLine] {
         guard !glyphs.isEmpty, !source.isEmpty else { return [] }
-        let rows = baselines(glyphs)
         let rtl = hasHebrew(source)
         // A source gap between consecutive graphemes was whitespace. Neighbours
         // in visual order can be at opposite ends of two such native words.
@@ -19,7 +18,7 @@ enum ReadrPDFReadingOrder {
             tokens[glyph.range.location] = token
             end = NSMaxRange(glyph.range)
         }
-        let groups = sections(rows, rtl: rtl, source: source as NSString)
+        let groups = sections(baselines(glyphs), rtl: rtl, source: source as NSString)
         return groups.enumerated().flatMap { column, rows in
             rows.map { ReadrPDFOrderedLine(column: column, words: words($0, tokens: tokens)) }
         }
@@ -96,38 +95,36 @@ enum ReadrPDFReadingOrder {
         return groups
     }
 
-    private enum GutterEvidence: Int {
+    private enum GutterEvidence {
         case none, isolated, compact, strong, parallel
 
         var isStrong: Bool { self == .strong || self == .parallel }
     }
 
-    private static let roman: [Character: Int] = ["I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000]
-    private static let hebrew = Dictionary(uniqueKeysWithValues: zip("אבגדהוזחטיכלמנסעפצקרשת",
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400]))
-
-    // A numeral-shaped word is ordinary text unless the same margin
-    // carries an increasing sequence on a majority of the facing rows.
-    private static func numbered(_ sides: [ArraySlice<ReadrPDFGlyph>]) -> Bool {
+    // Index references can repeat or restart. Judge the entire margin
+    // before trusting the order in which the PDF emitted its columns.
+    private static func numbered(_ sides: [ArraySlice<ReadrPDFGlyph>], leadingText: Bool) -> Bool {
         guard sides.count >= 2 else { return false }
-        let values = sides.compactMap { side -> Int? in
-            let word = side.sorted { $0.range.location < $1.range.location }
-                .map(\.text).joined().filter { $0.isLetter || $0.isNumber }
-            guard !word.isEmpty else { return nil }
-            if let decimal = Int(word) { return decimal }
-            if word.first?.isASCII == true {
-                let token = word.uppercased()
-                guard token.wholeMatch(of: #/M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})/#) != nil
-                else { return nil }
-                let digits = token.compactMap { roman[$0] }
-                return zip(digits, digits.dropFirst() + [0]).reduce(0) { $0 + ($1.0 < $1.1 ? -$1.0 : $1.0) }
+        var numerals = 0
+        var explicit = false
+        for side in sides {
+            let raw = side.sorted { $0.range.location < $1.range.location }.map(\.text).joined()
+            let word = raw.filter { $0.isLetter || $0.isNumber }
+            guard !word.isEmpty else { continue }
+            if word.allSatisfy(\.isNumber) {
+                explicit = true
+            } else if word.first?.isASCII == true {
+                guard word.uppercased().wholeMatch(of: #/M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})/#) != nil
+                else { continue }
+            } else {
+                guard word.wholeMatch(of: #/[קרשת]*(טו|טז|[יכלמנסעפצ]?[אבגדהוזחט]?)/#) != nil else { continue }
             }
-            // Hundreds, tens, units, with the traditional forms for 15 and 16.
-            guard word.wholeMatch(of: #/[קרשת]*(טו|טז|[יכלמנסעפצ]?[אבגדהוזחט]?)/#) != nil else { return nil }
-            return word.compactMap { hebrew[$0] }.reduce(0, +)
+            numerals += 1
+            if raw != word { explicit = true }
         }
-        return values.count >= 2 && values.count * 2 > sides.count
-            && zip(values, values.dropFirst()).allSatisfy { $0 < $1 }
+        // Without numeral notation, keep the ordinary gutter vote if the
+        // column also contains prose. Bare words can be short verse.
+        return explicit ? numerals * 2 > sides.count : !leadingText && numerals == sides.count
     }
 
     // Facing lines need text on both sides. A leader and folio can have
@@ -192,39 +189,55 @@ enum ReadrPDFReadingOrder {
         // Find a recurring corridor between independent text flows.
         // One large justified space or a title cannot establish two columns.
         var edges = [(x: CGFloat, delta: Int)]()
-        // A margin gap can extend into the middle half. Its centre must
-        // also be there unless two comparable text blocks face one another.
-        func addGap(_ a: CGRect, _ b: CGRect, parallel: Bool = false) {
-            let left = a.maxX, right = b.minX
-            guard parallel || abs((left + right) / 2 - page.midX) <= page.width / 4 else { return }
+        typealias Gap = (left: CGRect, right: CGRect)
+        func addGap(_ a: CGRect, _ b: CGRect, alternative: Gap? = nil) {
+            let left = max(a.maxX, page.midX - page.width / 4)
+            let right = min(b.minX, page.midX + page.width / 4)
             if right - left >= min(a.height, b.height) * 1.2 {
-                edges.append((parallel ? left : max(left, page.midX - page.width / 4), 1))
-                edges.append((parallel ? right : min(right, page.midX + page.width / 4), -1))
+                // An alternative can redirect a vote, but cannot revive a clipped-out gap.
+                edges.append((alternative?.left.maxX ?? left, 1))
+                edges.append((alternative?.right.minX ?? right, -1))
             }
         }
-        // One vote per baseline. Prefer two full text blocks to a wide
-        // indentation inside one of them, even if that space is wider.
+        // Vote for the most balanced gap first. A label indent can be more
+        // central than the real gutter, but only a repeated pair can replace it.
+        var alternatives = [(balanced: Gap, pair: Gap)]()
+        var pairs = [Gap]()
         for row in rows {
+            func gap(_ i: Int) -> Gap { (row[i - 1].bounds, row[i].bounds) }
             func imbalance(_ i: Int) -> CGFloat {
                 let left = row[i - 1].bounds.maxX - row[0].bounds.minX
                 let right = row[row.count - 1].bounds.maxX - row[i].bounds.minX
                 return abs(left - right)
             }
-            var best: (index: Int, strength: GutterEvidence)?
-            for i in row.indices.dropFirst() {
-                let a = row[i - 1].bounds, b = row[i].bounds
-                guard b.minX - a.maxX >= min(a.height, b.height) * 1.2 else { continue }
+            let candidates = row.indices.dropFirst().compactMap { i -> (index: Int, strength: GutterEvidence)? in
                 let strength = evidence(row, at: i, source: source)
-                guard strength != .none else { continue }
-                if let current = best {
-                    if strength.rawValue < current.strength.rawValue { continue }
-                    if strength == current.strength && imbalance(i) >= imbalance(current.index) { continue }
+                return strength == .none ? nil : (i, strength)
+            }
+            let ordinary = candidates.filter { $0.strength != .isolated }
+            guard let best = (ordinary.isEmpty ? candidates : ordinary).min(by: {
+                imbalance($0.index) < imbalance($1.index)
+            }) else { continue }
+            let balanced = gap(best.index)
+            if ordinary.count > 1, let pair = ordinary.filter({ $0.strength == .parallel }).min(by: {
+                imbalance($0.index) < imbalance($1.index)
+            }) {
+                let facing = gap(pair.index)
+                pairs.append(facing)
+                if !best.strength.isStrong {
+                    alternatives.append((balanced, facing))
+                    continue
                 }
-                best = (i, strength)
             }
-            if let best {
-                addGap(row[best.index - 1].bounds, row[best.index].bounds, parallel: best.strength == .parallel)
-            }
+            addGap(balanced.left, balanced.right)
+        }
+        // Only rows with competing gaps count, even if a change in caption
+        // width made the parallel gap the balanced choice on some rows.
+        let commonLeft = pairs.map { $0.left.maxX }.max() ?? 0
+        let commonRight = pairs.map { $0.right.minX }.min() ?? 0
+        let canOverride = pairs.count >= 3 && commonLeft < commonRight
+        for (balanced, pair) in alternatives {
+            addGap(balanced.left, balanced.right, alternative: canOverride ? pair : nil)
         }
         // The two columns can start on different baselines. Count a facing
         // pair once when their vertical extents overlap.
@@ -282,16 +295,24 @@ enum ReadrPDFReadingOrder {
             candidates += 1
             longest = max(longest, facing)
         }
-        guard !numbered(firstSide), !numbered(secondSide) else { return nil }
-        // With native column-major order even a short passage has an
-        // independent witness. Interleaved weak rows still need more support.
+        // Only native column order can corroborate isolated words.
         func precedes(_ a: [ArraySlice<ReadrPDFGlyph>], _ b: [ArraySlice<ReadrPDFGlyph>]) -> Bool {
             guard let end = a.joined().lazy.map({ $0.range.location }).max(),
                   let start = b.joined().lazy.map({ $0.range.location }).min() else { return false }
             return end < start
         }
-        if longest >= 5 || (longest >= 3 && supported > 0) { return split }
-        if candidates >= 3 && (precedes(firstSide, secondSide) || precedes(secondSide, firstSide)) {
+        let leftFirst = precedes(firstSide, secondSide), rightFirst = precedes(secondSide, firstSide)
+        guard !numbered(firstSide, leadingText: leftFirst), !numbered(secondSide, leadingText: rightFirst) else {
+            return nil
+        }
+        // Three short facing rows suffice unless one side repeats the same
+        // caption throughout. In that case retain the longer run requirement.
+        func varies(_ sides: [ArraySlice<ReadrPDFGlyph>]) -> Bool {
+            guard let first = sides.first else { return false }
+            return sides.dropFirst().contains { !$0.elementsEqual(first, by: { $0.text == $1.text }) }
+        }
+        if candidates >= 3 && (leftFirst || rightFirst) { return split }
+        if longest >= 5 || (longest >= 3 && (supported > 0 || (varies(firstSide) && varies(secondSide)))) {
             return split
         }
         // Staggered lines have no shared row but support the same corridor.

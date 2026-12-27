@@ -36,6 +36,20 @@ struct ReadrPDFInteractionStateTests {
         #expect(!duplicate)
     }
 
+    @Test func correctedTextIsKeptByRangeAndNotByObject() {
+        let captured = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 3)])
+        let sameRange = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 3)])
+        let movedHandle = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 5)])
+        let otherPage = State.NativeSelection(page: 2, ranges: [NSRange(location: 4, length: 3)])
+        #expect(State.keepsMapping(captured: captured, current: sameRange))
+        #expect(!State.keepsMapping(captured: captured, current: movedHandle))
+        #expect(!State.keepsMapping(captured: captured, current: otherPage))
+        #expect(!State.keepsMapping(captured: captured, current: nil))
+        #expect(!State.keepsMapping(captured: nil, current: nil))
+        let empty = State.NativeSelection(page: 1, ranges: [])
+        #expect(!State.keepsMapping(captured: empty, current: empty))
+    }
+
     @Test func changingTheRangeDuringPreparationReplaysTheLatestNativeSelection() {
         let a = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 3)])
         let b = State.NativeSelection(page: 1, ranges: [NSRange(location: 4, length: 6)])

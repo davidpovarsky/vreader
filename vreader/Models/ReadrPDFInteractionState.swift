@@ -40,6 +40,14 @@ enum ReadrPDFInteractionState {
         let ranges: [NSRange]
     }
 
+    /// Corrected text belongs to one exact native range. Compare by value:
+    /// PDFKit may return a new object for the same range, or move the range
+    /// inside the same object.
+    static func keepsMapping(captured: NativeSelection?, current: NativeSelection?) -> Bool {
+        guard let captured, !captured.ranges.isEmpty else { return false }
+        return captured == current
+    }
+
     struct NativeDrag {
         var pending: NativeSelection?
         var hidden = false {

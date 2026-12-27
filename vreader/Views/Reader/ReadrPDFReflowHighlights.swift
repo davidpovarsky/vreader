@@ -14,7 +14,7 @@ struct ReadrPDFReflowHighlights {
     @MainActor
     static func project(_ records: [HighlightRecord], source: ReadrPDFPageSource,
                         connection: ReadrPDFViewConnection) -> Self {
-        guard let page = source.livePage(in: connection), let document = page.document else { return Self() }
+        guard let page = source.livePage(in: connection) else { return Self() }
         var result = Self()
         for record in records where record.locator.page == source.pageIndex {
             let ranges: [NSRange]
@@ -23,22 +23,15 @@ struct ReadrPDFReflowHighlights {
                     result.unmappedCount += 1
                     continue
                 }
-                let selection = PDFSelection(document: document)
-                let rects = PDFAnnotationBridge.denormalizeRects(normalized, pageBounds: page.bounds(for: .mediaBox))
-                for rect in rects where !rect.isEmpty {
-                    if let fragment = page.selection(for: rect) { selection.add(fragment) }
-                }
-                guard let text = selection.string, text.utf16.elementsEqual(record.selectedText.utf16) else {
+                guard let mapped = ReadrPDFAnnotationNavigation.ranges(on: page, normalized: normalized,
+                    quote: record.selectedText) else {
                     result.unmappedCount += 1
                     continue
                 }
-                ranges = (0..<selection.numberOfTextRanges(on: page)).map { selection.range(at: $0, on: page) }
-            } else if let range = ReadrPDFQuoteResolver.uniqueRange(of: record.selectedText, in: source.text,
-                before: record.locator.textContextBefore, after: record.locator.textContextAfter) {
-                ranges = [range]
+                ranges = mapped
             } else {
-                result.unmappedCount += 1
-                continue
+                ranges = ReadrPDFPageGeometry.model(for: page).legacyRanges(of: record.selectedText,
+                    before: record.locator.textContextBefore, after: record.locator.textContextAfter)
             }
             let valid = ranges.filter { source.target(for: $0) != nil }
             guard valid.count == ranges.count, !valid.isEmpty else { result.unmappedCount += 1; continue }

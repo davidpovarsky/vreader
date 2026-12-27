@@ -45,6 +45,21 @@ extension PDFReaderContainerView {
     func handlePDFListenFromHereRequest(_ notification: Notification) {
         guard ReadrReaderEventTarget.accepts(notification, readerToken: readerToken),
               let selection = notification.object as? TextSelectionInfo else { return }
+        let saved = (notification.userInfo?["highlightID"] as? UUID).flatMap { id in
+            pdfAnnotationMirror.records.first { $0.highlightId == id }?.locator.page
+        }
+        let document = pdfViewConnection.pdfView?.document
+        let snapshot = selectionTokenCache.consume(token: notification.userInfo?["selectionRequestToken"] as? UUID,
+            document: document)
+        let first = document.flatMap { pdf in snapshot?.nativeSelection.pages.map { pdf.index(for: $0) }.min() }
+        let index = saved ?? first ?? viewModel.currentPageIndex
+        pdfActionPreparation.run(index: index, connection: pdfViewConnection) { _ in
+            finishPDFListen(notification, selection: selection, snapshot: snapshot)
+        }
+    }
+
+    private func finishPDFListen(_ notification: Notification, selection: TextSelectionInfo,
+                                 snapshot: ReadrPDFSelectionSnapshot?) {
         var target: ReadrPDFTextTarget?
         if pdfViewConnection.capabilities.canSelectText {
             if notification.userInfo?["highlightID"] != nil {
@@ -62,9 +77,7 @@ extension PDFReaderContainerView {
                         fingerprint: viewModel.bookFingerprintKey, connection: pdfViewConnection)
                 }
             } else {
-                target = selectionTokenCache.consume(
-                    token: notification.userInfo?["selectionRequestToken"] as? UUID,
-                    document: pdfViewConnection.pdfView?.document)?.narrationTarget(in: pdfViewConnection)
+                target = snapshot?.narrationTarget(in: pdfViewConnection)
             }
         }
         var info: [AnyHashable: Any] = ["fingerprintKey": viewModel.bookFingerprintKey]

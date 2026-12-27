@@ -249,8 +249,9 @@ final class ReadrPDFReadingSession {
         if let cached = pageCache[index], cached.livePage(in: connection) != nil { return cached }
         guard let captured = ReadrPDFPageSource.capture(pageIndex: index, connection: connection) else { return nil }
         pageCache[index] = captured
-        // Keep at most the current page and two recently used nearby pages.
-        while pageCache.count > 3 {
+        // The active source owns its prepared geometry through projection.
+        // Do not let large nearby pages defeat the document cache budget.
+        while pageCache.count > 3 || pageCache.values.reduce(0, { $0 + $1.estimatedBytes }) > 12 * 1024 * 1024 {
             guard let farthest = pageCache.keys.max(by: { abs($0 - index) < abs($1 - index) }) else { break }
             pageCache.removeValue(forKey: farthest)
         }

@@ -52,6 +52,13 @@
 - **Why** — A label is local to a line. Its distance from the paragraph can exceed the space between columns.
 - **Do not break** — Keep correctly ordered text byte-identical, maintain continuous selection through numbered paragraphs and retain native order when the page supplies insufficient column evidence.
 
+### Asufot PDF view edits and the selection menu
+
+- **Before** — The corrected PDF text existed only in the model: the reader still selected, copied and painted PDFKit's own order. In the first draft of the view edits the corrected text was kept only if `PDFView.currentSelection` returned the same object after the settle delay. PDFKit may return a new object, or move the range inside the same one, so the menu could use the original word order, or corrected text of an older range, without any sign.
+- **Now** — The reader views prepare the page model before activation, turns, jumps and actions, and a drag in reversed or two-column text selects the corrected range. `ReadrPDFSelectionObserver` remembers the page and character ranges and compares them by value (`ReadrPDFInteractionState.keepsMapping`). Falling back is logged without any text.
+- **Why** — Copy, Ask, Listen and highlights must all use the text that is painted as selected.
+- **Do not break** — Do not compare `PDFSelection` objects by identity. Regression: `ReadrPDFInteractionStateTests`.
+
 ## 2026-12-26
 
 ### Hanlin read delivery

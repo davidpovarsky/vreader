@@ -38,6 +38,9 @@ extension PDFReaderContainerView {
             .onChange(of: settingsStore?.epubLayout) { _, _ in invalidatePDFReadingSelection() }
             .onChange(of: settingsStore?.prefersFacingPages) { _, _ in invalidatePDFReadingSelection() }
             .onChange(of: settingsStore?.typography) { _, _ in invalidatePDFReadingSelection() }
+            .onReceive(NotificationCenter.default.publisher(for: .readerSelectionPopoverDismissRequested)) { note in
+                if let token = note.object as? UUID, pdfMenu.take(token) { pdfActionPreparation.cancel() }
+            }
             .onReceive(NotificationCenter.default.publisher(for: .searchHighlightClear)) { _ in
                 pdfNativeNavigation.clear()
                 pdfReadingSession.clearTemporaryHighlight()
@@ -67,6 +70,8 @@ extension PDFReaderContainerView {
     }
 
     func updatePDFReadingMode(allowResume: Bool = false) {
+        pdfPreparation.cancel()
+        if !usesPDFReadingView { pdfResume.clear() }
         guard didRestorePDFPosition, viewModel.isDocumentLoaded else { return }
         invalidatePDFReadingSelection()
         pdfNativeNavigation.clear()
@@ -76,9 +81,14 @@ extension PDFReaderContainerView {
         if usesPDFReadingView {
             nativeModeReturnRequest = nil
             restoredPage = nil
-            _ = pdfReadingSession.activate(connection: pdfViewConnection,
-                fingerprint: viewModel.bookFingerprintKey, pageIndex: viewModel.currentPageIndex,
-                allowResume: allowResume)
+            let page = viewModel.currentPageIndex
+            pdfResume.request(allowResume)
+            pdfPreparation.run(index: page, connection: pdfViewConnection) { _ in
+                guard usesPDFReadingView, viewModel.currentPageIndex == page else { return }
+                _ = pdfReadingSession.activate(connection: pdfViewConnection,
+                    fingerprint: viewModel.bookFingerprintKey, pageIndex: page, allowResume: pdfResume.pending)
+                pdfResume.clear()
+            }
         } else if pdfReadingSession.isActive {
             let canonicalPage = pdfReadingSession.source?.pageIndex ?? viewModel.currentPageIndex
             // Suppress transitional PDFKit page notifications before the
@@ -108,21 +118,58 @@ extension PDFReaderContainerView {
     }
 
     func invalidatePDFReadingSelection() {
+        pdfActionPreparation.cancel()
+        pdfMenu.pending = nil
         invalidatePDFSelectionMenu()
         pdfSelectionRevision &+= 1
         pdfViewConnection.pdfView?.clearSelection()
     }
 
+    func preparePDFReadingPage(_ page: Int) {
+        guard pdfReadingSession.isActive else { updatePDFReadingMode(); return }
+        pdfPreparation.run(index: page, connection: pdfViewConnection) { _ in
+            guard usesPDFReadingView, viewModel.currentPageIndex == page else { return }
+            _ = pdfReadingSession.moveToPage(page, offsetUTF16: 0)
+        }
+    }
+
     func turnPDFReadingPage(forward: Bool) {
         guard usesPDFReadingView else { return }
         invalidatePDFReadingSelection()
-        if pdfReadingSession.turn(forward: forward, layout: settingsStore?.epubLayout ?? .scroll),
-           let page = pdfReadingSession.source?.pageIndex {
+        let layout = settingsStore?.epubLayout ?? .scroll
+        let nav = pdfReadingSession.navigator
+        let local = layout == .paged && pdfReadingSession.hasPagination && nav.totalPages > 0
+            && (forward ? !nav.isOnLastSpread : (nav.visiblePageIndices.first ?? 0) > 0)
+        let source = pdfReadingSession.isActive ? pdfReadingSession.source : nil
+        switch ReadrPDFInteractionState.turn(activePage: source?.pageIndex, currentPage: viewModel.currentPageIndex,
+            count: viewModel.totalPages, forward: forward, local: local) {
+        case .ignore: return
+        case .activate(let page):
+            pdfResume.clear()
             viewModel.pageDidChange(to: page)
+        case .local:
+            pdfPreparation.cancel()
+            _ = pdfReadingSession.turn(forward: forward, layout: layout)
+        case .prepare(let index):
+            pdfPreparation.run(index: index, connection: pdfViewConnection) { _ in
+                guard usesPDFReadingView, pdfReadingSession.source?.id == source?.id else { return }
+                if pdfReadingSession.turn(forward: forward, layout: layout), let page = pdfReadingSession.source?.pageIndex {
+                    viewModel.pageDidChange(to: page)
+                }
+            }
         }
     }
 
     func handlePDFReadingSelection(_ info: TextSelectionInfo, token: UUID, source: ReadrPDFPageSource) {
+        guard usesPDFReadingView, source.id == pdfReadingSession.source?.id else { return }
+        pdfMenu.pending = token
+        pdfActionPreparation.run(index: source.pageIndex, connection: pdfViewConnection) { _ in
+            guard pdfMenu.take(token) else { return }
+            finishPDFReadingSelection(info, token: token, source: source)
+        }
+    }
+
+    private func finishPDFReadingSelection(_ info: TextSelectionInfo, token: UUID, source: ReadrPDFPageSource) {
         guard usesPDFReadingView, source.id == pdfReadingSession.source?.id,
               pdfNoteDraft == nil, !isSavingPDFHighlight,
               let capture = ReadrPDFReflowSelection.capture(info, source: source, connection: pdfViewConnection) else { return }
@@ -136,7 +183,20 @@ extension PDFReaderContainerView {
               let locator = notification.object as? Locator,
               locator.bookFingerprint.canonicalKey == viewModel.bookFingerprintKey,
               let page = locator.page, page >= 0, page < viewModel.totalPages,
-              let view = pdfViewConnection.pdfView, let document = view.document else { return }
+              pdfViewConnection.pdfView?.document != nil else { return }
+        pdfResume.clear()
+        pdfPreparation.run(index: page, connection: pdfViewConnection) { livePage in
+            finishPDFNavigation(notification, locator: locator, page: page, livePage: livePage)
+        }
+    }
+
+    private func finishPDFNavigation(_ notification: Notification, locator: Locator, page: Int, livePage: PDFPage) {
+        guard let view = pdfViewConnection.pdfView, let document = view.document,
+              livePage.document === document else { return }
+        if usesPDFReadingView, !pdfReadingSession.isActive {
+            guard pdfReadingSession.activate(connection: pdfViewConnection,
+                fingerprint: viewModel.bookFingerprintKey, pageIndex: page, allowResume: false) else { return }
+        }
         nativeModeReturnRequest = nil
         invalidatePDFReadingSelection()
         restoredPage = nil
@@ -162,7 +222,7 @@ extension PDFReaderContainerView {
         } else if let quote = locator.textQuote, !quote.isEmpty {
             attemptedExact = true
             if let source = ReadrPDFPageSource.capture(pageIndex: page, connection: pdfViewConnection),
-               let range = ReadrPDFQuoteResolver.uniqueRange(of: quote, in: source.text,
+               let range = ReadrPDFPageGeometry.model(for: livePage).legacyRange(of: quote,
                    before: locator.textContextBefore, after: locator.textContextAfter),
                let target = source.target(for: range) { exact = navigatePDFText(target) }
         }

@@ -18,6 +18,7 @@ struct ReadrPDFReadingView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var render: Render?
     @State private var projection = ReadrPDFReflowHighlights()
+    @State private var projectionPreparation = ReadrPDFPreparation()
     @State private var scrollDelegate = ReadrPDFTextPositionDelegate()
 
     private struct Render {
@@ -73,7 +74,7 @@ struct ReadrPDFReadingView: View {
             }
             updateProjection()
         }
-        .onDisappear { scrollDelegate.onPosition = nil }
+        .onDisappear { scrollDelegate.onPosition = nil; projectionPreparation.cancel() }
         .onChange(of: records) { _, _ in updateProjection() }
         .onChange(of: connection.generation) { _, _ in updateProjection() }
     }
@@ -173,7 +174,20 @@ struct ReadrPDFReadingView: View {
     }
 
     private func updateProjection() {
-        projection = ReadrPDFReflowHighlights.project(records, source: source, connection: connection)
+        projectionPreparation.cancel()
+        projection = ReadrPDFReflowHighlights()
+        guard records.contains(where: { $0.locator.page == source.pageIndex }),
+              let page = source.originalPage(in: connection) else { return }
+        if let model = source.preparedModel(for: page) {
+            projection = ReadrPDFPageGeometry.withModel(model, on: page) {
+                ReadrPDFReflowHighlights.project(records, source: source, connection: connection)
+            }
+        } else {
+            projectionPreparation.run(index: source.pageIndex, connection: connection) { live in
+                guard session.source?.id == source.id, live === page else { return }
+                projection = ReadrPDFReflowHighlights.project(records, source: source, connection: connection)
+            }
+        }
     }
 }
 

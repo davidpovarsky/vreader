@@ -112,6 +112,7 @@ struct PDFViewBridge: UIViewRepresentable {
         )
 
         context.coordinator.pdfView = pdfView
+        context.coordinator.hidesNativeAccessibility = hidesNativeAccessibility
         context.coordinator.viewModel = viewModel
         context.coordinator.highlightRenderer = highlightRenderer
         context.coordinator.viewConnection = viewConnection
@@ -140,6 +141,15 @@ struct PDFViewBridge: UIViewRepresentable {
         pinchObserver.delaysTouchesBegan = false
         pinchObserver.delaysTouchesEnded = false
         pdfView.addGestureRecognizer(pinchObserver)
+
+        let drag = UILongPressGestureRecognizer(target: context.coordinator,
+            action: #selector(Coordinator.observePDFTextDrag(_:)))
+        drag.minimumPressDuration = 0
+        drag.cancelsTouchesInView = false
+        drag.delaysTouchesBegan = false
+        drag.delaysTouchesEnded = false
+        drag.delegate = context.coordinator
+        pdfView.addGestureRecognizer(drag)
 
         // Observe page changes
         NotificationCenter.default.addObserver(
@@ -181,6 +191,7 @@ struct PDFViewBridge: UIViewRepresentable {
     }
 
     func updateUIView(_ pdfView: PDFView, context: Context) {
+        context.coordinator.hidesNativeAccessibility = hidesNativeAccessibility
         defer {
             context.coordinator.synchronizeModeReturn(
                 hidesNativeAccessibility ? nil : modeReturnRequest,
@@ -324,18 +335,21 @@ struct PDFViewBridge: UIViewRepresentable {
             let pdfViewRef = pdfView
             let coordinator = context.coordinator
             let targetPage = pdfView.currentPage
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            coordinator.quoteTask?.cancel()
+            coordinator.quoteTask = Task { @MainActor in
+                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
                 guard !coordinator.isDismantled, pdfViewRef.document === document,
                       coordinator.lastSearchHighlightText == searchText,
                       document.allowsCopying, let targetPage,
                       pdfViewRef.currentPage === targetPage,
-                      let text = targetPage.string,
-                      let range = ReadrPDFQuoteResolver.uniqueRange(of: searchText, in: text),
-                      range.length > 0, range.location >= 0,
-                      range.location < targetPage.numberOfCharacters,
-                      range.length <= targetPage.numberOfCharacters - range.location,
-                      let match = targetPage.selection(for: range),
-                      match.string?.utf16.elementsEqual(searchText.utf16) == true else { return }
+                      let model = try? await ReadrPDFPageGeometry.prepare(targetPage, isCurrent: {
+                          !coordinator.isDismantled && coordinator.lastSearchHighlightText == searchText
+                              && pdfViewRef.document === document && document.allowsCopying
+                              && pdfViewRef.currentPage === targetPage
+                      }),
+                      let match = ReadrPDFPageGeometry.withModel(model, on: targetPage, {
+                          ReadrPDFPageGeometry.uniqueSelection(for: searchText, on: targetPage)
+                      }) else { return }
                 // Legacy quotes have no occurrence identity. Paint only one
                 // verified literal match on the actual target page.
                 if let paint = ReadrPDFSearchPaint.show(match, in: pdfViewRef) {
@@ -374,6 +388,9 @@ struct PDFViewBridge: UIViewRepresentable {
         (pdfView as? ReadrPDFViewportView)?.invalidateViewportPreservation()
         coordinator.synchronizeModeReturn(nil, completion: nil)
         coordinator.selectionObserver.invalidate(notify: false)
+        coordinator.dragTask?.cancel()
+        coordinator.quoteTask?.cancel()
+        coordinator.mappedSnapshot = nil
         if let paint = coordinator.searchPaint { ReadrPDFSearchPaint.clear(paint, from: pdfView) }
         coordinator.searchPaint = nil
         coordinator.viewConnection?.disconnect(pdfView)
@@ -543,11 +560,100 @@ struct PDFViewBridge: UIViewRepresentable {
         private var pinchFallbackUsed = false
     /// Reading view retains the native document for range mapping and zoom,
     /// but VoiceOver must only discover the active reader surface.
-    var hidesNativeAccessibility = false
+        var hidesNativeAccessibility = false {
+            didSet {
+                nativeDrag.hidden = hidesNativeAccessibility
+                guard hidesNativeAccessibility, !oldValue else { return }
+                cancelPDFDrag()
+                mappedSnapshot = nil
+                mappedNative = nil
+                selectionObserver.invalidate(notify: false)
+            }
+        }
         var onSelectionSettled: ((ReadrPDFSelectionSnapshot?) -> Void)?
         lazy var selectionObserver = ReadrPDFSelectionObserver { [weak self] snapshot in
             self?.onSelectionSettled?(snapshot)
         }
+
+        private weak var dragPage: PDFPage?
+        private var dragStart: CGPoint?
+        private var previousSelection: PDFSelection?
+        private var dragChangedSelection = false
+        private var nativeDrag = ReadrPDFInteractionState.NativeDrag()
+        private var mappedNative: ReadrPDFInteractionState.NativeSelection?
+        fileprivate var mappedSnapshot: ReadrPDFSelectionSnapshot?
+        fileprivate var dragTask: Task<Void, Never>?
+        fileprivate var quoteTask: Task<Void, Never>?
+
+        private func nativeRange(in view: PDFView) -> ReadrPDFInteractionState.NativeSelection? {
+            ReadrPDFSelectionObserver.nativeSelection(in: view)
+        }
+
+        private func cancelPDFDrag() {
+            dragTask?.cancel()
+            dragTask = nil
+            nativeDrag.pending = nil
+            dragPage = nil
+            dragStart = nil
+            previousSelection = nil
+        }
+
+        @objc func observePDFTextDrag(_ gesture: UILongPressGestureRecognizer) {
+            guard !isDismantled, !hidesNativeAccessibility, let view = pdfView,
+                  let document = view.document, !document.isLocked, document.allowsCopying else { return }
+            let location = gesture.location(in: view)
+            switch gesture.state {
+            case .began:
+                if dragTask != nil {
+                    cancelPDFDrag()
+                    selectionObserver.selectionDidChange(in: view)
+                }
+                dragChangedSelection = false
+                previousSelection = view.currentSelection?.copy() as? PDFSelection
+                dragPage = view.page(for: location, nearest: false)
+                dragStart = dragPage.map { view.convert(location, to: $0) }
+            case .ended:
+                defer { dragStart = nil; dragPage = nil; previousSelection = nil }
+                guard dragChangedSelection, let page = dragPage, let point = dragStart,
+                      page === view.page(for: location, nearest: false),
+                      let native = view.currentSelection, native.pages.count == 1, native.pages.first === page,
+                      ReadrPDFPageText.needsOrdering(page.string ?? "") else { return }
+                let end = view.convert(location, to: page)
+                guard hypot(point.x - end.x, point.y - end.y) * view.scaleFactor > 3 else { return }
+                let previous = previousSelection
+                nativeDrag.pending = nativeRange(in: view)
+                selectionObserver.invalidate()
+                dragTask = Task { @MainActor [weak self, weak view] in
+                    defer {
+                        if !Task.isCancelled {
+                            self?.dragTask = nil
+                            self?.nativeDrag.pending = nil
+                        }
+                    }
+                    guard let view, view.scaleFactor > 0 else { return }
+                    let snapshot = try? await ReadrPDFSelectionSnapshot.prepared(from: point, to: end,
+                        previous: previous, tolerance: 32 / view.scaleFactor, on: page, in: view)
+                    guard let self, !Task.isCancelled, !isDismantled, !hidesNativeAccessibility,
+                          self.pdfView === view, view.document === document else { return }
+                    guard nativeDrag.canPublish(nativeRange(in: view)) else {
+                        selectionObserver.selectionDidChange(in: view)
+                        return
+                    }
+                    if let snapshot, snapshot.belongs(to: document) {
+                        view.setCurrentSelection(snapshot.nativeSelection, animate: false)
+                        mappedNative = nativeRange(in: view)
+                        mappedSnapshot = snapshot
+                    }
+                    selectionObserver.selectionDidChange(in: view, mapped: snapshot)
+                }
+            case .cancelled, .failed:
+                dragStart = nil
+                dragPage = nil
+                previousSelection = nil
+            default: break
+            }
+        }
+
         /// Tracks the last restored page to avoid re-applying on every updateUIView.
         var lastRestoredPage: Int?
         /// Tracks the last password attempt ID to detect retries (including same password).
@@ -953,6 +1059,10 @@ struct PDFViewBridge: UIViewRepresentable {
 
         @objc func selectionDidChange(_ notification: Notification) {
             guard !isDismantled, !isSearchHighlighting, let pdfView else { return }
+            if dragStart != nil {
+                dragChangedSelection = true
+                mappedSnapshot = nil
+            }
             if pdfView.document?.allowsCopying != true {
                 // Revoke native handles immediately so the system Copy path
                 // cannot expose text from an accessibility-only PDF.
@@ -970,7 +1080,11 @@ struct PDFViewBridge: UIViewRepresentable {
             Task { @MainActor [weak self, weak pdfView] in
                 guard let self, let pdfView, !isDismantled,
                       self.pdfView === pdfView else { return }
-                selectionObserver.selectionDidChange(in: pdfView)
+                let current = nativeRange(in: pdfView)
+                guard nativeDrag.shouldForward(current) else { return }
+                if dragTask != nil { cancelPDFDrag() }
+                if mappedNative == nil || mappedNative != current { mappedSnapshot = nil }
+                selectionObserver.selectionDidChange(in: pdfView, mapped: mappedSnapshot)
             }
         }
 

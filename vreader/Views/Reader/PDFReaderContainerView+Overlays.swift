@@ -94,8 +94,12 @@ extension PDFReaderContainerView {
                 )
                 if usesPDFReadingView {
                     invalidatePDFReadingSelection()
-                    _ = pdfReadingSession.moveToPage(targetPage, offsetUTF16: 0)
-                } else { restoredPage = targetPage }
+                    if targetPage == viewModel.currentPageIndex { preparePDFReadingPage(targetPage) }
+                } else {
+                    pdfPreparation.cancel()
+                    nativeModeReturnRequest = nil
+                    restoredPage = targetPage
+                }
                 viewModel.pageDidChange(to: targetPage)
             },
             discreteSteps: PDFProgressHelper.discreteSteps(totalPages: viewModel.totalPages),

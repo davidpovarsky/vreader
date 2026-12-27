@@ -53,6 +53,10 @@ struct PDFReaderContainerView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.readerInterfaceKit) var interfaceKit
     @State var pdfViewConnection = ReadrPDFViewConnection()
+    @State var pdfPreparation = ReadrPDFPreparation()
+    @State var pdfActionPreparation = ReadrPDFPreparation()
+    @State var pdfResume = ReadrPDFInteractionState.Resume()
+    @State var pdfMenu = ReadrPDFInteractionState.Menu()
     @State var pdfLocationNotice: PDFLocationNotice?
     @Environment(\.layoutDirection) var pdfLayoutDirection
     @Environment(\.readerViewport) var viewport
@@ -151,6 +155,10 @@ struct PDFReaderContainerView: View {
         pdfContent
         .onAppear { onPDFConnectionChange?(pdfViewConnection) }
         .onDisappear {
+            pdfPreparation.cancel()
+            pdfActionPreparation.cancel()
+            pdfMenu.pending = nil
+            pdfResume.clear()
             onPDFConnectionChange?(nil)
             invalidatePDFSelectionMenu()
             pdfNativeNavigation.clear()
@@ -227,6 +235,7 @@ struct PDFReaderContainerView: View {
         .onReceive(NotificationCenter.default.publisher(for: .readerNextPage)) { _ in
             guard viewModel.isDocumentLoaded else { return }
             if usesPDFReadingView { turnPDFReadingPage(forward: true); return }
+            pdfPreparation.cancel()
             nativeModeReturnRequest = nil
             pageNavigator.nextPage()
             let page = pageNavigator.currentPage
@@ -236,6 +245,7 @@ struct PDFReaderContainerView: View {
         .onReceive(NotificationCenter.default.publisher(for: .readerPreviousPage)) { _ in
             guard viewModel.isDocumentLoaded else { return }
             if usesPDFReadingView { turnPDFReadingPage(forward: false); return }
+            pdfPreparation.cancel()
             nativeModeReturnRequest = nil
             pageNavigator.previousPage()
             let page = pageNavigator.currentPage
@@ -257,8 +267,8 @@ struct PDFReaderContainerView: View {
             )
             // Keep page navigator in sync with PDFView scroll (WI-B09)
             pageNavigator.syncCurrentPage(newPage)
-            if usesPDFReadingView, pdfReadingSession.source?.pageIndex != newPage {
-                _ = pdfReadingSession.moveToPage(newPage, offsetUTF16: 0)
+            if usesPDFReadingView, !pdfReadingSession.isActive || pdfReadingSession.source?.pageIndex != newPage {
+                preparePDFReadingPage(newPage)
             }
             // Notify ReaderContainerView of the live position for AI panel.
             let locator = viewModel.makeCurrentLocator()

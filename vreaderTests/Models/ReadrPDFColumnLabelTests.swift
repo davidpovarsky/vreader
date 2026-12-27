@@ -528,3 +528,88 @@ extension ReadrPDFColumnLabelTests {
         }
     }
 }
+
+extension ReadrPDFColumnLabelTests {
+    @Test func alignedSourceAndDateLabelsKeepTheirParagraph() async {
+        let body = ["בראשית ברא אלהים את השמים ואת הארץ", "כבד את אביך ואת אמך למען יארכון ימיך",
+                    "ואהבת לרעך כמוך אני ה׳", "ואהבת את ה׳ אלהיך בכל לבבך ובכל נפשך"]
+        for labels in [["ספר בראשית", "ספר שמות", "ספר ויקרא", "ספר דברים"],
+                       ["י״א באדר תשפ״ה", "י״ב באדר תשפ״ה", "י״ג באדר תשפ״ה", "י״ד באדר תשפ״ה"]] {
+            for right in [true, false] {
+                var p = Layout()
+                let width: CGFloat = labels[0].count > 12 ? 61 : 49
+                for i in body.indices {
+                    let y = CGFloat(280 - 16 * i)
+                    let label = PrintedLine(text: labels[i], edge: right ? 400 : 141, y: y, width: width, height: 9)
+                    if right { label.append(to: &p) }
+                    PrintedLine(text: body[i], edge: right ? 319 : 400, y: y, width: 239, height: 11).append(to: &p)
+                    if !right { label.append(to: &p) }
+                }
+                let model = p.page
+                let quote = p.source.split(separator: "\n").prefix(2).joined(separator: "\n")
+                let range = NSRange(location: 0, length: quote.utf16.count)
+                #expect(model.text.utf8.elementsEqual(p.source.utf8))
+                #expect(model.legacyRanges(of: quote) == [range])
+                #expect(ReadrPDFSearchRanges.ranges(of: quote, in: model.text, normalized: false,
+                                                      sectionBreaks: model.sectionBreaks) == [range])
+                let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+                    point: .init(x: 397, y: 284), end: .init(x: right ? 82 : 143 - width, y: 284), tolerance: 8)
+                #expect(drag?.text == quote)
+            }
+        }
+    }
+
+    @Test func spanningRowsAndDetachedFoliosKeepTheirPosition() async {
+        let notes = ["ואפשר לומר", "שכל הדברים", "האלה נאמרו", "על דרך משל"]
+        let body = ["ביום ההוא באו כל בני העיר לבית המדרש", "לקראת הערב שבו והלכו בדרך המובילה",
+                    "אל הבית הקטן אשר ליד הבאר ושם מצאו", "את דברי הזקנים חקוקים על לוח האבן"]
+        let title = "ביאור הדברים שבפרק הראשון"
+        let foot = "וכן מצינו בכמה מקומות שדיברו חכמים בלשון משל כדי לקרב את הדברים אל הלב"
+        for kind in ["heading", "continuation", "folio", "alignedFolio"] {
+            for native in [true, false] {
+                var p = Layout()
+                if kind == "heading" { PrintedLine(text: title, edge: 401, y: 330, width: 231, height: 15).append(to: &p) }
+                for j in 0..<8 {
+                    let i = native ? j % 4 : j / 2
+                    let note = native ? j < 4 : j.isMultiple(of: 2)
+                    PrintedLine(text: note ? notes[i] : body[i], edge: note ? 446 : 350, y: CGFloat(300 - 16 * i),
+                                width: note ? 55 : 225, height: note ? 9 : 12).append(to: &p)
+                }
+                if kind == "continuation" { PrintedLine(text: foot, edge: 446, y: 230, width: 321, height: 9).append(to: &p) }
+                if kind == "folio" { p.add("123", 430, 192, "\n", latin: true, height: 9) }
+                if kind == "alignedFolio" { p.add("123", 428, 236, "\n", latin: true, height: 7) }
+                let model = p.page
+                let prefix = (kind == "heading" ? title + "\n" : "") + notes.joined(separator: "\n")
+                let main = body.joined(separator: "\n")
+                let suffix = kind == "heading" ? "" : "\n" + (kind == "continuation" ? foot : "123")
+                #expect(model.text == prefix + (native ? "\n" : "\u{2029}") + main + suffix)
+                let quote = body[0] + "\n" + body[1]
+                let range = NSRange(location: prefix.utf16.count + 1, length: quote.utf16.count)
+                #expect(ReadrPDFSearchRanges.ranges(of: quote, in: model.text, normalized: false,
+                                                      sectionBreaks: model.sectionBreaks) == [range])
+                if native { #expect(model.legacyRanges(of: quote) == [range]) }
+                let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+                    point: .init(x: 347, y: 306), end: .init(x: 128, y: 258), tolerance: 8)
+                #expect(drag?.text == main)
+            }
+        }
+    }
+
+    @Test func unmarkedNumeralWordsAmongVerseRetainTheGutter() {
+        let stanzas = ["בין העצים", "על גג ביתי", "דולק הנר", "הרוח קמה", "שבים אלי", "ימי ילדות"]
+        let verse = ["שעה", "ועוד", "שעה", "שנה", "ועוד", "שנה"]
+        for native in [false, true] {
+            var p = Layout()
+            for j in 0..<12 {
+                let i = native ? j % 6 : j / 2
+                let right = native ? j < 6 : j.isMultiple(of: 2)
+                PrintedLine(text: right ? stanzas[i] : verse[i], edge: right ? 206 : 129, y: CGFloat(245 - i * 18),
+                            width: right ? 53 : CGFloat(verse[i].count * 7), height: 11).append(to: &p)
+            }
+            let model = p.page
+            let block = stanzas.joined(separator: "\n")
+            #expect(model.sectionBreaks == [block.utf16.count + 1])
+            #expect(model.selection(from: .init(x: 204, y: 250), to: .init(x: 155, y: 160))?.text == block)
+        }
+    }
+}

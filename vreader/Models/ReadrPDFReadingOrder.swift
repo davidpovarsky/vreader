@@ -7,7 +7,6 @@ enum ReadrPDFReadingOrder {
 
     static func lines(_ glyphs: [ReadrPDFGlyph], source: String) -> [ReadrPDFOrderedLine] {
         guard !glyphs.isEmpty, !source.isEmpty else { return [] }
-        let rows = baselines(glyphs)
         let rtl = hasHebrew(source)
         // A source gap between consecutive graphemes was whitespace. Neighbours
         // in visual order can be at opposite ends of two such native words.
@@ -19,7 +18,8 @@ enum ReadrPDFReadingOrder {
             tokens[glyph.range.location] = token
             end = NSMaxRange(glyph.range)
         }
-        let groups = sections(rows, rtl: rtl, source: source as NSString)
+        let groups = commentary(glyphs, rtl: rtl, source: source as NSString)
+            ?? sections(baselines(glyphs), rtl: rtl, source: source as NSString)
         return groups.enumerated().flatMap { column, rows in
             rows.map { ReadrPDFOrderedLine(column: column, words: words($0, tokens: tokens)) }
         }
@@ -128,32 +128,67 @@ enum ReadrPDFReadingOrder {
         return numerals * 2 > sides.count && (explicit || !leadingText)
     }
 
-    // A narrow commentary has its own changing words over consecutive
-    // lines. A repeated caption with a changing number has only one.
-    private static func flowing(_ rows: [Row], across split: CGFloat, source: NSString) -> Bool {
-        var run = [[String]]()
+    // Find uninterrupted vertical gaps before grouping by baseline. Body
+    // text and either margin can have entirely different line spacings.
+    private static func commentary(_ glyphs: Row, rtl: Bool, source: NSString) -> [[Row]]? {
+        guard rtl else { return nil }
+        let sorted = glyphs.sorted { $0.bounds.minX < $1.bounds.minX }
+        guard let first = sorted.first else { return nil }
+        var edge = first.bounds
+        var columns: [Row] = [[first]]
+        for glyph in sorted.dropFirst() {
+            let box = glyph.bounds
+            if box.minX - edge.maxX >= min(edge.height, box.height) * 1.2 {
+                guard columns.count < 3 else { return nil }
+                columns.append([])
+            }
+            columns[columns.count - 1].append(glyph)
+            if box.maxX > edge.maxX { edge = box }
+        }
+        guard columns.count > 1 else { return nil }
+        let blocks = columns.reversed().map(baselines)
+        // Successive indented paragraphs can also leave a vertical gap.
+        // Adjacent blocks must coexist, without requiring matching rows.
+        var previous: ClosedRange<CGFloat>?
+        for block in blocks {
+            guard let span = flowing(block, source: source) else { return nil }
+            if let previous, !previous.overlaps(span) { return nil }
+            previous = span
+        }
+        return blocks
+    }
+
+    // A short line may interrupt a paragraph. Require the surrounding
+    // lines to fill the same margin at a normal, regular baseline interval.
+    private static func flowing(_ rows: [Row], source: NSString) -> ClosedRange<CGFloat>? {
+        guard rows.count >= 3 else { return nil }
+        var extent = CGRect.null
+        var recent = [(box: CGRect, prose: Bool)]()
         for row in rows {
-            let i = row.firstIndex { $0.bounds.midX >= split } ?? row.count
-            guard i > 0, i < row.count, evidence(row, at: i, source: source).isStrong else {
-                run.removeAll()
+            let range = row.dropFirst().reduce(row[0].range) { NSUnionRange($0, $1.range) }
+            let line = source.substring(with: range)
+            // Aligned spaces within a native line do not prove a gutter.
+            guard !line.contains(where: \.isNewline),
+                  source.substring(with: source.lineRange(for: range))
+                    .trimmingCharacters(in: .whitespacesAndNewlines) == line else {
+                recent.removeAll()
                 continue
             }
-            func ends(_ side: ArraySlice<ReadrPDFGlyph>) -> [String] {
-                let range = side.dropFirst().reduce(side[side.startIndex].range) { NSUnionRange($0, $1.range) }
-                let words = source.substring(with: range).split(whereSeparator: \.isWhitespace)
-                guard words.count >= 2, let first = words.first, let last = words.last,
-                      first.contains(where: \.isLetter), last.contains(where: \.isLetter) else { return [] }
-                return [String(first), String(last)]
-            }
-            let words = ends(row[..<i]) + ends(row[i...])
-            guard words.count == 4 else { run.removeAll(); continue }
-            run.append(words)
-            if run.count == 3 {
-                if words.indices.allSatisfy({ run[0][$0] != run[1][$0] || run[1][$0] != run[2][$0] }) { return true }
-                run.removeFirst()
-            }
+            let lengths = line.split(whereSeparator: \.isWhitespace).map { $0.filter(\.isLetter).count }
+            let prose = lengths.filter { $0 >= 3 }.count >= 2 || lengths.filter { $0 >= 2 }.count >= 3
+            recent.append((row.reduce(.null) { $0.union($1.bounds) }, prose))
+            guard recent.count == 3 else { continue }
+            defer { recent.removeFirst() }
+            let a = recent[0].box, b = recent[1].box, c = recent[2].box
+            let h = min(a.height, b.height, c.height)
+            let first = a.midY - b.midY, second = b.midY - c.midY
+            guard max(first, second) <= 2 * h, abs(first - second) <= 0.25 * h,
+                  recent.filter(\.prose).count >= 2 else { continue }
+            let left = max(a.minX, b.minX, c.minX) - min(a.minX, b.minX, c.minX)
+            let right = max(a.maxX, b.maxX, c.maxX) - min(a.maxX, b.maxX, c.maxX)
+            if min(left, right) <= h * 0.5 { extent = extent.union(a).union(c) }
         }
-        return false
+        return extent.isNull ? nil : extent.minY...extent.maxY
     }
 
     // Facing lines need text on both sides. A leader and folio can have
@@ -218,14 +253,14 @@ enum ReadrPDFReadingOrder {
         // Find a recurring corridor between independent text flows.
         // One large justified space or a title cannot establish two columns.
         var edges = [(x: CGFloat, delta: Int)]()
-        // Strong off-centre candidates still need independent text flow
-        // on both sides once the recurring corridor is known.
-        func addGap(_ a: CGRect, _ b: CGRect, strong: Bool = false) {
+        // Outside the centre, retain the existing exception for comparable
+        // facing blocks when a heading or footnote spans the gutter.
+        func addGap(_ a: CGRect, _ b: CGRect, parallel: Bool = false) {
             let left = a.maxX, right = b.minX
-            guard strong || abs((left + right) / 2 - page.midX) <= page.width / 4 else { return }
+            guard parallel || abs((left + right) / 2 - page.midX) <= page.width / 4 else { return }
             if right - left >= min(a.height, b.height) * 1.2 {
-                edges.append((strong ? left : max(left, page.midX - page.width / 4), 1))
-                edges.append((strong ? right : min(right, page.midX + page.width / 4), -1))
+                edges.append((parallel ? left : max(left, page.midX - page.width / 4), 1))
+                edges.append((parallel ? right : min(right, page.midX + page.width / 4), -1))
             }
         }
         // One vote per baseline. Prefer two full text blocks to a wide
@@ -249,7 +284,7 @@ enum ReadrPDFReadingOrder {
                 best = (i, strength)
             }
             if let best {
-                addGap(row[best.index - 1].bounds, row[best.index].bounds, strong: best.strength.isStrong)
+                addGap(row[best.index - 1].bounds, row[best.index].bounds, parallel: best.strength == .parallel)
             }
         }
         // The two columns can start on different baselines. Count a facing
@@ -285,7 +320,6 @@ enum ReadrPDFReadingOrder {
         // Keep all facing rows for the margin check, including short numerals.
         var firstSide = [ArraySlice<ReadrPDFGlyph>]()
         var secondSide = [ArraySlice<ReadrPDFGlyph>]()
-        var parallel = false
         var supported = 0, facing = 0, longest = 0, candidates = 0
         for row in rows {
             let i = row.firstIndex { $0.bounds.midX >= split } ?? row.count
@@ -294,9 +328,7 @@ enum ReadrPDFReadingOrder {
                 firstSide.append(row[..<i])
                 secondSide.append(row[i...])
             }
-            let strength = evidence(row, at: i, source: source)
-            if strength == .parallel { parallel = true }
-            switch strength {
+            switch evidence(row, at: i, source: source) {
             case .parallel, .strong:
                 supported += 1
                 facing += 1
@@ -310,9 +342,6 @@ enum ReadrPDFReadingOrder {
             }
             candidates += 1
             longest = max(longest, facing)
-        }
-        if abs(split - page.midX) > page.width / 4 && !parallel && !flowing(rows, across: split, source: source) {
-            return nil
         }
         // With native column-major order even a short passage has an
         // independent witness. Interleaved weak rows still need more support.

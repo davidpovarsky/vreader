@@ -3073,6 +3073,7 @@
 		7DAC8E20A001D7803A16AAD1 /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
 		7DBA9B598716461BDA35C6FB /* CatalogTransientReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogTransientReaderView.swift; sourceTree = "<group>"; };
 		7DBF9C3C1FBBCE4354F7DAAD /* DictionaryLookupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionaryLookupTests.swift; sourceTree = "<group>"; };
+		7A9E51C04D2B4F6E8C130A5D /* VReader.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VReader.entitlements; sourceTree = "<group>"; };
 		7DD5FCBE242265B2EB6F7E6D /* Libmobi-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Libmobi-Bridging-Header.h"; sourceTree = "<group>"; };
 		7DE6A4A50E59B50DE7574A87 /* paginator.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = paginator.js; sourceTree = "<group>"; };
 		7DEA283D3F2224EDC297B6E1 /* MDFileLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MDFileLoader.swift; sourceTree = "<group>"; };
@@ -5731,6 +5732,7 @@
 			children = (
 				CB182FC977C25E932E0BE1D3 /* Info.plist */,
 				7DD5FCBE242265B2EB6F7E6D /* Libmobi-Bridging-Header.h */,
+				7A9E51C04D2B4F6E8C130A5D /* VReader.entitlements */,
 			);
 			path = SupportingFiles;
 			sourceTree = "<group>";
@@ -9940,6 +9942,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_ENTITLEMENTS = vreader/SupportingFiles/VReader.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1065;
@@ -10104,6 +10107,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_ENTITLEMENTS = vreader/SupportingFiles/VReader.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1065;
 				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) USE_LIBXML2=1";

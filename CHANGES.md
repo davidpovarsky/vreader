@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### Hanlin's engine stopped the app on a device
+
+- **Before** — Hanlin starts an embedded Node engine soon after the assistant opens. It reserves a 4 GiB block of address space. Hanlin's own apps ask for the Extended Virtual Addressing entitlement; Asufot did not, so an iPad could refuse the block and the engine stopped the app. The simulator does not have that limit.
+- **Now** — The app asks for the entitlement in Debug and Release. The Hanlin pin includes a check that reports an error instead of stopping the app when there is no room.
+- **Why** — A host app does not inherit the entitlements of the SDK it embeds.
+- **Do not break** — Do not drop the entitlement to get past a signing error. Turn on the capability for the App ID and renew the "VReader iTorah App Store" profile. Keep the Hanlin pin at a revision with the check. Regression: `scripts/__tests__/hanlin-address-space.test.sh`; pass it the signed app before an upload.
+
 ### One background for the AI panel
 
 - **Before** — In a reader the panel's top row was the system's grey, the chat below it was white, and the pages without a background of their own showed the book theme's paper.

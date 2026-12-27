@@ -303,6 +303,9 @@ targets:
       base:
         VREADER_APP_BUNDLE_IDENTIFIER: com.vreader.app
         PRODUCT_BUNDLE_IDENTIFIER: $(VREADER_APP_BUNDLE_IDENTIFIER)
+        # Hanlin's embedded Node reserves 4 GiB of address space and cannot start
+        # on a device without this. The App Store profile must allow it too.
+        CODE_SIGN_ENTITLEMENTS: vreader/SupportingFiles/VReader.entitlements
         SWIFT_OBJC_INTEROP_MODE: objcxx
         CLANG_CXX_LANGUAGE_STANDARD: gnu++20
         CURRENT_PROJECT_VERSION: 1065

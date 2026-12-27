@@ -66,6 +66,13 @@
 - **Why** — The macOS captures used for the first fixtures return logical brackets, so only the iOS tests showed it.
 - **Do not break** — Do not flip brackets inside a Latin phrase, a lone `<` or `>`, or a bracket on the evidence of another line. Raise `SearchTextNormalizer.indexVersion` whenever page text changes, and compare native text through `sameLiteral` only where the position is checked too. Regressions: `printedBracketShapesBecomeLogicalWithoutMovingOffsets`, `aSavedQuoteWithMixedBracketsNeverMovesToAnotherPlace` and `ReadrPDFGeometryIntegrationTests`.
 
+### Hanlin user details message
+
+- **Before** — Saving the user details in the assistant's settings worked, but showed "Save Failed".
+- **Now** — The Hanlin pin includes the revision that shows the right message.
+- **Why** — The reader was told that saved details were lost.
+- **Do not break** — Do not move the pin to a Hanlin revision without this fix.
+
 ### Asufot PDF selection drawing and handles
 
 - **Before** — The corrected text was right in the menu, but the page showed another area and the handles sat in other lines. UIKit draws everything between the first and last native character, and a PDF that stores its words out of order has other lines between them.

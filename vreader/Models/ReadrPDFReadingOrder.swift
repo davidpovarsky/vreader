@@ -189,17 +189,18 @@ enum ReadrPDFReadingOrder {
         // Find a recurring corridor between independent text flows.
         // One large justified space or a title cannot establish two columns.
         var edges = [(x: CGFloat, delta: Int)]()
-        func addGap(_ a: CGRect, _ b: CGRect) {
+        typealias Gap = (left: CGRect, right: CGRect)
+        func addGap(_ a: CGRect, _ b: CGRect, alternative: Gap? = nil) {
             let left = max(a.maxX, page.midX - page.width / 4)
             let right = min(b.minX, page.midX + page.width / 4)
             if right - left >= min(a.height, b.height) * 1.2 {
-                edges.append((left, 1))
-                edges.append((right, -1))
+                // An alternative can redirect a vote, but cannot revive a clipped-out gap.
+                edges.append((alternative?.left.maxX ?? left, 1))
+                edges.append((alternative?.right.minX ?? right, -1))
             }
         }
         // Vote for the most balanced gap first. A label indent can be more
         // central than the real gutter, but only a repeated pair can replace it.
-        typealias Gap = (left: CGRect, right: CGRect)
         var alternatives = [(balanced: Gap, pair: Gap)]()
         var pairs = [Gap]()
         for row in rows {
@@ -218,7 +219,7 @@ enum ReadrPDFReadingOrder {
                 imbalance($0.index) < imbalance($1.index)
             }) else { continue }
             let balanced = gap(best.index)
-            if let pair = ordinary.filter({ $0.strength == .parallel }).min(by: {
+            if ordinary.count > 1, let pair = ordinary.filter({ $0.strength == .parallel }).min(by: {
                 imbalance($0.index) < imbalance($1.index)
             }) {
                 let facing = gap(pair.index)
@@ -230,17 +231,13 @@ enum ReadrPDFReadingOrder {
             }
             addGap(balanced.left, balanced.right)
         }
-        // Count the rows that already chose this gap too. Caption widths
-        // can change which gap is most balanced from one row to the next.
+        // Only rows with competing gaps count, even if a change in caption
+        // width made the parallel gap the balanced choice on some rows.
         let commonLeft = pairs.map { $0.left.maxX }.max() ?? 0
         let commonRight = pairs.map { $0.right.minX }.min() ?? 0
+        let canOverride = pairs.count >= 3 && commonLeft < commonRight
         for (balanced, pair) in alternatives {
-            if pairs.count >= 3, commonLeft < commonRight {
-                edges.append((pair.left.maxX, 1))
-                edges.append((pair.right.minX, -1))
-            } else {
-                addGap(balanced.left, balanced.right)
-            }
+            addGap(balanced.left, balanced.right, alternative: canOverride ? pair : nil)
         }
         // The two columns can start on different baselines. Count a facing
         // pair once when their vertical extents overlap.

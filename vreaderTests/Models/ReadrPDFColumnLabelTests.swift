@@ -910,3 +910,78 @@ extension ReadrPDFColumnLabelTests {
         #expect(page.page.sectionBreaks == [69])
     }
 }
+
+extension ReadrPDFColumnLabelTests {
+    @Test(arguments: 3...6)
+    func threeCellCalendarsKeepNativeEntries(rowCount: Int) async {
+        let days = ["חמישי", "שישי", "ראשון", "שלישי", "רביעי", "חמישי"]
+        let dates = ["א׳ בתשרי", "ב׳ בתשרי", "ד׳ בתשרי", "ו׳ בתשרי", "ז׳ בתשרי", "ח׳ בתשרי"]
+        let events = ["ראש השנה", "ראש השנה", "צום גדליה", "יום חול", "יום חול", "יום חול"]
+        let intro = "בטבלה שלפנינו מובאים המועדים והימים הנוהגים בחודשי השנה"
+        let after = "הדברים מפורשים בהרחבה בפרקים הבאים על פי סדר חודשי השנה"
+        for wrapped in [true, false] {
+            for columnFirst in [false, true] {
+                var page = Layout()
+                if wrapped {
+                    PrintedLine(text: intro, edge: 400, y: 350, width: 360, height: 11).append(to: &page)
+                }
+                let edges: [CGFloat] = wrapped ? [400, 306, 246] : [400, 360, 309]
+                let advances: [CGFloat] = [6, 5, 5.3]
+                for k in 0..<(3 * rowCount) {
+                    let row = columnFirst ? k % rowCount : k / 3
+                    let cell = columnFirst ? k / rowCount : k % 3
+                    let text = [days, dates, events][cell][row]
+                    PrintedLine(text: text, edge: edges[cell], y: CGFloat(320 - 16 * row),
+                                width: CGFloat(text.count) * advances[cell], height: 10).append(to: &page)
+                }
+                if wrapped {
+                    PrintedLine(text: after, edge: 400, y: 205, width: 360, height: 11).append(to: &page)
+                }
+                let model = page.page
+                let quote = columnFirst ? "חמישי\nשישי" : "חמישי\nא׳ בתשרי\nראש השנה"
+                let range = NSRange(location: wrapped ? 56 : 0, length: quote.utf16.count)
+                // Fixed page rectangles recorded independently of the rebuilt text.
+                let rowLeft = edges[2] - 42.4
+                let saved = columnFirst
+                    ? [CGRect(x: 370, y: 320, width: 30, height: 10), CGRect(x: 376, y: 304, width: 24, height: 10)]
+                    : [CGRect(x: rowLeft, y: 320, width: 400 - rowLeft, height: 10)]
+                #expect(model.text.utf8.elementsEqual(page.source.utf8))
+                #expect(ReadrPDFSearchRanges.ranges(of: quote, in: model.text, normalized: false,
+                                                     sectionBreaks: model.sectionBreaks) == [range])
+                let end = columnFirst ? CGPoint(x: 378, y: 309) : CGPoint(x: rowLeft + 2, y: 325)
+                let drag = await ReadrPDFPageScan().drag(model, previous: [], current: [],
+                    point: .init(x: 398, y: 325), end: end, tolerance: 8)
+                #expect(drag?.text == quote)
+                #expect(model.span(rectangles: saved, quote: quote)?.range == range)
+            }
+        }
+    }
+}
+
+extension ReadrPDFColumnLabelTests {
+    @Test func twoReferencesStayWithShortIndexEntries() {
+        let entries = ["חמץ", "לחם", "אכילה", "ברכה"]
+        let numbers = ["יא", "יב", "יג", "יד", "טו", "טז"]
+        for rows in 3...4 {
+            var page = Layout()
+            for i in 0..<rows {
+                let y = CGFloat(320 - 16 * i)
+                PrintedLine(text: entries[i], edge: 400, y: y,
+                            width: CGFloat(entries[i].count) * 6, height: 10).append(to: &page)
+                PrintedLine(text: "חלק א " + numbers[i], edge: 292, y: y,
+                            width: 40, height: 10).append(to: &page)
+                PrintedLine(text: "חלק ב " + numbers[5 - i], edge: 232, y: y,
+                            width: 42.4, height: 10).append(to: &page)
+            }
+            let model = page.page
+            let quote = "חמץ\nחלק א יא\nחלק ב טז"
+            let range = NSRange(location: 0, length: quote.utf16.count)
+            #expect(model.text.utf8.elementsEqual(page.source.utf8))
+            #expect(ReadrPDFSearchRanges.ranges(of: quote, in: model.text, normalized: false,
+                                                sectionBreaks: model.sectionBreaks) == [range])
+            #expect(model.selection(from: .init(x: 398, y: 325), to: .init(x: 191, y: 325))?.text == quote)
+            let saved = CGRect(x: 189.6, y: 320, width: 210.4, height: 10)
+            #expect(model.span(rectangles: [saved], quote: quote)?.range == range)
+        }
+    }
+}

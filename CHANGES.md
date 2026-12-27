@@ -220,3 +220,7 @@
 ## 2026-12-27 • Signed device enrollment
 
 The account bridge previously supplied an installation label without proof of possession. Use AccountKit 920a9883c9b71efe6d5afc109edfbb921946eb99 to sign the issuer's challenge for the exact live namespace and scene. The same device digest must reach gateway registration. Preserve the app's own active-account checks, consent, dispatcher and unrelated transports. No screen or entitlement changes.
+
+## 2026-12-27 • Share the installed Hanlin modules with the Asufot bridge
+
+The full second SDK staged by 32eacff5 gave Clang six NativeScript module redefinitions. Stage only the four changed Swift files at c1e953e. The package manifest, native targets, unchanged Swift and Objective-C sources and artifacts all refer to the original ddb6f289 checkout. Rerun python3 scripts/prepare_external_bridge.py before Xcode resolution. Never edit files through the generated links. Keep the host revision and each package product and module unique. Run `python3 -B scripts/__tests__/external-agents.test.py` with the locked Hanlin Git objects in a sibling clone. An unsigned simulator build remains pending.

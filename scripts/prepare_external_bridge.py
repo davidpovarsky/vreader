@@ -1,9 +1,7 @@
 """Stage one SDK for Xcode, preserving the verified install and its pinned iPad UI."""
 import json
 from pathlib import Path
-import shutil
 import subprocess
-import sys
 import tempfile
 
 BASE = "ddb6f289cbc2e7a9f9d7daed5cba392326a19f67"
@@ -17,31 +15,65 @@ def git(repo, *args):
     return subprocess.check_output(["git", "-C", repo, *args])
 
 
-def stage(base, target, repo):
-    if git(repo, "rev-parse", f"{BRIDGE}:{SOURCES}").decode().strip() != BRIDGE_TREE:
-        raise ValueError("Unexpected bridge sources")
-    # Use APFS copy-on-write where available. No linking to writable managed sources.
-    target.mkdir()
-    for entry in base.iterdir():
-        if entry.name in (".git", ".build", ".swiftpm"):
-            continue
-        if sys.platform == "darwin":
-            subprocess.run(["cp", "-cR", entry, target], check=True)
-        elif entry.is_dir():
-            shutil.copytree(entry, target / entry.name, symlinks=True)
+MARKER = ".asufot-bridge"
+
+
+def project(base: Path, target: Path, changes: dict[str, bytes], *, check=False) -> None:
+    """Keep exactly one physical definition of every shared module, including nested packages."""
+    base = base.resolve(strict=True)
+    source, folder = base, target
+    for child in (*SOURCES.parts, None):
+        if not check:
+            folder.mkdir()
+        if folder.is_symlink() or not folder.is_dir():
+            raise ValueError("Unexpected changes in the bridge projection")
+        names = set()
+        for original in source.iterdir():
+            name = original.name
+            if source == base and name not in {"Package.swift", "Packages", "AI_HLY", "Vendor"}:
+                continue
+            names.add(name)
+            if name == child:
+                continue
+            path = folder / name
+            if child is None and name in changes:
+                if not check:
+                    path.write_bytes(changes[name])
+                if path.is_symlink() or path.read_bytes() != changes[name]:
+                    raise ValueError("Unexpected changes to the pinned bridge")
+            else:
+                if not check:
+                    path.symlink_to(original, target_is_directory=original.is_dir())
+                if not path.is_symlink() or path.readlink() != original:
+                    raise ValueError("Unexpected changes to shared Hanlin modules")
+        if source == base and check:
+            names.add(MARKER)
+        if check and names != {entry.name for entry in folder.iterdir()}:
+            raise ValueError("Unexpected changes in the bridge projection")
+        if child is None:
+            if not changes.keys() <= names:
+                raise ValueError("Missing original bridge source")
         else:
-            shutil.copy2(entry, target)
-    folder = target / SOURCES
-    if folder.resolve() != target.resolve() / SOURCES or not folder.is_dir():
-        raise ValueError("Missing installed bridge")
-    shutil.rmtree(folder)
-    folder.mkdir()
-    files = git(repo, "ls-tree", "--name-only", BRIDGE_TREE).decode().splitlines()
-    for name in files:
+            source, folder = source / child, folder / child
+
+
+def stage(base, target, repo):
+    if (git(repo, "rev-parse", f"{BRIDGE}:{SOURCES}").decode().strip() != BRIDGE_TREE
+            or git(repo, "rev-parse", f"{BASE}:{SOURCES}").decode().strip() != ORIGINAL_TREE):
+        raise ValueError("Unexpected bridge sources")
+    changes = {}
+    for name in git(repo, "ls-tree", "--name-only", BRIDGE_TREE).decode().splitlines():
         if not name.endswith(".swift") or Path(name).name != name:
             raise ValueError("Unexpected bridge input")
-        (folder / name).write_bytes(git(repo, "show", f"{BRIDGE}:{SOURCES}/{name}"))
-    (target / ".asufot-bridge").write_text(BRIDGE)
+        original = git(repo, "show", f"{ORIGINAL_TREE}:{name}")
+        if (base / SOURCES / name).read_bytes() != original:
+            raise ValueError("Modified bridge input")
+        updated = git(repo, "show", f"{BRIDGE_TREE}:{name}")
+        if original != updated:
+            changes[name] = updated
+    project(base, target, changes)
+    (target / MARKER).write_text(BRIDGE)
+    project(base, target, changes, check=True)
 
 
 def main():
@@ -64,7 +96,13 @@ def main():
         stage(base, fresh, repo)
         if target.exists():
             target.rename(Path(work) / "previous")
-        fresh.rename(target)
+        try:
+            fresh.rename(target)
+        except OSError:
+            previous = Path(work) / "previous"
+            if previous.exists():
+                previous.rename(target)
+            raise
 
 
 if __name__ == "__main__":

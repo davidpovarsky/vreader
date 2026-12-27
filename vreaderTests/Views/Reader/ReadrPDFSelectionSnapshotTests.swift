@@ -69,6 +69,25 @@ struct ReadrPDFSelectionSnapshotTests {
         return PDFKitFixtureViewWitness(view)
     }
 
+    @Test func hebrewCitationIsCapturedWithLogicalBrackets() async throws {
+        let witness = try exercise_hebrewCitationIsCapturedWithLogicalBrackets()
+        try await drainPDFKitFixtureViews([witness])
+    }
+
+    private func exercise_hebrewCitationIsCapturedWithLogicalBrackets() throws -> PDFKitFixtureViewWitness {
+        let document = try ReadrPDFSelectionFixture.document(texts: ["ראה בספר (פרק מו) וכן הלאה"])
+        let view = ReadrPDFSelectionFixture.view(document: document)
+        defer { view.document = nil }
+        let page = try #require(document.page(at: 0))
+        let selection = try ReadrPDFSelectionFixture.selection(in: document, pages: [0])
+        _ = ReadrPDFPageGeometry.model(for: page)
+        let snapshot = try #require(ReadrPDFSelectionSnapshot.capture(selection: selection, in: view))
+        #expect(snapshot.selectedText.contains("(פרק מו)"))
+        #expect(snapshot.events.first?.selectedText == snapshot.selectedText)
+        #expect(snapshot.selectedText.utf16.count == selection.string?.utf16.count)
+        return PDFKitFixtureViewWitness(view)
+    }
+
     @Test func frozenSelectionDoesNotFollowLaterNativeRangeMutation() async throws {
         let witness = try exercise_frozenSelectionDoesNotFollowLaterNativeRangeMutation()
         try await drainPDFKitFixtureViews([witness])

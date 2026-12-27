@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### Brackets in copied PDF text
+
+- **Before** — Search found "(פרק מו)", but selecting the same words in a Hebrew PDF still copied, asked about and saved ")פרק מו(", because an ordinary selection used PDFKit's own text.
+- **Now** — `ReadrPDFSelectionSnapshot` takes the bracket shapes from the prepared page model. The rest of the text stays PDFKit's.
+- **Why** — The menu, the assistant and saved highlights must use the text that search uses.
+- **Do not break** — Keep PDFKit's text when the page model is not ready or cannot map the ranges exactly, and never prepare a page here: this runs on every change of a selection. Regression: `ReadrPDFSelectionSnapshotTests`.
+
 ### Hanlin pin with the opening work
 
 - **Before** — The pin was a revision without two of Hanlin's opening changes, because they made the SDK installer reject the published MiniApp package.
@@ -80,13 +87,6 @@
 - **Now** — The reader views prepare the page model before activation, turns, jumps and actions, and a drag in reversed or two-column text selects the corrected range. `ReadrPDFSelectionObserver` remembers the page and character ranges and compares them by value (`ReadrPDFInteractionState.keepsMapping`). Falling back is logged without any text.
 - **Why** — Copy, Ask, Listen and highlights must all use the text that is painted as selected.
 - **Do not break** — Do not compare `PDFSelection` objects by identity. Regression: `ReadrPDFInteractionStateTests`.
-
-### Asufot PDF brackets in Hebrew text
-
-- **Before** — PDFKit on iOS returns the printed shape of a bracket in a right-to-left run. Selecting, copying, searching or asking about "(דף)" used ")דף(".
-- **Now** — `ReadrPDFBrackets` turns a pair of brackets that faces outwards according to the spaces around it. An unpaired bracket turns only when the rest of the page's brackets give no doubt. The length does not change, so offsets and saved ranges stay. Quotes saved with either shape find their place by their words, or stay at page level when the words repeat. The search index version is raised, so indexed PDFs are read again.
-- **Why** — The macOS captures used for the first fixtures return logical brackets, so only the iOS tests showed it.
-- **Do not break** — Do not flip brackets inside a Latin phrase, a lone `<` or `>`, or a bracket on the evidence of another line. Raise `SearchTextNormalizer.indexVersion` whenever page text changes, and compare native text through `sameLiteral` only where the position is checked too. Regressions: `printedBracketShapesBecomeLogicalWithoutMovingOffsets`, `aSavedQuoteWithMixedBracketsNeverMovesToAnotherPlace` and `ReadrPDFGeometryIntegrationTests`.
 
 ### Hanlin user details message
 

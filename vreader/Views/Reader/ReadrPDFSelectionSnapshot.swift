@@ -83,11 +83,12 @@ struct ReadrPDFSelectionSnapshot {
     static func capture(selection: PDFSelection, in view: PDFView) -> Self? {
         guard let document = view.document, !document.isLocked, document.allowsCopying,
               let copy = selection.copy() as? PDFSelection,
-              let text = copy.string,
-              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let native = copy.string,
+              !native.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !copy.pages.isEmpty,
               copy.pages.allSatisfy({ document.index(for: $0) != NSNotFound }) else { return nil }
 
+        let text = copy.pages.count == 1 ? withLogicalBrackets(native, in: copy, on: copy.pages[0]) : native
         let lines = copy.selectionsByLine()
         let pages = copy.pages.sorted { document.index(for: $0) < document.index(for: $1) }
         var events: [ReaderSelectionEvent] = []
@@ -106,7 +107,8 @@ struct ReadrPDFSelectionSnapshot {
             // For a single page PDFKit has already supplied the exact selected
             // text. Do not reconstruct it from character ranges: complex-script
             // glyph and string indices can disagree, especially with niqqud.
-            guard let pageText = pages.count == 1 ? text : Self.text(on: page, in: copy, document: document) else {
+            guard let pageText = pages.count == 1 ? text : Self.text(on: page, in: copy, document: document)
+                .map({ withLogicalBrackets($0, in: copy, on: page) }) else {
                 // No native ranges means this page contributes no selected text.
                 // A failed round trip for actual ranges cannot be silently omitted.
                 if copy.numberOfTextRanges(on: page) > 0 {
@@ -150,7 +152,8 @@ struct ReadrPDFSelectionSnapshot {
             return logicalTarget
         }
         if nativeSelection.pages.count == 1 {
-            guard let reconstructed = Self.text(on: page, in: nativeSelection, document: document),
+            guard let reconstructed = Self.text(on: page, in: nativeSelection, document: document)
+                .map({ Self.withLogicalBrackets($0, in: nativeSelection, on: page) }),
                   reconstructed.utf16.elementsEqual(selectedText.utf16) else { return nil }
         }
         let model = ReadrPDFPageGeometry.model(for: page)
@@ -164,6 +167,20 @@ struct ReadrPDFSelectionSnapshot {
             first = target
         }
         return first
+    }
+
+    /// PDFKit returns printed bracket shapes in Hebrew text. Turn them only
+    /// when `text` is exactly the page text of the selected ranges, and only
+    /// with a page model that is already prepared: this runs on every selection.
+    private static func withLogicalBrackets(_ text: String, in selection: PDFSelection, on page: PDFPage) -> String {
+        guard let model = ReadrPDFPageGeometry.cached(page) else { return text }
+        let source = model.source as NSString
+        let ranges = (0..<selection.numberOfTextRanges(on: page)).map { selection.range(at: $0, on: page) }
+        guard ranges.allSatisfy({ $0.location >= 0 && $0.length >= 0 && $0.location <= source.length
+                  && $0.length <= source.length - $0.location }),
+              ranges.map({ source.substring(with: $0) }).joined().utf16.elementsEqual(text.utf16),
+              let corrected = model.correctedText(forNative: ranges) else { return text }
+        return corrected
     }
 
     /// Reconstruct only this page's native text ranges. Joining line.string

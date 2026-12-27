@@ -38,23 +38,27 @@ enum ReadrPDFInteractionState {
     struct NativeSelection: Equatable {
         let page: Int
         let ranges: [NSRange]
+        /// False when a reported range does not fit the page text.
+        let isValid: Bool
 
-        init(page: Int, ranges: [NSRange]) {
+        init(page: Int, ranges: [NSRange], isValid: Bool = true) {
             self.page = page
             self.ranges = ranges
+            self.isValid = isValid
         }
 
         /// PDFKit reports one selection split or joined in different ways, and
         /// with or without the whitespace at its ends. Keep only the characters
-        /// it covers, so equal text compares equal. A range outside the page is
-        /// left as it is and never equals a valid one.
+        /// it covers, so equal text compares equal. An empty part covers nothing
+        /// and changes nothing. A part outside the page makes the whole selection
+        /// invalid: it holds no ranges and cannot carry corrected text.
         init(page: Int, ranges: [NSRange], in text: String) {
             let text = text as NSString
             var covered = IndexSet()
             for range in ranges {
                 guard range.location >= 0, range.length >= 0, range.location <= text.length,
                       range.length <= text.length - range.location else {
-                    self.init(page: page, ranges: ranges)
+                    self.init(page: page, ranges: [], isValid: false)
                     return
                 }
                 covered.insert(integersIn: range.location..<NSMaxRange(range))
@@ -134,7 +138,7 @@ enum ReadrPDFInteractionState {
         }
 
         func canPublish(_ current: NativeSelection?) -> Bool {
-            !hidden && pending != nil && pending == current
+            !hidden && pending?.isValid == true && pending == current
         }
 
         /// Defer only notifications for the exact range being prepared.

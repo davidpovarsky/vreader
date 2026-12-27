@@ -134,6 +134,16 @@ struct ReadrPDFInteractionStateTests {
         #expect(split != selection([NSRange(location: 0, length: 7)], page: 2))
         #expect(split != selection([NSRange(location: 0, length: 7), NSRange(location: 9, length: 100)]))
         #expect(selection([NSRange(location: 3, length: 1)]).ranges.isEmpty)
+        #expect(selection([NSRange(location: 3, length: 1)]).isValid)
+        #expect(split == selection([NSRange(location: 0, length: 7), NSRange(location: 9, length: 0)]))
+        // The page text is missing or shorter than the range.
+        let missing = State.NativeSelection(page: 1, ranges: [NSRange(location: 0, length: 3)], in: "")
+        #expect(missing != selection([NSRange(location: 0, length: 3)]))
+        #expect(!missing.isValid)
+        #expect(!State.keepsMapping(captured: missing, current: missing))
+        var unknown = State.NativeDrag()
+        unknown.pending = missing
+        #expect(!unknown.canPublish(missing))
         var drag = State.NativeDrag()
         let opened = drag.release(at: 100, began: 99, changed: true)
         #expect(opened)

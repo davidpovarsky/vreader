@@ -9,6 +9,27 @@
 - **Why** — Only the page that hides the tabs should decide. `AssistantTabBarGate` stays, for SwiftUI's own updates.
 - **Do not break** — Nothing shown in the assistant's panel may set the tab bar.
 
+### Saving a book or conversation no longer starts assistant work
+
+- **Before** — Every save anywhere in the app made Hanlin reschedule its agents and publish its settings, and opening a chat rewrote catalog rows that had not changed.
+- **Now** — The pinned Hanlin revision reacts only to saves of its models, keys and prompts, and writes only fields that differ.
+- **Why** — The reader saves its position often, so unrelated saves kept the main thread busy.
+- **Do not break** — Keep the full catalog repair before each chat. Hanlin's own CHANGES has the details.
+
+### OPDS catalogs that link back to a loaded page
+
+- **Before** — Load More remained available when a catalog linked to itself or an earlier page.
+- **Now** — Each feed remembers successful request and response URLs. A repeated next link ends paging and leaves the combined entries in place.
+- **Why** — Deduplicating entries alone allowed the same pages to be fetched indefinitely.
+- **Do not break** — Failed requests remain retryable. A successful refresh starts fresh, and each entry keeps its original base URL.
+
+### Consecutive centred pages in fixed-layout Kindle books
+
+- **Before** — Opening a spread with two consecutive centred pages lost the first page.
+- **Now** — Foliate starts a new spread for a centred page whenever the current spread already contains a page.
+- **Why** — The layout checked the left and right slots but could overwrite the centre slot.
+- **Do not break** — Keep covers, incomplete pairs, explicit sides and single-page mode working in both reading directions.
+
 ### The open chat was built again each time the book was drawn
 
 - **Before** — While the chat was open over a book, every drawing of the book's page handed the window a new copy of the chat. The window then drew itself again, with the book in it.

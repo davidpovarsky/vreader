@@ -3709,7 +3709,7 @@ ${doc.querySelector("parsererror").innerText}`);
               return spread;
             };
             if (pageSpread === "center") {
-              const spread = last.left || last.right ? newSpread() : last;
+              const spread = last.center || last.left || last.right ? newSpread() : last;
               spread.center = section;
             } else if (pageSpread === "left") {
               const spread = last.center || last.left || ltr && i2 ? newSpread() : last;

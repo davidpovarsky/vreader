@@ -6,7 +6,7 @@
 // - Value types (structs) for immutability and Sendable compliance.
 // - Link.rel uses raw strings matching OPDS 1.2 spec URIs.
 // - Feed.kind inferred from entry link relations (navigation vs acquisition).
-// - All models are Codable for potential persistence of saved catalogs.
+// - Pagination history belongs to the loaded feed, not the saved catalog.
 //
 // @coordinates-with: OPDSParser.swift, OPDSClient.swift, OPDSFeedView.swift
 
@@ -31,6 +31,28 @@ struct OPDSFeed: Sendable, Equatable {
     /// The URL of the most recently loaded page.
     let baseURL: URL?
 
+    private var loadedPages = Set<URL>()
+
+    init(title: String, id: String, links: [OPDSLink], entries: [OPDSEntry], baseURL: URL?) {
+        self.title = title
+        self.id = id
+        self.links = links
+        self.entries = entries
+        self.baseURL = baseURL
+        if let baseURL { recordPage(baseURL) }
+    }
+
+    // Fragments stay on the client. Query parameters can identify distinct pages.
+    private static func pageKey(_ url: URL) -> URL {
+        var parts = URLComponents(url: url.standardized, resolvingAgainstBaseURL: true)
+        parts?.fragment = nil
+        return parts?.url ?? url
+    }
+
+    fileprivate mutating func recordPage(_ url: URL) {
+        loadedPages.insert(Self.pageKey(url))
+    }
+
     /// Whether this is a navigation or acquisition feed.
     var kind: OPDSFeedKind {
         // A feed is "acquisition" if any entry has an acquisition link.
@@ -41,9 +63,11 @@ struct OPDSFeed: Sendable, Equatable {
         return hasAcquisition ? .acquisition : .navigation
     }
 
-    /// URL for the next page, if paginated.
+    /// Stop when the next link points to this page or an earlier one.
     var nextPageURL: URL? {
-        links.first { $0.rel == "next" }?.resolvedHref(against: baseURL)
+        guard let next = links.first(where: { $0.rel == "next" })?.resolvedHref(against: baseURL),
+              !loadedPages.contains(Self.pageKey(next)) else { return nil }
+        return next
     }
 
     /// OpenSearch description URL, if present.
@@ -53,13 +77,15 @@ struct OPDSFeed: Sendable, Equatable {
     }
 
     func appending(_ page: OPDSFeed) -> OPDSFeed {
-        OPDSFeed(
+        var combined = OPDSFeed(
             title: title,
             id: id,
             links: page.links,
             entries: Self.deduplicated(entries + page.entries),
             baseURL: page.baseURL
         )
+        combined.loadedPages = loadedPages.union(page.loadedPages)
+        return combined
     }
 
     /// Deduplicated entries (by id). First occurrence wins.
@@ -110,7 +136,9 @@ struct OPDSFeedLoadState {
         activeRequest = nil
 
         switch result {
-        case .success(let page):
+        case .success(var page):
+            // A redirect can give the response a different base URL.
+            page.recordPage(request.url)
             feed = request.appends ? (feed?.appending(page) ?? page) : page
         case .failure(let error):
             if request.appends {

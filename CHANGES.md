@@ -1,5 +1,14 @@
 # Changes
 
+## 2026-12-28
+
+### The EPUB interface test looked for the old search field
+
+- **Before** — The test waited for a text field that the reader's search stopped using on 24 December, so it failed although search opened correctly.
+- **Now** — It checks Apple's own search field under the Search title, as the other search tests do.
+- **Why** — The test has to follow the field a reader really sees.
+- **Do not break** — The field must still be reachable within five seconds of tapping Search. The app itself did not change.
+
 ## 2026-12-27
 
 ### The chat and the book disagreed about the tab bar

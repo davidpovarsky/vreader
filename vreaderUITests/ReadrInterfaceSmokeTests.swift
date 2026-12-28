@@ -785,7 +785,7 @@ final class ReadrInterfaceSmokeTests: XCTestCase {
         }
         readrRevealChrome(in: app)
         readrTap("readerSearchButton", in: app)
-        XCTAssertTrue(app.textFields["searchTextField"].waitForHittable(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Search"].searchFields.firstMatch.waitForHittable(timeout: 5))
         readrCapture(app, "reader-search")
         readrTap("searchCancelButton", in: app)
 
